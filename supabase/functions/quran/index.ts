@@ -4,14 +4,22 @@ import { createBundledLaneReader } from './bundled-lane.ts'
 import { createBundledMufradatReader } from './bundled-mufradat.ts'
 import { createBundledCoverageIndex } from './bundled-coverage.ts'
 import { createCoverageLookup } from './coverage.ts'
+import { resolveQuranCredentials } from './environment.ts'
 
 const lane = createBundledLaneReader(Deno.readFile)
 const mufradat = createBundledMufradatReader(Deno.readFile)
+const credentials = resolveQuranCredentials({
+  QF_ENV: Deno.env.get('QF_ENV'),
+  QF_PRELIVE_CLIENT_ID: Deno.env.get('QF_PRELIVE_CLIENT_ID'),
+  QF_PRELIVE_CLIENT_SECRET: Deno.env.get('QF_PRELIVE_CLIENT_SECRET'),
+  QF_PRODUCTION_CLIENT_ID: Deno.env.get('QF_PRODUCTION_CLIENT_ID'),
+  QF_PRODUCTION_CLIENT_SECRET: Deno.env.get('QF_PRODUCTION_CLIENT_SECRET'),
+  QF_CLIENT_ID: Deno.env.get('QF_CLIENT_ID'),
+  QF_CLIENT_SECRET: Deno.env.get('QF_CLIENT_SECRET'),
+})
 
 const handler = createQuranHandler({
-  clientId: Deno.env.get('QF_CLIENT_ID') ?? '',
-  clientSecret: Deno.env.get('QF_CLIENT_SECRET') ?? '',
-  environment: Deno.env.get('QF_ENV') ?? 'prelive',
+  ...credentials,
   origins: (Deno.env.get('QF_ALLOWED_ORIGINS') ?? 'https://usmaanalii.github.io').split(',').map(origin => origin.trim()).filter(Boolean),
   readMorphology: createBundledMorphologyReader(Deno.readFile),
   lane,
