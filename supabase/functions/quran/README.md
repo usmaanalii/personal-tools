@@ -25,14 +25,31 @@ To enable the complete Quran:
 
 1. Open the existing Backend/server app in the [Quran Foundation Developer Console](https://api-docs.quran.foundation/request-access/) and request production `content` permission.
 2. In Supabase Dashboard → Edge Functions → Secrets, add both environment-specific pairs once. Set `QF_PRELIVE_CLIENT_ID`, `QF_PRELIVE_CLIENT_SECRET`, `QF_PRODUCTION_CLIENT_ID`, and `QF_PRODUCTION_CLIENT_SECRET` to their matching credentials. Keep values in the dashboard or password manager. Never put production credentials in a local `.env`, source control, logs, or chat.
-3. Once production access is approved and both pairs are stored, set `QF_ENV=production` in Edge Functions → Secrets. From the repository root, run `supabase functions deploy quran` using the linked project. Each new instance starts with an empty token cache.
-4. Verify the live chapter catalogue contains all 114 chapters, the selected production translation (131) is available, and verses outside chapters 1 and 2 load correctly. Run the deployment browser smoke against the actual website after publishing the corresponding frontend.
+3. Keep `QF_ENV=prelive` until production access is approved. Use the procedure below for the first switch and each later switch.
 
 The current pre-live catalogue offers English translation 85 (M.A.S. Abdel Haleem), not 131. The function therefore selects 85 in pre-live and 131 in production, and the reader displays attribution from the returned resource. Production access and content have not yet been verified. Pushing the frontend to GitHub Pages does not grant production API access; while `QF_ENV=prelive`, the deployed prototype remains limited to two chapters.
 
 ### Switch environments and roll back to pre-live
 
-To switch after both pairs are stored, change only `QF_ENV` to `production` or `prelive`, then run `supabase functions deploy quran` from the repository root. Redeployment replaces instances and their in-memory tokens. Roll back by setting `QF_ENV=prelive` and redeploying. Confirm chapters and verses load from pre-live and expect the catalogue to contain only chapters 1 and 2. If the matching pair is unavailable, retrieve it from the approved password manager rather than reusing credentials from the other environment.
+1. From the root of the intended release checkout, with dependencies installed, Docker running and the Supabase CLI linked to the reader’s project, prepare the static files the function serves. Finish all four commands before changing the live setting.
+
+   ```sh
+   pnpm --filter playground quran:backend
+   pnpm --filter playground lane:data
+   pnpm --filter playground mufradat:data
+   pnpm --filter playground exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran/coverage-data
+   ```
+
+2. In that project’s **Edge Functions → Secrets**, change only `QF_ENV`. Set it to `production` to go live or `prelive` to roll back. Both credential pairs stay in place.
+3. Run `supabase functions deploy quran` from the same checkout using the Docker bundler. Each new instance reads the selected pair and starts with an empty token cache.
+4. Open the deployed reader and verify the selected environment:
+
+   | Target | What to check |
+   | --- | --- |
+   | Production | The catalogue lists 114 chapters. Open chapter 3, check that verses load with word details, and confirm the translation is attributed to Dr. Mustafa Khattab (resource 131). |
+   | Pre-live | The catalogue lists only chapters 1 and 2. Open Al-Fatihah and confirm the translation is attributed to M.A.S. Abdel Haleem (resource 85). |
+
+If the production check fails, repeat steps 2–4 with `prelive` from the same prepared checkout.
 
 ### Troubleshooting
 
