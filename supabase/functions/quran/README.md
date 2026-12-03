@@ -10,36 +10,32 @@ Set these in Supabase Dashboard → Edge Functions → Secrets:
 
 | Variable | Value |
 | --- | --- |
-| `QF_CLIENT_ID` | Backend/server client ID for the selected environment |
-| `QF_CLIENT_SECRET` | Corresponding secret; never a browser variable |
+| `QF_PRELIVE_CLIENT_ID` | Pre-live backend/server client ID |
+| `QF_PRELIVE_CLIENT_SECRET` | Matching pre-live secret |
+| `QF_PRODUCTION_CLIENT_ID` | Production backend/server client ID |
+| `QF_PRODUCTION_CLIENT_SECRET` | Matching production secret |
 | `QF_ENV` | `prelive` (default) or `production` |
 | `QF_ALLOWED_ORIGINS` | Optional comma-separated origins; default `https://usmaanalii.github.io` |
 
-Local template: `../.env.example`; copy to the gitignored `../.env`. Do not commit credentials, print them in logs, or paste them into chat. Store the one-time client secret in a password manager. Pre-live only contains chapters 1 and 2. Switch credentials and environment together after production permission is approved. Rotate a compromised secret in Quran Foundation, replace the Supabase secret, and redeploy to replace instances holding the old token.
+Local template: `../.env.example`; copy to the gitignored `../.env`. The old `QF_CLIENT_ID` and `QF_CLIENT_SECRET` names remain a pre-live fallback during migration. Do not commit credentials, print them in logs, or paste them into chat. Store client secrets in a password manager. Pre-live only contains chapters 1 and 2. Rotate a compromised secret in Quran Foundation, replace the corresponding Supabase secret, and redeploy to replace instances holding the old token.
 
 ## Production access
 
 New Quran Foundation apps start in **pre-live**, a testing environment containing only Al-Fatihah (1) and Al-Baqarah (2). The full Quran requires approved production Content API access. This is the provider's access policy; it is not a restriction imposed by Supabase or this reader. The provider's [official quickstart](https://api-docs.quran.foundation/docs/quickstart/) documents the limitation but does not explain the reason for it. Our live checks confirmed that the configured pre-live credentials return exactly those two chapters.
 
-Request production `content` permission for the existing Backend/server app in the [Quran Foundation Developer Console](https://api-docs.quran.foundation/request-access/). Keep the reader in pre-live until production access is approved.
+To enable the complete Quran:
+
+1. Open the existing Backend/server app in the [Quran Foundation Developer Console](https://api-docs.quran.foundation/request-access/) and request production `content` permission.
+2. In Supabase Dashboard → Edge Functions → Secrets, add both environment-specific pairs once. Set `QF_PRELIVE_CLIENT_ID`, `QF_PRELIVE_CLIENT_SECRET`, `QF_PRODUCTION_CLIENT_ID`, and `QF_PRODUCTION_CLIENT_SECRET` to their matching credentials. Keep values in the dashboard or password manager. Never put production credentials in a local `.env`, source control, logs, or chat.
+3. Keep `QF_ENV=prelive` until production access is approved. Use the procedure below for the first switch and each later switch.
+
+The current pre-live catalogue offers English translation 85 (M.A.S. Abdel Haleem), not 131. The function therefore selects 85 in pre-live and 131 in production, and the reader displays attribution from the returned resource. Production access and content have not yet been verified. Pushing the frontend to GitHub Pages does not grant production API access; while `QF_ENV=prelive`, the deployed prototype remains limited to two chapters.
 
 ### Switch environments and roll back to pre-live
 
-1. From the root of the intended release checkout, with dependencies installed, Docker running and the Supabase CLI linked to the reader’s project, prepare the static files the function serves. Finish all four commands before changing the live setting.
-
-   ```sh
-   pnpm --filter playground quran:backend
-   pnpm --filter playground lane:data
-   pnpm --filter playground mufradat:data
-   pnpm --filter playground exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran/coverage-data
-   ```
-
-2. In the linked project’s **Edge Functions → Secrets**, choose the procedure supported by the function version you are releasing. Use `production` to go live and `prelive` to roll back.
-
-   - **Single credential pair (current main implementation).** Set `QF_CLIENT_ID` and `QF_CLIENT_SECRET` to the target environment’s matching pair and set `QF_ENV` to the target. Keep the pre-live pair in your password manager for rollback.
-   - **Stored pairs (requires the [issue #66 implementation](https://github.com/usmaanalii/personal-tools/commit/54548cbc723ca69add5a6aca7091d1f7ef75e424)).** Store `QF_PRELIVE_CLIENT_ID`, `QF_PRELIVE_CLIENT_SECRET`, `QF_PRODUCTION_CLIENT_ID`, and `QF_PRODUCTION_CLIENT_SECRET` once. For each subsequent switch, change only `QF_ENV`.
-
-3. Run `supabase functions deploy quran` from the same checkout using the Docker bundler. Each new instance reads the selected pair and starts with an empty token cache.
+1. Confirm the stored-pair version of the function is deployed and the backend release workflow is idle.
+2. In the reader project’s **Edge Functions → Secrets**, change only `QF_ENV`. Set it to `production` to go live or `prelive` to roll back. Both credential pairs stay in place.
+3. Run `gh workflow run deploy-pages.yml --ref main -f force_backend=true` and check the backend job summary. The workflow prepares the four static bundles and verifies the hosted release. An identical bundle can retain its version, so also check the live catalogue to confirm the active credentials.
 4. Open the deployed reader and verify the selected environment:
 
    | Target | What to check |
@@ -47,7 +43,14 @@ Request production `content` permission for the existing Backend/server app in t
    | Production | The catalogue lists 114 chapters. Open chapter 3, check that verses load with word details, and confirm the translation is attributed to Dr. Mustafa Khattab (resource 131). |
    | Pre-live | The catalogue lists only chapters 1 and 2. Open Al-Fatihah and confirm the translation is attributed to M.A.S. Abdel Haleem (resource 85). |
 
-If the production check fails, repeat steps 2–4 with `prelive` from the same prepared checkout.
+If the production check fails, repeat steps 2–4 with `prelive`.
+
+### Troubleshooting
+
+- `503` with “Quran content is not configured yet” means an ID or secret is empty, or `QF_ENV` is not exactly `prelive` or `production`.
+- A generic `502` means token acquisition or the upstream content request failed. Check that the selected environment and credential pair match, the app has the required Content API permission, and the provider is reachable. The response intentionally omits provider details and credentials.
+- A production response with only chapters 1 and 2 can indicate production permission has not been granted to the selected app, or the production credentials were not installed. Check access in the Quran Foundation Developer Console.
+- After changing secrets, deploy the function again so running instances reload configuration and discard cached tokens. Never diagnose by printing secret values or token responses.
 
 ## API contract
 

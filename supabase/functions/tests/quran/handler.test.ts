@@ -2,8 +2,30 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { delay, http, HttpResponse } from 'msw'
 import { server } from '../server'
 import { createQuranHandler } from '../../quran/handler'
+import { resolveQuranCredentials } from '../../quran/environment.ts'
 
 const origin = 'https://usmaanalii.github.io'
+it('selects credentials for the requested environment and keeps legacy pre-live configuration working', () => {
+  expect(resolveQuranCredentials({
+    QF_ENV: 'production', QF_PRELIVE_CLIENT_ID: 'pre-id', QF_PRELIVE_CLIENT_SECRET: 'pre-secret',
+    QF_PRODUCTION_CLIENT_ID: 'prod-id', QF_PRODUCTION_CLIENT_SECRET: 'prod-secret',
+  })).toEqual({ environment: 'production', clientId: 'prod-id', clientSecret: 'prod-secret' })
+  expect(resolveQuranCredentials({ QF_CLIENT_ID: 'legacy-id', QF_CLIENT_SECRET: 'legacy-secret' })).toEqual({ environment: 'prelive', clientId: 'legacy-id', clientSecret: 'legacy-secret' })
+})
+
+it('returns 503 when a partial pre-live credential pair is configured alongside legacy credentials', async () => {
+  const credentials = resolveQuranCredentials({
+    QF_PRELIVE_CLIENT_ID: 'new-client',
+    QF_CLIENT_ID: 'legacy-client',
+    QF_CLIENT_SECRET: 'legacy-secret',
+  })
+
+  const handler = createQuranHandler({ ...credentials, origins: [origin] })
+  const response = await handler(request())
+
+  expect(response.status).toBe(503)
+})
+
 function setup() {
   return createQuranHandler({ clientId: 'test-client', clientSecret: 'test-secret', environment: 'prelive', origins: [origin] })
 }
@@ -251,9 +273,15 @@ describe('Quran content proxy', () => {
   })
   it('keeps the selected production translation when using production credentials', async () => {
     let translationId = ''
+    let authorization = ''
     server.use(
-      http.post('https://oauth2.quran.foundation/oauth2/token', () => HttpResponse.json({ access_token: 'production-token', expires_in: 3600 })),
+      http.post('https://oauth2.quran.foundation/oauth2/token', ({ request }) => {
+        authorization = request.headers.get('Authorization') ?? ''
+        return HttpResponse.json({ access_token: 'production-token', expires_in: 3600 })
+      }),
       http.get('https://apis.quran.foundation/content/api/v4/verses/by_chapter/1', ({ request }) => {
+        expect(request.headers.get('x-auth-token')).toBe('production-token')
+        expect(request.headers.get('x-client-id')).toBe('production-client')
         translationId = new URL(request.url).searchParams.get('translations') ?? ''
         return HttpResponse.json({ verses: [] })
       }),
@@ -261,6 +289,7 @@ describe('Quran content proxy', () => {
     const handler = createQuranHandler({ clientId: 'production-client', clientSecret: 'production-secret', environment: 'production', origins: [origin] })
     expect((await handler(request('verses?chapter=1'))).status).toBe(200)
     expect(translationId).toBe('131')
+    expect(authorization).toBe(`Basic ${btoa('production-client:production-secret')}`)
   })
   it('returns chapter content without exposing credentials or tokens', async () => {
     upstream()
