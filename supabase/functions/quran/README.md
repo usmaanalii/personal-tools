@@ -21,14 +21,33 @@ Local template: `../.env.example`; copy to the gitignored `../.env`. Do not comm
 
 New Quran Foundation apps start in **pre-live**, a testing environment containing only Al-Fatihah (1) and Al-Baqarah (2). The full Quran requires approved production Content API access. This is the provider's access policy; it is not a restriction imposed by Supabase or this reader. The provider's [official quickstart](https://api-docs.quran.foundation/docs/quickstart/) documents the limitation but does not explain the reason for it. Our live checks confirmed that the configured pre-live credentials return exactly those two chapters.
 
-To enable the complete Quran:
+Request production `content` permission for the existing Backend/server app in the [Quran Foundation Developer Console](https://api-docs.quran.foundation/request-access/). Keep the reader in pre-live until production access is approved.
 
-1. Open the existing Backend/server app in the [Quran Foundation Developer Console](https://api-docs.quran.foundation/request-access/) and request production `content` permission.
-2. Once approved, save the matching production `QF_CLIENT_ID` and `QF_CLIENT_SECRET` directly in Supabase Edge Function secrets, and set `QF_ENV=production`. Never commit the credentials. The function selects the matching production OAuth and content hosts from this setting; changing the environment alone cannot upgrade pre-live credentials.
-3. Redeploy the function to replace any instances using the previous configuration or token.
-4. Verify the live chapter catalogue contains all 114 chapters, the selected production translation (131) is available, and verses outside chapters 1 and 2 load correctly. Run the deployment browser smoke against the actual website after publishing the corresponding frontend.
+### Switch environments and roll back to pre-live
 
-The current pre-live catalogue offers English translation 85 (M.A.S. Abdel Haleem), not 131. The function therefore selects 85 in pre-live and 131 in production, and the reader displays attribution from the returned resource. Production access and content have not yet been verified. Pushing the frontend to GitHub Pages does not grant production API access; while `QF_ENV=prelive`, the deployed prototype remains limited to two chapters.
+1. From the root of the intended release checkout, with dependencies installed, Docker running and the Supabase CLI linked to the reader’s project, prepare the static files the function serves. Finish all four commands before changing the live setting.
+
+   ```sh
+   pnpm --filter playground quran:backend
+   pnpm --filter playground lane:data
+   pnpm --filter playground mufradat:data
+   pnpm --filter playground exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran/coverage-data
+   ```
+
+2. In the linked project’s **Edge Functions → Secrets**, choose the procedure supported by the function version you are releasing. Use `production` to go live and `prelive` to roll back.
+
+   - **Single credential pair (current main implementation).** Set `QF_CLIENT_ID` and `QF_CLIENT_SECRET` to the target environment’s matching pair and set `QF_ENV` to the target. Keep the pre-live pair in your password manager for rollback.
+   - **Stored pairs (requires the [issue #66 implementation](https://github.com/usmaanalii/personal-tools/commit/54548cbc723ca69add5a6aca7091d1f7ef75e424)).** Store `QF_PRELIVE_CLIENT_ID`, `QF_PRELIVE_CLIENT_SECRET`, `QF_PRODUCTION_CLIENT_ID`, and `QF_PRODUCTION_CLIENT_SECRET` once. For each subsequent switch, change only `QF_ENV`.
+
+3. Run `supabase functions deploy quran` from the same checkout using the Docker bundler. Each new instance reads the selected pair and starts with an empty token cache.
+4. Open the deployed reader and verify the selected environment:
+
+   | Target | What to check |
+   | --- | --- |
+   | Production | The catalogue lists 114 chapters. Open chapter 3, check that verses load with word details, and confirm the translation is attributed to Dr. Mustafa Khattab (resource 131). |
+   | Pre-live | The catalogue lists only chapters 1 and 2. Open Al-Fatihah and confirm the translation is attributed to M.A.S. Abdel Haleem (resource 85). |
+
+If the production check fails, repeat steps 2–4 with `prelive` from the same prepared checkout.
 
 ## API contract
 
