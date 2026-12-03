@@ -1,6 +1,6 @@
 import { VERSES_PER_PAGE, VersesRequestSchema, LaneRequestSchema, LaneResponseSchema, LanePageRequestSchema, LanePageResponseSchema, SearchResponseSchema } from '../../../packages/api-contracts/src/quran.ts'
 import { ApiErrorSchema } from '../../../packages/api-contracts/src/error.ts'
-import { mapChapters, mapVerses } from './provider.ts'
+import { englishTranslation, mapChapters, mapVerses } from './provider.ts'
 import { enrichGrammar, type MorphologyReader } from './morphology.ts'
 import { MufradatRequestSchema, MufradatResponseSchema, MufradatCompleteResponseSchema } from '../../../packages/api-contracts/src/quran.ts'
 import { InvalidLaneCursor, type createBundledLaneReader } from './bundled-lane.ts'
@@ -90,7 +90,7 @@ export function createQuranHandler(config: Config) {
       if (!query || query.length > 100 || !['arabic', 'english'].includes(language ?? '') || !/^[1-9]\d{0,2}$/.test(requestedPage)) return error('Invalid search request.', 400)
       try {
         const pageNumber = Number(requestedPage)
-        const params = new URLSearchParams({ mode: 'advanced', query, page: requestedPage, size: '20', translation_ids: config.environment === 'prelive' ? '85' : '131', highlight: '0' })
+        const params = new URLSearchParams({ mode: 'advanced', query, page: requestedPage, size: '20', translation_ids: String(englishTranslation.id), highlight: '0' })
         const searchUrl = `${apiBase}/search/api/v1/search?${params}`
         const readSearch = (token: string) => fetch(searchUrl, { signal: AbortSignal.timeout(config.timeoutMs ?? 8_000), redirect: 'error', headers: { 'x-auth-token': token, 'x-client-id': config.clientId, Accept: 'application/json' } })
         const searchToken = await getToken('search')
@@ -106,8 +106,7 @@ export function createQuranHandler(config: Config) {
         const contentToken = keys.length ? await getToken('content') : ''
         const results = await Promise.all(keys.map(async key => {
           const [chapter, verse] = key.split(':').map(Number)
-          const translationId = config.environment === 'prelive' ? 85 : 131
-          const contentUrl = `${apiBase}/content/api/v4/verses/by_key/${key}?fields=text_uthmani&translations=${translationId}`
+          const contentUrl = `${apiBase}/content/api/v4/verses/by_key/${key}?fields=text_uthmani&translations=${englishTranslation.id}`
           const readContent = (token: string) => fetch(contentUrl, { signal: AbortSignal.timeout(config.timeoutMs ?? 8_000), redirect: 'error', headers: { 'x-auth-token': token, 'x-client-id': config.clientId, Accept: 'application/json' } })
           let content = await readContent(contentToken)
           if (content.status === 401) {
@@ -117,8 +116,8 @@ export function createQuranHandler(config: Config) {
           if (!content.ok) throw new Error('Verse unavailable')
           const mapped = ProviderSearchVerseSchema.parse(await content.json()).verse
           if (mapped.verse_number !== verse) throw new Error('Verse identity mismatch')
-          const translation = mapped.translations.find(item => item.resource_id === translationId)?.text
-          return { chapter, verse, chapterName: chapter === 1 ? 'Al-Fatihah' : 'Al-Baqarah', arabic: mapped.text_uthmani, translation, translationName: translationId === 85 ? 'M.A.S. Abdel Haleem' : 'Dr. Mustafa Khattab, The Clear Quran' }
+          const translation = mapped.translations.find(item => item.resource_id === englishTranslation.id)?.text
+          return { chapter, verse, chapterName: chapter === 1 ? 'Al-Fatihah' : 'Al-Baqarah', arabic: mapped.text_uthmani, translation, translationName: englishTranslation.name }
         }))
         return Response.json(SearchResponseSchema.parse({ status: 'ready', results, nextPage: provider.pagination.next_page?.toString() ?? null, coverage: 'limited' }), { headers })
       } catch {
@@ -175,8 +174,7 @@ export function createQuranHandler(config: Config) {
         return error('Dictionary temporarily unavailable.', 503)
       }
     }
-    const translationId = config.environment === 'prelive' ? 85 : 131
-    const path = route === 'chapters' ? 'chapters?language=en' : `verses/by_chapter/${chapter}?fields=text_uthmani&translations=${translationId}&per_page=${VERSES_PER_PAGE}&page=${page}${ownedContract ? '&words=true&word_fields=text_uthmani&language=en' : ''}`
+    const path = route === 'chapters' ? 'chapters?language=en' : `verses/by_chapter/${chapter}?fields=text_uthmani&translations=${englishTranslation.id}&per_page=${VERSES_PER_PAGE}&page=${page}${ownedContract ? '&words=true&word_fields=text_uthmani&language=en' : ''}`
     try {
       const read = async (token: string) => fetch(`${apiBase}/content/api/v4/${path}`, { signal: AbortSignal.timeout(config.timeoutMs ?? 8_000), redirect: 'error', headers: { 'x-auth-token': token, 'x-client-id': config.clientId } })
       const token = await getToken()
@@ -190,7 +188,7 @@ export function createQuranHandler(config: Config) {
       const payload: unknown = await response.json()
       const content = ownedContract
         ? route === 'chapters' ? mapChapters(payload) : await enrichDictionaryAvailability(
-          await enrichGrammar(mapVerses(payload, translationId, Number(page), Number(chapter)), Number(chapter), request.signal, config.readMorphology),
+          await enrichGrammar(mapVerses(payload, Number(page), Number(chapter)), Number(chapter), request.signal, config.readMorphology),
           lane, mufradat,
         )
         : payload

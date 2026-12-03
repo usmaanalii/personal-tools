@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { ChaptersResponseSchema, VersesResponseSchema } from '../../../packages/api-contracts/src/quran.ts'
 
+export const englishTranslation = { id: 85, name: 'M.A.S. Abdel Haleem' } as const
+
 const ProviderChaptersSchema = z.object({
   chapters: z.array(z.object({
     id: z.number(),
@@ -56,7 +58,7 @@ function mapWords(payload: unknown, chapter: number, verse: number) {
   }))
 }
 
-export function mapVerses(payload: unknown, translationId: number, page: number, chapter: number) {
+export function mapVerses(payload: unknown, page: number, chapter: number) {
   const provider = ProviderVersesSchema.parse(payload)
   if (provider.pagination.next_page !== null && provider.pagination.next_page !== page + 1) {
     throw new Error('Unexpected provider pagination')
@@ -65,10 +67,10 @@ export function mapVerses(payload: unknown, translationId: number, page: number,
     verses: provider.verses.map(verse => ({
       number: verse.verse_number,
       arabic: verse.text_uthmani,
-      translationHtml: verse.translations.find(translation => translation.resource_id === translationId)?.text,
+      translationHtml: verse.translations.find(translation => translation.resource_id === englishTranslation.id)?.text,
       words: mapWords(verse.words, chapter, verse.verse_number),
     })),
-    translationName: translationId === 85 ? 'M.A.S. Abdel Haleem' : 'Dr. Mustafa Khattab, The Clear Quran',
+    translationName: englishTranslation.name,
     nextPage: provider.pagination.next_page,
   })
 }

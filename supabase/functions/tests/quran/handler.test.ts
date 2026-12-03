@@ -54,28 +54,35 @@ function tokenScenario() {
 }
 afterEach(() => vi.useRealTimers())
 
-it('returns only readable search verses with attributed Content text and separate OAuth scopes', async () => {
+it.each([
+  { environment: 'prelive', authHost: 'prelive-oauth2.quran.foundation', apiHost: 'apis-prelive.quran.foundation' },
+  { environment: 'production', authHost: 'oauth2.quran.foundation', apiHost: 'apis.quran.foundation' },
+])('returns only readable search verses with attributed Content text and separate OAuth scopes in $environment', async ({ environment, authHost, apiHost }) => {
   const scopes: string[] = []
   server.use(
-    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', async ({ request }) => {
+    http.post(`https://${authHost}/oauth2/token`, async ({ request }) => {
       const scope = new URLSearchParams(await request.text()).get('scope') ?? ''
       scopes.push(scope)
       return HttpResponse.json({ access_token: `${scope}-token`, expires_in: 3600 })
     }),
-    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', ({ request }) => {
+    http.get(`https://${apiHost}/search/api/v1/search`, ({ request }) => {
       expect(request.headers.get('x-auth-token')).toBe('search-token')
       expect(request.headers.get('x-client-id')).toBe('test-client')
+      expect(new URL(request.url).searchParams.get('translation_ids')).toBe('85')
       return HttpResponse.json({ pagination: { current_page: 1, next_page: null, per_page: 5, total_pages: 1, total_records: 2 }, result: { navigation: [], verses: [
         { result_type: 'ayah', key: '13:30', name: 'unavailable' },
         { result_type: 'ayah', key: '1:3', name: 'search excerpt' },
       ] } })
     }),
-    http.get('https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/1:3', ({ request }) => {
+    http.get(`https://${apiHost}/content/api/v4/verses/by_key/1:3`, ({ request }) => {
       expect(request.headers.get('x-auth-token')).toBe('content-token')
+      expect(new URL(request.url).searchParams.get('translations')).toBe('85')
       return HttpResponse.json({ verse: { verse_number: 3, text_uthmani: 'الرَّحْمَٰنِ الرَّحِيمِ', translations: [{ resource_id: 85, text: 'the Lord of Mercy' }] } })
     }),
   )
-  const response = await setup()(request('v2/search?query=mercy&language=english'))
+  const handler = createQuranHandler({ clientId: 'test-client', clientSecret: 'test-secret', environment, origins: [origin] })
+  const response = await handler(request('v2/search?query=mercy&language=english'))
+
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual({ status: 'ready', results: [{ chapter: 1, verse: 3, chapterName: 'Al-Fatihah', arabic: 'الرَّحْمَٰنِ الرَّحِيمِ', translation: 'the Lord of Mercy', translationName: 'M.A.S. Abdel Haleem' }], nextPage: null, coverage: 'limited' })
   expect(scopes).toEqual(['search', 'content'])
@@ -271,25 +278,35 @@ describe('Quran content proxy', () => {
     expect((await setup()(request('verses?chapter=1'))).status).toBe(200)
     expect(translationId).toBe('85')
   })
-  it('keeps the selected production translation when using production credentials', async () => {
-    let translationId = ''
-    let authorization = ''
+  it('returns an Abdel Haleem translation for a verse from chapter 3 in production', async () => {
     server.use(
       http.post('https://oauth2.quran.foundation/oauth2/token', ({ request }) => {
-        authorization = request.headers.get('Authorization') ?? ''
+        expect(request.headers.get('Authorization')).toBe(`Basic ${btoa('production-client:production-secret')}`)
         return HttpResponse.json({ access_token: 'production-token', expires_in: 3600 })
       }),
-      http.get('https://apis.quran.foundation/content/api/v4/verses/by_chapter/1', ({ request }) => {
+      http.get('https://apis.quran.foundation/content/api/v4/verses/by_chapter/3', ({ request }) => {
         expect(request.headers.get('x-auth-token')).toBe('production-token')
         expect(request.headers.get('x-client-id')).toBe('production-client')
-        translationId = new URL(request.url).searchParams.get('translations') ?? ''
-        return HttpResponse.json({ verses: [] })
+        const translation = new URL(request.url).searchParams.get('translations') === '85'
+          ? { translations: [{ resource_id: 85, text: 'Alif Lam Mim' }] }
+          : {}
+
+        return HttpResponse.json({
+          verses: [{ verse_number: 1, text_uthmani: 'الٓمٓ', ...translation }],
+          pagination: { next_page: 2 },
+        })
       }),
     )
+
     const handler = createQuranHandler({ clientId: 'production-client', clientSecret: 'production-secret', environment: 'production', origins: [origin] })
-    expect((await handler(request('verses?chapter=1'))).status).toBe(200)
-    expect(translationId).toBe('131')
-    expect(authorization).toBe(`Basic ${btoa('production-client:production-secret')}`)
+    const response = await handler(request('v2/verses?chapter=3'))
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      verses: [{ number: 1, arabic: 'الٓمٓ', translationHtml: 'Alif Lam Mim' }],
+      translationName: 'M.A.S. Abdel Haleem',
+      nextPage: 2,
+    })
   })
   it('returns chapter content without exposing credentials or tokens', async () => {
     upstream()

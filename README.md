@@ -53,7 +53,7 @@ See [edition review, licence and mappings](apps/playground/data/mufradat/README.
 - Bookmark an ayah and find it again in My bookmarks.
 - Switch between Read, Chapters and Bookmarks in the reader navigation.
 
-The reader loads Quran Foundation content through a Supabase Edge Function. It loads verses in pages, credits the translation source, and lets you retry failed requests. The current API environment is pre-live, so only Al-Fatihah and Al-Baqarah are available. All 114 chapters require Quran Foundation production approval; see [Production access](supabase/functions/quran/README.md#production-access). Frontend changes are published by the Pages workflow after a push to `main`. Audio playback and reading progress are not connected yet. See the [Playground setup](apps/playground/README.md#quran-api-setup) and [function setup](supabase/functions/quran/README.md).
+The reader loads Quran Foundation content through a Supabase Edge Function. It loads verses in pages, credits the translation source, and lets you retry failed requests. Production access provides a catalogue of 114 chapters. The pre-live environment provides Al-Fatihah and Al-Baqarah. Frontend changes are published by the Pages workflow after a push to `main`. Audio playback and reading progress are not connected yet. See the [Playground setup](apps/playground/README.md#quran-api-setup) and [function setup](supabase/functions/quran/README.md).
 
 ## Shared API contracts
 

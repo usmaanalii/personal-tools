@@ -29,7 +29,7 @@ To enable the complete Quran:
 2. In Supabase Dashboard → Edge Functions → Secrets, add both environment-specific pairs once. Set `QF_PRELIVE_CLIENT_ID`, `QF_PRELIVE_CLIENT_SECRET`, `QF_PRODUCTION_CLIENT_ID`, and `QF_PRODUCTION_CLIENT_SECRET` to their matching credentials. Keep values in the dashboard or password manager. Never put production credentials in a local `.env`, source control, logs, or chat.
 3. Keep `QF_ENV=prelive` until production access is approved. Use the procedure below for the first switch and each later switch.
 
-The current pre-live catalogue offers English translation 85 (M.A.S. Abdel Haleem), not 131. The function therefore selects 85 in pre-live and 131 in production, and the reader displays attribution from the returned resource. Production access and content have not yet been verified. Pushing the frontend to GitHub Pages does not grant production API access; while `QF_ENV=prelive`, the deployed prototype remains limited to two chapters.
+The function requests the English translation by M.A.S. Abdel Haleem (resource 85) in both environments and returns its attribution to the reader. Quran Foundation removed The Clear Quran (resource 131). The pre-live environment remains limited to two chapters. [Quran Foundation API updates](https://api-docs.quran.foundation/docs/updates/)
 
 ### Switch environments and roll back to pre-live
 
@@ -40,7 +40,7 @@ The current pre-live catalogue offers English translation 85 (M.A.S. Abdel Halee
 
    | Target | What to check |
    | --- | --- |
-   | Production | The catalogue lists 114 chapters. Open chapter 3, check that verses load with word details, and confirm the translation is attributed to Dr. Mustafa Khattab (resource 131). |
+   | Production | The catalogue lists 114 chapters. Open chapter 3, check that verses load with word details, and confirm the translation is attributed to M.A.S. Abdel Haleem (resource 85). |
    | Pre-live | The catalogue lists only chapters 1 and 2. Open Al-Fatihah and confirm the translation is attributed to M.A.S. Abdel Haleem (resource 85). |
 
 If the production check fails, repeat steps 2–4 with `prelive`.
@@ -48,7 +48,7 @@ If the production check fails, repeat steps 2–4 with `prelive`.
 ### Troubleshooting
 
 - `503` with “Quran content is not configured yet” means an ID or secret is empty, or `QF_ENV` is not exactly `prelive` or `production`.
-- A generic `502` means token acquisition or the upstream content request failed. Check that the selected environment and credential pair match, the app has the required Content API permission, and the provider is reachable. The response intentionally omits provider details and credentials.
+- A generic `502` can follow a token, content request or response validation failure. If chapters load but verses fail, check that the selected translation is still listed in Quran Foundation's translation catalogue and appears in the verse response. For failures across routes, check the credential pair, Content API permission and provider availability.
 - A production response with only chapters 1 and 2 can indicate production permission has not been granted to the selected app, or the production credentials were not installed. Check access in the Quran Foundation Developer Console.
 - After changing secrets, deploy the function again so running instances reload configuration and discard cached tokens. Never diagnose by printing secret values or token responses.
 
@@ -57,7 +57,7 @@ If the production check fails, repeat steps 2–4 with `prelive`.
 The entry point is `index.ts`, which imports `handler.ts`, the private `provider.ts` adapter, and schemas from `packages/api-contracts`. Deploy function `quran` to the existing `scratch-pages-hello-world` project from the complete repository root using the Supabase CLI; it must bundle all relative imports. Keep the function-specific `deno.json` and `deno.lock`. Uploading only the two former source files is insufficient. This is a deliberately public reading endpoint; `verify_jwt=false` allows visitors without user sessions. Do not reuse that setting for private data endpoints. The browser sends its public `apikey` header, but the handler does not treat this public value as authentication.
 
 - `GET /functions/v1/quran/chapters`: chapter metadata, `language=en`.
-- `GET /functions/v1/quran/verses?chapter=<1–114>&page=<1–15>`: one page of up to 20 verses, Uthmani text, translation 85 (M.A.S. Abdel Haleem) in pre-live or 131 (Dr. Mustafa Khattab, The Clear Quran) in production. Page defaults to 1.
+- `GET /functions/v1/quran/verses?chapter=<1–114>&page=<1–15>`: one page of up to 20 verses with Uthmani text and translation 85 (M.A.S. Abdel Haleem). Page defaults to 1.
 - `OPTIONS`: CORS preflight for allowed browser origins.
 - Unknown routes/parameters, duplicate parameters, and out-of-range inputs return 400; other methods return 405. Disallowed or absent Origin returns 403. Missing/invalid server configuration returns 503. Upstream failures return a generic 502, or 429 for upstream throttling.
 
