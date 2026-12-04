@@ -1,4 +1,4 @@
-import { mkdtemp, writeFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { once } from 'node:events'
@@ -25,4 +25,27 @@ it('serves built HTML under the deployment prefix without falling back for missi
   expect(homepage.status).toBe(200)
   expect(await homepage.text()).toContain('Built homepage')
   expect((await fetch(`${base}missing-page/`)).status).toBe(404)
+})
+
+it('returns 404 for an encoded path outside the built directory', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'playground-static-'))
+  onTestFinished(() => rm(directory, { recursive: true, force: true }))
+  const dist = join(directory, 'dist')
+  await mkdir(dist)
+  await writeFile(join(directory, 'outside.txt'), 'outside the build')
+  const server = createStaticServer(dist)
+  onTestFinished(async () => {
+    if (!server.listening) return
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
+  })
+
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const address = server.address()
+
+  if (!address || typeof address === 'string') throw new Error('Expected a TCP address')
+
+  const response = await fetch(`http://127.0.0.1:${address.port}/personal-tools/..%2Foutside.txt`)
+
+  expect(response.status).toBe(404)
 })
