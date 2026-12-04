@@ -71,22 +71,21 @@ function requests a separate OAuth2 `search` token, sends `x-auth-token` and
 `x-client-id` to the Search API, and keeps the existing `content` token for
 verse lookups. Both scopes have separate in-memory caches, early renewal and
 one retry after a 401. The Search endpoint uses advanced mode with a provider
-page size of 20. The function returns only verse keys in chapters 1–2 and
-loads their Uthmani text and attributed translation from the Content API.
+page size of 20. The function uses the current Content chapter catalogue to
+validate verse references and supply chapter names. It loads the Uthmani text
+and attributed translation from the Content API for each readable match.
 
-Provider pages may contain matches outside those chapters. A response can
-therefore have no visible verses and still have a next page. The response
-reports limited coverage, and the app does not display the provider's total as
-a count for chapters 1–2. The Search API does not document a chapter filter.
-The selected `language` describes the reader query; matching and Arabic
-normalisation remain provider-owned. Search result snippets do not identify a
-translation, so the function does not use them as attributed display text.
+The response reports `complete` coverage when the Content catalogue contains
+all 114 chapters and `limited` coverage for a partial catalogue. Pre-live
+contains chapters 1 and 2. An upstream results page with no readable matches
+can still include a next page. The provider determines matching and Arabic
+normalisation. The selected `language` describes the reader query.
 
-The pre-live Content catalogue and translation 85 are verified for chapters
-1–2. Live Search requests returned verse keys outside them, but Content could
-not retrieve `13:30`. Search access alone does not establish production Content
-access or complete Search coverage. Provider quotas and exact matching rules
-remain unconfirmed. Search failures return a generic 502, or 429 for upstream
+Production requires the app's approved Search permission. After release,
+verify that an English and an Arabic text search each return a result outside
+chapters 1 and 2, and open a result in the reader. [Quran Foundation quickstart](https://api-docs.quran.foundation/docs/quickstart/)
+
+Search failures return a generic 502, or 429 for upstream
 throttling. Malformed requests return 400. The existing per-instance request
 budget also applies to Search.
 

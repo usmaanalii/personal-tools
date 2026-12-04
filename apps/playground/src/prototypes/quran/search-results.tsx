@@ -20,7 +20,7 @@ export function SearchResults({ state, onSelect, onRetry, onNextPage }: {
   </div>
   const nextPage = state.nextPage
   return <div className="mt-4 space-y-3">
-    {state.results.length === 0 && <p role="status">No matches in Al-Fatihah or Al-Baqarah on this page.{nextPage ? ' Continue to the next page.' : ''}</p>}
+    {state.results.length === 0 && <p role="status">No matches on this page.{nextPage ? ' Continue to the next page.' : ''}</p>}
     {state.results.map(result => <button
       className="block min-h-11 w-full rounded-ui-control border border-solid border-ui-border bg-ui-surface p-4 text-left text-ui-foreground focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-ui-focus"
       type="button" key={`${result.chapter}:${result.verse}`} onClick={() => onSelect(result.chapter, result.verse)}

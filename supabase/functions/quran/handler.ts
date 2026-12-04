@@ -57,6 +57,20 @@ export function createQuranHandler(config: Config) {
     pendingTokens[scope] ??= fetchToken(scope).finally(() => { pendingTokens[scope] = undefined })
     return pendingTokens[scope]
   }
+
+  async function readContent(path: string): Promise<Response> {
+    const read = (token: string) => fetch(`${apiBase}/content/api/v4/${path}`, { signal: AbortSignal.timeout(config.timeoutMs ?? 8_000), redirect: 'error', headers: { 'x-auth-token': token, 'x-client-id': config.clientId, Accept: 'application/json' } })
+    const token = await getToken()
+    const response = await read(token)
+
+    if (response.status !== 401) return response
+
+    // Preserve any newer token acquired by a simultaneous request.
+    if (cachedTokens.content?.value === token) delete cachedTokens.content
+
+    return read(await getToken())
+  }
+
   return async (request: Request): Promise<Response> => {
     const origin = request.headers.get('origin') ?? ''
     const headers = { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'apikey, content-type', 'Access-Control-Allow-Methods': 'GET, OPTIONS', Vary: 'Origin', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
@@ -102,24 +116,31 @@ export function createQuranHandler(config: Config) {
         if (!found.ok) return error('Quran search is temporarily unavailable. Please try again.', found.status === 429 ? 429 : 502)
         const provider = ProviderSearchSchema.parse(await found.json())
         if (provider.pagination.current_page !== pageNumber || (provider.pagination.next_page !== null && provider.pagination.next_page !== pageNumber + 1)) throw new Error('Unexpected search page')
-        const keys = provider.result.verses.filter(verse => verse.result_type === 'ayah' && /^(1|2):[1-9]\d{0,2}$/.test(verse.key)).map(verse => verse.key)
-        const contentToken = keys.length ? await getToken('content') : ''
-        const results = await Promise.all(keys.map(async key => {
-          const [chapter, verse] = key.split(':').map(Number)
-          const contentUrl = `${apiBase}/content/api/v4/verses/by_key/${key}?fields=text_uthmani&translations=${englishTranslation.id}`
-          const readContent = (token: string) => fetch(contentUrl, { signal: AbortSignal.timeout(config.timeoutMs ?? 8_000), redirect: 'error', headers: { 'x-auth-token': token, 'x-client-id': config.clientId, Accept: 'application/json' } })
-          let content = await readContent(contentToken)
-          if (content.status === 401) {
-            if (cachedTokens.content?.value === contentToken) delete cachedTokens.content
-            content = await readContent(await getToken('content'))
-          }
+        const catalogue = await readContent('chapters?language=en')
+        if (!catalogue.ok) return error('Quran search is temporarily unavailable. Please try again.', catalogue.status === 429 ? 429 : 502)
+
+        const { chapters } = mapChapters(await catalogue.json())
+        const chaptersById = new Map(chapters.map(chapter => [chapter.id, chapter]))
+        const matches = provider.result.verses.flatMap(hit => {
+          if (hit.result_type !== 'ayah' || !/^[1-9]\d{0,2}:[1-9]\d{0,2}$/.test(hit.key)) return []
+
+          const [chapterId, verse] = hit.key.split(':').map(Number)
+          const chapter = chaptersById.get(chapterId)
+          if (!chapter || verse > chapter.verses) return []
+
+          return [{ key: hit.key, chapter, verse }]
+        })
+        const results = await Promise.all(matches.map(async ({ key, chapter, verse }) => {
+          const content = await readContent(`verses/by_key/${key}?fields=text_uthmani&translations=${englishTranslation.id}`)
           if (!content.ok) throw new Error('Verse unavailable')
           const mapped = ProviderSearchVerseSchema.parse(await content.json()).verse
           if (mapped.verse_number !== verse) throw new Error('Verse identity mismatch')
           const translation = mapped.translations.find(item => item.resource_id === englishTranslation.id)?.text
-          return { chapter, verse, chapterName: chapter === 1 ? 'Al-Fatihah' : 'Al-Baqarah', arabic: mapped.text_uthmani, translation, translationName: englishTranslation.name }
+          return { chapter: chapter.id, verse, chapterName: chapter.name, arabic: mapped.text_uthmani, translation, translationName: englishTranslation.name }
         }))
-        return Response.json(SearchResponseSchema.parse({ status: 'ready', results, nextPage: provider.pagination.next_page?.toString() ?? null, coverage: 'limited' }), { headers })
+        const coverage = chapters.length === 114 ? 'complete' : 'limited'
+
+        return Response.json(SearchResponseSchema.parse({ status: 'ready', results, nextPage: provider.pagination.next_page?.toString() ?? null, coverage }), { headers })
       } catch {
         return error('Quran search is temporarily unavailable. Please try again.', 502)
       }
@@ -176,14 +197,7 @@ export function createQuranHandler(config: Config) {
     }
     const path = route === 'chapters' ? 'chapters?language=en' : `verses/by_chapter/${chapter}?fields=text_uthmani&translations=${englishTranslation.id}&per_page=${VERSES_PER_PAGE}&page=${page}${ownedContract ? '&words=true&word_fields=text_uthmani&language=en' : ''}`
     try {
-      const read = async (token: string) => fetch(`${apiBase}/content/api/v4/${path}`, { signal: AbortSignal.timeout(config.timeoutMs ?? 8_000), redirect: 'error', headers: { 'x-auth-token': token, 'x-client-id': config.clientId } })
-      const token = await getToken()
-      let response = await read(token)
-      if (response.status === 401) {
-        // Do not invalidate a newer token acquired by a simultaneous request.
-        if (cachedTokens.content?.value === token) delete cachedTokens.content
-        response = await read(await getToken())
-      }
+      const response = await readContent(path)
       if (!response.ok) return error('Quran content is temporarily unavailable. Please try again.', response.status === 429 ? 429 : 502)
       const payload: unknown = await response.json()
       const content = ownedContract

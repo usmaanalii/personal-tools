@@ -115,23 +115,29 @@ it('shows attributed, limited results from the Quran function', async () => {
   await user.click(screen.getByRole('button', { name: 'Search Quran' }))
   expect(await screen.findByRole('button', { name: /Al-Fatihah 1:3/ })).toBeVisible()
   expect(screen.getByText('M.A.S. Abdel Haleem')).toBeVisible()
-  expect(screen.getByText('Searching Al-Fatihah and Al-Baqarah only.')).toBeVisible()
+  expect(screen.getByText('Search is limited to chapters available in the reader.')).toBeVisible()
 })
 
-it('opens a result from the search service', async () => {
-  const search = vi.spyOn(searchService, 'search').mockResolvedValue({ status: 'ready', results: [{ chapter: 1, verse: 3, chapterName: 'Al-Fātiḥah', arabic: 'نص', translation: 'Result translation', translationName: 'Translator' }], nextPage: null, coverage: 'complete' })
-  try {
-    const { user } = await renderReader()
-    await user.click(screen.getByRole('button', { name: /^Search$/ }))
-    await user.type(screen.getByRole('textbox', { name: 'Search the Quran' }), 'mercy')
-    await user.click(screen.getByRole('button', { name: 'Search Quran' }))
-    await user.click(await screen.findByRole('button', { name: /Al-Fātiḥah 1:3/ }))
-    expect((await screen.findByText('1:3')).closest('article')).toHaveFocus()
-    await user.click(screen.getByRole('button', { name: /^Search$/ }))
-    expect(screen.getByRole('button', { name: /Al-Fātiḥah 1:3/ })).toHaveFocus()
-  } finally {
-    search.mockRestore()
-  }
+it('opens a search result in a later chapter and restores focus to the result on return', async () => {
+  const resultName = /Ar-Raḥmān 55:1/
+  server.use(http.get(`${quranEndpoint}/search`, () => HttpResponse.json({
+    status: 'ready',
+    results: [{ chapter: 55, verse: 1, chapterName: 'Ar-Raḥmān', arabic: 'ٱلرَّحْمَٰنُ', translation: 'The Lord of Mercy', translationName: 'M.A.S. Abdel Haleem' }],
+    nextPage: null,
+    coverage: 'complete',
+  })))
+
+  const { user } = await renderReader()
+  await user.click(screen.getByRole('button', { name: /^Search$/ }))
+  await user.type(screen.getByRole('textbox', { name: 'Search the Quran' }), 'mercy')
+  await user.click(screen.getByRole('button', { name: 'Search Quran' }))
+  await user.click(await screen.findByRole('button', { name: resultName }))
+
+  expect((await screen.findByText('55:1')).closest('article')).toHaveFocus()
+
+  await user.click(screen.getByRole('button', { name: /^Search$/ }))
+
+  expect(screen.getByRole('button', { name: resultName })).toHaveFocus()
 })
 
 it('restores the selected result page after returning from Read', async () => {

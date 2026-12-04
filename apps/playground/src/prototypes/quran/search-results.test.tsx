@@ -41,5 +41,5 @@ it('offers the next page when the current page is empty', async () => {
   render(<SearchResults state={{ status: 'ready', results: [], nextPage: 'next' }} onSelect={() => {}} onRetry={() => {}} onNextPage={next} />)
   await userEvent.setup().click(screen.getByRole('button', { name: 'Next results' }))
   expect(next).toHaveBeenCalledWith('next')
-  expect(screen.getByRole('status')).toHaveTextContent('No matches in Al-Fatihah or Al-Baqarah on this page')
+  expect(screen.getByRole('status')).toHaveTextContent('No matches on this page. Continue to the next page.')
 })
