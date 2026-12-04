@@ -10,13 +10,32 @@ import { CoverageLookupRequestSchema, CoverageLookupResponseSchema } from '../..
 import { InvalidCoverageCursor, type createCoverageLookup } from './coverage.ts'
 import { z } from 'zod'
 
+const ProviderNavigationHitSchema = z.object({
+  result_type: z.string(), key: z.union([z.string(), z.number()]),
+  arabic: z.string().optional().catch(undefined), name: z.string().optional().catch(undefined),
+})
 const ProviderSearchSchema = z.object({
-  pagination: z.object({ current_page: z.number().int().positive(), next_page: z.number().int().positive().nullable() }),
+  pagination: z.object({
+    current_page: z.number().int().positive(), next_page: z.number().int().positive().nullable(),
+    per_page: z.literal(VERSES_PER_PAGE).optional().catch(undefined),
+    total_records: z.number().int().nonnegative().optional().catch(undefined),
+  }),
   result: z.object({ verses: z.array(z.object({ result_type: z.string(), key: z.string() })), navigation: z.unknown().optional() }),
 })
 const ProviderSearchVerseSchema = z.object({
   verse: z.object({ verse_number: z.number().int(), text_uthmani: z.string().trim().min(1), translations: z.array(z.object({ resource_id: z.number(), text: z.string().trim().min(1) })) }),
 })
+
+function getArabicMatches(canonical: string, providerArabic?: string, name?: string) {
+  if (providerArabic !== canonical || !name || !/^[^<>]*(?:<em>[^<>]+<\/em>[^<>]*)+$/u.test(name)) return undefined
+  if (name.replaceAll(/<\/?em>/gu, '') !== canonical) return undefined
+
+  return Array.from(name.matchAll(/<em>([^<>]+)<\/em>/gu), (match, index) => {
+    const start = match.index - index * '<em></em>'.length
+
+    return { start, end: start + match[1].length }
+  })
+}
 
 type Config = {
   clientId: string
@@ -123,29 +142,38 @@ export function createQuranHandler(config: Config) {
 
         const { chapters } = mapChapters(await catalogue.json())
         const chaptersById = new Map(chapters.map(chapter => [chapter.id, chapter]))
-        const hits = language === 'arabic'
-          ? z.array(z.object({ result_type: z.string(), key: z.string() })).parse(provider.result.navigation)
+        const hits: z.infer<typeof ProviderNavigationHitSchema>[] = language === 'arabic'
+          ? z.array(ProviderNavigationHitSchema).parse(provider.result.navigation)
           : provider.result.verses
-        const matches = hits.flatMap(hit => {
-          if (hit.result_type !== 'ayah' || !/^[1-9]\d{0,2}:[1-9]\d{0,2}$/.test(hit.key)) return []
+        const matches = hits.flatMap((hit, index) => {
+          if (hit.result_type !== 'ayah' || typeof hit.key !== 'string' || !/^[1-9]\d{0,2}:[1-9]\d{0,2}$/.test(hit.key)) return []
+          if (hits.findIndex(candidate => candidate.result_type === 'ayah' && candidate.key === hit.key) !== index) return []
 
           const [chapterId, verse] = hit.key.split(':').map(Number)
           const chapter = chaptersById.get(chapterId)
           if (!chapter || verse > chapter.verses) return []
 
-          return [{ key: hit.key, chapter, verse }]
+          return [{ hit, chapter, verse }]
         })
-        const results = await Promise.all(matches.map(async ({ key, chapter, verse }) => {
-          const content = await readContent(`verses/by_key/${key}?fields=text_uthmani&translations=${englishTranslation.id}`)
+        const results = await Promise.all(matches.map(async ({ hit, chapter, verse }) => {
+          const content = await readContent(`verses/by_key/${hit.key}?fields=text_uthmani&translations=${englishTranslation.id}`)
           if (!content.ok) throw new Error('Verse unavailable')
           const mapped = ProviderSearchVerseSchema.parse(await content.json()).verse
           if (mapped.verse_number !== verse) throw new Error('Verse identity mismatch')
           const translation = mapped.translations.find(item => item.resource_id === englishTranslation.id)?.text
-          return { chapter: chapter.id, verse, chapterName: chapter.name, arabic: mapped.text_uthmani, translation, translationName: englishTranslation.name }
+          const arabicMatches = getArabicMatches(mapped.text_uthmani, hit.arabic, hit.name)
+
+          return { chapter: chapter.id, verse, chapterName: chapter.name, arabic: mapped.text_uthmani, arabicMatches, translation, translationName: englishTranslation.name }
         }))
         const coverage = chapters.length === 114 ? 'complete' : 'limited'
+        const { per_page: pageSize, total_records: total, next_page: nextPage } = provider.pagination
+        const offset = (pageNumber - 1) * VERSES_PER_PAGE
+        const matchingAyahs = language === 'arabic' && coverage === 'complete' && pageSize && total !== undefined
+          && total >= offset && results.length === hits.length
+          && results.length === Math.min(pageSize, total - offset) && Boolean(nextPage) === (total > offset + pageSize)
+          ? total : undefined
 
-        return Response.json(SearchResponseSchema.parse({ status: 'ready', results, nextPage: provider.pagination.next_page?.toString() ?? null, coverage }), { headers })
+        return Response.json(SearchResponseSchema.parse({ status: 'ready', results, nextPage: nextPage?.toString() ?? null, coverage, matchingAyahs }), { headers })
       } catch {
         return error('Quran search is temporarily unavailable. Please try again.', 502)
       }

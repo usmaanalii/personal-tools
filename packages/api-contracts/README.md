@@ -16,11 +16,14 @@ import { ApiErrorSchema } from '@scratch-pages/api-contracts/error'
 search interface. A request carries a non-empty query, Arabic or English mode,
 and a nullable opaque page token. A ready response carries attributed text
 results, a nullable next-page token and complete, limited or unknown coverage.
-An unavailable response is distinct from an empty result. Result strings are
-rendered as text. The reader calls the Quran function's `/v2/search` route when
-configured. That route currently returns results from chapters 1–2 with
-Content API text and translation attribution. The page token is the next
-provider page number, encoded as a string.
+An optional `matchingAyahs` counts distinct matching verses under complete
+coverage. A result can carry `arabicMatches`, ordered ranges with an inclusive
+`start` and exclusive `end` in UTF-16 code units of the canonical `arabic`
+string. Consumers render the canonical string as text and ignore invalid ranges.
+An unavailable response is distinct from an empty result. The reader calls
+the Quran function's `/v2/search` route when configured. Results use Content
+API text and translation attribution for the chapters available to the reader.
+The page token is the next provider page number, encoded as a string.
 
 Quran verses may additionally contain `words: QuranWord[]`. Each word has
 `chapter`, `verse`, `position` (positive provider position), `arabic`, and nullable

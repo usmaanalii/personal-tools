@@ -69,13 +69,25 @@ export const SearchResultSchema = z.object({
   verse: z.number().int().min(1).max(286),
   chapterName: z.string().trim().min(1),
   arabic: z.string().trim().min(1),
+  arabicMatches: z.array(z.object({ start: z.number().int().nonnegative(), end: z.number().int().positive() })).optional().catch(undefined),
   translation: z.string().trim().min(1),
   translationName: z.string().trim().min(1),
+}).transform(result => {
+  const { arabic, arabicMatches } = result
+  // Keep connected letters and combining marks in the same text run.
+  const valid = arabicMatches?.every(({ start, end }, index, ranges) =>
+    start >= (ranges[index - 1]?.end ?? 0) && start < end && end <= arabic.length
+    && (start === 0 || /\s/u.test(arabic.charAt(start - 1)))
+    && (end === arabic.length || /\s/u.test(arabic.charAt(end)))
+    && /\S/u.test(arabic.slice(start, end)),
+  )
+
+  return valid === false ? { ...result, arabicMatches: undefined } : result
 })
 export type SearchResult = z.infer<typeof SearchResultSchema>
 export const SearchResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('unavailable') }),
-  z.object({ status: z.literal('ready'), results: z.array(SearchResultSchema), nextPage: z.string().min(1).nullable(), coverage: z.enum(['complete', 'limited', 'unknown']) }),
+  z.object({ status: z.literal('ready'), results: z.array(SearchResultSchema), nextPage: z.string().min(1).nullable(), coverage: z.enum(['complete', 'limited', 'unknown']), matchingAyahs: z.number().int().nonnegative().optional() }),
 ])
 export type SearchResponse = z.infer<typeof SearchResponseSchema>
 

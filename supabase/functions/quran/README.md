@@ -113,6 +113,17 @@ can still include a next page. The provider determines matching and Arabic
 normalisation apart from the spelling mapping above. The selected `language`
 describes the reader query.
 
+The function exposes `matchingAyahs` only for Quran-only Arabic search with
+complete Content coverage and a provider total consistent with the readable
+ayahs and pagination on the current page. Duplicate or non-ayah records are
+filtered on each page. Provider pagination supplies the order across pages.
+
+For Arabic matches, the function checks that the plain Search text and the
+Search name with its `<em>` markers removed both match the canonical Content
+text. Valid markers become ranges over the canonical text. A marker that cuts
+through a word or fails validation leaves the ayah unmarked. This uses the
+existing Search and Content requests.
+
 Production requires the app's approved Search permission. After release,
 verify that an English and an Arabic text search each return a result outside
 chapters 1 and 2, and open a result in the reader. [Quran Foundation quickstart](https://api-docs.quran.foundation/docs/quickstart/)

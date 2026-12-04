@@ -2,6 +2,38 @@ import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { mockQuranContent } from './content-fixture'
 
+test('keeps focused search results below the reader controls after advancing a long page', async ({ page }) => {
+  await page.setViewportSize({ width: 812, height: 375 })
+  await mockQuranContent(page)
+  await page.route('**/functions/v1/quran/v2/search?*', route => {
+    const params = new URL(route.request().url()).searchParams
+    const secondPage = params.get('page') === '2'
+    const results = Array.from({ length: secondPage ? 1 : 20 }, (_, index) => ({
+      chapter: 2, verse: secondPage ? 21 : index + 1, chapterName: 'Al-Baqarah',
+      arabic: 'نص للاختبار', translation: 'Example translation', translationName: 'Translator',
+    }))
+
+    return route.fulfill({ json: { status: 'ready', results, nextPage: secondPage ? null : '2', coverage: 'complete', matchingAyahs: 21 } })
+  })
+
+  await page.goto('./quran/')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  const search = page.getByRole('textbox', { name: 'Search the Quran' })
+  await search.fill('العالمين')
+  await search.press('Enter')
+  const next = page.getByRole('button', { name: 'Next results' })
+  await next.focus()
+  await page.keyboard.press('Enter')
+
+  const results = page.getByRole('region', { name: 'Search results' })
+  await expect(results.getByRole('button', { name: /Al-Baqarah 2:21/ })).toBeVisible()
+  await expect(results).toBeFocused()
+  const position = await results.boundingBox()
+  const navigation = await page.getByRole('navigation', { name: 'Reader controls' }).boundingBox()
+  if (!position || !navigation) throw new Error('Search results and navigation must be visible')
+  expect(position.y).toBeGreaterThanOrEqual(navigation.y + navigation.height)
+})
+
 test('search and verse navigation fit a narrow screen and work by keyboard', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await mockQuranContent(page)
