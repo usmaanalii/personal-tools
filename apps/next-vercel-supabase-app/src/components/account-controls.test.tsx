@@ -12,13 +12,16 @@ it('lets a guest request email sign-in from the account section', async () => {
       .fn<EmailLinkAuth['requestEmailLink']>()
       .mockResolvedValue('accepted'),
   }
+
   const user = userEvent.setup()
   render(<AccountControls session={{ status: 'guest' }} actions={actions} />)
+
   await user.click(screen.getByRole('button', { name: 'Sign in with email' }))
   const email = screen.getByRole('textbox', { name: 'Email address' })
   expect(email).toHaveAccessibleDescription(/same account/i)
   await user.type(email, 'reader@example.test')
   await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
+
   expect(actions.requestEmailLink).toHaveBeenCalledExactlyOnceWith(
     'reader@example.test',
   )
@@ -31,14 +34,17 @@ it('moves keyboard focus into the email form and restores it on cancellation', a
     signOut: vi.fn(async () => {}),
     requestEmailLink: vi.fn<EmailLinkAuth['requestEmailLink']>(),
   }
+
   const user = userEvent.setup()
   render(<AccountControls session={{ status: 'guest' }} actions={actions} />)
   const open = screen.getByRole('button', { name: 'Sign in with email' })
+
   await user.click(open)
   const email = screen.getByRole('textbox', { name: 'Email address' })
   expect(email).toHaveFocus()
   await user.type(email, 'reader@example.test')
   await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
   expect(open).toHaveFocus()
   expect(screen.queryByRole('textbox', { name: 'Email address' })).toBeNull()
   expect(actions.requestEmailLink).not.toHaveBeenCalled()
@@ -86,13 +92,16 @@ it('keeps the email address and offers a retry after throttling', async () => {
       .mockResolvedValueOnce('rate-limited')
       .mockResolvedValue('accepted'),
   }
+
   const user = userEvent.setup()
   render(<AccountControls session={{ status: 'guest' }} actions={actions} />)
+
   await user.click(screen.getByRole('button', { name: 'Sign in with email' }))
   const email = screen.getByRole('textbox', { name: 'Email address' })
   await user.type(email, 'reader@example.test')
   const send = screen.getByRole('button', { name: 'Send sign-in link' })
   await user.click(send)
+
   expect(await screen.findByRole('alert')).toHaveTextContent(
     /too many requests/i,
   )
@@ -117,6 +126,7 @@ it('keeps an offline guest in the form so they can retry when connected', async 
       .fn<EmailLinkAuth['requestEmailLink']>()
       .mockResolvedValue('accepted'),
   }
+
   const user = userEvent.setup()
   render(<AccountControls session={{ status: 'guest' }} actions={actions} />)
 
@@ -140,13 +150,16 @@ it('starts Google sign-in once and announces progress while it waits', async () 
     signIn: vi.fn(() => pending.promise),
     signOut: vi.fn(async () => {}),
   }
+
   const user = userEvent.setup()
   render(<AccountControls session={{ status: 'guest' }} actions={actions} />)
+
   await user.tab()
   expect(
     screen.getByRole('button', { name: 'Sign in with Google' }),
   ).toHaveFocus()
   await user.keyboard('{Enter}')
+
   expect(screen.getByRole('button', { name: 'Opening Google…' })).toBeDisabled()
   expect(screen.getByRole('status')).toHaveTextContent('Opening Google…')
   expect(actions.signIn).toHaveBeenCalledTimes(1)
@@ -158,9 +171,12 @@ it('offers a retry when starting Google sign-in fails', async () => {
     signIn: vi.fn(async () => {}).mockRejectedValueOnce(new Error('offline')),
     signOut: vi.fn(async () => {}),
   }
+
   const user = userEvent.setup()
   render(<AccountControls session={{ status: 'guest' }} actions={actions} />)
+
   await user.click(screen.getByRole('button', { name: 'Sign in with Google' }))
+
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Could not open Google. Try again.',
   )
@@ -171,6 +187,7 @@ it('offers a retry when starting Google sign-in fails', async () => {
 
 it('shows why Google sign-in stopped and lets the visitor try again', () => {
   render(<AccountControls session={{ status: 'guest' }} callback="denied" />)
+
   expect(screen.getByRole('alert')).toHaveTextContent(
     'Google sign-in was cancelled or denied.',
   )
@@ -183,6 +200,7 @@ it('offers a new link when an email sign-in link has expired', () => {
   render(
     <AccountControls session={{ status: 'guest' }} callback="link-expired" />,
   )
+
   expect(screen.getByRole('alert')).toHaveTextContent(
     'This sign-in link is invalid or expired. Request a new link.',
   )
