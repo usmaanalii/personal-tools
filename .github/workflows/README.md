@@ -26,9 +26,9 @@ Require **Next.js quality and E2E** and **Biome lint** in branch protection. The
 
 ## Repository lint
 
-`lint.yml` runs `pnpm exec biome ci . --error-on-warnings` on every PR, main-branch push and manual run. It installs with the frozen lockfile and checks all apps and shared configuration without path filters. Errors and warnings fail the check.
+`lint.yml` runs `pnpm exec biome lint . --error-on-warnings` on every PR, main-branch push and manual run. It installs with the frozen lockfile and checks all apps and shared configuration without path filters. Errors and warnings fail the check.
 
-Generated output follows `.gitignore`. Generated Next.js declarations and `pnpm-lock.yaml` are also explicitly excluded. Biome formatting and import organisation are disabled. The Next.js app adds its own lint rules and keeps Prettier in `next-app.yml`. Require **Biome lint** in branch protection to prevent merging a failing lint check.
+Generated output follows `.gitignore`. Generated Next.js declarations and `pnpm-lock.yaml` are also explicitly excluded. Biome formatting is available locally but is not enforced by this lint job; import organisation remains disabled. The Next.js app adds its own lint rules and uses Prettier in `vercel-app.yml`. Require **Biome lint** in branch protection to prevent merging a failing lint check.
 
 ## Playground Quran reader
 
