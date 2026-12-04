@@ -44,6 +44,39 @@ it('moves keyboard focus into the email form and restores it on cancellation', a
   expect(actions.requestEmailLink).not.toHaveBeenCalled()
 })
 
+it('disables sending and cancellation while requesting an email link', async () => {
+  const pending =
+    Promise.withResolvers<
+      Awaited<ReturnType<EmailLinkAuth['requestEmailLink']>>
+    >()
+
+  const actions = {
+    signIn: vi.fn(async () => {}),
+    signOut: vi.fn(async () => {}),
+    requestEmailLink: vi.fn(() => pending.promise),
+  }
+
+  const user = userEvent.setup()
+  render(<AccountControls session={{ status: 'guest' }} actions={actions} />)
+
+  await user.click(screen.getByRole('button', { name: 'Sign in with email' }))
+  await user.type(
+    screen.getByRole('textbox', { name: 'Email address' }),
+    'reader@example.test',
+  )
+  await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
+
+  expect(screen.getByText('Sending sign-in link…')).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'Send sign-in link' }),
+  ).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+  expect(actions.requestEmailLink).toHaveBeenCalledTimes(1)
+
+  pending.resolve('accepted')
+  expect(await screen.findByText(/if a link can be sent/i)).toBeVisible()
+})
+
 it('keeps the email address and offers a retry after throttling', async () => {
   const actions = {
     signIn: vi.fn(async () => {}),
