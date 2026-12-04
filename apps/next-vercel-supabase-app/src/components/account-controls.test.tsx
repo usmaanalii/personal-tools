@@ -112,6 +112,37 @@ it('keeps the email address and offers a retry after throttling', async () => {
   ).toBeEnabled()
 })
 
+it('shows an error and sends a new request when email sign-in is retried', async () => {
+  const email = 'reader@example.test'
+  const actions = {
+    signIn: vi.fn(async () => {}),
+    signOut: vi.fn(async () => {}),
+    requestEmailLink: vi
+      .fn<EmailLinkAuth['requestEmailLink']>()
+      .mockRejectedValueOnce(new Error('provider detail'))
+      .mockResolvedValueOnce('accepted'),
+  }
+
+  const user = userEvent.setup()
+  render(<AccountControls session={{ status: 'guest' }} actions={actions} />)
+
+  await user.click(screen.getByRole('button', { name: 'Sign in with email' }))
+  await user.type(screen.getByRole('textbox', { name: 'Email address' }), email)
+  await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Could not send a sign-in link. Try again.',
+  )
+  expect(screen.queryByText('provider detail')).not.toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
+
+  expect(await screen.findByText(/if a link can be sent/i)).toBeVisible()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(actions.requestEmailLink).toHaveBeenCalledTimes(2)
+  expect(actions.requestEmailLink).toHaveBeenLastCalledWith(email)
+})
+
 it('keeps an offline guest in the form so they can retry when connected', async () => {
   const online = vi
     .spyOn(window.navigator, 'onLine', 'get')
