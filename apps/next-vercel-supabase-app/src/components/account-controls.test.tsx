@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, it, vi } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import { AccountControls } from './account-controls'
 import type { EmailLinkAuth } from '@scratch-pages/auth'
 
@@ -71,22 +71,34 @@ it('keeps the email address and offers a retry after throttling', async () => {
 })
 
 it('keeps an offline guest in the form so they can retry when connected', async () => {
-  vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false)
+  const online = vi
+    .spyOn(window.navigator, 'onLine', 'get')
+    .mockReturnValue(false)
+
+  onTestFinished(() => online.mockRestore())
+  const email = 'reader@example.test'
   const actions = {
     signIn: vi.fn(async () => {}),
     signOut: vi.fn(async () => {}),
-    requestEmailLink: vi.fn<EmailLinkAuth['requestEmailLink']>(),
+    requestEmailLink: vi
+      .fn<EmailLinkAuth['requestEmailLink']>()
+      .mockResolvedValue('accepted'),
   }
   const user = userEvent.setup()
   render(<AccountControls session={{ status: 'guest' }} actions={actions} />)
+
   await user.click(screen.getByRole('button', { name: 'Sign in with email' }))
-  await user.type(
-    screen.getByRole('textbox', { name: 'Email address' }),
-    'reader@example.test',
-  )
+  await user.type(screen.getByRole('textbox', { name: 'Email address' }), email)
   await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
+
   expect(await screen.findByRole('alert')).toHaveTextContent(/you’re offline/i)
   expect(actions.requestEmailLink).not.toHaveBeenCalled()
+
+  online.mockReturnValue(true)
+  await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
+
+  expect(actions.requestEmailLink).toHaveBeenCalledExactlyOnceWith(email)
+  expect(await screen.findByText(/if a link can be sent/i)).toBeVisible()
 })
 
 it('starts Google sign-in once and announces progress while it waits', async () => {
