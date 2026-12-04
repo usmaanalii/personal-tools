@@ -18,7 +18,7 @@ test("the Pages writer depends on the backend gate and new pushes leave producti
   assert.equal(concurrency["cancel-in-progress"], false);
 });
 
-test("selecting a backend release enables the production backend job", () => {
+test("requires a fresh main run and backend selection for the production backend job", () => {
   const { jobs } = releaseWorkflow();
   // This production expression is a wiring contract. GitHub evaluates it on the runner.
   assert.equal(jobs.backend.if.replace(/\s+/g, " ").trim(),
@@ -35,7 +35,7 @@ test("Pages can publish after its gate passes with the optional backend job skip
   assert.equal(jobs.deploy.if, `\${{ !cancelled() && needs.gate.result == 'success' }}`);
 });
 
-test("a selected Pages release runs site-wide checks and fails if publication was skipped", () => {
+test("passes the published URL to Pages verification and rejects missing publication", () => {
   const { jobs } = releaseWorkflow();
   const verify = jobs.verify;
   assert.ok(verify, "Expected an independent verification job after publishing Pages");
@@ -96,7 +96,7 @@ function runBackend(t, {
       http.get("https://${project}.supabase.co/functions/v1/hello", () =>
         HttpResponse.json({}, { status: 503 })),
     );
-    server.listen({ onUnhandledRequest: "error" });
+    server.listen({ onUnhandledFrame: "error" });
     process.argv[2] = "backend";
     try { await import("./scripts/pages-release/ci.mjs"); }
     finally { server.close(); }

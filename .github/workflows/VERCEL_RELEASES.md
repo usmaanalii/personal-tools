@@ -143,7 +143,7 @@ For reference, the inspection on 2026-11-02 found Node 22.x, app root `apps/next
 
 ## How to verify a release
 
-Run `node --experimental-strip-types --test scripts/releases/*.test.mjs`, `pnpm lint`, the Next `check` and `test:e2e` scripts, and actionlint for both workflows. The controlled simulations cover app selection and reuse, wrong deployment identities and URLs, old commits, competing deployment owners, staging/readiness/browser failures, production changes and alias failures. They check the release rules without changing production. Local browser tests check the assembled app; hosted browser tests check its connection to the real backend.
+Run `pnpm test:release:vercel`, `pnpm lint`, the Next `check` and `test:e2e` scripts, and actionlint for both workflows. The controlled simulations cover app selection and reuse, wrong deployment identities and URLs, old commits, competing deployment owners, staging/readiness/browser failures, production changes and alias failures. They check the release rules without changing production. Local browser tests check the assembled app. Hosted browser tests check its connection to the real backend.
 
 A successful release ends with `status: verified` in its release artifact. Check that the recorded commit is the one intended for publication and that the public domain points to the recorded deployment ID. This result follows the production build, the protected deployment's live browser checks, promotion, and live checks on the public domain. A passing local build alone does not confirm deployment.
 

@@ -270,6 +270,8 @@ The static-server fallback/404 contract runs once in Vitest's Node infrastructur
 
 `pnpm build:pages && pnpm test:pages` verifies catalogue navigation and refresh, then each static page's direct loading and refresh in the combined publication artifact. It samples catalogue navigation without enumerating every visual variant. Vitest verifies each real lazy route's loading heading, status, home destination and replacement by tool content. Browser checks cover keyboard navigation, responsive fit and static route loading under `/personal-tools/`; they do not prove live backend connectivity or screen-reader announcements.
 
+Find Pages browser artifacts in `pages-test-results/` and deployment smoke artifacts in `smoke-test-results/`, relative to the Playground app. Each browser suite clears its own output directory when it starts.
+
 Tests follow the same ownership as source code:
 
 ```text

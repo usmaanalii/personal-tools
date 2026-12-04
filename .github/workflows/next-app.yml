@@ -35,7 +35,7 @@ jobs:
       - name: Install release-test dependencies
         run: pnpm install --frozen-lockfile --filter personal-tools
       - name: Test release safety policies
-        run: node --experimental-strip-types --test scripts/releases/*.test.mjs
+        run: pnpm test:release:vercel
       - id: select
         name: Select affected projects (fail open to checks, never skip on uncertainty)
         run: node scripts/releases/select.mjs

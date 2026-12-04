@@ -75,7 +75,7 @@ jobs:
         with:
           deno-version: '2.9.6'
       - run: pnpm --filter edge-functions check:deno
-      - run: node --test scripts/pages-release/*.test.mjs
+      - run: pnpm test:release:pages
       - name: Build the complete Pages artifact
         run: pnpm build:pages
         env:

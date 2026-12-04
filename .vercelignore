@@ -9,6 +9,8 @@
 **/coverage/
 **/playwright-report/
 **/test-results/
+**/pages-test-results/
+**/smoke-test-results/
 **/*.tsbuildinfo
 **/.env
 **/.env.*

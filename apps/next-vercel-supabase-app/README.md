@@ -45,7 +45,7 @@ pnpm --filter next-vercel-supabase-app check
 pnpm --filter next-vercel-supabase-app test:e2e
 ```
 
-`check` runs Biome lint, Prettier, Next route type generation, strict TypeScript and Vitest integration tests with coverage. Lint warnings fail the check. The lint rules include the shared recommended rules, Next.js/React checks, explicit-any and `@ts-ignore` errors, and floating-promise checks. Coverage must reach 100% of statements, branches, functions and lines in the API route and shared response schema.
+`check` runs Biome lint, Prettier, Next route type generation, strict TypeScript and Vitest integration tests with coverage. Lint warnings fail the check. The lint rules include the shared recommended rules, Next.js/React checks, explicit-any and `@ts-ignore` errors, and floating-promise checks. Coverage must reach 100% of statements, branches, functions and lines in the app's `src/app/api/` and `src/lib/` code. The greeting route tests exercise the shared response schema through HTTP responses. The schema source lives in `packages/api-contracts`, outside this coverage gate.
 
 The UI tests render the connection lab and account controls in jsdom. MSW supplies HTTP responses for the hello check and the server auth tests. The account controls also run with fake Google, email and sign-out actions.
 

@@ -4,6 +4,7 @@ import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: './tests/pages',
   testMatch: '**/*.e2e.ts',
+  outputDir: 'pages-test-results',
   forbidOnly: true,
   workers: 1,
   reporter: 'list',

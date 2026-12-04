@@ -17,6 +17,8 @@ test("excludes credentials and local output while retaining the public environme
     "apps/next-vercel-supabase-app/.env.production",
     ".vercel/.env.production.local",
     "apps/next-vercel-supabase-app/.next/cache/file",
+    "apps/playground/pages-test-results/trace.zip",
+    "apps/playground/smoke-test-results/trace.zip",
     "release-evidence/release.json",
   ];
   const example = "apps/next-vercel-supabase-app/.env.example";

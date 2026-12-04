@@ -50,7 +50,7 @@ test("a newer failed backend attempt forces reconciliation even after a source r
   assert.deepEqual(result, { backend: true, pages: false });
 });
 
-test("a frontend-only revision publishes without a backend release", async () => {
+test("selects only Pages when a frontend file changes", async () => {
   const result = await selectRelease({}, {
     latest: async () => verified,
     changedSince: async () => ["apps/playground/src/main.tsx"],

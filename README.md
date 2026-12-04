@@ -69,7 +69,7 @@ The Edge Function API-contract tests have their own workspace under `supabase/fu
 
 Both apps have a `test:smoke` command that opens an existing deployment using `PLAYWRIGHT_BASE_URL` and calls its real backend. Local checks use HTTP fixtures; the Playground dictionary journey also runs the real local Deno entry point with pinned data. These checks cannot confirm the hosted service works. Each app README explains the commands and what they check.
 
-Run release-policy tests with `node --experimental-strip-types --test scripts/releases/*.test.mjs`. They exercise selection, staging, promotion, credential containment and failure reporting without deploying. The CLI test uses the root MSW development dependency to intercept HTTP at the network boundary; unexpected hosts, methods and metadata queries fail the test.
+Run `pnpm test:release` from the repository root to check both release policies without deploying. Run `pnpm test:release:pages` or `pnpm test:release:vercel` to match the corresponding CI job. These suites cover release selection, publication gates, credential handling and failure reporting. HTTP fixtures reject unhandled requests.
 
 ## Local setup
 

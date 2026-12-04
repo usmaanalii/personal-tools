@@ -98,4 +98,5 @@ jobs:
           path: |
             apps/playground/playwright-report/
             apps/playground/test-results/
+            apps/playground/smoke-test-results/
           retention-days: 7

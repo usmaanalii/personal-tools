@@ -10,6 +10,8 @@ __pycache__/
 playwright-report/
 test-results/
 catalogue-test-results/
+pages-test-results/
+smoke-test-results/
 
 # Local environment files; keep the template tracked.
 .env

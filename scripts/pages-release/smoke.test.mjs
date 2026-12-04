@@ -78,19 +78,33 @@ function hostedFixtures(t, overrides = {}) {
       return HttpResponse.json(body, { status, headers: cors });
     }),
   );
-  server.listen({ onUnhandledRequest: "error" });
+  server.listen({ onUnhandledFrame: "error" });
   t.after(() => server.close());
+
+  return Object.keys(routes);
 }
 
 test("records all public release checks against the configured Supabase project", async (t) => {
-  hostedFixtures(t);
-  const checks = await verifyHostedBackend(publicUrl);
+  const routes = hostedFixtures(t);
+  const fetchProbe = t.mock.fn((url, options) => fetch(url, options));
+
+  const checks = await verifyHostedBackend(publicUrl, fetchProbe);
+
   assert.deepEqual(checks, [
     "Hello greeting", "Hello preflight", "Quran preflight", "Quran v2 chapters",
     "Quran v2 verses and morphology", "Lane dictionary entries", "Mufradat dictionary entries",
     "Quran coverage index", "Legacy Quran chapters", "Legacy Quran verses", "Quran invalid chapter",
     "Quran disallowed origin",
   ]);
+  const requests = fetchProbe.mock.calls.map(({ arguments: [url, options] }) =>
+    [options.method, decodeURI(url.href.slice(functionsUrl.length)), options.headers.Origin],
+  );
+  assert.deepEqual(requests.sort(), [
+    ...routes.map((route) => ["GET", route, origin]),
+    ["OPTIONS", "/hello", origin],
+    ["OPTIONS", "/quran/v2/chapters", origin],
+    ["GET", "/quran/v2/chapters", "https://invalid.example"],
+  ].sort());
 });
 
 for (const [label, route, response] of [
