@@ -12,7 +12,7 @@ test('keeps the word dialog in the shared body typeface outside the reader subtr
 })
 
 for (const composition of ['stacked', 'parallel-translation']) {
-  test(`fits the ${composition} verse composition and stacks its content on narrow canvases`, async ({ page }) => {
+  test(`arranges the ${composition} verse composition and stacks it without overflow on narrow canvases`, async ({ page }) => {
     // Only the browser can measure the responsive composition and pointer targets.
     await page.setViewportSize({ width: 1000, height: 900 })
     await page.goto(`iframe.html?id=playground-quran-verse-reading--${composition}&viewMode=story`)
