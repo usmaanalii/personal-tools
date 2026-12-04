@@ -3,6 +3,7 @@ import { delay, http, HttpResponse } from 'msw'
 import { server } from '../server'
 import { createQuranHandler } from '../../quran/handler'
 import { resolveQuranCredentials } from '../../quran/environment.ts'
+import { SearchResponseSchema } from '../../../../packages/api-contracts/src/quran.ts'
 
 const origin = 'https://usmaanalii.github.io'
 it('selects credentials for the requested environment and keeps legacy pre-live configuration working', () => {
@@ -57,6 +58,106 @@ afterEach(() => vi.useRealTimers())
 function buildProviderChapter(id: number, name: string, verses: number) {
   return { id, name_simple: name, name_arabic: 'سورة', translated_name: { name }, verses_count: verses, revelation_place: 'makkah' }
 }
+
+it.each([
+  { query: 'ضيزا', providerQuery: 'ضيزى' },
+  { query: 'ضيزى', providerQuery: 'ضيزى' },
+  { query: 'ضِيزَىٰ', providerQuery: 'ضِيزَىٰ' },
+])('returns the attributed verse for a supported Arabic spelling variant', async ({ query, providerQuery }) => {
+  const verse = { chapter: 53, verse: 22, chapterName: 'An-Najm', arabic: 'تِلْكَ إِذًا قِسْمَةٌ ضِيزَىٰ', translation: 'That would be an unfair division.', translationName: 'M.A.S. Abdel Haleem' }
+  server.use(
+    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => HttpResponse.json({ access_token: 'token', expires_in: 3600 })),
+    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', ({ request }) => {
+      const params = new URL(request.url).searchParams
+      const matches = params.get('query') === providerQuery && params.get('mode') === 'quick' && params.get('indexes') === 'quran' && params.get('size') === '20' && params.get('versesResultsNumber') === '20' && params.get('get_text') === '1' && params.get('highlight') === '1'
+      return HttpResponse.json({ pagination: { current_page: 1, next_page: null }, result: { navigation: matches ? [{ result_type: 'ayah', key: '53:22' }] : [], verses: [] } })
+    }),
+    http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => HttpResponse.json({ chapters: [buildProviderChapter(53, verse.chapterName, 62)] })),
+    http.get('https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/53:22', () => HttpResponse.json({ verse: { verse_number: verse.verse, text_uthmani: verse.arabic, translations: [{ resource_id: 85, text: verse.translation }] } })),
+  )
+
+  const response = await setup()(request(`v2/search?${new URLSearchParams({ query, language: 'arabic' })}`))
+
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual({ status: 'ready', results: [verse], nextPage: null, coverage: 'limited' })
+})
+
+it.each([
+  { query: 'مذموما مدحورا', number: 18 },
+  { query: 'مذموما مخذولا', number: 22 },
+])('returns the matching verse for the ordered phrase $query', async ({ query, number }) => {
+  const key = `17:${number}`
+  server.use(
+    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => HttpResponse.json({ access_token: 'token', expires_in: 3600 })),
+    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', ({ request }) => {
+      const params = new URL(request.url).searchParams
+      const hit = params.get('query') === query && params.get('mode') === 'quick' && params.get('indexes') === 'quran'
+      return HttpResponse.json({ pagination: { current_page: 1, next_page: null }, result: { navigation: hit ? [{ result_type: 'ayah', key }] : [], verses: [] } })
+    }),
+    http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => HttpResponse.json({ chapters: [buildProviderChapter(17, 'Al-Isra', 111)] })),
+    http.get(`https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/${key}`, () => HttpResponse.json({ verse: { verse_number: number, text_uthmani: query, translations: [{ resource_id: 85, text: 'Translation' }] } })),
+  )
+
+  const response = await setup()(request(`v2/search?${new URLSearchParams({ query, language: 'arabic' })}`))
+
+  expect(await response.json()).toEqual({ status: 'ready', results: [{ chapter: 17, verse: number, chapterName: 'Al-Isra', arabic: query, translation: 'Translation', translationName: 'M.A.S. Abdel Haleem' }], nextPage: null, coverage: 'limited' })
+})
+
+it('returns successive Arabic search pages without losing or repeating results', async () => {
+  server.use(
+    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => HttpResponse.json({ access_token: 'token', expires_in: 3600 })),
+    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', ({ request }) => {
+      const params = new URL(request.url).searchParams
+      const page = Number(params.get('page'))
+      const valid = params.get('mode') === 'quick' && params.get('indexes') === 'quran' && params.get('size') === '20' && params.get('versesResultsNumber') === '20' && params.get('query') === 'العالمين'
+      const numbers = valid ? (page === 1 ? Array.from({ length: 20 }, (_, index) => index + 1) : [21]) : []
+      return HttpResponse.json({ pagination: { current_page: page, next_page: page === 1 ? 2 : null }, result: { navigation: numbers.map(number => ({ result_type: 'ayah', key: `2:${number}` })), verses: [] } })
+    }),
+    http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => HttpResponse.json({ chapters: [buildProviderChapter(2, 'Al-Baqarah', 286)] })),
+    http.get('https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/:key', ({ params }) => HttpResponse.json({ verse: { verse_number: Number(String(params.key).split(':')[1]), text_uthmani: 'نص', translations: [{ resource_id: 85, text: 'Translation' }] } })),
+  )
+
+  const handler = setup()
+  const first = SearchResponseSchema.parse(await (await handler(request('v2/search?query=العالمين&language=arabic'))).json())
+  if (first.status !== 'ready') throw new Error('Search unavailable')
+  const second = SearchResponseSchema.parse(await (await handler(request(`v2/search?query=العالمين&language=arabic&page=${first.nextPage}`))).json())
+  if (second.status !== 'ready') throw new Error('Search unavailable')
+
+  expect(first.nextPage).toBe('2')
+  expect(second.nextPage).toBeNull()
+  expect([...first.results, ...second.results].map(result => result.verse)).toEqual(Array.from({ length: 21 }, (_, index) => index + 1))
+})
+
+it('returns no results for a reversed Arabic phrase', async () => {
+  const query = 'مدحورا مذموما'
+  server.use(
+    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => HttpResponse.json({ access_token: 'token', expires_in: 3600 })),
+    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', ({ request }) => {
+      const params = new URL(request.url).searchParams
+      const navigation = params.get('query') === query && params.get('mode') === 'quick' && params.get('indexes') === 'quran'
+        ? []
+        : [{ result_type: 'ayah', key: '17:18' }]
+      return HttpResponse.json({ pagination: { current_page: 1, next_page: null }, result: { navigation, verses: [] } })
+    }),
+    http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => HttpResponse.json({ chapters: [buildProviderChapter(17, 'Al-Isra', 111)] })),
+  )
+
+  const response = await setup()(request(`v2/search?${new URLSearchParams({ query, language: 'arabic' })}`))
+
+  expect(await response.json()).toEqual({ status: 'ready', results: [], nextPage: null, coverage: 'limited' })
+})
+
+it('returns an empty English search when the provider omits navigation', async () => {
+  server.use(
+    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => HttpResponse.json({ access_token: 'token', expires_in: 3600 })),
+    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', () => HttpResponse.json({ pagination: { current_page: 1, next_page: null }, result: { verses: [] } })),
+    http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => HttpResponse.json({ chapters: [buildProviderChapter(1, 'Al-Fatihah', 7)] })),
+  )
+
+  const response = await setup()(request('v2/search?query=mercy&language=english'))
+
+  expect(await response.json()).toEqual({ status: 'ready', results: [], nextPage: null, coverage: 'limited' })
+})
 
 it.each([
   { environment: 'prelive', authHost: 'prelive-oauth2.quran.foundation', apiHost: 'apis-prelive.quran.foundation' },

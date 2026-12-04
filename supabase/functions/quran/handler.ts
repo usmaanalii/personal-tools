@@ -12,7 +12,7 @@ import { z } from 'zod'
 
 const ProviderSearchSchema = z.object({
   pagination: z.object({ current_page: z.number().int().positive(), next_page: z.number().int().positive().nullable() }),
-  result: z.object({ verses: z.array(z.object({ result_type: z.string(), key: z.string() })) }),
+  result: z.object({ verses: z.array(z.object({ result_type: z.string(), key: z.string() })), navigation: z.unknown().optional() }),
 })
 const ProviderSearchVerseSchema = z.object({
   verse: z.object({ verse_number: z.number().int(), text_uthmani: z.string().trim().min(1), translations: z.array(z.object({ resource_id: z.number(), text: z.string().trim().min(1) })) }),
@@ -104,7 +104,9 @@ export function createQuranHandler(config: Config) {
       if (!query || query.length > 100 || !['arabic', 'english'].includes(language ?? '') || !/^[1-9]\d{0,2}$/.test(requestedPage)) return error('Invalid search request.', 400)
       try {
         const pageNumber = Number(requestedPage)
-        const params = new URLSearchParams({ mode: 'advanced', query, page: requestedPage, size: '20', translation_ids: String(englishTranslation.id), highlight: '0' })
+        const params = new URLSearchParams(language === 'arabic'
+          ? { mode: 'quick', query: query === 'ضيزا' ? 'ضيزى' : query, page: requestedPage, size: '20', versesResultsNumber: '20', indexes: 'quran', get_text: '1', highlight: '1' }
+          : { mode: 'advanced', query, page: requestedPage, size: '20', translation_ids: String(englishTranslation.id), highlight: '0' })
         const searchUrl = `${apiBase}/search/api/v1/search?${params}`
         const readSearch = (token: string) => fetch(searchUrl, { signal: AbortSignal.timeout(config.timeoutMs ?? 8_000), redirect: 'error', headers: { 'x-auth-token': token, 'x-client-id': config.clientId, Accept: 'application/json' } })
         const searchToken = await getToken('search')
@@ -121,7 +123,10 @@ export function createQuranHandler(config: Config) {
 
         const { chapters } = mapChapters(await catalogue.json())
         const chaptersById = new Map(chapters.map(chapter => [chapter.id, chapter]))
-        const matches = provider.result.verses.flatMap(hit => {
+        const hits = language === 'arabic'
+          ? z.array(z.object({ result_type: z.string(), key: z.string() })).parse(provider.result.navigation)
+          : provider.result.verses
+        const matches = hits.flatMap(hit => {
           if (hit.result_type !== 'ayah' || !/^[1-9]\d{0,2}:[1-9]\d{0,2}$/.test(hit.key)) return []
 
           const [chapterId, verse] = hit.key.split(':').map(Number)

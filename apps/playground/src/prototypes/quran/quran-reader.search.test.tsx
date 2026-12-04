@@ -118,6 +118,28 @@ it('shows attributed, limited results from the Quran function', async () => {
   expect(screen.getByText('Search is limited to chapters available in the reader.')).toBeVisible()
 })
 
+it('opens an Arabic search result and restores its query on return', async () => {
+  const query = 'العالمين'
+  server.use(http.get(`${quranEndpoint}/search`, ({ request }) => {
+    const params = new URL(request.url).searchParams
+    const results = params.get('query') === query && params.get('language') === 'arabic'
+      ? [{ chapter: 1, verse: 2, chapterName: 'Al-Fātiḥah', arabic: 'ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ', translation: 'Praise belongs to God', translationName: 'M.A.S. Abdel Haleem' }]
+      : []
+    return HttpResponse.json({ status: 'ready', results, nextPage: null, coverage: 'complete' })
+  }))
+
+  const { user } = await renderReader()
+  await user.click(screen.getByRole('button', { name: /^Search$/ }))
+  await user.type(screen.getByRole('textbox', { name: 'Search the Quran' }), query)
+  await user.click(screen.getByRole('button', { name: 'Search Quran' }))
+  await user.click(await screen.findByRole('button', { name: /Al-Fātiḥah 1:2/ }))
+
+  expect((await screen.findByText('1:2')).closest('article')).toHaveFocus()
+  await user.click(screen.getByRole('button', { name: /^Search$/ }))
+  expect(screen.getByRole('textbox', { name: 'Search the Quran' })).toHaveValue(query)
+  expect(screen.getByRole('button', { name: /Al-Fātiḥah 1:2/ })).toHaveFocus()
+})
+
 it('opens a search result in a later chapter and restores focus to the result on return', async () => {
   const resultName = /Ar-Raḥmān 55:1/
   server.use(http.get(`${quranEndpoint}/search`, () => HttpResponse.json({

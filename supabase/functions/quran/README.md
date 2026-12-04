@@ -70,16 +70,19 @@ bounded Arabic or English query and an optional numeric `page` token. The
 function requests a separate OAuth2 `search` token, sends `x-auth-token` and
 `x-client-id` to the Search API, and keeps the existing `content` token for
 verse lookups. Both scopes have separate in-memory caches, early renewal and
-one retry after a 401. The Search endpoint uses advanced mode with a provider
-page size of 20. The function uses the current Content chapter catalogue to
-validate verse references and supply chapter names. It loads the Uthmani text
-and attributed translation from the Content API for each readable match.
+one retry after a 401. English search uses advanced mode. Arabic search uses
+Quran-only quick mode with both provider page limits set to 20, and maps the
+spelling `ضيزا` to `ضيزى`. The function uses the current Content chapter
+catalogue to validate verse references and supply chapter names. It loads the
+Uthmani text and attributed translation from the Content API for each readable
+match.
 
 The response reports `complete` coverage when the Content catalogue contains
 all 114 chapters and `limited` coverage for a partial catalogue. Pre-live
 contains chapters 1 and 2. An upstream results page with no readable matches
 can still include a next page. The provider determines matching and Arabic
-normalisation. The selected `language` describes the reader query.
+normalisation apart from the spelling mapping above. The selected `language`
+describes the reader query.
 
 Production requires the app's approved Search permission. After release,
 verify that an English and an Arabic text search each return a result outside
