@@ -77,6 +77,35 @@ catalogue to validate verse references and supply chapter names. It loads the
 Uthmani text and attributed translation from the Content API for each readable
 match.
 
+A page uses one Search request, one chapter catalogue request and one Content
+request per readable match, excluding OAuth and retries. Search supplies ranked
+references and pagination. The catalogue supplies chapter names and the
+coverage available to the configured Content credentials. The verse lookup
+supplies canonical text and identifies translation resource 85. Sampled Search
+snippets lacked a translation resource ID.
+[Search API](https://api-docs.quran.foundation/docs/search_apis_versioned/1.0.0/search-controller-search/)
+
+In the production comparison for issue #97, the Content range endpoint returned
+the same verse identities, Uthmani text and resource 85 translations as
+individual lookups on the sampled pages. Batching consecutive matches saved zero
+or one request per page. Grouping matches within the same chapter up to four
+verse positions apart saved more requests on two pages. Median latency varied by query. The function keeps
+individual lookups because range batching would add grouping and response
+validation, and fetch ayat outside the search results when there are gaps.
+[Content range API](https://api-docs.quran.foundation/docs/content_apis_versioned/4.0.0/verses-by-range/)
+[Issue #97](https://github.com/usmaanalii/personal-tools/issues/97)
+
+| First-page query | Current requests | Range requests | Ayat fetched, current / range | Median ms, current / range |
+| --- | ---: | ---: | ---: | ---: |
+| العالمين | 22 | 22 | 20 / 20 | 804 / 947 |
+| mercy | 22 | 18 | 20 / 25 | 979 / 882 |
+| الرحمن | 22 | 16 | 20 / 28 | 920 / 861 |
+
+Each median uses three paired runs through direct HTTPS from the same Mac,
+with tokens already acquired and Content requests sent in parallel. These
+timings exclude Edge Function overhead. The rare-word query `ضيزى` used three
+requests with either strategy because its page contained one match.
+
 The response reports `complete` coverage when the Content catalogue contains
 all 114 chapters and `limited` coverage for a partial catalogue. Pre-live
 contains chapters 1 and 2. An upstream results page with no readable matches
