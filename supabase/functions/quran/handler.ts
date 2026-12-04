@@ -157,6 +157,7 @@ export function createQuranHandler(config: Config) {
         })
         const results = await Promise.all(matches.map(async ({ hit, chapter, verse }) => {
           const content = await readContent(`verses/by_key/${hit.key}?fields=text_uthmani&translations=${englishTranslation.id}`)
+          if (content.status === 429) throw content
           if (!content.ok) throw new Error('Verse unavailable')
           const mapped = ProviderSearchVerseSchema.parse(await content.json()).verse
           if (mapped.verse_number !== verse) throw new Error('Verse identity mismatch')
@@ -174,8 +175,8 @@ export function createQuranHandler(config: Config) {
           ? total : undefined
 
         return Response.json(SearchResponseSchema.parse({ status: 'ready', results, nextPage: nextPage?.toString() ?? null, coverage, matchingAyahs }), { headers })
-      } catch {
-        return error('Quran search is temporarily unavailable. Please try again.', 502)
+      } catch (cause) {
+        return error('Quran search is temporarily unavailable. Please try again.', cause instanceof Response && cause.status === 429 ? 429 : 502)
       }
     }
     if (coverage) {

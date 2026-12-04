@@ -59,6 +59,20 @@ function buildProviderChapter(id: number, name: string, verses: number) {
   return { id, name_simple: name, name_arabic: 'سورة', translated_name: { name }, verses_count: verses, revelation_place: 'makkah' }
 }
 
+it('returns 429 when a search result verse is throttled', async () => {
+  server.use(
+    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => HttpResponse.json({ access_token: 'token', expires_in: 3600 })),
+    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', () => HttpResponse.json({ pagination: { current_page: 1, next_page: null }, result: { navigation: [{ result_type: 'ayah', key: '1:2' }], verses: [] } })),
+    http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => HttpResponse.json({ chapters: [buildProviderChapter(1, 'Al-Fatihah', 7)] })),
+    http.get('https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/1:2', () => new HttpResponse(null, { status: 429 })),
+  )
+
+  const response = await setup()(request('v2/search?query=العالمين&language=arabic'))
+
+  expect(response.status).toBe(429)
+  expect(await response.json()).toEqual({ error: 'Quran search is temporarily unavailable. Please try again.' })
+})
+
 it('returns canonical Arabic with a range for a marked phrase', async () => {
   const query = 'مذموما مدحورا'
   const prefix = 'يَصْلَىٰهَا '
