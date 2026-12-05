@@ -6,13 +6,13 @@ Open **Quran word availability** from the local Playground homepage, or go direc
 
 The snapshots preserve the Arabic word strings and availability statuses from hosted Supabase `quran` version 13 on 13 November 2026. The prototype uses these captures offline. [Availability contract and status definitions](../../../../../supabase/functions/quran/README.md#word-source-availability-46)
 
-| Sample | What to inspect |
-| --- | --- |
-| Al-Fatihah 1:1 | Four words with all three sources represented and multiple Lane candidates for the last two. |
-| Al-Baqarah 2:4 | Word 11 has grammar without a root or lemma and no match in either dictionary. Word 10 has no aligned Corpus analysis and unknown dictionary availability. |
-| Al-Baqarah 2:20 | A dense 25-word sample with pause marks, diacritics, and mixed availability. |
-| Al-Baqarah 2:27 | Word 6 has multiple indexed candidates in both dictionaries. |
-| Al-Baqarah 2:1 | A second request captured Corpus temporarily unavailable and both dictionary statuses unknown. This is a point-in-time sample. |
+| Sample          | What to inspect                                                                                                                                            |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Al-Fatihah 1:1  | Four words with all three sources represented and multiple Lane candidates for the last two.                                                               |
+| Al-Baqarah 2:4  | Word 11 has grammar without a root or lemma and no match in either dictionary. Word 10 has no aligned Corpus analysis and unknown dictionary availability. |
+| Al-Baqarah 2:20 | A dense 25-word sample with pause marks, diacritics, and mixed availability.                                                                               |
+| Al-Baqarah 2:27 | Word 6 has multiple indexed candidates in both dictionaries.                                                                                               |
+| Al-Baqarah 2:1  | A second request captured Corpus temporarily unavailable and both dictionary statuses unknown. This is a point-in-time sample.                             |
 
 ## Selected treatment
 

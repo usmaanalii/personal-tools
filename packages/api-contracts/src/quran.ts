@@ -4,10 +4,18 @@ export const VERSES_PER_PAGE = 20
 export const COVERAGE_PAGE_SIZE = 25
 
 const CoverageDictionaryStatusSchema = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('indexed'), count: z.number().int().positive(), basis: z.enum(['lemma', 'root']) }),
-  z.object({ status: z.enum(['missing', 'no_key', 'unknown', 'temporarily_unavailable']) }),
+  z.object({
+    status: z.literal('indexed'),
+    count: z.number().int().positive(),
+    basis: z.enum(['lemma', 'root']),
+  }),
+  z.object({
+    status: z.enum(['missing', 'no_key', 'unknown', 'temporarily_unavailable']),
+  }),
 ])
-export type CoverageDictionaryStatus = z.infer<typeof CoverageDictionaryStatusSchema>
+export type CoverageDictionaryStatus = z.infer<
+  typeof CoverageDictionaryStatusSchema
+>
 export const CoverageAnalysisKeySchema = z.object({
   segment: z.number().int().positive(),
   root: z.string().nullable(),
@@ -38,15 +46,27 @@ export const CoverageRootResponseSchema = z.object({
   lane: CoverageDictionaryStatusSchema,
   mufradat: CoverageDictionaryStatusSchema,
 })
-export const CoverageLookupResponseSchema = z.discriminatedUnion('mode', [CoverageWordResponseSchema, CoverageRootResponseSchema])
-export const CoverageLookupRequestSchema = z.strictObject({
-  mode: z.enum(['word', 'root']),
-  query: z.string().trim().min(1).max(64).regex(/^(?=.*\p{Letter})[\p{Script_Extensions=Arabic} ]+$/u)
-    .refine(value => /^[\p{Letter}\p{Mark} ]+$/u.test(value)),
-  cursor: z.string().min(1).max(160).optional(),
-}).refine(input => input.mode === 'word' || !input.cursor)
+export const CoverageLookupResponseSchema = z.discriminatedUnion('mode', [
+  CoverageWordResponseSchema,
+  CoverageRootResponseSchema,
+])
+export const CoverageLookupRequestSchema = z
+  .strictObject({
+    mode: z.enum(['word', 'root']),
+    query: z
+      .string()
+      .trim()
+      .min(1)
+      .max(64)
+      .regex(/^(?=.*\p{Letter})[\p{Script_Extensions=Arabic} ]+$/u)
+      .refine((value) => /^[\p{Letter}\p{Mark} ]+$/u.test(value)),
+    cursor: z.string().min(1).max(160).optional(),
+  })
+  .refine((input) => input.mode === 'word' || !input.cursor)
 export type CoverageLookupRequest = z.infer<typeof CoverageLookupRequestSchema>
-export type CoverageLookupResponse = z.infer<typeof CoverageLookupResponseSchema>
+export type CoverageLookupResponse = z.infer<
+  typeof CoverageLookupResponseSchema
+>
 
 export const ChapterSchema = z.object({
   id: z.number().int().min(1).max(114),
@@ -64,38 +84,63 @@ export const SearchRequestSchema = z.object({
   page: z.string().min(1).nullable(),
 })
 export type SearchRequest = z.infer<typeof SearchRequestSchema>
-export const SearchResultSchema = z.object({
-  chapter: z.number().int().min(1).max(114),
-  verse: z.number().int().min(1).max(286),
-  chapterName: z.string().trim().min(1),
-  arabic: z.string().trim().min(1),
-  arabicMatches: z.array(z.object({ start: z.number().int().nonnegative(), end: z.number().int().positive() })).optional().catch(undefined),
-  translation: z.string().trim().min(1),
-  translationName: z.string().trim().min(1),
-}).transform(result => {
-  const { arabic, arabicMatches } = result
-  // Keep connected letters and combining marks in the same text run.
-  const valid = arabicMatches?.every(({ start, end }, index, ranges) =>
-    start >= (ranges[index - 1]?.end ?? 0) && start < end && end <= arabic.length
-    && (start === 0 || /\s/u.test(arabic.charAt(start - 1)))
-    && (end === arabic.length || /\s/u.test(arabic.charAt(end)))
-    && /\S/u.test(arabic.slice(start, end)),
-  )
+export const SearchResultSchema = z
+  .object({
+    chapter: z.number().int().min(1).max(114),
+    verse: z.number().int().min(1).max(286),
+    chapterName: z.string().trim().min(1),
+    arabic: z.string().trim().min(1),
+    arabicMatches: z
+      .array(
+        z.object({
+          start: z.number().int().nonnegative(),
+          end: z.number().int().positive(),
+        }),
+      )
+      .optional()
+      .catch(undefined),
+    translation: z.string().trim().min(1),
+    translationName: z.string().trim().min(1),
+  })
+  .transform((result) => {
+    const { arabic, arabicMatches } = result
+    // Keep connected letters and combining marks in the same text run.
+    const valid = arabicMatches?.every(
+      ({ start, end }, index, ranges) =>
+        start >= (ranges[index - 1]?.end ?? 0) &&
+        start < end &&
+        end <= arabic.length &&
+        (start === 0 || /\s/u.test(arabic.charAt(start - 1))) &&
+        (end === arabic.length || /\s/u.test(arabic.charAt(end))) &&
+        /\S/u.test(arabic.slice(start, end)),
+    )
 
-  return valid === false ? { ...result, arabicMatches: undefined } : result
-})
+    return valid === false ? { ...result, arabicMatches: undefined } : result
+  })
 export type SearchResult = z.infer<typeof SearchResultSchema>
 export const SearchResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('unavailable') }),
-  z.object({ status: z.literal('ready'), results: z.array(SearchResultSchema), nextPage: z.string().min(1).nullable(), coverage: z.enum(['complete', 'limited', 'unknown']), matchingAyahs: z.number().int().nonnegative().optional() }),
+  z.object({
+    status: z.literal('ready'),
+    results: z.array(SearchResultSchema),
+    nextPage: z.string().min(1).nullable(),
+    coverage: z.enum(['complete', 'limited', 'unknown']),
+    matchingAyahs: z.number().int().nonnegative().optional(),
+  }),
 ])
 export type SearchResponse = z.infer<typeof SearchResponseSchema>
 
 export const ChaptersResponseSchema = z.object({
-  chapters: z.array(ChapterSchema).min(1).max(114)
-    .refine(chapters => new Set(chapters.map(chapter => chapter.id)).size === chapters.length, 'Duplicate chapter IDs'),
+  chapters: z
+    .array(ChapterSchema)
+    .min(1)
+    .max(114)
+    .refine(
+      (chapters) =>
+        new Set(chapters.map((chapter) => chapter.id)).size === chapters.length,
+      'Duplicate chapter IDs',
+    ),
 })
-
 
 export const VersesRequestSchema = z.object({
   chapter: z.number().int().min(1).max(114),
@@ -112,15 +157,29 @@ export const GrammarSegmentSchema = z.object({
   features: z.array(z.string()),
 })
 export const WordGrammarSchema = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('available'), segments: z.array(GrammarSegmentSchema).min(1) }),
+  z.object({
+    status: z.literal('available'),
+    segments: z.array(GrammarSegmentSchema).min(1),
+  }),
   z.object({ status: z.literal('unavailable') }),
   z.object({ status: z.literal('temporarily_unavailable') }),
 ])
 export type WordGrammar = z.infer<typeof WordGrammarSchema>
 
-const DictionaryAvailabilitySchema = z.enum(['unknown', 'missing', 'indexed', 'multiple', 'temporarily_unavailable'])
+const DictionaryAvailabilitySchema = z.enum([
+  'unknown',
+  'missing',
+  'indexed',
+  'multiple',
+  'temporarily_unavailable',
+])
 const WordAvailabilitySchema = z.object({
-  corpus: z.enum(['lexical', 'grammar_only', 'missing', 'temporarily_unavailable']),
+  corpus: z.enum([
+    'lexical',
+    'grammar_only',
+    'missing',
+    'temporarily_unavailable',
+  ]),
   lane: DictionaryAvailabilitySchema,
   mufradat: DictionaryAvailabilitySchema,
 })
@@ -133,7 +192,9 @@ export const WordSchema = z.object({
   meaning: z.string().trim().min(1).nullable(),
   transliteration: z.string().trim().min(1).nullable(),
   // Grammar failure must not trigger the enclosing words fallback and lose meanings.
-  grammar: WordGrammarSchema.optional().catch({ status: 'temporarily_unavailable' }),
+  grammar: WordGrammarSchema.optional().catch({
+    status: 'temporarily_unavailable',
+  }),
   availability: WordAvailabilitySchema.optional().catch(undefined),
 })
 export type QuranWord = z.infer<typeof WordSchema>
@@ -144,9 +205,14 @@ export const VerseSchema = z.object({
   // Provider markup is untrusted. Consumers must render inert text or sanitize it.
   translationHtml: z.string().trim().min(1),
   // Optional enrichment must never prevent whole-verse reading.
-  words: z.array(WordSchema).min(1)
-    .refine(words => words.every((word, index) => word.position === index + 1))
-    .optional().catch(undefined),
+  words: z
+    .array(WordSchema)
+    .min(1)
+    .refine((words) =>
+      words.every((word, index) => word.position === index + 1),
+    )
+    .optional()
+    .catch(undefined),
 })
 export const VersesResponseSchema = z.object({
   verses: z.array(VerseSchema).min(1).max(VERSES_PER_PAGE),
@@ -156,32 +222,76 @@ export const VersesResponseSchema = z.object({
 export type VersesResponse = z.infer<typeof VersesResponseSchema>
 
 export const LaneEntryIdSchema = z.string().regex(/^n\d+$/)
-export const LaneRequestSchema = z.object({
-  root: z.string().min(1).max(16).optional(),
-  lemma: z.string().min(1).max(80).optional(),
-}).strict().refine(query => query.root || query.lemma, 'A root or lemma is required')
+export const LaneRequestSchema = z
+  .object({
+    root: z.string().min(1).max(16).optional(),
+    lemma: z.string().min(1).max(80).optional(),
+  })
+  .strict()
+  .refine((query) => query.root || query.lemma, 'A root or lemma is required')
 export type LaneRequest = z.infer<typeof LaneRequestSchema>
 
 export const LaneEntrySchema = z.object({
-  id: LaneEntryIdSchema, headword: z.string(), root: z.string(), file: z.string().regex(/^[A-Za-z0-9_$]+\.xml$/),
-  sourceUrl: z.string().regex(/^https:\/\/github\.com\/alpheios-project\/lan\/blob\/[a-f0-9]{40}\/db\/lexica\/ara\/lan\/[A-Za-z0-9_$]+\.xml$/),
-  blocks: z.array(z.object({ kind: z.enum(['text', 'form', 'sense']), label: z.string(),
-    runs: z.array(z.object({ text: z.string(), lang: z.string().nullable(), emphasis: z.boolean() })),
-  })),
+  id: LaneEntryIdSchema,
+  headword: z.string(),
+  root: z.string(),
+  file: z.string().regex(/^[A-Za-z0-9_$]+\.xml$/),
+  sourceUrl: z
+    .string()
+    .regex(
+      /^https:\/\/github\.com\/alpheios-project\/lan\/blob\/[a-f0-9]{40}\/db\/lexica\/ara\/lan\/[A-Za-z0-9_$]+\.xml$/,
+    ),
+  blocks: z.array(
+    z.object({
+      kind: z.enum(['text', 'form', 'sense']),
+      label: z.string(),
+      runs: z.array(
+        z.object({
+          text: z.string(),
+          lang: z.string().nullable(),
+          emphasis: z.boolean(),
+        }),
+      ),
+    }),
+  ),
 })
 export type LaneEntry = z.infer<typeof LaneEntrySchema>
 export const LANE_PAGE_SIZE = 12
-export const LaneMatchSchema = z.object({ kind: z.enum(['lemma', 'root']), key: z.string().min(1).max(80) })
+export const LaneMatchSchema = z.object({
+  kind: z.enum(['lemma', 'root']),
+  key: z.string().min(1).max(80),
+})
 export type LaneMatch = z.infer<typeof LaneMatchSchema>
 export const LaneResponseSchema = z.object({
-  entries: z.array(z.object({ id: LaneEntryIdSchema, entry: LaneEntrySchema.nullable(), match: LaneMatchSchema.optional() })).max(LANE_PAGE_SIZE)
-    .refine(entries => entries.every(item => !item.entry || item.entry.id === item.id), 'Entry identity mismatch')
-    .refine(entries => new Set(entries.map(item => item.id)).size === entries.length, 'Duplicate entries'),
+  entries: z
+    .array(
+      z.object({
+        id: LaneEntryIdSchema,
+        entry: LaneEntrySchema.nullable(),
+        match: LaneMatchSchema.optional(),
+      }),
+    )
+    .max(LANE_PAGE_SIZE)
+    .refine(
+      (entries) =>
+        entries.every((item) => !item.entry || item.entry.id === item.id),
+      'Entry identity mismatch',
+    )
+    .refine(
+      (entries) =>
+        new Set(entries.map((item) => item.id)).size === entries.length,
+      'Duplicate entries',
+    ),
 })
 export type LaneResponse = z.infer<typeof LaneResponseSchema>
 
-const LaneCursorSchema = z.string().max(200).regex(/^[a-f0-9]{64}\.[1-9]\d*\.[a-f0-9]{64}$/)
-export const LanePageRequestSchema = LaneRequestSchema.safeExtend({ cursor: LaneCursorSchema.optional() })
+const LaneCursorSchema = z
+  .string()
+  .max(200)
+  .regex(/^[a-f0-9]{64}\.[1-9]\d*\.[a-f0-9]{64}$/)
+export const LanePageRequestSchema = LaneRequestSchema.safeExtend({
+  cursor: LaneCursorSchema.optional(),
+})
 export type LanePageRequest = z.infer<typeof LanePageRequestSchema>
 export const LanePageResponseSchema = LaneResponseSchema.safeExtend({
   entryIds: z.array(LaneEntryIdSchema),
@@ -198,7 +308,11 @@ export const MufradatEntrySchema = z.object({
   headword: z.string().min(1),
   startLine: z.number().int().positive(),
   endLine: z.number().int().positive(),
-  sourceUrl: z.string().regex(/^https:\/\/github\.com\/OpenITI\/0525AH\/blob\/[a-f0-9]{40}\/data\/0502RaghibIsbahani\/0502RaghibIsbahani.Mufradat\/0502RaghibIsbahani.Mufradat.JK001150-ara1#L\d+-L\d+$/),
+  sourceUrl: z
+    .string()
+    .regex(
+      /^https:\/\/github\.com\/OpenITI\/0525AH\/blob\/[a-f0-9]{40}\/data\/0502RaghibIsbahani\/0502RaghibIsbahani.Mufradat\/0502RaghibIsbahani.Mufradat.JK001150-ara1#L\d+-L\d+$/,
+    ),
   raw: z.string().min(1),
   pages: z.array(z.string().regex(/^PageV\d+P\d+$/)),
   paragraphs: z.array(z.string().min(1)).min(1),
@@ -207,12 +321,26 @@ export type MufradatEntry = z.infer<typeof MufradatEntrySchema>
 export const MufradatResponseSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('matched'), entry: MufradatEntrySchema }),
   z.object({ status: z.literal('missing') }),
-  z.object({ status: z.literal('ambiguous'), ids: z.array(MufradatEntryIdSchema).min(2).max(12) }),
+  z.object({
+    status: z.literal('ambiguous'),
+    ids: z.array(MufradatEntryIdSchema).min(2).max(12),
+  }),
 ])
 export type MufradatResponse = z.infer<typeof MufradatResponseSchema>
 export const MufradatCompleteResponseSchema = z.union([
   MufradatResponseSchema,
-  z.object({ status: z.literal('multiple'), entries: z.array(MufradatEntrySchema).min(2)
-    .refine(entries => new Set(entries.map(entry => entry.id)).size === entries.length, 'Duplicate entries') }),
+  z.object({
+    status: z.literal('multiple'),
+    entries: z
+      .array(MufradatEntrySchema)
+      .min(2)
+      .refine(
+        (entries) =>
+          new Set(entries.map((entry) => entry.id)).size === entries.length,
+        'Duplicate entries',
+      ),
+  }),
 ])
-export type MufradatCompleteResponse = z.infer<typeof MufradatCompleteResponseSchema>
+export type MufradatCompleteResponse = z.infer<
+  typeof MufradatCompleteResponseSchema
+>

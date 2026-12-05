@@ -7,11 +7,29 @@ import { SearchResponseSchema } from '../../../../packages/api-contracts/src/qur
 
 const origin = 'https://usmaanalii.github.io'
 it('selects credentials for the requested environment and keeps legacy pre-live configuration working', () => {
-  expect(resolveQuranCredentials({
-    QF_ENV: 'production', QF_PRELIVE_CLIENT_ID: 'pre-id', QF_PRELIVE_CLIENT_SECRET: 'pre-secret',
-    QF_PRODUCTION_CLIENT_ID: 'prod-id', QF_PRODUCTION_CLIENT_SECRET: 'prod-secret',
-  })).toEqual({ environment: 'production', clientId: 'prod-id', clientSecret: 'prod-secret' })
-  expect(resolveQuranCredentials({ QF_CLIENT_ID: 'legacy-id', QF_CLIENT_SECRET: 'legacy-secret' })).toEqual({ environment: 'prelive', clientId: 'legacy-id', clientSecret: 'legacy-secret' })
+  expect(
+    resolveQuranCredentials({
+      QF_ENV: 'production',
+      QF_PRELIVE_CLIENT_ID: 'pre-id',
+      QF_PRELIVE_CLIENT_SECRET: 'pre-secret',
+      QF_PRODUCTION_CLIENT_ID: 'prod-id',
+      QF_PRODUCTION_CLIENT_SECRET: 'prod-secret',
+    }),
+  ).toEqual({
+    environment: 'production',
+    clientId: 'prod-id',
+    clientSecret: 'prod-secret',
+  })
+  expect(
+    resolveQuranCredentials({
+      QF_CLIENT_ID: 'legacy-id',
+      QF_CLIENT_SECRET: 'legacy-secret',
+    }),
+  ).toEqual({
+    environment: 'prelive',
+    clientId: 'legacy-id',
+    clientSecret: 'legacy-secret',
+  })
 })
 
 it('returns 503 when a partial pre-live credential pair is configured alongside legacy credentials', async () => {
@@ -28,18 +46,31 @@ it('returns 503 when a partial pre-live credential pair is configured alongside 
 })
 
 function setup() {
-  return createQuranHandler({ clientId: 'test-client', clientSecret: 'test-secret', environment: 'prelive', origins: [origin] })
+  return createQuranHandler({
+    clientId: 'test-client',
+    clientSecret: 'test-secret',
+    environment: 'prelive',
+    origins: [origin],
+  })
 }
 function request(path = 'chapters', method = 'GET', requestOrigin = origin) {
-  return new Request(`https://example.com/functions/v1/quran/${path}`, { method, headers: { Origin: requestOrigin } })
+  return new Request(`https://example.com/functions/v1/quran/${path}`, {
+    method,
+    headers: { Origin: requestOrigin },
+  })
 }
 function upstream() {
   server.use(
-    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => HttpResponse.json({ access_token: 'private-token', expires_in: 3600 })),
-    http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', ({ request }) => {
-      expect(request.headers.get('x-auth-token')).toBe('private-token')
-      return HttpResponse.json({ chapters: [{ id: 1 }] })
-    }),
+    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
+      HttpResponse.json({ access_token: 'private-token', expires_in: 3600 }),
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+      ({ request }) => {
+        expect(request.headers.get('x-auth-token')).toBe('private-token')
+        return HttpResponse.json({ chapters: [{ id: 1 }] })
+      },
+    ),
   )
 }
 function tokenScenario() {
@@ -47,30 +78,66 @@ function tokenScenario() {
   server.use(
     http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => {
       tokens++
-      return HttpResponse.json({ access_token: 'private-token', expires_in: 3600 })
+      return HttpResponse.json({
+        access_token: 'private-token',
+        expires_in: 3600,
+      })
     }),
-    http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => HttpResponse.json({ chapters: [{ id: 1 }] })),
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+      () => HttpResponse.json({ chapters: [{ id: 1 }] }),
+    ),
   )
   return { handler: setup(), tokenCount: () => tokens }
 }
 afterEach(() => vi.useRealTimers())
 
 function buildProviderChapter(id: number, name: string, verses: number) {
-  return { id, name_simple: name, name_arabic: 'سورة', translated_name: { name }, verses_count: verses, revelation_place: 'makkah' }
+  return {
+    id,
+    name_simple: name,
+    name_arabic: 'سورة',
+    translated_name: { name },
+    verses_count: verses,
+    revelation_place: 'makkah',
+  }
 }
 
 it('returns 429 when a search result verse is throttled', async () => {
   server.use(
-    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => HttpResponse.json({ access_token: 'token', expires_in: 3600 })),
-    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', () => HttpResponse.json({ pagination: { current_page: 1, next_page: null }, result: { navigation: [{ result_type: 'ayah', key: '1:2' }], verses: [] } })),
-    http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => HttpResponse.json({ chapters: [buildProviderChapter(1, 'Al-Fatihah', 7)] })),
-    http.get('https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/1:2', () => new HttpResponse(null, { status: 429 })),
+    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
+      HttpResponse.json({ access_token: 'token', expires_in: 3600 }),
+    ),
+    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', () =>
+      HttpResponse.json({
+        pagination: { current_page: 1, next_page: null },
+        result: {
+          navigation: [{ result_type: 'ayah', key: '1:2' }],
+          verses: [],
+        },
+      }),
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+      () =>
+        HttpResponse.json({
+          chapters: [buildProviderChapter(1, 'Al-Fatihah', 7)],
+        }),
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/1:2',
+      () => new HttpResponse(null, { status: 429 }),
+    ),
   )
 
-  const response = await setup()(request('v2/search?query=العالمين&language=arabic'))
+  const response = await setup()(
+    request('v2/search?query=العالمين&language=arabic'),
+  )
 
   expect(response.status).toBe(429)
-  expect(await response.json()).toEqual({ error: 'Quran search is temporarily unavailable. Please try again.' })
+  expect(await response.json()).toEqual({
+    error: 'Quran search is temporarily unavailable. Please try again.',
+  })
 })
 
 it('returns canonical Arabic with a range for a marked phrase', async () => {
@@ -79,200 +146,627 @@ it('returns canonical Arabic with a range for a marked phrase', async () => {
   const phrase = 'مَذْمُومًا مَّدْحُورًا'
   const arabic = `${prefix}${phrase}`
   server.use(
-    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => HttpResponse.json({ access_token: 'token', expires_in: 3600 })),
-    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', () => HttpResponse.json({ pagination: { current_page: 1, next_page: null }, result: { navigation: [{ result_type: 'ayah', key: '17:18', arabic, name: `${prefix}<em>${phrase}</em>` }], verses: [] } })),
-    http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => HttpResponse.json({ chapters: [buildProviderChapter(17, 'Al-Isra', 111)] })),
-    http.get('https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/17:18', () => HttpResponse.json({ verse: { verse_number: 18, text_uthmani: arabic, translations: [{ resource_id: 85, text: 'Translation' }] } })),
+    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
+      HttpResponse.json({ access_token: 'token', expires_in: 3600 }),
+    ),
+    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', () =>
+      HttpResponse.json({
+        pagination: { current_page: 1, next_page: null },
+        result: {
+          navigation: [
+            {
+              result_type: 'ayah',
+              key: '17:18',
+              arabic,
+              name: `${prefix}<em>${phrase}</em>`,
+            },
+          ],
+          verses: [],
+        },
+      }),
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+      () =>
+        HttpResponse.json({
+          chapters: [buildProviderChapter(17, 'Al-Isra', 111)],
+        }),
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/17:18',
+      () =>
+        HttpResponse.json({
+          verse: {
+            verse_number: 18,
+            text_uthmani: arabic,
+            translations: [{ resource_id: 85, text: 'Translation' }],
+          },
+        }),
+    ),
   )
 
-  const response = await setup()(request(`v2/search?${new URLSearchParams({ query, language: 'arabic' })}`))
+  const response = await setup()(
+    request(`v2/search?${new URLSearchParams({ query, language: 'arabic' })}`),
+  )
 
-  expect(await response.json()).toMatchObject({ results: [{ arabic, arabicMatches: [{ start: prefix.length, end: arabic.length }] }] })
+  expect(await response.json()).toMatchObject({
+    results: [
+      { arabic, arabicMatches: [{ start: prefix.length, end: arabic.length }] },
+    ],
+  })
 })
 
 it.each([
   { query: 'ضيزا', providerQuery: 'ضيزى' },
   { query: 'ضيزى', providerQuery: 'ضيزى' },
   { query: 'ضِيزَىٰ', providerQuery: 'ضِيزَىٰ' },
-])('returns the attributed verse without a corpus total for a supported spelling under limited coverage', async ({ query, providerQuery }) => {
-  const verse = { chapter: 53, verse: 22, chapterName: 'An-Najm', arabic: 'تِلْكَ إِذًا قِسْمَةٌ ضِيزَىٰ', translation: 'That would be an unfair division.', translationName: 'M.A.S. Abdel Haleem' }
-  server.use(
-    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => HttpResponse.json({ access_token: 'token', expires_in: 3600 })),
-    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', ({ request }) => {
-      const params = new URL(request.url).searchParams
-      const matches = params.get('query') === providerQuery && params.get('mode') === 'quick' && params.get('indexes') === 'quran' && params.get('size') === '20' && params.get('versesResultsNumber') === '20' && params.get('get_text') === '1' && params.get('highlight') === '1'
-      return HttpResponse.json({ pagination: { current_page: 1, next_page: null, per_page: 20, total_records: 1 }, result: { navigation: matches ? [{ result_type: 'ayah', key: '53:22' }] : [], verses: [] } })
-    }),
-    http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => HttpResponse.json({ chapters: [buildProviderChapter(53, verse.chapterName, 62)] })),
-    http.get('https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/53:22', () => HttpResponse.json({ verse: { verse_number: verse.verse, text_uthmani: verse.arabic, translations: [{ resource_id: 85, text: verse.translation }] } })),
-  )
+])(
+  'returns the attributed verse without a corpus total for a supported spelling under limited coverage',
+  async ({ query, providerQuery }) => {
+    const verse = {
+      chapter: 53,
+      verse: 22,
+      chapterName: 'An-Najm',
+      arabic: 'تِلْكَ إِذًا قِسْمَةٌ ضِيزَىٰ',
+      translation: 'That would be an unfair division.',
+      translationName: 'M.A.S. Abdel Haleem',
+    }
+    server.use(
+      http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
+        HttpResponse.json({ access_token: 'token', expires_in: 3600 }),
+      ),
+      http.get(
+        'https://apis-prelive.quran.foundation/search/api/v1/search',
+        ({ request }) => {
+          const params = new URL(request.url).searchParams
+          const matches =
+            params.get('query') === providerQuery &&
+            params.get('mode') === 'quick' &&
+            params.get('indexes') === 'quran' &&
+            params.get('size') === '20' &&
+            params.get('versesResultsNumber') === '20' &&
+            params.get('get_text') === '1' &&
+            params.get('highlight') === '1'
+          return HttpResponse.json({
+            pagination: {
+              current_page: 1,
+              next_page: null,
+              per_page: 20,
+              total_records: 1,
+            },
+            result: {
+              navigation: matches
+                ? [{ result_type: 'ayah', key: '53:22' }]
+                : [],
+              verses: [],
+            },
+          })
+        },
+      ),
+      http.get(
+        'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+        () =>
+          HttpResponse.json({
+            chapters: [buildProviderChapter(53, verse.chapterName, 62)],
+          }),
+      ),
+      http.get(
+        'https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/53:22',
+        () =>
+          HttpResponse.json({
+            verse: {
+              verse_number: verse.verse,
+              text_uthmani: verse.arabic,
+              translations: [{ resource_id: 85, text: verse.translation }],
+            },
+          }),
+      ),
+    )
 
-  const response = await setup()(request(`v2/search?${new URLSearchParams({ query, language: 'arabic' })}`))
+    const response = await setup()(
+      request(
+        `v2/search?${new URLSearchParams({ query, language: 'arabic' })}`,
+      ),
+    )
 
-  expect(response.status).toBe(200)
-  expect(await response.json()).toEqual({ status: 'ready', results: [verse], nextPage: null, coverage: 'limited' })
-})
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      status: 'ready',
+      results: [verse],
+      nextPage: null,
+      coverage: 'limited',
+    })
+  },
+)
 
 it.each([
   { query: 'مذموما مدحورا', number: 18 },
   { query: 'مذموما مخذولا', number: 22 },
-])('returns the matching verse for the ordered phrase $query', async ({ query, number }) => {
-  const key = `17:${number}`
-  server.use(
-    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => HttpResponse.json({ access_token: 'token', expires_in: 3600 })),
-    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', ({ request }) => {
-      const params = new URL(request.url).searchParams
-      const hit = params.get('query') === query && params.get('mode') === 'quick' && params.get('indexes') === 'quran'
-      return HttpResponse.json({ pagination: { current_page: 1, next_page: null }, result: { navigation: hit ? [{ result_type: 'ayah', key }] : [], verses: [] } })
-    }),
-    http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => HttpResponse.json({ chapters: [buildProviderChapter(17, 'Al-Isra', 111)] })),
-    http.get(`https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/${key}`, () => HttpResponse.json({ verse: { verse_number: number, text_uthmani: query, translations: [{ resource_id: 85, text: 'Translation' }] } })),
-  )
+])(
+  'returns the matching verse for the ordered phrase $query',
+  async ({ query, number }) => {
+    const key = `17:${number}`
+    server.use(
+      http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
+        HttpResponse.json({ access_token: 'token', expires_in: 3600 }),
+      ),
+      http.get(
+        'https://apis-prelive.quran.foundation/search/api/v1/search',
+        ({ request }) => {
+          const params = new URL(request.url).searchParams
+          const hit =
+            params.get('query') === query &&
+            params.get('mode') === 'quick' &&
+            params.get('indexes') === 'quran'
+          return HttpResponse.json({
+            pagination: { current_page: 1, next_page: null },
+            result: {
+              navigation: hit ? [{ result_type: 'ayah', key }] : [],
+              verses: [],
+            },
+          })
+        },
+      ),
+      http.get(
+        'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+        () =>
+          HttpResponse.json({
+            chapters: [buildProviderChapter(17, 'Al-Isra', 111)],
+          }),
+      ),
+      http.get(
+        `https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/${key}`,
+        () =>
+          HttpResponse.json({
+            verse: {
+              verse_number: number,
+              text_uthmani: query,
+              translations: [{ resource_id: 85, text: 'Translation' }],
+            },
+          }),
+      ),
+    )
 
-  const response = await setup()(request(`v2/search?${new URLSearchParams({ query, language: 'arabic' })}`))
+    const response = await setup()(
+      request(
+        `v2/search?${new URLSearchParams({ query, language: 'arabic' })}`,
+      ),
+    )
 
-  expect(await response.json()).toEqual({ status: 'ready', results: [{ chapter: 17, verse: number, chapterName: 'Al-Isra', arabic: query, translation: 'Translation', translationName: 'M.A.S. Abdel Haleem' }], nextPage: null, coverage: 'limited' })
-})
+    expect(await response.json()).toEqual({
+      status: 'ready',
+      results: [
+        {
+          chapter: 17,
+          verse: number,
+          chapterName: 'Al-Isra',
+          arabic: query,
+          translation: 'Translation',
+          translationName: 'M.A.S. Abdel Haleem',
+        },
+      ],
+      nextPage: null,
+      coverage: 'limited',
+    })
+  },
+)
 
 it('returns successive Arabic search pages with the same readable ayah total', async () => {
   server.use(
-    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => HttpResponse.json({ access_token: 'token', expires_in: 3600 })),
-    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', ({ request }) => {
-      const params = new URL(request.url).searchParams
-      const page = Number(params.get('page'))
-      const valid = params.get('mode') === 'quick' && params.get('indexes') === 'quran' && params.get('size') === '20' && params.get('versesResultsNumber') === '20' && params.get('query') === 'العالمين'
-      const numbers = valid ? (page === 1 ? Array.from({ length: 20 }, (_, index) => index + 1) : [21]) : []
-      return HttpResponse.json({ pagination: { current_page: page, next_page: page === 1 ? 2 : null, per_page: 20, total_pages: 2, total_records: 21 }, result: { navigation: numbers.map(number => ({ result_type: 'ayah', key: `2:${number}` })), verses: [] } })
-    }),
-    http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => HttpResponse.json({ chapters: Array.from({ length: 114 }, (_, index) => buildProviderChapter(index + 1, 'Chapter', 286)) })),
-    http.get('https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/:key', ({ params }) => HttpResponse.json({ verse: { verse_number: Number(String(params.key).split(':')[1]), text_uthmani: 'نص', translations: [{ resource_id: 85, text: 'Translation' }] } })),
+    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
+      HttpResponse.json({ access_token: 'token', expires_in: 3600 }),
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/search/api/v1/search',
+      ({ request }) => {
+        const params = new URL(request.url).searchParams
+        const page = Number(params.get('page'))
+        const valid =
+          params.get('mode') === 'quick' &&
+          params.get('indexes') === 'quran' &&
+          params.get('size') === '20' &&
+          params.get('versesResultsNumber') === '20' &&
+          params.get('query') === 'العالمين'
+        const numbers = valid
+          ? page === 1
+            ? Array.from({ length: 20 }, (_, index) => index + 1)
+            : [21]
+          : []
+        return HttpResponse.json({
+          pagination: {
+            current_page: page,
+            next_page: page === 1 ? 2 : null,
+            per_page: 20,
+            total_pages: 2,
+            total_records: 21,
+          },
+          result: {
+            navigation: numbers.map((number) => ({
+              result_type: 'ayah',
+              key: `2:${number}`,
+            })),
+            verses: [],
+          },
+        })
+      },
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+      () =>
+        HttpResponse.json({
+          chapters: Array.from({ length: 114 }, (_, index) =>
+            buildProviderChapter(index + 1, 'Chapter', 286),
+          ),
+        }),
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/:key',
+      ({ params }) =>
+        HttpResponse.json({
+          verse: {
+            verse_number: Number(String(params.key).split(':')[1]),
+            text_uthmani: 'نص',
+            translations: [{ resource_id: 85, text: 'Translation' }],
+          },
+        }),
+    ),
   )
 
   const handler = setup()
-  const first = SearchResponseSchema.parse(await (await handler(request('v2/search?query=العالمين&language=arabic'))).json())
+  const first = SearchResponseSchema.parse(
+    await (
+      await handler(request('v2/search?query=العالمين&language=arabic'))
+    ).json(),
+  )
   if (first.status !== 'ready') throw new Error('Search unavailable')
-  const second = SearchResponseSchema.parse(await (await handler(request(`v2/search?query=العالمين&language=arabic&page=${first.nextPage}`))).json())
+  const second = SearchResponseSchema.parse(
+    await (
+      await handler(
+        request(
+          `v2/search?query=العالمين&language=arabic&page=${first.nextPage}`,
+        ),
+      )
+    ).json(),
+  )
   if (second.status !== 'ready') throw new Error('Search unavailable')
 
   expect(first.nextPage).toBe('2')
   expect(second.nextPage).toBeNull()
-  expect([first, second]).toEqual(Array.from({ length: 2 }, () => expect.objectContaining({ coverage: 'complete', matchingAyahs: 21 })))
-  expect([...first.results, ...second.results].map(result => result.verse)).toEqual(Array.from({ length: 21 }, (_, index) => index + 1))
+  expect([first, second]).toEqual(
+    Array.from({ length: 2 }, () =>
+      expect.objectContaining({ coverage: 'complete', matchingAyahs: 21 }),
+    ),
+  )
+  expect(
+    [...first.results, ...second.results].map((result) => result.verse),
+  ).toEqual(Array.from({ length: 21 }, (_, index) => index + 1))
 })
 
 it('returns each readable ayah once and omits the total when a provider page contains other records', async () => {
   const key = '1:2'
   server.use(
-    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => HttpResponse.json({ access_token: 'token', expires_in: 3600 })),
-    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', () => HttpResponse.json({
-      pagination: { current_page: 1, next_page: null, per_page: 20, total_records: 3 },
-      result: { navigation: [{ result_type: 'surah', key: 1 }, { result_type: 'ayah', key }, { result_type: 'ayah', key }], verses: [] },
-    })),
-    http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => HttpResponse.json({ chapters: Array.from({ length: 114 }, (_, index) => buildProviderChapter(index + 1, 'Chapter', 7)) })),
-    http.get(`https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/${key}`, () => HttpResponse.json({ verse: { verse_number: 2, text_uthmani: 'نص', translations: [{ resource_id: 85, text: 'Translation' }] } })),
+    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
+      HttpResponse.json({ access_token: 'token', expires_in: 3600 }),
+    ),
+    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', () =>
+      HttpResponse.json({
+        pagination: {
+          current_page: 1,
+          next_page: null,
+          per_page: 20,
+          total_records: 3,
+        },
+        result: {
+          navigation: [
+            { result_type: 'surah', key: 1 },
+            { result_type: 'ayah', key },
+            { result_type: 'ayah', key },
+          ],
+          verses: [],
+        },
+      }),
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+      () =>
+        HttpResponse.json({
+          chapters: Array.from({ length: 114 }, (_, index) =>
+            buildProviderChapter(index + 1, 'Chapter', 7),
+          ),
+        }),
+    ),
+    http.get(
+      `https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/${key}`,
+      () =>
+        HttpResponse.json({
+          verse: {
+            verse_number: 2,
+            text_uthmani: 'نص',
+            translations: [{ resource_id: 85, text: 'Translation' }],
+          },
+        }),
+    ),
   )
 
-  const response = await setup()(request('v2/search?query=العالمين&language=arabic'))
+  const response = await setup()(
+    request('v2/search?query=العالمين&language=arabic'),
+  )
 
-  expect(await response.json()).toEqual({ status: 'ready', coverage: 'complete', nextPage: null, results: [expect.objectContaining({ chapter: 1, verse: 2 })] })
+  expect(await response.json()).toEqual({
+    status: 'ready',
+    coverage: 'complete',
+    nextPage: null,
+    results: [expect.objectContaining({ chapter: 1, verse: 2 })],
+  })
 })
 
 it('returns no results for a reversed Arabic phrase', async () => {
   const query = 'مدحورا مذموما'
   server.use(
-    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => HttpResponse.json({ access_token: 'token', expires_in: 3600 })),
-    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', ({ request }) => {
-      const params = new URL(request.url).searchParams
-      const navigation = params.get('query') === query && params.get('mode') === 'quick' && params.get('indexes') === 'quran'
-        ? []
-        : [{ result_type: 'ayah', key: '17:18' }]
-      return HttpResponse.json({ pagination: { current_page: 1, next_page: null }, result: { navigation, verses: [] } })
-    }),
-    http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => HttpResponse.json({ chapters: [buildProviderChapter(17, 'Al-Isra', 111)] })),
+    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
+      HttpResponse.json({ access_token: 'token', expires_in: 3600 }),
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/search/api/v1/search',
+      ({ request }) => {
+        const params = new URL(request.url).searchParams
+        const navigation =
+          params.get('query') === query &&
+          params.get('mode') === 'quick' &&
+          params.get('indexes') === 'quran'
+            ? []
+            : [{ result_type: 'ayah', key: '17:18' }]
+        return HttpResponse.json({
+          pagination: { current_page: 1, next_page: null },
+          result: { navigation, verses: [] },
+        })
+      },
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+      () =>
+        HttpResponse.json({
+          chapters: [buildProviderChapter(17, 'Al-Isra', 111)],
+        }),
+    ),
   )
 
-  const response = await setup()(request(`v2/search?${new URLSearchParams({ query, language: 'arabic' })}`))
+  const response = await setup()(
+    request(`v2/search?${new URLSearchParams({ query, language: 'arabic' })}`),
+  )
 
-  expect(await response.json()).toEqual({ status: 'ready', results: [], nextPage: null, coverage: 'limited' })
+  expect(await response.json()).toEqual({
+    status: 'ready',
+    results: [],
+    nextPage: null,
+    coverage: 'limited',
+  })
 })
 
 it('returns an empty English search when the provider omits navigation', async () => {
   server.use(
-    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => HttpResponse.json({ access_token: 'token', expires_in: 3600 })),
-    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', () => HttpResponse.json({ pagination: { current_page: 1, next_page: null }, result: { verses: [] } })),
-    http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => HttpResponse.json({ chapters: [buildProviderChapter(1, 'Al-Fatihah', 7)] })),
+    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
+      HttpResponse.json({ access_token: 'token', expires_in: 3600 }),
+    ),
+    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', () =>
+      HttpResponse.json({
+        pagination: { current_page: 1, next_page: null },
+        result: { verses: [] },
+      }),
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+      () =>
+        HttpResponse.json({
+          chapters: [buildProviderChapter(1, 'Al-Fatihah', 7)],
+        }),
+    ),
   )
 
-  const response = await setup()(request('v2/search?query=mercy&language=english'))
+  const response = await setup()(
+    request('v2/search?query=mercy&language=english'),
+  )
 
-  expect(await response.json()).toEqual({ status: 'ready', results: [], nextPage: null, coverage: 'limited' })
+  expect(await response.json()).toEqual({
+    status: 'ready',
+    results: [],
+    nextPage: null,
+    coverage: 'limited',
+  })
 })
 
 it.each([
-  { environment: 'prelive', authHost: 'prelive-oauth2.quran.foundation', apiHost: 'apis-prelive.quran.foundation' },
-  { environment: 'production', authHost: 'oauth2.quran.foundation', apiHost: 'apis.quran.foundation' },
-])('returns only readable search verses with attributed Content text and separate OAuth scopes in $environment', async ({ environment, authHost, apiHost }) => {
-  const scopes: string[] = []
-  const opening = { chapter: 1, verse: 3, chapterName: 'Al-Fatihah', arabic: 'الرَّحْمَٰنِ الرَّحِيمِ', translation: 'the Lord of Mercy', translationName: 'M.A.S. Abdel Haleem' }
-  const thunder = { chapter: 13, verse: 30, chapterName: "Ar-Ra'd", arabic: 'وَهُمْ يَكْفُرُونَ بِالرَّحْمَٰنِ', translation: 'yet they deny the Lord of Mercy', translationName: opening.translationName }
-  const production = environment === 'production'
-  const chapters = production
-    ? Array.from({ length: 114 }, (_, index) => index === 12 ? buildProviderChapter(thunder.chapter, thunder.chapterName, 43) : buildProviderChapter(index + 1, index === 0 ? opening.chapterName : `Chapter ${index + 1}`, 7))
-    : [buildProviderChapter(1, opening.chapterName, 7), buildProviderChapter(2, 'Al-Baqarah', 286)]
+  {
+    environment: 'prelive',
+    authHost: 'prelive-oauth2.quran.foundation',
+    apiHost: 'apis-prelive.quran.foundation',
+  },
+  {
+    environment: 'production',
+    authHost: 'oauth2.quran.foundation',
+    apiHost: 'apis.quran.foundation',
+  },
+])(
+  'returns only readable search verses with attributed Content text and separate OAuth scopes in $environment',
+  async ({ environment, authHost, apiHost }) => {
+    const scopes: string[] = []
+    const opening = {
+      chapter: 1,
+      verse: 3,
+      chapterName: 'Al-Fatihah',
+      arabic: 'الرَّحْمَٰنِ الرَّحِيمِ',
+      translation: 'the Lord of Mercy',
+      translationName: 'M.A.S. Abdel Haleem',
+    }
+    const thunder = {
+      chapter: 13,
+      verse: 30,
+      chapterName: "Ar-Ra'd",
+      arabic: 'وَهُمْ يَكْفُرُونَ بِالرَّحْمَٰنِ',
+      translation: 'yet they deny the Lord of Mercy',
+      translationName: opening.translationName,
+    }
+    const production = environment === 'production'
+    const chapters = production
+      ? Array.from({ length: 114 }, (_, index) =>
+          index === 12
+            ? buildProviderChapter(thunder.chapter, thunder.chapterName, 43)
+            : buildProviderChapter(
+                index + 1,
+                index === 0 ? opening.chapterName : `Chapter ${index + 1}`,
+                7,
+              ),
+        )
+      : [
+          buildProviderChapter(1, opening.chapterName, 7),
+          buildProviderChapter(2, 'Al-Baqarah', 286),
+        ]
 
-  server.use(
-    http.post(`https://${authHost}/oauth2/token`, async ({ request }) => {
-      const scope = new URLSearchParams(await request.text()).get('scope') ?? ''
-      scopes.push(scope)
-      return HttpResponse.json({ access_token: `${scope}-token`, expires_in: 3600 })
-    }),
-    http.get(`https://${apiHost}/search/api/v1/search`, ({ request }) => {
-      expect(request.headers.get('x-auth-token')).toBe('search-token')
-      expect(request.headers.get('x-client-id')).toBe('test-client')
-      expect(new URL(request.url).searchParams.get('translation_ids')).toBe('85')
-      return HttpResponse.json({ pagination: { current_page: 1, next_page: null, per_page: 5, total_pages: 1, total_records: 2 }, result: { navigation: [], verses: [
-        { result_type: 'ayah', key: '13:30', name: 'search excerpt' },
-        { result_type: 'ayah', key: '1:3', name: 'search excerpt' },
-      ] } })
-    }),
-    http.get(`https://${apiHost}/content/api/v4/chapters`, () => HttpResponse.json({ chapters })),
-    http.get(`https://${apiHost}/content/api/v4/verses/by_key/1:3`, ({ request }) => {
-      expect(request.headers.get('x-auth-token')).toBe('content-token')
-      expect(new URL(request.url).searchParams.get('translations')).toBe('85')
-      return HttpResponse.json({ verse: { verse_number: opening.verse, text_uthmani: opening.arabic, translations: [{ resource_id: 85, text: opening.translation }] } })
-    }),
-    ...(production ? [http.get(`https://${apiHost}/content/api/v4/verses/by_key/13:30`, () => HttpResponse.json({ verse: { verse_number: thunder.verse, text_uthmani: thunder.arabic, translations: [{ resource_id: 85, text: thunder.translation }] } }))] : []),
-  )
-  const handler = createQuranHandler({ clientId: 'test-client', clientSecret: 'test-secret', environment, origins: [origin] })
+    server.use(
+      http.post(`https://${authHost}/oauth2/token`, async ({ request }) => {
+        const scope =
+          new URLSearchParams(await request.text()).get('scope') ?? ''
+        scopes.push(scope)
+        return HttpResponse.json({
+          access_token: `${scope}-token`,
+          expires_in: 3600,
+        })
+      }),
+      http.get(`https://${apiHost}/search/api/v1/search`, ({ request }) => {
+        expect(request.headers.get('x-auth-token')).toBe('search-token')
+        expect(request.headers.get('x-client-id')).toBe('test-client')
+        expect(new URL(request.url).searchParams.get('translation_ids')).toBe(
+          '85',
+        )
+        return HttpResponse.json({
+          pagination: {
+            current_page: 1,
+            next_page: null,
+            per_page: 5,
+            total_pages: 1,
+            total_records: 2,
+          },
+          result: {
+            navigation: [],
+            verses: [
+              { result_type: 'ayah', key: '13:30', name: 'search excerpt' },
+              { result_type: 'ayah', key: '1:3', name: 'search excerpt' },
+            ],
+          },
+        })
+      }),
+      http.get(`https://${apiHost}/content/api/v4/chapters`, () =>
+        HttpResponse.json({ chapters }),
+      ),
+      http.get(
+        `https://${apiHost}/content/api/v4/verses/by_key/1:3`,
+        ({ request }) => {
+          expect(request.headers.get('x-auth-token')).toBe('content-token')
+          expect(new URL(request.url).searchParams.get('translations')).toBe(
+            '85',
+          )
+          return HttpResponse.json({
+            verse: {
+              verse_number: opening.verse,
+              text_uthmani: opening.arabic,
+              translations: [{ resource_id: 85, text: opening.translation }],
+            },
+          })
+        },
+      ),
+      ...(production
+        ? [
+            http.get(
+              `https://${apiHost}/content/api/v4/verses/by_key/13:30`,
+              () =>
+                HttpResponse.json({
+                  verse: {
+                    verse_number: thunder.verse,
+                    text_uthmani: thunder.arabic,
+                    translations: [
+                      { resource_id: 85, text: thunder.translation },
+                    ],
+                  },
+                }),
+            ),
+          ]
+        : []),
+    )
+    const handler = createQuranHandler({
+      clientId: 'test-client',
+      clientSecret: 'test-secret',
+      environment,
+      origins: [origin],
+    })
 
-  const response = await handler(request('v2/search?query=mercy&language=english'))
+    const response = await handler(
+      request('v2/search?query=mercy&language=english'),
+    )
 
-  expect(response.status).toBe(200)
-  expect(await response.json()).toEqual({ status: 'ready', results: production ? [thunder, opening] : [opening], nextPage: null, coverage: production ? 'complete' : 'limited' })
-  expect(scopes).toEqual(['search', 'content'])
-})
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      status: 'ready',
+      results: production ? [thunder, opening] : [opening],
+      nextPage: null,
+      coverage: production ? 'complete' : 'limited',
+    })
+    expect(scopes).toEqual(['search', 'content'])
+  },
+)
 
 it('renews a rejected Search token and reuses the Content token', async () => {
   const scopes: string[] = []
   server.use(
-    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', async ({ request }) => {
-      const scope = new URLSearchParams(await request.text()).get('scope') ?? ''
-      scopes.push(scope)
-      return HttpResponse.json({ access_token: `${scope}-${scopes.length}`, expires_in: 3600 })
-    }),
-    http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', ({ request }) =>
-      request.headers.get('x-auth-token') === 'content-1'
-        ? HttpResponse.json({ chapters: [buildProviderChapter(1, 'Al-Fatihah', 7)] })
-        : new HttpResponse(null, { status: 401 })),
-    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', ({ request }) => request.headers.get('x-auth-token') === 'search-3'
-      ? HttpResponse.json({ pagination: { current_page: 1, next_page: null, per_page: 20, total_pages: 0, total_records: 0 }, result: { navigation: [], verses: [] } })
-      : new HttpResponse(null, { status: 401 })),
+    http.post(
+      'https://prelive-oauth2.quran.foundation/oauth2/token',
+      async ({ request }) => {
+        const scope =
+          new URLSearchParams(await request.text()).get('scope') ?? ''
+        scopes.push(scope)
+        return HttpResponse.json({
+          access_token: `${scope}-${scopes.length}`,
+          expires_in: 3600,
+        })
+      },
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+      ({ request }) =>
+        request.headers.get('x-auth-token') === 'content-1'
+          ? HttpResponse.json({
+              chapters: [buildProviderChapter(1, 'Al-Fatihah', 7)],
+            })
+          : new HttpResponse(null, { status: 401 }),
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/search/api/v1/search',
+      ({ request }) =>
+        request.headers.get('x-auth-token') === 'search-3'
+          ? HttpResponse.json({
+              pagination: {
+                current_page: 1,
+                next_page: null,
+                per_page: 20,
+                total_pages: 0,
+                total_records: 0,
+              },
+              result: { navigation: [], verses: [] },
+            })
+          : new HttpResponse(null, { status: 401 }),
+    ),
   )
   const handler = setup()
   expect((await handler(request('chapters'))).status).toBe(200)
-  const response = await handler(request('v2/search?query=mercy&language=english'))
+  const response = await handler(
+    request('v2/search?query=mercy&language=english'),
+  )
   expect(response.status).toBe(200)
-  expect(await response.json()).toEqual({ status: 'ready', results: [], nextPage: null, coverage: 'limited' })
+  expect(await response.json()).toEqual({
+    status: 'ready',
+    results: [],
+    nextPage: null,
+    coverage: 'limited',
+  })
   expect((await handler(request('chapters'))).status).toBe(200)
   expect(scopes).toEqual(['content', 'search', 'search'])
 })
@@ -280,45 +774,120 @@ it('renews a rejected Search token and reuses the Content token', async () => {
 it('renews a rejected Content token while enriching a search result', async () => {
   let contentTokens = 0
   server.use(
-    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', async ({ request }) => {
-      const scope = new URLSearchParams(await request.text()).get('scope')
-      return HttpResponse.json({ access_token: scope === 'search' ? 'search-token' : `content-${++contentTokens}`, expires_in: 3600 })
-    }),
-    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', () => HttpResponse.json({ pagination: { current_page: 1, next_page: null, per_page: 20, total_pages: 1, total_records: 1 }, result: { navigation: [], verses: [{ result_type: 'ayah', key: '1:3' }] } })),
-    http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => HttpResponse.json({ chapters: [buildProviderChapter(1, 'Al-Fatihah', 7)] })),
-    http.get('https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/1:3', ({ request }) => request.headers.get('x-auth-token') === 'content-2'
-      ? HttpResponse.json({ verse: { verse_number: 3, text_uthmani: 'الرَّحْمَٰنِ', translations: [{ resource_id: 85, text: 'Merciful' }] } })
-      : new HttpResponse(null, { status: 401 })),
+    http.post(
+      'https://prelive-oauth2.quran.foundation/oauth2/token',
+      async ({ request }) => {
+        const scope = new URLSearchParams(await request.text()).get('scope')
+        return HttpResponse.json({
+          access_token:
+            scope === 'search' ? 'search-token' : `content-${++contentTokens}`,
+          expires_in: 3600,
+        })
+      },
+    ),
+    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', () =>
+      HttpResponse.json({
+        pagination: {
+          current_page: 1,
+          next_page: null,
+          per_page: 20,
+          total_pages: 1,
+          total_records: 1,
+        },
+        result: {
+          navigation: [],
+          verses: [{ result_type: 'ayah', key: '1:3' }],
+        },
+      }),
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+      () =>
+        HttpResponse.json({
+          chapters: [buildProviderChapter(1, 'Al-Fatihah', 7)],
+        }),
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/1:3',
+      ({ request }) =>
+        request.headers.get('x-auth-token') === 'content-2'
+          ? HttpResponse.json({
+              verse: {
+                verse_number: 3,
+                text_uthmani: 'الرَّحْمَٰنِ',
+                translations: [{ resource_id: 85, text: 'Merciful' }],
+              },
+            })
+          : new HttpResponse(null, { status: 401 }),
+    ),
   )
-  const response = await setup()(request('v2/search?query=mercy&language=english'))
+  const response = await setup()(
+    request('v2/search?query=mercy&language=english'),
+  )
   expect(response.status).toBe(200)
-  expect(await response.json()).toMatchObject({ status: 'ready', results: [{ chapter: 1, verse: 3, translation: 'Merciful' }] })
+  expect(await response.json()).toMatchObject({
+    status: 'ready',
+    results: [{ chapter: 1, verse: 3, translation: 'Merciful' }],
+  })
   expect(contentTokens).toBe(2)
 })
 
 it('keeps provider pagination when a page has no verses in the available chapters', async () => {
   server.use(
-    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => HttpResponse.json({ access_token: 'search-token', expires_in: 3600 })),
-    http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => HttpResponse.json({ chapters: [buildProviderChapter(1, 'Al-Fatihah', 7)] })),
-    http.get('https://apis-prelive.quran.foundation/search/api/v1/search', ({ request }) => {
-      expect(new URL(request.url).searchParams.get('page')).toBe('2')
-      return HttpResponse.json({ pagination: { current_page: 2, next_page: 3, per_page: 20, total_pages: 3, total_records: 30 }, result: { navigation: [], verses: [{ result_type: 'ayah', key: '13:30' }] } })
-    }),
+    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
+      HttpResponse.json({ access_token: 'search-token', expires_in: 3600 }),
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+      () =>
+        HttpResponse.json({
+          chapters: [buildProviderChapter(1, 'Al-Fatihah', 7)],
+        }),
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/search/api/v1/search',
+      ({ request }) => {
+        expect(new URL(request.url).searchParams.get('page')).toBe('2')
+        return HttpResponse.json({
+          pagination: {
+            current_page: 2,
+            next_page: 3,
+            per_page: 20,
+            total_pages: 3,
+            total_records: 30,
+          },
+          result: {
+            navigation: [],
+            verses: [{ result_type: 'ayah', key: '13:30' }],
+          },
+        })
+      },
+    ),
   )
-  const response = await setup()(request('v2/search?query=mercy&language=english&page=2'))
+  const response = await setup()(
+    request('v2/search?query=mercy&language=english&page=2'),
+  )
   expect(response.status).toBe(200)
-  expect(await response.json()).toEqual({ status: 'ready', results: [], nextPage: '3', coverage: 'limited' })
+  expect(await response.json()).toEqual({
+    status: 'ready',
+    results: [],
+    nextPage: '3',
+    coverage: 'limited',
+  })
 })
 describe('Quran content proxy', () => {
   it('returns content to simultaneous requests using one token', async () => {
     const { handler, tokenCount } = tokenScenario()
 
-    const responses = await Promise.all([handler(request()), handler(request())])
-
-    expect(responses.map(response => response.status)).toEqual([200, 200])
-    expect(await Promise.all(responses.map(response => response.json()))).toEqual([
-      { chapters: [{ id: 1 }] }, { chapters: [{ id: 1 }] },
+    const responses = await Promise.all([
+      handler(request()),
+      handler(request()),
     ])
+
+    expect(responses.map((response) => response.status)).toEqual([200, 200])
+    expect(
+      await Promise.all(responses.map((response) => response.json())),
+    ).toEqual([{ chapters: [{ id: 1 }] }, { chapters: [{ id: 1 }] }])
     expect(tokenCount()).toBe(1)
   })
 
@@ -365,20 +934,55 @@ describe('Quran content proxy', () => {
   })
 
   it.each([
-    { reason: 'the method writes content', path: 'chapters', method: 'POST', status: 405, error: 'Method not allowed.' },
-    { reason: 'the route is unknown', path: 'https://untrusted.example', method: 'GET', status: 400, error: 'Invalid content request.' },
-    { reason: 'the chapter exceeds 114', path: 'verses?chapter=115', method: 'GET', status: 400, error: 'Invalid chapter or page.' },
-    { reason: 'the verse page has more than two digits', path: 'verses?chapter=1&page=999', method: 'GET', status: 400, error: 'Invalid chapter or page.' },
-    { reason: 'a query parameter is unsupported', path: 'chapters?url=https://untrusted.example', method: 'GET', status: 400, error: 'Invalid content request.' },
-  ])('rejects a request when $reason', async ({ path, method, status, error }) => {
-    const response = await setup()(request(path, method))
+    {
+      reason: 'the method writes content',
+      path: 'chapters',
+      method: 'POST',
+      status: 405,
+      error: 'Method not allowed.',
+    },
+    {
+      reason: 'the route is unknown',
+      path: 'https://untrusted.example',
+      method: 'GET',
+      status: 400,
+      error: 'Invalid content request.',
+    },
+    {
+      reason: 'the chapter exceeds 114',
+      path: 'verses?chapter=115',
+      method: 'GET',
+      status: 400,
+      error: 'Invalid chapter or page.',
+    },
+    {
+      reason: 'the verse page has more than two digits',
+      path: 'verses?chapter=1&page=999',
+      method: 'GET',
+      status: 400,
+      error: 'Invalid chapter or page.',
+    },
+    {
+      reason: 'a query parameter is unsupported',
+      path: 'chapters?url=https://untrusted.example',
+      method: 'GET',
+      status: 400,
+      error: 'Invalid content request.',
+    },
+  ])(
+    'rejects a request when $reason',
+    async ({ path, method, status, error }) => {
+      const response = await setup()(request(path, method))
 
-    expect(response.status).toBe(status)
-    expect(await response.json()).toEqual({ error })
-  })
+      expect(response.status).toBe(status)
+      expect(await response.json()).toEqual({ error })
+    },
+  )
 
   it('rejects an untrusted origin without exposing content or allowing CORS', async () => {
-    const response = await setup()(request('chapters', 'GET', 'https://untrusted.example'))
+    const response = await setup()(
+      request('chapters', 'GET', 'https://untrusted.example'),
+    )
 
     expect(response.status).toBe(403)
     expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull()
@@ -390,81 +994,153 @@ describe('Quran content proxy', () => {
 
     expect(response.status).toBe(204)
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe(origin)
-    expect(response.headers.get('Access-Control-Allow-Methods')).toBe('GET, OPTIONS')
+    expect(response.headers.get('Access-Control-Allow-Methods')).toBe(
+      'GET, OPTIONS',
+    )
     expect(await response.text()).toBe('')
   })
 
   it('returns a configuration error when Quran content credentials are missing', async () => {
-    const unconfigured = createQuranHandler({ clientId: '', clientSecret: '', environment: 'prelive', origins: [origin] })
+    const unconfigured = createQuranHandler({
+      clientId: '',
+      clientSecret: '',
+      environment: 'prelive',
+      origins: [origin],
+    })
     const response = await unconfigured(request())
 
     expect(response.status).toBe(503)
-    expect(await response.json()).toEqual({ error: 'Quran content is not configured yet.' })
+    expect(await response.json()).toEqual({
+      error: 'Quran content is not configured yet.',
+    })
   })
 
   it('returns a configuration error when the Quran environment is unsupported', async () => {
-    const handler = createQuranHandler({ clientId: 'test-client', clientSecret: 'test-secret', environment: 'invalid', origins: [origin] })
+    const handler = createQuranHandler({
+      clientId: 'test-client',
+      clientSecret: 'test-secret',
+      environment: 'invalid',
+      origins: [origin],
+    })
 
     const response = await handler(request())
 
     expect(response.status).toBe(503)
-    expect(await response.json()).toEqual({ error: 'Quran content is not configured yet.' })
+    expect(await response.json()).toEqual({
+      error: 'Quran content is not configured yet.',
+    })
   })
 
   it('renews an invalid token once and returns a safe error if the retry also fails', async () => {
     let tokens = 0
     let calls = 0
     server.use(
-      http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => { tokens++; return HttpResponse.json({ access_token: `token-${tokens}`, expires_in: 3600 }) }),
-      http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => { calls++; return HttpResponse.json({ error: 'upstream private detail' }, { status: 401 }) }),
+      http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => {
+        tokens++
+        return HttpResponse.json({
+          access_token: `token-${tokens}`,
+          expires_in: 3600,
+        })
+      }),
+      http.get(
+        'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+        () => {
+          calls++
+          return HttpResponse.json(
+            { error: 'upstream private detail' },
+            { status: 401 },
+          )
+        },
+      ),
     )
     const response = await setup()(request())
     expect(response.status).toBe(502)
-    expect(await response.json()).toEqual({ error: 'Quran content is temporarily unavailable. Please try again.' })
+    expect(await response.json()).toEqual({
+      error: 'Quran content is temporarily unavailable. Please try again.',
+    })
     expect(tokens).toBe(2)
     expect(calls).toBe(2)
   })
   it('returns a safe error when token acquisition times out', async () => {
-    server.use(http.post('https://prelive-oauth2.quran.foundation/oauth2/token', async () => {
-      await delay(100)
-      return HttpResponse.json({ access_token: 'late-token', expires_in: 3600 })
-    }))
-    const handler = createQuranHandler({ clientId: 'test-client', clientSecret: 'test-secret', environment: 'prelive', origins: [origin], timeoutMs: 5 })
+    server.use(
+      http.post(
+        'https://prelive-oauth2.quran.foundation/oauth2/token',
+        async () => {
+          await delay(100)
+          return HttpResponse.json({
+            access_token: 'late-token',
+            expires_in: 3600,
+          })
+        },
+      ),
+    )
+    const handler = createQuranHandler({
+      clientId: 'test-client',
+      clientSecret: 'test-secret',
+      environment: 'prelive',
+      origins: [origin],
+      timeoutMs: 5,
+    })
     const response = await handler(request())
     expect(response.status).toBe(502)
-    expect(await response.json()).toEqual({ error: 'Quran content is temporarily unavailable. Please try again.' })
+    expect(await response.json()).toEqual({
+      error: 'Quran content is temporarily unavailable. Please try again.',
+    })
   })
   it('requests the English translation available in pre-live', async () => {
     upstream()
     let translationId = ''
-    server.use(http.get('https://apis-prelive.quran.foundation/content/api/v4/verses/by_chapter/1', ({ request }) => {
-      translationId = new URL(request.url).searchParams.get('translations') ?? ''
-      return HttpResponse.json({ verses: [] })
-    }))
+    server.use(
+      http.get(
+        'https://apis-prelive.quran.foundation/content/api/v4/verses/by_chapter/1',
+        ({ request }) => {
+          translationId =
+            new URL(request.url).searchParams.get('translations') ?? ''
+          return HttpResponse.json({ verses: [] })
+        },
+      ),
+    )
     expect((await setup()(request('verses?chapter=1'))).status).toBe(200)
     expect(translationId).toBe('85')
   })
   it('returns an Abdel Haleem translation for a verse from chapter 3 in production', async () => {
     server.use(
-      http.post('https://oauth2.quran.foundation/oauth2/token', ({ request }) => {
-        expect(request.headers.get('Authorization')).toBe(`Basic ${btoa('production-client:production-secret')}`)
-        return HttpResponse.json({ access_token: 'production-token', expires_in: 3600 })
-      }),
-      http.get('https://apis.quran.foundation/content/api/v4/verses/by_chapter/3', ({ request }) => {
-        expect(request.headers.get('x-auth-token')).toBe('production-token')
-        expect(request.headers.get('x-client-id')).toBe('production-client')
-        const translation = new URL(request.url).searchParams.get('translations') === '85'
-          ? { translations: [{ resource_id: 85, text: 'Alif Lam Mim' }] }
-          : {}
+      http.post(
+        'https://oauth2.quran.foundation/oauth2/token',
+        ({ request }) => {
+          expect(request.headers.get('Authorization')).toBe(
+            `Basic ${btoa('production-client:production-secret')}`,
+          )
+          return HttpResponse.json({
+            access_token: 'production-token',
+            expires_in: 3600,
+          })
+        },
+      ),
+      http.get(
+        'https://apis.quran.foundation/content/api/v4/verses/by_chapter/3',
+        ({ request }) => {
+          expect(request.headers.get('x-auth-token')).toBe('production-token')
+          expect(request.headers.get('x-client-id')).toBe('production-client')
+          const translation =
+            new URL(request.url).searchParams.get('translations') === '85'
+              ? { translations: [{ resource_id: 85, text: 'Alif Lam Mim' }] }
+              : {}
 
-        return HttpResponse.json({
-          verses: [{ verse_number: 1, text_uthmani: 'الٓمٓ', ...translation }],
-          pagination: { next_page: 2 },
-        })
-      }),
+          return HttpResponse.json({
+            verses: [{ verse_number: 1, text_uthmani: 'الٓمٓ', ...translation }],
+            pagination: { next_page: 2 },
+          })
+        },
+      ),
     )
 
-    const handler = createQuranHandler({ clientId: 'production-client', clientSecret: 'production-secret', environment: 'production', origins: [origin] })
+    const handler = createQuranHandler({
+      clientId: 'production-client',
+      clientSecret: 'production-secret',
+      environment: 'production',
+      origins: [origin],
+    })
     const response = await handler(request('v2/verses?chapter=3'))
 
     expect(response.status).toBe(200)
@@ -487,35 +1163,74 @@ describe('Quran API recovery and request contracts', () => {
   it.each([
     { reason: 'the payload is null', payload: null },
     { reason: 'the token fields are missing', payload: {} },
-    { reason: 'the access token is empty', payload: { access_token: '', expires_in: 3600 } },
-    { reason: 'the access token is not text', payload: { access_token: 42, expires_in: 3600 } },
-    { reason: 'the token lifetime is missing', payload: { access_token: 'private-token' } },
-    { reason: 'the token lifetime is zero', payload: { access_token: 'private-token', expires_in: 0 } },
-    { reason: 'the token lifetime is negative', payload: { access_token: 'private-token', expires_in: -1 } },
-    { reason: 'the token lifetime is not numeric', payload: { access_token: 'private-token', expires_in: '3600' } },
-  ])('returns a safe error without requesting content when $reason', async ({ payload }) => {
-    let contentRequests = 0
-    server.use(
-      http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => HttpResponse.json(payload)),
-      http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => {
-        contentRequests++
-        return HttpResponse.json({ chapters: [] })
-      }),
-    )
-    const response = await setup()(request())
-    expect(response.status).toBe(502)
-    expect(await response.json()).toEqual({ error: 'Quran content is temporarily unavailable. Please try again.' })
-    expect(contentRequests).toBe(0)
-  })
+    {
+      reason: 'the access token is empty',
+      payload: { access_token: '', expires_in: 3600 },
+    },
+    {
+      reason: 'the access token is not text',
+      payload: { access_token: 42, expires_in: 3600 },
+    },
+    {
+      reason: 'the token lifetime is missing',
+      payload: { access_token: 'private-token' },
+    },
+    {
+      reason: 'the token lifetime is zero',
+      payload: { access_token: 'private-token', expires_in: 0 },
+    },
+    {
+      reason: 'the token lifetime is negative',
+      payload: { access_token: 'private-token', expires_in: -1 },
+    },
+    {
+      reason: 'the token lifetime is not numeric',
+      payload: { access_token: 'private-token', expires_in: '3600' },
+    },
+  ])(
+    'returns a safe error without requesting content when $reason',
+    async ({ payload }) => {
+      let contentRequests = 0
+      server.use(
+        http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
+          HttpResponse.json(payload),
+        ),
+        http.get(
+          'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+          () => {
+            contentRequests++
+            return HttpResponse.json({ chapters: [] })
+          },
+        ),
+      )
+      const response = await setup()(request())
+      expect(response.status).toBe(502)
+      expect(await response.json()).toEqual({
+        error: 'Quran content is temporarily unavailable. Please try again.',
+      })
+      expect(contentRequests).toBe(0)
+    },
+  )
 
   it('recovers on a later request after token acquisition fails', async () => {
     upstream()
-    server.use(http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => new HttpResponse('private auth failure', { status: 500 })))
+    server.use(
+      http.post(
+        'https://prelive-oauth2.quran.foundation/oauth2/token',
+        () => new HttpResponse('private auth failure', { status: 500 }),
+      ),
+    )
     const handler = setup()
     const failed = await handler(request())
     expect(failed.status).toBe(502)
-    expect(await failed.json()).toEqual({ error: 'Quran content is temporarily unavailable. Please try again.' })
-    server.use(http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => HttpResponse.json({ access_token: 'private-token', expires_in: 3600 })))
+    expect(await failed.json()).toEqual({
+      error: 'Quran content is temporarily unavailable. Please try again.',
+    })
+    server.use(
+      http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
+        HttpResponse.json({ access_token: 'private-token', expires_in: 3600 }),
+      ),
+    )
     const recovered = await handler(request())
     expect(recovered.status).toBe(200)
     expect(await recovered.json()).toEqual({ chapters: [{ id: 1 }] })
@@ -526,12 +1241,17 @@ describe('Quran API recovery and request contracts', () => {
     server.use(
       http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => {
         tokens++
-        return HttpResponse.json({ access_token: tokens === 1 ? 'stale-token' : 'fresh-token', expires_in: 3600 })
+        return HttpResponse.json({
+          access_token: tokens === 1 ? 'stale-token' : 'fresh-token',
+          expires_in: 3600,
+        })
       }),
-      http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', ({ request }) =>
-        request.headers.get('x-auth-token') === 'fresh-token'
-          ? HttpResponse.json({ chapters: [{ id: 2 }] })
-          : new HttpResponse(null, { status: 401 }),
+      http.get(
+        'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+        ({ request }) =>
+          request.headers.get('x-auth-token') === 'fresh-token'
+            ? HttpResponse.json({ chapters: [{ id: 2 }] })
+            : new HttpResponse(null, { status: 401 }),
       ),
     )
     const response = await setup()(request())
@@ -543,15 +1263,28 @@ describe('Quran API recovery and request contracts', () => {
   it('forwards the requested verse page with bounded page size and translation', async () => {
     upstream()
     let requestedUrl: URL | undefined
-    const content = { verses: [{ verse_number: 41 }], pagination: { next_page: 4 } }
-    server.use(http.get('https://apis-prelive.quran.foundation/content/api/v4/verses/by_chapter/2', ({ request }) => {
-      requestedUrl = new URL(request.url)
-      return HttpResponse.json(content)
-    }))
+    const content = {
+      verses: [{ verse_number: 41 }],
+      pagination: { next_page: 4 },
+    }
+    server.use(
+      http.get(
+        'https://apis-prelive.quran.foundation/content/api/v4/verses/by_chapter/2',
+        ({ request }) => {
+          requestedUrl = new URL(request.url)
+          return HttpResponse.json(content)
+        },
+      ),
+    )
     const response = await setup()(request('verses?chapter=2&page=3'))
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual(content)
-    expect(Object.fromEntries(requestedUrl?.searchParams ?? [])).toEqual({ fields: 'text_uthmani', translations: '85', per_page: '20', page: '3' })
+    expect(Object.fromEntries(requestedUrl?.searchParams ?? [])).toEqual({
+      fields: 'text_uthmani',
+      translations: '85',
+      per_page: '20',
+      page: '3',
+    })
   })
 
   it('rejects requests after the budget is exhausted and resets exactly at the next minute', async () => {
@@ -559,7 +1292,8 @@ describe('Quran API recovery and request contracts', () => {
     vi.setSystemTime(0)
     upstream()
     const handler = setup()
-    for (let i = 0; i < 60; i++) expect((await handler(request())).status).toBe(200)
+    for (let i = 0; i < 60; i++)
+      expect((await handler(request())).status).toBe(200)
     const limited = await handler(request())
     expect(limited.status).toBe(429)
     expect(limited.headers.get('Retry-After')).toBe('60')
@@ -571,78 +1305,180 @@ describe('Quran API recovery and request contracts', () => {
 })
 
 describe('Quran upstream response contracts', () => {
-  it.each([429, 503])('returns a safe response for upstream HTTP %i', async status => {
-    upstream()
-    server.use(http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => new HttpResponse('private upstream detail', { status })))
-    const response = await setup()(request())
-    expect(response.status).toBe(status === 429 ? 429 : 502)
-    expect(await response.json()).toEqual({ error: 'Quran content is temporarily unavailable. Please try again.' })
-  })
+  it.each([429, 503])(
+    'returns a safe response for upstream HTTP %i',
+    async (status) => {
+      upstream()
+      server.use(
+        http.get(
+          'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+          () => new HttpResponse('private upstream detail', { status }),
+        ),
+      )
+      const response = await setup()(request())
+      expect(response.status).toBe(status === 429 ? 429 : 502)
+      expect(await response.json()).toEqual({
+        error: 'Quran content is temporarily unavailable. Please try again.',
+      })
+    },
+  )
 
   it('returns a safe error when upstream content is not JSON', async () => {
     upstream()
-    server.use(http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => new HttpResponse('invalid private content')))
+    server.use(
+      http.get(
+        'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+        () => new HttpResponse('invalid private content'),
+      ),
+    )
     const response = await setup()(request())
     expect(response.status).toBe(502)
-    expect(await response.json()).toEqual({ error: 'Quran content is temporarily unavailable. Please try again.' })
+    expect(await response.json()).toEqual({
+      error: 'Quran content is temporarily unavailable. Please try again.',
+    })
   })
 
   it('rejects a request with no Origin header', async () => {
-    const response = await setup()(new Request('https://example.com/functions/v1/quran/chapters'))
+    const response = await setup()(
+      new Request('https://example.com/functions/v1/quran/chapters'),
+    )
     expect(response.status).toBe(403)
     expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull()
   })
 })
 
-
 describe('Quran v2 owned contract', () => {
   it('returns owned chapter fields while preserving the legacy response', async () => {
     upstream()
-    const provider = { chapters: [{ id: 1, name_simple: 'Al-Fatihah', name_arabic: 'الفاتحة', translated_name: { name: 'The Opening' }, verses_count: 7, revelation_place: 'makkah', private_extra: 'not public' }] }
-    server.use(http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => HttpResponse.json(provider)))
+    const provider = {
+      chapters: [
+        {
+          id: 1,
+          name_simple: 'Al-Fatihah',
+          name_arabic: 'الفاتحة',
+          translated_name: { name: 'The Opening' },
+          verses_count: 7,
+          revelation_place: 'makkah',
+          private_extra: 'not public',
+        },
+      ],
+    }
+    server.use(
+      http.get(
+        'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+        () => HttpResponse.json(provider),
+      ),
+    )
     const handler = setup()
     const response = await handler(request('v2/chapters'))
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ chapters: [{ id: 1, name: 'Al-Fatihah', arabic: 'الفاتحة', meaning: 'The Opening', verses: 7, place: 'Meccan' }] })
+    expect(await response.json()).toEqual({
+      chapters: [
+        {
+          id: 1,
+          name: 'Al-Fatihah',
+          arabic: 'الفاتحة',
+          meaning: 'The Opening',
+          verses: 7,
+          place: 'Meccan',
+        },
+      ],
+    })
     expect(await (await handler(request())).json()).toEqual(provider)
   })
 })
 
-
 it('returns owned verse content and attribution without provider translation IDs', async () => {
   upstream()
-  server.use(http.get('https://apis-prelive.quran.foundation/content/api/v4/verses/by_chapter/2', () => HttpResponse.json({
-    verses: [{ verse_number: 21, text_uthmani: 'نص', translations: [{ resource_id: 999, text: 'Wrong translation' }, { resource_id: 85, text: 'Translation<sup>1</sup>' }] }],
-    pagination: { next_page: 3 },
-  })))
+  server.use(
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/verses/by_chapter/2',
+      () =>
+        HttpResponse.json({
+          verses: [
+            {
+              verse_number: 21,
+              text_uthmani: 'نص',
+              translations: [
+                { resource_id: 999, text: 'Wrong translation' },
+                { resource_id: 85, text: 'Translation<sup>1</sup>' },
+              ],
+            },
+          ],
+          pagination: { next_page: 3 },
+        }),
+    ),
+  )
   const response = await setup()(request('v2/verses?chapter=2&page=2'))
   expect(response.status).toBe(200)
-  expect(await response.json()).toEqual({ verses: [{ number: 21, arabic: 'نص', translationHtml: 'Translation<sup>1</sup>' }], translationName: 'M.A.S. Abdel Haleem', nextPage: 3 })
+  expect(await response.json()).toEqual({
+    verses: [
+      { number: 21, arabic: 'نص', translationHtml: 'Translation<sup>1</sup>' },
+    ],
+    translationName: 'M.A.S. Abdel Haleem',
+    nextPage: 3,
+  })
 })
-
 
 it('rejects an upstream pagination jump before publishing the owned response', async () => {
   upstream()
-  server.use(http.get('https://apis-prelive.quran.foundation/content/api/v4/verses/by_chapter/1', () => HttpResponse.json({
-    verses: [{ verse_number: 1, text_uthmani: 'نص', translations: [{ resource_id: 85, text: 'Translation' }] }],
-    pagination: { next_page: 3 },
-  })))
+  server.use(
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/verses/by_chapter/1',
+      () =>
+        HttpResponse.json({
+          verses: [
+            {
+              verse_number: 1,
+              text_uthmani: 'نص',
+              translations: [{ resource_id: 85, text: 'Translation' }],
+            },
+          ],
+          pagination: { next_page: 3 },
+        }),
+    ),
+  )
   const response = await setup()(request('v2/verses?chapter=1&page=1'))
   expect(response.status).toBe(502)
-  expect(await response.json()).toEqual({ error: 'Quran content is temporarily unavailable. Please try again.' })
+  expect(await response.json()).toEqual({
+    error: 'Quran content is temporarily unavailable. Please try again.',
+  })
 })
-
 
 it.each([
   { reason: 'the provider chapter list is empty', payload: { chapters: [] } },
-  { reason: 'provider chapter details are missing', payload: { chapters: [{ id: 1 }] } },
-  { reason: 'the provider chapter number exceeds 114', payload: { chapters: [{ id: 115, name_simple: 'Invalid', name_arabic: 'نص', translated_name: { name: 'Invalid' }, verses_count: 7, revelation_place: 'makkah' }] } },
+  {
+    reason: 'provider chapter details are missing',
+    payload: { chapters: [{ id: 1 }] },
+  },
+  {
+    reason: 'the provider chapter number exceeds 114',
+    payload: {
+      chapters: [
+        {
+          id: 115,
+          name_simple: 'Invalid',
+          name_arabic: 'نص',
+          translated_name: { name: 'Invalid' },
+          verses_count: 7,
+          revelation_place: 'makkah',
+        },
+      ],
+    },
+  },
 ])('returns a safe error when $reason', async ({ payload }) => {
   upstream()
-  server.use(http.get('https://apis-prelive.quran.foundation/content/api/v4/chapters', () => HttpResponse.json(payload)))
+  server.use(
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+      () => HttpResponse.json(payload),
+    ),
+  )
   const response = await setup()(request('v2/chapters'))
   expect(response.status).toBe(502)
-  expect(await response.json()).toEqual({ error: 'Quran content is temporarily unavailable. Please try again.' })
+  expect(await response.json()).toEqual({
+    error: 'Quran content is temporarily unavailable. Please try again.',
+  })
 })
 
 it.each([
@@ -650,11 +1486,26 @@ it.each([
   { reason: 'the chapter is below one', path: 'verses?chapter=0' },
   { reason: 'the chapter exceeds 114', path: 'verses?chapter=115' },
   { reason: 'the verse page is below one', path: 'verses?chapter=1&page=0' },
-  { reason: 'the verse page exceeds the supported limit', path: 'verses?chapter=1&page=16' },
-  { reason: 'the chapter parameter is repeated', path: 'verses?chapter=1&chapter=2' },
-  { reason: 'the page parameter is repeated', path: 'verses?chapter=1&page=1&page=2' },
-  { reason: 'a verse query parameter is unsupported', path: 'verses?chapter=1&extra=1' },
-  { reason: 'a chapter query parameter is unsupported', path: 'chapters?extra=1' },
+  {
+    reason: 'the verse page exceeds the supported limit',
+    path: 'verses?chapter=1&page=16',
+  },
+  {
+    reason: 'the chapter parameter is repeated',
+    path: 'verses?chapter=1&chapter=2',
+  },
+  {
+    reason: 'the page parameter is repeated',
+    path: 'verses?chapter=1&page=1&page=2',
+  },
+  {
+    reason: 'a verse query parameter is unsupported',
+    path: 'verses?chapter=1&extra=1',
+  },
+  {
+    reason: 'a chapter query parameter is unsupported',
+    path: 'chapters?extra=1',
+  },
 ])('rejects a v2 request when $reason', async ({ path }) => {
   expect((await setup()(request(`v2/${path}`))).status).toBe(400)
 })

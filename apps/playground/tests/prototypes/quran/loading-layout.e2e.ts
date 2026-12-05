@@ -3,14 +3,18 @@ import AxeBuilder from '@axe-core/playwright'
 import { mockQuranContent } from './content-fixture'
 
 function documentTop(locator: Locator) {
-  return locator.evaluate(element => element.getBoundingClientRect().top + window.scrollY)
+  return locator.evaluate(
+    (element) => element.getBoundingClientRect().top + window.scrollY,
+  )
 }
 
 // These browser checks use fixtures to control request timing and exercise generated styles.
-test('stops loading animation when reduced motion is requested', async ({ page }) => {
+test('stops loading animation when reduced motion is requested', async ({
+  page,
+}) => {
   await mockQuranContent(page)
   const pending = Promise.withResolvers<void>()
-  await page.route('**/functions/v1/quran/v2/chapters', async route => {
+  await page.route('**/functions/v1/quran/v2/chapters', async (route) => {
     await pending.promise
     await route.fallback()
   })
@@ -19,16 +23,30 @@ test('stops loading animation when reduced motion is requested', async ({ page }
   await expect(page.getByRole('status')).toHaveText('Loading chapters…')
   const reading = page.getByRole('region', { name: 'Current chapter' })
 
-  await expect.poll(() => reading.evaluate(element => element.getAnimations({ subtree: true }).length)).toBeGreaterThan(0)
+  await expect
+    .poll(() =>
+      reading.evaluate(
+        (element) => element.getAnimations({ subtree: true }).length,
+      ),
+    )
+    .toBeGreaterThan(0)
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect.poll(() => reading.evaluate(element => element.getAnimations({ subtree: true }).length)).toBe(0)
+  await expect
+    .poll(() =>
+      reading.evaluate(
+        (element) => element.getAnimations({ subtree: true }).length,
+      ),
+    )
+    .toBe(0)
   pending.resolve()
 })
 
-test('keeps the verse region at the same document position when scripture loads', async ({ page }) => {
+test('keeps the verse region at the same document position when scripture loads', async ({
+  page,
+}) => {
   await mockQuranContent(page)
   const pending = Promise.withResolvers<void>()
-  await page.route('**/functions/v1/quran/v2/verses?*', async route => {
+  await page.route('**/functions/v1/quran/v2/verses?*', async (route) => {
     await pending.promise
     await route.fallback()
   })

@@ -6,11 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "**",
-      "!!**/next-env.d.ts",
-      "!!**/pnpm-lock.yaml"
-    ]
+    "includes": ["**", "!!**/next-env.d.ts", "!!**/pnpm-lock.yaml"]
   },
   "formatter": {
     "enabled": true,

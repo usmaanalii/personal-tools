@@ -1,84 +1,135 @@
-import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import test from "node:test";
-import { load } from "js-yaml";
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+import { load } from 'js-yaml'
 
 function releaseWorkflow() {
-  return load(readFileSync(".github/workflows/deploy-pages.yml", "utf8"));
+  return load(readFileSync('.github/workflows/deploy-pages.yml', 'utf8'))
 }
 
-test("the Pages writer depends on the backend gate and new pushes leave production runs in progress", () => {
-  const { jobs, concurrency } = releaseWorkflow();
-  assert.equal(jobs.deploy.needs, "gate");
-  assert.deepEqual(jobs.gate.needs, ["selection", "build", "backend"]);
-  assert.deepEqual(jobs.backend.needs, ["selection", "build"]);
-  assert.equal(concurrency["cancel-in-progress"], false);
-});
+test('the Pages writer depends on the backend gate and new pushes leave production runs in progress', () => {
+  const { jobs, concurrency } = releaseWorkflow()
+  assert.equal(jobs.deploy.needs, 'gate')
+  assert.deepEqual(jobs.gate.needs, ['selection', 'build', 'backend'])
+  assert.deepEqual(jobs.backend.needs, ['selection', 'build'])
+  assert.equal(concurrency['cancel-in-progress'], false)
+})
 
-test("requires a fresh main run and backend selection for the production backend job", () => {
-  const { jobs } = releaseWorkflow();
+test('requires a fresh main run and backend selection for the production backend job', () => {
+  const { jobs } = releaseWorkflow()
   // This production expression is a wiring contract. GitHub evaluates it on the runner.
-  assert.equal(jobs.backend.if.replace(/\s+/g, " ").trim(),
-    "github.ref == 'refs/heads/main' && github.run_attempt == 1 && needs.selection.outputs.backend == 'true'");
-  assert.notEqual(jobs.backend["continue-on-error"], true);
-  const deployAndSmoke = jobs.backend.steps.find((step) => step.run === "node scripts/pages-release/ci.mjs backend");
-  assert.ok(deployAndSmoke);
-  assert.notEqual(deployAndSmoke["continue-on-error"], true);
-});
+  assert.equal(
+    jobs.backend.if.replace(/\s+/g, ' ').trim(),
+    "github.ref == 'refs/heads/main' && github.run_attempt == 1 && needs.selection.outputs.backend == 'true'",
+  )
+  assert.notEqual(jobs.backend['continue-on-error'], true)
+  const deployAndSmoke = jobs.backend.steps.find(
+    (step) => step.run === 'node scripts/pages-release/ci.mjs backend',
+  )
+  assert.ok(deployAndSmoke)
+  assert.notEqual(deployAndSmoke['continue-on-error'], true)
+})
 
-test("Pages can publish after its gate passes with the optional backend job skipped", () => {
-  const { jobs } = releaseWorkflow();
+test('Pages can publish after its gate passes with the optional backend job skipped', () => {
+  const { jobs } = releaseWorkflow()
   // The explicit status function prevents GitHub's implicit success() from propagating the skip.
-  assert.equal(jobs.deploy.if, `\${{ !cancelled() && needs.gate.result == 'success' }}`);
-});
+  assert.equal(
+    jobs.deploy.if,
+    `\${{ !cancelled() && needs.gate.result == 'success' }}`,
+  )
+})
 
-test("passes the published URL to Pages verification and rejects missing publication", () => {
-  const { jobs } = releaseWorkflow();
-  const verify = jobs.verify;
-  assert.ok(verify, "Expected an independent verification job after publishing Pages");
-  assert.deepEqual(verify.needs, ["selection", "deploy"]);
-  assert.equal(verify.if.replace(/\s+/g, " ").trim(),
-    "!cancelled() && needs.selection.result == 'success' && needs.selection.outputs.pages == 'true'");
-  const requirePublication = verify.steps[0];
-  assert.equal(requirePublication.env.DEPLOY_RESULT, `\${{ needs.deploy.result }}`);
-  for (const [deployResult, expectedStatus] of [["skipped", 1], ["failure", 1], ["success", 0]]) {
+test('passes the published URL to Pages verification and rejects missing publication', () => {
+  const { jobs } = releaseWorkflow()
+  const verify = jobs.verify
+  assert.ok(
+    verify,
+    'Expected an independent verification job after publishing Pages',
+  )
+  assert.deepEqual(verify.needs, ['selection', 'deploy'])
+  assert.equal(
+    verify.if.replace(/\s+/g, ' ').trim(),
+    "!cancelled() && needs.selection.result == 'success' && needs.selection.outputs.pages == 'true'",
+  )
+  const requirePublication = verify.steps[0]
+  assert.equal(
+    requirePublication.env.DEPLOY_RESULT,
+    `\${{ needs.deploy.result }}`,
+  )
+  for (const [deployResult, expectedStatus] of [
+    ['skipped', 1],
+    ['failure', 1],
+    ['success', 0],
+  ]) {
     const result = spawnSync(requirePublication.run, {
-      shell: true, env: { ...process.env, DEPLOY_RESULT: deployResult }, encoding: "utf8",
-    });
-    assert.equal(result.status, expectedStatus, deployResult);
+      shell: true,
+      env: { ...process.env, DEPLOY_RESULT: deployResult },
+      encoding: 'utf8',
+    })
+    assert.equal(result.status, expectedStatus, deployResult)
   }
-  const browser = verify.steps.find(({ run }) => run?.endsWith(" pnpm test:pages"));
-  assert.ok(browser);
-  assert.equal(browser.env.PLAYWRIGHT_BASE_URL, `\${{ needs.deploy.outputs.page_url }}`);
-  assert.equal(jobs.deploy.outputs.page_url, `\${{ steps.deployment.outputs.page_url }}`);
-});
+  const browser = verify.steps.find(({ run }) =>
+    run?.endsWith(' pnpm test:pages'),
+  )
+  assert.ok(browser)
+  assert.equal(
+    browser.env.PLAYWRIGHT_BASE_URL,
+    `\${{ needs.deploy.outputs.page_url }}`,
+  )
+  assert.equal(
+    jobs.deploy.outputs.page_url,
+    `\${{ steps.deployment.outputs.page_url }}`,
+  )
+})
 
-test("the production command cannot succeed without Supabase credentials", () => {
-  const result = spawnSync(process.execPath, ["scripts/pages-release/ci.mjs", "backend"], {
-    env: { ...process.env, SUPABASE_ACCESS_TOKEN: "", SUPABASE_PROJECT_REF: "", VITE_SUPABASE_URL: "" },
-    encoding: "utf8",
-  });
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /Invalid Supabase deployment credentials or target/);
-});
+test('the production command cannot succeed without Supabase credentials', () => {
+  const result = spawnSync(
+    process.execPath,
+    ['scripts/pages-release/ci.mjs', 'backend'],
+    {
+      env: {
+        ...process.env,
+        SUPABASE_ACCESS_TOKEN: '',
+        SUPABASE_PROJECT_REF: '',
+        VITE_SUPABASE_URL: '',
+      },
+      encoding: 'utf8',
+    },
+  )
+  assert.equal(result.status, 1)
+  assert.match(
+    result.stderr,
+    /Invalid Supabase deployment credentials or target/,
+  )
+})
 
-function runBackend(t, {
-  deployScript = 'printf "%s\\n" "$3" >> "$DEPLOYED"',
-  quranJwtAfterDeploy = false,
-} = {}) {
-  const cwd = mkdtempSync(join(tmpdir(), "pages-release-"));
-  t.after(() => rmSync(cwd, { recursive: true, force: true }));
-  const deployed = join(cwd, "deployed");
-  const summary = join(cwd, "summary");
-  const project = "abcdefghijklmnopqrst";
-  const sha = "a".repeat(40);
-  writeFileSync(deployed, "");
-  writeFileSync(join(cwd, "docker"), "#!/bin/sh\nexit 0\n", { mode: 0o700 });
-  writeFileSync(join(cwd, "supabase"), `#!/bin/sh\n${deployScript}\n`, { mode: 0o700 });
-  const result = spawnSync(process.execPath, ["--input-type=module", "--eval", `
+function runBackend(
+  t,
+  {
+    deployScript = 'printf "%s\\n" "$3" >> "$DEPLOYED"',
+    quranJwtAfterDeploy = false,
+  } = {},
+) {
+  const cwd = mkdtempSync(join(tmpdir(), 'pages-release-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  const deployed = join(cwd, 'deployed')
+  const summary = join(cwd, 'summary')
+  const project = 'abcdefghijklmnopqrst'
+  const sha = 'a'.repeat(40)
+  writeFileSync(deployed, '')
+  writeFileSync(join(cwd, 'docker'), '#!/bin/sh\nexit 0\n', { mode: 0o700 })
+  writeFileSync(join(cwd, 'supabase'), `#!/bin/sh\n${deployScript}\n`, {
+    mode: 0o700,
+  })
+  const result = spawnSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '--eval',
+      `
     import { readFileSync } from "node:fs";
     import { http, HttpResponse } from "msw";
     import { setupServer } from "msw/node";
@@ -100,78 +151,113 @@ function runBackend(t, {
     process.argv[2] = "backend";
     try { await import("./scripts/pages-release/ci.mjs"); }
     finally { server.close(); }
-  `], {
-    env: {
-      PATH: `${cwd}:${process.env.PATH}`,
-      DEPLOYED: deployed, GITHUB_STEP_SUMMARY: summary,
-      GITHUB_REF: "refs/heads/main", GITHUB_RUN_ATTEMPT: "1",
-      GITHUB_EVENT_NAME: "workflow_dispatch", GITHUB_SHA: sha, GITHUB_RUN_ID: "42",
-      GITHUB_REPOSITORY: "example/site", GH_TOKEN: "fixture-github-token",
-      SUPABASE_PROJECT_REF: project, VITE_SUPABASE_URL: `https://${project}.supabase.co`,
-      SUPABASE_ACCESS_TOKEN: "fixture-supabase-token",
+  `,
+    ],
+    {
+      env: {
+        PATH: `${cwd}:${process.env.PATH}`,
+        DEPLOYED: deployed,
+        GITHUB_STEP_SUMMARY: summary,
+        GITHUB_REF: 'refs/heads/main',
+        GITHUB_RUN_ATTEMPT: '1',
+        GITHUB_EVENT_NAME: 'workflow_dispatch',
+        GITHUB_SHA: sha,
+        GITHUB_RUN_ID: '42',
+        GITHUB_REPOSITORY: 'example/site',
+        GH_TOKEN: 'fixture-github-token',
+        SUPABASE_PROJECT_REF: project,
+        VITE_SUPABASE_URL: `https://${project}.supabase.co`,
+        SUPABASE_ACCESS_TOKEN: 'fixture-supabase-token',
+      },
+      encoding: 'utf8',
     },
-    encoding: "utf8",
-  });
-  return { result, deployed, summary };
+  )
+  return { result, deployed, summary }
 }
 
-test("forced recovery replaces unhealthy hosted functions and verifies the new versions", (t) => {
-  const { result, deployed, summary } = runBackend(t);
-  assert.equal(readFileSync(deployed, "utf8"), "hello\nquran\n", result.stderr);
-  assert.match(readFileSync(summary, "utf8"), /hello version 17\n- quran version 17/);
-  assert.match(result.stderr, /Hosted smoke failed: Hello greeting/);
-  assert.equal(result.status, 1);
-});
+test('forced recovery replaces unhealthy hosted functions and verifies the new versions', (t) => {
+  const { result, deployed, summary } = runBackend(t)
+  assert.equal(readFileSync(deployed, 'utf8'), 'hello\nquran\n', result.stderr)
+  assert.match(
+    readFileSync(summary, 'utf8'),
+    /hello version 17\n- quran version 17/,
+  )
+  assert.match(result.stderr, /Hosted smoke failed: Hello greeting/)
+  assert.equal(result.status, 1)
+})
 
-test("recovery verifies an unchanged function when the CLI confirms a bundle match", (t) => {
+test('recovery verifies an unchanged function when the CLI confirms a bundle match', (t) => {
   const { result, deployed, summary } = runBackend(t, {
-    deployScript: 'if [ "$3" = hello ]; then printf "No change found in Function: hello\\n" >&2; else printf "%s\\n" "$3" >> "$DEPLOYED"; fi',
-  });
-  assert.equal(readFileSync(deployed, "utf8"), "quran\n", result.stderr);
-  assert.match(readFileSync(summary, "utf8"), /hello version 16\n- quran version 17/);
-  assert.match(result.stderr, /Hosted smoke failed: Hello greeting/);
-  assert.equal(result.status, 1);
-});
+    deployScript:
+      'if [ "$3" = hello ]; then printf "No change found in Function: hello\\n" >&2; else printf "%s\\n" "$3" >> "$DEPLOYED"; fi',
+  })
+  assert.equal(readFileSync(deployed, 'utf8'), 'quran\n', result.stderr)
+  assert.match(
+    readFileSync(summary, 'utf8'),
+    /hello version 16\n- quran version 17/,
+  )
+  assert.match(result.stderr, /Hosted smoke failed: Hello greeting/)
+  assert.equal(result.status, 1)
+})
 
-test("deployment failures report a safe category without echoing CLI credentials", (t) => {
+test('deployment failures report a safe category without echoing CLI credentials', (t) => {
   const { result, deployed } = runBackend(t, {
-    deployScript: 'printf "HTTP 403: %s\\n" "$SUPABASE_ACCESS_TOKEN" >&2; exit 1',
-  });
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /hello.*authorization.*exit 1/);
-  assert.doesNotMatch(result.stdout + result.stderr, /fixture-supabase-token/);
-  assert.equal(readFileSync(deployed, "utf8"), "");
-});
+    deployScript:
+      'printf "HTTP 403: %s\\n" "$SUPABASE_ACCESS_TOKEN" >&2; exit 1',
+  })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /hello.*authorization.*exit 1/)
+  assert.doesNotMatch(result.stdout + result.stderr, /fixture-supabase-token/)
+  assert.equal(readFileSync(deployed, 'utf8'), '')
+})
 
-test("recovery fails when the new Quran version still requires JWT verification", (t) => {
-  const { result, deployed, summary } = runBackend(t, { quranJwtAfterDeploy: true });
-  assert.equal(readFileSync(deployed, "utf8"), "hello\nquran\n");
-  assert.match(readFileSync(summary, "utf8"), /hello version 17/);
-  assert.doesNotMatch(readFileSync(summary, "utf8"), /quran version|Hosted smoke passed/);
-  assert.match(result.stderr, /Invalid hosted metadata for quran/);
-  assert.equal(result.status, 1);
-});
+test('recovery fails when the new Quran version still requires JWT verification', (t) => {
+  const { result, deployed, summary } = runBackend(t, {
+    quranJwtAfterDeploy: true,
+  })
+  assert.equal(readFileSync(deployed, 'utf8'), 'hello\nquran\n')
+  assert.match(readFileSync(summary, 'utf8'), /hello version 17/)
+  assert.doesNotMatch(
+    readFileSync(summary, 'utf8'),
+    /quran version|Hosted smoke passed/,
+  )
+  assert.match(result.stderr, /Invalid hosted metadata for quran/)
+  assert.equal(result.status, 1)
+})
 
 function runPagesGate(backendResult) {
-  const { jobs } = releaseWorkflow();
-  const step = jobs.gate.steps.find(({ run }) => run?.endsWith("ci.mjs gate"));
+  const { jobs } = releaseWorkflow()
+  const step = jobs.gate.steps.find(({ run }) => run?.endsWith('ci.mjs gate'))
   const needs = {
-    selection: { result: "success", outputs: { backend: "true", pages: "true" } },
-    build: { result: "success" },
+    selection: {
+      result: 'success',
+      outputs: { backend: 'true', pages: 'true' },
+    },
+    build: { result: 'success' },
     backend: { result: backendResult },
-  };
-  const env = Object.fromEntries(Object.entries(step.env).map(([key, expression]) => {
-    const match = /^[$]\{\{\s*needs\.([\w.]+)\s*\}\}$/.exec(expression);
-    const value = match ? match[1].split(".").reduce((context, segment) => context?.[segment], needs) : expression;
-    assert.equal(typeof value, "string", `Unresolved gate input ${key}`);
-    return [key, value];
-  }));
-  return spawnSync(step.run, { shell: true, env: { PATH: process.env.PATH, ...env }, encoding: "utf8" });
+  }
+  const env = Object.fromEntries(
+    Object.entries(step.env).map(([key, expression]) => {
+      const match = /^[$]\{\{\s*needs\.([\w.]+)\s*\}\}$/.exec(expression)
+      const value = match
+        ? match[1]
+            .split('.')
+            .reduce((context, segment) => context?.[segment], needs)
+        : expression
+      assert.equal(typeof value, 'string', `Unresolved gate input ${key}`)
+      return [key, value]
+    }),
+  )
+  return spawnSync(step.run, {
+    shell: true,
+    env: { PATH: process.env.PATH, ...env },
+    encoding: 'utf8',
+  })
 }
 
-test("the workflow blocks Pages when backend smoke failed", () => {
-  const blocked = runPagesGate("failure");
-  assert.match(blocked.stderr, /Pages publication is blocked/);
-  assert.equal(blocked.status, 1);
-  assert.equal(runPagesGate("success").status, 0);
-});
+test('the workflow blocks Pages when backend smoke failed', () => {
+  const blocked = runPagesGate('failure')
+  assert.match(blocked.stderr, /Pages publication is blocked/)
+  assert.equal(blocked.status, 1)
+  assert.equal(runPagesGate('success').status, 0)
+})

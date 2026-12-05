@@ -12,12 +12,23 @@ it('lets keyboard users request a view and shows the selected view', async () =>
   ]
 
   const { rerender } = render(
-    <ViewSwitcher label="Chapter views" options={options} value="chapters" onValueChange={onValueChange} />,
+    <ViewSwitcher
+      label="Chapter views"
+      options={options}
+      value="chapters"
+      onValueChange={onValueChange}
+    />,
   )
 
   const group = within(screen.getByRole('group', { name: 'Chapter views' }))
-  const chapters = group.getByRole('button', { name: 'Chapters', pressed: true })
-  const bookmarks = group.getByRole('button', { name: 'Bookmarks', pressed: false })
+  const chapters = group.getByRole('button', {
+    name: 'Chapters',
+    pressed: true,
+  })
+  const bookmarks = group.getByRole('button', {
+    name: 'Bookmarks',
+    pressed: false,
+  })
 
   await user.tab()
   expect(chapters).toHaveFocus()
@@ -27,8 +38,19 @@ it('lets keyboard users request a view and shows the selected view', async () =>
 
   expect(onValueChange).toHaveBeenCalledExactlyOnceWith('bookmarks')
 
-  rerender(<ViewSwitcher label="Chapter views" options={options} value="bookmarks" onValueChange={onValueChange} />)
+  rerender(
+    <ViewSwitcher
+      label="Chapter views"
+      options={options}
+      value="bookmarks"
+      onValueChange={onValueChange}
+    />,
+  )
 
-  expect(group.getByRole('button', { name: 'Bookmarks', pressed: true })).toBeVisible()
-  expect(group.getByRole('button', { name: 'Chapters', pressed: false })).toBeVisible()
+  expect(
+    group.getByRole('button', { name: 'Bookmarks', pressed: true }),
+  ).toBeVisible()
+  expect(
+    group.getByRole('button', { name: 'Chapters', pressed: false }),
+  ).toBeVisible()
 })

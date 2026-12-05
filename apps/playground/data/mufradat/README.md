@@ -1,6 +1,6 @@
 # Mufradāt source, review and matching
 
-The selected text is al-Rāghib al-Iṣfahānī’s *المفردات في غريب القرآن*, OpenITI version `0502RaghibIsbahani.Mufradat.JK001150-ara1`.
+The selected text is al-Rāghib al-Iṣfahānī’s _المفردات في غريب القرآن_, OpenITI version `0502RaghibIsbahani.Mufradat.JK001150-ara1`.
 The unchanged source and its original metadata are in [`source/`](source/).
 The metadata has a `.yml.txt` suffix because OpenITI’s field format is not standard YAML; its bytes are unchanged.
 The pinned OpenITI/0525AH commit is `6290621b58e063ed1aa47ffd0a6fc1630191e7cb`.
@@ -11,13 +11,13 @@ The source SHA-256 is `925bfcafa3cfe5ec467f7ac8c2b13228f8c34fc725b792c2d27e077fc
 The [source directory at the pinned revision](https://github.com/OpenITI/0525AH/tree/6290621b58e063ed1aa47ffd0a6fc1630191e7cb/data/0502RaghibIsbahani/0502RaghibIsbahani.Mufradat) contains five versions.
 The review compared each version’s metadata and representative body passages on 2026-11-07.
 
-| Version suffix | Evidence | Decision |
-| --- | --- | --- |
-| `JK001150-ara1` | Metadata marks `PRIMARY_VERSION, CLEANED_VERSION`. It records removal of paratext by HRH and MGR during OpenITI Clean in 2023. The text header identifies editor Muḥammad Sayyid Kīlānī and Dār al-Maʿrifa, Lebanon; year is unspecified. | Selected for bounded entry extraction. |
-| `ShamAY0034092-ara1` | Placeholder annotation/collation metadata. Its اله and حمد passages resemble JK, but its header includes a modern biographical note. | No documented cleaning advantage over JK. |
-| `Shia002552-ara1` | Placeholder annotation/collation metadata; text header gives 1404, with editor and publisher unspecified. The إله and حمد passages use different spelling/punctuation. | No documented cleaning or edition advantage over JK. |
-| `Shamela0023636-ara1` | Header names Ṣafwān ʿAdnān al-Dāwūdī and Dār al-Qalam/Dār al-Shāmiyya. Body includes `مقدمة المحقق` at line 40 and repeated حمد headings at lines 6560 and 6591. Annotation metadata remains placeholder. | Modern editorial material remains; unsuitable for direct distribution. |
-| `Masaha003644-ara1` | Header names al-Dāwūdī, Dār al-ʿIlm/Dār al-Shāmiyya and 1412. Body includes `مقدمة المحقق` at line 16. The رحم and سما material uses different heading conventions. | Modern editorial material remains; unsuitable for direct distribution. |
+| Version suffix        | Evidence                                                                                                                                                                                                                                  | Decision                                                               |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `JK001150-ara1`       | Metadata marks `PRIMARY_VERSION, CLEANED_VERSION`. It records removal of paratext by HRH and MGR during OpenITI Clean in 2023. The text header identifies editor Muḥammad Sayyid Kīlānī and Dār al-Maʿrifa, Lebanon; year is unspecified. | Selected for bounded entry extraction.                                 |
+| `ShamAY0034092-ara1`  | Placeholder annotation/collation metadata. Its اله and حمد passages resemble JK, but its header includes a modern biographical note.                                                                                                      | No documented cleaning advantage over JK.                              |
+| `Shia002552-ara1`     | Placeholder annotation/collation metadata; text header gives 1404, with editor and publisher unspecified. The إله and حمد passages use different spelling/punctuation.                                                                    | No documented cleaning or edition advantage over JK.                   |
+| `Shamela0023636-ara1` | Header names Ṣafwān ʿAdnān al-Dāwūdī and Dār al-Qalam/Dār al-Shāmiyya. Body includes `مقدمة المحقق` at line 40 and repeated حمد headings at lines 6560 and 6591. Annotation metadata remains placeholder.                                 | Modern editorial material remains; unsuitable for direct distribution. |
+| `Masaha003644-ara1`   | Header names al-Dāwūdī, Dār al-ʿIlm/Dār al-Shāmiyya and 1412. Body includes `مقدمة المحقق` at line 16. The رحم and سما material uses different heading conventions.                                                                       | Modern editorial material remains; unsuitable for direct distribution. |
 
 JK has no `.completed` or `.mARkdown` suffix.
 Its annotator, date and collation fields remain placeholders.
@@ -54,12 +54,12 @@ Normal pnpm imports combine both files, preserving original overrides.
 The combined catalogue contains 246 entries, 238 root keys and eight lemma keys.
 These counts describe the reviewed mapping set, not Quran-wide occurrence coverage.
 
-| Corpus key | Source headword and ID | Reviewed range; next headword |
-| --- | --- | --- |
-| Root رحم | رحم · `jk-l5840` | 5840–5860; رخا |
-| Root حمد | حمد · `jk-l3990` | 3990–4004; حمر |
-| Root سمو, lemma ٱسْم | سما · `jk-l7446` | 7446–7489; سنن |
-| Lemma ٱللَّه | اله · `jk-l575` | 575–593; إلى |
+| Corpus key          | Source headword and ID | Reviewed range; next headword |
+| ------------------- | ---------------------- | ----------------------------- |
+| Root رحم            | رحم · `jk-l5840`       | 5840–5860; رخا                |
+| Root حمد            | حمد · `jk-l3990`       | 3990–4004; حمر                |
+| Root سمو, lemma ٱسْم | سما · `jk-l7446`       | 7446–7489; سنن                |
+| Lemma ٱللَّه          | اله · `jk-l575`        | 575–593; إلى                  |
 
 The سما entry explicitly explains الاسم through سمو.
 The name lemma therefore maps to سما, without matching بسم about smiling.

@@ -1,14 +1,26 @@
 import { expect, test } from '@playwright/test'
 
 // Deployment smoke: no asset replacement or backend response interception.
-test('reads Quran content from the deployed app and backend after refresh', async ({ page }) => {
+test('reads Quran content from the deployed app and backend after refresh', async ({
+  page,
+}) => {
   await page.goto('./quran/')
-  await expect(page.getByRole('heading', { name: 'Al-Fatihah', exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Al-Fatihah', exact: true }),
+  ).toBeVisible()
   await expect(page.getByRole('article').first()).toBeVisible()
   await expect(page.getByText(/· Quran Foundation/)).toBeVisible()
-  await expect(page.getByRole('article').first().getByRole('paragraph').filter({ hasText: /^In the name of God, the Lord of Mercy/i })).toBeVisible()
+  await expect(
+    page
+      .getByRole('article')
+      .first()
+      .getByRole('paragraph')
+      .filter({ hasText: /^In the name of God, the Lord of Mercy/i }),
+  ).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Al-Fatihah', exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Al-Fatihah', exact: true }),
+  ).toBeVisible()
   await expect(page.getByRole('article').first()).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
   await page.getByRole('button', { name: / · 1:1:1$/ }).click()
@@ -27,16 +39,25 @@ test('reads Quran content from the deployed app and backend after refresh', asyn
   await expect(entry.getByText('name', { exact: true }).first()).toBeVisible()
   // Confirms the published client can read the Mufradat files bundled on Supabase.
   await word.getByRole('tab', { name: 'Mufradāt', exact: true }).click()
-  await expect(word.getByRole('article', { name: 'سما', exact: true })).toBeVisible()
+  await expect(
+    word.getByRole('article', { name: 'سما', exact: true }),
+  ).toBeVisible()
   await word.getByRole('button', { name: 'Close word meaning' }).click()
   await page.getByRole('button', { name: 'Chapters' }).click()
   await page.getByRole('button', { name: /^2\s*Al-Baqarah/ }).click()
   await page.getByRole('button', { name: / · 2:2:2$/ }).click()
   await word.getByRole('tab', { name: 'Dictionary', exact: true }).click()
-  await expect(word.getByRole('article').last().getByText(/Related to root/)).toHaveText('Related to root · كتب')
+  await expect(
+    word
+      .getByRole('article')
+      .last()
+      .getByText(/Related to root/),
+  ).toHaveText('Related to root · كتب')
   await word.getByRole('button', { name: 'Close word meaning' }).click()
   const sources = page.getByRole('region', { name: 'Sources' })
-  await expect(sources.getByRole('link', { name: 'Quranic Arabic Corpus v0.4' })).toBeVisible()
+  await expect(
+    sources.getByRole('link', { name: 'Quranic Arabic Corpus v0.4' }),
+  ).toBeVisible()
   await sources.getByRole('link', { name: 'Data notices' }).click()
   await expect(page).toHaveURL(/\/personal-tools\/quran-data\/NOTICE\.txt$/)
   await expect(page.getByText(/Copyright \(C\) 2011 Kais Dukes/)).toBeVisible()

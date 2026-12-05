@@ -5,28 +5,39 @@ import { accountDeletionHandler } from '../../account-deletion/handler'
 import { server } from '../server'
 
 function confirmation() {
-  const actor = { accountId: crypto.randomUUID(), sessionId: crypto.randomUUID() }
+  const actor = {
+    accountId: crypto.randomUUID(),
+    sessionId: crypto.randomUUID(),
+  }
   const intent = crypto.randomUUID()
-  const request = () => new Request('https://supabase.example/functions/v1/account-deletion', {
-    method: 'POST',
-    headers: { authorization: 'Bearer test-session' },
-    body: JSON.stringify({ action: 'confirm', intent }),
-  })
+  const request = () =>
+    new Request('https://supabase.example/functions/v1/account-deletion', {
+      method: 'POST',
+      headers: { authorization: 'Bearer test-session' },
+      body: JSON.stringify({ action: 'confirm', intent }),
+    })
   return { actor, intent, request }
 }
 
 it('hard-deletes the confirmed account after claiming its verified intent', async () => {
   const { actor, intent, request } = confirmation()
   const accounts = new Set([actor.accountId, crypto.randomUUID()])
-  server.use(http.delete('https://supabase.example/auth/v1/admin/users/:id', async ({ params, request }) => {
-    if (
-      request.headers.get('authorization') !== 'Bearer service-role' ||
-      (await request.json() as { should_soft_delete?: boolean }).should_soft_delete !== false ||
-      typeof params.id !== 'string' ||
-      !accounts.delete(params.id)
-    ) return new HttpResponse(null, { status: 403 })
-    return HttpResponse.json({})
-  }))
+  server.use(
+    http.delete(
+      'https://supabase.example/auth/v1/admin/users/:id',
+      async ({ params, request }) => {
+        if (
+          request.headers.get('authorization') !== 'Bearer service-role' ||
+          ((await request.json()) as { should_soft_delete?: boolean })
+            .should_soft_delete !== false ||
+          typeof params.id !== 'string' ||
+          !accounts.delete(params.id)
+        )
+          return new HttpResponse(null, { status: 403 })
+        return HttpResponse.json({})
+      },
+    ),
+  )
 
   const response = await accountDeletionHandler(request(), {
     authenticate: async () => actor,
@@ -36,7 +47,9 @@ it('hard-deletes the confirmed account after claiming its verified intent', asyn
       claim: async (session, candidate) =>
         session.accountId === actor.accountId &&
         session.sessionId === actor.sessionId &&
-        candidate === intent ? 'claimed' : 'invalid_intent',
+        candidate === intent
+          ? 'claimed'
+          : 'invalid_intent',
     }),
   })
 
@@ -48,10 +61,15 @@ it('hard-deletes the confirmed account after claiming its verified intent', asyn
 it('keeps an ambiguous provider outcome pending across repeated confirmation', async () => {
   const { actor, request } = confirmation()
   const providerRequests: string[] = []
-  server.use(http.delete('https://supabase.example/auth/v1/admin/users/:id', ({ request }) => {
-    providerRequests.push(request.url)
-    return HttpResponse.error()
-  }))
+  server.use(
+    http.delete(
+      'https://supabase.example/auth/v1/admin/users/:id',
+      ({ request }) => {
+        providerRequests.push(request.url)
+        return HttpResponse.error()
+      },
+    ),
+  )
   const claimed = new Set<string>()
   const dependencies = {
     authenticate: async () => actor,

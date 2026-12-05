@@ -1,6 +1,8 @@
 import type { LaneRequest, WordGrammar } from './quran.ts'
 
-export function dictionaryLookups(grammar: WordGrammar | undefined): LaneRequest[] {
+export function dictionaryLookups(
+  grammar: WordGrammar | undefined,
+): LaneRequest[] {
   if (grammar?.status !== 'available') return []
 
   const lookups = new Map<string, LaneRequest>()

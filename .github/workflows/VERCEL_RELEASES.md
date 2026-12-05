@@ -51,14 +51,14 @@ The release job depends on the successful quality job for the same workflow comm
 
 ## What gets cached or saved?
 
-| Item | How it is handled |
-| --- | --- |
-| pnpm dependencies | setup-node caches the store and uses the lockfile to invalidate it. |
-| Local browser-test build cache | `.next/cache` is keyed by project, OS, exact Node version, lockfile/config hashes and commit. Older cache entries are reused only within that same test/toolchain prefix. |
-| Production build and environment files | Kept on the temporary release runner. They are not cached or uploaded as GitHub artifacts. |
-| Local test reports and coverage | Kept for seven days. These tests have no production credentials. |
-| Release record | `release-evidence/release.json` and the job summary list the project, commit SHA, previous deployment, staged deployment and verified URL, status, and failed step when relevant. The artifact lasts thirty days. |
-| Hosted browser recordings | Traces, screenshots, videos and saved browser login state are disabled because they could contain authentication data. |
+| Item                                   | How it is handled                                                                                                                                                                                                 |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pnpm dependencies                      | setup-node caches the store and uses the lockfile to invalidate it.                                                                                                                                               |
+| Local browser-test build cache         | `.next/cache` is keyed by project, OS, exact Node version, lockfile/config hashes and commit. Older cache entries are reused only within that same test/toolchain prefix.                                         |
+| Production build and environment files | Kept on the temporary release runner. They are not cached or uploaded as GitHub artifacts.                                                                                                                        |
+| Local test reports and coverage        | Kept for seven days. These tests have no production credentials.                                                                                                                                                  |
+| Release record                         | `release-evidence/release.json` and the job summary list the project, commit SHA, previous deployment, staged deployment and verified URL, status, and failed step when relevant. The artifact lasts thirty days. |
+| Hosted browser recordings              | Traces, screenshots, videos and saved browser login state are disabled because they could contain authentication data.                                                                                            |
 
 Only the quality job writes the local build cache. GitHub's cache rules keep PR cache entries from becoming main-branch cache entries. The production CLI's raw output is captured but not published; only the release's identifiers and status are uploaded. `.vercel`, `.env`, `.next`, test-results and authenticated browser reports stay out of release artifacts. Production files disappear when the temporary runner is discarded; do not move this job onto a persistent runner without revisiting that handling.
 
@@ -100,14 +100,14 @@ GitHub can replace waiting runs and does not guarantee their order. Before stagi
 
 ## Time limits
 
-| Operation | Limit |
-| --- | --- |
-| Wait for deployment readiness | Up to sixty checks, ten seconds apart |
-| Wait for the public domain to point to the deployment | Up to thirty checks |
-| Each metadata API request | Thirty seconds |
-| Each CLI command | Fifteen minutes |
-| Promotion command | Five minutes |
-| Whole release job | Forty minutes |
+| Operation                                             | Limit                                 |
+| ----------------------------------------------------- | ------------------------------------- |
+| Wait for deployment readiness                         | Up to sixty checks, ten seconds apart |
+| Wait for the public domain to point to the deployment | Up to thirty checks                   |
+| Each metadata API request                             | Thirty seconds                        |
+| Each CLI command                                      | Fifteen minutes                       |
+| Promotion command                                     | Five minutes                          |
+| Whole release job                                     | Forty minutes                         |
 
 A timeout fails the release. An authentication or identity mismatch is not retried. If the platform API is unavailable, the release stops.
 

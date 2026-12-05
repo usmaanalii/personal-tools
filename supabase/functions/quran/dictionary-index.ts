@@ -1,21 +1,40 @@
-import type { LaneMatch, LaneRequest } from '../../../packages/api-contracts/src/quran.ts'
+import type {
+  LaneMatch,
+  LaneRequest,
+} from '../../../packages/api-contracts/src/quran.ts'
 
-type Lookup = { roots: Record<string, string[]>; lemmas: Record<string, string[]> }
+type Lookup = {
+  roots: Record<string, string[]>
+  lemmas: Record<string, string[]>
+}
 
-export function selectEntries(query: LaneRequest, lookup: Lookup): { ids: string[]; match?: LaneMatch } {
+export function selectEntries(
+  query: LaneRequest,
+  lookup: Lookup,
+): { ids: string[]; match?: LaneMatch } {
   if (query.lemma && Object.hasOwn(lookup.lemmas, query.lemma)) {
-    return { ids: lookup.lemmas[query.lemma], match: { kind: 'lemma', key: query.lemma } }
+    return {
+      ids: lookup.lemmas[query.lemma],
+      match: { kind: 'lemma', key: query.lemma },
+    }
   }
   if (query.root && Object.hasOwn(lookup.roots, query.root)) {
-    return { ids: lookup.roots[query.root], match: { kind: 'root', key: query.root } }
+    return {
+      ids: lookup.roots[query.root],
+      match: { kind: 'root', key: query.root },
+    }
   }
   return { ids: [] }
 }
 
-export type LoadDictionaryIndex = () => Promise<(query: LaneRequest) => readonly string[]>
+export type LoadDictionaryIndex = () => Promise<
+  (query: LaneRequest) => readonly string[]
+>
 const indexBudgetMs = 200
 
-export function cacheIndex<T>(load: () => Promise<T>): (signal?: AbortSignal) => Promise<T> {
+export function cacheIndex<T>(
+  load: () => Promise<T>,
+): (signal?: AbortSignal) => Promise<T> {
   async function loadWithDeadline() {
     const expiresAt = Date.now() + indexBudgetMs
     const timeout = new Error('Dictionary index deadline exceeded')
@@ -35,7 +54,7 @@ export function cacheIndex<T>(load: () => Promise<T>): (signal?: AbortSignal) =>
   let pending: Promise<T> | undefined
   return async (signal) => {
     signal?.throwIfAborted()
-    pending ??= loadWithDeadline().catch(error => {
+    pending ??= loadWithDeadline().catch((error) => {
       pending = undefined
       throw error
     })

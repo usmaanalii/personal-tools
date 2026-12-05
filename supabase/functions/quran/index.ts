@@ -20,14 +20,22 @@ const credentials = resolveQuranCredentials({
 
 const handler = createQuranHandler({
   ...credentials,
-  origins: (Deno.env.get('QF_ALLOWED_ORIGINS') ?? 'https://usmaanalii.github.io').split(',').map(origin => origin.trim()).filter(Boolean),
+  origins: (
+    Deno.env.get('QF_ALLOWED_ORIGINS') ?? 'https://usmaanalii.github.io'
+  )
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
   readMorphology: createBundledMorphologyReader(Deno.readFile),
   lane,
   mufradat,
-  lookupCoverage: createCoverageLookup(createBundledCoverageIndex(Deno.readFile), {
-    lane: lane.loadCoverageIndex,
-    mufradat: mufradat.loadCoverageIndex,
-  }),
+  lookupCoverage: createCoverageLookup(
+    createBundledCoverageIndex(Deno.readFile),
+    {
+      lane: lane.loadCoverageIndex,
+      mufradat: mufradat.loadCoverageIndex,
+    },
+  ),
 })
 
 Deno.serve(handler)

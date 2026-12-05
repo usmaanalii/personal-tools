@@ -38,7 +38,9 @@ it('leaves the reader in place when starting sign-in offline', async () => {
 })
 
 it('does not start OAuth when the browser cannot generate an S256 challenge', async () => {
-  vi.stubGlobal('crypto', { getRandomValues: window.crypto.getRandomValues.bind(window.crypto) })
+  vi.stubGlobal('crypto', {
+    getRandomValues: window.crypto.getRandomValues.bind(window.crypto),
+  })
   const navigate = vi.fn()
   const auth = createSupabaseAuth({ ...config, navigate })
 
@@ -48,7 +50,11 @@ it('does not start OAuth when the browser cannot generate an S256 challenge', as
 
 it('starts Google PKCE with the app-supplied destination despite an incoming redirect parameter', async () => {
   const navigate = vi.fn<(url: string) => void>()
-  window.history.replaceState({}, '', '/personal-tools/quran/?next=https://outside.example')
+  window.history.replaceState(
+    {},
+    '',
+    '/personal-tools/quran/?next=https://outside.example',
+  )
   const auth = createSupabaseAuth({
     ...config,
     navigate,
@@ -57,9 +63,12 @@ it('starts Google PKCE with the app-supplied destination despite an incoming red
   await auth.signIn()
 
   const [redirect] = navigate.mock.calls[0] ?? []
-  if (!redirect) throw new Error('The browser did not receive an authorization URL.')
+  if (!redirect)
+    throw new Error('The browser did not receive an authorization URL.')
   const url = new URL(redirect)
-  expect(url.origin + url.pathname).toBe('https://auth.example/auth/v1/authorize')
+  expect(url.origin + url.pathname).toBe(
+    'https://auth.example/auth/v1/authorize',
+  )
   expect(url.searchParams.get('provider')).toBe('google')
   expect(url.searchParams.get('redirect_to')).toBe(config.redirectTo)
   expect(url.searchParams.get('code_challenge_method')).toBe('s256')
@@ -67,59 +76,94 @@ it('starts Google PKCE with the app-supplied destination despite an incoming red
 
 it('requests a magic link with PKCE for the configured reader destination', async () => {
   const delivered = vi.fn()
-  server.use(http.post(`${config.supabaseUrl}/auth/v1/otp`, async ({ request }) => {
-    delivered(new URL(request.url).searchParams.get('redirect_to'), await request.json())
-    return HttpResponse.json({})
-  }))
-  window.history.replaceState({}, '', '/personal-tools/quran/?next=https://outside.example')
+  server.use(
+    http.post(`${config.supabaseUrl}/auth/v1/otp`, async ({ request }) => {
+      delivered(
+        new URL(request.url).searchParams.get('redirect_to'),
+        await request.json(),
+      )
+      return HttpResponse.json({})
+    }),
+  )
+  window.history.replaceState(
+    {},
+    '',
+    '/personal-tools/quran/?next=https://outside.example',
+  )
   const auth = createSupabaseAuth(config)
 
-  await expect(auth.requestEmailLink('reader@example.test')).resolves.toBe('accepted')
+  await expect(auth.requestEmailLink('reader@example.test')).resolves.toBe(
+    'accepted',
+  )
 
-  expect(delivered).toHaveBeenCalledExactlyOnceWith(config.redirectTo, expect.objectContaining({
-    email: 'reader@example.test',
-    code_challenge: expect.stringMatching(/^[\w-]{43}$/),
-    code_challenge_method: 's256',
-  }))
+  expect(delivered).toHaveBeenCalledExactlyOnceWith(
+    config.redirectTo,
+    expect.objectContaining({
+      email: 'reader@example.test',
+      code_challenge: expect.stringMatching(/^[\w-]{43}$/),
+      code_challenge_method: 's256',
+    }),
+  )
 })
 
 it('reports throttling without exposing the email provider response', async () => {
-  server.use(http.post(`${config.supabaseUrl}/auth/v1/otp`, () =>
-    HttpResponse.json({ code: 'over_email_send_rate_limit', msg: 'private' }, { status: 429 }),
-  ))
+  server.use(
+    http.post(`${config.supabaseUrl}/auth/v1/otp`, () =>
+      HttpResponse.json(
+        { code: 'over_email_send_rate_limit', msg: 'private' },
+        { status: 429 },
+      ),
+    ),
+  )
   const auth = createSupabaseAuth(config)
-  await expect(auth.requestEmailLink('reader@example.test')).resolves.toBe('rate-limited')
+  await expect(auth.requestEmailLink('reader@example.test')).resolves.toBe(
+    'rate-limited',
+  )
 })
 
 it('does not send a link with a plain proof key when S256 is unavailable', async () => {
-  vi.stubGlobal('crypto', { getRandomValues: window.crypto.getRandomValues.bind(window.crypto) })
+  vi.stubGlobal('crypto', {
+    getRandomValues: window.crypto.getRandomValues.bind(window.crypto),
+  })
   const send = vi.fn()
-  server.use(http.post(`${config.supabaseUrl}/auth/v1/otp`, () => {
-    send()
-    return HttpResponse.json({})
-  }))
-  await expect(createSupabaseAuth(config).requestEmailLink('reader@example.test')).rejects.toThrow('Could not request an email sign-in link.')
+  server.use(
+    http.post(`${config.supabaseUrl}/auth/v1/otp`, () => {
+      send()
+      return HttpResponse.json({})
+    }),
+  )
+  await expect(
+    createSupabaseAuth(config).requestEmailLink('reader@example.test'),
+  ).rejects.toThrow('Could not request an email sign-in link.')
   expect(send).not.toHaveBeenCalled()
 })
 
 it('exchanges a callback once, with the code removed from the URL before the request', async () => {
   const tokenRequest = vi.fn()
-  server.use(http.post(`${config.supabaseUrl}/auth/v1/token`, async ({ request }) => {
-    tokenRequest(window.location.search, await request.json())
-    return tokenResponse()
-  }))
+  server.use(
+    http.post(`${config.supabaseUrl}/auth/v1/token`, async ({ request }) => {
+      tokenRequest(window.location.search, await request.json())
+      return tokenResponse()
+    }),
+  )
   const outbound = createSupabaseAuth({ ...config, navigate: () => {} })
   await outbound.signIn()
-  window.history.replaceState({}, '', '/personal-tools/quran/?code=callback-fixture')
+  window.history.replaceState(
+    {},
+    '',
+    '/personal-tools/quran/?code=callback-fixture',
+  )
   const returning = createSupabaseAuth(config)
 
   expect(await returning.callback).toBe('complete')
   const sessions = vi.fn()
   const unsubscribe = returning.observeSession(sessions)
-  await vi.waitFor(() => expect(sessions).toHaveBeenLastCalledWith({
-    status: 'authenticated',
-    identity: { id: accountId, label: 'reader@example.test' },
-  }))
+  await vi.waitFor(() =>
+    expect(sessions).toHaveBeenLastCalledWith({
+      status: 'authenticated',
+      identity: { id: accountId, label: 'reader@example.test' },
+    }),
+  )
   expect(tokenRequest).toHaveBeenCalledExactlyOnceWith('', {
     auth_code: 'callback-fixture',
     code_verifier: expect.any(String),
@@ -129,18 +173,26 @@ it('exchanges a callback once, with the code removed from the URL before the req
 
 it('cleans a denied callback and never exchanges the accompanying code', async () => {
   const tokenRequest = vi.fn()
-  server.use(http.post(`${config.supabaseUrl}/auth/v1/token`, () => {
-    tokenRequest()
-    return HttpResponse.json({}, { status: 400 })
-  }))
+  server.use(
+    http.post(`${config.supabaseUrl}/auth/v1/token`, () => {
+      tokenRequest()
+      return HttpResponse.json({}, { status: 400 })
+    }),
+  )
   const outbound = createSupabaseAuth({ ...config, navigate: () => {} })
   await outbound.signIn()
-  window.history.replaceState({}, '', '/personal-tools/quran/?code=fixture&chapter=2#error=access_denied&error_description=raw')
+  window.history.replaceState(
+    {},
+    '',
+    '/personal-tools/quran/?code=fixture&chapter=2#error=access_denied&error_description=raw',
+  )
 
   const returning = createSupabaseAuth(config)
 
   expect(await returning.callback).toBe('cancelled')
-  expect(window.location.pathname + window.location.search + window.location.hash).toBe('/personal-tools/quran/?chapter=2')
+  expect(
+    window.location.pathname + window.location.search + window.location.hash,
+  ).toBe('/personal-tools/quran/?chapter=2')
   expect(tokenRequest).not.toHaveBeenCalled()
 })
 
@@ -152,25 +204,53 @@ it('verifies a deletion link with the original session and keeps the reader URL 
       signInExchange()
       return tokenResponse()
     }),
-    http.post(`${config.supabaseUrl}/functions/v1/account-deletion`, async ({ request }) => {
-      verified(request.headers.get('authorization'), window.location.search, await request.json())
-      return HttpResponse.json({ status: 'verified' })
-    }),
+    http.post(
+      `${config.supabaseUrl}/functions/v1/account-deletion`,
+      async ({ request }) => {
+        verified(
+          request.headers.get('authorization'),
+          window.location.search,
+          await request.json(),
+        )
+        return HttpResponse.json({ status: 'verified' })
+      },
+    ),
   )
   const outbound = createSupabaseAuth({ ...config, navigate: () => {} })
   await outbound.signIn()
-  window.history.replaceState({}, '', '/personal-tools/quran/?code=sign-in-fixture')
+  window.history.replaceState(
+    {},
+    '',
+    '/personal-tools/quran/?code=sign-in-fixture',
+  )
   expect(await createSupabaseAuth(config).callback).toBe('complete')
   const intent = 'fd9f47dd-9ae2-4e04-afbb-f15b3465c24b'
-  window.history.replaceState({}, '', `/personal-tools/quran/?chapter=2&deletion_intent=${intent}&code=proof-fixture`)
+  window.history.replaceState(
+    {},
+    '',
+    `/personal-tools/quran/?chapter=2&deletion_intent=${intent}&code=proof-fixture`,
+  )
 
-  const returning = createSupabaseAuth({ ...config, accountDeletionEnabled: true })
-
-  expect(await returning.deletionCallback).toEqual({ status: 'verified', intent, accountId })
-  expect(signInExchange).toHaveBeenCalledTimes(1)
-  expect(verified).toHaveBeenCalledExactlyOnceWith('Bearer access-fixture', '?chapter=2', {
-    action: 'verify', intent, code: 'proof-fixture',
+  const returning = createSupabaseAuth({
+    ...config,
+    accountDeletionEnabled: true,
   })
+
+  expect(await returning.deletionCallback).toEqual({
+    status: 'verified',
+    intent,
+    accountId,
+  })
+  expect(signInExchange).toHaveBeenCalledTimes(1)
+  expect(verified).toHaveBeenCalledExactlyOnceWith(
+    'Bearer access-fixture',
+    '?chapter=2',
+    {
+      action: 'verify',
+      intent,
+      code: 'proof-fixture',
+    },
+  )
 })
 
 it('clears the browser session after revoking the current session', async () => {
@@ -178,7 +258,10 @@ it('clears the browser session after revoking the current session', async () => 
   server.use(
     http.post(`${config.supabaseUrl}/auth/v1/token`, tokenResponse),
     http.post(`${config.supabaseUrl}/auth/v1/logout`, ({ request }) => {
-      logout(new URL(request.url).searchParams.get('scope'), request.headers.get('authorization'))
+      logout(
+        new URL(request.url).searchParams.get('scope'),
+        request.headers.get('authorization'),
+      )
       return new HttpResponse(null, { status: 204 })
     }),
   )
@@ -189,11 +272,18 @@ it('clears the browser session after revoking the current session', async () => 
   expect(await returning.callback).toBe('complete')
   const sessions = vi.fn()
   const unsubscribe = returning.observeSession(sessions)
-  await vi.waitFor(() => expect(sessions).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'authenticated' })))
+  await vi.waitFor(() =>
+    expect(sessions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: 'authenticated' }),
+    ),
+  )
 
   await returning.signOut()
 
-  expect(logout).toHaveBeenCalledExactlyOnceWith('local', 'Bearer access-fixture')
+  expect(logout).toHaveBeenCalledExactlyOnceWith(
+    'local',
+    'Bearer access-fixture',
+  )
   expect(sessions).toHaveBeenLastCalledWith({ status: 'guest' })
   unsubscribe()
 })

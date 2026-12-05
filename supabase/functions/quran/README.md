@@ -8,14 +8,14 @@ Read-only bridge between Playground and the current Quran Foundation Content and
 
 Set these in Supabase Dashboard → Edge Functions → Secrets:
 
-| Variable | Value |
-| --- | --- |
-| `QF_PRELIVE_CLIENT_ID` | Pre-live backend/server client ID |
-| `QF_PRELIVE_CLIENT_SECRET` | Matching pre-live secret |
-| `QF_PRODUCTION_CLIENT_ID` | Production backend/server client ID |
-| `QF_PRODUCTION_CLIENT_SECRET` | Matching production secret |
-| `QF_ENV` | `prelive` (default) or `production` |
-| `QF_ALLOWED_ORIGINS` | Optional comma-separated origins; default `https://usmaanalii.github.io` |
+| Variable                      | Value                                                                    |
+| ----------------------------- | ------------------------------------------------------------------------ |
+| `QF_PRELIVE_CLIENT_ID`        | Pre-live backend/server client ID                                        |
+| `QF_PRELIVE_CLIENT_SECRET`    | Matching pre-live secret                                                 |
+| `QF_PRODUCTION_CLIENT_ID`     | Production backend/server client ID                                      |
+| `QF_PRODUCTION_CLIENT_SECRET` | Matching production secret                                               |
+| `QF_ENV`                      | `prelive` (default) or `production`                                      |
+| `QF_ALLOWED_ORIGINS`          | Optional comma-separated origins; default `https://usmaanalii.github.io` |
 
 Local template: `../.env.example`; copy to the gitignored `../.env`. The old `QF_CLIENT_ID` and `QF_CLIENT_SECRET` names remain a pre-live fallback during migration. Do not commit credentials, print them in logs, or paste them into chat. Store client secrets in a password manager. Pre-live only contains chapters 1 and 2. Rotate a compromised secret in Quran Foundation, replace the corresponding Supabase secret, and redeploy to replace instances holding the old token.
 
@@ -38,10 +38,10 @@ The function requests the English translation by M.A.S. Abdel Haleem (resource 8
 3. Run `gh workflow run deploy-pages.yml --ref main -f force_backend=true` and check the backend job summary. The workflow prepares the four static bundles and verifies the hosted release. An identical bundle can retain its version, so also check the live catalogue to confirm the active credentials.
 4. Open the deployed reader and verify the selected environment:
 
-   | Target | What to check |
-   | --- | --- |
+   | Target     | What to check                                                                                                                                                               |
+   | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
    | Production | The catalogue lists 114 chapters. Open chapter 3, check that verses load with word details, and confirm the translation is attributed to M.A.S. Abdel Haleem (resource 85). |
-   | Pre-live | The catalogue lists only chapters 1 and 2. Open Al-Fatihah and confirm the translation is attributed to M.A.S. Abdel Haleem (resource 85). |
+   | Pre-live   | The catalogue lists only chapters 1 and 2. Open Al-Fatihah and confirm the translation is attributed to M.A.S. Abdel Haleem (resource 85).                                  |
 
 If the production check fails, repeat steps 2–4 with `prelive`.
 
@@ -96,10 +96,10 @@ validation, and fetch ayat outside the search results when there are gaps.
 [Issue #97](https://github.com/usmaanalii/personal-tools/issues/97)
 
 | First-page query | Current requests | Range requests | Ayat fetched, current / range | Median ms, current / range |
-| --- | ---: | ---: | ---: | ---: |
-| العالمين | 22 | 22 | 20 / 20 | 804 / 947 |
-| mercy | 22 | 18 | 20 / 25 | 979 / 882 |
-| الرحمن | 22 | 16 | 20 / 28 | 920 / 861 |
+| ---------------- | ---------------: | -------------: | ----------------------------: | -------------------------: |
+| العالمين         |               22 |             22 |                       20 / 20 |                  804 / 947 |
+| mercy            |               22 |             18 |                       20 / 25 |                  979 / 882 |
+| الرحمن           |               22 |             16 |                       20 / 28 |                  920 / 861 |
 
 Each median uses three paired runs through direct HTTPS from the same Mac,
 with tokens already acquired and Content requests sent in parallel. These
@@ -383,16 +383,16 @@ hosted verification and from full-Quran production access.
 selectable word alongside its existing `grammar` field. Clients can treat a
 missing `availability` field as unknown, including on older responses.
 
-| Source | Status | Meaning |
-| --- | --- | --- |
-| `corpus` | `lexical` | A verified stem has a root or lemma. |
-| `corpus` | `grammar_only` | The occurrence has verified morphology without a keyed stem. |
-| `corpus` | `missing` | The chapter was read and no usable analysis matched the occurrence. |
-| All | `temporarily_unavailable` | The source read, validation or enrichment deadline failed. |
-| `lane`, `mufradat` | `indexed` | One distinct article ID matched the verified stem keys. |
-| `lane`, `mufradat` | `multiple` | More than one distinct article ID matched. The index leaves sense selection open. |
-| `lane`, `mufradat` | `missing` | The verified analysis has no lookup keys, or the index contains no matching IDs. |
-| `lane`, `mufradat` | `unknown` | Verified morphology or the index reader was unavailable for the lookup. |
+| Source             | Status                    | Meaning                                                                           |
+| ------------------ | ------------------------- | --------------------------------------------------------------------------------- |
+| `corpus`           | `lexical`                 | A verified stem has a root or lemma.                                              |
+| `corpus`           | `grammar_only`            | The occurrence has verified morphology without a keyed stem.                      |
+| `corpus`           | `missing`                 | The chapter was read and no usable analysis matched the occurrence.               |
+| All                | `temporarily_unavailable` | The source read, validation or enrichment deadline failed.                        |
+| `lane`, `mufradat` | `indexed`                 | One distinct article ID matched the verified stem keys.                           |
+| `lane`, `mufradat` | `multiple`                | More than one distinct article ID matched. The index leaves sense selection open. |
+| `lane`, `mufradat` | `missing`                 | The verified analysis has no lookup keys, or the index contains no matching IDs.  |
+| `lane`, `mufradat` | `unknown`                 | Verified morphology or the index reader was unavailable for the lookup.           |
 
 Each stem uses an exact lemma mapping first, including an explicit empty
 override. An absent lemma mapping falls back to the exact root. The function

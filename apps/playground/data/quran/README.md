@@ -3,11 +3,11 @@
 These are pinned inputs for issue #19. Keep source data separate from generated
 display data. The source ZIP is unchanged.
 
-| Input | Version | SHA-256 |
-| --- | --- | --- |
-| `source/quranic-corpus-morphology-0.4.zip` | Corpus 0.4 | `fda26f87cc58b42fc992a3ad666a562805b636f34bcecb46326d048337ca7999` |
-| Decompressed corpus text | Corpus 0.4 | `a1d12923815341face765083805d2148ed2d9f5cc3f7d6665219d887675d8c46` |
-| `foundation-chapters-1-2.json` | Owned v2 API snapshot, 2026-11-05 | `b7b6fdd8fd0994ebcad15a7432ed07abdae3cdf22fbe39514399a10a9b922ab6` |
+| Input                                      | Version                           | SHA-256                                                            |
+| ------------------------------------------ | --------------------------------- | ------------------------------------------------------------------ |
+| `source/quranic-corpus-morphology-0.4.zip` | Corpus 0.4                        | `fda26f87cc58b42fc992a3ad666a562805b636f34bcecb46326d048337ca7999` |
+| Decompressed corpus text                   | Corpus 0.4                        | `a1d12923815341face765083805d2148ed2d9f5cc3f7d6665219d887675d8c46` |
+| `foundation-chapters-1-2.json`             | Owned v2 API snapshot, 2026-11-05 | `b7b6fdd8fd0994ebcad15a7432ed07abdae3cdf22fbe39514399a10a9b922ab6` |
 
 The official corpus download is https://corpus.quran.com/download/.
 The source file credits Kais Dukes, 2011, under the GNU General Public License.

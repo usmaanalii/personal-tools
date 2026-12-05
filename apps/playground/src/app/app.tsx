@@ -5,8 +5,12 @@ import { ReaderLoading } from '../prototypes/quran/reader-loading'
 import { ReaderAccount, type ReaderAuth } from './reader-account'
 
 const QuranReader = lazy(() => import('../prototypes/quran/quran-reader'))
-const WordAvailabilityPreview = lazy(() => import('../prototypes/quran/word-availability-preview'))
-const QuranDataCoverage = lazy(() => import('../prototypes/quran/quran-data-coverage'))
+const WordAvailabilityPreview = lazy(
+  () => import('../prototypes/quran/word-availability-preview'),
+)
+const QuranDataCoverage = lazy(
+  () => import('../prototypes/quran/quran-data-coverage'),
+)
 const SupabaseDemo = lazy(() => import('../prototypes/supabase/supabase-demo'))
 export function getPlaygroundRoute() {
   return window.location.pathname.split('/').filter(Boolean).at(-1)
@@ -24,21 +28,42 @@ export default function App({ auth }: { readonly auth?: ReaderAuth }) {
   }
   if (route === 'quran-word-availability') {
     return (
-      <Suspense fallback={<RouteLoading title="Quran word availability" message="Loading word availability…" />}>
+      <Suspense
+        fallback={
+          <RouteLoading
+            title="Quran word availability"
+            message="Loading word availability…"
+          />
+        }
+      >
         <WordAvailabilityPreview />
       </Suspense>
     )
   }
   if (route === 'quran-data-coverage') {
     return (
-      <Suspense fallback={<RouteLoading title="Qur’an data coverage" message="Loading coverage…" />}>
+      <Suspense
+        fallback={
+          <RouteLoading
+            title="Qur’an data coverage"
+            message="Loading coverage…"
+          />
+        }
+      >
         <QuranDataCoverage />
       </Suspense>
     )
   }
   if (route === 'supabase') {
     return (
-      <Suspense fallback={<RouteLoading title="Supabase API demo" message="Loading Supabase demo…" />}>
+      <Suspense
+        fallback={
+          <RouteLoading
+            title="Supabase API demo"
+            message="Loading Supabase demo…"
+          />
+        }
+      >
         <SupabaseDemo />
       </Suspense>
     )

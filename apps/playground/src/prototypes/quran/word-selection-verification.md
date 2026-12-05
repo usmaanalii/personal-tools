@@ -20,38 +20,38 @@ after the review fixes; publication is a separate workflow result.
 
 ## Review changes applied
 
-| Review finding | Resolution |
-| --- | --- |
-| Impossible Al-Fatihah page 2 / verse 21 | Removed the new browser payload; corrected the existing Vitest fixture to paginate Al-Baqarah. |
-| Broad request handlers and copied untyped word records | Shared `buildWord` factory uses `QuranWord`; HTTP fixtures use `VersesResponse` and reject unsupported chapter/page pairs. |
-| Repeated native lifecycle E2E cases | Removed both synthetic chapter/page browser cases and narrowed the large existing modal test to a primary smoke journey. |
-| Duplicate standalone unavailable-label coverage | Removed the second standalone case; detailed missing-data behavior remains in the real page integration test. |
-| Hidden content could pass presence assertions | Retained standalone test now checks visible word details and Arabic semantics. Page display assertions also check visibility. |
-| Technical test descriptions | Descriptions now name user-facing actions and outcomes; harness limitations stay in comments and this record. |
-| Combined navigation and close/focus rules | Split into separate page tests, with a direct assertion that Previous returns to the earlier word. |
+| Review finding                                         | Resolution                                                                                                                    |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Impossible Al-Fatihah page 2 / verse 21                | Removed the new browser payload; corrected the existing Vitest fixture to paginate Al-Baqarah.                                |
+| Broad request handlers and copied untyped word records | Shared `buildWord` factory uses `QuranWord`; HTTP fixtures use `VersesResponse` and reject unsupported chapter/page pairs.    |
+| Repeated native lifecycle E2E cases                    | Removed both synthetic chapter/page browser cases and narrowed the large existing modal test to a primary smoke journey.      |
+| Duplicate standalone unavailable-label coverage        | Removed the second standalone case; detailed missing-data behavior remains in the real page integration test.                 |
+| Hidden content could pass presence assertions          | Retained standalone test now checks visible word details and Arabic semantics. Page display assertions also check visibility. |
+| Technical test descriptions                            | Descriptions now name user-facing actions and outcomes; harness limitations stay in comments and this record.                 |
+| Combined navigation and close/focus rules              | Split into separate page tests, with a direct assertion that Previous returns to the earlier word.                            |
 
 Representative description changes:
 
-| Before | After |
-| --- | --- |
-| Opens the selected occurrence with its meaning, transliteration and verse reference | Shows a word's details when it is selected |
-| Moves only within the verse and restores focus to the last selected occurrence | Shows adjacent words in the same verse when Previous or Next is selected; returns to the last selected word when word details are closed |
-| Focuses the reading heading when a context change removes the focused details | Focuses the new chapter heading when the selected word disappears |
-| Renders word content independently with Arabic semantics, context and attribution | Shows a word's meaning with its pronunciation and source |
-| Word details fit the viewport and contain keyboard focus after direct loading | Shows a word meaning when selected and returns to reading when closed |
-| Returns native focus after programmatic context invalidation | Removed from E2E; application context/focus wiring stays in Vitest |
+| Before                                                                              | After                                                                                                                                    |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Opens the selected occurrence with its meaning, transliteration and verse reference | Shows a word's details when it is selected                                                                                               |
+| Moves only within the verse and restores focus to the last selected occurrence      | Shows adjacent words in the same verse when Previous or Next is selected; returns to the last selected word when word details are closed |
+| Focuses the reading heading when a context change removes the focused details       | Focuses the new chapter heading when the selected word disappears                                                                        |
+| Renders word content independently with Arabic semantics, context and attribution   | Shows a word's meaning with its pronunciation and source                                                                                 |
+| Word details fit the viewport and contain keyboard focus after direct loading       | Shows a word meaning when selected and returns to reading when closed                                                                    |
+| Returns native focus after programmatic context invalidation                        | Removed from E2E; application context/focus wiring stays in Vitest                                                                       |
 
 ## Test allocation
 
-| Behavior | Ongoing automated evidence |
-| --- | --- |
-| Selected fields, highlighting, previous/next and single-word boundaries | Vitest page integration with real application composition and HTTP-level MSW fixtures |
-| Unavailable meaning/transliteration | Vitest page integration only |
-| Close and cancellation clear selection and return focus | Vitest page integration; cancellation event models the application handler, not browser Escape dispatch |
-| Chapter/page dismissal and focus fallback | Vitest page integration; synthetic transitions are explicitly limited to application wiring |
-| Independently rendered details and Arabic semantics | One Vitest component test with visible full-fixture content |
-| Production entries, deployment prefix, navigation, refresh and basic responsive fit | High-level Playwright smoke, desktop and mobile Chromium |
-| Main word journey | Short Playwright smoke: select word → see meaning → close → resume reading |
+| Behavior                                                                            | Ongoing automated evidence                                                                              |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Selected fields, highlighting, previous/next and single-word boundaries             | Vitest page integration with real application composition and HTTP-level MSW fixtures                   |
+| Unavailable meaning/transliteration                                                 | Vitest page integration only                                                                            |
+| Close and cancellation clear selection and return focus                             | Vitest page integration; cancellation event models the application handler, not browser Escape dispatch |
+| Chapter/page dismissal and focus fallback                                           | Vitest page integration; synthetic transitions are explicitly limited to application wiring             |
+| Independently rendered details and Arabic semantics                                 | One Vitest component test with visible full-fixture content                                             |
+| Production entries, deployment prefix, navigation, refresh and basic responsive fit | High-level Playwright smoke, desktop and mobile Chromium                                                |
+| Main word journey                                                                   | Short Playwright smoke: select word → see meaning → close → resume reading                              |
 
 E2E is smoke-only. It does not repeat detailed navigation, unavailable-data,
 focus containment, rotation, font sizing or lifecycle contracts. Other existing
@@ -76,15 +76,15 @@ or dependency was added merely to retain the removed checks.
 Checks used temporary Node **24.22.2** and pnpm **9.5.0**. The independent Next.js
 app retains its Node 22 requirement; no installed default runtime was changed.
 
-| Check | Observed result | Limit |
-| --- | --- | --- |
-| `pnpm test` | 43 tests passed, 7 files | Vitest jsdom application/component behavior and Node static-server contract; not native browser behavior or layout. |
-| `pnpm test:functions` | 52 tests passed, 3 files | Real handlers with mocked upstream HTTP; not hosted credentials or live provider connectivity. |
-| `pnpm test:e2e` | 6 smoke checks passed, desktop/mobile Chromium | Production static assets with fixture content; not detailed component behavior or live backend connectivity. |
-| `pnpm typecheck` | Passed | Playground TypeScript. |
-| `pnpm build` | Passed | Playground TypeScript and all three Vite HTML entries. |
-| `pnpm lint` | Passed | Repository Biome; five pre-existing informational literal-key suggestions remain. |
-| `git diff --check` | Passed | Patch whitespace. |
+| Check                 | Observed result                                | Limit                                                                                                               |
+| --------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `pnpm test`           | 43 tests passed, 7 files                       | Vitest jsdom application/component behavior and Node static-server contract; not native browser behavior or layout. |
+| `pnpm test:functions` | 52 tests passed, 3 files                       | Real handlers with mocked upstream HTTP; not hosted credentials or live provider connectivity.                      |
+| `pnpm test:e2e`       | 6 smoke checks passed, desktop/mobile Chromium | Production static assets with fixture content; not detailed component behavior or live backend connectivity.        |
+| `pnpm typecheck`      | Passed                                         | Playground TypeScript.                                                                                              |
+| `pnpm build`          | Passed                                         | Playground TypeScript and all three Vite HTML entries.                                                              |
+| `pnpm lint`           | Passed                                         | Repository Biome; five pre-existing informational literal-key suggestions remain.                                   |
+| `git diff --check`    | Passed                                         | Patch whitespace.                                                                                                   |
 
 No route, stylesheet, manifest, lockfile or deployment status changed. Root
 README Quick access links still name the same four live surfaces. The initial

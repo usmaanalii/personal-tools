@@ -1,1 +1,3 @@
-body:has(.supabase-demo){background:var(--theme-background)}
+body:has(.supabase-demo) {
+  background: var(--theme-background);
+}

@@ -15,9 +15,7 @@
       "packages/design-tokens/",
       "packages/ui/"
     ],
-    "quality": [
-      ["pnpm", "--filter", "next-vercel-supabase-app", "check"]
-    ],
+    "quality": [["pnpm", "--filter", "next-vercel-supabase-app", "check"]],
     "browserInstall": [
       "pnpm",
       "--filter",

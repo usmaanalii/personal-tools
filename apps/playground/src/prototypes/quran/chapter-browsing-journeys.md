@@ -8,14 +8,14 @@ Reader owns selected chapter, search text/open state, chapter view, chapter book
 
 App-local views receive data and actions: `ChapterBrowser` composes the view choices, optional search and list slot; `ChapterList`/`BookmarkList` render choices; `ChapterRequestStatus` renders request feedback; `reader-chrome.tsx` owns screen chrome. They call no feature API. Shared UI owns Button/Input/ViewSwitcher styling and native semantics and imports no Quran code. There is no shared feature view-model.
 
-| State | Presentation | Reach it in the reader | Storybook examples |
-|---|---|---|---|
-| Populated | Chapter number, name, meaning/place, Arabic name and verse count; selected chapter background and current state | Successful chapter response | Populated Mobile/Desktop |
-| Loading | Busy region with “Loading chapters…” status | Open reader or retry chapters | Loading Mobile/Desktop |
-| Failed/retry | Error announcement and Retry chapters action | Chapter request failure | Failed Mobile/Desktop; Retry shows the busy view |
-| No results | Announced empty search result | Enter an unmatched chapter/meaning/number | No Results Mobile/Desktop |
-| Empty bookmarks | Existing empty bookmark message | My bookmarks before saving, or remove the last saved verse | Empty Bookmarks Mobile/Desktop |
-| Long names | Flexible row height and wrapped names/meanings | API supplies long chapter content | Long Name Mobile/Desktop |
+| State           | Presentation                                                                                                    | Reach it in the reader                                     | Storybook examples                               |
+| --------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------ |
+| Populated       | Chapter number, name, meaning/place, Arabic name and verse count; selected chapter background and current state | Successful chapter response                                | Populated Mobile/Desktop                         |
+| Loading         | Busy region with “Loading chapters…” status                                                                     | Open reader or retry chapters                              | Loading Mobile/Desktop                           |
+| Failed/retry    | Error announcement and Retry chapters action                                                                    | Chapter request failure                                    | Failed Mobile/Desktop; Retry shows the busy view |
+| No results      | Announced empty search result                                                                                   | Enter an unmatched chapter/meaning/number                  | No Results Mobile/Desktop                        |
+| Empty bookmarks | Existing empty bookmark message                                                                                 | My bookmarks before saving, or remove the last saved verse | Empty Bookmarks Mobile/Desktop                   |
+| Long names      | Flexible row height and wrapped names/meanings                                                                  | API supplies long chapter content                          | Long Name Mobile/Desktop                         |
 
 The examples render the actual app views with demonstration data/actions; they do not prove API loading or retry integration. Those paths remain in Vitest with the real route and HTTP-level MSW.
 

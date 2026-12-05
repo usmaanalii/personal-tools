@@ -1,4 +1,7 @@
-import { HelloResponseSchema, type HelloResponse } from '@scratch-pages/api-contracts/hello'
+import {
+  HelloResponseSchema,
+  type HelloResponse,
+} from '@scratch-pages/api-contracts/hello'
 import { ApiErrorSchema } from '@scratch-pages/api-contracts/error'
 import { getSupabaseConfig } from './config'
 
@@ -15,7 +18,9 @@ export async function getHello(): Promise<HelloResponse> {
   const payload: unknown = await response.json()
   if (!response.ok) {
     const error = ApiErrorSchema.safeParse(payload)
-    throw new Error(error.success ? error.data.error : `Request failed (${response.status})`)
+    throw new Error(
+      error.success ? error.data.error : `Request failed (${response.status})`,
+    )
   }
   const result = HelloResponseSchema.safeParse(payload)
   if (!result.success) {

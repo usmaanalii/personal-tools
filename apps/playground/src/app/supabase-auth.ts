@@ -2,7 +2,10 @@ import { AuthClient } from '@supabase/auth-js'
 import type { Auth, EmailLinkAuth, Session } from '@scratch-pages/auth'
 import { z } from 'zod'
 import { takeAuthCallback, type CallbackResult } from './auth-callback'
-import type { AccountDeletion, DeletionCallbackResult } from './reader-account-deletion'
+import type {
+  AccountDeletion,
+  DeletionCallbackResult,
+} from './reader-account-deletion'
 
 const sessionSchema = z.object({
   expires_at: z.number().int().positive(),
@@ -16,7 +19,7 @@ export function createSupabaseAuth({
   supabaseUrl,
   supabasePublishableKey,
   redirectTo,
-  navigate = url => window.location.assign(url),
+  navigate = (url) => window.location.assign(url),
   incoming = takeAuthCallback(),
   accountDeletionEnabled = false,
 }: {
@@ -36,90 +39,148 @@ export function createSupabaseAuth({
     detectSessionInUrl: false,
   })
 
-  async function requestDeletion(command:
-    | { readonly action: 'begin'; readonly app: 'playground' }
-    | { readonly action: 'verify'; readonly intent: string; readonly code: string }
-    | { readonly action: 'confirm' | 'cancel'; readonly intent: string },
+  async function requestDeletion(
+    command:
+      | { readonly action: 'begin'; readonly app: 'playground' }
+      | {
+          readonly action: 'verify'
+          readonly intent: string
+          readonly code: string
+        }
+      | { readonly action: 'confirm' | 'cancel'; readonly intent: string },
     expectedAccount?: string,
   ) {
     const { data, error } = await client.getSession()
     if (error || !data.session) throw new Error('Account session unavailable.')
     const accountId = data.session.user.id
-    if (expectedAccount && accountId !== expectedAccount) throw new Error('Account session changed.')
-    const response = await fetch(new URL('/functions/v1/account-deletion', endpoint), {
-      method: 'POST',
-      headers: {
-        apikey: supabasePublishableKey,
-        authorization: `Bearer ${data.session.access_token}`,
-        'content-type': 'application/json',
+    if (expectedAccount && accountId !== expectedAccount)
+      throw new Error('Account session changed.')
+    const response = await fetch(
+      new URL('/functions/v1/account-deletion', endpoint),
+      {
+        method: 'POST',
+        headers: {
+          apikey: supabasePublishableKey,
+          authorization: `Bearer ${data.session.access_token}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify(command),
       },
-      body: JSON.stringify(command),
-    })
+    )
     return { response, accountId }
   }
 
-  async function verifyDeletion(intent: string, code: string): Promise<DeletionCallbackResult> {
-    const { response, accountId } = await requestDeletion({ action: 'verify', intent, code })
-    if (response.status === 200) return { status: 'verified', intent, accountId }
+  async function verifyDeletion(
+    intent: string,
+    code: string,
+  ): Promise<DeletionCallbackResult> {
+    const { response, accountId } = await requestDeletion({
+      action: 'verify',
+      intent,
+      code,
+    })
+    if (response.status === 200)
+      return { status: 'verified', intent, accountId }
     return { status: 'invalid' }
   }
 
   async function beginDeletion() {
-    const { response } = await requestDeletion({ action: 'begin', app: 'playground' })
+    const { response } = await requestDeletion({
+      action: 'begin',
+      app: 'playground',
+    })
     if (response.status === 429) return { status: 'rate-limited' } as const
-    if (response.status !== 201) throw new Error('Could not send a verification link.')
-    return z.object({ status: z.literal('sent'), intent: z.uuid() }).parse(await response.json())
+    if (response.status !== 201)
+      throw new Error('Could not send a verification link.')
+    return z
+      .object({ status: z.literal('sent'), intent: z.uuid() })
+      .parse(await response.json())
   }
 
   async function confirmDeletion(intent: string, accountId: string) {
-    const { response } = await requestDeletion({ action: 'confirm', intent }, accountId)
+    const { response } = await requestDeletion(
+      { action: 'confirm', intent },
+      accountId,
+    )
     if (response.status === 202) return 'pending' as const
     if (response.status === 409) return 'invalid' as const
-    if (response.status !== 204) throw new Error('Could not confirm account deletion.')
+    if (response.status !== 204)
+      throw new Error('Could not confirm account deletion.')
     const { data } = await client.getSession()
-    if (data.session?.user.id === accountId) await client.signOut({ scope: 'local' })
+    if (data.session?.user.id === accountId)
+      await client.signOut({ scope: 'local' })
     return 'deleted' as const
   }
 
   async function cancelDeletion(intent: string, accountId: string) {
-    const { response } = await requestDeletion({ action: 'cancel', intent }, accountId)
+    const { response } = await requestDeletion(
+      { action: 'cancel', intent },
+      accountId,
+    )
     if (response.status === 202) return 'pending' as const
     if (response.status === 409) return 'invalid' as const
-    if (response.status !== 200) throw new Error('Could not cancel account deletion.')
+    if (response.status !== 200)
+      throw new Error('Could not cancel account deletion.')
     return 'cancelled' as const
   }
 
-  const signInReturn = typeof incoming === 'object' && 'deletion' in incoming ? undefined : incoming
-  const callback: Promise<CallbackResult> | undefined = typeof signInReturn === 'object'
-    ? client.exchangeCodeForSession(signInReturn.code).then(
-        ({ error }) => error ? 'failed' : 'complete',
-        () => 'failed',
-      )
-    : signInReturn && Promise.resolve(signInReturn)
-  const deletionReturn = typeof incoming === 'object' && 'deletion' in incoming ? incoming : undefined
-  const deletionCallback = deletionReturn && (
-    accountDeletionEnabled && deletionReturn.deletion
-      ? verifyDeletion(deletionReturn.deletion.intent, deletionReturn.deletion.code).catch(() => ({ status: 'invalid' } as const))
-      : Promise.resolve({ status: 'invalid' } as const)
-  )
+  const signInReturn =
+    typeof incoming === 'object' && 'deletion' in incoming
+      ? undefined
+      : incoming
+  const callback: Promise<CallbackResult> | undefined =
+    typeof signInReturn === 'object'
+      ? client.exchangeCodeForSession(signInReturn.code).then(
+          ({ error }) => (error ? 'failed' : 'complete'),
+          () => 'failed',
+        )
+      : signInReturn && Promise.resolve(signInReturn)
+  const deletionReturn =
+    typeof incoming === 'object' && 'deletion' in incoming
+      ? incoming
+      : undefined
+  const deletionCallback =
+    deletionReturn &&
+    (accountDeletionEnabled && deletionReturn.deletion
+      ? verifyDeletion(
+          deletionReturn.deletion.intent,
+          deletionReturn.deletion.code,
+        ).catch(() => ({ status: 'invalid' }) as const)
+      : Promise.resolve({ status: 'invalid' } as const))
 
   return {
     callback,
     deletionCallback,
-    deletion: accountDeletionEnabled ? { begin: beginDeletion, confirm: confirmDeletion, cancel: cancelDeletion } : undefined,
+    deletion: accountDeletionEnabled
+      ? {
+          begin: beginDeletion,
+          confirm: confirmDeletion,
+          cancel: cancelDeletion,
+        }
+      : undefined,
     observeSession(listener: (session: Session) => void) {
       let expiryTimer: number | undefined
-      const { data: { subscription } } = client.onAuthStateChange((_event, session) => {
+      const {
+        data: { subscription },
+      } = client.onAuthStateChange((_event, session) => {
         window.clearTimeout(expiryTimer)
         const current = sessionSchema.safeParse(session)
-        const remaining = current.success ? current.data.expires_at * 1000 - Date.now() : 0
+        const remaining = current.success
+          ? current.data.expires_at * 1000 - Date.now()
+          : 0
         if (!current.success || remaining <= 0) {
           listener({ status: 'guest' })
           return
         }
-        expiryTimer = window.setTimeout(() => listener({ status: 'guest' }), remaining)
+        expiryTimer = window.setTimeout(
+          () => listener({ status: 'guest' }),
+          remaining,
+        )
         const { id, email } = current.data.user
-        listener({ status: 'authenticated', identity: { id, label: email ?? 'Signed in' } })
+        listener({
+          status: 'authenticated',
+          identity: { id, label: email ?? 'Signed in' },
+        })
       })
       return () => {
         subscription.unsubscribe()
@@ -127,7 +188,8 @@ export function createSupabaseAuth({
       }
     },
     async signIn() {
-      if (!window.navigator.onLine || !window.crypto?.subtle) throw new Error('Could not start sign-in.')
+      if (!window.navigator.onLine || !window.crypto?.subtle)
+        throw new Error('Could not start sign-in.')
       const { data, error } = await client.signInWithOAuth({
         provider: 'google',
         options: { redirectTo, skipBrowserRedirect: true },
@@ -136,8 +198,12 @@ export function createSupabaseAuth({
       navigate(data.url)
     },
     async requestEmailLink(email) {
-      if (!window.crypto?.subtle) throw new Error('Could not request an email sign-in link.')
-      const { error } = await client.signInWithOtp({ email, options: { emailRedirectTo: redirectTo } })
+      if (!window.crypto?.subtle)
+        throw new Error('Could not request an email sign-in link.')
+      const { error } = await client.signInWithOtp({
+        email,
+        options: { emailRedirectTo: redirectTo },
+      })
       if (error?.status === 429) return 'rate-limited'
       if (error) throw new Error('Could not request an email sign-in link.')
       return 'accepted'
@@ -146,9 +212,10 @@ export function createSupabaseAuth({
       const { error } = await client.signOut({ scope: 'local' })
       if (error) throw new Error('Could not sign out.')
     },
-  } satisfies Auth & EmailLinkAuth & {
-    readonly callback: Promise<CallbackResult> | undefined
-    readonly deletionCallback: Promise<DeletionCallbackResult> | undefined
-    readonly deletion: AccountDeletion | undefined
-  }
+  } satisfies Auth &
+    EmailLinkAuth & {
+      readonly callback: Promise<CallbackResult> | undefined
+      readonly deletionCallback: Promise<DeletionCallbackResult> | undefined
+      readonly deletion: AccountDeletion | undefined
+    }
 }

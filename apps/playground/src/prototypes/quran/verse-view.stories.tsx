@@ -6,29 +6,62 @@ import { ReaderWordDetails } from './reader-word-details'
 import { useWordSelection } from './use-word-selection'
 import './styles.css'
 
-function VerseReadingExample({ layout = 'stacked' }: Pick<ComponentProps<typeof VerseView>, 'layout'>) {
+function VerseReadingExample({
+  layout = 'stacked',
+}: Pick<ComponentProps<typeof VerseView>, 'layout'>) {
   const [saved, setSaved] = useState(false)
   const [active, setActive] = useState(false)
   const [verse] = useState(buildOpeningVerse)
   const heading = useRef<HTMLHeadingElement>(null)
-  const selection = useWordSelection({ verses: [verse], verseCount: verse.number, page: 1, commitPage: () => {} })
-  return <main className="quran-reader min-h-screen bg-ui-background p-4 font-ui-body text-ui-foreground sm:p-8">
-    <h1 ref={heading} tabIndex={-1} className="font-ui-heading text-2xl">Al-Fātiḥah</h1>
-    <p className="text-sm text-ui-muted">Dr. Mustafa Khattab, The Clear Quran · Quran Foundation</p>
-    <div className="verse-list rounded-ui-card bg-ui-surface p-4">
-      <VerseView verse={verse} chapter={chapters[0]} saved={saved} active={active} layout={layout}
-        selectedWord={selection.word} onSelectWord={selection.select}
-        onBookmark={() => setSaved(value => !value)} onActivate={() => setActive(true)}/>
-      <ReaderWordDetails selection={selection} chapterName={chapters[0].name} readingFocusRef={heading} onRetryGrammar={async () => 'failed'}/>
-    </div>
-  </main>
+  const selection = useWordSelection({
+    verses: [verse],
+    verseCount: verse.number,
+    page: 1,
+    commitPage: () => {},
+  })
+  return (
+    <main className="quran-reader min-h-screen bg-ui-background p-4 font-ui-body text-ui-foreground sm:p-8">
+      <h1 ref={heading} tabIndex={-1} className="font-ui-heading text-2xl">
+        Al-Fātiḥah
+      </h1>
+      <p className="text-sm text-ui-muted">
+        Dr. Mustafa Khattab, The Clear Quran · Quran Foundation
+      </p>
+      <div className="verse-list rounded-ui-card bg-ui-surface p-4">
+        <VerseView
+          verse={verse}
+          chapter={chapters[0]}
+          saved={saved}
+          active={active}
+          layout={layout}
+          selectedWord={selection.word}
+          onSelectWord={selection.select}
+          onBookmark={() => setSaved((value) => !value)}
+          onActivate={() => setActive(true)}
+        />
+        <ReaderWordDetails
+          selection={selection}
+          chapterName={chapters[0].name}
+          readingFocusRef={heading}
+          onRetryGrammar={async () => 'failed'}
+        />
+      </div>
+    </main>
+  )
 }
 
 const meta = {
   title: 'Playground/Quran/Verse reading',
   component: VerseReadingExample,
   tags: ['autodocs'],
-  argTypes: { layout: { options: ['stacked', 'parallel'], control: 'select', description: 'App-owned presentation variant. Feature data, controls and actions are unchanged.' } },
+  argTypes: {
+    layout: {
+      options: ['stacked', 'parallel'],
+      control: 'select',
+      description:
+        'App-owned presentation variant. Feature data, controls and actions are unchanged.',
+    },
+  },
   parameters: { layout: 'fullscreen' },
 } satisfies Meta<typeof VerseReadingExample>
 

@@ -13,14 +13,14 @@ Scope: `usmaanalii/personal-tools` only. This catalogue is a set of external res
 
 ## Core perspectives
 
-| Perspective | Skill | Upstream source | Use when |
-| --- | --- | --- | --- |
-| Visual direction | Anthropic `frontend-design` | https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md | Exploring distinctive layouts, typography and aesthetics |
-| UI quality review | Vercel `web-design-guidelines` | https://github.com/vercel-labs/agent-skills/blob/main/skills/web-design-guidelines/SKILL.md | Auditing UI patterns and interface quality; follow any linked current guidelines |
-| Design references | `ui-ux-pro-max` | https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/main/.claude/skills/ui-ux-pro-max/SKILL.md | Researching patterns, design systems and alternative directions |
-| Interaction polish | Emil Kowalski `emil-design-eng` | https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md | Reviewing transitions, microinteractions and component behaviour |
-| Accessibility | Addy Osmani `accessibility` | https://github.com/addyosmani/web-quality-skills/blob/main/skills/accessibility/SKILL.md | Checking WCAG, keyboard, screen reader and touch usability |
-| Simplification and critique | Impeccable | https://github.com/pbakaus/impeccable/blob/main/plugin/skills/impeccable/SKILL.md | Critiquing density and removing distracting interface elements; inspect available subcommands before use |
+| Perspective                 | Skill                           | Upstream source                                                                                         | Use when                                                                                                 |
+| --------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Visual direction            | Anthropic `frontend-design`     | https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md                          | Exploring distinctive layouts, typography and aesthetics                                                 |
+| UI quality review           | Vercel `web-design-guidelines`  | https://github.com/vercel-labs/agent-skills/blob/main/skills/web-design-guidelines/SKILL.md             | Auditing UI patterns and interface quality; follow any linked current guidelines                         |
+| Design references           | `ui-ux-pro-max`                 | https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/main/.claude/skills/ui-ux-pro-max/SKILL.md | Researching patterns, design systems and alternative directions                                          |
+| Interaction polish          | Emil Kowalski `emil-design-eng` | https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md                        | Reviewing transitions, microinteractions and component behaviour                                         |
+| Accessibility               | Addy Osmani `accessibility`     | https://github.com/addyosmani/web-quality-skills/blob/main/skills/accessibility/SKILL.md                | Checking WCAG, keyboard, screen reader and touch usability                                               |
+| Simplification and critique | Impeccable                      | https://github.com/pbakaus/impeccable/blob/main/plugin/skills/impeccable/SKILL.md                       | Critiquing density and removing distracting interface elements; inspect available subcommands before use |
 
 ## Suggested combinations
 
@@ -32,6 +32,7 @@ Scope: `usmaanalii/personal-tools` only. This catalogue is a set of external res
 ## Investigation-to-ticket handoff
 
 For meaningful design work:
+
 1. Inspect the current UI, relevant app `AGENTS.md`, and existing design decisions.
 2. Read the selected upstream `SKILL.md` content and only necessary supporting references.
 3. Compare at least two genuinely different design approaches when exploration is warranted; explain trade-offs and accessibility impact.

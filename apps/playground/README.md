@@ -302,7 +302,6 @@ The Pages workflow uses Node 24 for Playground tests and builds. GitHub Actions 
 
 See the [root README](../../README.md) for live links, repository variables, and GitHub Pages setup.
 
-
 ## API contracts
 
 Public schemas and inferred types live in [`@scratch-pages/api-contracts`](../../packages/api-contracts/README.md). The hello and Quran fetch adapters validate successful responses using those schemas. Quran consumes application-owned v2 data and backend attribution; it retains only display-specific conversion of untrusted translation HTML into inert text. No additional environment variables or generation step are needed.

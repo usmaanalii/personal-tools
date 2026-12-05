@@ -5,8 +5,15 @@
 Install from the repository root with `pnpm install`. Import only the relevant subpath:
 
 ```ts
-import { HelloResponseSchema, type HelloResponse } from '@scratch-pages/api-contracts/hello'
-import { ChaptersResponseSchema, VersesRequestSchema, VersesResponseSchema } from '@scratch-pages/api-contracts/quran'
+import {
+  HelloResponseSchema,
+  type HelloResponse,
+} from '@scratch-pages/api-contracts/hello'
+import {
+  ChaptersResponseSchema,
+  VersesRequestSchema,
+  VersesResponseSchema,
+} from '@scratch-pages/api-contracts/quran'
 import { ApiErrorSchema } from '@scratch-pages/api-contracts/error'
 ```
 

@@ -1,5 +1,5 @@
-@import './theme.css';
-@import 'tailwindcss/utilities.css' source(none);
-@source './';
-@source not './**/*.stories.*';
-@source not './**/*.test.*';
+@import "./theme.css";
+@import "tailwindcss/utilities.css" source(none);
+@source "./";
+@source not "./**/*.stories.*";
+@source not "./**/*.test.*";

@@ -9,50 +9,134 @@ import userEvent from '@testing-library/user-event'
 
 const endpoint = `${quranEndpoint}/mufradat/entries`
 function word() {
-  return buildWord({ position: 4, arabic: 'ٱلرَّحِيمِ', meaning: 'the Most Merciful', transliteration: 'r-raḥīmi', grammar: { status: 'available', segments: [{ kind: 'stem', arabic: 'رحيم', partOfSpeech: 'ADJ', root: 'رحم', lemma: 'رَحِيم', features: [] }] } })
+  return buildWord({
+    position: 4,
+    arabic: 'ٱلرَّحِيمِ',
+    meaning: 'the Most Merciful',
+    transliteration: 'r-raḥīmi',
+    grammar: {
+      status: 'available',
+      segments: [
+        {
+          kind: 'stem',
+          arabic: 'رحيم',
+          partOfSpeech: 'ADJ',
+          root: 'رحم',
+          lemma: 'رَحِيم',
+          features: [],
+        },
+      ],
+    },
+  })
 }
 function serve() {
-  server.use(http.get(endpoint, ({ request }) => {
-    const query = new URL(request.url).searchParams
-    if (query.get('root') !== 'رحم' || query.get('lemma') !== 'رَحِيم' || request.headers.get('apikey') !== 'sb_publishable_test_only') return new HttpResponse(null, { status: 400 })
-    return HttpResponse.json({ status: 'matched', entry: buildMufradatEntry() })
-  }))
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      const query = new URL(request.url).searchParams
+      if (
+        query.get('root') !== 'رحم' ||
+        query.get('lemma') !== 'رَحِيم' ||
+        request.headers.get('apikey') !== 'sb_publishable_test_only'
+      )
+        return new HttpResponse(null, { status: 400 })
+      return HttpResponse.json({
+        status: 'matched',
+        entry: buildMufradatEntry(),
+      })
+    }),
+  )
 }
 
 it('shows the Arabic entry and its source', async () => {
   serve()
   render(<WordMufradat word={word()} />)
   const article = within(await screen.findByRole('article', { name: 'رحم' }))
-  expect(article.getByText(/^رحم : الرحم رحم المرأة/)).toHaveAttribute('dir', 'rtl')
-  expect(article.getByRole('heading', { name: 'رحم' })).toHaveAttribute('lang', 'ar')
-  const source = screen.getByRole('link', { name: /OpenITI original · jk-l5840/ })
-  expect(source).toHaveAttribute('href', expect.stringContaining('6290621b58e063ed1aa47ffd0a6fc1630191e7cb'))
+  expect(article.getByText(/^رحم : الرحم رحم المرأة/)).toHaveAttribute(
+    'dir',
+    'rtl',
+  )
+  expect(article.getByRole('heading', { name: 'رحم' })).toHaveAttribute(
+    'lang',
+    'ar',
+  )
+  const source = screen.getByRole('link', {
+    name: /OpenITI original · jk-l5840/,
+  })
+  expect(source).toHaveAttribute(
+    'href',
+    expect.stringContaining('6290621b58e063ed1aa47ffd0a6fc1630191e7cb'),
+  )
   expect(screen.getByText('PageV01P190 · PageV01P191')).toBeVisible()
   expect(screen.getByRole('link', { name: 'CC BY-NC-SA 4.0' })).toBeVisible()
 })
 
 it('renders every verified entry returned by the complete-result API', async () => {
-  server.use(http.get(`${quranEndpoint}/mufradat/entries`, () => HttpResponse.json({ status: 'multiple', entries: [buildMufradatEntry(), buildMufradatEntry('jk-l3990')] })))
+  server.use(
+    http.get(`${quranEndpoint}/mufradat/entries`, () =>
+      HttpResponse.json({
+        status: 'multiple',
+        entries: [buildMufradatEntry(), buildMufradatEntry('jk-l3990')],
+      }),
+    ),
+  )
   render(<WordMufradat word={word()} />)
   expect(await screen.findByRole('article', { name: 'رحم' })).toBeVisible()
   expect(screen.getByRole('article', { name: 'حمد' })).toBeVisible()
-  expect(screen.getByRole('link', { name: /OpenITI original · jk-l5840/ })).toBeVisible()
-  expect(screen.getByRole('link', { name: /OpenITI original · jk-l3990/ })).toBeVisible()
+  expect(
+    screen.getByRole('link', { name: /OpenITI original · jk-l5840/ }),
+  ).toBeVisible()
+  expect(
+    screen.getByRole('link', { name: /OpenITI original · jk-l3990/ }),
+  ).toBeVisible()
 })
 
 it('shows distinct verified entries when a word has different stem matches', async () => {
-  server.use(http.get(endpoint, ({ request }) => {
-    const root = new URL(request.url).searchParams.get('root')
-    if (root === 'حمد') return HttpResponse.json({ status: 'matched', entry: buildMufradatEntry('jk-l3990') })
-    if (root === 'رحم') return HttpResponse.json({ status: 'matched', entry: buildMufradatEntry() })
-    return new HttpResponse(null, { status: 400 })
-  }))
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      const root = new URL(request.url).searchParams.get('root')
+      if (root === 'حمد')
+        return HttpResponse.json({
+          status: 'matched',
+          entry: buildMufradatEntry('jk-l3990'),
+        })
+      if (root === 'رحم')
+        return HttpResponse.json({
+          status: 'matched',
+          entry: buildMufradatEntry(),
+        })
+      return new HttpResponse(null, { status: 400 })
+    }),
+  )
   const selected = word()
-  if (selected.grammar?.status !== 'available') throw new Error('Expected available grammar fixture')
-  render(<WordMufradat word={buildWord({ grammar: { status: 'available', segments: [...selected.grammar.segments, { kind: 'stem', arabic: 'حمد', partOfSpeech: 'N', root: 'حمد', lemma: 'حَمْد', features: [] }] } })} />)
+  if (selected.grammar?.status !== 'available')
+    throw new Error('Expected available grammar fixture')
+  render(
+    <WordMufradat
+      word={buildWord({
+        grammar: {
+          status: 'available',
+          segments: [
+            ...selected.grammar.segments,
+            {
+              kind: 'stem',
+              arabic: 'حمد',
+              partOfSpeech: 'N',
+              root: 'حمد',
+              lemma: 'حَمْد',
+              features: [],
+            },
+          ],
+        },
+      })}
+    />,
+  )
   expect(await screen.findByRole('article', { name: 'رحم' })).toBeVisible()
   expect(screen.getByRole('article', { name: 'حمد' })).toBeVisible()
-  expect(screen.queryByText('More than one Mufradāt entry may match. No entry has been selected.')).not.toBeInTheDocument()
+  expect(
+    screen.queryByText(
+      'More than one Mufradāt entry may match. No entry has been selected.',
+    ),
+  ).not.toBeInTheDocument()
 })
 
 it('hides the previous entry when another word is selected', async () => {
@@ -60,47 +144,94 @@ it('hides the previous entry when another word is selected', async () => {
   const user = userEvent.setup()
   const view = render(<WordMufradat word={word()} />)
   await screen.findByRole('article', { name: 'رحم' })
-  await user.click(screen.getByRole('button', { name: 'Read full Arabic entry' }))
-  view.rerender(<WordMufradat word={buildWord({ position: 2, arabic: 'ٱللَّهِ', meaning: 'of Allah', transliteration: 'l-lāhi', grammar: { status: 'unavailable' } })} />)
+  await user.click(
+    screen.getByRole('button', { name: 'Read full Arabic entry' }),
+  )
+  view.rerender(
+    <WordMufradat
+      word={buildWord({
+        position: 2,
+        arabic: 'ٱللَّهِ',
+        meaning: 'of Allah',
+        transliteration: 'l-lāhi',
+        grammar: { status: 'unavailable' },
+      })}
+    />,
+  )
   expect(screen.queryByRole('article', { name: 'رحم' })).not.toBeInTheDocument()
-  await screen.findByText('No verified Mufradāt entry is available for this word.')
+  await screen.findByText(
+    'No verified Mufradāt entry is available for this word.',
+  )
   view.rerender(<WordMufradat word={word()} />)
   await screen.findByRole('article', { name: 'رحم' })
-  expect(screen.queryByText(buildMufradatEntry().paragraphs.join(' '))).not.toBeInTheDocument()
+  expect(
+    screen.queryByText(buildMufradatEntry().paragraphs.join(' ')),
+  ).not.toBeInTheDocument()
 })
 
 it('shows the load error and focuses the dictionary after retry', async () => {
   server.use(http.get(endpoint, () => new HttpResponse(null, { status: 503 })))
   const user = userEvent.setup()
   render(<WordMufradat word={word()} />)
-  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Mufradāt temporarily unavailable.'))
+  await waitFor(() =>
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Mufradāt temporarily unavailable.',
+    ),
+  )
   serve()
   const retry = screen.getByRole('button', { name: 'Retry Mufradāt' })
   await user.click(retry)
   expect(await screen.findByRole('article', { name: 'رحم' })).toBeVisible()
-  expect(screen.getByRole('region', { name: 'Mufradāt dictionary' })).toHaveFocus()
-  expect(screen.queryByText('Mufradāt temporarily unavailable.')).not.toBeInTheDocument()
+  expect(
+    screen.getByRole('region', { name: 'Mufradāt dictionary' }),
+  ).toHaveFocus()
+  expect(
+    screen.queryByText('Mufradāt temporarily unavailable.'),
+  ).not.toBeInTheDocument()
 })
 
 it('announces an ambiguous match without displaying an arbitrary Arabic entry', async () => {
-  server.use(http.get(endpoint, () => HttpResponse.json({ status: 'ambiguous', ids: ['jk-l5840', 'jk-l3990'] })))
+  server.use(
+    http.get(endpoint, () =>
+      HttpResponse.json({ status: 'ambiguous', ids: ['jk-l5840', 'jk-l3990'] }),
+    ),
+  )
   render(<WordMufradat word={word()} />)
-  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('More than one Mufradāt entry may match. No entry has been selected.'))
+  await waitFor(() =>
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'More than one Mufradāt entry may match. No entry has been selected.',
+    ),
+  )
   expect(screen.queryByRole('article')).not.toBeInTheDocument()
 })
 
 it('shows no verified entry without making a request when grammar is unavailable', async () => {
   const requests: string[] = []
-  server.use(http.get(endpoint, ({ request }) => { requests.push(request.url); return HttpResponse.json({ status: 'missing' }) }))
-  render(<WordMufradat word={buildWord({ grammar: { status: 'unavailable' } })} />)
-  expect(await screen.findByText('No verified Mufradāt entry is available for this word.')).toBeVisible()
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      requests.push(request.url)
+      return HttpResponse.json({ status: 'missing' })
+    }),
+  )
+  render(
+    <WordMufradat word={buildWord({ grammar: { status: 'unavailable' } })} />,
+  )
+  expect(
+    await screen.findByText(
+      'No verified Mufradāt entry is available for this word.',
+    ),
+  ).toBeVisible()
   expect(requests).toEqual([])
 })
 
 it('shows that no verified entry is available', async () => {
   server.use(http.get(endpoint, () => HttpResponse.json({ status: 'missing' })))
   render(<WordMufradat word={word()} />)
-  expect(await screen.findByText('No verified Mufradāt entry is available for this word.')).toBeVisible()
+  expect(
+    await screen.findByText(
+      'No verified Mufradāt entry is available for this word.',
+    ),
+  ).toBeVisible()
   expect(screen.queryByRole('article')).not.toBeInTheDocument()
 })
 
@@ -117,7 +248,9 @@ it('expands and collapses the Arabic excerpt without moving keyboard focus', asy
   expect(screen.getByText(fullParagraph)).toBeVisible()
   expect(expand).toHaveFocus()
   expect(expand).toHaveAttribute('aria-expanded', 'true')
-  await user.click(screen.getByRole('button', { name: 'Show shorter Arabic entry' }))
+  await user.click(
+    screen.getByRole('button', { name: 'Show shorter Arabic entry' }),
+  )
   expect(screen.queryByText(fullParagraph)).not.toBeInTheDocument()
   expect(expand).toHaveFocus()
 })

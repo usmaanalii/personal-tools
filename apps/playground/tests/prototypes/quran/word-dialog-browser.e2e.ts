@@ -3,7 +3,9 @@ import AxeBuilder from '@axe-core/playwright'
 import { mockQuranContent } from './content-fixture'
 import { buildWord } from '../../../src/prototypes/quran/quran-fixtures.test-data'
 
-test('keeps keyboard focus in the word dialog and returns it to the last selected word', async ({ page }) => {
+test('keeps keyboard focus in the word dialog and returns it to the last selected word', async ({
+  page,
+}) => {
   await mockQuranContent(page)
   await page.goto('./quran/')
   const firstWord = page.getByRole('button', { name: 'بِسْمِ · 1:1:1' })
@@ -21,7 +23,7 @@ test('keeps keyboard focus in the word dialog and returns it to the last selecte
   await expect(grammar).toBeFocused()
   await expect(grammar).toHaveAttribute('aria-selected', 'true')
   const requests: string[] = []
-  page.on('request', request => requests.push(request.url()))
+  page.on('request', (request) => requests.push(request.url()))
   await page.keyboard.press('ArrowRight')
   await expect(dictionary).toBeFocused()
   await expect(dictionary).toHaveAttribute('aria-selected', 'false')
@@ -29,7 +31,9 @@ test('keeps keyboard focus in the word dialog and returns it to the last selecte
   await page.keyboard.press('ArrowLeft')
   await expect(grammar).toBeFocused()
   await expect(dialog.getByText('Stem · Noun')).toBeVisible()
-  const accessibility = await new AxeBuilder({ page }).include('[role="dialog"]').analyze()
+  const accessibility = await new AxeBuilder({ page })
+    .include('[role="dialog"]')
+    .analyze()
   expect(accessibility.violations).toEqual([])
   await close.focus()
   await page.keyboard.press('Shift+Tab')
@@ -44,19 +48,30 @@ test('keeps keyboard focus in the word dialog and returns it to the last selecte
   await expect(page.getByRole('button', { name: 'اللَّهِ · 1:1:2' })).toBeFocused()
 })
 
-test('keeps the same dialog and keyboard focus across an unloaded reader page', async ({ page }) => {
+test('keeps the same dialog and keyboard focus across an unloaded reader page', async ({
+  page,
+}) => {
   await mockQuranContent(page)
-  await page.route('**/functions/v1/quran/v2/verses?*', async route => {
+  await page.route('**/functions/v1/quran/v2/verses?*', async (route) => {
     const query = new URL(route.request().url()).searchParams
     if (query.get('chapter') !== '2') return route.fallback()
     const firstPage = query.get('page') === '1'
     const number = firstPage ? 20 : 21
     const word = buildWord({ chapter: 2, verse: number })
-    return route.fulfill({ json: {
-      verses: [{ number, arabic: word.arabic, translationHtml: `Translation 2:${number}`, words: [word] }],
-      translationName: 'Fixture translation',
-      nextPage: firstPage ? 2 : null,
-    } })
+    return route.fulfill({
+      json: {
+        verses: [
+          {
+            number,
+            arabic: word.arabic,
+            translationHtml: `Translation 2:${number}`,
+            words: [word],
+          },
+        ],
+        translationName: 'Fixture translation',
+        nextPage: firstPage ? 2 : null,
+      },
+    })
   })
   await page.goto('./quran/')
   await page.getByRole('button', { name: 'Chapters' }).click()
@@ -68,7 +83,7 @@ test('keeps the same dialog and keyboard focus across an unloaded reader page', 
   const next = dialog.getByRole('button', { name: 'Next word' })
   await next.press('Enter')
   await expect(dialog.getByText('Al-Baqarah · Verse 21')).toBeVisible()
-  expect(await element?.evaluate(node => node.isConnected)).toBe(true)
+  expect(await element?.evaluate((node) => node.isConnected)).toBe(true)
   await expect(next).toBeFocused()
   await expect(dialog).toBeInViewport({ ratio: 1 })
   await expect(next).toBeInViewport({ ratio: 1 })
@@ -79,8 +94,12 @@ test('keeps the same dialog and keyboard focus across an unloaded reader page', 
   await expect(destinationWord).toBeInViewport()
 })
 
-test('keeps long word details and their controls usable on narrow and landscape screens', async ({ page }, testInfo) => {
-  await mockQuranContent(page, { meaning: 'A long word explanation. '.repeat(120) })
+test('keeps long word details and their controls usable on narrow and landscape screens', async ({
+  page,
+}, testInfo) => {
+  await mockQuranContent(page, {
+    meaning: 'A long word explanation. '.repeat(120),
+  })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('./quran/')
   await page.getByRole('button', { name: 'بِسْمِ · 1:1:1' }).click()
@@ -90,16 +109,28 @@ test('keeps long word details and their controls usable on narrow and landscape 
   await page.setViewportSize({ width: 320, height: 568 })
   await expect(dialog).toBeVisible()
   await expect(dialog.getByText('Stem · Noun')).toBeVisible()
-  expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+  expect(
+    await dialog.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth,
+    ),
+  ).toBe(true)
   await expect(dialog).toBeInViewport({ ratio: 1 })
   const panel = dialog.getByRole('tabpanel', { name: 'Grammar' })
   await panel.focus()
   await panel.press('End')
-  await expect(dialog.getByRole('note', { name: 'Word sources' })).toBeInViewport()
+  await expect(
+    dialog.getByRole('note', { name: 'Word sources' }),
+  ).toBeInViewport()
   await expect(dialog.getByLabel('Word summary')).toBeInViewport()
-  await expect(dialog.getByRole('button', { name: 'Close word meaning' })).toBeInViewport()
-  await expect(dialog.getByRole('button', { name: 'Next word' })).toBeInViewport()
-  await page.screenshot({ path: testInfo.outputPath('word-details-mobile.png') })
+  await expect(
+    dialog.getByRole('button', { name: 'Close word meaning' }),
+  ).toBeInViewport()
+  await expect(
+    dialog.getByRole('button', { name: 'Next word' }),
+  ).toBeInViewport()
+  await page.screenshot({
+    path: testInfo.outputPath('word-details-mobile.png'),
+  })
   await dialog.getByRole('button', { name: 'Next word' }).click()
   await expect(dialog.getByText('of Allah', { exact: true })).toBeVisible()
   await dialog.getByRole('button', { name: 'Previous word' }).click()
@@ -114,14 +145,20 @@ test('keeps long word details and their controls usable on narrow and landscape 
 })
 
 // Native focus must survive the loading state and removal of the retry control.
-test('retains keyboard focus during a grammar retry and restores it after recovery', async ({ page }) => {
-  const recovered = await mockQuranContent(page, { temporaryGrammarFailure: true })
+test('retains keyboard focus during a grammar retry and restores it after recovery', async ({
+  page,
+}) => {
+  const recovered = await mockQuranContent(page, {
+    temporaryGrammarFailure: true,
+  })
   await page.goto('./quran/')
   await page.getByRole('button', { name: 'بِسْمِ · 1:1:1' }).click()
   const dialog = page.getByRole('dialog', { name: 'Word meaning' })
   let complete = () => {}
-  const pending = new Promise<void>(resolve => { complete = resolve })
-  await page.route('**/functions/v1/quran/v2/verses?*', async route => {
+  const pending = new Promise<void>((resolve) => {
+    complete = resolve
+  })
+  await page.route('**/functions/v1/quran/v2/verses?*', async (route) => {
     await pending
     await route.fulfill({ json: recovered })
   })
@@ -133,10 +170,14 @@ test('retains keyboard focus during a grammar retry and restores it after recove
   await expect(retry).toBeFocused()
   await expect(retry).toHaveAttribute('aria-disabled', 'true')
   expect(await dialog.boundingBox()).toEqual(beforeRetry)
-  const loadingAccessibility = await new AxeBuilder({ page }).include('[role="dialog"]').analyze()
+  const loadingAccessibility = await new AxeBuilder({ page })
+    .include('[role="dialog"]')
+    .analyze()
   expect(loadingAccessibility.violations).toEqual([])
   complete()
-  await expect(dialog.getByRole('region', { name: 'Grammar analysis' })).toBeFocused()
+  await expect(
+    dialog.getByRole('region', { name: 'Grammar analysis' }),
+  ).toBeFocused()
   await expect(dialog.getByText('Stem · Noun')).toBeVisible()
   expect(await dialog.boundingBox()).toEqual(beforeRetry)
   await page.keyboard.press('Escape')

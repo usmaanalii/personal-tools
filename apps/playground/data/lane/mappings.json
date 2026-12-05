@@ -4,7 +4,7 @@
     "رحم": ["n15076", "n15091", "n15096"],
     "حمد": ["n9032", "n9039"]
   },
-  "lemmas": {"ٱسْم": ["n20831"], "ٱللَّه": ["n1123"]},
+  "lemmas": { "ٱسْم": ["n20831"], "ٱللَّه": ["n1123"] },
   "notes": {
     "ٱسْم": "QAC lemma ٱسْم is Lane اِسْمٌ, n20831 under سمو; never match the surface بسم (smile).",
     "ٱللَّه": "QAC root اله is not used to choose among deity-related senses; the lemma selects Lane اللّٰهُ, n1123 under اله.",

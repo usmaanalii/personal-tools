@@ -2,18 +2,32 @@ import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { mockQuranContent } from './content-fixture'
 
-test('keeps focused search results below the reader controls after advancing a long page', async ({ page }) => {
+test('keeps focused search results below the reader controls after advancing a long page', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 812, height: 375 })
   await mockQuranContent(page)
-  await page.route('**/functions/v1/quran/v2/search?*', route => {
+  await page.route('**/functions/v1/quran/v2/search?*', (route) => {
     const params = new URL(route.request().url()).searchParams
     const secondPage = params.get('page') === '2'
     const results = Array.from({ length: secondPage ? 1 : 20 }, (_, index) => ({
-      chapter: 2, verse: secondPage ? 21 : index + 1, chapterName: 'Al-Baqarah',
-      arabic: 'نص للاختبار', translation: 'Example translation', translationName: 'Translator',
+      chapter: 2,
+      verse: secondPage ? 21 : index + 1,
+      chapterName: 'Al-Baqarah',
+      arabic: 'نص للاختبار',
+      translation: 'Example translation',
+      translationName: 'Translator',
     }))
 
-    return route.fulfill({ json: { status: 'ready', results, nextPage: secondPage ? null : '2', coverage: 'complete', matchingAyahs: 21 } })
+    return route.fulfill({
+      json: {
+        status: 'ready',
+        results,
+        nextPage: secondPage ? null : '2',
+        coverage: 'complete',
+        matchingAyahs: 21,
+      },
+    })
   })
 
   await page.goto('./quran/')
@@ -26,50 +40,89 @@ test('keeps focused search results below the reader controls after advancing a l
   await page.keyboard.press('Enter')
 
   const results = page.getByRole('region', { name: 'Search results' })
-  await expect(results.getByRole('button', { name: /Al-Baqarah 2:21/ })).toBeVisible()
+  await expect(
+    results.getByRole('button', { name: /Al-Baqarah 2:21/ }),
+  ).toBeVisible()
   await expect(results).toBeFocused()
   const position = await results.boundingBox()
-  const navigation = await page.getByRole('navigation', { name: 'Reader controls' }).boundingBox()
-  if (!position || !navigation) throw new Error('Search results and navigation must be visible')
+  const navigation = await page
+    .getByRole('navigation', { name: 'Reader controls' })
+    .boundingBox()
+  if (!position || !navigation)
+    throw new Error('Search results and navigation must be visible')
   expect(position.y).toBeGreaterThanOrEqual(navigation.y + navigation.height)
 })
 
-test('search and verse navigation fit a narrow screen and work by keyboard', async ({ page }) => {
+test('search and verse navigation fit a narrow screen and work by keyboard', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await mockQuranContent(page)
   await page.goto('./quran/')
   await page.getByRole('button', { name: 'Search', exact: true }).focus()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('heading', { name: 'Search', exact: true })).toBeFocused()
-  const heading = await page.getByRole('heading', { name: 'Search', exact: true }).boundingBox()
-  const searchNavigation = await page.getByRole('navigation', { name: 'Reader controls' }).boundingBox()
-  if (!heading || !searchNavigation) throw new Error('Search heading and navigation must be visible')
-  expect(heading.y).toBeGreaterThanOrEqual(searchNavigation.y + searchNavigation.height)
+  await expect(
+    page.getByRole('heading', { name: 'Search', exact: true }),
+  ).toBeFocused()
+  const heading = await page
+    .getByRole('heading', { name: 'Search', exact: true })
+    .boundingBox()
+  const searchNavigation = await page
+    .getByRole('navigation', { name: 'Reader controls' })
+    .boundingBox()
+  if (!heading || !searchNavigation)
+    throw new Error('Search heading and navigation must be visible')
+  expect(heading.y).toBeGreaterThanOrEqual(
+    searchNavigation.y + searchNavigation.height,
+  )
   const search = page.getByRole('textbox', { name: 'Search the Quran' })
   await search.fill('1:3')
   await search.press('Enter')
   const verse = page.getByRole('article').filter({ hasText: '1:3' })
   await expect(verse).toBeFocused()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true)
   const position = await verse.boundingBox()
-  const navigation = await page.getByRole('navigation', { name: 'Reader controls' }).boundingBox()
-  if (!position || !navigation) throw new Error('Verse and navigation must be visible')
+  const navigation = await page
+    .getByRole('navigation', { name: 'Reader controls' })
+    .boundingBox()
+  if (!position || !navigation)
+    throw new Error('Verse and navigation must be visible')
   expect(position.y).toBeGreaterThanOrEqual(navigation.y + navigation.height)
   await page.getByRole('button', { name: 'Search', exact: true }).click()
   await expect(search).toHaveValue('1:3')
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   await page.reload()
-  await expect(page.getByRole('button', { name: 'Read', pressed: true })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Read', pressed: true }),
+  ).toBeVisible()
 })
 
 test('positions a long unloaded verse below navigation', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await mockQuranContent(page)
-  await page.route('**/functions/v1/quran/v2/verses?*', route => {
+  await page.route('**/functions/v1/quran/v2/verses?*', (route) => {
     const params = new URL(route.request().url()).searchParams
     if (params.get('chapter') !== '2') return route.fallback()
-    return route.fulfill({ json: { verses: [{ number: 255, arabic: 'نص '.repeat(200), translationHtml: 'Translation '.repeat(200) }], translationName: 'Translator', nextPage: null } })
+    return route.fulfill({
+      json: {
+        verses: [
+          {
+            number: 255,
+            arabic: 'نص '.repeat(200),
+            translationHtml: 'Translation '.repeat(200),
+          },
+        ],
+        translationName: 'Translator',
+        nextPage: null,
+      },
+    })
   })
   await page.goto('./quran/')
   await page.getByRole('button', { name: 'Search', exact: true }).click()
@@ -78,12 +131,17 @@ test('positions a long unloaded verse below navigation', async ({ page }) => {
   const verse = page.getByRole('article').filter({ hasText: '2:255' })
   await expect(verse).toBeFocused()
   const position = await verse.boundingBox()
-  const navigation = await page.getByRole('navigation', { name: 'Reader controls' }).boundingBox()
-  if (!position || !navigation) throw new Error('Verse and navigation must be visible')
+  const navigation = await page
+    .getByRole('navigation', { name: 'Reader controls' })
+    .boundingBox()
+  if (!position || !navigation)
+    throw new Error('Verse and navigation must be visible')
   expect(position.y).toBeGreaterThanOrEqual(navigation.y + navigation.height)
 })
 
-test('opens Search on desktop after directly loading and refreshing the reader', async ({ page }) => {
+test('opens Search on desktop after directly loading and refreshing the reader', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await mockQuranContent(page)
   await page.goto('./quran/')
@@ -91,22 +149,38 @@ test('opens Search on desktop after directly loading and refreshing the reader',
   await page.getByRole('button', { name: 'Search', exact: true }).click()
   await page.getByRole('textbox', { name: 'Search the Quran' }).fill('1:3')
   await page.getByRole('button', { name: 'Search Quran' }).click()
-  await expect(page.getByRole('article').filter({ hasText: '1:3' })).toBeFocused()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  await expect(
+    page.getByRole('article').filter({ hasText: '1:3' }),
+  ).toBeFocused()
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true)
 })
 
-test('positions the focused verse below tall Reader controls with enlarged text', async ({ page }) => {
+test('positions the focused verse below tall Reader controls with enlarged text', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 640, height: 800 })
   await mockQuranContent(page)
   await page.goto('./quran/')
-  await page.addStyleTag({ content: 'html { font-size: 200%; } .reader-navigation { min-height: 180px; }' })
+  await page.addStyleTag({
+    content:
+      'html { font-size: 200%; } .reader-navigation { min-height: 180px; }',
+  })
   await page.getByRole('button', { name: 'Search', exact: true }).click()
   await page.getByRole('textbox', { name: 'Search the Quran' }).fill('1:3')
   await page.getByRole('button', { name: 'Search Quran' }).click()
   const verse = page.getByRole('article').filter({ hasText: '1:3' })
   await expect(verse).toBeFocused()
   const position = await verse.boundingBox()
-  const navigation = await page.getByRole('navigation', { name: 'Reader controls' }).boundingBox()
-  if (!position || !navigation) throw new Error('Verse and navigation must be visible')
+  const navigation = await page
+    .getByRole('navigation', { name: 'Reader controls' })
+    .boundingBox()
+  if (!position || !navigation)
+    throw new Error('Verse and navigation must be visible')
   expect(position.y).toBeGreaterThanOrEqual(navigation.y + navigation.height)
 })

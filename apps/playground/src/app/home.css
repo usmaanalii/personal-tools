@@ -1,3 +1,9 @@
 /* Only the mounted home/loading shell resets the document; prototypes own their layout. */
-body:has(.playground-shell) { margin:0;background:var(--theme-background); }
-.playground-shell, .playground-shell * { box-sizing:border-box; }
+body:has(.playground-shell) {
+  margin: 0;
+  background: var(--theme-background);
+}
+.playground-shell,
+.playground-shell * {
+  box-sizing: border-box;
+}

@@ -8,12 +8,14 @@ if (!supabaseUrl || !publicKey || !serviceRoleKey) {
   throw new Error('Account deletion requires Supabase platform credentials')
 }
 
-Deno.serve(createAccountDeletionEndpoint({
-  supabaseUrl,
-  publicKey,
-  serviceRoleKey,
-  callbacks: {
-    playground: Deno.env.get('ACCOUNT_DELETION_PLAYGROUND_CALLBACK'),
-    next: Deno.env.get('ACCOUNT_DELETION_NEXT_CALLBACK'),
-  },
-}))
+Deno.serve(
+  createAccountDeletionEndpoint({
+    supabaseUrl,
+    publicKey,
+    serviceRoleKey,
+    callbacks: {
+      playground: Deno.env.get('ACCOUNT_DELETION_PLAYGROUND_CALLBACK'),
+      next: Deno.env.get('ACCOUNT_DELETION_NEXT_CALLBACK'),
+    },
+  }),
+)

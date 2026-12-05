@@ -8,8 +8,12 @@ const meta = {
   tags: ['autodocs'],
   args: { title: 'Quran reader', message: 'Loading Quran reader…' },
   argTypes: {
-    title: { description: 'Destination name displayed while its JavaScript loads.' },
-    message: { description: 'Polite loading announcement specific to the destination.' },
+    title: {
+      description: 'Destination name displayed while its JavaScript loads.',
+    },
+    message: {
+      description: 'Polite loading announcement specific to the destination.',
+    },
   },
   parameters: { layout: 'fullscreen' },
 } satisfies Meta<typeof RouteLoading>
@@ -17,5 +21,9 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Quran: Story = { render: ({ message }) => <ReaderLoading message={message}/> }
-export const Supabase: Story = { args: { title: 'Supabase API demo', message: 'Loading Supabase demo…' } }
+export const Quran: Story = {
+  render: ({ message }) => <ReaderLoading message={message} />,
+}
+export const Supabase: Story = {
+  args: { title: 'Supabase API demo', message: 'Loading Supabase demo…' },
+}

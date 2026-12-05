@@ -7,7 +7,11 @@ export function resolveQuranCredentials(variables: EnvironmentVariables) {
   const clientSecret = variables[`${prefix}_CLIENT_SECRET`]
 
   if (environment === 'prelive' && !clientId && !clientSecret) {
-    return { environment, clientId: variables.QF_CLIENT_ID ?? '', clientSecret: variables.QF_CLIENT_SECRET ?? '' }
+    return {
+      environment,
+      clientId: variables.QF_CLIENT_ID ?? '',
+      clientSecret: variables.QF_CLIENT_SECRET ?? '',
+    }
   }
 
   return {

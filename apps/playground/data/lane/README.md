@@ -10,7 +10,7 @@ The index contains several spellings for an entry. Its normalised search keys do
 
 ## Attribution and licence
 
-Edward William Lane, *An Arabic-English Lexicon*, London: Williams and Norgate, 1863.
+Edward William Lane, _An Arabic-English Lexicon_, London: Williams and Norgate, 1863.
 Original digitisation: Perseus Digital Library at Tufts University, supported by the U.S. Department of Education and the Max Planck Society.
 Digitisation corrections: Alpheios Project, Ltd.
 The source README specifies [CC BY-SA 3.0 United States](https://creativecommons.org/licenses/by-sa/3.0/us/).
@@ -28,13 +28,13 @@ Source abbreviations and textual cross-references remain verbatim; no page numbe
 This original set contains eight distinct entries, three root keys and two lemma keys.
 It remains the lookup for the legacy dictionary route:
 
-| Corpus key | Matching policy | Lane entries |
-| --- | --- | --- |
-| Root سمو | Source root group; name lemma takes precedence | n20811, n20831 |
-| Root رحم | Verb and two divine epithets remain distinct | n15076, n15091, n15096 |
-| Root حمد | Verb and noun remain distinct | n9032, n9039 |
-| Lemma ٱسْم | Explicit match to اِسْمٌ under سمو | n20831 |
-| Lemma ٱللَّه | Explicit match to اللّٰهُ under اله | n1123 |
+| Corpus key | Matching policy                                | Lane entries           |
+| ---------- | ---------------------------------------------- | ---------------------- |
+| Root سمو   | Source root group; name lemma takes precedence | n20811, n20831         |
+| Root رحم   | Verb and two divine epithets remain distinct   | n15076, n15091, n15096 |
+| Root حمد   | Verb and noun remain distinct                  | n9032, n9039           |
+| Lemma ٱسْم  | Explicit match to اِسْمٌ under سمو                | n20831                 |
+| Lemma ٱللَّه | Explicit match to اللّٰهُ under اله               | n1123                  |
 
 The name exception prevents بِسْمِ from matching Lane's بسم entries about smiling.
 The Allah lemma selects its entry without choosing a contextual sense from other deity-related entries.
@@ -148,20 +148,20 @@ Publish the #44 reader through the Pages workflow after the backend checks.
 
 No Figma frames were supplied. These states use the existing word-dialog controls and semantic design tokens; all are `NO DESIGN` in the supplied design material.
 
-| State | Reader sees | Transition |
-| --- | --- | --- |
-| Closed | Expand dictionary beside grammar | Open for the selected word |
-| Loading | Loading announcement and pending retry control | Complete, fail, close or change word |
-| Matched | Distinct entry IDs, Arabic headwords and source links | Expand an entry or collapse the section |
-| Lemma match | Backend-selected lemma label and Arabic key beside each headword | Read the entry or change word |
-| Related to root | Backend-selected root label and Arabic key; introductory explanation distinguishes it from contextual meaning | Browse distinct entries or change word |
-| Missing provenance | Match basis unavailable beside the original entry | Read the source without a verified match claim |
-| Long entry | Full structured text with a sticky selected-word reference | Scroll independently or return to the excerpt |
-| No verified match | Available morphology has no key or admitted dictionary association | Change word |
-| Unavailable morphology | Separate announcement; no dictionary lookup | Change word or recover grammar |
-| Failure | Retryable dictionary error; existing meaning and successful entries remain | Retry in place |
-| Word/grammar change | Reset disclosure; discard an obsolete response | Open the new selection |
-| Narrow/landscape | Scrollable reading area with selected-word context | Keyboard or touch scrolling; Close/Previous/Next remain reachable |
+| State                  | Reader sees                                                                                                   | Transition                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Closed                 | Expand dictionary beside grammar                                                                              | Open for the selected word                                        |
+| Loading                | Loading announcement and pending retry control                                                                | Complete, fail, close or change word                              |
+| Matched                | Distinct entry IDs, Arabic headwords and source links                                                         | Expand an entry or collapse the section                           |
+| Lemma match            | Backend-selected lemma label and Arabic key beside each headword                                              | Read the entry or change word                                     |
+| Related to root        | Backend-selected root label and Arabic key; introductory explanation distinguishes it from contextual meaning | Browse distinct entries or change word                            |
+| Missing provenance     | Match basis unavailable beside the original entry                                                             | Read the source without a verified match claim                    |
+| Long entry             | Full structured text with a sticky selected-word reference                                                    | Scroll independently or return to the excerpt                     |
+| No verified match      | Available morphology has no key or admitted dictionary association                                            | Change word                                                       |
+| Unavailable morphology | Separate announcement; no dictionary lookup                                                                   | Change word or recover grammar                                    |
+| Failure                | Retryable dictionary error; existing meaning and successful entries remain                                    | Retry in place                                                    |
+| Word/grammar change    | Reset disclosure; discard an obsolete response                                                                | Open the new selection                                            |
+| Narrow/landscape       | Scrollable reading area with selected-word context                                                            | Keyboard or touch scrolling; Close/Previous/Next remain reachable |
 
 Vitest in Node checks real source imports, reproducibility and the HTTP contract.
 Vitest in jsdom checks disclosure, caching, failure/retry, stale requests and inert rendering.

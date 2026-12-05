@@ -1,5 +1,5 @@
-@import '@scratch-pages/design-tokens/styles.css';
-@import 'tailwindcss/theme.css';
+@import "@scratch-pages/design-tokens/styles.css";
+@import "tailwindcss/theme.css";
 
 @theme inline {
   --color-ui-background: var(--theme-background);

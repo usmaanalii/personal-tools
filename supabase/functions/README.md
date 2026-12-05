@@ -59,7 +59,6 @@ pnpm --filter playground exec node scripts/quran-data/coverage-index.mjs ../../s
 
 Use the Docker bundler and the explicit target with CLI 3.0.0. Deploy each named function from the complete repository root using `supabase functions deploy <function> --remote=<existing-project-ref> --yes`. Docker includes the assets declared in `supabase/config.toml`. Keep the attribution and notices from the guarded generators. Use the recovery workflow to reconcile release history after a manual deploy.
 
-
 ## Shared contracts
 
 [`packages/api-contracts`](../../packages/api-contracts/README.md) owns public request/response schemas and inferred types. The frontend imports schemas through workspace subpaths; handlers use relative `.ts` imports for Deno. Provider schemas and mappings remain private in `quran/provider.ts`. The Next app and Playground share the same hello response schema.
