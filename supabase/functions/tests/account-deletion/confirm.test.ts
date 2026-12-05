@@ -19,7 +19,7 @@ function confirmation() {
   return { actor, intent, request }
 }
 
-it('hard-deletes the confirmed account after claiming its verified intent', async () => {
+it('hard-deletes the confirmed account and preserves other accounts', async () => {
   const { actor, intent, request } = confirmation()
   const accounts = new Set([actor.accountId, crypto.randomUUID()])
   server.use(

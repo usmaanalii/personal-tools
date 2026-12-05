@@ -406,7 +406,7 @@ it.each([
     status: 403,
   },
   {
-    reason: 'the method writes content',
+    reason: 'the client sends POST to a read-only route',
     method: 'POST',
     requestOrigin: origin,
     status: 405,

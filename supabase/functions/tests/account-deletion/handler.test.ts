@@ -81,7 +81,7 @@ it('rejects confirmation when the intent cannot be claimed by the current sessio
   expect(await response.json()).toEqual({ error: 'invalid_intent' })
 })
 
-it('reports completed deletion only for the intent and authenticated session that succeeded', async () => {
+it('returns an empty 204 for successful deletion of the authenticated account', async () => {
   const signedIn = session()
   const intent = crypto.randomUUID()
   const response = await accountDeletionHandler(
@@ -120,7 +120,7 @@ it('reports a pending result when deletion outcome still needs reconciliation', 
   expect(await response.json()).toEqual({ status: 'pending' })
 })
 
-it('returns a safe retryable error when it cannot verify a session', async () => {
+it('returns a safe 503 when session verification fails', async () => {
   const response = await accountDeletionHandler(
     request(
       {
@@ -141,7 +141,7 @@ it('returns a safe retryable error when it cannot verify a session', async () =>
   expect(await response.json()).toEqual({ error: 'verification_unavailable' })
 })
 
-it('returns a safe retryable error when confirmation storage is unavailable', async () => {
+it('returns a safe 503 when confirmation storage fails', async () => {
   const response = await accountDeletionHandler(
     request(
       {

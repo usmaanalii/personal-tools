@@ -100,19 +100,25 @@ function upstream() {
 }
 function tokenScenario() {
   let tokens = 0
+
   server.use(
     http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => {
       tokens++
+
       return HttpResponse.json({
-        access_token: 'private-token',
+        access_token: `content-${tokens}`,
         expires_in: 3600,
       })
     }),
     http.get(
       'https://apis-prelive.quran.foundation/content/api/v4/chapters',
-      () => HttpResponse.json({ chapters: [{ id: 1 }] }),
+      ({ request }) =>
+        request.headers.get('x-auth-token') === `content-${tokens}`
+          ? HttpResponse.json({ chapters: [{ id: 1 }] })
+          : new HttpResponse(null, { status: 401 }),
     ),
   )
+
   return { handler: setup(), tokenCount: () => tokens }
 }
 function buildProviderChapter(id: number, name: string, verses: number) {
@@ -1007,7 +1013,7 @@ describe('Quran content proxy', () => {
 
   it.each([
     {
-      reason: 'the method writes content',
+      reason: 'the client sends POST to a read-only route',
       path: 'chapters',
       method: 'POST',
       status: 405,
@@ -1133,16 +1139,27 @@ describe('Quran content proxy', () => {
     expect(tokens).toBe(2)
     expect(calls).toBe(2)
   })
-  it('returns a safe error when token acquisition times out', async () => {
+  it('returns a safe error and skips content when token acquisition times out', async () => {
+    let contentRequests = 0
+
     server.use(
       http.post(
         'https://prelive-oauth2.quran.foundation/oauth2/token',
         async () => {
-          await delay(100)
+          await delay(250)
+
           return HttpResponse.json({
             access_token: 'late-token',
             expires_in: 3600,
           })
+        },
+      ),
+      http.get(
+        'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+        () => {
+          contentRequests++
+
+          return HttpResponse.json({ chapters: [{ id: 1 }] })
         },
       ),
     )
@@ -1151,13 +1168,16 @@ describe('Quran content proxy', () => {
       clientSecret: 'test-secret',
       environment: 'prelive',
       origins: [origin],
-      timeoutMs: 5,
+      timeoutMs: 50,
     })
+
     const response = await handler(request())
+
     expect(response.status).toBe(502)
     expect(await response.json()).toEqual({
       error: 'Quran content is temporarily unavailable. Please try again.',
     })
+    expect(contentRequests).toBe(0)
   })
   it('requests the English translation available in pre-live', async () => {
     upstream()
@@ -1222,9 +1242,11 @@ describe('Quran content proxy', () => {
       nextPage: 2,
     })
   })
-  it('returns chapter content without exposing credentials or tokens', async () => {
+  it('returns chapter content with the allowed browser origin', async () => {
     upstream()
+
     const response = await setup()(request())
+
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ chapters: [{ id: 1 }] })
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe(origin)

@@ -35,7 +35,7 @@ function signedInAccount() {
   return { account, session, settings, supabaseUrl, request }
 }
 
-it('sends a PKCE link to the provider-confirmed email and returns only the intent ID', async () => {
+it('sends a PKCE link to the confirmed email and returns its intent ID', async () => {
   const { account, session, settings, supabaseUrl, request } = signedInAccount()
   const email = 'verified@example.test'
   const reserved = new Map<string, string>()
@@ -164,7 +164,7 @@ it('records identity proof only after revoking the separate proof session', asyn
   expect(verified.has(intent)).toBe(true)
 })
 
-it('lets the initiating session cancel without contacting the deletion provider', async () => {
+it('cancels the initiating session’s unclaimed intent', async () => {
   const { account, session, settings, supabaseUrl, request } = signedInAccount()
   const intent = crypto.randomUUID()
   const activeIntents = new Set([intent])
@@ -211,7 +211,7 @@ it('tells the caller to wait when the account has reached its email send limit',
   expect(await response.json()).toEqual({ error: 'rate_limited' })
 })
 
-it('reports the pending deletion when cancellation arrives after confirmation claimed it', async () => {
+it('returns 202 when cancellation reports a pending deletion', async () => {
   const { settings, supabaseUrl, request } = signedInAccount()
   server.use(
     http.post(`${supabaseUrl}/rest/v1/rpc/account_deletion_proof`, () =>
@@ -304,6 +304,7 @@ it('deletes through the provider only after the verified session claims its stor
   const supabaseUrl = 'https://supabase.example'
   const auth = 'Bearer service-role'
   const accounts = new Set([account])
+  let intentClaimed = false
 
   server.use(
     http.get(`${supabaseUrl}/auth/v1/user`, ({ request }) =>
@@ -333,19 +334,19 @@ it('deletes through the provider only after the verified session claims its stor
           session?: string
           intent?: string
         }
-        return HttpResponse.json(
+        intentClaimed =
           request.headers.get('authorization') === auth &&
-            body.account === account &&
-            body.session === session &&
-            body.intent === intent
-            ? 'claimed'
-            : 'invalid_intent',
-        )
+          body.account === account &&
+          body.session === session &&
+          body.intent === intent
+
+        return HttpResponse.json(intentClaimed ? 'claimed' : 'invalid_intent')
       },
     ),
     http.delete(
       `${supabaseUrl}/auth/v1/admin/users/:id`,
       ({ params, request }) =>
+        intentClaimed &&
         request.headers.get('authorization') === auth &&
         typeof params.id === 'string' &&
         accounts.delete(params.id)

@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
-import { server } from '../../test-server'
+import { quranEndpoint, server } from '../../test-server'
 import { getChapters, getVerses } from './quran-api'
 
-it('reads the owned chapter contract without depending on provider fields', async () => {
+it('returns the v2 chapter list and ignores extra response fields', async () => {
   const chapters = [
     {
       id: 1,
@@ -14,12 +14,16 @@ it('reads the owned chapter contract without depending on provider fields', asyn
       place: 'Meccan',
     },
   ]
+
   server.use(
-    http.get('*/functions/v1/quran/*', () =>
+    http.get(`${quranEndpoint}/chapters`, () =>
       HttpResponse.json({ chapters, futureField: true }),
     ),
   )
-  expect(await getChapters(new AbortController().signal)).toEqual(chapters)
+
+  const result = await getChapters(new AbortController().signal)
+
+  expect(result).toEqual(chapters)
 })
 
 it.each([

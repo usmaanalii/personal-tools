@@ -611,7 +611,7 @@ it.each([
   },
 )
 
-it('retains words with missing glosses and transliteration without inventing English meanings', async () => {
+it('retains a word with a non-English gloss and returns null for meaning and transliteration', async () => {
   const response = await read(
     provider([
       {
