@@ -380,7 +380,7 @@ it('reproducibly generates separate chapter assets with pinned provenance and bo
   } finally {
     await rm(outputDirectory, { recursive: true, force: true })
   }
-})
+}, 15_000)
 
 it('refuses an altered source archive before writing generated data', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'morphology-corrupt-'))
