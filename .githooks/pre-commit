@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+staged_status=$(git status --porcelain=v1 --untracked-files=no --no-renames)
+if printf '%s\n' "$staged_status" | grep -q '^[AMT][^ ]'; then
+  printf '%s\n' 'Biome cannot format a partially staged file. Stage its remaining changes or leave it out of this commit.' >&2
+  exit 1
+fi
+
+./node_modules/.bin/biome format --staged --write --files-ignore-unknown=true --no-errors-on-unmatched
+git update-index --again

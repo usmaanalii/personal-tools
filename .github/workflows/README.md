@@ -26,9 +26,9 @@ Require **Next.js quality and E2E** and **Biome lint** in branch protection. The
 
 ## Repository lint
 
-`lint.yml` runs `pnpm exec biome lint . --error-on-warnings` on every PR, main-branch push and manual run. It installs with the frozen lockfile and checks all apps and shared configuration without path filters. Errors and warnings fail the check.
+`lint.yml` runs `pnpm exec biome lint . --error-on-warnings` and `pnpm format:check` on every PR, main-branch push and manual run. It installs with the frozen lockfile and checks all apps and shared configuration without path filters. Lint errors, lint warnings and formatting differences fail the check.
 
-Generated output follows `.gitignore`. Generated Next.js declarations and `pnpm-lock.yaml` are also explicitly excluded. Import organisation is disabled. The separate Next.js quality job runs the app's additional Biome lint rules and checks its formatting with Biome. Require **Biome lint** in branch protection to prevent merging a failing lint check.
+Generated output follows `.gitignore`. Generated Next.js declarations and `pnpm-lock.yaml` are also explicitly excluded. The formatter skips the pinned Quran foundation snapshot to preserve its recorded checksum. Lint still checks that file. Import organisation is disabled. The separate Next.js quality job runs the app's additional Biome lint rules and checks its formatting with Biome. Require **Biome lint** in branch protection to prevent merging a failing check.
 
 ## Playground Quran reader
 

@@ -77,7 +77,10 @@ Use Node 24 for Playground tests and the Pages build; the separate Next.js app u
 
 ```sh
 corepack pnpm install
+pnpm hooks:install
 ```
+
+Run `pnpm hooks:install` once per checkout. The pre-commit hook formats staged files with Biome and stages the formatting before Git creates the commit. If a staged file also has unstaged changes, the hook stops so you can decide which changes belong in the commit.
 
 Run Playground locally:
 
@@ -90,6 +93,7 @@ Common checks:
 ```sh
 pnpm lint
 pnpm lint:fix # Apply safe lint fixes; review the diff
+pnpm format:check
 pnpm test
 pnpm typecheck
 pnpm build
@@ -98,7 +102,7 @@ pnpm test:e2e
 
 Biome lints supported source and configuration files across the repository, including new apps. It uses the recommended rules, follows `.gitignore`, and excludes generated Next.js declarations and the pnpm lockfile. To format an individual file, run `pnpm exec biome format --write <path>`. Import organisation is disabled. The Next.js quality check also checks formatting with Biome and adds Next.js/React and floating-promise lint rules. Documented inline exceptions preserve the Quran reader's focus and CSS cascade behaviour.
 
-The **Biome lint** GitHub Actions check runs on every pull request and push to `main`. Add it as a required check in branch protection to enforce it before merge.
+The **Biome lint** GitHub Actions check runs lint and formatting checks on every pull request and push to `main`. Add it as a required check in branch protection to enforce both before merge.
 
 Run a workspace app directly with `pnpm --filter playground <script>`.
 

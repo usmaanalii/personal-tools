@@ -24,3 +24,4 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec biome lint . --error-on-warnings
+      - run: pnpm format:check

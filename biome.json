@@ -10,6 +10,10 @@
   },
   "formatter": {
     "enabled": true,
+    "includes": [
+      "**",
+      "!apps/playground/data/quran/foundation-chapters-1-2.json"
+    ],
     "indentStyle": "space",
     "indentWidth": 2
   },
