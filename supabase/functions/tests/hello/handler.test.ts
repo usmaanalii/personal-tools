@@ -35,7 +35,7 @@ it('answers preflight with an empty response and the allowed browser contract', 
   )
 })
 
-it('rejects writes with the supported methods and a browser-readable JSON error', async () => {
+it('rejects POST with the supported methods and a browser-readable JSON error', async () => {
   const response = helloHandler(
     new Request('https://example.com/functions/v1/hello', { method: 'POST' }),
   )
