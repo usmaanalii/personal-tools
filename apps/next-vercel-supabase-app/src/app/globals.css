@@ -1,6 +1,6 @@
-@import '@scratch-pages/ui/styles.css';
-@source '../';
-@source not '../**/*.test.*';
+@import "@scratch-pages/ui/styles.css";
+@source "../";
+@source not "../**/*.test.*";
 
 :root {
   color-scheme: light;

@@ -96,7 +96,7 @@ pnpm build
 pnpm test:e2e
 ```
 
-Biome lints supported source and configuration files across the repository, including new apps. It uses the recommended rules, follows `.gitignore`, and excludes generated Next.js declarations and the pnpm lockfile. To format an individual file, run `pnpm exec biome format --write <path>`. CI checks lint only; it does not enforce formatting across existing files. Import organisation remains disabled. The Next.js app adds Next.js/React and floating-promise rules and uses Prettier for formatting. Documented inline exceptions preserve the Quran reader's focus and CSS cascade behaviour.
+Biome lints supported source and configuration files across the repository, including new apps. It uses the recommended rules, follows `.gitignore`, and excludes generated Next.js declarations and the pnpm lockfile. To format an individual file, run `pnpm exec biome format --write <path>`. Import organisation is disabled. The Next.js quality check also checks formatting with Biome and adds Next.js/React and floating-promise lint rules. Documented inline exceptions preserve the Quran reader's focus and CSS cascade behaviour.
 
 The **Biome lint** GitHub Actions check runs on every pull request and push to `main`. Add it as a required check in branch protection to enforce it before merge.
 
