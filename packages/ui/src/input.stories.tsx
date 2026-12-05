@@ -8,11 +8,20 @@ const meta = {
   argTypes: {
     id: { description: 'Connects the input with its visible label.' },
     placeholder: { description: 'An example or hint, in addition to a label.' },
-    disabled: { description: 'Prevents editing while the input is unavailable.' },
+    disabled: {
+      description: 'Prevents editing while the input is unavailable.',
+    },
     className: { description: 'Optional composition classes.' },
   },
   args: { id: 'search-example', placeholder: 'Search by chapter or meaning…' },
-  render: args => <div><label htmlFor={args.id} className="mb-2 block font-ui-body">Search chapters</label><Input {...args}/></div>,
+  render: (args) => (
+    <div>
+      <label htmlFor={args.id} className="mb-2 block font-ui-body">
+        Search chapters
+      </label>
+      <Input {...args} />
+    </div>
+  ),
 } satisfies Meta<typeof Input>
 
 export default meta

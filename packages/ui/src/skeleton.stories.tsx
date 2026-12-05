@@ -6,7 +6,12 @@ const meta = {
   component: Skeleton,
   tags: ['autodocs'],
   args: { className: 'h-5 w-64' },
-  argTypes: { className: { description: 'Placeholder dimensions matching the content it replaces. Decorative; announce loading on the owning region.' } },
+  argTypes: {
+    className: {
+      description:
+        'Placeholder dimensions matching the content it replaces. Decorative; announce loading on the owning region.',
+    },
+  },
 } satisfies Meta<typeof Skeleton>
 
 export default meta
