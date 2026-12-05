@@ -10,8 +10,22 @@ type ConnectionState =
   | { status: 'success'; message: string }
   | { status: 'error' }
 
+function getConnectionCopy(state: ConnectionState) {
+  switch (state.status) {
+    case 'idle':
+      return { button: 'Check connection', status: 'Ready when you are.' }
+    case 'loading':
+      return { button: 'Checking connection…', status: 'Waiting for Supabase…' }
+    case 'success':
+      return { button: 'Check again', status: state.message }
+    case 'error':
+      return { button: 'Try again', status: '' }
+  }
+}
+
 export function ConnectionCheck() {
   const [state, setState] = useState<ConnectionState>({ status: 'idle' })
+  const copy = getConnectionCopy(state)
 
   async function checkConnection() {
     setState({ status: 'loading' })
@@ -52,13 +66,7 @@ export function ConnectionCheck() {
           void checkConnection()
         }}
       >
-        {state.status === 'loading'
-          ? 'Checking connection…'
-          : state.status === 'idle'
-            ? 'Check connection'
-            : state.status === 'error'
-              ? 'Try again'
-              : 'Check again'}
+        {copy.button}
       </Button>
       {state.status === 'error' && (
         <p className="max-w-[40rem] text-ui-error" role="alert">
@@ -69,13 +77,7 @@ export function ConnectionCheck() {
         className="mb-0 min-h-[1.6em] max-w-[40rem] text-ui-foreground wrap-anywhere"
         role="status"
       >
-        {state.status === 'success'
-          ? state.message
-          : state.status === 'loading'
-            ? 'Waiting for Supabase…'
-            : state.status === 'error'
-              ? ''
-              : 'Ready when you are.'}
+        {copy.status}
       </p>
     </section>
   )

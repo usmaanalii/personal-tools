@@ -11,6 +11,13 @@ function renderPage() {
   return user
 }
 
+it('shows the ready message before checking the connection', () => {
+  renderPage()
+
+  expect(screen.getByRole('status')).toHaveTextContent('Ready when you are.')
+  expect(screen.getByRole('status')).toBeVisible()
+})
+
 it('shows the greeting after checking the connection', async () => {
   server.use(
     http.get('/api/supabase', () =>
