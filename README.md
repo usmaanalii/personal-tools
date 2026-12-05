@@ -80,7 +80,7 @@ corepack pnpm install
 pnpm hooks:install
 ```
 
-Run `pnpm hooks:install` once per checkout. The pre-commit hook formats staged files with Biome and stages the formatting before Git creates the commit. If a staged file also has unstaged changes, the hook stops so you can decide which changes belong in the commit.
+Run `pnpm hooks:install` once per checkout. The pre-commit hook formats staged files with Biome and stages the formatting before Git creates the commit. Biome’s `--staged` flag selects staged paths but formats their working copies. Keep the guard against partially staged files so re-staging the formatting cannot also stage unrelated edits.
 
 Run Playground locally:
 
