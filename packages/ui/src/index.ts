@@ -3,5 +3,11 @@ export { Input } from './input'
 export { EmailLinkForm } from './email-link-form'
 export { Skeleton } from './skeleton'
 export { ViewSwitcher } from './view-switcher'
-export { DialogRoot, DialogTrigger, DialogClose, DialogContent, DialogTitle } from './dialog'
+export {
+  DialogRoot,
+  DialogTrigger,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+} from './dialog'
 export { TabsRoot, TabsList, TabsTrigger, TabsContent } from './tabs'
