@@ -51,31 +51,35 @@ describe('Playground navigation', () => {
     ).toMatch(/supabase\/$/)
   })
 
-  it('opens the word availability comparison from its own Playground destination', async () => {
+  it('links to the word availability page and renders it at that path', async () => {
     renderAtPath('/')
     const destination = screen.getByRole('link', {
       name: /Quran word availability/i,
     })
     const href = destination.getAttribute('href')
+
     expect(href).toBe(`${import.meta.env.BASE_URL}quran-word-availability/`)
 
     window.history.pushState({}, '', href)
     render(<App />)
+
     expect(
       await screen.findByRole('heading', { name: 'Quran word availability' }),
     ).toBeVisible()
   })
 
-  it('opens the Qur’an data coverage page from the Playground homepage', async () => {
+  it('links to the Qur’an data coverage page and renders it at that path', async () => {
     renderAtPath(import.meta.env.BASE_URL)
     const destination = screen.getByRole('link', {
       name: /Qur’an data coverage/i,
     })
     const href = destination.getAttribute('href')
+
     expect(href).toBe(`${import.meta.env.BASE_URL}quran-data-coverage/`)
 
     window.history.pushState({}, '', href)
     render(<App />)
+
     expect(
       await screen.findByRole('heading', { name: 'Qur’an data coverage' }),
     ).toBeVisible()

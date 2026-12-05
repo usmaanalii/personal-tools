@@ -65,6 +65,40 @@ describe('Supabase demo', () => {
     ).toBeVisible()
     expect(button).toBeEnabled()
   })
+
+  it('shows the greeting when Call the API succeeds after an error', async () => {
+    const error = 'Network unavailable'
+    const greeting = 'Hello from Supabase!'
+    server.use(
+      http.get(helloEndpoint, () =>
+        HttpResponse.json({ error }, { status: 503 }),
+      ),
+    )
+    renderAtPath('/supabase/')
+    const button = await screen.findByRole('button', { name: 'Call the API' })
+
+    await userEvent.click(button)
+    expect(
+      await screen.findByText(`API request failed: ${error}`),
+    ).toBeVisible()
+
+    server.use(
+      http.get(helloEndpoint, () =>
+        HttpResponse.json({ message: greeting, ok: true }),
+      ),
+    )
+
+    await userEvent.click(button)
+
+    expect(await screen.findByText('API request succeeded.')).toBeVisible()
+    const response = screen.getByRole('region', { name: 'API response' })
+
+    expect(response).toBeVisible()
+    expect(response).toHaveTextContent(greeting)
+    expect(
+      screen.queryByText(`API request failed: ${error}`),
+    ).not.toBeInTheDocument()
+  })
 })
 
 it('shows an error when Call the API receives an invalid greeting', async () => {
