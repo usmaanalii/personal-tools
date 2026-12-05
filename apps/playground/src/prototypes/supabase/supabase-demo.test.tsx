@@ -13,6 +13,31 @@ function renderAtPath(path: string) {
 afterEach(() => window.history.pushState({}, '', '/'))
 
 describe('Supabase demo', () => {
+  it('shows progress and disables Call the API while waiting for the greeting', async () => {
+    const pending = Promise.withResolvers<void>()
+    server.use(
+      http.get(helloEndpoint, async () => {
+        await pending.promise
+        return HttpResponse.json({ message: 'Hello from Supabase!', ok: true })
+      }),
+    )
+    renderAtPath('/supabase/')
+    const button = await screen.findByRole('button', { name: 'Call the API' })
+
+    try {
+      await userEvent.click(button)
+
+      expect(button).toBeDisabled()
+      expect(screen.getByRole('status')).toHaveTextContent('Calling Supabase…')
+      expect(screen.getByRole('status')).toBeVisible()
+    } finally {
+      pending.resolve()
+    }
+
+    expect(await screen.findByText('API request succeeded.')).toBeVisible()
+    expect(button).toBeEnabled()
+  })
+
   it('shows the greeting when Call the API is selected', async () => {
     renderAtPath('/supabase/')
     await userEvent.click(
