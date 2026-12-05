@@ -4,7 +4,7 @@ import { createBundledLaneReader } from './bundled-lane.ts'
 import { createBundledMufradatReader } from './bundled-mufradat.ts'
 import { createBundledCoverageIndex } from './bundled-coverage.ts'
 import { createCoverageLookup } from './coverage.ts'
-import { resolveQuranCredentials } from './environment.ts'
+import { resolveQuranCredentials, resolveQuranOrigins } from './environment.ts'
 
 const lane = createBundledLaneReader(Deno.readFile)
 const mufradat = createBundledMufradatReader(Deno.readFile)
@@ -20,12 +20,7 @@ const credentials = resolveQuranCredentials({
 
 const handler = createQuranHandler({
   ...credentials,
-  origins: (
-    Deno.env.get('QF_ALLOWED_ORIGINS') ?? 'https://usmaanalii.github.io'
-  )
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean),
+  origins: resolveQuranOrigins(Deno.env.get('QF_ALLOWED_ORIGINS')),
   readMorphology: createBundledMorphologyReader(Deno.readFile),
   lane,
   mufradat,

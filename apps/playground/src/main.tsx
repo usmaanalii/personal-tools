@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App, { getPlaygroundRoute } from './app/app'
 import { takeAuthCallback } from './app/auth-callback'
-import { getSupabaseConfig } from './prototypes/supabase/config'
+import { getSupabaseConfig } from './app/supabase-config'
 import './app/styles.css'
 
 const rootElement = document.getElementById('root')
@@ -18,8 +18,11 @@ if (getPlaygroundRoute() === 'quran') {
   ).href
   void import('./app/supabase-auth')
     .then(({ createSupabaseAuth }) => {
+      const config = getSupabaseConfig()
+      if (!config) return
+
       const auth = createSupabaseAuth({
-        ...getSupabaseConfig(),
+        ...config,
         incoming,
         redirectTo,
         accountDeletionEnabled:

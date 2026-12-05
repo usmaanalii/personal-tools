@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { buildApiErrorResponse } from '../../../packages/api-contracts/src/error.ts'
 
 export type AccountDeletionSession = {
   readonly accountId: string
@@ -50,10 +51,10 @@ export async function accountDeletionHandler(
   dependencies: Dependencies,
 ): Promise<Response> {
   if (request.method !== 'POST') {
-    return Response.json(
-      { error: 'method_not_allowed' },
-      { status: 405, headers: { allow: 'POST' } },
-    )
+    return buildApiErrorResponse('method_not_allowed', {
+      status: 405,
+      headers: { allow: 'POST' },
+    })
   }
 
   const token = request.headers
@@ -65,16 +66,16 @@ export async function accountDeletionHandler(
         .catch((): 'unavailable' => 'unavailable')
     : undefined
   if (session === 'unavailable') {
-    return Response.json({ error: 'verification_unavailable' }, { status: 503 })
+    return buildApiErrorResponse('verification_unavailable', { status: 503 })
   }
   if (!session) {
-    return Response.json({ error: 'authentication_required' }, { status: 401 })
+    return buildApiErrorResponse('authentication_required', { status: 401 })
   }
 
   const body: unknown = await request.json().catch(() => undefined)
   const parsed = command.safeParse(body)
   if (!parsed.success) {
-    return Response.json({ error: 'invalid_request' }, { status: 400 })
+    return buildApiErrorResponse('invalid_request', { status: 400 })
   }
 
   if (parsed.data.action === 'begin') {
@@ -82,15 +83,11 @@ export async function accountDeletionHandler(
       .begin?.(session, parsed.data.app)
       .catch(() => undefined)
     if (!result)
-      return Response.json(
-        { error: 'verification_unavailable' },
-        { status: 503 },
-      )
+      return buildApiErrorResponse('verification_unavailable', { status: 503 })
     if (result.status === 'sent') return Response.json(result, { status: 201 })
-    return Response.json(
-      { error: result.status },
-      { status: result.status === 'rate_limited' ? 429 : 409 },
-    )
+    return buildApiErrorResponse(result.status, {
+      status: result.status === 'rate_limited' ? 429 : 409,
+    })
   }
 
   if (parsed.data.action === 'verify') {
@@ -98,12 +95,9 @@ export async function accountDeletionHandler(
       .verify?.(session, parsed.data.intent, parsed.data.code)
       .catch(() => undefined)
     if (!result)
-      return Response.json(
-        { error: 'verification_unavailable' },
-        { status: 503 },
-      )
+      return buildApiErrorResponse('verification_unavailable', { status: 503 })
     if (result === 'verified') return Response.json({ status: result })
-    return Response.json({ error: result }, { status: 409 })
+    return buildApiErrorResponse(result, { status: 409 })
   }
 
   if (parsed.data.action === 'cancel') {
@@ -111,24 +105,21 @@ export async function accountDeletionHandler(
       .cancel?.(session, parsed.data.intent)
       .catch(() => undefined)
     if (!result)
-      return Response.json(
-        { error: 'confirmation_unavailable' },
-        { status: 503 },
-      )
+      return buildApiErrorResponse('confirmation_unavailable', { status: 503 })
     if (result === 'cancelled') return Response.json({ status: result })
     if (result === 'pending')
       return Response.json({ status: result }, { status: 202 })
-    return Response.json({ error: result }, { status: 409 })
+    return buildApiErrorResponse(result, { status: 409 })
   }
 
   const result = await dependencies
     .confirm(session, parsed.data.intent)
     .catch((): 'unavailable' => 'unavailable')
   if (result === 'unavailable') {
-    return Response.json({ error: 'confirmation_unavailable' }, { status: 503 })
+    return buildApiErrorResponse('confirmation_unavailable', { status: 503 })
   }
   if (result === 'deleted') return new Response(null, { status: 204 })
   if (result === 'pending')
     return Response.json({ status: result }, { status: 202 })
-  return Response.json({ error: result }, { status: 409 })
+  return buildApiErrorResponse(result, { status: 409 })
 }

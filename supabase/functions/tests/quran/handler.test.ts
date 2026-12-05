@@ -1,11 +1,36 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { delay, http, HttpResponse } from 'msw'
 import { server } from '../server'
 import { createQuranHandler } from '../../quran/handler'
-import { resolveQuranCredentials } from '../../quran/environment.ts'
+import {
+  resolveQuranCredentials,
+  resolveQuranOrigins,
+} from '../../quran/environment.ts'
 import { SearchResponseSchema } from '../../../../packages/api-contracts/src/quran.ts'
 
 const origin = 'https://usmaanalii.github.io'
+
+it('defaults to the Pages origin only when the allowed origins are unset', async () => {
+  const credentials = resolveQuranCredentials({})
+  const defaultOrigins = createQuranHandler({
+    ...credentials,
+    origins: resolveQuranOrigins(undefined),
+  })
+  const emptyOrigins = createQuranHandler({
+    ...credentials,
+    origins: resolveQuranOrigins(''),
+  })
+  const preflight = request('chapters', 'OPTIONS')
+
+  const allowed = await defaultOrigins(preflight)
+  const denied = await emptyOrigins(preflight)
+
+  expect(allowed.status).toBe(204)
+  expect(allowed.headers.get('Access-Control-Allow-Origin')).toBe(origin)
+  expect(denied.status).toBe(403)
+  expect(denied.headers.get('Access-Control-Allow-Origin')).toBeNull()
+})
+
 it('selects credentials for the requested environment and keeps legacy pre-live configuration working', () => {
   expect(
     resolveQuranCredentials({
@@ -90,8 +115,6 @@ function tokenScenario() {
   )
   return { handler: setup(), tokenCount: () => tokens }
 }
-afterEach(() => vi.useRealTimers())
-
 function buildProviderChapter(id: number, name: string, verses: number) {
   return {
     id,
@@ -891,6 +914,55 @@ describe('Quran content proxy', () => {
     expect(tokenCount()).toBe(1)
   })
 
+  it('reuses a refreshed token when a delayed request rejects the old token', async () => {
+    const delayedRequestStarted = Promise.withResolvers<void>()
+    const releaseDelayedRequest = Promise.withResolvers<void>()
+    const chapterContent = { chapters: [{ id: 2 }] }
+    let issuedTokens = 0
+    let staleRequests = 0
+
+    server.use(
+      http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
+        HttpResponse.json({
+          access_token: `content-${++issuedTokens}`,
+          expires_in: 3600,
+        }),
+      ),
+      http.get(
+        'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+        async ({ request }) => {
+          const token = request.headers.get('x-auth-token')
+          if (token === 'content-2') return HttpResponse.json(chapterContent)
+
+          if (token === 'content-1' && ++staleRequests === 1) {
+            delayedRequestStarted.resolve()
+            await releaseDelayedRequest.promise
+          }
+
+          return new HttpResponse(null, { status: 401 })
+        },
+      ),
+    )
+    const handler = setup()
+
+    const delayed = handler(request())
+    try {
+      await Promise.race([delayedRequestStarted.promise, delayed])
+      const refreshed = await handler(request())
+
+      expect(refreshed.status).toBe(200)
+      expect(await refreshed.json()).toEqual(chapterContent)
+    } finally {
+      releaseDelayedRequest.resolve()
+    }
+    const recovered = await delayed
+
+    expect(recovered.status).toBe(200)
+    expect(await recovered.json()).toEqual(chapterContent)
+    expect(staleRequests).toBe(2)
+    expect(issuedTokens).toBe(2)
+  })
+
   it('renews the token when less than 30 seconds remain', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(0)
@@ -1211,6 +1283,35 @@ describe('Quran API recovery and request contracts', () => {
       expect(contentRequests).toBe(0)
     },
   )
+
+  it('rejects a token-shaped error response without contacting the Content API', async () => {
+    let contentRequests = 0
+
+    server.use(
+      http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
+        HttpResponse.json(
+          { access_token: 'unusable-token', expires_in: 3600 },
+          { status: 503 },
+        ),
+      ),
+      http.get(
+        'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+        () => {
+          contentRequests++
+          return HttpResponse.json({ chapters: [{ id: 1 }] })
+        },
+      ),
+    )
+    const handler = setup()
+
+    const response = await handler(request())
+
+    expect(response.status).toBe(502)
+    expect(await response.json()).toEqual({
+      error: 'Quran content is temporarily unavailable. Please try again.',
+    })
+    expect(contentRequests).toBe(0)
+  })
 
   it('recovers on a later request after token acquisition fails', async () => {
     upstream()

@@ -9,7 +9,9 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: [
+        'account-deletion/{authenticate,confirm,endpoint,handler}.ts',
         'hello/handler.ts',
+        'quran/environment.ts',
         'quran/handler.ts',
         'quran/provider.ts',
         'quran/morphology.ts',

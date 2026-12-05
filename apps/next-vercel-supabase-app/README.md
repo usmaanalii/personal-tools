@@ -126,7 +126,7 @@ To confirm a release, check that its workflow completed successfully and its rel
 
 ## Shared API contract
 
-The app uses the shared hello schema through `greetingSchema`, which re-exports it from [`@scratch-pages/api-contracts`](../../packages/api-contracts/README.md), also used by Playground and the Edge Function. The server route and environment variables stay the same. Install dependencies from the repository root; Vercel must include workspace files outside the app Root Directory when building this app. The current hosted hello response already satisfies this schema.
+The greeting route validates upstream JSON with `greetingSchema`, a re-export of the hello schema shared with Playground and the Edge Function. The route also uses the JSON error response helper from the API contracts package. Install dependencies from the repository root and include workspace files outside the app Root Directory in Vercel builds. The current hosted hello response already satisfies the shared schema. [API contracts](../../packages/api-contracts/README.md)
 
 ## Shared default guide
 

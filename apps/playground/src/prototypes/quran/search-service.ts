@@ -4,6 +4,7 @@ import {
   type SearchRequest,
   type SearchResponse,
 } from '@scratch-pages/api-contracts/quran'
+import { getSupabaseConfig } from '../../app/supabase-config'
 
 export type {
   SearchResult,
@@ -15,9 +16,9 @@ export interface SearchService {
 
 export const searchService: SearchService = {
   async search(request, signal) {
-    const url = import.meta.env.VITE_SUPABASE_URL
-    const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-    if (!url || !key) return { status: 'unavailable' }
+    const config = getSupabaseConfig()
+    if (!config) return { status: 'unavailable' }
+
     const input = SearchRequestSchema.parse(request)
     const params = new URLSearchParams({
       query: input.query,
@@ -25,8 +26,14 @@ export const searchService: SearchService = {
     })
     if (input.page) params.set('page', input.page)
     const response = await fetch(
-      `${url}/functions/v1/quran/v2/search?${params}`,
-      { signal, headers: { apikey: key, Accept: 'application/json' } },
+      `${config.supabaseUrl}/functions/v1/quran/v2/search?${params}`,
+      {
+        signal,
+        headers: {
+          apikey: config.supabasePublishableKey,
+          Accept: 'application/json',
+        },
+      },
     )
     if (!response.ok) throw new Error('Search is temporarily unavailable.')
     return SearchResponseSchema.parse(await response.json())

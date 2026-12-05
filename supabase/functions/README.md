@@ -19,10 +19,10 @@ quran/handler.ts              # Quran proxy HTTP contract
 quran/index.ts                # Deno environment and server registration
 tests/hello/handler.test.ts   # GET, preflight, method rejection and response headers
 tests/quran/handler.test.ts   # validation, tokens, retries, pagination, limits and errors
-tests/setup.ts               # shared Node/MSW lifecycle only
+tests/setup.ts               # shared MSW lifecycle and fake-timer reset
 ```
 
-Coverage includes both handlers, the Quran provider adapter and grammar enrichment, source validation and bundled-file reading. It excludes Deno entry points, platform authentication, deployed CORS/environment configuration and real provider credentials. A high coverage percentage does not prove those runtime boundaries. The app deployment smoke tests exercise actual deployed assets and service responses; they do not repeat every backend error case.
+Coverage includes the greeting and Quran handlers, Quran environment parsing, provider validation, bundled-file readers and the account-deletion handler and provider adapters. It excludes Deno entry points and does not verify platform authentication, deployed CORS or configured secrets. App deployment smoke tests exercise deployed assets and live service responses.
 
 The existing Playground E2E workflow runs these tests independently of the frontend tests and triggers on all `supabase/functions/**` changes. The Pages build also runs the backend suite. `pnpm test:all` includes this workspace.
 
@@ -61,9 +61,9 @@ Use the Docker bundler and the explicit target with CLI 3.0.0. Deploy each named
 
 ## Shared contracts
 
-[`packages/api-contracts`](../../packages/api-contracts/README.md) owns public request/response schemas and inferred types. The frontend imports schemas through workspace subpaths; handlers use relative `.ts` imports for Deno. Provider schemas and mappings remain private in `quran/provider.ts`. The Next app and Playground share the same hello response schema.
+[`packages/api-contracts`](../../packages/api-contracts/README.md) owns public request/response schemas and inferred types. The frontend imports schemas through workspace subpaths. Handlers use relative `.ts` imports for Deno. `quran/provider.ts` validates Quran Foundation tokens, chapters and verses before use by the handler. Content and Search share an authenticated request path with independent token caches and one retry after HTTP 401. The Next app and Playground share the hello response schema.
 
-Quran v2 responses are validated before transmission; legacy routes retain their previous response format for existing clients. Client response validation remains necessary across independent deployments. Application errors use the shared error schema, while preflight/CORS rejection may have no body.
+Quran v2 responses are validated before transmission. Legacy routes retain the provider response format for existing clients. Client response validation remains necessary across independent deployments. JSON application errors use the shared response helper. Each endpoint supplies its own status and headers, including its CORS policy.
 
 The E2E and Pages workflows run frozen Deno entry-point checks with Deno 2.9.6 and Node handler tests. Shared-contract changes trigger both app workflows and select an Edge Function release. Hosted smoke checks public CORS, legacy and v2 contracts, representative enrichment and all four asset sets.
 

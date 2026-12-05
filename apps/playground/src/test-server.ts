@@ -1,14 +1,15 @@
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
+import { getSupabaseConfig } from './app/supabase-config'
 import {
   chapters,
   alFatihah,
 } from './prototypes/quran/quran-fixtures.test-data'
-import { getSupabaseConfig } from './prototypes/supabase/config'
+const config = getSupabaseConfig()
+if (!config) throw new Error('Supabase test configuration is missing.')
 
-const { supabaseUrl } = getSupabaseConfig()
-export const quranEndpoint = `${supabaseUrl}/functions/v1/quran/v2`
-export const helloEndpoint = `${supabaseUrl}/functions/v1/hello`
+export const quranEndpoint = `${config.supabaseUrl}/functions/v1/quran/v2`
+export const helloEndpoint = `${config.supabaseUrl}/functions/v1/hello`
 
 export const server = setupServer(
   http.get(`${quranEndpoint}/chapters`, () => HttpResponse.json({ chapters })),

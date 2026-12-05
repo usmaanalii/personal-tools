@@ -3,10 +3,17 @@ import {
   type HelloResponse,
 } from '@scratch-pages/api-contracts/hello'
 import { ApiErrorSchema } from '@scratch-pages/api-contracts/error'
-import { getSupabaseConfig } from './config'
+import { getSupabaseConfig } from '../../app/supabase-config'
 
 export async function getHello(): Promise<HelloResponse> {
-  const { supabaseUrl, supabasePublishableKey } = getSupabaseConfig()
+  const config = getSupabaseConfig()
+  if (!config) {
+    throw new Error(
+      'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.',
+    )
+  }
+
+  const { supabaseUrl, supabasePublishableKey } = config
   const response = await fetch(`${supabaseUrl}/functions/v1/hello`, {
     method: 'GET',
     headers: {

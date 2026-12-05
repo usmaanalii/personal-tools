@@ -9,13 +9,12 @@ import {
   type Chapter,
   type VersesResponse,
   type QuranWord,
-} from '@scratch-pages/api-contracts/quran'
-import {
   MufradatRequestSchema,
   MufradatCompleteResponseSchema,
   type MufradatRequest,
+  CoverageLookupResponseSchema,
 } from '@scratch-pages/api-contracts/quran'
-import { CoverageLookupResponseSchema } from '@scratch-pages/api-contracts/quran'
+import { getSupabaseConfig } from '../../app/supabase-config'
 
 export type { Chapter }
 export type Ayah = {
@@ -29,13 +28,19 @@ export type VersePage = Omit<VersesResponse, 'verses'> & { verses: Ayah[] }
 const formatError = 'Quran content has an unexpected format.'
 
 async function getContent(path: string, signal: AbortSignal): Promise<unknown> {
-  const url = import.meta.env.VITE_SUPABASE_URL
-  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-  if (!url || !key) throw new Error('The Quran reader is not configured yet.')
-  const response = await fetch(`${url}/functions/v1/quran/v2/${path}`, {
-    signal,
-    headers: { apikey: key, Accept: 'application/json' },
-  })
+  const config = getSupabaseConfig()
+  if (!config) throw new Error('The Quran reader is not configured yet.')
+
+  const response = await fetch(
+    `${config.supabaseUrl}/functions/v1/quran/v2/${path}`,
+    {
+      signal,
+      headers: {
+        apikey: config.supabasePublishableKey,
+        Accept: 'application/json',
+      },
+    },
+  )
   if (!response.ok)
     throw new Error(
       response.status === 503

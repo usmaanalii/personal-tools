@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { buildApiErrorResponse } from '@scratch-pages/api-contracts/error'
 import { greetingSchema } from '../../../lib/greeting'
 
 export const dynamic = 'force-dynamic'
@@ -14,10 +15,7 @@ export async function GET() {
     key: process.env['SUPABASE_PUBLISHABLE_KEY'],
   })
   if (!configuration.success) {
-    return Response.json(
-      { error: 'Supabase is not configured.' },
-      { status: 503 },
-    )
+    return buildApiErrorResponse('Supabase is not configured.', { status: 503 })
   }
 
   try {
@@ -33,9 +31,11 @@ export async function GET() {
     const payload: unknown = await response.json()
     return Response.json(greetingSchema.parse(payload))
   } catch {
-    return Response.json(
-      { error: 'Could not reach Supabase. Please try again.' },
-      { status: 502 },
+    return buildApiErrorResponse(
+      'Could not reach Supabase. Please try again.',
+      {
+        status: 502,
+      },
     )
   }
 }

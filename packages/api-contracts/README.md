@@ -14,7 +14,10 @@ import {
   VersesRequestSchema,
   VersesResponseSchema,
 } from '@scratch-pages/api-contracts/quran'
-import { ApiErrorSchema } from '@scratch-pages/api-contracts/error'
+import {
+  ApiErrorSchema,
+  buildApiErrorResponse,
+} from '@scratch-pages/api-contracts/error'
 ```
 
 ## Contracts
@@ -43,7 +46,7 @@ verse against the requested reading context. Provider models remain backend-only
 - `hello`: GET `/functions/v1/hello` returns `{ ok: true, message: string }`.
 - `quran`: GET `/functions/v1/quran/v2/chapters` returns `{ chapters: Chapter[] }`. Chapter fields are `id`, `name`, `arabic`, `meaning`, `verses`, and `place` (`Meccan` or `Medinan`).
 - `quran`: GET `/functions/v1/quran/v2/verses?chapter=1&page=1` returns `{ verses: [{ number, arabic, translationHtml }], translationName, nextPage }`. Chapter is 1–114; page is 1–15 and defaults to 1. A page contains 1–20 verses. `nextPage` is the next sequential page or null.
-- `error`: application errors with JSON bodies use `{ error: string }` and the HTTP status. CORS rejection and preflight have empty bodies; platform-generated errors are outside this schema.
+- `error`: `buildApiErrorResponse` writes the validated `{ error: string }` body using the status and headers supplied by the endpoint. Clients can validate incoming JSON with `ApiErrorSchema`. CORS rejection and preflight can have empty bodies. Platform-generated errors are outside this schema.
 - `quran`: GET `/functions/v1/quran/v2/dictionary?root=سمو&lemma=ٱسْم` returns `{ entries: [{ id, entry }] }`. At least one exact root (1–16 characters) or lemma (1–80 characters) is required. Unknown/duplicate query parameters are rejected.
 
 `LaneRequestSchema` and `LaneResponseSchema` own the dictionary contract.

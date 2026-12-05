@@ -32,6 +32,8 @@ pnpm --filter playground test:e2e
 
 For both the Quran reader and Supabase demo, copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Both are public browser configuration; never use a secret or service-role key. Vitest uses `.env.test` and MSW responses.
 
+`src/app/supabase-config.ts` reads those two values for the greeting, Quran content and Quran search clients. Each client handles missing configuration according to its own API contract.
+
 Grammar in #19 uses the recorded published website/application-use grant.
 `build` and the Pages build enforce its publication record.
 `build:preview` is for local verification. Both builds create frontend assets and source notices.

@@ -6,25 +6,26 @@ import {
   LanePageRequestSchema,
   LanePageResponseSchema,
   SearchResponseSchema,
-} from '../../../packages/api-contracts/src/quran.ts'
-import { ApiErrorSchema } from '../../../packages/api-contracts/src/error.ts'
-import { englishTranslation, mapChapters, mapVerses } from './provider.ts'
-import { enrichGrammar, type MorphologyReader } from './morphology.ts'
-import {
   MufradatRequestSchema,
   MufradatResponseSchema,
   MufradatCompleteResponseSchema,
+  CoverageLookupRequestSchema,
+  CoverageLookupResponseSchema,
 } from '../../../packages/api-contracts/src/quran.ts'
+import { buildApiErrorResponse } from '../../../packages/api-contracts/src/error.ts'
+import {
+  englishTranslation,
+  mapChapters,
+  mapVerses,
+  readProviderToken,
+} from './provider.ts'
+import { enrichGrammar, type MorphologyReader } from './morphology.ts'
 import {
   InvalidLaneCursor,
   type createBundledLaneReader,
 } from './bundled-lane.ts'
 import type { createBundledMufradatReader } from './bundled-mufradat.ts'
 import { enrichDictionaryAvailability } from './word-availability.ts'
-import {
-  CoverageLookupRequestSchema,
-  CoverageLookupResponseSchema,
-} from '../../../packages/api-contracts/src/quran.ts'
 import { InvalidCoverageCursor, type createCoverageLookup } from './coverage.ts'
 import { z } from 'zod'
 
@@ -80,13 +81,15 @@ type Config = {
   clientId: string
   clientSecret: string
   environment: string
-  origins: string[]
+  origins: readonly string[]
   timeoutMs?: number
   readMorphology?: MorphologyReader
   lane?: ReturnType<typeof createBundledLaneReader>
   mufradat?: ReturnType<typeof createBundledMufradatReader>
   lookupCoverage?: ReturnType<typeof createCoverageLookup>
 }
+
+type ProviderScope = 'content' | 'search'
 
 export function createQuranHandler(config: Config) {
   const { lane, mufradat } = config
@@ -98,17 +101,18 @@ export function createQuranHandler(config: Config) {
     config.environment === 'production'
       ? 'https://apis.quran.foundation'
       : 'https://apis-prelive.quran.foundation'
+  const timeoutMs = config.timeoutMs ?? 8_000
   let windowStart = Date.now()
   let requests = 0
   const cachedTokens: Partial<
-    Record<'content' | 'search', { value: string; expiresAt: number }>
+    Record<ProviderScope, { value: string; expiresAt: number }>
   > = {}
-  const pendingTokens: Partial<Record<'content' | 'search', Promise<string>>> =
-    {}
-  async function fetchToken(scope: 'content' | 'search'): Promise<string> {
+  const pendingTokens: Partial<Record<ProviderScope, Promise<string>>> = {}
+
+  async function fetchToken(scope: ProviderScope): Promise<string> {
     const auth = await fetch(`${authBase}/oauth2/token`, {
       method: 'POST',
-      signal: AbortSignal.timeout(config.timeoutMs ?? 8_000),
+      signal: AbortSignal.timeout(timeoutMs),
       redirect: 'error',
       headers: {
         Authorization: `Basic ${btoa(`${config.clientId}:${config.clientSecret}`)}`,
@@ -116,27 +120,17 @@ export function createQuranHandler(config: Config) {
       },
       body: `grant_type=client_credentials&scope=${scope}`,
     })
-    const token: unknown = await auth.json()
-    if (
-      !auth.ok ||
-      typeof token !== 'object' ||
-      token === null ||
-      !('access_token' in token) ||
-      typeof token.access_token !== 'string' ||
-      !token.access_token ||
-      !('expires_in' in token) ||
-      typeof token.expires_in !== 'number' ||
-      !Number.isFinite(token.expires_in) ||
-      token.expires_in <= 0
-    )
-      throw new Error('Token request failed.')
+    const token = await readProviderToken(auth)
+
     cachedTokens[scope] = {
-      value: token.access_token,
-      expiresAt: Date.now() + token.expires_in * 1000,
+      value: token.value,
+      expiresAt: Date.now() + token.expiresInSeconds * 1000,
     }
-    return token.access_token
+
+    return token.value
   }
-  function getToken(scope: 'content' | 'search' = 'content'): Promise<string> {
+
+  function getToken(scope: ProviderScope): Promise<string> {
     const cached = cachedTokens[scope]
     if (cached && cached.expiresAt > Date.now() + 30_000)
       return Promise.resolve(cached.value)
@@ -146,10 +140,10 @@ export function createQuranHandler(config: Config) {
     return pendingTokens[scope]
   }
 
-  async function readContent(path: string): Promise<Response> {
+  async function readProvider(scope: ProviderScope, path: string) {
     const read = (token: string) =>
-      fetch(`${apiBase}/content/api/v4/${path}`, {
-        signal: AbortSignal.timeout(config.timeoutMs ?? 8_000),
+      fetch(`${apiBase}/${path}`, {
+        signal: AbortSignal.timeout(timeoutMs),
         redirect: 'error',
         headers: {
           'x-auth-token': token,
@@ -157,15 +151,19 @@ export function createQuranHandler(config: Config) {
           Accept: 'application/json',
         },
       })
-    const token = await getToken()
+    const token = await getToken(scope)
     const response = await read(token)
 
     if (response.status !== 401) return response
 
     // Preserve any newer token acquired by a simultaneous request.
-    if (cachedTokens.content?.value === token) delete cachedTokens.content
+    if (cachedTokens[scope]?.value === token) delete cachedTokens[scope]
 
-    return read(await getToken())
+    return read(await getToken(scope))
+  }
+
+  function readContent(path: string) {
+    return readProvider('content', `content/api/v4/${path}`)
   }
 
   return async (request: Request): Promise<Response> => {
@@ -179,10 +177,7 @@ export function createQuranHandler(config: Config) {
       'X-Content-Type-Options': 'nosniff',
     }
     const error = (message: string, status: number) =>
-      Response.json(ApiErrorSchema.parse({ error: message }), {
-        status,
-        headers,
-      })
+      buildApiErrorResponse(message, { status, headers })
     if (!config.origins.includes(origin))
       return new Response(null, { status: 403 })
     if (request.method === 'OPTIONS')
@@ -250,11 +245,12 @@ export function createQuranHandler(config: Config) {
     }
     // A bounded per-isolate budget, not a global or per-user rate limiter.
     if (++requests > 60)
-      return Response.json(
-        ApiErrorSchema.parse({
-          error: 'Too many requests. Please try again shortly.',
-        }),
-        { status: 429, headers: { ...headers, 'Retry-After': '60' } },
+      return buildApiErrorResponse(
+        'Too many requests. Please try again shortly.',
+        {
+          status: 429,
+          headers: { ...headers, 'Retry-After': '60' },
+        },
       )
     if (search) {
       const query = url.searchParams.get('query')?.trim() ?? ''
@@ -290,24 +286,10 @@ export function createQuranHandler(config: Config) {
                 highlight: '0',
               },
         )
-        const searchUrl = `${apiBase}/search/api/v1/search?${params}`
-        const readSearch = (token: string) =>
-          fetch(searchUrl, {
-            signal: AbortSignal.timeout(config.timeoutMs ?? 8_000),
-            redirect: 'error',
-            headers: {
-              'x-auth-token': token,
-              'x-client-id': config.clientId,
-              Accept: 'application/json',
-            },
-          })
-        const searchToken = await getToken('search')
-        let found = await readSearch(searchToken)
-        if (found.status === 401) {
-          if (cachedTokens.search?.value === searchToken)
-            delete cachedTokens.search
-          found = await readSearch(await getToken('search'))
-        }
+        const found = await readProvider(
+          'search',
+          `search/api/v1/search?${params}`,
+        )
         if (!found.ok)
           return error(
             'Quran search is temporarily unavailable. Please try again.',
@@ -436,7 +418,7 @@ export function createQuranHandler(config: Config) {
       try {
         const signal = AbortSignal.any([
           request.signal,
-          AbortSignal.timeout(config.timeoutMs ?? 8_000),
+          AbortSignal.timeout(timeoutMs),
         ])
         return Response.json(
           CoverageLookupResponseSchema.parse(
@@ -459,7 +441,7 @@ export function createQuranHandler(config: Config) {
       try {
         const signal = AbortSignal.any([
           request.signal,
-          AbortSignal.timeout(config.timeoutMs ?? 8_000),
+          AbortSignal.timeout(timeoutMs),
         ])
         return Response.json(
           LanePageResponseSchema.parse(await lane.page(query.data, signal)),
@@ -480,7 +462,7 @@ export function createQuranHandler(config: Config) {
       try {
         const signal = AbortSignal.any([
           request.signal,
-          AbortSignal.timeout(config.timeoutMs ?? 8_000),
+          AbortSignal.timeout(timeoutMs),
         ])
         const content = completeMufradat
           ? MufradatCompleteResponseSchema.parse(
@@ -503,7 +485,7 @@ export function createQuranHandler(config: Config) {
       try {
         const signal = AbortSignal.any([
           request.signal,
-          AbortSignal.timeout(config.timeoutMs ?? 8_000),
+          AbortSignal.timeout(timeoutMs),
         ])
         const content = LaneResponseSchema.parse(
           await lane.legacy(query.data, signal),

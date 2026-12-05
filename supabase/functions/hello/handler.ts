@@ -1,5 +1,5 @@
 import { HelloResponseSchema } from '../../../packages/api-contracts/src/hello.ts'
-import { ApiErrorSchema } from '../../../packages/api-contracts/src/error.ts'
+import { buildApiErrorResponse } from '../../../packages/api-contracts/src/error.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': 'https://usmaanalii.github.io',
@@ -15,10 +15,10 @@ export function helloHandler(request: Request): Response {
   }
 
   if (request.method !== 'GET') {
-    return Response.json(
-      ApiErrorSchema.parse({ error: 'Method not allowed. Use GET.' }),
-      { status: 405, headers: { ...corsHeaders, Allow: 'GET, OPTIONS' } },
-    )
+    return buildApiErrorResponse('Method not allowed. Use GET.', {
+      status: 405,
+      headers: { ...corsHeaders, Allow: 'GET, OPTIONS' },
+    })
   }
 
   return Response.json(

@@ -2,9 +2,10 @@ import { expect, it } from 'vitest'
 import { helloHandler } from '../../hello/handler'
 
 it('returns the public greeting and browser response headers for GET', async () => {
-  const response = helloHandler(
-    new Request('https://example.com/functions/v1/hello'),
-  )
+  const request = new Request('https://example.com/functions/v1/hello')
+
+  const response = helloHandler(request)
+
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual({
     message: 'Hello from Supabase!',
@@ -17,11 +18,12 @@ it('returns the public greeting and browser response headers for GET', async () 
 })
 
 it('answers preflight with an empty response and the allowed browser contract', async () => {
-  const response = helloHandler(
-    new Request('https://example.com/functions/v1/hello', {
-      method: 'OPTIONS',
-    }),
-  )
+  const request = new Request('https://example.com/functions/v1/hello', {
+    method: 'OPTIONS',
+  })
+
+  const response = helloHandler(request)
+
   expect(response.status).toBe(204)
   expect(await response.text()).toBe('')
   expect(response.headers.get('Access-Control-Allow-Origin')).toBe(
@@ -36,9 +38,12 @@ it('answers preflight with an empty response and the allowed browser contract', 
 })
 
 it('rejects POST with the supported methods and a browser-readable JSON error', async () => {
-  const response = helloHandler(
-    new Request('https://example.com/functions/v1/hello', { method: 'POST' }),
-  )
+  const request = new Request('https://example.com/functions/v1/hello', {
+    method: 'POST',
+  })
+
+  const response = helloHandler(request)
+
   expect(response.status).toBe(405)
   expect(await response.json()).toEqual({
     error: 'Method not allowed. Use GET.',
