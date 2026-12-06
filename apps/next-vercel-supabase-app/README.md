@@ -28,7 +28,7 @@ Set `AUTH_ORIGIN` to the exact origin visitors use, such as `http://localhost:30
 
 The home page displays the account controls when auth is configured. Users can sign in, reload the page, and sign out from the current Next.js session. The public connection check remains available to guests.
 
-Next.js exchanges the PKCE code and keeps the access and refresh tokens in host-only, HttpOnly cookies. Hosted cookies require HTTPS. The server refreshes the access token when its cookie expires and verifies the current identity with Supabase before rendering. The refresh cookie lasts at most 30 days from its last rotation, subject to Supabase's session limits. The browser sees the shared app session and calls same-origin Next.js routes for sign-in and sign-out.
+Next.js exchanges the PKCE code and keeps the access and refresh tokens in host-only, HttpOnly cookies. Hosted cookies require HTTPS. The callback, refresh proxy and sign-out route share the session cookie policy in `src/app/auth/session-cookies.ts`. The Supabase adapter owns the separate, short-lived PKCE verifier cookie. The server refreshes the access token when its cookie expires and verifies the current identity with Supabase before rendering. The refresh cookie lasts at most 30 days from its last rotation, subject to Supabase's session limits. The browser sees the shared app session and calls same-origin Next.js routes for sign-in and sign-out.
 
 ### Email sign-in links
 
@@ -58,6 +58,7 @@ The test files are:
 - `src/components/connection-check.test.tsx` for page interactions.
 - `src/app/api/supabase/route.test.ts` for the HTTP handler.
 - `src/app/auth/google.test.ts` for callback, session, and cookie behaviour at the provider boundary.
+- `src/app/auth/email-link.test.ts` for the email request, provider throttling and callback proof.
 - `tests/connection/greeting.e2e.ts` for the browser journey used locally and on deployments.
 - `tests/connection/authentication.e2e.ts` for the local production auth journey.
 - `tests/connection/fixtures/` for the local upstream server.

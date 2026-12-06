@@ -556,7 +556,7 @@ it('offers a fresh sign-in when the callback fails even if chapters are unavaila
   ).toBeVisible()
 })
 
-it('allows another sign-in after the browser restores the reader with Back', async () => {
+it('re-enables sign-in after a persisted pageshow event', async () => {
   const { user } = renderWithSession({ status: 'guest' })
   const signIn = await screen.findByRole('button', {
     name: 'Sign in with Google',

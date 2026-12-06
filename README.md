@@ -59,6 +59,8 @@ The reader loads Quran Foundation content through a Supabase Edge Function. It l
 
 [`packages/api-contracts`](packages/api-contracts/README.md) holds the Zod schemas and inferred types shared by both frontends and the Edge Functions. They are safe to use in browser code. Fetch adapters check responses against these schemas, while the Quran backend adapter handles provider-specific data formats. No code generation is needed.
 
+[`packages/auth`](packages/auth/src/index.ts) owns the shared identity and session contract. Playground manages its browser session through its Supabase adapter. The Next.js server verifies sessions and manages credential cookies before passing the shared identity to its account controls.
+
 Our Quran `/v2/` routes were deployed and checked on 2026-10-30 as backend version 5. The Pages workflow publishes the corresponding frontend after push; legacy routes remain available during migration. See [release order](supabase/functions/quran/README.md#owned-v2-contract-and-migration).
 
 ## Test strategy

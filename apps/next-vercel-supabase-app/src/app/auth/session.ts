@@ -1,6 +1,7 @@
-import type { Session } from '@scratch-pages/auth'
+import { createAuthenticatedSession, type Session } from '@scratch-pages/auth'
 import { z } from 'zod'
-import { accessCookie, type AuthCookies, createProvider } from './provider'
+import { type AuthCookies, createProvider } from './provider'
+import { accessCookie } from './session-cookies'
 
 const identity = z.object({
   id: z.string().min(1),
@@ -19,9 +20,5 @@ export async function readSession(cookies: AuthCookies): Promise<Session> {
   const verified = identity.safeParse(data.user)
   if (error || !verified.success) return { status: 'guest' }
 
-  const { id, email } = verified.data
-  return {
-    status: 'authenticated',
-    identity: { id, label: email ?? 'Signed in' },
-  }
+  return createAuthenticatedSession(verified.data)
 }

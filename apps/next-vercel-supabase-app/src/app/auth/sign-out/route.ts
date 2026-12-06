@@ -1,11 +1,11 @@
 import { type NextRequest, NextResponse } from 'next/server'
+import { createProvider, getAuthOrigin } from '../provider'
 import {
   accessCookie,
-  createProvider,
-  getAuthOrigin,
+  clearSessionCookies,
   refreshCookie,
-  writeSession,
-} from '../provider'
+  writeSessionCookies,
+} from '../session-cookies'
 
 export async function POST(request: NextRequest) {
   const headers = { 'Cache-Control': 'private, no-store' }
@@ -36,20 +36,13 @@ export async function POST(request: NextRequest) {
     const { error } = await provider.admin.signOut(token, 'local')
     if (error && ![401, 403, 404].includes(error.status ?? 0)) {
       const response = new NextResponse(null, { status: 502, headers })
-      if (renewal) writeSession(response, origin, renewal.data.session)
+      if (renewal) writeSessionCookies(response, origin, renewal.data.session)
       return response
     }
   }
 
   const response = new NextResponse(null, { status: 204, headers })
-  const options = {
-    httpOnly: true,
-    secure: new URL(origin).protocol === 'https:',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 0,
-  } as const
-  response.cookies.set(accessCookie, '', options)
-  response.cookies.set(refreshCookie, '', options)
+  clearSessionCookies(response, origin)
+
   return response
 }

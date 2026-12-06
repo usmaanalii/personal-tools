@@ -48,13 +48,15 @@ It builds the frontend against that local URL; verse/provider responses remain f
 
 Reading is available to guests. The account controls below the reader let visitors sign in with Google or request a sign-in link by email. The browser restores a valid session on reload. Sign-out ends the current browser session. Bookmarks belong to the current reading visit. The Quran Edge Function accepts anonymous requests and receives no reader session token.
 
-The framework-neutral contract lives in `@scratch-pages/auth`. Playground loads the Supabase Auth adapter on the Quran route and supplies its return URL from the configured Vite base and the reader path. The adapter owns PKCE, browser storage and token refresh. The interface receives only the account ID and display label. Browser storage is readable by scripts on the same origin, including other GitHub Pages projects there. Use a trusted origin for hosted testing and deployment.
+The framework-neutral contract lives in `@scratch-pages/auth`. Playground loads the Supabase Auth adapter on the Quran route and supplies its return URL from the configured Vite base and the reader path. The reader entry point removes auth parameters before loading the adapter, which owns PKCE, browser storage and token refresh. The shared session exposes only the account ID and display label. Browser storage is readable by scripts on the same origin, including other GitHub Pages projects there. Use a trusted origin for hosted testing and deployment.
 
 Set up the Google OAuth web client with the Supabase provider callback URI shown in the dashboard. On the hosted project this URI ends in `/auth/v1/callback`. Store the Google client secret in the provider settings. Allow the application's exact return URL separately in Supabase Auth URL Configuration. For Pages, use `https://usmaanalii.github.io/personal-tools/quran/` with the trailing slash. [Google provider setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) · [Supabase redirect configuration](https://supabase.com/docs/guides/auth/redirect-urls)
 
 Vite defaults to port 5173 and the `/personal-tools/` base, so its default reader return on localhost is `http://localhost:5173/personal-tools/quran/`. For a controlled check with the root-base redirect `http://localhost:5173/quran/`, run `VITE_BASE_PATH=/ pnpm --filter playground dev --host localhost --port 5173 --strictPort` and open that exact URL. The hosted Quran API may reject local origins. The account controls remain available when chapter loading fails.
 
 Use test accounts on an approved origin to exercise Google sign-in, consent cancellation, reload, expiry, sign-out and a second account. Disable browser recordings for these checks. Verify guest reading on the deployed build.
+
+Vitest checks the adapter with MSW, including cleanup of denied and ambiguous return URLs. The focused Playwright journeys use built static pages and fixture provider responses to check the return path and session restoration. Hosted Google and email checks exercise the real provider separately.
 
 The sign-in control uses Google's approved button artwork. [Google branding guidelines](https://developers.google.com/identity/branding-guidelines)
 

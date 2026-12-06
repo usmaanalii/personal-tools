@@ -1,11 +1,10 @@
 import { type NextRequest, NextResponse } from 'next/server'
+import { createProvider, getAuthOrigin } from './app/auth/provider'
 import {
   accessCookie,
-  createProvider,
-  getAuthOrigin,
   refreshCookie,
-  writeSession,
-} from './app/auth/provider'
+  writeSessionCookies,
+} from './app/auth/session-cookies'
 
 export async function proxy(request: NextRequest) {
   const response = NextResponse.next()
@@ -21,7 +20,8 @@ export async function proxy(request: NextRequest) {
   const { data, error } = await provider.refreshSession({
     refresh_token: token,
   })
-  if (error || !writeSession(response, origin, data.session)) return response
+  if (error || !writeSessionCookies(response, origin, data.session))
+    return response
 
   const rotated = response.cookies.getAll()
   rotated.forEach((cookie) => {

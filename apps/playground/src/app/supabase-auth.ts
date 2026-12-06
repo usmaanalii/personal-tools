@@ -1,7 +1,16 @@
 import { AuthClient } from '@supabase/auth-js'
-import type { Auth, EmailLinkAuth, Session } from '@scratch-pages/auth'
+import {
+  type Auth,
+  createAuthenticatedSession,
+  type EmailLinkAuth,
+  type Session,
+} from '@scratch-pages/auth'
 import { z } from 'zod'
-import { takeAuthCallback, type CallbackResult } from './auth-callback'
+import {
+  type AuthCallback,
+  type CallbackResult,
+  takeAuthCallback,
+} from './auth-callback'
 import type {
   AccountDeletion,
   DeletionCallbackResult,
@@ -27,7 +36,7 @@ export function createSupabaseAuth({
   readonly supabasePublishableKey: string
   readonly redirectTo: string
   readonly navigate?: (url: string) => void
-  readonly incoming?: ReturnType<typeof takeAuthCallback>
+  readonly incoming?: AuthCallback | undefined
   readonly accountDeletionEnabled?: boolean
 }) {
   const endpoint = new URL('/auth/v1/', supabaseUrl)
@@ -124,29 +133,37 @@ export function createSupabaseAuth({
     return 'cancelled' as const
   }
 
-  const signInReturn =
-    typeof incoming === 'object' && 'deletion' in incoming
-      ? undefined
-      : incoming
-  const callback: Promise<CallbackResult> | undefined =
-    typeof signInReturn === 'object'
-      ? client.exchangeCodeForSession(signInReturn.code).then(
-          ({ error }) => (error ? 'failed' : 'complete'),
-          () => 'failed',
-        )
-      : signInReturn && Promise.resolve(signInReturn)
-  const deletionReturn =
-    typeof incoming === 'object' && 'deletion' in incoming
-      ? incoming
-      : undefined
-  const deletionCallback =
-    deletionReturn &&
-    (accountDeletionEnabled && deletionReturn.deletion
-      ? verifyDeletion(
-          deletionReturn.deletion.intent,
-          deletionReturn.deletion.code,
-        ).catch(() => ({ status: 'invalid' }) as const)
-      : Promise.resolve({ status: 'invalid' } as const))
+  function resolveCallback(): {
+    readonly callback?: Promise<CallbackResult>
+    readonly deletionCallback?: Promise<DeletionCallbackResult>
+  } {
+    switch (incoming?.kind) {
+      case 'code':
+        return {
+          callback: client.exchangeCodeForSession(incoming.code).then(
+            ({ error }) => (error ? 'failed' : 'complete'),
+            () => 'failed',
+          ),
+        }
+      case 'error':
+        return { callback: Promise.resolve(incoming.result) }
+      case 'deletion': {
+        const { proof } = incoming
+        return {
+          deletionCallback:
+            accountDeletionEnabled && proof
+              ? verifyDeletion(proof.intent, proof.code).catch(() => ({
+                  status: 'invalid',
+                }))
+              : Promise.resolve({ status: 'invalid' }),
+        }
+      }
+      default:
+        return {}
+    }
+  }
+
+  const { callback, deletionCallback } = resolveCallback()
 
   return {
     callback,
@@ -168,20 +185,19 @@ export function createSupabaseAuth({
         const remaining = current.success
           ? current.data.expires_at * 1000 - Date.now()
           : 0
+
         if (!current.success || remaining <= 0) {
           listener({ status: 'guest' })
           return
         }
+
         expiryTimer = window.setTimeout(
           () => listener({ status: 'guest' }),
           remaining,
         )
-        const { id, email } = current.data.user
-        listener({
-          status: 'authenticated',
-          identity: { id, label: email ?? 'Signed in' },
-        })
+        listener(createAuthenticatedSession(current.data.user))
       })
+
       return () => {
         subscription.unsubscribe()
         window.clearTimeout(expiryTimer)

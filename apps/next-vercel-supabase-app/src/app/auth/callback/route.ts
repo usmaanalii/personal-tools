@@ -1,10 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
-import {
-  clearVerifier,
-  createProvider,
-  getAuthOrigin,
-  writeSession,
-} from '../provider'
+import { clearVerifier, createProvider, getAuthOrigin } from '../provider'
+import { writeSessionCookies } from '../session-cookies'
 
 export async function GET(request: NextRequest) {
   const origin = getAuthOrigin()
@@ -33,7 +29,7 @@ export async function GET(request: NextRequest) {
   if (!provider || !code) return response
 
   const { data, error } = await provider.exchangeCodeForSession(code)
-  if (!error && writeSession(response, origin, data.session)) {
+  if (!error && writeSessionCookies(response, origin, data.session)) {
     home.search = ''
     response.headers.set('location', home.href)
   }

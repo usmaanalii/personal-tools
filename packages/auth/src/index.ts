@@ -8,6 +8,19 @@ export type Session =
   | { readonly status: 'guest' }
   | { readonly status: 'authenticated'; readonly identity: Identity }
 
+export function createAuthenticatedSession({
+  id,
+  email,
+}: {
+  readonly id: string
+  readonly email?: string | undefined
+}): Session {
+  return {
+    status: 'authenticated',
+    identity: { id, label: email ?? 'Signed in' },
+  }
+}
+
 export interface EmailLinkAuth {
   requestEmailLink(email: string): Promise<'accepted' | 'rate-limited'>
 }
