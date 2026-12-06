@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { accountDeletionHandler } from '../../account-deletion/handler'
 
 function request(body: unknown, token?: string) {
@@ -30,19 +30,24 @@ it('requires a POST to confirm deletion', async () => {
 })
 
 it('requires sign-in to confirm account deletion', async () => {
+  const confirm = vi.fn(async () => 'deleted' as const)
+
   const response = await accountDeletionHandler(
     request({ action: 'confirm', intent: crypto.randomUUID() }),
     {
       authenticate: async () => undefined,
-      confirm: async () => 'invalid_intent',
+      confirm,
     },
   )
 
   expect(response.status).toBe(401)
   expect(await response.json()).toEqual({ error: 'authentication_required' })
+  expect(confirm).not.toHaveBeenCalled()
 })
 
 it('rejects a browser-supplied deletion target even from a signed-in session', async () => {
+  const confirm = vi.fn(async () => 'deleted' as const)
+
   const response = await accountDeletionHandler(
     request(
       {
@@ -54,12 +59,13 @@ it('rejects a browser-supplied deletion target even from a signed-in session', a
     ),
     {
       authenticate: async () => session(),
-      confirm: async () => 'invalid_intent',
+      confirm,
     },
   )
 
   expect(response.status).toBe(400)
   expect(await response.json()).toEqual({ error: 'invalid_request' })
+  expect(confirm).not.toHaveBeenCalled()
 })
 
 it('rejects confirmation when the intent cannot be claimed by the current session', async () => {

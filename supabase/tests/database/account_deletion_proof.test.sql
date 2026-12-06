@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(11);
 
 insert into auth.users (id, email, email_confirmed_at) values (
   '11000000-0000-4000-8000-000000000001', 'proof@example.test', now()
@@ -36,11 +36,27 @@ select is(
 );
 select is(
   public.account_deletion_proof(
+    'exchange', '11000000-0000-4000-8000-000000000003', '11000000-0000-4000-8000-000000000001',
+    '11000000-0000-4000-8000-000000000002'
+  ),
+  '{"status":"invalid_intent"}'::jsonb,
+  'The original session cannot retrieve a consumed verifier again'
+);
+select is(
+  public.account_deletion_proof(
     'verified', '11000000-0000-4000-8000-000000000003', '11000000-0000-4000-8000-000000000001',
     '11000000-0000-4000-8000-000000000002'
   ),
   '{"status":"verified"}'::jsonb,
   'The service can record successful verification after starting the exchange'
+);
+select is(
+  public.account_deletion_proof(
+    'verified', '11000000-0000-4000-8000-000000000003', '11000000-0000-4000-8000-000000000001',
+    '11000000-0000-4000-8000-000000000002'
+  ),
+  '{"status":"invalid_intent"}'::jsonb,
+  'Recording a verification again cannot renew the proof'
 );
 select is(
   public.account_deletion_proof(
@@ -50,16 +66,27 @@ select is(
   '{"status":"cancelled"}'::jsonb,
   'The original session can cancel the unclaimed deletion'
 );
+select is(
+  public.claim_account_deletion(
+    '11000000-0000-4000-8000-000000000003', '11000000-0000-4000-8000-000000000001',
+    '11000000-0000-4000-8000-000000000002'
+  ), 'invalid_intent',
+  'The original session cannot claim a cancelled verification'
+);
 reset role;
 
 update account_deletion.intents set created_at = now() - interval '2 minutes',
   expires_at = now() + interval '8 minutes', verified_at = now()
 where id = '11000000-0000-4000-8000-000000000003';
 set local role service_role;
-select public.account_deletion_proof(
-  'begin', '11000000-0000-4000-8000-000000000004', '11000000-0000-4000-8000-000000000001',
-  '11000000-0000-4000-8000-000000000002', repeat('b', 64)
-) as new_request \gset
+select is(
+  public.account_deletion_proof(
+    'begin', '11000000-0000-4000-8000-000000000004', '11000000-0000-4000-8000-000000000001',
+    '11000000-0000-4000-8000-000000000002', repeat('b', 64)
+  ),
+  '{"status":"started","email":"proof@example.test"}'::jsonb,
+  'The original session can request a new link after the cooldown'
+);
 select is(
   public.claim_account_deletion(
     '11000000-0000-4000-8000-000000000003', '11000000-0000-4000-8000-000000000001',

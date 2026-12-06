@@ -1,5 +1,5 @@
 import { HttpResponse, http } from 'msw'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { createAccountDeletionEndpoint } from '../../account-deletion/endpoint'
 import { server } from '../server'
 
@@ -292,6 +292,50 @@ it('rejects a callback whose exchange returns a different account', async () => 
   expect(response.status).toBe(409)
   expect(temporarySessions.size).toBe(0)
 })
+
+it.each([
+  {
+    claim: 'invalid_intent',
+    status: 409,
+    body: { error: 'invalid_intent' },
+  },
+  { claim: 'pending', status: 202, body: { status: 'pending' } },
+])(
+  'leaves the account intact when the claim returns $claim',
+  async ({ claim, status, body }) => {
+    const { account, session, settings, supabaseUrl, request } =
+      signedInAccount()
+    const intent = crypto.randomUUID()
+    const claimRequest = vi.fn()
+    const deleteAccount = vi.fn()
+    server.use(
+      http.post(
+        `${supabaseUrl}/rest/v1/rpc/claim_account_deletion`,
+        async ({ request }) => {
+          claimRequest(await request.json())
+          return HttpResponse.json(claim)
+        },
+      ),
+      http.delete(`${supabaseUrl}/auth/v1/admin/users/:id`, ({ params }) => {
+        deleteAccount(params.id)
+        return HttpResponse.json({})
+      }),
+    )
+
+    const response = await createAccountDeletionEndpoint(settings)(
+      request({ action: 'confirm', intent }),
+    )
+
+    expect(deleteAccount).not.toHaveBeenCalled()
+    expect(response.status).toBe(status)
+    expect(await response.json()).toEqual(body)
+    expect(claimRequest).toHaveBeenCalledExactlyOnceWith({
+      account,
+      session,
+      intent,
+    })
+  },
+)
 
 it('deletes through the provider only after the verified session claims its stored intent', async () => {
   const account = crypto.randomUUID()

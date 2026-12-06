@@ -1,12 +1,16 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(13);
 
-insert into auth.users (id) values ('10900000-0000-4000-8000-000000000001');
+insert into auth.users (id) values
+  ('10900000-0000-4000-8000-000000000001'),
+  ('10900000-0000-4000-8000-000000000008');
 insert into auth.sessions (id, user_id) values (
   '10900000-0000-4000-8000-000000000002', '10900000-0000-4000-8000-000000000001'
 ), (
   '10900000-0000-4000-8000-000000000006', '10900000-0000-4000-8000-000000000001'
+), (
+  '10900000-0000-4000-8000-000000000009', '10900000-0000-4000-8000-000000000008'
 );
 
 insert into account_deletion.intents (id, account_id, session_id, expires_at, verified_at)
@@ -40,6 +44,13 @@ select is(
 );
 select is(
   public.claim_account_deletion(
+    '10900000-0000-4000-8000-000000000003', '10900000-0000-4000-8000-000000000008',
+    '10900000-0000-4000-8000-000000000009'
+  ), 'invalid_intent',
+  'A different signed-in account cannot claim the initiating account’s intent'
+);
+select is(
+  public.claim_account_deletion(
     '10900000-0000-4000-8000-000000000005', '10900000-0000-4000-8000-000000000001',
     '10900000-0000-4000-8000-000000000002'
   ), 'invalid_intent',
@@ -52,6 +63,18 @@ select is(
   ), 'invalid_intent',
   'An expired verification cannot authorize deletion'
 );
+
+reset role;
+select is(
+  (select count(*) from account_deletion.intents where claimed_at is not null
+    and account_id in (
+      '10900000-0000-4000-8000-000000000001', '10900000-0000-4000-8000-000000000008'
+    )),
+  0::bigint,
+  'Rejected attempts leave both accounts without a deletion claim'
+);
+
+set local role service_role;
 select is(
   public.claim_account_deletion(
     '10900000-0000-4000-8000-000000000003', '10900000-0000-4000-8000-000000000001',
@@ -84,6 +107,31 @@ select throws_ok(
   'An authenticated browser cannot invoke the service-only claim RPC'
 );
 reset role;
+
+select is(
+  (
+    select count(*)
+    from (values ('anon'), ('authenticated')) as browser(role_name)
+    cross join (values
+      ('public.account_deletion_session_active(uuid,uuid)'),
+      ('public.claim_account_deletion(uuid,uuid,uuid)'),
+      ('public.account_deletion_proof(text,uuid,uuid,uuid,text)')
+    ) as rpc(signature)
+    where has_function_privilege(browser.role_name, rpc.signature, 'EXECUTE')
+  ),
+  0::bigint,
+  'Browser roles have no execute privilege on any deletion RPC'
+);
+select is(
+  (
+    select count(*) from auth.users where id in (
+      '10900000-0000-4000-8000-000000000001', '10900000-0000-4000-8000-000000000008'
+    )
+  ),
+  2::bigint,
+  'Both accounts remain present after claim and rejection checks'
+);
+
 delete from auth.users where id = '10900000-0000-4000-8000-000000000001';
 select is(
   (select count(*) from account_deletion.intents where account_id = '10900000-0000-4000-8000-000000000001'),
