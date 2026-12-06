@@ -60,3 +60,53 @@ test('opens the email link through the production callback and restores the sess
   await page.reload()
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
 })
+
+test('returns from deletion proof and supports keyboard cancellation and guest recovery', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Sign in with Google' }).click()
+  const open = page.getByRole('button', { name: 'Delete account' })
+  await expect(open).toBeVisible()
+
+  const dialog = page.getByRole('dialog', { name: 'Delete account' })
+
+  async function openVerifiedDialog() {
+    await open.click()
+    const begin = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/auth/account-deletion') &&
+        response.status() === 201,
+    )
+    await dialog.getByRole('button', { name: 'Send verification link' }).click()
+    const { intent } = await (await begin).json()
+    await page.goto(
+      `/auth/account-deletion/callback?deletion_intent=${intent}&code=fixture-proof`,
+    )
+    await expect(page).toHaveURL(/\/#account$/)
+    await expect(
+      dialog.getByRole('button', { name: 'Permanently delete account' }),
+    ).toBeVisible()
+  }
+
+  await openVerifiedDialog()
+  expect(
+    (await new AxeBuilder({ page }).include('[role="dialog"]').analyze())
+      .violations,
+  ).toEqual([])
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(open).toBeFocused()
+
+  await openVerifiedDialog()
+  await dialog
+    .getByRole('button', { name: 'Permanently delete account' })
+    .click()
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Account deleted.' }),
+  ).toBeFocused()
+  await page.reload()
+  await expect(
+    page.getByRole('button', { name: 'Sign in with Google' }),
+  ).toBeVisible()
+})

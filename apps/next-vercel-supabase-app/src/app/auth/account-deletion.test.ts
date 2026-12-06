@@ -1,0 +1,135 @@
+import { http, HttpResponse } from 'msw'
+import { NextRequest } from 'next/server'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { server } from '../../test/server'
+import { GET } from './account-deletion/callback/route'
+import { POST } from './account-deletion/route'
+
+const site = 'https://lab.example.test'
+const project = 'https://project.supabase.co'
+const endpoint = `${project}/functions/v1/account-deletion`
+const path = '/auth/account-deletion'
+const intent = '67c6a5d2-4022-4238-a0b5-5c520f2b8eba'
+const session = 'next-lab-access=original; next-lab-refresh=refresh'
+
+beforeEach(() => {
+  vi.stubEnv('AUTH_ORIGIN', site)
+  vi.stubEnv('SUPABASE_URL', project)
+  vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_fixture')
+  vi.stubEnv('ACCOUNT_DELETION_ENABLED', 'true')
+  server.use(
+    http.get(`${project}/auth/v1/user`, () =>
+      HttpResponse.json({ id: 'account', email: 'reader@example.test' }),
+    ),
+  )
+})
+
+function submit(body: unknown, cookie = session, origin = site) {
+  return POST(
+    new NextRequest(`${site}${path}`, {
+      method: 'POST',
+      headers: { origin, cookie, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  )
+}
+
+function followProof(cookie = session) {
+  return GET(
+    new NextRequest(
+      `${site}${path}/callback?deletion_intent=${intent}&code=proof-code`,
+      { headers: { cookie } },
+    ),
+  )
+}
+
+it('rejects guest, cross-origin and malformed deletion requests', async () => {
+  const begin = { action: 'begin' }
+
+  expect((await submit(begin, '')).status).toBe(401)
+  expect((await submit(begin, session, 'https://outside.example')).status).toBe(
+    403,
+  )
+  expect(
+    (await submit({ action: 'confirm', intent, accountId: 'other' })).status,
+  ).toBe(400)
+})
+
+it('preserves the initiating session and removes proof parameters from the return URL', async () => {
+  const command = vi.fn()
+  server.use(
+    http.post(endpoint, async ({ request }) => {
+      command(await request.json(), request.headers.get('authorization'))
+      return HttpResponse.json({ status: 'verified' })
+    }),
+  )
+
+  const response = await followProof()
+
+  expect(command).toHaveBeenCalledExactlyOnceWith(
+    { action: 'verify', intent, code: 'proof-code' },
+    'Bearer original',
+  )
+  expect(response.status).toBe(303)
+  expect(response.headers.get('location')).toBe(`${site}/#account`)
+  expect(response.headers.get('referrer-policy')).toBe('no-referrer')
+  expect(response.cookies.get('next-lab-deletion')?.httpOnly).toBe(true)
+  expect(response.cookies.has('next-lab-access')).toBe(false)
+  expect(response.cookies.has('next-lab-refresh')).toBe(false)
+})
+
+it.each(['different-session', 'replayed'])(
+  'returns an invalid-link message without opening confirmation for %s',
+  async (token) => {
+    server.use(
+      http.post(endpoint, () =>
+        HttpResponse.json(
+          { error: { code: 'invalid_intent' } },
+          { status: 409 },
+        ),
+      ),
+    )
+
+    const response = await followProof(`next-lab-access=${token}`)
+
+    expect(response.headers.get('location')).toBe(
+      `${site}/?deletion=invalid#account`,
+    )
+    expect(response.headers.getSetCookie()).toEqual([])
+  },
+)
+
+it('clears the deletion proof on cancellation and preserves both auth cookies', async () => {
+  server.use(
+    http.post(endpoint, () => HttpResponse.json({ status: 'cancelled' })),
+  )
+
+  const response = await submit({ action: 'cancel', intent })
+
+  expect(await response.json()).toEqual({ status: 'cancelled' })
+  expect(response.cookies.get('next-lab-deletion')?.maxAge).toBe(0)
+  expect(response.cookies.has('next-lab-access')).toBe(false)
+  expect(response.cookies.has('next-lab-refresh')).toBe(false)
+})
+
+it('keeps the session for a pending result and clears it only on confirmed deletion', async () => {
+  server.use(
+    http.post(
+      endpoint,
+      () => HttpResponse.json({ status: 'pending' }, { status: 202 }),
+      { once: true },
+    ),
+    http.post(endpoint, () => new HttpResponse(null, { status: 204 })),
+  )
+
+  const pending = await submit({ action: 'confirm', intent })
+  const deleted = await submit({ action: 'confirm', intent })
+
+  expect(pending.status).toBe(202)
+  expect(await pending.json()).toEqual({ status: 'pending' })
+  expect(pending.headers.getSetCookie()).toEqual([])
+  expect(deleted.status).toBe(204)
+  expect(deleted.cookies.get('next-lab-access')?.maxAge).toBe(0)
+  expect(deleted.cookies.get('next-lab-refresh')?.maxAge).toBe(0)
+  expect(deleted.cookies.get('next-lab-deletion')?.maxAge).toBe(0)
+})

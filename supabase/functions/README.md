@@ -36,15 +36,43 @@ The existing Playground E2E workflow runs these tests independently of the front
 
 The backend for [issue #40](https://github.com/usmaanalii/personal-tools/issues/40) validates the bearer with Supabase Auth and checks the provider session in Postgres. It accepts four POST actions. `begin` sends a PKCE link to the account's confirmed email for an app callback configured on the server. `verify` consumes the code and revokes the temporary proof session. `cancel` invalidates an unclaimed intent. Only `confirm` can hard-delete an account. The service role is used only inside the Edge Function.
 
-Deletion email requests are limited to one per account per minute. Unclaimed intents expire after ten minutes. Requesting a new link replaces the previous unclaimed intent. Confirmation requires a verified, unexpired intent from the initiating session. The database allows one active claim per account. A duplicate confirmation, cancellation after a claim, or an uncertain provider outcome returns `202`. Hard deletion removes the account's temporary intent records.
+Deletion email requests are limited to one per account per minute. Unclaimed intents expire after ten minutes. Requesting a new link replaces the previous unclaimed intent. Confirmation requires a verified, unexpired intent from the initiating session. The database allows one active claim per account. A duplicate confirmation or cancellation during an active claim returns `202`. Hard deletion removes the account's temporary intent records through the foreign key to `auth.users`. Bookmark and saved-word cascade checks depend on the schemas tracked by [#41](https://github.com/usmaanalii/personal-tools/issues/41) and [#43](https://github.com/usmaanalii/personal-tools/issues/43).
 
-Set `ACCOUNT_DELETION_PLAYGROUND_CALLBACK` and `ACCOUNT_DELETION_NEXT_CALLBACK` as Edge Function settings for the apps being tested. Add the exact callback destinations to the Supabase Auth redirect allowlist. The function adds `deletion_intent` to the callback URL. The configured Playground callback supplies the allowed browser origin. The Next.js integration will send account commands from its server. Supabase provides the URL, anon key and service-role key to the function runtime.
+Set `ACCOUNT_DELETION_PLAYGROUND_CALLBACK` and `ACCOUNT_DELETION_NEXT_CALLBACK` as Edge Function settings for the apps being tested. The function adds a `deletion_intent` query parameter to the callback URL. For a callback outside the Supabase Auth Site URL origin, add an allowlist pattern with the exact origin and path followed by `\?deletion_intent=????????-????-????-????-????????????`. The escaped first question mark is the query delimiter and the remaining marks match the intent UUID's character positions. Keep the ordinary sign-in callbacks as exact URLs. [Supabase Auth redirect matching](https://github.com/supabase/auth/blob/master/internal/utilities/request.go) The configured Playground callback supplies the allowed browser origin. Next.js sends account commands from its server and uses `/auth/account-deletion/callback` on its configured origin. Supabase provides the URL, anon key and service-role key to the function runtime.
 
 Route deletion links to the deletion verifier before handling ordinary sign-in. Send the proof code and intent with the session that requested the link. When verification succeeds, show the final confirmation and preserve the existing app session. Only explicit confirmation can start deletion.
 
-Run the HTTP tests with `pnpm --filter edge-functions test tests/account-deletion`. They check the Auth and RPC request contracts and whether rejected or pending claims reach the admin deletion endpoint. Run `supabase test db` against a local Supabase stack after applying both account-deletion migrations. The database tests cover intent ownership, proof expiry and replay, browser-role grants, and sequential claims. They roll back their fixtures. If the local Supabase stack cannot start, run the account-deletion SQL checks on isolated PostgreSQL. Apply the Supabase Auth and project migrations, recreate the database roles used by the tests, and record which parts of Supabase the run exercised.
+#### Recovery and audit
 
-The [Playground integration](../../apps/playground/README.md#account-deletion) is available for controlled local builds. Next.js integration, reconciliation, auditing, expired-intent cleanup and hosted rollout are pending.
+- **Pending.** If a delete fails or times out, the service checks whether the account still exists. If the account is still present after an ambiguous result, the request returns `202` and the claim stays active. Repeated confirmations do not resend the delete.
+- **Deleted.** A hard delete and the cascade to its claimed intent update the audit in the same database transaction. A lost provider response can therefore resolve as deleted when the account is gone, even if the change committed after the original request ended.
+- **Rejected.** An explicit provider authentication or authorization rejection (HTTP 401 or 403) invalidates the claimed proof and releases the claim. After correcting the provider configuration, the user can request a new link and confirm again.
+- **Needs review.** The maintenance job marks unresolved claims older than 15 minutes and preserves the claim. Review the provider and database evidence in the approved project. Until the provider outcome is established, leave the claim in place. The job runs every five minutes through `pg_cron` and also removes expired unclaimed intents after the resend window.
+
+The private `account_deletion.audit` table stores a generated row ID, status and
+timestamps. It retains no account identifiers, intent IDs, email addresses,
+verification URLs, tokens or provider response bodies. Browser roles cannot
+read the table or call the reconciliation RPC. Supabase Auth maintains separate
+provider audit logs. Before enabling deletion on a hosted project, verify the
+provider's audit destinations and redaction with disposable accounts. Supabase
+Auth's hard-delete handler can include email and phone fields in its own audit
+event. [Supabase Auth handler](https://github.com/supabase/auth/blob/master/internal/api/admin.go)
+
+Run the HTTP tests with `pnpm --filter edge-functions test tests/account-deletion`.
+Run `supabase test db` against a local Supabase stack after applying the
+account-deletion migrations. The database tests cover intent ownership, proof
+expiry and replay, browser-role grants, sequential claims, recovery and audit.
+They roll back their fixtures. If the local Supabase stack cannot start, run the
+SQL checks on isolated PostgreSQL and record which Supabase components the run
+exercised.
+
+Deploy the migrations before the Edge Function, then enable deletion only on
+the controlled [Playground](../../apps/playground/README.md#account-deletion)
+and [Next.js](../../apps/next-vercel-supabase-app/README.md#account-deletion)
+builds for [#113](https://github.com/usmaanalii/personal-tools/issues/113).
+For rollback, disable the app flags and remove the affected callback setting
+from the Edge Function. Keep the recovery migration and its job in place while
+any outstanding claims need reconciliation.
 
 The [Pages release workflow](../../.github/workflows/README.md#edge-function-releases) deploys both functions from the repository root with pinned Supabase CLI 3.0.0. It checks the hosted API before Pages publication. Keep each function's `deno.json` and `deno.lock` with its entry point and retain the relative imports into `packages/api-contracts`.
 

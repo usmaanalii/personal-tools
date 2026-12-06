@@ -414,3 +414,59 @@ it('deletes through the provider only after the verified session claims its stor
   expect(response.status).toBe(204)
   expect(accounts.has(account)).toBe(false)
 })
+
+it.each([
+  { provider: 503, rejected: false, outcome: 'pending', status: 202 },
+  { provider: 503, rejected: false, outcome: 'deleted', status: 204 },
+  { provider: 403, rejected: true, outcome: 'invalid_intent', status: 409 },
+  { provider: 0, rejected: false, outcome: 'pending', status: 202 },
+])(
+  'reconciles provider result $provider as $outcome without repeating deletion',
+  async ({ provider, rejected, outcome, status }) => {
+    const { account, session, settings, supabaseUrl, request } =
+      signedInAccount()
+    const intent = crypto.randomUUID()
+    const reconcile = vi.fn()
+    const remove = vi.fn()
+    let claimed = false
+
+    server.use(
+      http.post(`${supabaseUrl}/rest/v1/rpc/claim_account_deletion`, () => {
+        if (claimed)
+          return HttpResponse.json(
+            outcome === 'pending' ? 'pending' : 'invalid_intent',
+          )
+        claimed = true
+        return HttpResponse.json('claimed')
+      }),
+      http.delete(`${supabaseUrl}/auth/v1/admin/users/:id`, ({ params }) => {
+        remove(params.id)
+        if (!provider) return HttpResponse.error()
+        return HttpResponse.json(
+          { reason: 'private-provider-detail' },
+          { status: provider },
+        )
+      }),
+      http.post(
+        `${supabaseUrl}/rest/v1/rpc/reconcile_account_deletion`,
+        async ({ request }) => {
+          reconcile(await request.json(), request.headers.get('authorization'))
+          return HttpResponse.json(outcome)
+        },
+      ),
+    )
+
+    const endpoint = createAccountDeletionEndpoint(settings)
+    const first = await endpoint(request({ action: 'confirm', intent }))
+    const repeated = await endpoint(request({ action: 'confirm', intent }))
+
+    expect(first.status).toBe(status)
+    expect(await first.text()).not.toContain('private-provider-detail')
+    expect(repeated.status).toBe(outcome === 'pending' ? 202 : 409)
+    expect(remove).toHaveBeenCalledExactlyOnceWith(account)
+    expect(reconcile).toHaveBeenCalledExactlyOnceWith(
+      { account, session, intent, provider_rejected: rejected },
+      'Bearer service-role',
+    )
+  },
+)

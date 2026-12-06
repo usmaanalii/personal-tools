@@ -7,12 +7,18 @@ type Options = {
     session: AccountDeletionSession,
     intent: string,
   ) => Promise<'claimed' | 'invalid_intent' | 'pending'>
+  readonly reconcile: (
+    session: AccountDeletionSession,
+    intent: string,
+    providerRejected: boolean,
+  ) => Promise<'deleted' | 'invalid_intent' | 'pending'>
 }
 
 export function confirmAccountDeletion({
   supabaseUrl,
   serviceRoleKey,
   claim,
+  reconcile,
 }: Options) {
   return async (session: AccountDeletionSession, intent: string) => {
     const result = await claim(session, intent)
@@ -29,8 +35,16 @@ export function confirmAccountDeletion({
         },
         body: JSON.stringify({ should_soft_delete: false }),
         redirect: 'error',
+        signal: AbortSignal.timeout(10_000),
       },
     ).catch(() => undefined)
-    return response?.ok ? 'deleted' : 'pending'
+    if (response?.status === 200 || response?.status === 204) return 'deleted'
+
+    // Auth rejects these before dispatching the delete. All other failures may have committed.
+    const providerRejected =
+      response?.status === 401 || response?.status === 403
+    return reconcile(session, intent, providerRejected).catch(
+      (): 'pending' => 'pending',
+    )
   }
 }

@@ -279,7 +279,7 @@ it('exchanges a Google callback with its proof key and sets private session cook
 
   expect(response.headers.get('location')).toBe(`${site}/#account`)
   expect(response.headers.get('cache-control')).toBe('private, no-store')
-  expect(response.cookies.getAll()).toHaveLength(3)
+  expect(response.cookies.get('next-lab-deletion')?.maxAge).toBe(0)
   expect(response.cookies.get('next-lab-access')).toMatchObject({
     value: 'provider-access',
     httpOnly: true,

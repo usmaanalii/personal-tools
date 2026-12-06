@@ -1,9 +1,10 @@
 'use client'
 
 import type { Auth, EmailLinkAuth, Session } from '@scratch-pages/auth'
-import { Button, EmailLinkForm } from '@scratch-pages/ui'
-import { useState } from 'react'
+import { AccountDeletionDialog, Button, EmailLinkForm } from '@scratch-pages/ui'
+import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
+import { accountDeletionActions } from './account-deletion-actions'
 
 type AccountActions = Pick<Auth, 'signIn' | 'signOut'> & Partial<EmailLinkAuth>
 
@@ -46,14 +47,26 @@ export function AccountControls({
   session,
   actions = browserActions,
   callback,
+  deletionEnabled = false,
+  deletionReturn,
+  verifiedIntent,
 }: {
   readonly session: Session
   readonly actions?: AccountActions
+  readonly deletionEnabled?: boolean
+  readonly deletionReturn?: 'invalid' | 'deleted' | undefined
+  readonly verifiedIntent?: string | undefined
   readonly callback?: keyof typeof callbackMessages | undefined
 }) {
   const [phase, setPhase] = useState<'initial' | 'idle' | 'pending' | 'failed'>(
     'initial',
   )
+  const [confirmation, setConfirmation] = useState(verifiedIntent)
+  const deletedMessage = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (deletionReturn === 'deleted') deletedMessage.current?.focus()
+  }, [deletionReturn])
+
   const pending = phase === 'pending'
   const signedIn = session.status === 'authenticated'
   const label = signedIn ? 'Sign out' : 'Sign in with Google'
@@ -98,6 +111,30 @@ export function AccountControls({
       >
         {pending ? progress : label}
       </Button>
+      {deletionReturn === 'invalid' && (
+        <p role="alert" className="mt-3 text-ui-error">
+          This deletion link is invalid or expired. Request a new link from your
+          account.
+        </p>
+      )}
+      {deletionReturn === 'deleted' && !signedIn && (
+        <p ref={deletedMessage} role="status" tabIndex={-1}>
+          Account deleted.
+        </p>
+      )}
+      {deletionEnabled && session.status === 'authenticated' && (
+        <AccountDeletionDialog
+          key={session.identity.id}
+          identity={session.identity}
+          deletion={accountDeletionActions}
+          verifiedIntent={confirmation}
+          onDismiss={() => setConfirmation(undefined)}
+          onDeleted={() =>
+            window.location.replace('/?deletion=deleted#account')
+          }
+          disabled={pending}
+        />
+      )}
       {!signedIn && actions.requestEmailLink && (
         <EmailLinkForm
           requestLink={actions.requestEmailLink}

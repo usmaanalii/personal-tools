@@ -36,6 +36,7 @@ export default defineConfig({
         SUPABASE_URL: 'http://localhost:54329',
         SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_e2e_fixture',
         AUTH_ORIGIN: 'http://127.0.0.1:3100',
+        ACCOUNT_DELETION_ENABLED: 'true',
         NEXT_TELEMETRY_DISABLED: '1',
       },
     },

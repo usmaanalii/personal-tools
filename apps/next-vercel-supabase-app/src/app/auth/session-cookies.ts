@@ -11,7 +11,7 @@ const sessionTokens = z.object({
   expires_in: z.number().int().positive(),
 })
 
-function sessionCookieOptions(origin: string) {
+export function sessionCookieOptions(origin: string) {
   return {
     httpOnly: true,
     secure: new URL(origin).protocol === 'https:',

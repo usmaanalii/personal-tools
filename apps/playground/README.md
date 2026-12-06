@@ -70,7 +70,7 @@ On the deployed reader, request a link for a controlled test address. Open it in
 
 ### Account deletion
 
-Set `VITE_ACCOUNT_DELETION_ENABLED=true` for a controlled local build. The Pages workflow leaves this option off. Point the build at a test Supabase project with the account-deletion migrations and Edge Function installed. Set `ACCOUNT_DELETION_PLAYGROUND_CALLBACK` in the Edge Function environment to the exact reader URL for that build, including the trailing slash. Allow the same URL in Supabase Auth and use a controlled mailbox. The reader calls the function with the current session and public key. The service role key belongs in the function environment.
+Set `VITE_ACCOUNT_DELETION_ENABLED=true` for a controlled local build. The Pages workflow leaves this option off. Point the build at a test Supabase project with the account-deletion migrations and Edge Function installed. Set `ACCOUNT_DELETION_PLAYGROUND_CALLBACK` in the Edge Function environment to the exact reader URL for that build, including the trailing slash. Configure the exact reader path and deletion-intent query pattern in Supabase Auth and use a controlled mailbox. [Backend redirect configuration](../../supabase/functions/README.md#account-deletion) The reader calls the function with the current session and public key. The service role key belongs in the function environment.
 
 In the reader, sign in and choose **Delete account**. Send a verification link and open it in the browser that sent it. The link opens the final confirmation. Cancelling invalidates the request. A successful deletion ends the browser session and returns you to guest reading. A pending deletion is shown as pending while the server outcome is unresolved.
 

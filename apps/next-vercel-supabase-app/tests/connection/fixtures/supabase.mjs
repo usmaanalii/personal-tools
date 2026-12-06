@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 
 const identity = { id: 'fixture-reader', email: 'reader@example.test' }
@@ -41,6 +41,36 @@ async function deliverLink(request, response, redirect) {
   callback.searchParams.set('code', challenge)
   testMail.set(email, callback.href)
   response.end('{}')
+}
+
+const deletionIntents = new Map()
+
+async function accountDeletion(request, response) {
+  const { action, intent, code } = await readJson(request)
+  if (action === 'begin') {
+    const intent = randomUUID()
+    deletionIntents.set(intent, 'sent')
+    response.writeHead(201).end(JSON.stringify({ status: 'sent', intent }))
+    return
+  }
+
+  const stage = deletionIntents.get(intent)
+  if (stage === 'sent' && action === 'verify' && code === 'fixture-proof') {
+    deletionIntents.set(intent, 'verified')
+    response.end(JSON.stringify({ status: 'verified' }))
+    return
+  }
+  if (stage && action === 'cancel') {
+    deletionIntents.delete(intent)
+    response.end(JSON.stringify({ status: 'cancelled' }))
+    return
+  }
+  if (stage === 'verified' && action === 'confirm') {
+    deletionIntents.delete(intent)
+    response.writeHead(204).end()
+    return
+  }
+  response.writeHead(409).end()
 }
 
 // Test-only upstream: the production Next route still performs real HTTP.
@@ -86,6 +116,15 @@ const server = createServer((request, response) => {
     return
   }
   if (request.headers.authorization === 'Bearer fixture-access') {
+    if (
+      url.pathname === '/functions/v1/account-deletion' &&
+      request.method === 'POST'
+    ) {
+      void accountDeletion(request, response).catch(() =>
+        response.writeHead(400).end(),
+      )
+      return
+    }
     if (url.pathname === '/auth/v1/user') {
       response.end(JSON.stringify(identity))
       return

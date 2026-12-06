@@ -13,6 +13,7 @@ type Configuration = {
   readonly callbacks?: Readonly<Partial<Record<'playground' | 'next', string>>>
 }
 
+const reconciliationResult = z.enum(['deleted', 'invalid_intent', 'pending'])
 const claimResult = z.enum(['claimed', 'pending', 'invalid_intent'])
 const beginResult = z.discriminatedUnion('status', [
   z.object({ status: z.literal('started'), email: z.email() }),
@@ -42,7 +43,7 @@ export function createAccountDeletionEndpoint({
 }: Configuration) {
   async function rpc(
     operation: string,
-    body: Record<string, string>,
+    body: Record<string, string | boolean>,
   ): Promise<unknown> {
     const response = await fetch(
       new URL(`/rest/v1/rpc/${operation}`, supabaseUrl),
@@ -82,6 +83,15 @@ export function createAccountDeletionEndpoint({
           account: accountId,
           session: sessionId,
           intent,
+        }),
+      ),
+    reconcile: async ({ accountId, sessionId }, intent, providerRejected) =>
+      reconciliationResult.parse(
+        await rpc('reconcile_account_deletion', {
+          account: accountId,
+          session: sessionId,
+          intent,
+          provider_rejected: providerRejected,
         }),
       ),
   })

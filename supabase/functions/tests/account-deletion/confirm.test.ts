@@ -44,6 +44,7 @@ it('hard-deletes the confirmed account and preserves other accounts', async () =
     confirm: confirmAccountDeletion({
       supabaseUrl: 'https://supabase.example',
       serviceRoleKey: 'service-role',
+      reconcile: async () => 'pending',
       claim: async (session, candidate) =>
         session.accountId === actor.accountId &&
         session.sessionId === actor.sessionId &&
@@ -76,6 +77,7 @@ it('keeps an ambiguous provider outcome pending across repeated confirmation', a
     confirm: confirmAccountDeletion({
       supabaseUrl: 'https://supabase.example',
       serviceRoleKey: 'service-role',
+      reconcile: async () => 'pending',
       claim: async (_session, intent) => {
         if (claimed.has(intent)) return 'pending'
         claimed.add(intent)

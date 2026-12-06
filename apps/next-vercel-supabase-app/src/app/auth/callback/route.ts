@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server'
+import { clearDeletionProof } from '../account-deletion/service'
 import { clearVerifier, createProvider, getAuthOrigin } from '../provider'
 import { writeSessionCookies } from '../session-cookies'
 
@@ -20,6 +21,7 @@ export async function GET(request: NextRequest) {
   )
   const response = new NextResponse(null, { status: 303, headers })
   response.headers.set('location', home.href)
+  if (query.has('deletion_intent')) return response
   if (query.has('error') || expired || !query.has('code')) {
     clearVerifier(response, origin)
     return response
@@ -30,6 +32,7 @@ export async function GET(request: NextRequest) {
 
   const { data, error } = await provider.exchangeCodeForSession(code)
   if (!error && writeSessionCookies(response, origin, data.session)) {
+    clearDeletionProof(response, origin)
     home.search = ''
     response.headers.set('location', home.href)
   }

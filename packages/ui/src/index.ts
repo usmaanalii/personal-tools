@@ -11,3 +11,7 @@ export {
   DialogTitle,
 } from './dialog'
 export { TabsRoot, TabsList, TabsTrigger, TabsContent } from './tabs'
+export {
+  AccountDeletionDialog,
+  type AccountDeletion,
+} from './account-deletion-dialog'

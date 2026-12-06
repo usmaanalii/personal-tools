@@ -11,10 +11,8 @@ import {
   type CallbackResult,
   takeAuthCallback,
 } from './auth-callback'
-import type {
-  AccountDeletion,
-  DeletionCallbackResult,
-} from './reader-account-deletion'
+import type { AccountDeletion } from '@scratch-pages/ui'
+import type { DeletionCallbackResult } from './reader-account'
 
 const sessionSchema = z.object({
   expires_at: z.number().int().positive(),

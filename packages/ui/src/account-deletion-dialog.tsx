@@ -1,19 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import {
-  Button,
-  DialogContent,
-  DialogRoot,
-  DialogTitle,
-  DialogTrigger,
-} from '@scratch-pages/ui'
+'use client'
 
-export type DeletionCallbackResult =
-  | {
-      readonly status: 'verified'
-      readonly intent: string
-      readonly accountId: string
-    }
-  | { readonly status: 'invalid' }
+import { useEffect, useId, useRef, useState } from 'react'
+import { DialogContent, DialogRoot, DialogTitle, DialogTrigger } from './dialog'
+import { Button } from './button'
 
 export type AccountDeletion = {
   readonly begin: () => Promise<
@@ -43,7 +32,7 @@ type Stage =
   | 'invalid'
 const pendingMessage = 'Account deletion is still pending.'
 
-export function ReaderAccountDeletion({
+export function AccountDeletionDialog({
   identity,
   deletion,
   verifiedIntent,

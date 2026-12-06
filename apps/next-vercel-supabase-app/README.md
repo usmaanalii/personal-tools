@@ -134,3 +134,22 @@ The greeting route validates upstream JSON with `greetingSchema`, a re-export of
 The app imports the owned Button and consumes the shared `--theme-*` mappings directly. Its page composition and technical monospace labels remain app-local. The temporary colour aliases are removed in #28 without changing rendered values or behaviour. The [adoption inventory](../../docs/style-guide/adoption.md) records state coverage and verification limits.
 
 Shared UI/token edits continue to select this app's quality and production-browser checks. Pages owns the catalogue build; the Next release no longer repeats it. The app remains independently buildable with its existing commands and server-only configuration. The alternate catalogue theme does not add a production theme switcher.
+
+### Account deletion
+
+In **Account**, signed-in users can choose **Delete account** and request a
+verification email. Open the link in the browser that requested it. Verification
+keeps the app session and opens the final confirmation. Cancelling invalidates
+the request. Confirmed deletion clears both app session cookies and returns the
+user to the guest account view. An unresolved result appears as pending.
+
+Enable the feature on the Next.js server with `ACCOUNT_DELETION_ENABLED=true`.
+Set the Edge Function's `ACCOUNT_DELETION_NEXT_CALLBACK` to
+`<AUTH_ORIGIN>/auth/account-deletion/callback`. Configure the exact path and
+deletion-intent query pattern in Supabase Auth alongside the ordinary sign-in
+callback. [Backend redirect configuration](../../supabase/functions/README.md#account-deletion) The Next.js server forwards the
+verified session bearer and publishable key. The Edge Function keeps the
+service-role key. Use an isolated hosted project and the disposable-account
+checks in [#113](https://github.com/usmaanalii/personal-tools/issues/113) before
+production enablement. To remove the Next.js deletion controls and disable its
+deletion routes, unset `ACCOUNT_DELETION_ENABLED` and redeploy.

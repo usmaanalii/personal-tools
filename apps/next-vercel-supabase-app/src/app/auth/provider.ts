@@ -47,18 +47,18 @@ export function getAuthOrigin() {
 
 export type AuthCookies = Pick<NextRequest['cookies'], 'get'>
 
-function getConfiguration() {
+export function getAuthConfiguration() {
   const { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key } = process.env
 
   return configuration.safeParse({ origin: getAuthOrigin(), url, key })
 }
 
 export function isAuthConfigured() {
-  return getConfiguration().success
+  return getAuthConfiguration().success
 }
 
 export function createProvider(cookies: AuthCookies, response?: NextResponse) {
-  const settings = getConfiguration()
+  const settings = getAuthConfiguration()
   if (!settings.success) return undefined
 
   return new AuthClient({

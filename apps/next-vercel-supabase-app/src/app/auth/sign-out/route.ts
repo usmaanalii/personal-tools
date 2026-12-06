@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server'
+import { clearDeletionProof } from '../account-deletion/service'
 import { createProvider, getAuthOrigin } from '../provider'
 import {
   accessCookie,
@@ -43,6 +44,7 @@ export async function POST(request: NextRequest) {
 
   const response = new NextResponse(null, { status: 204, headers })
   clearSessionCookies(response, origin)
+  clearDeletionProof(response, origin)
 
   return response
 }

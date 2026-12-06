@@ -1,13 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Auth, EmailLinkAuth, Session } from '@scratch-pages/auth'
-import { Button, EmailLinkForm } from '@scratch-pages/ui'
+import {
+  AccountDeletionDialog,
+  type AccountDeletion,
+  Button,
+  EmailLinkForm,
+} from '@scratch-pages/ui'
 import type { CallbackResult } from './auth-callback'
 import googleSignInArtwork from './google-sign-in.png'
-import {
-  ReaderAccountDeletion,
-  type AccountDeletion,
-  type DeletionCallbackResult,
-} from './reader-account-deletion'
+
+export type DeletionCallbackResult =
+  | {
+      readonly status: 'verified'
+      readonly intent: string
+      readonly accountId: string
+    }
+  | { readonly status: 'invalid' }
 
 type Operation = 'sign-in' | 'sign-out'
 type AccountAction = {
@@ -105,7 +113,7 @@ export function ReaderAccount({ auth }: { readonly auth: ReaderAuth }) {
               Sign out
             </Button>
             {auth.deletion && deletionReturn !== 'pending' && (
-              <ReaderAccountDeletion
+              <AccountDeletionDialog
                 key={session.identity.id}
                 identity={session.identity}
                 deletion={auth.deletion}
