@@ -15,26 +15,27 @@ Storybook interaction tests (using `play` functions) are **automated tests first
 
 ```typescript
 // ❌ WRONG - Adds delays to automated tests
-import { userEvent as baseUserEvent, expect, within } from 'storybook/test';
+import { userEvent as baseUserEvent, expect, within } from 'storybook/test'
 
-const userEvent = baseUserEvent.setup({ delay: 200 });
+const userEvent = baseUserEvent.setup({ delay: 200 })
 // OR
 const userEvent = baseUserEvent.setup({
-  delay: process.env.NODE_ENV === "test" ? 0 : 200,
-});
+  delay: process.env.NODE_ENV === 'test' ? 0 : 200,
+})
 
 export const BoldToggle: Story = {
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const editor = canvas.getByRole("textbox");
-    await userEvent.click(editor); // 200ms delay
-    await userEvent.keyboard("Hello"); // 200ms per character
+    const canvas = within(canvasElement)
+    const editor = canvas.getByRole('textbox')
+    await userEvent.click(editor) // 200ms delay
+    await userEvent.keyboard('Hello') // 200ms per character
     // Tests now take seconds instead of milliseconds
   },
-};
+}
 ```
 
 **Problems with delays:**
+
 1. **Test flakiness** - Tests passing with delay might fail without it (timing-dependent race conditions)
 2. **Environment inconsistency** - Conditional delays based on `NODE_ENV` create different behavior across environments
 3. **Slow CI/CD** - Automated test suites become significantly slower
@@ -44,20 +45,21 @@ export const BoldToggle: Story = {
 
 ```typescript
 // ✅ CORRECT - No delays, tests run at full speed
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test'
 
 export const BoldToggle: Story = {
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const editor = canvas.getByRole("textbox");
-    await userEvent.click(editor);
-    await userEvent.keyboard("Hello");
+    const canvas = within(canvasElement)
+    const editor = canvas.getByRole('textbox')
+    await userEvent.click(editor)
+    await userEvent.keyboard('Hello')
     // Fast, deterministic, reliable
   },
-};
+}
 ```
 
 **Benefits:**
+
 - Deterministic behavior across all environments
 - Fast feedback loops in CI/CD
 - No hidden timing dependencies
@@ -70,22 +72,24 @@ If you need slow, step-by-step demonstrations for human viewers, create **separa
 ```typescript
 // Separate file: Component.demo.stories.tsx
 export const InteractiveDemo: Story = {
-  name: "Interactive Demo (Slowed)",
+  name: 'Interactive Demo (Slowed)',
   tags: ['demo'], // Not a test
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-    
-    await userEvent.click(canvas.getByRole("textbox"));
-    await delay(1000); // Explicit pause for demonstration
-    await userEvent.keyboard("Hello");
-    await delay(1000);
+    const canvas = within(canvasElement)
+    const delay = (ms: number) =>
+      new Promise((resolve) => setTimeout(resolve, ms))
+
+    await userEvent.click(canvas.getByRole('textbox'))
+    await delay(1000) // Explicit pause for demonstration
+    await userEvent.keyboard('Hello')
+    await delay(1000)
     // Clear this is for human viewing, not testing
   },
-};
+}
 ```
 
 **Key distinction:**
+
 - **Interaction tests** (`.interaction.stories.tsx`) = Fast, automated, no delays
 - **Demo stories** (`.demo.stories.tsx` or tagged `demo`) = Slowed for human viewing, not run in CI
 
@@ -104,38 +108,38 @@ When testing contentEditable formatting operations in Storybook interaction test
 export const BoldToggle: Story = {
   tags: ['interaction-test'],
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const editorTextbox = canvas.getByRole("textbox");
+    const canvas = within(canvasElement)
+    const editorTextbox = canvas.getByRole('textbox')
 
-    await userEvent.click(editorTextbox);
-    await userEvent.keyboard("Hello");  // Add content first
+    await userEvent.click(editorTextbox)
+    await userEvent.keyboard('Hello') // Add content first
 
-    const editorElement = editorTextbox as HTMLElement;
-    editorElement.ownerDocument.execCommand("selectAll");  // Select before formatting
+    const editorElement = editorTextbox as HTMLElement
+    editorElement.ownerDocument.execCommand('selectAll') // Select before formatting
 
-    const boldFormattingButton = canvas.getByRole("button", { name: /bold/i });
+    const boldFormattingButton = canvas.getByRole('button', { name: /bold/i })
 
-    await expect(boldFormattingButton).toHaveAttribute("aria-pressed", "false");
-    
-    await userEvent.click(boldFormattingButton);
-    await expect(boldFormattingButton).toHaveAttribute("aria-pressed", "true");
+    await expect(boldFormattingButton).toHaveAttribute('aria-pressed', 'false')
+
+    await userEvent.click(boldFormattingButton)
+    await expect(boldFormattingButton).toHaveAttribute('aria-pressed', 'true')
   },
-};
+}
 
 // ❌ WRONG - Flaky in CI
 export const BoldToggle: Story = {
   tags: ['interaction-test'],
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const editorTextbox = canvas.getByRole("textbox");
+    const canvas = within(canvasElement)
+    const editorTextbox = canvas.getByRole('textbox')
 
-    await userEvent.click(editorTextbox);
+    await userEvent.click(editorTextbox)
     // No text content - execCommand behavior is unreliable
-    
-    const boldFormattingButton = canvas.getByRole("button", { name: /bold/i });
-    await userEvent.click(boldFormattingButton);  // May or may not actually apply formatting
+
+    const boldFormattingButton = canvas.getByRole('button', { name: /bold/i })
+    await userEvent.click(boldFormattingButton) // May or may not actually apply formatting
   },
-};
+}
 ```
 
 **Applies to**: All formatting operations - bold, underline, italic, insertUnorderedList, insertOrderedList, createLink

@@ -21,19 +21,20 @@ When excluding stories from builds (e.g., interaction tests in production), the 
 ```typescript
 // ❌ WRONG - Negation prefix treated as separate path
 const storyPatterns = [
-  "../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)",
-  "!../stories/**/*.interaction.stories.*" // This fails!
-];
+  '../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)',
+  '!../stories/**/*.interaction.stories.*', // This fails!
+]
 // Warning: "No story files found for the specified pattern: .storybook/!../stories/..."
 
 // ✅ CORRECT - Use !(pattern) within the glob
 const storyPatterns = [
-  "../stories/**/*.mdx",
-  "../stories/**/!(*.interaction).stories.@(js|jsx|mjs|ts|tsx)"
-];
+  '../stories/**/*.mdx',
+  '../stories/**/!(*.interaction).stories.@(js|jsx|mjs|ts|tsx)',
+]
 ```
 
 **Why this matters:**
+
 - Negation prefix `!` is treated as a literal path, not a modifier
 - `!(*.interaction)` means "match anything except this pattern"
 - Common use case: excluding interaction tests from production to avoid corporate proxies blocking XSS test vectors
@@ -55,6 +56,7 @@ npm run build-storybook
 ```
 
 **Why this matters:**
+
 - Dev server (`storybook dev`) is hardcoded to development mode
 - Only `storybook build` respects custom NODE_ENV for conditional story patterns
 - Must build and verify static output to confirm exclusions work
@@ -75,6 +77,7 @@ npx serve storybook-static
 ```
 
 **Why this matters:**
+
 - Storybook loads resources dynamically, requiring HTTP protocol
 - Browser security prevents `file://` cross-origin requests
 - Python's HTTP server is available on macOS by default
@@ -97,7 +100,7 @@ addons.setConfig({
   sidebar: {
     collapsedRoots: ['admin'],
   },
-});
+})
 
 // ✅ CORRECT - Must set showRoots: true
 addons.setConfig({
@@ -105,17 +108,17 @@ addons.setConfig({
     showRoots: true,
     collapsedRoots: ['admin'],
   },
-});
+})
 ```
 
 ## 6. Manager API Import Path
 
 ```typescript
 // ❌ WRONG - This package doesn't exist for v10
-import { addons } from '@storybook/manager-api';
+import { addons } from '@storybook/manager-api'
 
 // ✅ CORRECT - Use the main storybook package
-import { addons } from 'storybook/manager-api';
+import { addons } from 'storybook/manager-api'
 ```
 
 ## 7. Configuration File Separation
@@ -127,14 +130,14 @@ export default {
   parameters: {
     sidebar: { collapsedRoots: ['admin'] }, // This does nothing
   },
-};
+}
 
 // ✅ CORRECT - UI config belongs in manager.ts
 // manager.ts
-import { addons } from 'storybook/manager-api';
+import { addons } from 'storybook/manager-api'
 addons.setConfig({
   sidebar: { collapsedRoots: ['admin'] },
-});
+})
 ```
 
 ## 8. Story Sort Placement
@@ -173,7 +176,7 @@ export const MobileDemo = {
       </Component>
     </div>
   ),
-};
+}
 ```
 
 **Solutions:**
@@ -192,7 +195,7 @@ export const MobileDemo = {
       <Component />
     </div>
   ),
-};
+}
 ```
 
 2. **Show side-by-side** - Display both mobile and desktop variants:
@@ -210,10 +213,11 @@ export const ResponsiveComparison = {
       </div>
     </div>
   ),
-};
+}
 ```
 
 **Why this matters:**
+
 - CSS media queries are global - they check window width, not element width
 - Container queries (`@container`) would work but require different setup
 - Users expect `max-w-[375px]` to simulate mobile, but it only controls visual width

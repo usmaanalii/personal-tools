@@ -26,6 +26,7 @@ export const MaliciousInputHandling: Story = {
 **What happens:** The malicious script executes (alert popups appear), defeating the entire purpose of the security demonstration.
 
 **Why this is wrong:**
+
 - Security demos must actually go through the security layer
 - Using `dangerouslySetInnerHTML` bypasses React's escaping AND your component's sanitization
 - Viewers see XSS executing, not protection working
@@ -68,12 +69,14 @@ export const MaliciousInputHandling: Story = {
 ```
 
 **Why this works:**
+
 - Malicious HTML passes through the component's actual sanitization flow
 - Demonstrates real protection mechanisms
 - No XSS execution occurs
 - Accurately represents production behavior
 
 **This applies to any component with input sanitization:**
+
 - Rich text editors
 - Markdown renderers
 - Comment systems

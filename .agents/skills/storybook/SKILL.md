@@ -1,4 +1,5 @@
 ---
+
 name: storybook
 description: Storybook v10+ configuration, organization, and story writing patterns. Use when the user mentions Storybook, is writing stories, configuring sidebar/organization, troubleshooting Storybook issues, or migrating from v8 to v10. Also use when organizing component documentation or setting up design system showcases.
 ---
@@ -20,6 +21,7 @@ This skill covers Storybook v10+ configuration, organization patterns, and story
 ### Configuration Architecture
 
 Storybook v10 uses three main config files:
+
 - **`.storybook/main.ts`** - Build configuration, addons, story locations
 - **`.storybook/preview.ts`** - Global decorators, parameters, story sorting
 - **`.storybook/manager.ts`** - UI configuration, sidebar behavior, theming
@@ -31,21 +33,21 @@ Storybook v10 uses three main config files:
 Use Component Story Format 3 (CSF3) with `satisfies` for type safety:
 
 ```typescript
-import type { Meta, StoryObj } from '@storybook/react';
-import { Button } from './button';
+import type { Meta, StoryObj } from '@storybook/react'
+import { Button } from './button'
 
 const meta = {
   title: 'UI/Button',
   component: Button,
   tags: ['autodocs'],
-} satisfies Meta<typeof Button>;
+} satisfies Meta<typeof Button>
 
-export default meta;
-type Story = StoryObj<typeof meta>;
+export default meta
+type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
   args: { children: 'Button' },
-};
+}
 ```
 
 ### Autodocs Requirements
@@ -56,16 +58,18 @@ export const Default: Story = {
 const meta = {
   title: 'Category/Component',
   component: Component,
-  tags: ['autodocs'],        // ← Generates Docs page
-  argTypes: {                // ← Prop descriptions
+  tags: ['autodocs'], // ← Generates Docs page
+  argTypes: {
+    // ← Prop descriptions
     propName: {
       description: 'What this prop does',
     },
   },
-} satisfies Meta<typeof Component>;
+} satisfies Meta<typeof Component>
 ```
 
 Add to Definition of Done:
+
 - [ ] Meta includes `tags: ['autodocs']`
 - [ ] All props have descriptions in `argTypes`
 - [ ] Docs tab appears in Storybook UI
@@ -75,11 +79,13 @@ Add to Definition of Done:
 **Stories = intentional design variations.** Tests = edge cases.
 
 **Create stories for:**
+
 - Default/baseline state
 - Visual variants (sizes, colors, styles)
 - Content variations (with/without optional elements)
 
 **Skip stories for:**
+
 - Null/undefined checks (test these instead)
 - Empty arrays already tested
 - Error states unless they have unique UI
@@ -109,14 +115,14 @@ export const Example: Story = { ... };
 In `manager.ts`:
 
 ```typescript
-import { addons } from 'storybook/manager-api';
+import { addons } from 'storybook/manager-api'
 
 addons.setConfig({
   sidebar: {
     showRoots: true,
     collapsedRoots: ['admin', 'articles'], // lowercase!
   },
-});
+})
 ```
 
 **Gotcha:** Root IDs must be lowercase even if titles are capitalized.
@@ -135,20 +141,20 @@ const preview: Preview = {
       },
     },
   },
-};
+}
 ```
 
 ### Import Paths (v10)
 
 ```typescript
 // Manager API
-import { addons } from 'storybook/manager-api';
+import { addons } from 'storybook/manager-api'
 
 // Story types
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react'
 
 // Test utilities
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test'
 ```
 
 **Don't use:** `@storybook/manager-api`, `@storybook/blocks` (don't exist in v10).
@@ -190,16 +196,16 @@ function createMockArticle(overrides?: Partial<Article>): Article {
     id: '1',
     title: 'Default Title',
     ...overrides,
-  };
+  }
 }
 
 export const Default: Story = {
   args: { article: createMockArticle() },
-};
+}
 
 export const WithoutAuthor: Story = {
   args: { article: createMockArticle({ author: undefined }) },
-};
+}
 ```
 
 ## Critical Gotchas
@@ -213,7 +219,7 @@ collapsedRoots: ['Admin']
 // ❌ WRONG - Missing showRoots
 addons.setConfig({
   sidebar: { collapsedRoots: ['admin'] },
-});
+})
 
 // ✅ CORRECT
 addons.setConfig({
@@ -221,7 +227,7 @@ addons.setConfig({
     showRoots: true,
     collapsedRoots: ['admin'],
   },
-});
+})
 ```
 
 ### 2. Configuration File Separation
@@ -236,13 +242,13 @@ export default {
   parameters: {
     sidebar: { collapsedRoots: ['admin'] },
   },
-};
+}
 
 // ✅ CORRECT - sidebar in manager.ts
 // manager.ts
 addons.setConfig({
   sidebar: { collapsedRoots: ['admin'] },
-});
+})
 ```
 
 ### 3. Interaction Tests: No Delays
@@ -251,10 +257,10 @@ Don't slow down `play` functions for visibility - causes flakiness:
 
 ```typescript
 // ❌ WRONG
-const userEvent = baseUserEvent.setup({ delay: 200 });
+const userEvent = baseUserEvent.setup({ delay: 200 })
 
 // ✅ CORRECT
-import { userEvent, expect, within } from 'storybook/test';
+import { userEvent, expect, within } from 'storybook/test'
 // No delay - fast, reliable tests
 ```
 
@@ -277,14 +283,12 @@ Never use `dangerouslySetInnerHTML` in security demonstration stories:
 ```typescript
 // ❌ WRONG
 stories: [
-  "../stories/**/*.stories.tsx",
-  "!../stories/**/*.interaction.stories.*"
-];
+  '../stories/**/*.stories.tsx',
+  '!../stories/**/*.interaction.stories.*',
+]
 
 // ✅ CORRECT
-stories: [
-  "../stories/**/!(*.interaction).stories.tsx"
-];
+stories: ['../stories/**/!(*.interaction).stories.tsx']
 ```
 
 Use `!(pattern)` within the glob, not `!path` as prefix.
@@ -307,12 +311,14 @@ Use `storySort.order` in preview.ts to enforce hierarchy.
 ## Migration from v8
 
 **Key changes:**
+
 1. Manager API: `@storybook/manager-api` → `storybook/manager-api`
 2. No `@storybook/blocks` - use plain MDX
 3. Test utilities: separate packages → `storybook/test`
 4. UI config strictly in manager.ts
 
 **Checklist:**
+
 - [ ] Move UI config from preview.ts to manager.ts
 - [ ] Update import paths
 - [ ] Remove `@storybook/blocks` imports

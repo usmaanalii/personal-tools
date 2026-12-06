@@ -51,6 +51,7 @@ export const InteractiveDemo = {
 ```
 
 **Why interactive stories matter:**
+
 - Shows real-world behavior (users see transitions, not just snapshots)
 - Demonstrates timing and animation
 - Helps designers understand async UX patterns
@@ -76,6 +77,7 @@ export const InteractiveDemo = {
 ```
 
 **Why CSS Grid?**
+
 - `w-[424px] max-w-full` doesn't work - fixed width overrides `max-w-full`
 - `w-full max-w-[424px]` allows content to dictate width (width changes as content changes)
 - `minmax(0, 424px)` in grid column: max 424px, shrinks to fit container below that
@@ -115,6 +117,7 @@ Interactive controls should adapt to mobile viewports:
 ```
 
 **Why responsive controls?**
+
 - `flex-col` on mobile: Buttons stack vertically
 - `w-full` on mobile: Full-width buttons = better touch targets
 - `sm:flex-row` on desktop: Buttons inline horizontally
@@ -150,6 +153,7 @@ export const InteractiveDemo = {
 ```
 
 **Why clarifying notes matter:**
+
 - Prevents designers thinking examples are hardcoded
 - Makes customization boundaries explicit
 - Uses non-technical language (not "via errorContent prop")

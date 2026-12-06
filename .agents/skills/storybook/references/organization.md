@@ -33,6 +33,7 @@ Use `storySort.order` in preview.ts to enforce this hierarchy.
 Co-locate stories with components or keep them separate - both work:
 
 **Co-located:**
+
 ```
 components/
 ├── Button/
@@ -42,6 +43,7 @@ components/
 ```
 
 **Separate:**
+
 ```
 components/Button/
 ├── Button.tsx
