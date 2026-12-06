@@ -20,15 +20,22 @@ function configureAuth() {
 
 it('withholds identity when Supabase rejects a forged access cookie', async () => {
   configureAuth()
+  const verifyUser = vi.fn()
   server.use(
-    http.get(`${provider}/auth/v1/user`, () => {
+    http.get(`${provider}/auth/v1/user`, ({ request }) => {
+      verifyUser(request.headers.get('authorization'))
       return HttpResponse.json({ code: 'bad_jwt' }, { status: 401 })
     }),
   )
+
   const { cookies } = new NextRequest(site, {
     headers: { cookie: 'next-lab-access=forged-token' },
   })
-  await expect(readSession(cookies)).resolves.toEqual({ status: 'guest' })
+
+  const session = await readSession(cookies)
+
+  expect(session).toEqual({ status: 'guest' })
+  expect(verifyUser).toHaveBeenCalledExactlyOnceWith('Bearer forged-token')
 })
 
 it('rejects cross-origin changes without setting cookies', async () => {
@@ -53,7 +60,7 @@ it('rejects cross-origin changes without setting cookies', async () => {
   expect(end.headers.getSetCookie()).toEqual([])
 })
 
-it('keeps sign-in disabled when deployed over a non-loopback HTTP origin', async () => {
+it('rejects sign-in from the configured origin when it uses non-loopback HTTP', async () => {
   configureAuth()
   const insecureOrigin = 'http://lab.example.test'
   vi.stubEnv('AUTH_ORIGIN', insecureOrigin)
@@ -106,15 +113,17 @@ it('starts Google sign-in with a private proof key and a fixed callback', async 
 
 it('signs out only the current session and removes both cookies', async () => {
   configureAuth()
+  const revoke = vi.fn()
   server.use(
     http.post(`${provider}/auth/v1/logout`, ({ request }) => {
-      expect(new URL(request.url).searchParams.get('scope')).toBe('local')
-      expect(request.headers.get('authorization')).toBe(
-        'Bearer provider-access',
+      revoke(
+        new URL(request.url).searchParams.get('scope'),
+        request.headers.get('authorization'),
       )
       return new HttpResponse(null, { status: 204 })
     }),
   )
+
   const response = await signOut(
     new NextRequest(`${site}/auth/sign-out`, {
       method: 'POST',
@@ -125,7 +134,12 @@ it('signs out only the current session and removes both cookies', async () => {
       },
     }),
   )
+
   expect(response.status).toBe(204)
+  expect(revoke).toHaveBeenCalledExactlyOnceWith(
+    'local',
+    'Bearer provider-access',
+  )
   expect(response.headers.getSetCookie()).toEqual(
     expect.arrayContaining([
       expect.stringMatching(/next-lab-access=;.*Max-Age=0/i),
@@ -198,7 +212,7 @@ it('rotates the cookies when the access cookie expires and forwards the new sess
   )
 })
 
-it('renders only the account verified by Supabase for the current request', async () => {
+it('returns only the identity verified by Supabase for the current request', async () => {
   configureAuth()
   server.use(
     http.get(`${provider}/auth/v1/user`, ({ request }) => {
@@ -265,17 +279,24 @@ it('exchanges a Google callback with its proof key and sets private session cook
 
   expect(response.headers.get('location')).toBe(`${site}/#account`)
   expect(response.headers.get('cache-control')).toBe('private, no-store')
-  const cookies = response.headers.getSetCookie()
-  const sessionCookies = cookies.filter((cookie) =>
-    /provider-(access|refresh)/.test(cookie),
-  )
-  expect(sessionCookies).toHaveLength(2)
-  expect(
-    sessionCookies.every(
-      (cookie) => /HttpOnly/i.test(cookie) && /Secure/i.test(cookie),
-    ),
-  ).toBe(true)
-  expect(cookies).toContainEqual(
+  expect(response.cookies.getAll()).toHaveLength(3)
+  expect(response.cookies.get('next-lab-access')).toMatchObject({
+    value: 'provider-access',
+    httpOnly: true,
+    secure: true,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 3600,
+  })
+  expect(response.cookies.get('next-lab-refresh')).toMatchObject({
+    value: 'provider-refresh',
+    httpOnly: true,
+    secure: true,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 30 * 24 * 60 * 60,
+  })
+  expect(response.headers.getSetCookie()).toContainEqual(
     expect.stringMatching(/next-lab-pkce=;.*Max-Age=0/i),
   )
 })

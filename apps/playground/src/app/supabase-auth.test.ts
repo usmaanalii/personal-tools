@@ -196,6 +196,40 @@ it('cleans a denied callback and never exchanges the accompanying code', async (
   expect(tokenRequest).not.toHaveBeenCalled()
 })
 
+it.each([
+  {
+    input: '?chapter=2&code=first&code=second#verses',
+    cleaned: '?chapter=2#verses',
+  },
+  {
+    input: '?chapter=2&code=fixture#refresh_token=fragment-fixture',
+    cleaned: '?chapter=2',
+  },
+])(
+  'rejects an ambiguous callback at $input without exchanging a code',
+  async ({ input, cleaned }) => {
+    const exchange = vi.fn()
+    server.use(
+      http.post(`${config.supabaseUrl}/auth/v1/token`, () => {
+        exchange()
+        return tokenResponse()
+      }),
+    )
+
+    const reader = '/personal-tools/quran/'
+    await createSupabaseAuth({ ...config, navigate: () => {} }).signIn()
+    window.history.replaceState({}, '', reader + input)
+
+    const result = await createSupabaseAuth(config).callback
+
+    expect(result).toBe('failed')
+    expect(
+      window.location.pathname + window.location.search + window.location.hash,
+    ).toBe(reader + cleaned)
+    expect(exchange).not.toHaveBeenCalled()
+  },
+)
+
 it('verifies a deletion link with the original session and keeps the reader URL clean', async () => {
   const verified = vi.fn()
   const signInExchange = vi.fn()
