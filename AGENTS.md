@@ -35,6 +35,8 @@ This file owns rules shared by the personal-tools workspace. App-specific additi
 
 ## Git workflow
 
+- In a new checkout, including a fresh Cloud workspace, run `pnpm hooks:install` after installing dependencies. Before committing, verify that `git config --local --get core.hooksPath` reports `.githooks`. This setting persists per checkout.
+- The pre-commit hook checks staged files. To catch repository lint failures in unchanged files before pushing, run the repository-wide Biome and Ruff checks listed in the root README.
 - After each completed task or independently reviewable unit of work, show the user the changes and ask whether they want them committed and pushed. Leave changes local until that approval.
 - Push approved changes only to `main` unless the user explicitly specifies another branch. Do not ask which branch to use; `main` is the default.
 - After completing and committing issue work, assess every acceptance criterion against the committed implementation and verification evidence. Record the assessment on the issue with commit links and any evidence limits. Mark only satisfied criteria complete, and close the issue as completed only when all criteria are covered. Leave unmet criteria open with the remaining work stated.
