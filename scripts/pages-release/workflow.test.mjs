@@ -175,7 +175,7 @@ function runBackend(
   return { result, deployed, summary }
 }
 
-test('forced recovery replaces unhealthy hosted functions and verifies the new versions', (t) => {
+test('records both new versions before reporting a failed hosted greeting', (t) => {
   const { result, deployed, summary } = runBackend(t)
   assert.equal(readFileSync(deployed, 'utf8'), 'hello\nquran\n', result.stderr)
   assert.match(
@@ -186,7 +186,7 @@ test('forced recovery replaces unhealthy hosted functions and verifies the new v
   assert.equal(result.status, 1)
 })
 
-test('recovery verifies an unchanged function when the CLI confirms a bundle match', (t) => {
+test('records the existing hello version when the CLI confirms a bundle match', (t) => {
   const { result, deployed, summary } = runBackend(t, {
     deployScript:
       'if [ "$3" = hello ]; then printf "No change found in Function: hello\\n" >&2; else printf "%s\\n" "$3" >> "$DEPLOYED"; fi',

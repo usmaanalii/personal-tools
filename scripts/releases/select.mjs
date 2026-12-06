@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync } from 'node:fs'
+import { githubRepository } from '../release-shared/github.mjs'
 import { projects } from './config.mjs'
 import { selectProjects } from './selection.mjs'
 
@@ -9,21 +10,7 @@ const repository = process.env.GITHUB_REPOSITORY
 if (!/^[\w.-]+\/[\w.-]+$/.test(repository) || !/^[a-f0-9]{40}$/.test(sha))
   throw new Error('Invalid repository or commit')
 
-async function github(path) {
-  const response = await fetch(
-    `https://api.github.com/repos/${repository}/${path}`,
-    {
-      headers: {
-        Authorization: `Bearer ${process.env.GH_TOKEN}`,
-        Accept: 'application/vnd.github+json',
-      },
-      redirect: 'error',
-      signal: AbortSignal.timeout(30_000),
-    },
-  )
-  if (!response.ok) throw new Error('Change baseline lookup failed')
-  return response.json()
-}
+const github = githubRepository(repository, process.env.GH_TOKEN)
 
 // Use each project's last successful environment deployment, rather than just
 // push.before: failed, superseded and skipped runs must not lose pending changes.

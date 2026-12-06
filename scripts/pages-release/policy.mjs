@@ -5,6 +5,7 @@ const workspaceInputs = [
   '.npmrc',
   '.nvmrc',
   '.github/workflows/deploy-pages.yml',
+  '.github/actions/setup-release-node/action.yml',
 ]
 const backendInputs = [
   'supabase/functions/hello/',
@@ -13,6 +14,7 @@ const backendInputs = [
   'apps/playground/data/',
   'apps/playground/scripts/',
   'scripts/pages-release/',
+  'scripts/release-shared/',
 ]
 const generatorDependencyPaths = [
   'pnpm-lock.yaml',

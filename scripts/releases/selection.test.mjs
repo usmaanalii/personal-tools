@@ -43,6 +43,11 @@ test('selects the Next app when the shared auth contract changes', () => {
     expected: projects,
   },
   {
+    name: 'selects every app when shared release tooling changes',
+    changed: ['scripts/release-shared/github.mjs'],
+    expected: projects,
+  },
+  {
     name: 'selects every app when change detection is unavailable',
     changed: null,
     expected: projects,

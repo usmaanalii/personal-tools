@@ -14,6 +14,7 @@ export function selectProjects(projects, paths) {
       (path) =>
         global.includes(path) ||
         path.startsWith('.github/') ||
+        path.startsWith('scripts/release-shared/') ||
         path.startsWith('scripts/releases/'),
     )
   )

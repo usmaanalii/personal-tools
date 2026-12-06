@@ -72,7 +72,14 @@ test('verifies a staged production build before promotion and verifies the publi
   // Visitors should see the new build only after its own URL passes the tests.
   // We then check the public URL too, and keep the old ID for possible recovery.
   const io = platform()
+  const readAlias = io.alias
+  io.alias = async () => {
+    io.evidence.push('confirmed alias')
+    return readAlias()
+  }
+
   const result = await release(project, sha, io)
+
   assert.equal(result.status, 'verified')
   assert.equal(result.previous, 'dpl_previous')
   assert.equal(result.deployment, 'dpl_new')
@@ -80,6 +87,7 @@ test('verifies a staged production build before promotion and verifies the publi
     'staged',
     'smoke:https://next-unique.vercel.app',
     'promoted:dpl_new',
+    'confirmed alias',
     'smoke:https://next.vercel.app',
   ])
 })
@@ -139,19 +147,29 @@ test('refuses a changed project, competing deployment owner, or stale commit bef
   }
 })
 
-;[
-  { name: 'rejects a failed build before promotion', state: 'ERROR' },
-  { name: 'rejects a cancelled build before promotion', state: 'CANCELED' },
-  { name: 'rejects a deployment that never becomes ready', state: 'BUILDING' },
-].forEach(({ name, state }) => {
+for (const [name, state, error] of [
+  ['rejects a failed build before promotion', 'ERROR', 'Deployment failed'],
+  [
+    'rejects a cancelled build before promotion',
+    'CANCELED',
+    'Deployment failed',
+  ],
+  [
+    'rejects a deployment that never becomes ready',
+    'BUILDING',
+    'Deployment readiness timeout',
+  ],
+]) {
   test(name, async () => {
     const io = platform()
     const original = await io.deployment()
     io.deployment = async () => ({ ...original, readyState: state })
-    await assert.rejects(release(project, sha, io), /readiness|failed/i)
+
+    await assert.rejects(release(project, sha, io), { message: error })
+
     assert.deepEqual(io.evidence, ['staged'])
   })
-})
+}
 
 test('promotes after a building deployment becomes ready', async () => {
   const io = platform()
@@ -195,8 +213,14 @@ test('a production alias mismatch fails verification after publication', async (
   // A successful promote command does not prove the public domain switched.
   // This failure happens after publication, so recovery needs the release record.
   const io = platform({ alias: async () => 'dpl_other' })
+
   await assert.rejects(release(project, sha, io), /alias/i)
-  assert.equal(io.evidence.includes('promoted:dpl_new'), true)
+
+  assert.deepEqual(io.evidence, [
+    'staged',
+    'smoke:https://next-unique.vercel.app',
+    'promoted:dpl_new',
+  ])
 })
 
 test('a second project uses identical release logic with independent identity, runtime and verification URL', async () => {

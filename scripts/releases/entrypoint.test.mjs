@@ -86,7 +86,7 @@ test('the real runner requests structured CLI failures and keeps raw diagnostics
         rootDirectory: configured.root, nodeVersion: '22.x', link: null,
       })),
       http.get('https://api.github.com/repos/usmaanalii/personal-tools/git/ref/heads/main', ({ request }) => {
-        if (new URL(request.url).search || request.headers.get('authorization') !== 'Bearer fake-token') {
+        if (new URL(request.url).search || request.headers.get('authorization') !== 'Bearer fake-github-token') {
           return new HttpResponse(null, { status: 400 });
         }
         return HttpResponse.json({ object: { sha: process.env.GITHUB_SHA } });
@@ -99,6 +99,9 @@ test('the real runner requests structured CLI failures and keeps raw diagnostics
     );
     server.listen({ onUnhandledFrame: 'error' });
     childProcess.execFile = (file, args, options, callback) => {
+      if (options.env.GH_TOKEN || options.env.VERCEL_AUTOMATION_BYPASS_SECRET || options.env.VERCEL_TOKEN !== 'fake-token') {
+        throw new Error('Unexpected credentials in settings CLI environment');
+      }
       const error = Object.assign(new Error('CLI failed'), { code: 1 });
       const stdout = args.includes('--non-interactive')
         ? JSON.stringify({ status: 'error', reason: 'forbidden', message: 'Rejected credential fake-token', hint: 'private-value' })
@@ -131,7 +134,7 @@ test('the real runner requests structured CLI failures and keeps raw diagnostics
               GITHUB_EVENT_NAME: 'push',
               GITHUB_REPOSITORY: 'usmaanalii/personal-tools',
               VERCEL_TOKEN: 'fake-token',
-              GH_TOKEN: 'fake-token',
+              GH_TOKEN: 'fake-github-token',
               VERCEL_AUTOMATION_BYPASS_SECRET: 'fake-bypass',
               GITHUB_STEP_SUMMARY: '',
             },

@@ -11,20 +11,26 @@ const config = {
 
 function releaseIo(overrides = {}) {
   const calls = []
+  const versionReads = []
   const io = {
     assertCurrent: async () => calls.push('current'),
-    version: async (slug) => (calls.includes(slug) ? 2 : 1),
+    version: async (slug, options) => {
+      versionReads.push({ slug, options })
+      return calls.includes(slug) ? 2 : 1
+    },
     deploy: async (slug) => calls.push(slug),
     record: (slug, version) => calls.push(`${slug}@${version}`),
     smoke: async () => calls.push('smoke'),
     ...overrides,
   }
-  return { calls, io }
+  return { calls, versionReads, io }
 }
 
 test('verifies and records both function versions before hosted smoke', async () => {
-  const { calls, io } = releaseIo()
+  const { calls, versionReads, io } = releaseIo()
+
   await releaseBackend(config, io)
+
   assert.deepEqual(calls, [
     'current',
     'hello',
@@ -32,6 +38,12 @@ test('verifies and records both function versions before hosted smoke', async ()
     'quran',
     'quran@2',
     'smoke',
+  ])
+  assert.deepEqual(versionReads, [
+    { slug: 'hello', options: undefined },
+    { slug: 'quran', options: undefined },
+    { slug: 'hello', options: { requirePublic: true } },
+    { slug: 'quran', options: { requirePublic: true } },
   ])
 })
 

@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { promisify } from 'node:util'
 import { setTimeout } from 'node:timers/promises'
+import { githubRepository } from '../release-shared/github.mjs'
 import { project } from './config.mjs'
 import { release } from './release.mjs'
 import { commandFailure, settingsFailureMessage } from './command-failure.mjs'
@@ -10,14 +11,16 @@ import { deploymentOutput } from './deployment-output.mjs'
 const exec = promisify(execFile)
 const config = project(process.argv[2])
 const sha = process.env.GITHUB_SHA
+const repository = process.env.GITHUB_REPOSITORY
 if (
   process.env.GITHUB_REF !== 'refs/heads/main' ||
   !['push', 'workflow_dispatch'].includes(process.env.GITHUB_EVENT_NAME) ||
   !/^[a-f0-9]{40}$/.test(sha ?? '') ||
-  !/^[\w.-]+\/[\w.-]+$/.test(process.env.GITHUB_REPOSITORY ?? '')
+  !/^[\w.-]+\/[\w.-]+$/.test(repository ?? '')
 ) {
   throw new Error('Releases require an exact main-branch push or dispatch')
 }
+const github = githubRepository(repository, process.env.GH_TOKEN)
 const baseEnv = {
   ...process.env,
   VERCEL_ORG_ID: config.teamId,
@@ -43,14 +46,14 @@ function save() {
 }
 save()
 
-async function api(path, { github = false } = {}) {
-  const origin = github ? 'https://api.github.com' : 'https://api.vercel.com'
+async function vercelMetadata(path) {
+  const origin = 'https://api.vercel.com'
   const url = new URL(path, origin)
   if (url.origin !== origin) throw new Error('Unexpected API origin')
-  if (!github) url.searchParams.set('teamId', config.teamId)
+  url.searchParams.set('teamId', config.teamId)
   const response = await fetch(url, {
     headers: {
-      Authorization: `Bearer ${github ? process.env.GH_TOKEN : process.env.VERCEL_TOKEN}`,
+      Authorization: `Bearer ${process.env.VERCEL_TOKEN}`,
       Accept: 'application/json',
     },
     redirect: 'error',
@@ -96,7 +99,7 @@ async function command(
 }
 
 async function alias() {
-  const data = await api(
+  const data = await vercelMetadata(
     `/v4/aliases/${new URL(config.productionUrl).hostname}`,
   )
   if (
@@ -121,14 +124,8 @@ try {
     )
   }
   const result = await release(config, sha, {
-    project: () => api(`/v9/projects/${config.projectId}`),
-    head: async () =>
-      (
-        await api(
-          `/repos/${process.env.GITHUB_REPOSITORY}/git/ref/heads/main`,
-          { github: true },
-        )
-      ).object.sha,
+    project: () => vercelMetadata(`/v9/projects/${config.projectId}`),
+    head: async () => (await github('git/ref/heads/main')).object.sha,
     current: alias,
     stage: async () => {
       record.previous = await alias()
@@ -165,7 +162,7 @@ try {
         { authenticated: true },
       )
       const candidate = deploymentOutput(output)
-      const data = await api(`/v13/deployments/${candidate.id}`)
+      const data = await vercelMetadata(`/v13/deployments/${candidate.id}`)
       if (data.id !== candidate.id || `https://${data.url}` !== candidate.url)
         throw new Error(
           'CLI deployment identity does not match platform metadata',
@@ -178,7 +175,7 @@ try {
     },
     deployment: async (id) => {
       if (!/^dpl_[\w]+$/.test(id)) throw new Error('Invalid deployment ID')
-      const data = await api(`/v13/deployments/${id}`)
+      const data = await vercelMetadata(`/v13/deployments/${id}`)
       return { ...data, teamId: data.ownerId }
     },
     smoke: async (url) => {

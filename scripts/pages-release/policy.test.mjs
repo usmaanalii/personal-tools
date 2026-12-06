@@ -104,16 +104,21 @@ test('a frontend dependency bump leaves the verified Edge Functions in place', a
   const lock = 'pnpm-lock.yaml'
   const oldManifest = readFileSync(manifest, 'utf8')
   const oldLock = readFileSync(lock, 'utf8')
+  const react = JSON.parse(oldManifest).dependencies.react.replace(/^\^/, '')
+  const updatedManifest = oldManifest.replaceAll(react, '99.0.0')
+  const updatedLock = oldLock.replaceAll(react, '99.0.0')
+  assert.notEqual(updatedManifest, oldManifest)
+  assert.notEqual(updatedLock, oldLock)
+
   const result = await selectRelease(
     { revision },
     {
       latest: async () => verified,
       changedSince: async () => [manifest, lock],
       readAt: (sha, path) => {
-        const contents = path === manifest ? oldManifest : oldLock
-        return sha === revision
-          ? contents.replaceAll('19.3.1', '19.3.2')
-          : contents
+        if (path === manifest)
+          return sha === revision ? updatedManifest : oldManifest
+        return sha === revision ? updatedLock : oldLock
       },
     },
   )
@@ -123,16 +128,30 @@ test('a frontend dependency bump leaves the verified Edge Functions in place', a
 test('a changed Zod resolution selects the backend even when only the lockfile changed', async () => {
   const revision = 'b'.repeat(40)
   const lock = readFileSync('pnpm-lock.yaml', 'utf8')
-  const result = await selectRelease(
+  const manifest = JSON.parse(
+    readFileSync('apps/playground/package.json', 'utf8'),
+  )
+  const updatedLock = lock.replaceAll(manifest.dependencies.zod, '99.0.0')
+  assert.notEqual(updatedLock, lock)
+  const io = {
+    latest: async () => verified,
+    changedSince: async () => ['pnpm-lock.yaml'],
+  }
+
+  const changed = await selectRelease(
     { revision },
     {
-      latest: async () => verified,
-      changedSince: async () => ['pnpm-lock.yaml'],
-      readAt: (sha) =>
-        sha === revision ? lock.replaceAll('4.6.7', '4.6.8') : lock,
+      ...io,
+      readAt: (sha) => (sha === revision ? updatedLock : lock),
     },
   )
-  assert.deepEqual(result, { backend: true, pages: true })
+  const unchanged = await selectRelease(
+    { revision },
+    { ...io, readAt: () => updatedLock },
+  )
+
+  assert.deepEqual(changed, { backend: true, pages: true })
+  assert.deepEqual(unchanged, { backend: false, pages: true })
 })
 
 test('unreadable generator dependencies require a backend release', async () => {
@@ -159,6 +178,7 @@ test('backend README and policy-test changes do not redeploy a verified bundle',
     needsBackendRelease([
       'supabase/functions/quran/README.md',
       'scripts/pages-release/policy.test.mjs',
+      'scripts/release-shared/github.test.mjs',
     ]),
     false,
   )
@@ -177,6 +197,22 @@ test('each shipped backend input selects a backend release', () => {
     'apps/playground/scripts/lane-data/import.py',
     'apps/playground/scripts/mufradat-data/import.py',
     '.github/workflows/deploy-pages.yml',
+    '.github/actions/setup-release-node/action.yml',
+    'scripts/release-shared/github.mjs',
   ])
     assert.equal(needsBackendRelease([path]), true, path)
+})
+
+test('selects both releases when the shared runtime setup changes', async () => {
+  const result = await selectRelease(
+    {},
+    {
+      latest: async () => verified,
+      changedSince: async () => [
+        '.github/actions/setup-release-node/action.yml',
+      ],
+    },
+  )
+
+  assert.deepEqual(result, { backend: true, pages: true })
 })

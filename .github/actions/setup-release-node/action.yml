@@ -1,0 +1,20 @@
+name: Set up release Node and pnpm
+description: Install the workspace package manager and the caller's Node.js runtime
+inputs:
+  node-version:
+    description: Node.js version required by this release job
+    required: false
+  node-version-file:
+    description: Checked-in Node.js version file when the job uses the workspace pin
+    required: false
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+      with:
+        version: 9.5.0
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      with:
+        node-version: ${{ inputs.node-version }}
+        node-version-file: ${{ inputs.node-version-file }}
+        cache: pnpm

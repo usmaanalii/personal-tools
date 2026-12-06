@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
+import { githubRepository } from '../release-shared/github.mjs'
 import { releaseBackend } from './backend.mjs'
 import { latestAttempt, verifyCurrentMain } from './github.mjs'
 import { canPublish, selectRelease } from './policy.mjs'
@@ -12,8 +13,9 @@ const revision = {
   sha: env.GITHUB_SHA,
   event: env.GITHUB_EVENT_NAME,
 }
+const github = githubRepository(env.GITHUB_REPOSITORY, env.GH_TOKEN)
 
-async function api(url, token) {
+async function supabaseMetadata(url, token) {
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
     redirect: 'error',
@@ -22,13 +24,6 @@ async function api(url, token) {
   if (!response.ok)
     throw new Error(`Release API request failed (HTTP ${response.status})`)
   return response.json()
-}
-
-function github(path) {
-  return api(
-    `https://api.github.com/repos/${env.GITHUB_REPOSITORY}/${path}`,
-    env.GH_TOKEN,
-  )
 }
 
 function assertCurrent() {
@@ -102,7 +97,7 @@ async function backend() {
         )
       },
       version: async (slug, { requirePublic = false } = {}) => {
-        const data = await api(
+        const data = await supabaseMetadata(
           `https://api.supabase.com/v1/projects/${projectRef}/functions/${slug}`,
           accessToken,
         )

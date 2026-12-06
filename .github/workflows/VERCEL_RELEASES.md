@@ -47,6 +47,8 @@ The release build uses the real production settings. CI must test that output on
 
 The release job builds production output once with `vercel build --prod`. `deploy --prebuilt` uploads it, and promotion changes the public domain without rebuilding it. The app's `vercel.json` runs only `pnpm build`, since the workflow has already required the quality checks to pass. Frozen dependency installation remains in both the workspace and CLI steps where the tools require it.
 
+The Vercel workflows use the [shared release setup](README.md#shared-release-setup). Selection uses the workspace Node pin. Verification and release both use the selected project's Node version.
+
 The release job depends on the successful quality job for the same workflow commit through `needs: quality`. PR artifacts or success from an unrelated run cannot authorise a release. Retrying a failed release job can reuse that run's successful quality checks while the commit is still current on main. A new manual run checks current main again.
 
 ## What gets cached or saved?

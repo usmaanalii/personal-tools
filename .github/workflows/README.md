@@ -8,6 +8,12 @@ Let PR workflows start, then decide which jobs need to run. The Playground Playw
 
 The Vercel workflow uses a project list and an always-running summary check for the same reason.
 
+## Shared release setup
+
+Pages, Supabase and Vercel jobs use the [release Node setup action](../actions/setup-release-node/action.yml) after checkout. It owns the action pins, pnpm version and package-manager cache. Each job chooses its Node version and runs its own frozen install, keeping selection, build and browser dependencies scoped to the job that uses them.
+
+The release scripts share a [GitHub repository client](../../scripts/release-shared/github.mjs) for metadata reads. Each platform owns its deployment baseline and release decisions. Treat changes to the setup action and shared release client as release inputs for their consumers.
+
 ## Vercel workspace apps
 
 `next-app.yml` reads `scripts/releases/projects.json`, chooses the affected apps, and calls `vercel-app.yml` for each one. PRs compare the base and proposed changes and receive no production credentials. Main pushes compare against each project's last successful GitHub environment deployment. This picks up changes left behind by a failed or superseded release, even after an unrelated push. If CI cannot find a starting commit or work out what changed, it runs the project's checks and release steps. A manual run on `main` runs all configured projects and needs no deployment URL.
