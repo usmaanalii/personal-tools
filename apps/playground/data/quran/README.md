@@ -97,6 +97,10 @@ a separate, empty directory. Repeat with a new parent directory and use
 manifests, reports and notices. Use the same Node and Python versions for
 both runs.
 
+When checking that a tooling change preserves generated output, run these
+commands from a clean checkout of the base revision and again from the
+candidate revision.
+
 ```sh
 out=$(mktemp -d)
 pnpm --filter playground quran:data --require-publication --output "$out/corpus"
