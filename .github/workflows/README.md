@@ -64,9 +64,9 @@ production frontend; it does not prove the hosted Supabase gateway or deployment
 
 ## Shared API contracts
 
-Changes to `packages/api-contracts/**` cause Pages, Playground E2E and Next verification to run, including PR change detection. Function changes also trigger Pages.
+Changes to `packages/api-contracts/**` cause Pages, Playground E2E and Next verification to run, including PR change detection. Changes to the deployed `hello` and `quran` sources select the backend through the Pages workflow.
 
-Playground E2E installs Deno 2.9.6 and runs `pnpm --filter edge-functions check:deno` on both actual function entry points with frozen function lockfiles. It also runs the Node/MSW handler tests. Deno checks imports and types; it cannot confirm a hosted deployment or provider credentials. Deploy and verify the Quran v2 backend before publishing the frontend that uses it.
+Playground E2E and the Pages quality job install Deno 2.9.6 and run `pnpm --filter edge-functions check:deno` with frozen lockfiles for `hello`, `quran` and `account-deletion`. Both jobs also run the Node/MSW handler tests. The Deno check covers imports and types. Hosted verification and provider credentials belong to the deployment jobs. Deploy and verify the Quran v2 backend before publishing the frontend that uses it.
 
 ## Combined Pages artifact and Storybook
 
@@ -93,6 +93,8 @@ Before enabling the workflow on `main`, configure the GitHub Actions environment
 - Set the environment variable `SUPABASE_PROJECT_REF` to the existing project reference. Its HTTPS URL must match the repository's `VITE_SUPABASE_URL`.
 - Set the environment secret `SUPABASE_ACCESS_TOKEN` to a Supabase Management API access token with access to read and deploy Edge Functions in that project. The Supabase CLI may also require project or production branch read access. The Quran function reads its environment selector, credential pairs and allowed origins from Supabase secrets. See the [environment switch and rollback guide](../../supabase/functions/quran/README.md#production-access).
 - The PR checks run the contract suite, frozen Deno checks and release-policy tests without deployment credentials. The production job generates all four licensed bundles and uses pinned CLI 3.0.0 with Docker. See [Edge Function deployment](../../supabase/functions/README.md#development-and-deployment).
+
+The production job deploys and verifies `hello` and `quran`. The hosted account-deletion rollout is tracked in [issue #40](https://github.com/usmaanalii/personal-tools/issues/40).
 
 The run summary lists the commit, run and attempt, each verified function version and hosted smoke results. When the CLI confirms the hosted bundle and JWT setting match, the release verifies the existing function version and still runs hosted smoke checks. If deployment or smoke fails, check the summary and live function versions. One function may already be live, and Pages waits for a verified release. Fix the cause, then dispatch a fresh run on `main` with `gh workflow run deploy-pages.yml --ref main`. That command also recovers Pages after a successful backend deploy. To run the backend deployment and verification job regardless of release selection, add `-f force_backend=true`. Use fresh dispatches for production recovery because reruns can reuse earlier gate results. Runs created before this workflow change retain their original job graph.
 

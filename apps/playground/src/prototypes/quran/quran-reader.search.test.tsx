@@ -215,7 +215,7 @@ it('identifies unknown coverage when a search page is empty', async () => {
   expect(screen.queryByText(/matching ayat/)).not.toBeInTheDocument()
 })
 
-it('reports no matching ayat when the complete search verifies a zero total', async () => {
+it('reports no matching ayat without a limited-coverage notice for a complete search', async () => {
   server.use(
     http.get(`${quranEndpoint}/search`, () =>
       HttpResponse.json({
@@ -237,6 +237,11 @@ it('reports no matching ayat when the complete search verifies a zero total', as
   await user.click(screen.getByRole('button', { name: 'Search Quran' }))
 
   expect(await screen.findByText('No matching ayat.')).toHaveRole('status')
+  expect(
+    screen.queryByText(
+      'Search is limited to chapters available in the reader.',
+    ),
+  ).not.toBeInTheDocument()
 })
 
 it('announces the matching ayah total and restores the Arabic query and result focus on return', async () => {
