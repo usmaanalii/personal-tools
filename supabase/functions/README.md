@@ -42,7 +42,7 @@ Set `ACCOUNT_DELETION_PLAYGROUND_CALLBACK` and `ACCOUNT_DELETION_NEXT_CALLBACK` 
 
 Route deletion links to the deletion verifier before handling ordinary sign-in. Send the proof code and intent with the session that requested the link. When verification succeeds, show the final confirmation and preserve the existing app session. Only explicit confirmation can start deletion.
 
-Run the HTTP tests with `pnpm --filter edge-functions test tests/account-deletion`. They check the Auth and RPC request contracts and whether rejected or pending claims reach the admin deletion endpoint. Run `supabase test db` against a local Supabase stack after applying both account-deletion migrations. The database tests cover intent ownership, proof expiry and replay, browser-role grants, and sequential claims. They roll back their fixtures.
+Run the HTTP tests with `pnpm --filter edge-functions test tests/account-deletion`. They check the Auth and RPC request contracts and whether rejected or pending claims reach the admin deletion endpoint. Run `supabase test db` against a local Supabase stack after applying both account-deletion migrations. The database tests cover intent ownership, proof expiry and replay, browser-role grants, and sequential claims. They roll back their fixtures. If the local Supabase stack cannot start, run the account-deletion SQL checks on isolated PostgreSQL. Apply the Supabase Auth and project migrations, recreate the database roles used by the tests, and record which parts of Supabase the run exercised.
 
 The [Playground integration](../../apps/playground/README.md#account-deletion) is available for controlled local builds. Next.js integration, reconciliation, auditing, expired-intent cleanup and hosted rollout are pending.
 
