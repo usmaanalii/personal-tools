@@ -70,11 +70,11 @@ On the deployed reader, request a link for a controlled test address. Open it in
 
 ### Account deletion
 
-Set `VITE_ACCOUNT_DELETION_ENABLED=true` for a controlled local build. The Pages workflow leaves this option off. Point the build at a test Supabase project with the account-deletion migrations and Edge Function installed. Set `ACCOUNT_DELETION_PLAYGROUND_CALLBACK` in the Edge Function environment to the exact reader URL for that build, including the trailing slash. Configure the exact reader path and deletion-intent query pattern in Supabase Auth and use a controlled mailbox. [Backend redirect configuration](../../supabase/functions/README.md#account-deletion) The reader calls the function with the current session and public key. The service role key belongs in the function environment.
+The Pages workflow enables deletion for production builds on `main` and checks the hosted Edge Function before publishing. For a controlled local build, set `VITE_ACCOUNT_DELETION_ENABLED=true` and use a test Supabase project with the account-deletion migrations and Edge Function installed. Set `ACCOUNT_DELETION_PLAYGROUND_CALLBACK` in the Edge Function environment to the exact reader URL for that build, including the trailing slash. Configure the exact reader path and deletion-intent query pattern in Supabase Auth and use a controlled mailbox. [Backend redirect configuration](../../supabase/functions/README.md#account-deletion) The reader calls the function with the current session and public key. The service role key belongs in the function environment.
 
 In the reader, sign in and choose **Delete account**. Send a verification link and open it in the browser that sent it. The link opens the final confirmation. Cancelling invalidates the request. A successful deletion ends the browser session and returns you to guest reading. A pending deletion is shown as pending while the server outcome is unresolved.
 
-The reader auth browser tests check the callback at the static Pages path, keyboard focus and dialog fit with HTTP fixtures. For a live check, use disposable accounts and an isolated Supabase project with mail delivery. Verify cancellation, a successful deletion and rejection of the deleted account's old session. Complete hosted verification before enabling deletion on Pages.
+The reader auth browser tests check the callback at the static Pages path, keyboard focus and dialog fit with HTTP fixtures. For a live check, use disposable accounts and an isolated Supabase project with mail delivery. Verify cancellation, a successful deletion and rejection of the deleted account's old session. Record hosted deletion results in [#113](https://github.com/usmaanalii/personal-tools/issues/113).
 
 ## Quran API setup
 
