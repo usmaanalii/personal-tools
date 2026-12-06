@@ -80,7 +80,19 @@ corepack pnpm install
 pnpm hooks:install
 ```
 
-Run `pnpm hooks:install` once per checkout. The pre-commit hook formats staged files with Biome and stages the formatting before Git creates the commit. Biome’s `--staged` flag selects staged paths but formats their working copies. Keep the guard against partially staged files so re-staging the formatting cannot also stage unrelated edits.
+Run `pnpm hooks:install` once per checkout. The pre-commit hook checks staged Python files with Ruff and formats staged files supported by Biome. It stages Biome's edits before Git creates the commit. The hook rejects partially staged files so its checks and formatting use the same content as the commit.
+
+For Python changes, install the pinned Ruff version in a virtual environment. The hook can find `.venv` at the repository root.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements-lint.txt
+python -m ruff check .
+python -m ruff format --check .
+```
+
+Use `python -m ruff format <path>` to apply formatting and `python -m ruff check --fix <path>` to apply safe lint fixes. Review and stage those edits before committing.
 
 Run Playground locally:
 
@@ -102,7 +114,7 @@ pnpm test:e2e
 
 Biome lints supported source and configuration files across the repository, including new apps. It uses the recommended rules, follows `.gitignore`, and excludes generated Next.js declarations and the pnpm lockfile. To format an individual file, run `pnpm exec biome format --write <path>`. Import organisation is disabled. The Next.js quality check also checks formatting with Biome and adds Next.js/React and floating-promise lint rules. Documented inline exceptions preserve the Quran reader's focus and CSS cascade behaviour.
 
-The **Biome lint** GitHub Actions check runs lint and formatting checks on every pull request and push to `main`. Add it as a required check in branch protection to enforce both before merge.
+The **Biome lint** GitHub Actions check runs Biome and Ruff on every pull request and push to `main`. Make it a required check in branch protection to enforce lint and formatting before merge.
 
 Run a workspace app directly with `pnpm --filter playground <script>`.
 
