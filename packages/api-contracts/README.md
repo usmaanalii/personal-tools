@@ -40,6 +40,8 @@ limit and a default page of 1.
 Quran verses may additionally contain `words: QuranWord[]`. Each word has
 `chapter`, `verse`, `position` (positive provider position), `arabic`, and nullable
 `meaning` and `transliteration`. The occurrence key is `chapter:verse:position`.
+The reader, morphology lookup and offline corpus importer use `occurrenceKey`
+from the Quran contract to derive this identity.
 Only selectable words are included; end markers are excluded. Consumers may
 ignore this additive field. Invalid optional word enrichment is discarded while
 the base verse remains validated; the reader also checks occurrence chapter and

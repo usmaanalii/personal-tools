@@ -1,9 +1,13 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import type {
   MufradatEntry,
   QuranWord,
 } from '@scratch-pages/api-contracts/quran'
-import { createMufradatReader, type MufradatResult } from './mufradat-data'
+import { createMufradatReader } from './mufradat-data'
+import {
+  dictionaryPanelKey,
+  useDictionaryLookup,
+} from './use-dictionary-lookup'
 import { Button } from '@scratch-pages/ui'
 
 export function WordMufradat({
@@ -16,11 +20,7 @@ export function WordMufradat({
   const [localReader] = useState(createMufradatReader)
   const reader = suppliedReader ?? localReader
   return (
-    <MufradatPanel
-      key={`${word.chapter}:${word.verse}:${word.position}:${JSON.stringify(word.grammar)}`}
-      word={word}
-      reader={reader}
-    />
+    <MufradatPanel key={dictionaryPanelKey(word)} word={word} reader={reader} />
   )
 }
 
@@ -31,39 +31,12 @@ function MufradatPanel({
   readonly word: QuranWord
   readonly reader: ReturnType<typeof createMufradatReader>
 }) {
-  const [result, setResult] = useState<MufradatResult | null>(null)
-  const [status, setStatus] = useState<'loading' | 'failed' | 'ready'>(
-    'loading',
-  )
-  const pending = useRef<AbortController | null>(null)
-  const section = useRef<HTMLElement>(null)
-  const load = useCallback(
-    async (controller: AbortController, trigger?: HTMLButtonElement) => {
-      if (pending.current) return
-      pending.current = controller
-      setStatus('loading')
-      try {
-        const value = await reader(word, controller.signal)
-        if (controller.signal.aborted) return
-        setResult(value)
-        setStatus('ready')
-        if (trigger === document.activeElement) section.current?.focus()
-      } catch {
-        if (!controller.signal.aborted) setStatus('failed')
-      } finally {
-        if (pending.current === controller) pending.current = null
-      }
-    },
-    [reader, word],
-  )
-  useEffect(() => {
-    const controller = new AbortController()
-    void load(controller)
-    return () => {
-      pending.current?.abort()
-      pending.current = null
-    }
-  }, [load])
+  const { result, status, section, load } = useDictionaryLookup({
+    word,
+    read: reader,
+    initialStatus: 'loading',
+  })
+
   const entries =
     result?.status === 'matched'
       ? [result.entry]
@@ -92,9 +65,7 @@ function MufradatPanel({
           <Button
             variant="outline"
             aria-disabled={status === 'loading'}
-            onClick={(event) =>
-              void load(new AbortController(), event.currentTarget)
-            }
+            onClick={(event) => void load(event.currentTarget)}
           >
             Retry Mufradāt
           </Button>

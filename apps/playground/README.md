@@ -331,11 +331,12 @@ with the Arabic lookup key beside each original headword. A lemma match selects 
 headword; root-related entries can discuss other words and senses. Neither selects
 the meaning in this verse. Responses without provenance show **Match basis unavailable**.
 No verified dictionary match and unavailable morphology have separate announcements.
-Request and individual entry
-failures offer **Retry dictionary** while keeping meaning and successful entries
-visible. Leaving the tab or changing word/grammar discards pending results.
-Successful responses remain cached while the verse is mounted, including closing
-and reopening the dialog. Changing the chapter/page clears that local cache.
+Request and individual entry failures offer **Retry dictionary** while keeping
+meaning and successful entries visible. Lane and Mufradāt cancel pending
+requests when their tab closes or the selected occurrence or grammar changes.
+Each source keeps its own result cache, attribution and retry rules. Cached
+results remain available when the dialog reopens or the reader turns a page.
+Leaving the Read destination clears the local caches.
 
 The #44 import expands the original eight-entry baseline to source-derived root
 groups and exact rootless lemmas. The reader follows bounded continuation pages

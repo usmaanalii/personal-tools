@@ -86,16 +86,26 @@ function serveSelectedEntry(selectedEntry = entry(), match?: LaneMatch) {
   )
 }
 
-it('shows all dictionary entries across pages', async () => {
+it('shows every Lane entry by following the supplied continuation', async () => {
   const entries = Array.from({ length: 13 }, (_, index) => ({
     id: `n${100 + index}`,
     entry: entry(`n${100 + index}`),
   }))
   const revision = 'a'.repeat(64)
   const cursor = `${revision}.12.${'b'.repeat(64)}`
+
   server.use(
-    http.get(`${quranEndpoint}/dictionary/entries`, ({ request }) => {
-      const continued = new URL(request.url).searchParams.get('cursor')
+    http.get(endpoint, ({ request }) => {
+      const query = new URL(request.url).searchParams
+      const continued = query.get('cursor')
+      if (
+        query.get('root') !== 'سمو' ||
+        query.get('lemma') !== 'ٱسْم' ||
+        (continued !== null && continued !== cursor)
+      ) {
+        return new HttpResponse(null, { status: 400 })
+      }
+
       return HttpResponse.json(
         LanePageResponseSchema.parse({
           entries: continued ? entries.slice(12) : entries.slice(0, 12),
@@ -106,7 +116,9 @@ it('shows all dictionary entries across pages', async () => {
       )
     }),
   )
+
   render(<WordDictionary word={word()} />)
+
   expect(await screen.findAllByRole('article')).toHaveLength(13)
   expect(screen.getAllByRole('article')[12]).toHaveAccessibleDescription(
     'Entry n112',

@@ -139,14 +139,19 @@ it('shows distinct verified entries when a word has different stem matches', asy
   ).not.toBeInTheDocument()
 })
 
-it('hides the previous entry when another word is selected', async () => {
+it('hides the previous entry and resets its expansion after changing words', async () => {
   serve()
   const user = userEvent.setup()
   const view = render(<WordMufradat word={word()} />)
+
   await screen.findByRole('article', { name: 'رحم' })
   await user.click(
     screen.getByRole('button', { name: 'Read full Arabic entry' }),
   )
+  expect(
+    screen.getByRole('button', { name: 'Show shorter Arabic entry' }),
+  ).toHaveAttribute('aria-expanded', 'true')
+
   view.rerender(
     <WordMufradat
       word={buildWord({
@@ -162,11 +167,43 @@ it('hides the previous entry when another word is selected', async () => {
   await screen.findByText(
     'No verified Mufradāt entry is available for this word.',
   )
+
   view.rerender(<WordMufradat word={word()} />)
   await screen.findByRole('article', { name: 'رحم' })
+
   expect(
     screen.queryByText(buildMufradatEntry().paragraphs.join(' ')),
   ).not.toBeInTheDocument()
+  expect(
+    screen.getByRole('button', { name: 'Read full Arabic entry' }),
+  ).toHaveAttribute('aria-expanded', 'false')
+})
+
+it('cancels Mufradāt for the previous occurrence even when both words share a stem', async () => {
+  const pending = Promise.withResolvers<Response>()
+  const started = Promise.withResolvers<Request>()
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      started.resolve(request)
+      return pending.promise
+    }),
+  )
+  const selected = word()
+
+  const view = render(<WordMufradat word={selected} />)
+  const previousRequest = await started.promise
+
+  try {
+    serve()
+    view.rerender(
+      <WordMufradat word={{ ...selected, verse: 3, position: 2 }} />,
+    )
+
+    expect(await screen.findByRole('article', { name: 'رحم' })).toBeVisible()
+    expect(previousRequest.signal.aborted).toBe(true)
+  } finally {
+    pending.resolve(HttpResponse.json({ status: 'missing' }))
+  }
 })
 
 it('shows the load error and focuses the dictionary after retry', async () => {

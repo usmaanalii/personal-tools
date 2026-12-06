@@ -1,4 +1,8 @@
-import { useRef, useState, type RefObject } from 'react'
+import { useRef, useState, type ReactNode, type RefObject } from 'react'
+import {
+  occurrenceKey,
+  type QuranWord,
+} from '@scratch-pages/api-contracts/quran'
 import {
   Button,
   TabsRoot,
@@ -6,7 +10,6 @@ import {
   TabsTrigger,
   TabsContent,
 } from '@scratch-pages/ui'
-import { occurrenceKey } from './reading-location'
 import type { WordSelection } from './use-word-selection'
 import { WordContent } from './word-content'
 import { WordDialog } from './word-dialog'
@@ -33,16 +36,20 @@ export function ReaderWordDetails({
   const previous = useRef<HTMLButtonElement>(null)
   const next = useRef<HTMLButtonElement>(null)
   const { word, transition } = selection
+
   const loading = transition?.status === 'loading'
   const failed = transition?.status === 'failed'
   const direction =
     (loading || failed) && transition.direction === -1 ? 'previous' : 'next'
   if (!word) return null
+
+  const selectedOccurrence = occurrenceKey(word)
+
   return (
     <WordDialog
       dismiss={selection.clear}
       getReturnFocusTarget={() =>
-        document.getElementById(`reader-word-${occurrenceKey(word)}`) ??
+        document.getElementById(`reader-word-${selectedOccurrence}`) ??
         undefined
       }
       fallbackFocusRef={readingFocusRef}
@@ -61,57 +68,27 @@ export function ReaderWordDetails({
           <TabsTrigger value="dictionary">Dictionary</TabsTrigger>
           <TabsTrigger value="mufradat">Mufradāt</TabsTrigger>
         </TabsList>
-        <TabsContent
-          key={`grammar:${occurrenceKey(word)}`}
+        <WordStudyTab
+          key={`grammar:${selectedOccurrence}`}
           value="grammar"
-          className="min-h-0 overflow-auto px-1 [scrollbar-gutter:stable]"
+          meaning={word.meaning}
         >
-          <p className="mt-3 text-base font-semibold">
-            {word.meaning ?? 'Meaning unavailable for this word.'}
-          </p>
           <WordGrammar word={word} onRetryGrammar={onRetryGrammar} />
-          <div
-            role="note"
-            aria-label="Word sources"
-            className="mt-6 border-t border-ui-border pt-3 text-sm text-ui-muted"
-          >
-            English word data · Quran Foundation
-          </div>
-        </TabsContent>
-        <TabsContent
-          key={`mufradat:${occurrenceKey(word)}`}
+        </WordStudyTab>
+        <WordStudyTab
+          key={`mufradat:${selectedOccurrence}`}
           value="mufradat"
-          className="min-h-0 overflow-auto px-1 [scrollbar-gutter:stable]"
+          meaning={word.meaning}
         >
-          <p className="mt-3 text-base font-semibold">
-            {word.meaning ?? 'Meaning unavailable for this word.'}
-          </p>
           <WordMufradat word={word} reader={mufradatReader} />
-          <div
-            role="note"
-            aria-label="Word sources"
-            className="mt-6 border-t border-ui-border pt-3 text-sm text-ui-muted"
-          >
-            English word data · Quran Foundation
-          </div>
-        </TabsContent>
-        <TabsContent
-          key={`dictionary:${occurrenceKey(word)}`}
+        </WordStudyTab>
+        <WordStudyTab
+          key={`dictionary:${selectedOccurrence}`}
           value="dictionary"
-          className="min-h-0 overflow-auto px-1 [scrollbar-gutter:stable]"
+          meaning={word.meaning}
         >
-          <p className="mt-3 text-base font-semibold">
-            {word.meaning ?? 'Meaning unavailable for this word.'}
-          </p>
           <WordDictionary word={word} reader={dictionaryReader} />
-          <div
-            role="note"
-            aria-label="Word sources"
-            className="mt-6 border-t border-ui-border pt-3 text-sm text-ui-muted"
-          >
-            English word data · Quran Foundation
-          </div>
-        </TabsContent>
+        </WordStudyTab>
       </TabsRoot>
       <div className="border-t border-ui-border pt-2">
         <div
@@ -179,5 +156,34 @@ export function ReaderWordDetails({
         </nav>
       </div>
     </WordDialog>
+  )
+}
+
+function WordStudyTab({
+  value,
+  meaning,
+  children,
+}: {
+  readonly value: 'grammar' | 'dictionary' | 'mufradat'
+  readonly meaning: QuranWord['meaning']
+  readonly children: ReactNode
+}) {
+  return (
+    <TabsContent
+      value={value}
+      className="min-h-0 overflow-auto px-1 [scrollbar-gutter:stable]"
+    >
+      <p className="mt-3 text-base font-semibold">
+        {meaning ?? 'Meaning unavailable for this word.'}
+      </p>
+      {children}
+      <div
+        role="note"
+        aria-label="Word sources"
+        className="mt-6 border-t border-ui-border pt-3 text-sm text-ui-muted"
+      >
+        English word data · Quran Foundation
+      </div>
+    </TabsContent>
   )
 }

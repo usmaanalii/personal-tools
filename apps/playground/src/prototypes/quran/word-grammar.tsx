@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Skeleton } from '@scratch-pages/ui'
-import type {
-  QuranWord,
-  WordGrammar as GrammarOutcome,
+import {
+  occurrenceKey,
+  type QuranWord,
+  type WordGrammar as GrammarOutcome,
 } from '@scratch-pages/api-contracts/quran'
 import type { RetryGrammar } from './use-reader'
 
@@ -97,7 +98,7 @@ export function WordGrammar({
               {current.analysis.segments.map((segment, index) => (
                 <li
                   // biome-ignore lint/suspicious/noArrayIndexKey: Corpus segments have immutable order within a word occurrence; their ordinal is their identity.
-                  key={`${word.chapter}:${word.verse}:${word.position}:${index + 1}`}
+                  key={`${occurrenceKey(word)}:${index + 1}`}
                   className="rounded-ui-control border border-solid border-ui-border p-4"
                 >
                   <p className="mt-0 font-semibold">

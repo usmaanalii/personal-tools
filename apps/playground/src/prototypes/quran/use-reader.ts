@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react'
-import type { QuranWord, WordGrammar } from '@scratch-pages/api-contracts/quran'
+import {
+  occurrenceKey,
+  type QuranWord,
+  type WordGrammar,
+} from '@scratch-pages/api-contracts/quran'
 import {
   getChapters,
   getVerses,
@@ -7,7 +11,7 @@ import {
   type Ayah,
   type VersePage,
 } from './quran-api'
-import { getVersePage, occurrenceKey } from './reading-location'
+import { getVersePage } from './reading-location'
 
 export type SavedVerse = {
   readonly chapterId: number

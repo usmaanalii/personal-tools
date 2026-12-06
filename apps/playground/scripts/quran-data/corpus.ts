@@ -1,11 +1,11 @@
 /// <reference lib="es2024.object" />
+import { occurrenceKey } from '../../../../packages/api-contracts/src/quran.ts'
 import type {
   MorphologyChapter,
   MorphologySegment,
 } from '../../../../supabase/functions/quran/morphology-data.ts'
 import {
   lookupMorphology,
-  occurrenceKey,
   type WordOccurrence,
 } from '../../../../supabase/functions/quran/morphology-data.ts'
 

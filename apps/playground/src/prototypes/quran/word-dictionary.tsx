@@ -1,7 +1,11 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { Button } from '@scratch-pages/ui'
-import type { QuranWord } from '@scratch-pages/api-contracts/quran'
-import { createLaneReader, type LaneEntry, type LaneResult } from './lane-data'
+import type { LaneEntry, QuranWord } from '@scratch-pages/api-contracts/quran'
+import { createLaneReader, type LaneResult } from './lane-data'
+import {
+  dictionaryPanelKey,
+  useDictionaryLookup,
+} from './use-dictionary-lookup'
 
 function Entry({
   entry,
@@ -88,11 +92,15 @@ export function WordDictionary({
   const [localReader] = useState(createLaneReader)
   return (
     <DictionaryPanel
-      key={`${word.chapter}:${word.verse}:${word.position}:${JSON.stringify(word.grammar)}`}
+      key={dictionaryPanelKey(word)}
       word={word}
       reader={reader ?? localReader}
     />
   )
+}
+
+function hasAllEntries(entries: readonly LaneResult[]) {
+  return entries.every((item) => item.entry !== null)
 }
 
 function DictionaryPanel({
@@ -102,47 +110,23 @@ function DictionaryPanel({
   readonly word: QuranWord
   readonly reader: ReturnType<typeof createLaneReader>
 }) {
-  const [entries, setEntries] = useState<LaneResult[] | null>(null)
-  const [status, setStatus] = useState<'idle' | 'loading' | 'failed' | 'ready'>(
-    'idle',
-  )
-  const pending = useRef<AbortController | null>(null)
-  const dictionary = useRef<HTMLElement>(null)
-  const load = useCallback(
-    async (trigger?: HTMLButtonElement) => {
-      if (pending.current) return
-      const controller = new AbortController()
-      pending.current = controller
-      setStatus('loading')
-      try {
-        const result = await reader(word, controller.signal)
-        if (controller.signal.aborted) return
-        setEntries(result)
-        setStatus('ready')
-        if (
-          trigger === document.activeElement &&
-          result.every((item) => item.entry)
-        )
-          dictionary.current?.focus()
-      } catch {
-        if (!controller.signal.aborted) setStatus('failed')
-      } finally {
-        if (pending.current === controller) pending.current = null
-      }
-    },
-    [reader, word],
-  )
-  useEffect(() => {
-    void load()
-    return () => {
-      pending.current?.abort()
-      pending.current = null
-    }
-  }, [load])
+  const {
+    result: entries,
+    status,
+    section,
+    load,
+  } = useDictionaryLookup({
+    word,
+    read: reader,
+    initialStatus: 'idle',
+    isComplete: hasAllEntries,
+  })
+  const hasUnavailableEntries = entries !== null && !hasAllEntries(entries)
+
   return (
     <div className="my-5 text-base leading-relaxed wrap-anywhere">
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard readers need to focus and scroll the dictionary while retaining the selected word context. */}
-      <section ref={dictionary} aria-label="Lane’s dictionary" tabIndex={0}>
+      <section ref={section} aria-label="Lane’s dictionary" tabIndex={0}>
         <p>
           Root-related entries may discuss other words and senses. A lemma match
           identifies a headword, not the meaning in this verse.
@@ -164,14 +148,14 @@ function DictionaryPanel({
               <Entry key={item.id} entry={item.entry} match={item.match} />
             ),
         )}
-        {entries?.some((item) => !item.entry) && (
+        {hasUnavailableEntries && (
           <p role="status">
             Some dictionary entries are temporarily unavailable.
           </p>
         )}
         {(status === 'failed' ||
           status === 'loading' ||
-          entries?.some((item) => !item.entry)) && (
+          hasUnavailableEntries) && (
           <Button
             variant="outline"
             aria-disabled={status === 'loading'}

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import type { QuranWord } from '@scratch-pages/api-contracts/quran'
+import {
+  occurrenceKey,
+  type QuranWord,
+} from '@scratch-pages/api-contracts/quran'
 import { getVerses, type Ayah, type VersePage } from './quran-api'
-import { getVersePage, occurrenceKey } from './reading-location'
+import { getVersePage } from './reading-location'
 
 type Direction = -1 | 1
 type Transition =

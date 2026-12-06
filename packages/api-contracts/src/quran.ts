@@ -206,6 +206,12 @@ export const WordSchema = z.object({
 })
 export type QuranWord = z.infer<typeof WordSchema>
 
+export function occurrenceKey(
+  word: Pick<QuranWord, 'chapter' | 'verse' | 'position'>,
+) {
+  return `${word.chapter}:${word.verse}:${word.position}`
+}
+
 export const VerseSchema = z.object({
   number: z.number().int().min(1).max(286),
   arabic: z.string().trim().min(1),

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
   GrammarSegmentSchema,
+  occurrenceKey,
   WordSchema as QuranWordSchema,
 } from '../../../packages/api-contracts/src/quran.ts'
 
@@ -28,19 +29,19 @@ export const MorphologyChapterSchema = z
     notices: z.string(),
     words: z.record(z.string(), WordSchema),
   })
-  .refine(
-    (chapter) =>
-      Object.entries(chapter.words).every(([key, word]) => {
-        if (!new RegExp(`^${chapter.chapter}:[1-9]\\d*:[1-9]\\d*$`).test(key))
-          return false
-        return word.segments.every(
-          (segment, index) => segment.id === `${key}:${index + 1}`,
-        )
-      }),
-    'Invalid occurrence identities',
-  )
+  .refine((chapter) => {
+    const keyPattern = new RegExp(`^${chapter.chapter}:[1-9]\\d*:[1-9]\\d*$`)
+
+    return Object.entries(chapter.words).every(([key, word]) => {
+      if (!keyPattern.test(key)) return false
+
+      return word.segments.every(
+        (segment, index) => segment.id === `${key}:${index + 1}`,
+      )
+    })
+  }, 'Invalid occurrence identities')
 export type MorphologySegment = z.infer<typeof SegmentSchema>
-export type MorphologyWord = z.infer<typeof WordSchema>
+type MorphologyWord = z.infer<typeof WordSchema>
 export type MorphologyChapter = z.infer<typeof MorphologyChapterSchema>
 
 export const WordOccurrenceSchema = QuranWordSchema.pick({
@@ -50,9 +51,7 @@ export const WordOccurrenceSchema = QuranWordSchema.pick({
   arabic: true,
 })
 export type WordOccurrence = z.infer<typeof WordOccurrenceSchema>
-export const occurrenceKey = (word: WordOccurrence) =>
-  `${word.chapter}:${word.verse}:${word.position}`
-export const comparableArabic = (value: string) =>
+const comparableArabic = (value: string) =>
   value.normalize('NFC').replace(/ـ/g, '')
 
 export function lookupMorphology(
@@ -60,7 +59,9 @@ export function lookupMorphology(
   word: WordOccurrence,
 ): MorphologyWord | null {
   const analysis = chapter.words[occurrenceKey(word)]
+
   if (chapter.chapter !== word.chapter || !analysis) return null
+
   return comparableArabic(analysis.arabic) === comparableArabic(word.arabic)
     ? analysis
     : null

@@ -13,6 +13,25 @@ export type MorphologyReader = (
 ) => Promise<unknown>
 const grammarBudgetMs = 200
 
+function corpusAvailability(
+  grammar: WordGrammar,
+): NonNullable<QuranWord['availability']> {
+  switch (grammar.status) {
+    case 'temporarily_unavailable':
+      return {
+        corpus: 'temporarily_unavailable',
+        lane: 'unknown',
+        mufradat: 'unknown',
+      }
+    case 'unavailable':
+      return { corpus: 'missing', lane: 'unknown', mufradat: 'unknown' }
+    case 'available':
+      return dictionaryLookups(grammar).length > 0
+        ? { corpus: 'lexical', lane: 'unknown', mufradat: 'unknown' }
+        : { corpus: 'grammar_only', lane: 'missing', mufradat: 'missing' }
+  }
+}
+
 function withGrammar(
   page: VersesResponse,
   grammarFor: (word: QuranWord) => WordGrammar,
@@ -25,40 +44,11 @@ function withGrammar(
         ? {
             words: verse.words.map((word) => {
               const grammar = grammarFor(word)
-              if (grammar.status === 'temporarily_unavailable') {
-                return {
-                  ...word,
-                  grammar,
-                  availability: {
-                    corpus: grammar.status,
-                    lane: 'unknown',
-                    mufradat: 'unknown',
-                  },
-                }
-              }
-              if (grammar.status === 'unavailable') {
-                return {
-                  ...word,
-                  grammar,
-                  availability: {
-                    corpus: 'missing',
-                    lane: 'unknown',
-                    mufradat: 'unknown',
-                  },
-                }
-              }
-              const lexical = dictionaryLookups(grammar).length > 0
-              const corpus = lexical ? 'lexical' : 'grammar_only'
-              const dictionary =
-                corpus === 'grammar_only' ? 'missing' : 'unknown'
+
               return {
                 ...word,
                 grammar,
-                availability: {
-                  corpus,
-                  lane: dictionary,
-                  mufradat: dictionary,
-                },
+                availability: corpusAvailability(grammar),
               }
             }),
           }
@@ -75,6 +65,7 @@ export async function enrichGrammar(
 ): Promise<VersesResponse> {
   if (!readChapter || !page.verses.some((verse) => verse.words?.length))
     return page
+
   const expiresAt = Date.now() + grammarBudgetMs
   const controller = new AbortController()
   const signal = AbortSignal.any([requestSignal, controller.signal])
@@ -85,18 +76,21 @@ export async function enrichGrammar(
       reject(new Error('Grammar budget exceeded'))
     }, grammarBudgetMs)
   })
+
   try {
     const raw = await Promise.race([readChapter(chapter, signal), deadline])
     if (Date.now() >= expiresAt) throw new Error('Grammar budget exceeded')
-    const data = MorphologyChapterSchema.parse(raw)
+    const morphology = MorphologyChapterSchema.parse(raw)
     const enriched = withGrammar(page, (word) => {
-      const analysis = lookupMorphology(data, word)
+      const analysis = lookupMorphology(morphology, word)
       if (!analysis) return { status: 'unavailable' }
+
       return WordGrammarSchema.parse({
         status: 'available',
         segments: analysis.segments,
       })
     })
+
     if (Date.now() >= expiresAt) throw new Error('Grammar budget exceeded')
     return enriched
   } catch {

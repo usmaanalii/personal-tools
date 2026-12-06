@@ -4,9 +4,9 @@ import { fileURLToPath } from 'node:url'
 import { importCorpus } from './corpus.ts'
 import { readPinnedCorpus, sha256 } from './source.ts'
 import { z } from 'zod'
+import { occurrenceKey } from '../../../../packages/api-contracts/src/quran.ts'
 import {
   lookupMorphology,
-  occurrenceKey,
   WordOccurrenceSchema,
 } from '../../../../supabase/functions/quran/morphology-data.ts'
 

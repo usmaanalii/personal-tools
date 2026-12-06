@@ -1,6 +1,8 @@
-import type { QuranWord } from '@scratch-pages/api-contracts/quran'
+import {
+  occurrenceKey,
+  type QuranWord,
+} from '@scratch-pages/api-contracts/quran'
 import type { Ayah } from './quran-api'
-import { occurrenceKey } from './reading-location'
 import {
   describeWordAvailability,
   WordAvailabilityCircles,
