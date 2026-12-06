@@ -33,7 +33,9 @@ string. Consumers render the canonical string as text and ignore invalid ranges.
 An unavailable response is distinct from an empty result. The reader calls
 the Quran function's `/v2/search` route when configured. Results use Content
 API text and translation attribution for the chapters available to the reader.
-The page token is the next provider page number, encoded as a string.
+The page token is the next provider page number, encoded as a string. The Edge
+Function uses `SearchQuerySchema` for the URL query, including the 100-character
+limit and a default page of 1.
 
 Quran verses may additionally contain `words: QuranWord[]`. Each word has
 `chapter`, `verse`, `position` (positive provider position), `arabic`, and nullable

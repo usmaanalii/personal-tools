@@ -18,7 +18,6 @@ import { useChapters, useReader } from './use-reader'
 import { ReaderLoading, VerseSkeleton } from './reader-loading'
 import { WordAvailabilityLegend } from './word-availability'
 import { SearchPanel } from './search-panel'
-import { searchService } from './search-service'
 import { useWordSelection } from './use-word-selection'
 import { ReaderWordDetails } from './reader-word-details'
 
@@ -40,7 +39,8 @@ export default function App() {
 }
 
 function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
-  const searchToggle = useRef<HTMLButtonElement>(null)
+  const navigation = useRef<HTMLElement>(null)
+  const chapterSearchToggle = useRef<HTMLButtonElement>(null)
   const readingHeading = useRef<HTMLHeadingElement>(null)
   const browsingHeading = useRef<HTMLHeadingElement>(null)
   const searchHeading = useRef<HTMLHeadingElement>(null)
@@ -136,10 +136,7 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
     if (document.scrollingElement)
       document.scrollingElement.scrollTop = position
     if (view === 'read' && position > 0) {
-      const top =
-        document
-          .querySelector('nav[aria-label="Reader controls"]')
-          ?.getBoundingClientRect().bottom ?? 0
+      const top = navigation.current?.getBoundingClientRect().bottom ?? 0
       const verse = Array.from(
         document.querySelectorAll<HTMLElement>('.verse-list article'),
       ).find((item) => item.getBoundingClientRect().bottom > top)
@@ -166,19 +163,19 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
     )
       return
     pendingSearchVerse.current = null
-    if (!searchVerse.current) {
+    const verse = searchVerse.current
+
+    if (!verse) {
       setHighlightedVerse(null)
       setNavigationError('The requested verse is unavailable.')
       return
     }
-    searchVerse.current?.focus({ preventScroll: true })
-    searchVerse.current.scrollIntoView({ block: 'start' })
+    verse.focus({ preventScroll: true })
+    verse.scrollIntoView({ block: 'start' })
+
     const navigationBottom =
-      document
-        .querySelector('nav[aria-label="Reader controls"]')
-        ?.getBoundingClientRect().bottom ?? 0
-    const overlap =
-      navigationBottom - searchVerse.current.getBoundingClientRect().top
+      navigation.current?.getBoundingClientRect().bottom ?? 0
+    const overlap = navigationBottom - verse.getBoundingClientRect().top
     if (overlap > 0) window.scrollBy({ top: -overlap, behavior: 'instant' })
     const timer = window.setTimeout(() => setHighlightedVerse(null), 2000)
     return () => {
@@ -235,6 +232,7 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
     <ReaderLayout
       navigation={
         <nav
+          ref={navigation}
           aria-label="Reader controls"
           className="reader-navigation border-0 border-b border-solid border-ui-border bg-ui-surface"
         >
@@ -255,12 +253,10 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
     >
       <div ref={searchContainer} hidden={view !== 'search'}>
         <SearchPanel
-          service={searchService}
           headingRef={searchHeading}
           referenceError={referenceError}
           onEdit={() => setReferenceError('')}
-          onSelect={navigateToVerse}
-          onReference={navigateToVerse}
+          onOpenVerse={navigateToVerse}
         />
       </div>
       {(view === 'chapters' || view === 'bookmarks') && (
@@ -272,7 +268,7 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
             view === 'chapters' && (
               <>
                 <Button
-                  ref={searchToggle}
+                  ref={chapterSearchToggle}
                   variant="outline"
                   aria-expanded={searchOpen}
                   onClick={() => {
@@ -289,7 +285,7 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
                     onClose={() => {
                       setSearchOpen(false)
                       setQuery('')
-                      searchToggle.current?.focus()
+                      chapterSearchToggle.current?.focus()
                     }}
                   />
                 )}

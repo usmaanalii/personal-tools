@@ -1,14 +1,10 @@
 import { Fragment, useRef } from 'react'
 import { Button } from '@scratch-pages/ui'
-import type { SearchResponse, SearchResult } from './search-service'
-
-function translationText(markup: string) {
-  const document = new DOMParser().parseFromString(markup, 'text/html')
-  document.querySelectorAll('script, style, sup, img').forEach((node) => {
-    node.remove()
-  })
-  return document.body.textContent?.trim() ?? ''
-}
+import type {
+  SearchResponse,
+  SearchResult,
+} from '@scratch-pages/api-contracts/quran'
+import { readTranslationText } from './translation-text'
 
 function renderArabic({ arabic, arabicMatches }: SearchResult) {
   if (!arabicMatches?.length) return arabic
@@ -107,7 +103,7 @@ export function SearchResults({
               {renderArabic(result)}
             </span>
             <span className="block wrap-anywhere">
-              {translationText(result.translation)}
+              {readTranslationText(result.translation)}
             </span>
             <span className="mt-2 block text-sm text-ui-muted">
               {result.translationName}

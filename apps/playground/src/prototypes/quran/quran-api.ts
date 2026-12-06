@@ -13,8 +13,13 @@ import {
   MufradatCompleteResponseSchema,
   type MufradatRequest,
   CoverageLookupResponseSchema,
+  SearchRequestSchema,
+  SearchResponseSchema,
+  type SearchRequest,
+  type SearchResponse,
 } from '@scratch-pages/api-contracts/quran'
 import { getSupabaseConfig } from '../../app/supabase-config'
+import { readTranslationText } from './translation-text'
 
 export type { Chapter }
 export type Ayah = {
@@ -27,8 +32,11 @@ export type VersePage = Omit<VersesResponse, 'verses'> & { verses: Ayah[] }
 
 const formatError = 'Quran content has an unexpected format.'
 
-async function getContent(path: string, signal: AbortSignal): Promise<unknown> {
-  const config = getSupabaseConfig()
+async function getContent(
+  path: string,
+  signal: AbortSignal,
+  config = getSupabaseConfig(),
+): Promise<unknown> {
   if (!config) throw new Error('The Quran reader is not configured yet.')
 
   const response = await fetch(
@@ -60,6 +68,24 @@ export async function getChapters(
   const [first, ...rest] = result.data.chapters
   if (!first) throw new Error('No chapters are available.')
   return [first, ...rest]
+}
+
+export async function getSearchResults(
+  request: SearchRequest,
+  signal: AbortSignal,
+): Promise<SearchResponse> {
+  const config = getSupabaseConfig()
+
+  if (!config) return { status: 'unavailable' }
+
+  const { query, language, page } = SearchRequestSchema.parse(request)
+  const params = new URLSearchParams({ query, language })
+
+  if (page) params.set('page', page)
+
+  return SearchResponseSchema.parse(
+    await getContent(`search?${params}`, signal, config),
+  )
 }
 
 export async function lookupCoverage(
@@ -133,15 +159,7 @@ export async function getVerses(
   if (nextPage !== null && nextPage !== page + 1)
     throw new Error('Quran pagination has an unexpected format.')
   const verses = result.data.verses.map((verse): Ayah => {
-    // The contract explicitly carries untrusted HTML. Render only inert text.
-    const document = new DOMParser().parseFromString(
-      verse.translationHtml,
-      'text/html',
-    )
-    document.querySelectorAll('script, style, sup').forEach((node) => {
-      node.remove()
-    })
-    const translation = document.body.textContent?.trim()
+    const translation = readTranslationText(verse.translationHtml)
     if (!translation) throw new Error('The translation is unavailable.')
     const words = verse.words?.every(
       (word) => word.chapter === chapter && word.verse === verse.number,

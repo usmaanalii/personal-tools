@@ -66,8 +66,10 @@ Responses are `no-store`; chapter and verse content are not cached. Access token
 ## Search integration (#67)
 
 `GET /functions/v1/quran/v2/search?query=mercy&language=english` accepts a
-bounded Arabic or English query and an optional numeric `page` token. The
-function requests a separate OAuth2 `search` token, sends `x-auth-token` and
+bounded Arabic or English query and an optional numeric `page` token.
+`handler.ts` handles routing, duplicate parameters and the shared request budget.
+`search.ts` builds provider requests and maps the results to the shared contract.
+The function requests a separate OAuth2 `search` token, sends `x-auth-token` and
 `x-client-id` to the Search API, and keeps the existing `content` token for
 verse lookups. Both scopes have separate in-memory caches, early renewal and
 one retry after a 401. English search uses advanced mode. Arabic search uses
@@ -150,7 +152,7 @@ No tables or database privileges are introduced. If private bookmarks or progres
 
 ## Owned v2 contract and migration
 
-The new frontend calls `GET /functions/v1/quran/v2/chapters` and `GET /functions/v1/quran/v2/verses?chapter=<1–114>&page=<1–15>`. Page defaults to 1. See the [shared contract package](../../../packages/api-contracts/README.md) for exact schemas. Responses expose application-owned chapter/verse fields, translation attribution, and pagination. Provider field names and translation IDs remain in `provider.ts`. The explicit `translationHtml` field carries untrusted markup; the frontend extracts inert text.
+The new frontend calls `GET /functions/v1/quran/v2/chapters` and `GET /functions/v1/quran/v2/verses?chapter=<1–114>&page=<1–15>`. Page defaults to 1. See the [shared contract package](../../../packages/api-contracts/README.md) for exact schemas. Responses expose application-owned chapter/verse fields, translation attribution, and pagination. Provider field names stay in the Edge Function adapters. `provider.ts` owns the translation resource selection. The explicit `translationHtml` field carries untrusted markup; the frontend extracts inert text.
 
 The handler maps the v2 chapter catalogue directly. For v2 verse pages it validates and maps the upstream response, attaches grammar by word occurrence, and uses that analysis to resolve dictionary availability.
 

@@ -1,11 +1,11 @@
 import {
   VERSES_PER_PAGE,
   VersesRequestSchema,
+  SearchQuerySchema,
   LaneRequestSchema,
   LaneResponseSchema,
   LanePageRequestSchema,
   LanePageResponseSchema,
-  SearchResponseSchema,
   MufradatRequestSchema,
   MufradatResponseSchema,
   MufradatCompleteResponseSchema,
@@ -27,55 +27,7 @@ import {
 import type { createBundledMufradatReader } from './bundled-mufradat.ts'
 import { enrichDictionaryAvailability } from './word-availability.ts'
 import { InvalidCoverageCursor, type createCoverageLookup } from './coverage.ts'
-import { z } from 'zod'
-
-const ProviderNavigationHitSchema = z.object({
-  result_type: z.string(),
-  key: z.union([z.string(), z.number()]),
-  arabic: z.string().optional().catch(undefined),
-  name: z.string().optional().catch(undefined),
-})
-const ProviderSearchSchema = z.object({
-  pagination: z.object({
-    current_page: z.number().int().positive(),
-    next_page: z.number().int().positive().nullable(),
-    per_page: z.literal(VERSES_PER_PAGE).optional().catch(undefined),
-    total_records: z.number().int().nonnegative().optional().catch(undefined),
-  }),
-  result: z.object({
-    verses: z.array(z.object({ result_type: z.string(), key: z.string() })),
-    navigation: z.unknown().optional(),
-  }),
-})
-const ProviderSearchVerseSchema = z.object({
-  verse: z.object({
-    verse_number: z.number().int(),
-    text_uthmani: z.string().trim().min(1),
-    translations: z.array(
-      z.object({ resource_id: z.number(), text: z.string().trim().min(1) }),
-    ),
-  }),
-})
-
-function getArabicMatches(
-  canonical: string,
-  providerArabic?: string,
-  name?: string,
-) {
-  if (
-    providerArabic !== canonical ||
-    !name ||
-    !/^[^<>]*(?:<em>[^<>]+<\/em>[^<>]*)+$/u.test(name)
-  )
-    return undefined
-  if (name.replaceAll(/<\/?em>/gu, '') !== canonical) return undefined
-
-  return Array.from(name.matchAll(/<em>([^<>]+)<\/em>/gu), (match, index) => {
-    const start = match.index - index * '<em></em>'.length
-
-    return { start, end: start + match[1].length }
-  })
-}
+import { respondToSearch } from './search.ts'
 
 type Config = {
   clientId: string
@@ -199,7 +151,7 @@ export function createQuranHandler(config: Config) {
     const coverage = ownedContract && route === 'coverage/lookup'
     const search = ownedContract && route === 'search'
     const allowed = search
-      ? ['query', 'language', 'page']
+      ? Object.keys(SearchQuerySchema.shape)
       : coverage
         ? ['mode', 'query', 'cursor']
         : dictionaryPage
@@ -252,162 +204,12 @@ export function createQuranHandler(config: Config) {
           headers: { ...headers, 'Retry-After': '60' },
         },
       )
-    if (search) {
-      const query = url.searchParams.get('query')?.trim() ?? ''
-      const language = url.searchParams.get('language')
-      const requestedPage = url.searchParams.get('page') ?? '1'
-      if (
-        !query ||
-        query.length > 100 ||
-        !['arabic', 'english'].includes(language ?? '') ||
-        !/^[1-9]\d{0,2}$/.test(requestedPage)
+    if (search)
+      return respondToSearch(
+        url.searchParams,
+        { readSearch: (path) => readProvider('search', path), readContent },
+        headers,
       )
-        return error('Invalid search request.', 400)
-      try {
-        const pageNumber = Number(requestedPage)
-        const params = new URLSearchParams(
-          language === 'arabic'
-            ? {
-                mode: 'quick',
-                query: query === 'ضيزا' ? 'ضيزى' : query,
-                page: requestedPage,
-                size: '20',
-                versesResultsNumber: '20',
-                indexes: 'quran',
-                get_text: '1',
-                highlight: '1',
-              }
-            : {
-                mode: 'advanced',
-                query,
-                page: requestedPage,
-                size: '20',
-                translation_ids: String(englishTranslation.id),
-                highlight: '0',
-              },
-        )
-        const found = await readProvider(
-          'search',
-          `search/api/v1/search?${params}`,
-        )
-        if (!found.ok)
-          return error(
-            'Quran search is temporarily unavailable. Please try again.',
-            found.status === 429 ? 429 : 502,
-          )
-        const provider = ProviderSearchSchema.parse(await found.json())
-        if (
-          provider.pagination.current_page !== pageNumber ||
-          (provider.pagination.next_page !== null &&
-            provider.pagination.next_page !== pageNumber + 1)
-        )
-          throw new Error('Unexpected search page')
-        const catalogue = await readContent('chapters?language=en')
-        if (!catalogue.ok)
-          return error(
-            'Quran search is temporarily unavailable. Please try again.',
-            catalogue.status === 429 ? 429 : 502,
-          )
-
-        const { chapters } = mapChapters(await catalogue.json())
-        const chaptersById = new Map(
-          chapters.map((chapter) => [chapter.id, chapter]),
-        )
-        const hits: z.infer<typeof ProviderNavigationHitSchema>[] =
-          language === 'arabic'
-            ? z
-                .array(ProviderNavigationHitSchema)
-                .parse(provider.result.navigation)
-            : provider.result.verses
-        const matches = hits.flatMap((hit, index) => {
-          if (
-            hit.result_type !== 'ayah' ||
-            typeof hit.key !== 'string' ||
-            !/^[1-9]\d{0,2}:[1-9]\d{0,2}$/.test(hit.key)
-          )
-            return []
-          if (
-            hits.findIndex(
-              (candidate) =>
-                candidate.result_type === 'ayah' && candidate.key === hit.key,
-            ) !== index
-          )
-            return []
-
-          const [chapterId, verse] = hit.key.split(':').map(Number)
-          const chapter = chaptersById.get(chapterId)
-          if (!chapter || verse > chapter.verses) return []
-
-          return [{ hit, chapter, verse }]
-        })
-        const results = await Promise.all(
-          matches.map(async ({ hit, chapter, verse }) => {
-            const content = await readContent(
-              `verses/by_key/${hit.key}?fields=text_uthmani&translations=${englishTranslation.id}`,
-            )
-            if (content.status === 429) throw content
-            if (!content.ok) throw new Error('Verse unavailable')
-            const mapped = ProviderSearchVerseSchema.parse(
-              await content.json(),
-            ).verse
-            if (mapped.verse_number !== verse)
-              throw new Error('Verse identity mismatch')
-            const translation = mapped.translations.find(
-              (item) => item.resource_id === englishTranslation.id,
-            )?.text
-            const arabicMatches = getArabicMatches(
-              mapped.text_uthmani,
-              hit.arabic,
-              hit.name,
-            )
-
-            return {
-              chapter: chapter.id,
-              verse,
-              chapterName: chapter.name,
-              arabic: mapped.text_uthmani,
-              arabicMatches,
-              translation,
-              translationName: englishTranslation.name,
-            }
-          }),
-        )
-        const coverage = chapters.length === 114 ? 'complete' : 'limited'
-        const {
-          per_page: pageSize,
-          total_records: total,
-          next_page: nextPage,
-        } = provider.pagination
-        const offset = (pageNumber - 1) * VERSES_PER_PAGE
-        const matchingAyahs =
-          language === 'arabic' &&
-          coverage === 'complete' &&
-          pageSize &&
-          total !== undefined &&
-          total >= offset &&
-          results.length === hits.length &&
-          results.length === Math.min(pageSize, total - offset) &&
-          Boolean(nextPage) === total > offset + pageSize
-            ? total
-            : undefined
-
-        return Response.json(
-          SearchResponseSchema.parse({
-            status: 'ready',
-            results,
-            nextPage: nextPage?.toString() ?? null,
-            coverage,
-            matchingAyahs,
-          }),
-          { headers },
-        )
-      } catch (cause) {
-        return error(
-          'Quran search is temporarily unavailable. Please try again.',
-          cause instanceof Response && cause.status === 429 ? 429 : 502,
-        )
-      }
-    }
     if (coverage) {
       const query = CoverageLookupRequestSchema.safeParse(
         Object.fromEntries(url.searchParams),

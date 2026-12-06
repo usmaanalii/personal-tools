@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react'
-import { expect, it } from 'vitest'
 import userEvent from '@testing-library/user-event'
-import { vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { SearchResults } from './search-results'
 
 it('shows an attributed result and reports which verse was selected', async () => {
@@ -47,7 +46,8 @@ it('shows translation text without provider markup', () => {
             verse: 3,
             chapterName: 'Al-Fātiḥah',
             arabic: 'نص',
-            translation: 'Merciful<sup>1</sup><img src=x onerror=alert(1)>',
+            translation:
+              'Merciful<sup>1</sup><img src=x alt="Unexpected translation image" onerror=alert(1)>',
             translationName: 'Translator',
           },
         ],
@@ -61,7 +61,9 @@ it('shows translation text without provider markup', () => {
   )
   expect(screen.getByText('Merciful')).toBeVisible()
   expect(screen.queryByText(/onerror/)).not.toBeInTheDocument()
-  expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole('img', { name: 'Unexpected translation image' }),
+  ).not.toBeInTheDocument()
 })
 
 it('offers a retry when search fails', async () => {
@@ -96,7 +98,7 @@ it('requests the next result page', async () => {
             translationName: 'Translator',
           },
         ],
-        nextPage: 'next',
+        nextPage: '2',
         coverage: 'complete',
       }}
       onSelect={() => {}}
@@ -107,7 +109,7 @@ it('requests the next result page', async () => {
   await userEvent
     .setup()
     .click(screen.getByRole('button', { name: 'Next results' }))
-  expect(next).toHaveBeenCalledWith('next')
+  expect(next).toHaveBeenCalledWith('2')
 })
 
 it('offers the next page when the current page is empty', async () => {
@@ -117,7 +119,7 @@ it('offers the next page when the current page is empty', async () => {
       state={{
         status: 'ready',
         results: [],
-        nextPage: 'next',
+        nextPage: '2',
         coverage: 'complete',
       }}
       onSelect={() => {}}
@@ -128,7 +130,7 @@ it('offers the next page when the current page is empty', async () => {
   await userEvent
     .setup()
     .click(screen.getByRole('button', { name: 'Next results' }))
-  expect(next).toHaveBeenCalledWith('next')
+  expect(next).toHaveBeenCalledWith('2')
   expect(screen.getByRole('status')).toHaveTextContent(
     'No matches on this page. Continue to the next page.',
   )

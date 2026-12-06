@@ -132,6 +132,68 @@ function buildProviderChapter(id: number, name: string, verses: number) {
   }
 }
 
+it.each([
+  { reason: 'the query is blank', query: ' ', language: 'arabic', page: '1' },
+  {
+    reason: 'the query exceeds 100 characters',
+    query: 'a'.repeat(101),
+    language: 'english',
+    page: '1',
+  },
+  {
+    reason: 'the language is unsupported',
+    query: 'mercy',
+    language: 'en',
+    page: '1',
+  },
+  {
+    reason: 'the page is zero',
+    query: 'mercy',
+    language: 'english',
+    page: '0',
+  },
+  {
+    reason: 'the page starts with a zero',
+    query: 'mercy',
+    language: 'english',
+    page: '02',
+  },
+  {
+    reason: 'the page exceeds three digits',
+    query: 'mercy',
+    language: 'english',
+    page: '1000',
+  },
+])(
+  'rejects search without contacting Quran Foundation when $reason',
+  async ({ query, language, page }) => {
+    const params = new URLSearchParams({ query, language, page })
+    let tokenRequests = 0
+    server.use(
+      http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => {
+        tokenRequests++
+
+        return new HttpResponse(null, { status: 500 })
+      }),
+    )
+
+    const response = await setup()(request(`v2/search?${params}`))
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: 'Invalid search request.' })
+    expect(tokenRequests).toBe(0)
+  },
+)
+
+it('rejects duplicate search parameters before reading their values', async () => {
+  const response = await setup()(
+    request('v2/search?query=mercy&language=english&page=1&page=2'),
+  )
+
+  expect(response.status).toBe(400)
+  expect(await response.json()).toEqual({ error: 'Invalid content request.' })
+})
+
 it('returns 429 when a search result verse is throttled', async () => {
   server.use(
     http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
@@ -698,7 +760,13 @@ it.each([
             verse: {
               verse_number: opening.verse,
               text_uthmani: opening.arabic,
-              translations: [{ resource_id: 85, text: opening.translation }],
+              translations: [
+                {
+                  resource_id: 20,
+                  text: 'The Entirely Merciful, the Especially Merciful,',
+                },
+                { resource_id: 85, text: opening.translation },
+              ],
             },
           })
         },

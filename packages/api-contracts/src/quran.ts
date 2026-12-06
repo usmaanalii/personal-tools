@@ -83,6 +83,13 @@ export const SearchRequestSchema = z.object({
   language: z.enum(['arabic', 'english']),
   page: z.string().min(1).nullable(),
 })
+export const SearchQuerySchema = SearchRequestSchema.extend({
+  query: SearchRequestSchema.shape.query.max(100),
+  page: z
+    .string()
+    .regex(/^[1-9]\d{0,2}$/u)
+    .default('1'),
+})
 export type SearchRequest = z.infer<typeof SearchRequestSchema>
 export const SearchResultSchema = z
   .object({

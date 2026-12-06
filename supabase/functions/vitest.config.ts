@@ -14,6 +14,7 @@ export default defineConfig({
         'quran/environment.ts',
         'quran/handler.ts',
         'quran/provider.ts',
+        'quran/search.ts',
         'quran/morphology.ts',
         'quran/morphology-data.ts',
         'quran/bundled-morphology.ts',

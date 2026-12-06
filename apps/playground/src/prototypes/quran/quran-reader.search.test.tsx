@@ -3,7 +3,6 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server, quranEndpoint } from '../../test-server'
 import { renderReader } from './quran-reader.test-render'
-import { searchService } from './search-service'
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
@@ -74,7 +73,7 @@ it('restores the saved Search scroll offset when returning from Read', async () 
     configurable: true,
     value: scrollingElement,
   })
-  const scrollY = vi.spyOn(window, 'scrollY', 'get').mockReturnValue(250)
+  const scrollY = vi.spyOn(window, 'scrollY', 'get').mockReturnValue(0)
   try {
     const { user } = await renderReader()
     await user.click(screen.getByRole('button', { name: /^Search$/ }))
@@ -82,9 +81,14 @@ it('restores the saved Search scroll offset when returning from Read', async () 
       screen.getByRole('textbox', { name: 'Search the Quran' }),
       '1:3',
     )
+    scrollY.mockReturnValue(250)
     await user.click(screen.getByRole('button', { name: 'Search Quran' }))
     await screen.findByText('1:3')
+    expect(scrollingElement.scrollTop).toBe(0)
+    scrollY.mockReturnValue(40)
+
     await user.click(screen.getByRole('button', { name: /^Search$/ }))
+
     expect(scrollingElement.scrollTop).toBe(250)
   } finally {
     scrollY.mockRestore()
@@ -472,51 +476,50 @@ it('clears a result navigation error after selecting an available verse', async 
         ],
       }),
     ),
+    http.get(`${quranEndpoint}/search`, () =>
+      HttpResponse.json({
+        status: 'ready',
+        results: [
+          {
+            chapter: 2,
+            verse: 255,
+            chapterName: 'Al-Baqarah',
+            arabic: 'نص',
+            translation: 'Unavailable result',
+            translationName: 'Translator',
+          },
+          {
+            chapter: 1,
+            verse: 3,
+            chapterName: 'Al-Fātiḥah',
+            arabic: 'نص',
+            translation: 'Available result',
+            translationName: 'Translator',
+          },
+        ],
+        nextPage: null,
+        coverage: 'limited',
+      }),
+    ),
   )
-  const search = vi.spyOn(searchService, 'search').mockResolvedValue({
-    status: 'ready',
-    results: [
-      {
-        chapter: 2,
-        verse: 255,
-        chapterName: 'Al-Baqarah',
-        arabic: 'نص',
-        translation: 'Unavailable result',
-        translationName: 'Translator',
-      },
-      {
-        chapter: 1,
-        verse: 3,
-        chapterName: 'Al-Fātiḥah',
-        arabic: 'نص',
-        translation: 'Available result',
-        translationName: 'Translator',
-      },
-    ],
-    nextPage: null,
-    coverage: 'limited',
-  })
-  try {
-    const { user } = await renderReader()
-    await user.click(screen.getByRole('button', { name: /^Search$/ }))
-    await user.type(
-      screen.getByRole('textbox', { name: 'Search the Quran' }),
-      'mercy',
-    )
-    await user.click(screen.getByRole('button', { name: 'Search Quran' }))
-    await user.click(
-      await screen.findByRole('button', { name: /Al-Baqarah 2:255/ }),
-    )
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'This chapter is unavailable in the current content.',
-    )
-    await user.click(screen.getByRole('button', { name: /Al-Fātiḥah 1:3/ }))
-    await screen.findByText('1:3')
-    await user.click(screen.getByRole('button', { name: /^Search$/ }))
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-  } finally {
-    search.mockRestore()
-  }
+
+  const { user } = await renderReader()
+  await user.click(screen.getByRole('button', { name: /^Search$/ }))
+  await user.type(
+    screen.getByRole('textbox', { name: 'Search the Quran' }),
+    'mercy',
+  )
+  await user.click(screen.getByRole('button', { name: 'Search Quran' }))
+  await user.click(
+    await screen.findByRole('button', { name: /Al-Baqarah 2:255/ }),
+  )
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'This chapter is unavailable in the current content.',
+  )
+  await user.click(screen.getByRole('button', { name: /Al-Fātiḥah 1:3/ }))
+  expect((await screen.findByText('1:3')).closest('article')).toHaveFocus()
+  await user.click(screen.getByRole('button', { name: /^Search$/ }))
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
 it('explains when a verse reference is out of range', async () => {
@@ -796,10 +799,15 @@ it('cancels a pending verse jump when a chapter is selected', async () => {
 
 it('does not highlight a verse from a cancelled jump in another chapter', async () => {
   const pending = Promise.withResolvers<Response>()
+  const started = Promise.withResolvers<Request>()
   server.use(
     http.get(`${quranEndpoint}/verses`, ({ request }) => {
-      if (new URL(request.url).searchParams.get('chapter') === '2')
+      if (new URL(request.url).searchParams.get('chapter') === '2') {
+        started.resolve(request)
+
         return pending.promise
+      }
+
       return HttpResponse.json({
         verses: [{ number: 1, arabic: 'نص', translationHtml: 'Opening.' }],
         translationName: 'Translator',
@@ -814,11 +822,11 @@ it('does not highlight a verse from a cancelled jump in another chapter', async 
     '2:1',
   )
   await user.click(screen.getByRole('button', { name: 'Search Quran' }))
+  const earlierRequest = await started.promise
+
   await user.click(screen.getByRole('button', { name: 'Chapters' }))
   await user.click(screen.getByRole('button', { name: /Al-Fātiḥah/ }))
-  expect((await screen.findByText('1:1')).closest('article')).not.toHaveClass(
-    'bg-ui-background',
-  )
+  const verse = (await screen.findByText('1:1')).closest('article')
   await act(async () => {
     pending.resolve(
       HttpResponse.json({
@@ -828,6 +836,10 @@ it('does not highlight a verse from a cancelled jump in another chapter', async 
       }),
     )
   })
+
+  expect(earlierRequest.signal.aborted).toBe(true)
+  expect(verse).not.toHaveClass('bg-ui-background')
+  expect(screen.queryByText('Older.')).not.toBeInTheDocument()
 })
 
 it('cancels a pending verse jump when the reader changes page', async () => {
@@ -883,7 +895,7 @@ it('does not restore a cancelled highlight when the reader later opens that page
   const secondPage = vi
     .fn()
     .mockReturnValueOnce(pending.promise)
-    .mockReturnValue(
+    .mockImplementation(() =>
       HttpResponse.json({
         verses: [{ number: 21, arabic: 'نص', translationHtml: 'Page two.' }],
         translationName: 'Translator',
