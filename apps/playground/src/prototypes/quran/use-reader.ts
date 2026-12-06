@@ -1,9 +1,5 @@
 import { useEffect, useState } from 'react'
-import {
-  VERSES_PER_PAGE,
-  type QuranWord,
-  type WordGrammar,
-} from '@scratch-pages/api-contracts/quran'
+import type { QuranWord, WordGrammar } from '@scratch-pages/api-contracts/quran'
 import {
   getChapters,
   getVerses,
@@ -11,9 +7,14 @@ import {
   type Ayah,
   type VersePage,
 } from './quran-api'
-import { occurrenceKey } from './use-word-selection'
+import { getVersePage, occurrenceKey } from './reading-location'
 
-export type SavedVerse = { readonly chapterId: number; readonly verse: Ayah }
+export type SavedVerse = {
+  readonly chapterId: number
+  readonly verseNumber: number
+  readonly translation: string
+}
+
 export type RetryGrammar = (
   word: QuranWord,
   signal: AbortSignal,
@@ -122,18 +123,18 @@ export function useReader(chapters: readonly [Chapter, ...Chapter[]]) {
     )
   }
   const openChapter = (id: number, verse = 1) => {
-    goToPage(id, Math.ceil(verse / VERSES_PER_PAGE))
+    goToPage(id, getVersePage(verse))
     setActiveVerse(null)
   }
-  const isVerseSaved = (verse: Ayah) =>
-    savedVerses.some(
-      (item) =>
-        item.chapterId === selected && item.verse.number === verse.number,
-    )
+  const matchesVerse = (bookmark: SavedVerse, verseNumber: number) =>
+    bookmark.chapterId === selected && bookmark.verseNumber === verseNumber
+  const isVerseSaved = (verseNumber: number) =>
+    savedVerses.some((bookmark) => matchesVerse(bookmark, verseNumber))
+
   const retryGrammar: RetryGrammar = async (word, signal) => {
     const refreshed = await getVerses(
       word.chapter,
-      Math.ceil(word.verse / VERSES_PER_PAGE),
+      getVersePage(word.verse),
       signal,
     )
     signal.throwIfAborted()
@@ -176,18 +177,13 @@ export function useReader(chapters: readonly [Chapter, ...Chapter[]]) {
     return 'recovered'
   }
   const toggleSavedVerse = (verse: Ayah) => {
-    setSavedVerses((current) => {
-      const exists = current.some(
-        (item) =>
-          item.chapterId === selected && item.verse.number === verse.number,
-      )
-      return exists
-        ? current.filter(
-            (item) =>
-              item.chapterId !== selected || item.verse.number !== verse.number,
-          )
-        : [...current, { chapterId: selected, verse }]
-    })
+    const { number: verseNumber, translation } = verse
+
+    setSavedVerses((bookmarks) =>
+      bookmarks.some((bookmark) => matchesVerse(bookmark, verseNumber))
+        ? bookmarks.filter((bookmark) => !matchesVerse(bookmark, verseNumber))
+        : [...bookmarks, { chapterId: selected, verseNumber, translation }],
+    )
   }
 
   return {

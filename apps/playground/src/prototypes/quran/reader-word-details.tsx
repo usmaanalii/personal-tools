@@ -6,7 +6,8 @@ import {
   TabsTrigger,
   TabsContent,
 } from '@scratch-pages/ui'
-import { occurrenceKey, type WordSelection } from './use-word-selection'
+import { occurrenceKey } from './reading-location'
+import type { WordSelection } from './use-word-selection'
 import { WordContent } from './word-content'
 import { WordDialog } from './word-dialog'
 import { WordGrammar } from './word-grammar'

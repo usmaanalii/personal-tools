@@ -1513,11 +1513,17 @@ describe('Quran v2 owned contract', () => {
 
 it('returns owned verse content and attribution without provider translation IDs', async () => {
   upstream()
+  const requestedPage = 2
+
   server.use(
     http.get(
       'https://apis-prelive.quran.foundation/content/api/v4/verses/by_chapter/2',
-      () =>
-        HttpResponse.json({
+      ({ request }) => {
+        const { searchParams } = new URL(request.url)
+        if (searchParams.get('page') !== String(requestedPage))
+          return new HttpResponse(null, { status: 400 })
+
+        return HttpResponse.json({
           verses: [
             {
               verse_number: 21,
@@ -1529,10 +1535,15 @@ it('returns owned verse content and attribution without provider translation IDs
             },
           ],
           pagination: { next_page: 3 },
-        }),
+        })
+      },
     ),
   )
-  const response = await setup()(request('v2/verses?chapter=2&page=2'))
+
+  const response = await setup()(
+    request(`v2/verses?chapter=2&page=${requestedPage}`),
+  )
+
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual({
     verses: [

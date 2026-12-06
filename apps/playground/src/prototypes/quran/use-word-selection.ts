@@ -1,13 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  VERSES_PER_PAGE,
-  type QuranWord,
-} from '@scratch-pages/api-contracts/quran'
+import type { QuranWord } from '@scratch-pages/api-contracts/quran'
 import { getVerses, type Ayah, type VersePage } from './quran-api'
-
-export function occurrenceKey(word: QuranWord) {
-  return `${word.chapter}:${word.verse}:${word.position}`
-}
+import { getVersePage, occurrenceKey } from './reading-location'
 
 type Direction = -1 | 1
 type Transition =
@@ -52,7 +46,7 @@ export function useWordSelection({
     }
     const verseNumber = word.verse + direction
     if (verseNumber < 1 || verseNumber > verseCount) return
-    const destinationPage = Math.ceil(verseNumber / VERSES_PER_PAGE)
+    const destinationPage = getVersePage(verseNumber)
     const destinationWord = (pageVerses: readonly Ayah[]) =>
       pageVerses
         .find((verse) => verse.number === verseNumber)

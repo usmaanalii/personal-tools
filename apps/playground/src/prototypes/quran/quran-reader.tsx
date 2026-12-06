@@ -2,14 +2,15 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@scratch-pages/ui'
 import './styles.css'
 import { VerseView } from './verse-view'
+import { BookmarkList } from './bookmark-list'
 import { ChapterList } from './chapter-list'
 import {
-  BookmarkList,
   ChapterBrowser,
   ChapterSearch,
   type ChapterView,
 } from './chapter-browser'
 import { ReaderLayout } from './reader-layout'
+import { ReadingNavigation } from './reading-navigation'
 import { ReadingPanel } from './reading-panel'
 import { Icon } from './reader-icon'
 import type { Chapter } from './quran-api'
@@ -366,76 +367,26 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
               )
             }
             footer={
-              <>
-                <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 py-2 text-sm">
-                  <Button
-                    variant="outline"
-                    size="compact"
-                    disabled={page === 1}
-                    onClick={() => {
-                      previousPage()
-                      focusReading()
-                    }}
-                  >
-                    Previous verses
-                  </Button>
-                  <span>Page {page}</span>
-                  <Button
-                    variant="outline"
-                    size="compact"
-                    disabled={
-                      current.status !== 'ready' ||
-                      current.data.nextPage === null
-                    }
-                    onClick={() => {
-                      nextPage()
-                      focusReading()
-                    }}
-                  >
-                    Next verses
-                  </Button>
-                </div>
-                <div className="grid grid-cols-2 items-center gap-2 border-0 border-t border-solid border-ui-border pt-2">
-                  <Button
-                    variant="ghost"
-                    className="min-w-0 flex-1 basis-40"
-                    disabled={!previousChapter}
-                    onClick={() => {
-                      if (previousChapter) {
-                        openChapter(previousChapter.id)
-                        focusReading()
-                      }
-                    }}
-                  >
-                    <Icon name="back" size={17} />
-                    <span className="min-w-0 text-left wrap-anywhere">
-                      <span className="block text-xs whitespace-nowrap">
-                        PREVIOUS
-                      </span>
-                      {previousChapter?.name ?? 'Beginning'}
-                    </span>
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="min-w-0 flex-1 basis-40"
-                    disabled={!nextChapter}
-                    onClick={() => {
-                      if (nextChapter) {
-                        openChapter(nextChapter.id)
-                        focusReading()
-                      }
-                    }}
-                  >
-                    <span className="min-w-0 text-right wrap-anywhere">
-                      <span className="block text-xs whitespace-nowrap">
-                        NEXT
-                      </span>
-                      {nextChapter?.name ?? 'End of Quran'}
-                    </span>
-                    <Icon name="next" size={17} />
-                  </Button>
-                </div>
-              </>
+              <ReadingNavigation
+                page={page}
+                hasNextPage={
+                  current.status === 'ready' && current.data.nextPage !== null
+                }
+                previousChapter={previousChapter}
+                nextChapter={nextChapter}
+                onPreviousPage={() => {
+                  previousPage()
+                  focusReading()
+                }}
+                onNextPage={() => {
+                  nextPage()
+                  focusReading()
+                }}
+                onOpenChapter={(chapterId) => {
+                  openChapter(chapterId)
+                  focusReading()
+                }}
+              />
             }
           >
             {current.status === 'loading' && <VerseSkeleton />}
@@ -454,7 +405,7 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
                   activeVerse === verse.number ||
                   highlightedVerse === verse.number
                 }
-                saved={isVerseSaved(verse)}
+                saved={isVerseSaved(verse.number)}
                 verseRef={
                   highlightedVerse === verse.number ? searchVerse : undefined
                 }

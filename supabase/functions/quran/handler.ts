@@ -495,32 +495,38 @@ export function createQuranHandler(config: Config) {
         return error('Dictionary temporarily unavailable.', 503)
       }
     }
-    const path =
+
+    const contentPath =
       route === 'chapters'
         ? 'chapters?language=en'
         : `verses/by_chapter/${chapter}?fields=text_uthmani&translations=${englishTranslation.id}&per_page=${VERSES_PER_PAGE}&page=${page}${ownedContract ? '&words=true&word_fields=text_uthmani&language=en' : ''}`
     try {
-      const response = await readContent(path)
+      const response = await readContent(contentPath)
       if (!response.ok)
         return error(
           'Quran content is temporarily unavailable. Please try again.',
           response.status === 429 ? 429 : 502,
         )
+
       const payload: unknown = await response.json()
-      const content = ownedContract
-        ? route === 'chapters'
-          ? mapChapters(payload)
-          : await enrichDictionaryAvailability(
-              await enrichGrammar(
-                mapVerses(payload, Number(page), Number(chapter)),
-                Number(chapter),
-                request.signal,
-                config.readMorphology,
-              ),
-              lane,
-              mufradat,
-            )
-        : payload
+      if (!ownedContract) return Response.json(payload, { headers })
+      if (route === 'chapters')
+        return Response.json(mapChapters(payload), { headers })
+
+      const chapterId = Number(chapter)
+      const versePage = mapVerses(payload, Number(page), chapterId)
+      const versesWithGrammar = await enrichGrammar(
+        versePage,
+        chapterId,
+        request.signal,
+        config.readMorphology,
+      )
+      const content = await enrichDictionaryAvailability(
+        versesWithGrammar,
+        lane,
+        mufradat,
+      )
+
       return Response.json(content, { headers })
     } catch {
       return error(

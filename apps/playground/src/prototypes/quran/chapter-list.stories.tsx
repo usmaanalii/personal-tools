@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Button } from '@scratch-pages/ui'
+import { BookmarkList } from './bookmark-list'
 import { ChapterList } from './chapter-list'
 import {
-  BookmarkList,
   ChapterBrowser,
   ChapterRequestStatus,
   ChapterSearch,

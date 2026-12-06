@@ -166,6 +166,23 @@ describe('Quran reader bookmarks', () => {
     await user.click(bookmark)
     expect(bookmark).toHaveAttribute('aria-pressed', 'true')
   })
+
+  it('keeps verse bookmarks with the same verse number in separate chapters', async () => {
+    const { user } = await renderReader()
+    await user.click(screen.getByRole('button', { name: 'Bookmark verse 1' }))
+    await user.click(screen.getByRole('button', { name: /^NEXT/ }))
+
+    const otherBookmark = await screen.findByRole('button', {
+      name: 'Bookmark verse 1',
+      pressed: false,
+    })
+    await user.click(otherBookmark)
+    await user.click(screen.getByRole('button', { name: 'Bookmarks' }))
+
+    expect(screen.getByRole('heading', { name: 'Bookmarks 2' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Al-Fātiḥah 1:1' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Al-Baqarah 2:1' })).toBeVisible()
+  })
 })
 
 describe('Quran reader chapter search', () => {
@@ -438,16 +455,25 @@ describe('Quran request recovery and pagination', () => {
     ).toBeVisible()
   })
 
-  it('loads the next verse page and opens a saved verse on its original page', async () => {
+  it('restores the reading page after browsing and focuses a saved verse on its page', async () => {
+    const firstPageText = 'Al-Baqarah page 1 translation.'
+    const secondPageText = 'Al-Baqarah page 2 translation.'
+
     server.use(
       http.get(`${quranEndpoint}/verses`, ({ request }) => {
-        const page = Number(new URL(request.url).searchParams.get('page'))
+        const query = new URL(request.url).searchParams
+        if (query.get('chapter') !== '2') return
+
+        const page = Number(query.get('page'))
+        if (page !== 1 && page !== 2)
+          return new HttpResponse(null, { status: 400 })
+
         return HttpResponse.json({
           verses: [
             {
               number: page === 1 ? 1 : 21,
               arabic: 'نص للاختبار',
-              translationHtml: `Page ${page} translation.`,
+              translationHtml: page === 1 ? firstPageText : secondPageText,
             },
           ],
           translationName: 'Dr. Mustafa Khattab, The Clear Quran',
@@ -455,34 +481,50 @@ describe('Quran request recovery and pagination', () => {
         })
       }),
     )
+
     const { user } = await renderReader()
-    expect(screen.getByText('Page 1 translation.')).toBeVisible()
+    expect(
+      screen.getByText('All praise is for Allah—Lord of all worlds,'),
+    ).toBeVisible()
+
     await user.click(screen.getByRole('button', { name: /^NEXT/ }))
-    await screen.findByRole('heading', { name: 'Al-Baqarah' })
-    await screen.findByText('Page 1 translation.')
+    expect(
+      await screen.findByRole('heading', { name: 'Al-Baqarah' }),
+    ).toBeVisible()
+    await screen.findByText(firstPageText)
     await user.click(screen.getByRole('button', { name: 'Next verses' }))
-    expect(await screen.findByText('Page 2 translation.')).toBeVisible()
+
+    expect(await screen.findByText(secondPageText)).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Al-Baqarah' })).toHaveFocus()
+
     await user.click(screen.getByRole('button', { name: 'Chapters' }))
     await user.click(screen.getByRole('button', { name: 'Read' }))
-    expect(screen.getByText('Page 2 translation.')).toBeVisible()
-    expect(screen.queryByText('Page 1 translation.')).not.toBeInTheDocument()
+
+    expect(screen.getByText(secondPageText)).toBeVisible()
+    expect(screen.queryByText(firstPageText)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Next verses' })).toBeDisabled()
+
     await user.click(screen.getByRole('button', { name: 'Bookmark verse 21' }))
     await user.click(screen.getByRole('button', { name: 'Previous verses' }))
-    await screen.findByText('Page 1 translation.')
+    await screen.findByText(firstPageText)
     await user.click(
       within(
         screen.getByRole('navigation', { name: 'Reader controls' }),
       ).getByRole('button', { name: /Bookmarks/ }),
     )
     await user.click(screen.getByRole('button', { name: 'Al-Baqarah 2:21' }))
+
     expect(
       await screen.findByRole('button', {
         name: 'Bookmark verse 21',
         pressed: true,
       }),
     ).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: 'Bookmark verse 21' }),
+    ).toHaveFocus()
+    expect(screen.getByText('Page 2', { exact: true })).toBeVisible()
+    expect(screen.getByText(secondPageText)).toBeVisible()
   })
 
   it('hides old verses when a new chapter fails and lets readers retry', async () => {
