@@ -91,6 +91,7 @@ export async function selectRelease({ manual, forceBackend, revision }, io) {
           [
             'apps/playground/',
             'packages/api-contracts/',
+            'packages/auth/',
             'packages/design-tokens/',
             'packages/ui/',
           ].some((prefix) => path.startsWith(prefix)),

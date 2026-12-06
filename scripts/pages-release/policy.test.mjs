@@ -98,6 +98,18 @@ test('selects only Pages when a frontend file changes', async () => {
   assert.deepEqual(result, { backend: false, pages: true })
 })
 
+test('selects only Pages when the shared auth package changes', async () => {
+  const result = await selectRelease(
+    {},
+    {
+      latest: async () => verified,
+      changedSince: async () => ['packages/auth/src/index.ts'],
+    },
+  )
+
+  assert.deepEqual(result, { backend: false, pages: true })
+})
+
 test('a frontend dependency bump leaves the verified Edge Functions in place', async () => {
   const revision = 'b'.repeat(40)
   const manifest = 'apps/playground/package.json'

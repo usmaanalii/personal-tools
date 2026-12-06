@@ -10,6 +10,23 @@ function releaseWorkflow() {
   return load(readFileSync('.github/workflows/deploy-pages.yml', 'utf8'))
 }
 
+test('selects Playground E2E for shared auth changes on pushes and pull requests', () => {
+  const workflow = load(readFileSync('.github/workflows/e2e.yml', 'utf8'))
+  const filterStep = workflow.jobs.changes.steps.find(
+    ({ id }) => id === 'filter',
+  )
+  const pullRequest = load(filterStep.with.filters)
+  const authPath = 'packages/auth/**'
+
+  assert.deepEqual(
+    {
+      push: workflow.on.push.paths.includes(authPath),
+      pullRequest: pullRequest.e2e.includes(authPath),
+    },
+    { push: true, pullRequest: true },
+  )
+})
+
 test('the Pages writer depends on the backend gate and new pushes leave production runs in progress', () => {
   const { jobs, concurrency } = releaseWorkflow()
   assert.equal(jobs.deploy.needs, 'gate')

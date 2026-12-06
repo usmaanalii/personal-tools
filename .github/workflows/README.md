@@ -42,6 +42,8 @@ The Pages and Playground E2E workflows use Node 24. Both run the separate Edge F
 
 Playground app changes and any Edge Function workspace changes trigger Playground E2E. The workflow runs frontend Vitest tests and `pnpm test:functions`, builds the static production files, then uses desktop and mobile browsers to check routing, refresh and layout under `/personal-tools/`. There is no SPA fallback. The browser checks use fixture content; detailed page and handler tests use Vitest with MSW supplying HTTP responses.
 
+Changes in `packages/auth/**` trigger Playground E2E and select the Pages and Next.js apps. An auth-only change reuses the verified Supabase backend.
+
 To check an existing deployment against real services, run the workflow manually with `deployment_url`. Include the path prefix and trailing slash. That input runs `test:smoke`; the E2E workflow does not deploy anything.
 
 The Pages workflow deploys and verifies required Supabase changes before publishing the site. Quran Foundation credentials belong in Supabase function secrets. The Pages build uses the existing public Supabase variables. See [Edge Function releases](#edge-function-releases) and the [Quran function README](../../supabase/functions/quran/README.md).
