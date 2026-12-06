@@ -17,6 +17,7 @@ This file owns rules shared by the personal-tools workspace. App-specific additi
 - Keep Playwright to short journeys through production assets: navigation, direct loading/refresh, basic responsive fit and distinct browser integration risks. Identify what each browser assertion adds beyond Vitest, including assertions inside existing tests. Use accessible selectors for user-facing outcomes; avoid CSS property assertions and synthetic application transitions in behavior tests.
 - `test:smoke` targets an actual deployment without asset replacement or backend interception. Fixture-backed checks do not prove live backend connectivity. Do not maintain a second detailed behavioral suite under a live/mocked split.
 - Supabase Edge Function API-contract tests belong to `supabase/functions/tests/<function>/`, not frontend app directories. Run them with `pnpm test:functions`.
+- When an issue requires a test-by-test review, start the record before implementation. For each in-scope test, capture its file and line, what it sets up and does, and what its assertions prove. Include each parameterized input and link the completed record to the committed revision.
 
 ## Documentation
 
