@@ -1,10 +1,7 @@
 import { project } from './config.mjs'
 
 const next = project('next')
-const playground = 'https://usmaanalii.github.io/personal-tools/quran/'
-const callback = new URL('/auth/account-deletion/callback', next.productionUrl)
-  .href
-const intentPattern = '\\?deletion_intent=????????-????-????-????-????????????'
+const playgroundOrigin = 'https://usmaanalii.github.io'
 const environmentKey = 'ACCOUNT_DELETION_ENABLED'
 
 function client(origin, token) {
@@ -30,62 +27,18 @@ function client(origin, token) {
   }
 }
 
-async function configureSupabase() {
-  const { SUPABASE_ACCESS_TOKEN: token, SUPABASE_PROJECT_REF: ref } =
-    process.env
+async function verifySupabase() {
   const projectUrl = 'https://igcpdfceijwqescflyub.supabase.co'
-  if (
-    ref !== 'igcpdfceijwqescflyub' ||
-    new URL(process.env.VITE_SUPABASE_URL).origin !== projectUrl
-  ) {
+  if (new URL(process.env.VITE_SUPABASE_URL).origin !== projectUrl) {
     throw new Error('Production Supabase project identity mismatch')
   }
 
-  const api = client('https://api.supabase.com', token)
-  const configPath = `/v1/projects/${ref}/config/auth`
-  const secretsPath = `/v1/projects/${ref}/secrets`
-  const { uri_allow_list: current } = await (await api(configPath)).json()
-  if (current !== null && typeof current !== 'string') {
-    throw new Error('Supabase returned an unexpected redirect allowlist')
-  }
-
-  const entries = (current ?? '').split(',').filter(Boolean)
-  const required = [playground, callback].map((url) => url + intentPattern)
-  const missing = required.filter((entry) => !entries.includes(entry))
-  if (missing.length) {
-    await api(configPath, {
-      method: 'PATCH',
-      body: { uri_allow_list: [...entries, ...missing].join(',') },
-    })
-  }
-
-  await api(secretsPath, {
-    method: 'POST',
-    body: [
-      { name: 'ACCOUNT_DELETION_PLAYGROUND_CALLBACK', value: playground },
-      { name: 'ACCOUNT_DELETION_NEXT_CALLBACK', value: callback },
-    ],
-  })
-
-  const { uri_allow_list: saved } = await (await api(configPath)).json()
-  if (
-    typeof saved !== 'string' ||
-    ![...entries, ...required].every((entry) =>
-      saved.split(',').includes(entry),
-    )
-  ) {
-    throw new Error(
-      'Could not verify the saved account-deletion redirect allowlist',
-    )
-  }
-
-  const origin = new URL(playground).origin
   const preflight = await fetch(
     new URL('/functions/v1/account-deletion', projectUrl),
     {
       method: 'OPTIONS',
       headers: {
-        origin,
+        origin: playgroundOrigin,
         'access-control-request-method': 'POST',
         'access-control-request-headers': 'authorization,apikey,content-type',
       },
@@ -94,15 +47,13 @@ async function configureSupabase() {
   )
   if (
     preflight.status !== 204 ||
-    preflight.headers.get('access-control-allow-origin') !== origin
+    preflight.headers.get('access-control-allow-origin') !== playgroundOrigin
   ) {
     throw new Error(
-      'The production function has not verified the Playground origin',
+      `The production function did not accept the Playground preflight (HTTP ${preflight.status})`,
     )
   }
-  console.log(
-    'Production deletion callbacks and Playground preflight verified.',
-  )
+  console.log('Production account deletion accepts the Playground preflight.')
 }
 
 async function configureVercel() {
@@ -150,7 +101,7 @@ if (process.env.GITHUB_REF !== 'refs/heads/main') {
 }
 
 try {
-  if (provider === 'supabase') await configureSupabase()
+  if (provider === 'supabase') await verifySupabase()
   else if (provider === 'vercel') await configureVercel()
   else throw new Error('Unknown production configuration target')
 } catch (error) {

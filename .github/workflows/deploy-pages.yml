@@ -73,6 +73,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_ACCOUNT_DELETION_ENABLED: ${{ github.ref == 'refs/heads/main' && 'true' || 'false' }}
       - name: Install Chromium
         run: pnpm --filter playground exec playwright install --with-deps chromium
       - name: Verify the complete artifact under the deployment prefix
@@ -136,6 +137,10 @@ jobs:
           BUILD_RESULT: ${{ needs.build.result }}
           BACKEND_REQUIRED: ${{ needs.selection.outputs.backend }}
           BACKEND_RESULT: ${{ needs.backend.result }}
+      - name: Verify the production deletion function before publication
+        run: node scripts/releases/account-deletion-production.mjs supabase
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
 
   deploy:
     needs: gate
