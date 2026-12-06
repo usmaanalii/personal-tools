@@ -1,20 +1,68 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import type { CoverageDictionaryStatus } from '@scratch-pages/api-contracts/quran'
-import { CoverageLookupRequestSchema } from '@scratch-pages/api-contracts/quran'
+import {
+  CoverageLookupRequestSchema,
+  type CoverageDictionaryStatus,
+  type CoverageLookupRequest,
+  type CoverageLookupResponse,
+} from '@scratch-pages/api-contracts/quran'
 import { lookupCoverage } from './quran-api'
 
-type LookupResult = Awaited<ReturnType<typeof lookupCoverage>>
-type LookupMode = LookupResult['mode']
-type PreviousPage = {
-  result: Extract<LookupResult, { mode: 'word' }>
-  cursor: string
+type LookupQuery = Pick<CoverageLookupRequest, 'mode' | 'query'>
+type WordResult = Extract<CoverageLookupResponse, { mode: 'word' }>
+type Continuation = {
+  request: { mode: 'word'; query: string; cursor: string }
+  previous: WordResult
 }
+type LookupAttempt = { request: LookupQuery; previous?: never } | Continuation
+
 type LookupState =
   | { status: 'idle' | 'invalid' }
-  | { status: 'pending'; previous?: PreviousPage }
-  | { status: 'ready'; result: LookupResult; query: string }
-  | { status: 'page_failed'; query: string; previous: PreviousPage }
-  | { status: 'failed'; query: string; mode: LookupMode }
+  | { status: 'pending'; attempt: LookupAttempt }
+  | { status: 'ready'; result: CoverageLookupResponse; submitted: LookupQuery }
+  | { status: 'page_failed'; attempt: Continuation }
+  | { status: 'failed'; submitted: LookupQuery }
+
+function appendOccurrences(
+  { request, previous }: Continuation,
+  next: CoverageLookupResponse,
+): WordResult {
+  if (
+    next.mode !== 'word' ||
+    next.total !== previous.total ||
+    next.nextCursor === request.cursor
+  ) {
+    throw new Error('The lookup continuation is invalid.')
+  }
+
+  return {
+    ...next,
+    occurrences: [...previous.occurrences, ...next.occurrences],
+  }
+}
+
+function lookupStatus(state: LookupState) {
+  switch (state.status) {
+    case 'idle':
+      return ''
+    case 'invalid':
+      return 'Enter an Arabic word or root.'
+    case 'pending':
+      return state.attempt.previous ? 'Loading more occurrences…' : 'Searching…'
+    case 'ready': {
+      const { result } = state
+      if (result.total === 0) return 'No Corpus occurrences found.'
+
+      const count = `${result.total} Corpus occurrences`
+      if (result.mode === 'word' && result.occurrences.length < result.total)
+        return `${count}, showing ${result.occurrences.length}`
+      return count
+    }
+    case 'failed':
+      return 'Lookup temporarily unavailable.'
+    case 'page_failed':
+      return 'More occurrences could not be loaded.'
+  }
+}
 
 function dictionaryStatus(match: CoverageDictionaryStatus) {
   if (match.status === 'indexed') {
@@ -38,52 +86,33 @@ export function QuranCoverageLookup() {
   const pending = useRef<AbortController | null>(null)
   useEffect(() => () => pending.current?.abort(), [])
 
-  async function search(
-    mode: LookupMode,
-    query: string,
-    previous?: PreviousPage,
-  ) {
+  async function search(attempt: LookupAttempt) {
     pending.current?.abort()
-    const request = new AbortController()
-    pending.current = request
-    setState({ status: 'pending', previous })
+    const controller = new AbortController()
+    pending.current = controller
+    setState({ status: 'pending', attempt })
+
+    const { mode, query } = attempt.request
+    const submitted = { mode, query }
     try {
-      const result = await lookupCoverage(
-        mode,
-        query,
-        request.signal,
-        previous?.cursor,
-      )
-      if (request.signal.aborted) return
-      if (
-        previous &&
-        (result.mode !== 'word' ||
-          result.total !== previous.result.total ||
-          result.nextCursor === previous.cursor)
-      ) {
-        throw new Error('The lookup continuation is invalid.')
-      }
+      const page = await lookupCoverage(attempt.request, controller.signal)
+      if (controller.signal.aborted) return
+
       setState({
         status: 'ready',
-        query,
-        result:
-          previous && result.mode === 'word'
-            ? {
-                ...result,
-                occurrences: [
-                  ...previous.result.occurrences,
-                  ...result.occurrences,
-                ],
-              }
-            : result,
+        submitted,
+        result: attempt.previous ? appendOccurrences(attempt, page) : page,
       })
     } catch {
-      if (!request.signal.aborted)
+      if (!controller.signal.aborted) {
         setState(
-          previous
-            ? { status: 'page_failed', query, previous }
-            : { status: 'failed', query, mode },
+          attempt.previous
+            ? { status: 'page_failed', attempt }
+            : { status: 'failed', submitted },
         )
+      }
+    } finally {
+      if (pending.current === controller) pending.current = null
     }
   }
 
@@ -99,15 +128,27 @@ export function QuranCoverageLookup() {
       event.currentTarget.querySelector('input')?.focus()
       return
     }
-    void search(input.data.mode, input.data.query)
+    void search({ request: input.data })
   }
 
   const result =
     state.status === 'ready'
       ? state.result
       : state.status === 'pending' || state.status === 'page_failed'
-        ? state.previous?.result
+        ? state.attempt.previous
         : undefined
+  const continuation: Continuation | undefined =
+    state.status === 'ready' && result?.mode === 'word' && result.nextCursor
+      ? {
+          request: {
+            mode: 'word',
+            query: state.submitted.query,
+            cursor: result.nextCursor,
+          },
+          previous: result,
+        }
+      : undefined
+
   return (
     <section className="my-8" aria-labelledby="coverage-lookup">
       <h2
@@ -149,28 +190,56 @@ export function QuranCoverageLookup() {
           Search
         </button>
       </form>
-      <p role="status">
-        {state.status === 'invalid' && 'Enter an Arabic word or root.'}
-        {state.status === 'pending' &&
-          (state.previous ? 'Loading more occurrences…' : 'Searching…')}
-        {state.status === 'ready' &&
-          (state.result.total === 0
-            ? 'No Corpus occurrences found.'
-            : `${state.result.total} Corpus occurrences${state.result.mode === 'word' && state.result.occurrences.length < state.result.total ? `, showing ${state.result.occurrences.length}` : ''}`)}
-        {state.status === 'failed' && 'Lookup temporarily unavailable.'}
-        {state.status === 'page_failed' &&
-          'More occurrences could not be loaded.'}
-      </p>
+      <p role="status">{lookupStatus(state)}</p>
       {state.status === 'failed' && (
         <button
           type="button"
           className={control}
-          onClick={() => void search(state.mode, state.query)}
+          onClick={() => void search({ request: state.submitted })}
         >
           Retry lookup
         </button>
       )}
-      {result?.mode === 'word' && (
+      {result && <CoverageResults result={result} />}
+      {continuation && (
+        <button
+          type="button"
+          className={control}
+          onClick={() => void search(continuation)}
+        >
+          Load more occurrences
+        </button>
+      )}
+      {state.status === 'page_failed' && (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={control}
+            onClick={() => void search(state.attempt)}
+          >
+            Retry loading more
+          </button>
+          <button
+            type="button"
+            className={control}
+            onClick={() =>
+              void search({
+                request: { mode: 'word', query: state.attempt.request.query },
+              })
+            }
+          >
+            Restart lookup
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function CoverageResults({ result }: { result: CoverageLookupResponse }) {
+  return (
+    <>
+      {result.mode === 'word' && (
         <ol className="space-y-2 pl-5">
           {result.occurrences.map(
             ({ chapter, verse, position, spelling, analyses }) => (
@@ -221,7 +290,7 @@ export function QuranCoverageLookup() {
           )}
         </ol>
       )}
-      {result?.mode === 'root' && (
+      {result.mode === 'root' && (
         <div>
           <h3>
             <bdi lang="ar" dir="rtl">
@@ -234,42 +303,7 @@ export function QuranCoverageLookup() {
           </ul>
         </div>
       )}
-      {result && <p>Quran Foundation: Unmeasured for this query</p>}
-      {state.status === 'ready' &&
-        state.result.mode === 'word' &&
-        state.result.nextCursor && (
-          <button
-            type="button"
-            className={control}
-            onClick={() => {
-              if (state.result.mode === 'word' && state.result.nextCursor)
-                void search('word', state.query, {
-                  result: state.result,
-                  cursor: state.result.nextCursor,
-                })
-            }}
-          >
-            Load more occurrences
-          </button>
-        )}
-      {state.status === 'page_failed' && (
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={control}
-            onClick={() => void search('word', state.query, state.previous)}
-          >
-            Retry loading more
-          </button>
-          <button
-            type="button"
-            className={control}
-            onClick={() => void search('word', state.query)}
-          >
-            Restart lookup
-          </button>
-        </div>
-      )}
-    </section>
+      <p>Quran Foundation: Unmeasured for this query</p>
+    </>
   )
 }

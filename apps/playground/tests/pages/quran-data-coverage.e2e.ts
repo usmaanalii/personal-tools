@@ -16,8 +16,12 @@ test('fits the built coverage page and supports keyboard lookup on a narrow scre
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 })
-  await page.route('**/functions/v1/quran/v2/coverage/lookup?*', (route) =>
-    route.fulfill({
+  await page.route('**/functions/v1/quran/v2/coverage/lookup?*', (route) => {
+    const params = new URL(route.request().url()).searchParams
+    if (params.get('mode') !== 'word' || params.get('query') !== 'أظلم')
+      return route.fulfill({ status: 404 })
+
+    return route.fulfill({
       json: {
         mode: 'word',
         total: 1,
@@ -40,8 +44,8 @@ test('fits the built coverage page and supports keyboard lookup on a narrow scre
           },
         ],
       },
-    }),
-  )
+    })
+  })
   await page.goto('./quran-data-coverage/')
   const query = page.getByRole('textbox', { name: 'Arabic query' })
   await query.fill('أظلم')

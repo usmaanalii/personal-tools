@@ -32,6 +32,9 @@ it('shows three binary source circles for each word and explains them in text', 
   const multiple = screen.getByRole('button', { name: /2:27:6$/ })
   expect(multiple).toHaveTextContent('●●●')
   await user.click(multiple)
+
+  expect(multiple).toHaveAttribute('aria-pressed', 'true')
+  expect(grammarOnly).toHaveAttribute('aria-pressed', 'false')
   expect(screen.getByRole('status')).toHaveTextContent(
     'Corpus: Available. Lane: Available. Mufradāt: Available.',
   )

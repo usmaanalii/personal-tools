@@ -384,9 +384,11 @@ it('shows each reported source in Corpus, Lane and Mufradāt order', async () =>
   expect(word).toHaveAccessibleDescription(
     'Corpus: Available. Lane: No indexed match. Mufradāt: Indexed.',
   )
-  expect(
-    screen.getByRole('button', { name: 'ٱللَّهِ · 1:1:2' }),
-  ).toHaveTextContent('●●●')
+  const multiple = screen.getByRole('button', { name: 'ٱللَّهِ · 1:1:2' })
+  expect(multiple).toHaveTextContent('●●●')
+  expect(multiple).toHaveAccessibleDescription(
+    'Corpus: Available. Lane: Multiple indexed matches. Mufradāt: Multiple indexed matches.',
+  )
   const grammarOnly = screen.getByRole('button', { name: 'وَٱلَّذِينَ · 1:1:3' })
   expect(grammarOnly).toHaveTextContent('●○○')
   expect(grammarOnly).toHaveAccessibleDescription(
@@ -876,8 +878,12 @@ it('updates the selected word indicators when grammar retry returns fresh availa
   await user.click(word)
   const details = within(screen.getByRole('dialog'))
   server.use(
-    http.get(`${quranEndpoint}/verses`, () =>
-      HttpResponse.json({
+    http.get(`${quranEndpoint}/verses`, ({ request }) => {
+      const params = new URL(request.url).searchParams
+      if (params.get('chapter') !== '1' || params.get('page') !== '1')
+        return new HttpResponse(null, { status: 404 })
+
+      return HttpResponse.json({
         verses: [
           {
             number: 1,
@@ -897,8 +903,8 @@ it('updates the selected word indicators when grammar retry returns fresh availa
         ],
         translationName: 'Verse translator',
         nextPage: null,
-      }),
-    ),
+      } satisfies VersesResponse)
+    }),
   )
 
   await user.click(details.getByRole('button', { name: 'Retry grammar' }))

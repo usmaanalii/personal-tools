@@ -2,11 +2,15 @@ import type { QuranWord } from '@scratch-pages/api-contracts/quran'
 
 type Availability = NonNullable<QuranWord['availability']>
 
-export const wordAvailabilitySources = [
+const wordAvailabilitySources = [
   { key: 'corpus', label: 'Corpus' },
   { key: 'lane', label: 'Lane' },
   { key: 'mufradat', label: 'Mufradāt' },
 ] as const
+
+export const wordAvailabilitySourceOrder = wordAvailabilitySources
+  .map(({ label }) => label)
+  .join(', ')
 
 const statuses = {
   lexical: { available: true, label: 'Available' },
@@ -26,24 +30,24 @@ const statuses = {
 
 export function describeWordAvailability(
   availability: Availability | undefined,
+  wording: 'source status' | 'binary' = 'source status',
 ) {
   if (!availability) return 'Source availability not reported.'
   return wordAvailabilitySources
     .map(({ key, label }) => {
       const status = availability[key]
+      const { available, label: statusLabel } = statuses[status]
       const description =
-        key === 'corpus' && status === 'missing'
-          ? 'No analysis'
-          : statuses[status].label
+        wording === 'binary'
+          ? available
+            ? 'Available'
+            : 'Unavailable'
+          : key === 'corpus' && status === 'missing'
+            ? 'No analysis'
+            : statusLabel
       return `${label}: ${description}.`
     })
     .join(' ')
-}
-
-export function availableWordSources(availability: Availability | undefined) {
-  return wordAvailabilitySources.map(({ key }) =>
-    availability ? statuses[availability[key]].available : false,
-  )
 }
 
 export function WordAvailabilityCircles({
@@ -51,8 +55,10 @@ export function WordAvailabilityCircles({
 }: {
   readonly availability: Availability | undefined
 }) {
-  const circles = availableWordSources(availability)
-    .map((available) => (available ? '●' : '○'))
+  const circles = wordAvailabilitySources
+    .map(({ key }) =>
+      availability && statuses[availability[key]].available ? '●' : '○',
+    )
     .join('')
   return (
     <span
@@ -68,10 +74,7 @@ export function WordAvailabilityCircles({
 export function WordAvailabilityLegend() {
   return (
     <div className="mb-3 px-4 text-sm leading-relaxed text-ui-muted">
-      <p className="m-0">
-        Left to right:{' '}
-        {wordAvailabilitySources.map(({ label }) => label).join(', ')}.
-      </p>
+      <p className="m-0">Left to right: {wordAvailabilitySourceOrder}.</p>
       <div className="flex flex-wrap gap-x-4">
         <span>
           <span aria-hidden="true">● </span>

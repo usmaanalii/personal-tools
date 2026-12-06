@@ -8,7 +8,7 @@ import type { LoadDictionaryIndex } from './dictionary-index.ts'
 type DictionaryLookup = Awaited<ReturnType<LoadDictionaryIndex>>
 type DictionarySource = { readonly loadIndex: LoadDictionaryIndex }
 
-async function loadIndex(source?: DictionarySource) {
+async function loadDictionaryLookup(source?: DictionarySource) {
   try {
     return await source?.loadIndex()
   } catch {
@@ -16,7 +16,7 @@ async function loadIndex(source?: DictionarySource) {
   }
 }
 
-function status(
+function dictionaryAvailability(
   queries: LaneRequest[] | undefined,
   lookup: DictionaryLookup | 'temporarily_unavailable' | undefined,
 ) {
@@ -39,8 +39,8 @@ export async function enrichDictionaryAvailability(
   )
     return page
   const [lane, mufradat] = await Promise.all([
-    loadIndex(laneSource),
-    loadIndex(mufradatSource),
+    loadDictionaryLookup(laneSource),
+    loadDictionaryLookup(mufradatSource),
   ])
   return {
     ...page,
@@ -57,8 +57,8 @@ export async function enrichDictionaryAvailability(
             ...word,
             availability: {
               ...word.availability,
-              lane: status(queries, lane),
-              mufradat: status(queries, mufradat),
+              lane: dictionaryAvailability(queries, lane),
+              mufradat: dictionaryAvailability(queries, mufradat),
             },
           }
         }),

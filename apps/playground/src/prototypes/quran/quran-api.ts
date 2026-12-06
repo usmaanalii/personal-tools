@@ -13,6 +13,7 @@ import {
   MufradatCompleteResponseSchema,
   type MufradatRequest,
   CoverageLookupResponseSchema,
+  type CoverageLookupRequest,
   SearchRequestSchema,
   SearchResponseSchema,
   type SearchRequest,
@@ -89,10 +90,8 @@ export async function getSearchResults(
 }
 
 export async function lookupCoverage(
-  mode: 'word' | 'root',
-  query: string,
+  { mode, query, cursor }: CoverageLookupRequest,
   signal: AbortSignal,
-  cursor?: string,
 ) {
   const params = new URLSearchParams({ mode, query })
   if (cursor) params.set('cursor', cursor)

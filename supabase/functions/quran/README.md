@@ -429,9 +429,11 @@ grammar and both article endpoints, and measure cold and warm hosted responses.
 Use `GET /functions/v1/quran/v2/coverage/lookup?mode=word&query=…` or
 `mode=root`. The API reads pinned local sources. It requires no Foundation
 credentials. Word results include up to 25 positions per page, the total,
-and a continuation tied to the comparison key and index revision. Each
-position has the imported Arabic spelling, chapter, verse, word position,
-and ordered stem analyses with root, lemma and a source variant where present.
+and a continuation tied to the comparison key and index revision. A cursor
+from another comparison key or index revision returns HTTP 400. The caller
+can restart without a cursor. Each position has the imported Arabic spelling,
+chapter, verse, word position, and ordered stem analyses with root, lemma and
+a source variant where present.
 Root results give the exact root and its distinct Corpus position count.
 Each dictionary result gives its status and, when indexed, its count and
 lemma or root match basis.

@@ -4,7 +4,7 @@ import { buildWord } from '../../../src/prototypes/quran/quran-fixtures.test-dat
 import { availabilitySnapshots } from '../../../src/prototypes/quran/word-availability-snapshots'
 import { mockQuranContent } from './content-fixture'
 
-test('keeps dense verse controls within the built reader after direct load and refresh', async ({
+test('fits dense Arabic and restores focus to the last selected word', async ({
   page,
 }, testInfo) => {
   if (testInfo.project.name === 'mobile')

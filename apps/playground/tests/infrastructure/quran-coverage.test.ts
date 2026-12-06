@@ -123,6 +123,7 @@ it('serves metadata from the pinned corpus and dictionary while isolating a fail
       )
     }
     const root = await request('root', 'اله')
+    expect(root.status).toBe(200)
     expect(await root.json()).toEqual({
       mode: 'root',
       root: 'اله',
@@ -131,6 +132,7 @@ it('serves metadata from the pinned corpus and dictionary while isolating a fail
       mufradat: { status: 'missing' },
     })
     const word = await request('word', 'ٱللَّهِ')
+    expect(word.status).toBe(200)
     const result = await word.json()
     expect(result.occurrences[0]).toEqual({
       chapter: 1,

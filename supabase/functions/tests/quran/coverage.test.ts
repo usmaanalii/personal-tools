@@ -1,8 +1,24 @@
 import { expect, it } from 'vitest'
 import { createQuranHandler } from '../../quran/handler'
-import { createCoverageLookup } from '../../quran/coverage'
+import { createCoverageLookup, type CoverageIndex } from '../../quran/coverage'
+import { CoverageLookupResponseSchema } from '../../../../packages/api-contracts/src/quran'
 
-it('pages a repeated word in order and rejects a continuation for a different query', async () => {
+const origin = 'https://usmaanalii.github.io'
+
+function requestCoverage(
+  handler: ReturnType<typeof createQuranHandler>,
+  parameters: Record<string, string>,
+) {
+  const params = new URLSearchParams(parameters)
+  return handler(
+    new Request(
+      `https://example.test/functions/v1/quran/v2/coverage/lookup?${params}`,
+      { headers: { Origin: origin } },
+    ),
+  )
+}
+
+it('binds ordered word pages to the comparison key and corpus revision', async () => {
   const words = Array.from({ length: 26 }, (_, index) => ({
     chapter: 2,
     verse: index + 1,
@@ -10,39 +26,62 @@ it('pages a repeated word in order and rejects a continuation for a different qu
     spelling: 'كَانَ',
     analyses: [],
   }))
+  let index: CoverageIndex = {
+    revision: 'fixture',
+    words: {
+      كان: words,
+      كاتب: words.map((word) => ({ ...word, spelling: 'كَاتِب' })),
+    },
+    roots: {},
+  }
   const dictionary = async () => ({ roots: {}, lemmas: {} })
-  const lookup = createCoverageLookup(
-    async () => ({ revision: 'fixture', words: { كان: words }, roots: {} }),
-    {
+  const handler = createQuranHandler({
+    clientId: '',
+    clientSecret: '',
+    environment: '',
+    origins: [origin],
+    lookupCoverage: createCoverageLookup(async () => index, {
       lane: dictionary,
       mufradat: dictionary,
-    },
-  )
-  const signal = new AbortController().signal
-  const first = await lookup({ mode: 'word', query: 'كان' }, signal)
+    }),
+  })
+  const lookup = (query: string, cursor?: string) =>
+    requestCoverage(handler, { mode: 'word', query, ...(cursor && { cursor }) })
+
+  const firstResponse = await lookup('كان')
+
+  expect(firstResponse.status).toBe(200)
+  const first = CoverageLookupResponseSchema.parse(await firstResponse.json())
   if (first.mode !== 'word' || !first.nextCursor)
     throw new Error('Expected a word continuation')
-  expect(first.occurrences.map((word) => word.verse)).toEqual(
-    words.slice(0, 25).map((word) => word.verse),
-  )
-  expect(
-    await lookup(
-      { mode: 'word', query: 'كَانَ', cursor: first.nextCursor },
-      signal,
-    ),
-  ).toEqual({
+  expect(first.total).toBe(26)
+  expect(first.occurrences).toEqual(words.slice(0, 25))
+
+  const next = await lookup('كَانَ', first.nextCursor)
+
+  expect(next.status).toBe(200)
+  expect(await next.json()).toEqual({
     mode: 'word',
     total: 26,
     occurrences: words.slice(25),
     nextCursor: null,
   })
-  await expect(
-    lookup({ mode: 'word', query: 'كاتب', cursor: first.nextCursor }, signal),
-  ).rejects.toThrow()
+
+  const differentWord = await lookup('كاتب', first.nextCursor)
+  expect(differentWord.status).toBe(400)
+  expect(await differentWord.json()).toEqual({
+    error: 'Restart the lookup to see current results.',
+  })
+
+  index = { ...index, revision: 'updated' }
+  const staleRevision = await lookup('كان', first.nextCursor)
+  expect(staleRevision.status).toBe(400)
+  expect(await staleRevision.json()).toEqual({
+    error: 'Restart the lookup to see current results.',
+  })
 })
 
 it('looks up exact dictionary evidence for a word without Foundation configuration', async () => {
-  const origin = 'https://usmaanalii.github.io'
   const lookupCoverage = createCoverageLookup(
     async () => ({
       revision: 'fixture',
@@ -71,13 +110,10 @@ it('looks up exact dictionary evidence for a word without Foundation configurati
     origins: [origin],
     lookupCoverage,
   })
-  const params = new URLSearchParams({ mode: 'word', query: 'ٱللَّهِ' })
-  const response = await handler(
-    new Request(
-      `https://example.test/functions/v1/quran/v2/coverage/lookup?${params}`,
-      { headers: { Origin: origin } },
-    ),
-  )
+  const response = await requestCoverage(handler, {
+    mode: 'word',
+    query: 'ٱللَّهِ',
+  })
 
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual({
@@ -101,5 +137,37 @@ it('looks up exact dictionary evidence for a word without Foundation configurati
         ],
       },
     ],
+  })
+})
+
+it('keeps exact root spelling and uses direct dictionary root indexes', async () => {
+  const lookup = createCoverageLookup(
+    async () => ({ revision: 'fixture', words: {}, roots: { ظلم: 4 } }),
+    {
+      lane: async () => ({
+        roots: { ظلم: ['n1'] },
+        lemmas: { ظلم: ['n2', 'n3'] },
+      }),
+      mufradat: async () => ({ roots: {}, lemmas: { ظلم: ['jk-l1'] } }),
+    },
+  )
+  const signal = new AbortController().signal
+
+  const root = await lookup({ mode: 'root', query: 'ظلم' }, signal)
+  const marked = await lookup({ mode: 'root', query: 'ظَلَم' }, signal)
+
+  expect(root).toEqual({
+    mode: 'root',
+    root: 'ظلم',
+    total: 4,
+    lane: { status: 'indexed', count: 1, basis: 'root' },
+    mufradat: { status: 'missing' },
+  })
+  expect(marked).toEqual({
+    mode: 'root',
+    root: 'ظَلَم',
+    total: 0,
+    lane: { status: 'missing' },
+    mufradat: { status: 'missing' },
   })
 })

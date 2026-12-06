@@ -1,9 +1,35 @@
+import type { CoverageLookupResponse } from '@scratch-pages/api-contracts/quran'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
 import { server } from '../../test-server'
 import QuranDataCoverage from './quran-data-coverage'
+
+const lookupUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/quran/v2/coverage/lookup`
+
+function serveLookup(
+  mode: CoverageLookupResponse['mode'],
+  query: string,
+  response: (cursor: string | null) => Response,
+) {
+  server.use(
+    http.get(lookupUrl, ({ request }) => {
+      const params = new URL(request.url).searchParams
+      if (params.get('mode') !== mode || params.get('query') !== query)
+        return new HttpResponse(null, { status: 404 })
+
+      return response(params.get('cursor'))
+    }),
+  )
+}
+
+function initialResult(result: CoverageLookupResponse) {
+  return (cursor: string | null) =>
+    cursor === null
+      ? HttpResponse.json(result)
+      : new HttpResponse(null, { status: 400 })
+}
 
 it('shows pinned dictionary coverage by word position and direct root', () => {
   render(<QuranDataCoverage />)
@@ -22,36 +48,30 @@ it('shows pinned dictionary coverage by word position and direct root', () => {
 })
 
 it('looks up a word with the keyboard and shows separate occurrences', async () => {
-  server.use(
-    http.get(
-      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/quran/v2/coverage/lookup`,
-      ({ request }) => {
-        const params = new URL(request.url).searchParams
-        if (params.get('mode') !== 'word' || params.get('query') !== 'أَظْلَمَ')
-          return new HttpResponse(null, { status: 400 })
-        return HttpResponse.json({
-          mode: 'word',
-          total: 2,
-          nextCursor: null,
-          occurrences: [
-            {
-              chapter: 2,
-              verse: 20,
-              position: 11,
-              spelling: 'أَظْلَمَ',
-              analyses: [],
-            },
-            {
-              chapter: 53,
-              verse: 52,
-              position: 8,
-              spelling: 'أَظْلَمَ',
-              analyses: [],
-            },
-          ],
-        })
-      },
-    ),
+  serveLookup(
+    'word',
+    'أَظْلَمَ',
+    initialResult({
+      mode: 'word',
+      total: 2,
+      nextCursor: null,
+      occurrences: [
+        {
+          chapter: 2,
+          verse: 20,
+          position: 11,
+          spelling: 'أَظْلَمَ',
+          analyses: [],
+        },
+        {
+          chapter: 53,
+          verse: 52,
+          position: 8,
+          spelling: 'أَظْلَمَ',
+          analyses: [],
+        },
+      ],
+    }),
   )
   const user = userEvent.setup()
   render(<QuranDataCoverage />)
@@ -66,22 +86,16 @@ it('looks up a word with the keyboard and shows separate occurrences', async () 
 })
 
 it('shows direct root-index results independently for each source', async () => {
-  server.use(
-    http.get(
-      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/quran/v2/coverage/lookup`,
-      ({ request }) => {
-        const params = new URL(request.url).searchParams
-        if (params.get('mode') !== 'root' || params.get('query') !== 'بعد')
-          return new HttpResponse(null, { status: 400 })
-        return HttpResponse.json({
-          mode: 'root',
-          root: 'بعد',
-          total: 3,
-          lane: { status: 'missing' },
-          mufradat: { status: 'indexed', count: 2, basis: 'root' },
-        })
-      },
-    ),
+  serveLookup(
+    'root',
+    'بعد',
+    initialResult({
+      mode: 'root',
+      root: 'بعد',
+      total: 3,
+      lane: { status: 'missing' },
+      mufradat: { status: 'indexed', count: 2, basis: 'root' },
+    }),
   )
   const user = userEvent.setup()
   render(<QuranDataCoverage />)
@@ -94,7 +108,8 @@ it('shows direct root-index results independently for each source', async () => 
     'بعد{Enter}',
   )
 
-  expect(await screen.findByText('Lane: No indexed match')).toBeVisible()
+  expect(await screen.findByRole('heading', { name: 'بعد' })).toBeVisible()
+  expect(screen.getByText('Lane: No indexed match')).toBeVisible()
   expect(
     screen.getByText('Mufradāt: 2 indexed matches (root association)'),
   ).toBeVisible()
@@ -105,40 +120,38 @@ it('shows direct root-index results independently for each source', async () => 
 })
 
 it('shows the dictionary evidence for each analysis at one word position', async () => {
-  server.use(
-    http.get(
-      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/quran/v2/coverage/lookup`,
-      () =>
-        HttpResponse.json({
-          mode: 'word',
-          total: 1,
-          nextCursor: null,
-          occurrences: [
+  serveLookup(
+    'word',
+    'فَإِمَّا',
+    initialResult({
+      mode: 'word',
+      total: 1,
+      nextCursor: null,
+      occurrences: [
+        {
+          chapter: 8,
+          verse: 57,
+          position: 1,
+          spelling: 'فَإِمَّا',
+          analyses: [
             {
-              chapter: 8,
-              verse: 57,
-              position: 1,
-              spelling: 'فَإِمَّا',
-              analyses: [
-                {
-                  segment: 2,
-                  root: null,
-                  lemma: 'إِن',
-                  lane: { status: 'missing' },
-                  mufradat: { status: 'temporarily_unavailable' },
-                },
-                {
-                  segment: 3,
-                  root: null,
-                  lemma: null,
-                  lane: { status: 'no_key' },
-                  mufradat: { status: 'no_key' },
-                },
-              ],
+              segment: 2,
+              root: null,
+              lemma: 'إِن',
+              lane: { status: 'missing' },
+              mufradat: { status: 'temporarily_unavailable' },
+            },
+            {
+              segment: 3,
+              root: null,
+              lemma: null,
+              lane: { status: 'no_key' },
+              mufradat: { status: 'no_key' },
             },
           ],
-        }),
-    ),
+        },
+      ],
+    }),
   )
   const user = userEvent.setup()
   render(<QuranDataCoverage />)
@@ -148,72 +161,96 @@ it('shows the dictionary evidence for each analysis at one word position', async
   )
 
   const first = await screen.findByRole('group', { name: 'Corpus segment 2' })
+  expect(within(first).getByText('Lane: No indexed match')).toBeVisible()
   expect(
     within(first).getByText('Mufradāt: Temporarily unavailable'),
   ).toBeVisible()
   const second = screen.getByRole('group', { name: 'Corpus segment 3' })
   expect(within(second).getByText('Lane: No lexical key')).toBeVisible()
+  expect(within(second).getByText('Mufradāt: No lexical key')).toBeVisible()
 })
 
-it('keeps the displayed positions when loading more fails and retries the same continuation', async () => {
+it('keeps results after a failed continuation and retries the submitted word', async () => {
   let attempts = 0
-  server.use(
-    http.get(
-      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/quran/v2/coverage/lookup`,
-      ({ request }) => {
-        const cursor = new URL(request.url).searchParams.get('cursor')
-        if (cursor !== null && cursor !== 'next')
-          return new HttpResponse(null, { status: 400 })
-        if (cursor !== null && ++attempts === 1)
-          return new HttpResponse(null, { status: 503 })
-        return HttpResponse.json({
-          mode: 'word',
-          total: 2,
-          nextCursor: cursor === null ? 'next' : null,
-          occurrences: [
-            {
-              chapter: 2,
-              verse: 2,
-              position: cursor === null ? 1 : 2,
-              spelling: 'كَانَ',
-              analyses: [],
-            },
-          ],
-        })
-      },
-    ),
-  )
+  const firstPage = Array.from({ length: 25 }, (_, index) => ({
+    chapter: 2,
+    verse: index + 2,
+    position: 1,
+    spelling: 'كَانَ',
+    analyses: [],
+  }))
+  const continuation = 'fixture.25.word-binding'
+  serveLookup('word', 'كان', (cursor) => {
+    if (cursor === null)
+      return HttpResponse.json({
+        mode: 'word',
+        total: 26,
+        nextCursor: continuation,
+        occurrences: firstPage,
+      } satisfies CoverageLookupResponse)
+    if (cursor !== continuation) return new HttpResponse(null, { status: 400 })
+    if (++attempts === 1) return new HttpResponse(null, { status: 503 })
+
+    return HttpResponse.json({
+      mode: 'word',
+      total: 26,
+      nextCursor: null,
+      occurrences: [
+        { chapter: 2, verse: 27, position: 2, spelling: 'كَانَ', analyses: [] },
+      ],
+    } satisfies CoverageLookupResponse)
+  })
   const user = userEvent.setup()
   render(<QuranDataCoverage />)
-  await user.type(
-    screen.getByRole('textbox', { name: 'Arabic query' }),
-    'كان{Enter}',
+  const query = screen.getByRole('textbox', { name: 'Arabic query' })
+
+  await user.type(query, 'كان{Enter}')
+  const loadMore = await screen.findByRole('button', {
+    name: 'Load more occurrences',
+  })
+
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '26 Corpus occurrences, showing 25',
   )
-  await user.click(
-    await screen.findByRole('button', { name: 'Load more occurrences' }),
+
+  await user.clear(query)
+  await user.type(query, 'كاتب')
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Lookup type' }),
+    'root',
   )
+  await user.click(loadMore)
 
   const retry = await screen.findByRole('button', {
     name: 'Retry loading more',
   })
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'More occurrences could not be loaded.',
+  )
   expect(screen.getByText('2:2, word 1')).toBeVisible()
+
   await user.click(retry)
-  expect(await screen.findByText('2:2, word 2')).toBeVisible()
+
+  expect(await screen.findByText('2:27, word 2')).toBeVisible()
   expect(screen.getByText('2:2, word 1')).toBeVisible()
+  expect(screen.getByRole('status')).toHaveTextContent(
+    /^26 Corpus occurrences$/,
+  )
+  expect(
+    screen.queryByRole('button', { name: 'Load more occurrences' }),
+  ).not.toBeInTheDocument()
 })
 
 it('keeps the lookup editable after invalid input and announces a valid miss', async () => {
-  server.use(
-    http.get(
-      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/quran/v2/coverage/lookup`,
-      () =>
-        HttpResponse.json({
-          mode: 'word',
-          total: 0,
-          nextCursor: null,
-          occurrences: [],
-        }),
-    ),
+  serveLookup(
+    'word',
+    'أبجدهوز',
+    initialResult({
+      mode: 'word',
+      total: 0,
+      nextCursor: null,
+      occurrences: [],
+    }),
   )
   const user = userEvent.setup()
   render(<QuranDataCoverage />)

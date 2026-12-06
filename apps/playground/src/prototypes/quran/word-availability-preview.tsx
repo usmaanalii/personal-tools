@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import { availabilitySnapshots } from './word-availability-snapshots'
 import {
-  availableWordSources,
+  describeWordAvailability,
   WordAvailabilityCircles,
-  wordAvailabilitySources,
+  wordAvailabilitySourceOrder,
 } from './word-availability'
 import '../../app/home.css'
 import './styles.css'
 
-const sources = wordAvailabilitySources.map(({ label }) => label)
 const filled = '●'
 const hollow = '○'
 
@@ -16,7 +15,6 @@ export default function WordAvailabilityPreview() {
   const [selected, setSelected] = useState<{
     reference: string
     position: number
-    description: string
   } | null>(null)
   return (
     <main className="playground-shell mx-auto min-h-dvh max-w-[48rem] px-4 py-8 font-ui-body text-ui-foreground sm:px-8">
@@ -30,76 +28,84 @@ export default function WordAvailabilityPreview() {
         Quran word availability
       </h1>
       <p className="mt-0 mb-2 text-sm text-ui-muted">
-        Left to right: {sources.join(', ')}.
+        Left to right: {wordAvailabilitySourceOrder}.
       </p>
       <div className="mb-6 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ui-muted">
         <span>{filled} Available</span>
         <span>{hollow} Unavailable</span>
       </div>
       <div className="verse-list grid gap-4">
-        {availabilitySnapshots.map((snapshot) => (
-          <section
-            key={snapshot.reference}
-            aria-label={snapshot.heading}
-            className="rounded-ui-card border border-ui-border bg-ui-surface p-3 sm:p-5"
-          >
-            <h2 className="m-0 font-ui-heading text-lg font-semibold">
-              {snapshot.heading}
-            </h2>
-            <p className="arabic-text" lang="ar" dir="rtl" translate="no">
-              {snapshot.words.map(([arabic, corpus, lane, mufradat], index) => {
-                const position = index + 1
-                const id = `word-source-${snapshot.reference}:${position}`
-                const availability = { corpus, lane, mufradat }
-                const available = availableWordSources(availability)
-                const description = sources
-                  .map(
-                    (source, sourceIndex) =>
-                      `${source}: ${available[sourceIndex] ? 'Available' : 'Unavailable'}.`,
+        {availabilitySnapshots.map((snapshot) => {
+          const selection =
+            selected?.reference === snapshot.reference ? selected : null
+          const words = snapshot.words.map(
+            ([arabic, corpus, lane, mufradat]) => ({
+              arabic,
+              availability: { corpus, lane, mufradat },
+            }),
+          )
+          const selectedWord = selection && words[selection.position - 1]
+
+          return (
+            <section
+              key={snapshot.reference}
+              aria-label={snapshot.heading}
+              className="rounded-ui-card border border-ui-border bg-ui-surface p-3 sm:p-5"
+            >
+              <h2 className="m-0 font-ui-heading text-lg font-semibold">
+                {snapshot.heading}
+              </h2>
+              <p className="arabic-text" lang="ar" dir="rtl" translate="no">
+                {words.map(({ arabic, availability }, index) => {
+                  const position = index + 1
+                  const id = `word-source-${snapshot.reference}:${position}`
+                  const description = describeWordAvailability(
+                    availability,
+                    'binary',
                   )
-                  .join(' ')
-                return (
-                  <span key={id}>
-                    <button
-                      type="button"
-                      className="quran-word relative"
-                      aria-label={`${arabic} · ${snapshot.reference}:${position}`}
-                      aria-describedby={id}
-                      aria-pressed={
-                        selected?.reference === snapshot.reference &&
-                        selected.position === position
-                      }
-                      onClick={() =>
-                        setSelected({
-                          reference: snapshot.reference,
-                          position,
-                          description,
-                        })
-                      }
-                    >
-                      {arabic}
-                      <WordAvailabilityCircles availability={availability} />
-                    </button>{' '}
-                    <span id={id} lang="en" hidden>
-                      {description}
+                  return (
+                    <span key={id}>
+                      <button
+                        type="button"
+                        className="quran-word relative"
+                        aria-label={`${arabic} · ${snapshot.reference}:${position}`}
+                        aria-describedby={id}
+                        aria-pressed={selection?.position === position}
+                        onClick={() =>
+                          setSelected({
+                            reference: snapshot.reference,
+                            position,
+                          })
+                        }
+                      >
+                        {arabic}
+                        <WordAvailabilityCircles availability={availability} />
+                      </button>{' '}
+                      <span id={id} lang="en" hidden>
+                        {description}
+                      </span>
                     </span>
-                  </span>
-                )
-              })}
-              <span className="ayah-mark">
-                ۝{snapshot.reference.split(':')[1]}
-              </span>
-            </p>
-            {selected?.reference === snapshot.reference && (
-              <p
-                role="status"
-                className="mt-2 mb-0 text-sm leading-relaxed text-ui-muted"
-              >
-                Word {selected.position} · {selected.description}
+                  )
+                })}
+                <span className="ayah-mark">
+                  ۝{snapshot.reference.split(':')[1]}
+                </span>
               </p>
-            )}
-          </section>
-        ))}
+              {selection && selectedWord && (
+                <p
+                  role="status"
+                  className="mt-2 mb-0 text-sm leading-relaxed text-ui-muted"
+                >
+                  Word {selection.position} ·{' '}
+                  {describeWordAvailability(
+                    selectedWord.availability,
+                    'binary',
+                  )}
+                </p>
+              )}
+            </section>
+          )
+        })}
       </div>
     </main>
   )

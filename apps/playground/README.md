@@ -90,6 +90,8 @@ Open `/quran-data-coverage/` under the Playground base path. The overview compar
 
 Word form lookup uses NFC, removes tatweel and Arabic marks U+064B–U+0652, and collapses whitespace. It preserves hamza, weak letters, alif wasla, and the source spelling in results. Root lookup uses NFC and exact root spelling. Dictionary selection uses the exact imported lemma and root, with an explicit lemma override taking precedence even when empty.
 
+**Load more occurrences** continues the submitted word lookup, even if you edit the form. A failed continuation leaves the displayed positions available. Retry the same page or use **Restart lookup** to fetch the first page again. Submitting the form starts a new lookup.
+
 For local lookup, run `pnpm --filter playground exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran/coverage-data` from the workspace root. Generate Lane and Mufradāt indexes with `pnpm --filter playground lane:data` and `pnpm --filter playground mufradat:data`. Start the local Quran function with permission to read those generated assets. Point `VITE_SUPABASE_URL` at the local function gateway and allow the browser origin through `QF_ALLOWED_ORIGINS`. The lookup uses pinned data and requires no Foundation credentials.
 
 The lookup is for noncommercial use. See the source notices on the page and the [lookup publication record](../../supabase/functions/quran/README.md#data-coverage-lookup-68) for the response fields, source terms and release checks.
