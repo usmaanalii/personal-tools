@@ -1,0 +1,13 @@
+{{- $url := or .RedirectTo "" -}}
+{{- $reader := "https://usmaanalii.github.io/personal-tools/quran/?deletion_intent=" -}}
+{{- $next := "https://next-vercel-supabase-app.vercel.app/auth/account-deletion/callback?deletion_intent=" -}}
+{{- if or (eq (printf "%.*s" (len $reader) $url) $reader) (eq (printf "%.*s" (len $next) $url) $next) }}
+<h2>Verify your account deletion request</h2>
+<p>You requested to permanently delete your account. Open this link in the same browser where you made the request to verify your identity and review the final confirmation.</p>
+<p><a href="{{ .ConfirmationURL }}">Verify my identity</a></p>
+<p>The link expires shortly. Your account stays active until you confirm deletion in the app. If you didn’t request this, you can ignore this email.</p>
+{{- else }}
+<h2>Your sign-in link</h2>
+<p>Follow the link below to sign in. This link expires shortly and can only be used once.</p>
+<p><a href="{{ .ConfirmationURL }}">Sign in</a></p>
+{{- end }}

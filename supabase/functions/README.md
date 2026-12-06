@@ -42,6 +42,23 @@ Set `ACCOUNT_DELETION_PLAYGROUND_CALLBACK` and `ACCOUNT_DELETION_NEXT_CALLBACK` 
 
 Route deletion links to the deletion verifier before handling ordinary sign-in. Send the proof code and intent with the session that requested the link. When verification succeeds, show the final confirmation and preserve the existing app session. Only explicit confirmation can start deletion.
 
+#### Verification email copy
+
+Supabase uses its Magic Link template for both email sign-in and account
+deletion verification. In the hosted project's **Authentication → Emails →
+Magic Link** editor, use the [subject template](../templates/magic-link-subject.txt)
+and the [message template](../templates/magic-link.html) together. The templates
+select deletion wording for the two production deletion callbacks and preserve
+the sign-in wording for ordinary authentication requests. Both branches keep
+the provider's `{{ .ConfirmationURL }}` so the existing PKCE flow is preserved.
+
+Check one ordinary sign-in email and a deletion verification email from each
+app after changing the template. The deletion link opens identity verification
+and leaves the account active until the user confirms in the app. Template
+changes are managed in Supabase Auth and take effect separately from app and
+Edge Function releases. New Free projects using Supabase's default mailer
+require custom SMTP to edit the templates. [Supabase mailer restriction](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier)
+
 #### Recovery and audit
 
 - **Pending.** If a delete fails or times out, the service checks whether the account still exists. If the account is still present after an ambiguous result, the request returns `202` and the claim stays active. Repeated confirmations do not resend the delete.
