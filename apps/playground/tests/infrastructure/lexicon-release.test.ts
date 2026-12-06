@@ -1,9 +1,78 @@
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { globSync } from 'node:fs'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
+
+it('counts dictionary overlap by source and verified occurrence and hashes both reports', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'lexicon-overlap-fixture-'))
+
+  try {
+    const lane = join(directory, 'lane.json')
+    const mufradat = join(directory, 'mufradat.json')
+    const output = join(directory, 'overlap.json')
+    const inventory = {
+      corpusSha256: 'a'.repeat(64),
+      referenceSha256: 'b'.repeat(64),
+      inventory: {
+        words: 4,
+        roots: 3,
+        lemmas: 3,
+        rootlessStems: 1,
+        keylessStems: 1,
+      },
+    }
+    const laneReport = JSON.stringify({
+      ...inventory,
+      wordAudit: {
+        '1:1:1': { verified: true, association: 'source-associated' },
+        '2:1:1': { verified: true, association: 'source-associated' },
+        '2:1:2': { verified: true, association: 'unresolved' },
+        '112:1:1': { verified: false, association: 'no-key' },
+      },
+    })
+    const mufradatReport = JSON.stringify({
+      ...inventory,
+      wordAudit: {
+        '1:1:1': { verified: true, association: 'source-associated' },
+        '2:1:1': { verified: true, association: 'unresolved' },
+        '2:1:2': { verified: true, association: 'source-associated' },
+        '112:1:1': { verified: false, association: 'no-key' },
+      },
+    })
+
+    await Promise.all([
+      writeFile(lane, laneReport),
+      writeFile(mufradat, mufradatReport),
+    ])
+
+    execFileSync('python3', [
+      'scripts/quran-data/lexicon.py',
+      '--lane',
+      lane,
+      '--mufradat',
+      mufradat,
+      '--output',
+      output,
+    ])
+
+    expect(JSON.parse(await readFile(output, 'utf8'))).toMatchObject({
+      source: { words: 4, both: 1, laneOnly: 1, mufradatOnly: 1, neither: 1 },
+      verified: { words: 3, both: 1, laneOnly: 1, mufradatOnly: 1, neither: 0 },
+      baqarah: { words: 2, both: 0, laneOnly: 1, mufradatOnly: 1, neither: 0 },
+      reports: {
+        laneSha256: createHash('sha256').update(laneReport).digest('hex'),
+        mufradatSha256: createHash('sha256')
+          .update(mufradatReport)
+          .digest('hex'),
+      },
+    })
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
 
 it('reports dictionary overlap for every source word separately from occurrence-verified words', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'lexicon-overlap-'))
@@ -32,10 +101,10 @@ it('reports dictionary overlap for every source word separately from occurrence-
     expect(report).toMatchObject({
       source: {
         words: 77429,
-        both: expect.any(Number),
-        laneOnly: expect.any(Number),
-        mufradatOnly: expect.any(Number),
-        neither: expect.any(Number),
+        both: 14105,
+        laneOnly: 32875,
+        mufradatOnly: 2472,
+        neither: 27977,
       },
       verified: { words: 5250 },
       baqarah: { words: 5221 },

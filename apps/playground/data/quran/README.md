@@ -82,6 +82,39 @@ validates this boundary. To use another pinned snapshot, pass its path through
   report lists each missing, mismatched and ambiguous key. The command prints
   counts to keep routine build logs short.
 
+## Reproducing the generated files
+
+The morphology importer and the private coverage index share the pinned
+Corpus archive check. The importer also reads the Foundation snapshot for
+occurrence verification. Backend morphology packaging compresses the
+imported chapter files and writes the release manifest after the assets.
+The coverage lookup index uses the Corpus alone. It remains private to
+the Edge Function.
+
+From the repository root, run the following commands with each output in
+a separate, empty directory. Repeat with a new parent directory and use
+`diff -r` to compare the full directory trees, including gzip bytes,
+manifests, reports and notices. Use the same Node and Python versions for
+both runs.
+
+```sh
+out=$(mktemp -d)
+pnpm --filter playground quran:data --require-publication --output "$out/corpus"
+pnpm --filter playground quran:backend --output "$out/morphology-package"
+pnpm --filter playground lane:data --output "$out/lane"
+pnpm --filter playground mufradat:data --output "$out/mufradat"
+pnpm --filter playground exec node scripts/quran-data/coverage-index.mjs "$out/coverage-index"
+pnpm --filter playground exec python3 scripts/quran-data/lexicon.py \
+  --lane "$out/lane/coverage.json" --mufradat "$out/mufradat/coverage.json" \
+  --output "$out/overlap.json"
+pnpm --filter playground exec python3 scripts/quran-data/coverage-summary.py "$out/summary.json"
+cmp "$out/summary.json" apps/playground/src/prototypes/quran/quran-coverage-counts.json
+```
+
+The aggregate command derives its counts from the same dictionary-overlap
+calculation used for the standalone report. Its output contains counts
+only. The per-occurrence reports and inventory are for offline review.
+
 The current source has 114 chapters, 77,429 words and 128,219 segments.
 The reference snapshot contains 6,145 occurrences. There are 5,250 matches,
 895 mismatches, no missing records and no ambiguous references. The remaining

@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { generateData } from './generate.ts'
+import { pinnedFoundationReference } from './source.ts'
 
 const { values } = parseArgs({
   options: {
@@ -13,14 +14,9 @@ const { values } = parseArgs({
 const outputDirectory =
   values.output ??
   fileURLToPath(new URL('../../public/quran-data/', import.meta.url))
-const referenceFile =
-  values.reference ??
-  fileURLToPath(
-    new URL('../../data/quran/foundation-chapters-1-2.json', import.meta.url),
-  )
 const report = await generateData({
   outputDirectory,
-  referenceFile,
+  referenceFile: values.reference ?? pinnedFoundationReference,
   requirePublication: values['require-publication'],
   noticesOnly: values['notices-only'],
 })

@@ -1,24 +1,14 @@
-import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { importCorpus } from './corpus.ts'
+import { readPinnedCorpus, sha256 } from './source.ts'
 import { z } from 'zod'
 import {
   lookupMorphology,
   occurrenceKey,
   WordOccurrenceSchema,
 } from '../../../../supabase/functions/quran/morphology-data.ts'
-
-const sourceZip = fileURLToPath(
-  new URL(
-    '../../data/quran/source/quranic-corpus-morphology-0.4.zip',
-    import.meta.url,
-  ),
-)
-const sha256 = (value: string | Uint8Array) =>
-  createHash('sha256').update(value).digest('hex')
 
 const ReferenceSchema = z.object({
   sourceUrl: z.url(),
@@ -28,7 +18,7 @@ const ReferenceSchema = z.object({
 
 export async function generateData({
   outputDirectory,
-  sourceArchive = sourceZip,
+  sourceArchive,
   referenceFile,
   requirePublication = false,
   noticesOnly = false,
@@ -49,17 +39,11 @@ export async function generateData({
   const distributionStatus =
     publication.permissionEvidence ??
     'Converted-data publication requires confirmation'
-  if (requirePublication && !publication.permissionEvidence)
+  if (requirePublication && !publication.permissionEvidence) {
     throw new Error(distributionStatus)
-  const zip = await readFile(sourceArchive)
-  if (
-    sha256(zip) !==
-    'fda26f87cc58b42fc992a3ad666a562805b636f34bcecb46326d048337ca7999'
-  )
-    throw new Error('Source checksum mismatch')
-  const text = execFileSync('unzip', ['-p', sourceArchive], {
-    maxBuffer: 10_000_000,
-  }).toString('utf8')
+  }
+
+  const { text, zipSha256 } = await readPinnedCorpus(sourceArchive)
   const referenceText = referenceFile
     ? await readFile(referenceFile, 'utf8')
     : null
@@ -67,6 +51,7 @@ export async function generateData({
     ? ReferenceSchema.parse(JSON.parse(referenceText))
     : null
   const result = importCorpus(text, reference?.words)
+
   if (noticesOnly) {
     await mkdir(outputDirectory, { recursive: true })
     if ((await readdir(outputDirectory)).some((name) => name !== 'NOTICE.txt'))
@@ -93,7 +78,7 @@ export async function generateData({
   )
   const inventory = {
     version: 1,
-    corpusSha256: sha256(zip),
+    corpusSha256: zipSha256,
     referenceSha256: referenceText ? sha256(referenceText) : null,
     roots: [
       ...new Set(
@@ -129,7 +114,7 @@ export async function generateData({
     version: 1,
     corpus: {
       version: '0.4',
-      zipSha256: sha256(zip),
+      zipSha256,
       textSha256: sha256(text),
       source: 'https://corpus.quran.com/download/',
     },

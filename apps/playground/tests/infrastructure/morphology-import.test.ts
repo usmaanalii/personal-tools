@@ -262,20 +262,33 @@ it('reports verified occurrences separately from corpus coverage and preserves t
 })
 
 it('does not count ambiguous or mismatched references as aligned', () => {
-  const result = importCorpus(bismi(), [
+  const source = bismi()
+  const ambiguousReferences = [
     { chapter: 1, verse: 1, position: 1, arabic: 'بِسْمِ' },
     { chapter: 1, verse: 1, position: 1, arabic: 'بِسْمِ' },
     { chapter: 1, verse: 1, position: 1, arabic: 'بسم' },
-  ])
-  expect(result.report.alignedOccurrences).toBe(0)
-  expect(result.report.ambiguousOccurrences).toEqual(['1:1:1'])
-  expect(result.report.unverifiedCorpusOccurrences).toBe(1)
-  expect(result.chapters['1']?.words['1:1:1']).toBeUndefined()
-  expect(
-    importCorpus(bismi(), [
-      { chapter: 1, verse: 1, position: 1, arabic: 'بسم' },
-    ]).report.mismatchedOccurrences,
-  ).toEqual(['1:1:1'])
+  ]
+  const mismatchedReference = {
+    chapter: 1,
+    verse: 1,
+    position: 1,
+    arabic: 'بسم',
+  }
+
+  const ambiguous = importCorpus(source, ambiguousReferences)
+  const mismatched = importCorpus(source, [mismatchedReference])
+
+  expect(ambiguous.report).toMatchObject({
+    alignedOccurrences: 0,
+    ambiguousOccurrences: ['1:1:1'],
+    unverifiedCorpusOccurrences: 1,
+  })
+  expect(ambiguous.chapters['1']?.words['1:1:1']).toBeUndefined()
+  expect(mismatched.report).toMatchObject({
+    alignedOccurrences: 0,
+    mismatchedOccurrences: ['1:1:1'],
+    unverifiedCorpusOccurrences: 1,
+  })
 })
 
 it('keeps repeated particles separate and never invents a root', () => {
@@ -641,7 +654,7 @@ it('creates a local preview package that the backend can read with pinned proven
   }
 })
 
-it('keeps the pinned Foundation reference identity in backend package coverage', async () => {
+it('records the pinned Foundation snapshot checksum in the backend manifest', async () => {
   const directory = await mkdtemp(
     join(tmpdir(), 'morphology-backend-reference-'),
   )

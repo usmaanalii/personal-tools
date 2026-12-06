@@ -1,31 +1,19 @@
-import { createHash } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { importCorpus } from './corpus.ts'
+import { readPinnedCorpus, sha256 } from './source.ts'
 import { wordComparisonKey } from '../../../../supabase/functions/quran/coverage.ts'
 
 const output = process.argv[2]
-if (!output)
+if (!output) {
   throw new Error('Provide a private output directory for the coverage index.')
-const source = fileURLToPath(
-  new URL(
-    '../../data/quran/source/quranic-corpus-morphology-0.4.zip',
-    import.meta.url,
-  ),
-)
-const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
-if (
-  sha256(await readFile(source)) !==
-  'fda26f87cc58b42fc992a3ad666a562805b636f34bcecb46326d048337ca7999'
-) {
-  throw new Error('Corpus source checksum mismatch')
 }
-const text = execFileSync('unzip', ['-p', source], {
-  maxBuffer: 10_000_000,
-}).toString('utf8')
+
+const { text } = await readPinnedCorpus(
+  undefined,
+  'Corpus source checksum mismatch',
+)
 const { chapters, notices } = importCorpus(text)
 const words = Object.create(null)
 const roots = Object.create(null)

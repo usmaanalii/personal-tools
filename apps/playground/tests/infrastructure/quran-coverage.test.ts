@@ -51,7 +51,7 @@ it('reproduces the display aggregate from the pinned importers', async () => {
   }
 }, 60_000)
 
-it('loads the private pinned Corpus lookup with the original spelling and ordered analyses', async () => {
+it('loads pinned root totals and finds original spellings with ordered analyses', async () => {
   const output = await mkdtemp(join(tmpdir(), 'quran-lookup-'))
   try {
     execFileSync('node', ['scripts/quran-data/coverage-index.mjs', output])
@@ -60,7 +60,7 @@ it('loads the private pinned Corpus lookup with the original spelling and ordere
       pathToFileURL(`${output}/`),
     )
     const index = await read(new AbortController().signal)
-    expect(index.roots['رحم']).toBeGreaterThan(0)
+    expect(index.roots['رحم']).toBe(339)
     expect(index.words['فَإِمَّا']).toBeUndefined()
     expect(index.words['فإما']).toEqual(
       expect.arrayContaining([
@@ -126,7 +126,7 @@ it('serves metadata from the pinned corpus and dictionary while isolating a fail
     expect(await root.json()).toEqual({
       mode: 'root',
       root: 'اله',
-      total: expect.any(Number),
+      total: 2851,
       lane: { status: 'temporarily_unavailable' },
       mufradat: { status: 'missing' },
     })

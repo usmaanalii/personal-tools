@@ -173,6 +173,73 @@ function featureName(token: string, partOfSpeech: string): string {
   return `Corpus feature: ${token}`
 }
 
+function parseCorpusRow(line: string) {
+  const fields = line.split('\t')
+  const [location = '', form = '', tag = '', rawFeatures = ''] = fields
+  const match = /^\((\d+):(\d+):(\d+):(\d+)\)$/.exec(location)
+  const partOfSpeech = names[tag]
+
+  if (!match || fields.length !== 4 || !partOfSpeech) {
+    throw new Error(`Invalid corpus record: ${location}`)
+  }
+
+  const [chapter = 0, verse = 0, position = 0, segmentNumber = 0] = match
+    .slice(1)
+    .map(Number)
+  if (
+    chapter < 1 ||
+    chapter > 114 ||
+    verse < 1 ||
+    verse > 286 ||
+    position < 1 ||
+    segmentNumber < 1
+  )
+    throw new Error(`Invalid corpus location: ${location}`)
+
+  const id = location.slice(1, -1)
+  const tokens = rawFeatures.split('|')
+  const roles = tokens.filter((token) =>
+    ['PREFIX', 'STEM', 'SUFFIX'].includes(token),
+  )
+
+  if (roles.length !== 1) {
+    throw new Error(`Invalid segment role: ${location}`)
+  }
+  const kind = segmentKind(tokens)
+
+  if (!form && kind !== 'suffix') {
+    throw new Error(`Empty non-suffix form: ${location}`)
+  }
+
+  const field = (name: string) =>
+    tokens.find((token) => token.startsWith(`${name}:`))?.slice(name.length + 1)
+  const root = field('ROOT')
+  const lemma = field('LEM')
+  const segment: MorphologySegment = {
+    id,
+    form,
+    arabic: arabic(form),
+    kind,
+    partOfSpeech,
+    root: root ? arabic(root) : null,
+    // Keep the source's numeric lemma identifier in rawFeatures only.
+    lemma: lemma ? arabic(lemma.replace(/\d+$/, '')) : null,
+    features: tokens
+      .filter(
+        (token) => !/^(PREFIX|STEM|SUFFIX|POS:|ROOT:|LEM:|SP:)/.test(token),
+      )
+      .map((token) => featureName(token, partOfSpeech)),
+    rawFeatures,
+  }
+  const locationParts = id.split(':')
+
+  return {
+    chapter: locationParts[0] ?? '',
+    key: locationParts.slice(0, 3).join(':'),
+    segment,
+  }
+}
+
 export function importCorpus(
   text: string,
   reference: readonly WordOccurrence[] = [],
@@ -188,60 +255,8 @@ export function importCorpus(
         line !== 'LOCATION\tFORM\tTAG\tFEATURES',
     )
   if (!lines.length) throw new Error('No corpus records')
-  const rows = lines.map((line) => {
-    const [location = '', form = '', tag = '', rawFeatures = ''] =
-      line.split('\t')
-    const match = /^\((\d+):(\d+):(\d+):(\d+)\)$/.exec(location)
-    if (!match || line.split('\t').length !== 4 || !names[tag])
-      throw new Error(`Invalid corpus record: ${location}`)
-    const [chapter = 0, verse = 0, position = 0, segmentNumber = 0] = match
-      .slice(1)
-      .map(Number)
-    if (
-      chapter < 1 ||
-      chapter > 114 ||
-      verse < 1 ||
-      verse > 286 ||
-      position < 1 ||
-      segmentNumber < 1
-    )
-      throw new Error(`Invalid corpus location: ${location}`)
-    const id = location.slice(1, -1)
-    const tokens = rawFeatures.split('|')
-    const kind = tokens.filter((token) =>
-      ['PREFIX', 'STEM', 'SUFFIX'].includes(token),
-    )
-    if (kind.length !== 1) throw new Error(`Invalid segment role: ${location}`)
-    if (!form && !tokens.includes('SUFFIX'))
-      throw new Error(`Empty non-suffix form: ${location}`)
-    const field = (name: string) =>
-      tokens
-        .find((token) => token.startsWith(`${name}:`))
-        ?.slice(name.length + 1)
-    const root = field('ROOT')
-    const lemma = field('LEM')
-    const segment: MorphologySegment = {
-      id,
-      form,
-      arabic: arabic(form),
-      kind: segmentKind(tokens),
-      // Numeric lemma identifiers are not Arabic glyphs; rawFeatures retains the exact source identifier.
-      partOfSpeech: names[tag] ?? tag,
-      root: root ? arabic(root) : null,
-      lemma: lemma ? arabic(lemma.replace(/\d+$/, '')) : null,
-      features: tokens
-        .filter(
-          (token) => !/^(PREFIX|STEM|SUFFIX|POS:|ROOT:|LEM:|SP:)/.test(token),
-        )
-        .map((token) => featureName(token, names[tag] ?? tag)),
-      rawFeatures,
-    }
-    return {
-      chapter: id.split(':')[0] ?? '',
-      key: id.split(':').slice(0, 3).join(':'),
-      segment,
-    }
-  })
+
+  const rows = lines.map(parseCorpusRow)
   const chapters = Object.fromEntries(
     Object.entries(Object.groupBy(rows, (row) => row.chapter)).map(
       ([chapter, records]) => [

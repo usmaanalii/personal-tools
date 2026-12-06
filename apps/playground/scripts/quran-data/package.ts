@@ -3,17 +3,14 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
-import { createHash } from 'node:crypto'
-import { fileURLToPath } from 'node:url'
+import { pinnedFoundationReference, sha256 } from './source.ts'
 import { z } from 'zod'
 import { MorphologyAssetManifestSchema } from '../../../../supabase/functions/quran/bundled-morphology.ts'
 
 export async function packageMorphology({
   outputDirectory,
   preview = false,
-  referenceFile = fileURLToPath(
-    new URL('../../data/quran/foundation-chapters-1-2.json', import.meta.url),
-  ),
+  referenceFile = pinnedFoundationReference,
   publicationFile,
 }: {
   readonly outputDirectory: string
@@ -50,10 +47,8 @@ export async function packageMorphology({
           chapter,
           decodedBytes: raw.byteLength,
           compressedBytes: compressed.byteLength,
-          sha256: createHash('sha256').update(raw).digest('hex'),
-          compressedSha256: createHash('sha256')
-            .update(compressed)
-            .digest('hex'),
+          sha256: sha256(raw),
+          compressedSha256: sha256(compressed),
         }
       }),
     )
