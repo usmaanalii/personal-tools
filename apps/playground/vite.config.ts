@@ -13,6 +13,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(appRoot, 'index.html'),
+        mushaf: resolve(appRoot, 'mushaf/index.html'),
         quran: resolve(appRoot, 'quran/index.html'),
         quranWordAvailability: resolve(
           appRoot,

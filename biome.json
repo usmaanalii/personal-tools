@@ -12,7 +12,8 @@
     "enabled": true,
     "includes": [
       "**",
-      "!apps/playground/data/quran/foundation-chapters-1-2.json"
+      "!apps/playground/data/quran/foundation-chapters-1-2.json",
+      "!apps/playground/public/qul/*.json"
     ],
     "indentStyle": "space",
     "indentWidth": 2

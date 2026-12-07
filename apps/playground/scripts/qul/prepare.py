@@ -1,0 +1,111 @@
+"""Prepare a local Mushaf page from the matched QUL exports."""
+
+import argparse
+import base64
+import hashlib
+import json
+import re
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+from zipfile import BadZipFile, ZipFile
+
+from audit import SAMPLE_PAGES, audit_page, layout_rows, read_word_export
+
+VERSE_NUMBER = re.compile('[٠-٩]+')
+
+
+def token(glyph, arabic):
+    location = glyph['location']
+
+    if arabic['location'] != location:
+        raise ValueError(f'Mismatched Arabic record for {location}')
+
+    text = arabic['text']
+    if VERSE_NUMBER.fullmatch(text):
+        if int(text) != int(glyph['ayah']):
+            raise ValueError(f'Unexpected verse number at {location}')
+
+        return {'glyph': glyph['text'], 'text': text, 'ref': None}
+
+    return {'glyph': glyph['text'], 'text': text, 'ref': location}
+
+
+def prepare_page(rows, glyphs, arabic, page, font):
+    audit_page(rows, glyphs, page, 0)
+    if not font.startswith(b'wOF2'):
+        raise ValueError(f'Page {page}: invalid WOFF2 signature')
+
+    digest = base64.b64encode(hashlib.sha256(font).digest()).decode('ascii')
+    lines = []
+
+    for _, kind, centered, first, last, surah in rows:
+        line = {'type': kind, 'centered': centered in (1, '1')}
+
+        if kind == 'surah_name':
+            line['surah'] = surah
+        if kind == 'ayah':
+            line['tokens'] = [
+                token(glyphs[word_id], arabic[word_id])
+                for word_id in range(first, last + 1)
+            ]
+
+        lines.append(line)
+
+    return {'page': page, 'fontIntegrity': f'sha256-{digest}', 'lines': lines}
+
+
+def prepare(layout, glyph_path, arabic_path, font_path, output, pages):
+    glyphs = read_word_export(glyph_path)
+    arabic = read_word_export(arabic_path)
+
+    with (
+        closing(
+            sqlite3.connect(f'{layout.resolve().as_uri()}?mode=ro', uri=True)
+        ) as db,
+        ZipFile(font_path) as fonts,
+    ):
+        for page in pages:
+            name = f'p{page}'
+            font = fonts.read(f'{name}.woff2')
+            prepared = prepare_page(layout_rows(db, page), glyphs, arabic, page, font)
+            output.mkdir(parents=True, exist_ok=True)
+            (output / f'{name}.woff2').write_bytes(font)
+            (output / f'{name}.json').write_text(
+                json.dumps(prepared, ensure_ascii=False, separators=(',', ':')),
+                encoding='utf-8',
+            )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('layout', type=Path)
+    parser.add_argument('glyphs', type=Path)
+    parser.add_argument('arabic', type=Path)
+    parser.add_argument(
+        'fonts', type=Path, help='QUL ZIP archive containing the V2 page fonts'
+    )
+    parser.add_argument('output', type=Path)
+    parser.add_argument(
+        '--pages', type=int, nargs='+', choices=SAMPLE_PAGES, default=[1]
+    )
+    args = parser.parse_args()
+
+    try:
+        prepare(
+            args.layout, args.glyphs, args.arabic, args.fonts, args.output, args.pages
+        )
+    except (
+        OSError,
+        sqlite3.Error,
+        BadZipFile,
+        ValueError,
+        KeyError,
+        TypeError,
+        AttributeError,
+    ) as error:
+        parser.exit(1, f'QUL page preparation failed: {error}\n')
+
+
+if __name__ == '__main__':
+    main()

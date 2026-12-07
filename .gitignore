@@ -37,3 +37,6 @@ supabase/functions/quran/coverage-data/
 supabase/functions/quran/lane-data/
 supabase/functions/quran/mufradat-data/
 apps/playground/public/quran-mufradat/
+
+# Original QUL downloads for local Mushaf development.
+/apps/playground/data/qul/downloads/

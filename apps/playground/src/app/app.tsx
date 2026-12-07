@@ -5,6 +5,7 @@ import { ReaderLoading } from '../prototypes/quran/reader-loading'
 import { ReaderAccount, type ReaderAuth } from './reader-account'
 
 const QuranReader = lazy(() => import('../prototypes/quran/quran-reader'))
+const MushafLab = lazy(() => import('../prototypes/mushaf/mushaf-lab'))
 const WordAvailabilityPreview = lazy(
   () => import('../prototypes/quran/word-availability-preview'),
 )
@@ -18,6 +19,20 @@ export function getPlaygroundRoute() {
 
 export default function App({ auth }: { readonly auth?: ReaderAuth }) {
   const route = getPlaygroundRoute()
+  if (route === 'mushaf') {
+    return (
+      <Suspense
+        fallback={
+          <RouteLoading
+            title="Mushaf layout lab"
+            message="Loading Mushaf lab…"
+          />
+        }
+      >
+        <MushafLab />
+      </Suspense>
+    )
+  }
   if (route === 'quran') {
     return (
       <Suspense fallback={<ReaderLoading message="Loading Quran reader…" />}>

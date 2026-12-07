@@ -1,15 +1,18 @@
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
+import { gzipSync } from 'node:zlib'
 
 // HTTP harness contract, independent of browser rendering or viewport.
-export function createStaticServer(dist) {
+export function createStaticServer(dist, { gzip = false } = {}) {
   const prefix = '/personal-tools/'
   const types = {
     '.html': 'text/html',
     '.js': 'text/javascript',
     '.css': 'text/css',
+    '.json': 'application/json',
     '.svg': 'image/svg+xml',
+    '.woff2': 'font/woff2',
   }
   return createServer(async (request, response) => {
     try {
@@ -30,10 +33,20 @@ export function createStaticServer(dist) {
         return
       }
       const body = await readFile(file)
+      const extension = extname(file)
+      const compressed =
+        gzip &&
+        extension !== '.woff2' &&
+        Object.hasOwn(types, extension) &&
+        request.headers['accept-encoding']
+          ?.split(',')
+          .some((encoding) => encoding.trim() === 'gzip')
       response.writeHead(200, {
-        'Content-Type': types[extname(file)] ?? 'application/octet-stream',
+        'Content-Type': types[extension] ?? 'application/octet-stream',
+        ...(gzip ? { Vary: 'Accept-Encoding' } : {}),
+        ...(compressed ? { 'Content-Encoding': 'gzip' } : {}),
       })
-      response.end(body)
+      response.end(compressed ? gzipSync(body) : body)
     } catch {
       response.writeHead(404).end()
     }

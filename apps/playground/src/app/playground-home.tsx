@@ -3,6 +3,11 @@ import './home.css'
 const basePath = import.meta.env.BASE_URL
 const destinations = [
   {
+    path: 'mushaf/',
+    title: 'Mushaf layout lab',
+    description: 'Read sample pages from the QCF V2 Madani Mushaf.',
+  },
+  {
     path: 'quran/',
     title: 'Quran reader',
     description:

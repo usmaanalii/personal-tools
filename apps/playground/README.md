@@ -44,6 +44,67 @@ Lane imports require Python 3. Browser checks also require Deno 2.9.6, already u
 Playwright starts the actual local Quran function on port 8000 with empty provider credentials and restricted permissions.
 It builds the frontend against that local URL; verse/provider responses remain fixtures and dictionary requests use the real local route.
 
+## Mushaf layout lab
+
+The lab opens at `/personal-tools/mushaf/` on the default Vite base. It uses the
+604-page QCF V2 (1421H print) layout for samples 1, 2, 3, 302 and 604.
+The page chooser updates the shareable URL. Select a word to see its QPC Hafs
+Arabic and its one-based Quran reference. Close the details to return focus to
+the selected word.
+
+Use QUL's signed-in download flow to get the
+[KFGQPC V2 layout SQLite export](https://qul.tarteel.ai/resources/mushaf-layout/10)
+and [QPC V2 word-by-word glyph JSON](https://qul.tarteel.ai/resources/quran-script/61).
+Keep the original archives and extracted files in the gitignored
+`apps/playground/data/qul/downloads/` directory. Run the audit from the
+repository root with Python 3, substituting the downloaded filenames.
+
+```sh
+qul_downloads=apps/playground/data/qul/downloads
+python3 apps/playground/scripts/qul/audit.py "$qul_downloads/layout.db" "$qul_downloads/glyphs.json"
+```
+
+The audit reports input SHA-256 checksums, layout metadata and range coverage for
+pages 1, 2, 3, 302 and 604. It uses the inclusive global IDs in the pinned
+[QUL layout exporter](https://github.com/TarteelAI/quranic-universal-library/blob/a72f097f8a788e0c057cdc6769b1a8ece495e7b3/lib/exporter/export_mushaf_layout.rb)
+and [glyph exporter](https://github.com/TarteelAI/quranic-universal-library/blob/a72f097f8a788e0c057cdc6769b1a8ece495e7b3/lib/exporter/export_quran_word_script.rb).
+Record the acquisition date and exact packages alongside the output.
+
+The five prepared page pairs in `public/qul/` are the assets used by the Pages
+build. To regenerate them, also download the
+[QPC Hafs word-by-word JSON](https://qul.tarteel.ai/resources/quran-script)
+and [QPC V2 page-font archive](https://qul.tarteel.ai/resources/font/249).
+The supplied `QPC V2 Font.woff2.bz2` is a ZIP archive. Extract the readable
+Arabic JSON, then pass the font archive directly to the preparation script.
+
+```sh
+qul_downloads=apps/playground/data/qul/downloads
+python3 apps/playground/scripts/qul/prepare.py \
+  "$qul_downloads/qpc-v2-15-lines.db" "$qul_downloads/qpc-v2.json" \
+  "$qul_downloads/qpc-hafs-word-by-word.json" "$qul_downloads/QPC V2 Font.woff2.bz2" \
+  apps/playground/public/qul --pages 1 2 3 302 604
+pnpm --filter playground dev
+```
+
+Omit `--pages` to regenerate page 1 alone. The script writes only the requested
+page pairs. The browser checks the font checksum from the page JSON and keeps
+the page hidden until the matching font loads.
+
+For local performance measurements, build Playground, then run the benchmark
+from its directory with Chromium installed for Playwright. It writes timing
+results and local traces to `test-results/mushaf-benchmark/` by default.
+
+```sh
+pnpm --filter playground build
+cd apps/playground
+node scripts/qul/benchmark.mjs
+```
+
+To use a system Chromium, set `QUL_CHROMIUM_PATH` to its executable.
+The Pages workflow checks the deployed-route prefix, real word selection and
+refresh on a dense page before and after deployment. [Issue #22](https://github.com/usmaanalii/personal-tools/issues/22)
+tracks printed-reference comparisons, device verification and release.
+
 ## Quran reader sign-in
 
 Reading is available to guests. The account controls below the reader let visitors sign in with Google or request a sign-in link by email. The browser restores a valid session on reload. Sign-out ends the current browser session. Bookmarks belong to the current reading visit. The Quran Edge Function accepts anonymous requests and receives no reader session token.

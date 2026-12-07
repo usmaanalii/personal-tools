@@ -85,3 +85,18 @@ describe('Playground navigation', () => {
     ).toBeVisible()
   })
 })
+
+it('links to the separately addressable Mushaf layout lab', async () => {
+  renderAtPath(import.meta.env.BASE_URL)
+  const href = screen
+    .getByRole('link', { name: /Mushaf layout lab/ })
+    .getAttribute('href')
+
+  expect(href).toBe(`${import.meta.env.BASE_URL}mushaf/`)
+  window.history.pushState({}, '', href)
+  render(<App />)
+
+  expect(
+    await screen.findByRole('heading', { name: 'Mushaf layout lab' }),
+  ).toBeVisible()
+})
