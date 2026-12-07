@@ -1,6 +1,6 @@
 .mushaf-sheet {
   container-type: inline-size;
-  aspect-ratio: 10 / 13;
+  aspect-ratio: 832 / 1803;
 }
 
 .mushaf-sheet[data-opening="true"] {
@@ -8,6 +8,10 @@
 }
 
 .mushaf-lines {
+  padding: 29cqi 3cqi;
+}
+
+.mushaf-sheet[data-opening="true"] .mushaf-lines {
   padding: 5cqi 3cqi;
 }
 
@@ -16,8 +20,12 @@
   flex-wrap: nowrap;
   align-items: baseline;
   justify-content: space-between;
-  min-block-size: 8cqi;
+  min-block-size: 10.6cqi;
   gap: 0.2cqi;
+}
+
+.mushaf-sheet[data-opening="true"] .mushaf-line {
+  min-block-size: 8cqi;
 }
 
 .mushaf-line[data-centered="true"] {

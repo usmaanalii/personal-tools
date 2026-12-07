@@ -1,5 +1,5 @@
 import { Button } from '@scratch-pages/ui'
-import { useEffect, useState } from 'react'
+import { type RefObject, useEffect, useRef, useState } from 'react'
 import {
   createPageLoader,
   type LoadedPage,
@@ -31,6 +31,8 @@ export default function MushafLab() {
   })
   const [entered, setEntered] = useState(String(number))
   const [loadPage] = useState(createPageLoader)
+  const [controlsOpen, setControlsOpen] = useState(false)
+  const controlsToggle = useRef<HTMLButtonElement>(null)
 
   function changePage(page: number) {
     const url = new URL(window.location.href)
@@ -41,66 +43,87 @@ export default function MushafLab() {
   }
 
   return (
-    <main className="playground-shell mx-auto min-h-dvh max-w-[44rem] px-4 pt-6 pb-28 font-ui-body text-ui-foreground">
-      <a
-        className="inline-flex min-h-11 items-center text-ui-primary underline-offset-4 focus-visible:outline-3 focus-visible:outline-ui-focus"
-        href={import.meta.env.BASE_URL}
-      >
-        ← All playground pages
-      </a>
-      <h1 className="mt-2 mb-1 font-ui-heading text-3xl font-bold">
-        Mushaf layout lab
-      </h1>
-      <p className="mt-0 mb-3 text-sm text-ui-muted">
-        QCF V2 (1421H print) · {pageCount} pages
-      </p>
-      <div className="mb-4 flex flex-wrap items-end gap-2">
-        <form
-          className="flex items-end gap-2"
-          onSubmit={(event) => {
-            event.preventDefault()
-            const page = Number(entered)
-            if (validPage(page)) changePage(page)
-          }}
-        >
-          <label className="grid gap-1 text-sm">
-            Page number
-            <input
-              className="min-h-11 w-24 rounded-ui-control border border-ui-border bg-ui-surface px-2 focus-visible:outline-3 focus-visible:outline-ui-focus"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={pageCount}
-              step={1}
-              required
-              value={entered}
-              onChange={(event) => setEntered(event.currentTarget.value)}
-            />
-          </label>
-          <Button type="submit" variant="outline" size="compact">
-            Go
+    <main className="playground-shell mx-auto min-h-dvh max-w-[44rem] font-ui-body text-ui-foreground">
+      {controlsOpen && (
+        <div className="fixed inset-x-0 top-0 z-20 mx-auto max-w-[44rem] rounded-ui-card border border-ui-border bg-ui-surface p-4 shadow-ui-card">
+          <a
+            className="inline-flex min-h-11 items-center text-ui-primary underline-offset-4 focus-visible:outline-3 focus-visible:outline-ui-focus"
+            href={import.meta.env.BASE_URL}
+          >
+            ← All playground pages
+          </a>
+          <h1 className="mt-2 mb-1 font-ui-heading text-3xl font-bold">
+            Mushaf layout lab
+          </h1>
+          <p className="mt-0 mb-3 text-sm text-ui-muted">
+            QCF V2 (1421H print) · {pageCount} pages
+          </p>
+          <Button
+            variant="outline"
+            size="compact"
+            onClick={() => {
+              setControlsOpen(false)
+              controlsToggle.current?.focus()
+            }}
+          >
+            Close page controls
           </Button>
-        </form>
-        <Button
-          variant="outline"
-          size="compact"
-          aria-label="Previous page"
-          disabled={number === 1}
-          onClick={() => changePage(number - 1)}
-        >
-          Previous
-        </Button>
-        <Button
-          variant="outline"
-          size="compact"
-          aria-label="Next page"
-          disabled={number === pageCount}
-          onClick={() => changePage(number + 1)}
-        >
-          Next
-        </Button>
-      </div>
-      <MushafPage key={number} number={number} loadPage={loadPage} />
+          <div className="mb-4 flex flex-wrap items-end gap-2">
+            <form
+              className="flex items-end gap-2"
+              onSubmit={(event) => {
+                event.preventDefault()
+                const page = Number(entered)
+                if (validPage(page)) changePage(page)
+              }}
+            >
+              <label className="grid gap-1 text-sm">
+                Page number
+                <input
+                  className="min-h-11 w-24 rounded-ui-control border border-ui-border bg-ui-surface px-2 focus-visible:outline-3 focus-visible:outline-ui-focus"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={pageCount}
+                  step={1}
+                  required
+                  value={entered}
+                  onChange={(event) => setEntered(event.currentTarget.value)}
+                />
+              </label>
+              <Button type="submit" variant="outline" size="compact">
+                Go
+              </Button>
+            </form>
+            <Button
+              variant="outline"
+              size="compact"
+              aria-label="Previous page"
+              disabled={number === 1}
+              onClick={() => changePage(number - 1)}
+            >
+              Previous
+            </Button>
+            <Button
+              variant="outline"
+              size="compact"
+              aria-label="Next page"
+              disabled={number === pageCount}
+              onClick={() => changePage(number + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
+      <MushafPage
+        key={number}
+        number={number}
+        loadPage={loadPage}
+        controlsOpen={controlsOpen}
+        controlsToggle={controlsToggle}
+        toggleControls={() => setControlsOpen((open) => !open)}
+      />
     </main>
   )
 }
@@ -108,9 +131,15 @@ export default function MushafLab() {
 function MushafPage({
   number,
   loadPage,
+  controlsOpen,
+  controlsToggle,
+  toggleControls,
 }: {
   readonly number: number
   readonly loadPage: ReturnType<typeof createPageLoader>
+  readonly controlsOpen: boolean
+  readonly controlsToggle: RefObject<HTMLButtonElement | null>
+  readonly toggleControls: () => void
 }) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [selection, setSelection] = useState<Selection | null>(null)
@@ -147,16 +176,26 @@ function MushafPage({
   return (
     <>
       <div
-        className="mushaf-sheet rounded-ui-card border border-ui-border bg-ui-surface"
+        className="mushaf-sheet relative bg-ui-surface"
         data-opening={number <= 2}
       >
+        <button
+          ref={controlsToggle}
+          type="button"
+          className="absolute inset-0 w-full cursor-pointer border-0 bg-transparent focus-visible:outline-3 focus-visible:outline-ui-focus"
+          aria-label={
+            controlsOpen ? 'Hide page controls' : 'Show page controls'
+          }
+          aria-expanded={controlsOpen}
+          onClick={toggleControls}
+        />
         {state.status === 'loading' && (
           <p className="p-4" role="status">
             Loading Mushaf page {number}…
           </p>
         )}
         {state.status === 'failed' && (
-          <div className="p-4">
+          <div className="relative p-4">
             <p role="alert">Mushaf page {number} could not be loaded.</p>
             <Button
               onClick={() => {
@@ -170,7 +209,7 @@ function MushafPage({
         )}
         {state.status === 'ready' && (
           <section
-            className="mushaf-lines"
+            className="mushaf-lines pointer-events-none relative"
             aria-label={`Mushaf page ${number}`}
             style={{ fontFamily: state.font.family }}
             lang="ar"
@@ -197,6 +236,12 @@ function MushafPage({
             ))}
           </section>
         )}
+        <span
+          className="pointer-events-none absolute bottom-[6%] left-[5%] text-sm"
+          aria-hidden="true"
+        >
+          {number}
+        </span>
       </div>
       {selection && (
         <section
@@ -259,7 +304,7 @@ function MushafLineContent({
       <button
         key={ref}
         type="button"
-        className="mushaf-glyph mushaf-word"
+        className="mushaf-glyph mushaf-word pointer-events-auto"
         aria-pressed={selectedRef === ref}
         onClick={(event) =>
           onSelect({

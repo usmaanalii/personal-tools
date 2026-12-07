@@ -59,6 +59,8 @@ async function goToPage(
   user: ReturnType<typeof userEvent.setup>,
   number: number,
 ) {
+  const toggle = screen.queryByRole('button', { name: 'Show page controls' })
+  if (toggle) await user.click(toggle)
   const input = screen.getByRole('spinbutton', { name: 'Page number' })
   await user.clear(input)
   await user.type(input, `${number}{Enter}`)
@@ -69,6 +71,31 @@ afterEach(() => {
   vi.unstubAllGlobals()
   Reflect.deleteProperty(document, 'fonts')
   window.history.replaceState(null, '', window.location.pathname)
+})
+
+it('reveals and hides navigation while preserving word selection', async () => {
+  const user = userEvent.setup()
+  supportPageFont()
+  server.use(http.get(asset('p1.json'), pageResponse))
+  render(<MushafLab />)
+
+  const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
+  expect(
+    screen.queryByRole('spinbutton', { name: 'Page number' }),
+  ).not.toBeInTheDocument()
+  await user.click(word)
+  expect(screen.getByRole('region', { name: 'Selected word' })).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+  expect(screen.getByRole('spinbutton', { name: 'Page number' })).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Hide page controls' }))
+  expect(
+    screen.queryByRole('spinbutton', { name: 'Page number' }),
+  ).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+  await user.click(screen.getByRole('button', { name: 'Close page controls' }))
+  expect(
+    screen.getByRole('button', { name: 'Show page controls' }),
+  ).toHaveFocus()
 })
 
 it('closes word details when the selected word is activated again', async () => {
@@ -242,6 +269,7 @@ it('keeps headings and basmallah outside the selectable words on the last page',
 })
 
 it('opens a directly linked non-sample page with the At-Tawbah heading', async () => {
+  const user = userEvent.setup()
   supportPageFont()
   const requestedFirstPage = vi.fn(pageResponse)
   server.use(
@@ -272,6 +300,7 @@ it('opens a directly linked non-sample page with the At-Tawbah heading', async (
   expect(
     within(page).queryByText('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'),
   ).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
   expect(screen.getByRole('spinbutton', { name: 'Page number' })).toHaveValue(
     187,
   )
@@ -330,6 +359,7 @@ it('retains only five recently read pages and reloads the oldest after eviction'
   )
   render(<MushafLab />)
   await screen.findByRole('region', { name: 'Mushaf page 1' })
+  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
 
   for (const page of [2, 3, 4, 5, 6]) {
     await user.click(screen.getByRole('button', { name: 'Next page' }))

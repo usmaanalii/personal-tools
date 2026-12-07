@@ -20,6 +20,7 @@ test('opens a real Mushaf page, selects a word, and refreshes the next page', as
     .press('Escape')
   await expect(word).toBeFocused()
 
+  await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
   const number = page.getByRole('spinbutton', { name: 'Page number' })
   await number.fill('302')
   await number.press('Enter')
