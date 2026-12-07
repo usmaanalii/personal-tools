@@ -1,4 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -28,24 +34,25 @@ function pageResponse() {
   })
 }
 
+function fontResponse() {
+  return HttpResponse.arrayBuffer(new ArrayBuffer(4))
+}
+
 function supportPageFont() {
-  server.use(
-    http.get(asset('p1.woff2'), () =>
-      HttpResponse.arrayBuffer(new ArrayBuffer(4)),
-    ),
-  )
+  server.use(http.get(asset('p1.woff2'), fontResponse))
   vi.stubGlobal(
     'FontFace',
     class {
+      constructor(readonly family: string) {}
+
       async load() {
         return this
       }
     },
   )
-  Object.defineProperty(document, 'fonts', {
-    configurable: true,
-    value: Object.assign(new Set(), { add: vi.fn() }),
-  })
+  const fonts = new Set<FontFace>()
+  Object.defineProperty(document, 'fonts', { configurable: true, value: fonts })
+  return fonts
 }
 
 async function goToPage(
@@ -58,6 +65,7 @@ async function goToPage(
 }
 
 afterEach(() => {
+  cleanup()
   vi.unstubAllGlobals()
   Reflect.deleteProperty(document, 'fonts')
   window.history.replaceState(null, '', window.location.pathname)
@@ -92,17 +100,18 @@ it('shows verified Arabic and the canonical reference and restores focus on dism
   expect(word).toHaveAttribute('aria-pressed', 'false')
 })
 
-it('keeps words hidden when a font request fails and lets the reader retry', async () => {
+it.each([
+  ['an unavailable font', () => new HttpResponse(null, { status: 404 })],
+  [
+    'a mismatched font',
+    () => HttpResponse.arrayBuffer(new Uint8Array([1]).buffer),
+  ],
+])('keeps words hidden with %s and lets the reader retry', async (_, fail) => {
   const user = userEvent.setup()
   supportPageFont()
   server.use(
     http.get(asset('p1.json'), pageResponse),
-    http.get(asset('p1.woff2'), () => new HttpResponse(null, { status: 404 }), {
-      once: true,
-    }),
-    http.get(asset('p1.woff2'), () =>
-      HttpResponse.arrayBuffer(new ArrayBuffer(4)),
-    ),
+    http.get(asset('p1.woff2'), fail, { once: true }),
   )
   render(<MushafLab />)
 
@@ -124,9 +133,7 @@ it('ignores a delayed page after returning to page 1 and reuses the pending page
   const requested = vi.fn()
   server.use(
     http.get(asset('p1.json'), pageResponse),
-    http.get(asset('p302.woff2'), () =>
-      HttpResponse.arrayBuffer(new ArrayBuffer(4)),
-    ),
+    http.get(asset('p302.woff2'), fontResponse),
     http.get(asset('p302.json'), async () => {
       requested()
       await dense.promise
@@ -167,14 +174,24 @@ it('ignores a delayed page after returning to page 1 and reuses the pending page
   expect(requested).toHaveBeenCalledTimes(1)
 })
 
+it('releases the displayed page font when the reader unmounts', async () => {
+  const fonts = supportPageFont()
+  server.use(http.get(asset('p1.json'), pageResponse))
+  const { unmount } = render(<MushafLab />)
+  await screen.findByRole('region', { name: 'Mushaf page 1' })
+  expect(fonts.size).toBe(1)
+
+  unmount()
+
+  expect(fonts.size).toBe(0)
+})
+
 it('keeps headings and basmallah outside the selectable words on the last page', async () => {
   const user = userEvent.setup()
   supportPageFont()
   server.use(
     http.get(asset('p1.json'), pageResponse),
-    http.get(asset('p604.woff2'), () =>
-      HttpResponse.arrayBuffer(new ArrayBuffer(4)),
-    ),
+    http.get(asset('p604.woff2'), fontResponse),
     http.get(asset('p604.json'), () =>
       HttpResponse.json({
         page: 604,
@@ -227,9 +244,7 @@ it('opens a directly linked non-sample page with the At-Tawbah heading', async (
         ],
       }),
     ),
-    http.get(asset('p187.woff2'), () =>
-      HttpResponse.arrayBuffer(new ArrayBuffer(4)),
-    ),
+    http.get(asset('p187.woff2'), fontResponse),
   )
   window.history.replaceState(null, '', '?page=187')
   render(<MushafLab />)
@@ -250,9 +265,7 @@ it('opens a directly linked non-sample page with the At-Tawbah heading', async (
 it('starts the matched font request while page data is still loading', async () => {
   supportPageFont()
   const data = Promise.withResolvers<void>()
-  const requestedFont = vi.fn(() =>
-    HttpResponse.arrayBuffer(new ArrayBuffer(4)),
-  )
+  const requestedFont = vi.fn(fontResponse)
   server.use(
     http.get(asset('p1.json'), async () => {
       await data.promise
@@ -296,9 +309,7 @@ it('retains only five recently read pages and reloads the oldest after eviction'
           ],
         }),
       ),
-      http.get(asset(`p${page}.woff2`), () =>
-        HttpResponse.arrayBuffer(new ArrayBuffer(4)),
-      ),
+      http.get(asset(`p${page}.woff2`), fontResponse),
     ]),
   )
   render(<MushafLab />)

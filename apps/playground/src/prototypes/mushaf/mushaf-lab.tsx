@@ -1,46 +1,16 @@
 import { Button } from '@scratch-pages/ui'
 import { useEffect, useState } from 'react'
-import { z } from 'zod'
+import {
+  createPageLoader,
+  type LoadedPage,
+  type Page,
+  pageCount,
+  validPage,
+} from './mushaf-pages'
 import { surahNames } from './surah-names'
 import '../../app/home.css'
 import './mushaf.css'
 
-const pageCount = 604
-const maxCachedPages = 5
-
-function validPage(number: number) {
-  return Number.isInteger(number) && number >= 1 && number <= pageCount
-}
-
-const tokenSchema = z.object({
-  glyph: z.string().min(1),
-  text: z.string().min(1),
-  ref: z
-    .string()
-    .regex(/^[1-9]\d*:[1-9]\d*:[1-9]\d*$/)
-    .nullable(),
-})
-const lineSchema = z.discriminatedUnion('type', [
-  z.object({
-    type: z.literal('surah_name'),
-    centered: z.boolean(),
-    surah: z.number().int().min(1).max(surahNames.length),
-  }),
-  z.object({
-    type: z.literal('ayah'),
-    centered: z.boolean(),
-    tokens: z.array(tokenSchema).min(1),
-  }),
-  z.object({ type: z.literal('basmallah'), centered: z.literal(true) }),
-])
-const pageSchema = z.object({
-  page: z.number().int().positive(),
-  fontIntegrity: z.string().regex(/^sha256-[A-Za-z0-9+/]{43}=$/),
-  lines: z.array(lineSchema).min(1),
-})
-
-type Page = z.infer<typeof pageSchema>
-type LoadedPage = { readonly page: Page; readonly font: FontFace }
 type Selection = {
   readonly text: string
   readonly ref: string
@@ -50,66 +20,7 @@ type Selection = {
 type State =
   | { status: 'loading' }
   | { status: 'failed' }
-  | { status: 'ready'; page: Page }
-
-function asset(baseName: string) {
-  return new URL(
-    `${import.meta.env.BASE_URL}qul/${baseName}`,
-    window.location.origin,
-  )
-}
-
-function fontFamily(page: Page) {
-  return `QulPage${page.page}-${page.fontIntegrity.slice(7, 23).replace(/[^A-Za-z0-9]/g, '_')}`
-}
-
-async function loadPage(number: number) {
-  const [response, fontResponse] = await Promise.all([
-    fetch(asset(`p${number}.json`)),
-    fetch(asset(`p${number}.woff2`)),
-  ])
-  if (!response.ok) throw new Error('Mushaf page data unavailable')
-  if (!fontResponse.ok) throw new Error('Mushaf page font unavailable')
-
-  const page = pageSchema.parse(await response.json())
-  if (page.page !== number)
-    throw new Error('Mushaf page does not match its URL')
-
-  const bytes = await fontResponse.arrayBuffer()
-  const digest = await crypto.subtle.digest('SHA-256', bytes)
-  const integrity = btoa(String.fromCharCode(...new Uint8Array(digest)))
-  if (page.fontIntegrity !== `sha256-${integrity}`)
-    throw new Error('Mushaf page font does not match its data')
-
-  const font = new FontFace(fontFamily(page), bytes)
-  document.fonts.add(await font.load())
-
-  return { page, font }
-}
-
-function requestPage(number: number, cache: Map<number, Promise<LoadedPage>>) {
-  const request: Promise<LoadedPage> =
-    cache.get(number) ??
-    loadPage(number).catch((error: unknown) => {
-      if (cache.get(number) === request) cache.delete(number)
-      throw error
-    })
-
-  cache.delete(number)
-  cache.set(number, request)
-
-  const oldest = cache.keys().next().value
-  if (cache.size > maxCachedPages && oldest !== undefined) {
-    const evicted = cache.get(oldest)
-    cache.delete(oldest)
-    void evicted?.then(
-      ({ font }) => document.fonts.delete(font),
-      () => undefined,
-    )
-  }
-
-  return request
-}
+  | ({ status: 'ready' } & LoadedPage)
 
 export default function MushafLab() {
   const [number, setNumber] = useState(() => {
@@ -119,8 +30,7 @@ export default function MushafLab() {
     return validPage(requested) ? requested : 1
   })
   const [entered, setEntered] = useState(String(number))
-  const [cache] = useState(() => new Map<number, Promise<LoadedPage>>())
-  const [attempt, setAttempt] = useState(0)
+  const [loadPage] = useState(createPageLoader)
 
   function changePage(page: number) {
     const url = new URL(window.location.href)
@@ -190,35 +100,33 @@ export default function MushafLab() {
           Next
         </Button>
       </div>
-      <MushafPage
-        key={`${number}:${attempt}`}
-        number={number}
-        cache={cache}
-        retry={() => setAttempt((previous) => previous + 1)}
-      />
+      <MushafPage key={number} number={number} loadPage={loadPage} />
     </main>
   )
 }
 
 function MushafPage({
   number,
-  cache,
-  retry,
+  loadPage,
 }: {
   readonly number: number
-  readonly cache: Map<number, Promise<LoadedPage>>
-  readonly retry: () => void
+  readonly loadPage: ReturnType<typeof createPageLoader>
 }) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [selection, setSelection] = useState<Selection | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let current = true
-    const request = requestPage(number, cache)
+    let activeFont: FontFace | undefined
 
-    void request.then(
-      ({ page }) => {
-        if (current) setState({ status: 'ready', page })
+    void loadPage(number, attempt > 0).then(
+      ({ page, font }) => {
+        if (!current) return
+
+        document.fonts.add(font)
+        activeFont = font
+        setState({ status: 'ready', page, font })
       },
       () => {
         if (current) setState({ status: 'failed' })
@@ -227,8 +135,9 @@ function MushafPage({
 
     return () => {
       current = false
+      if (activeFont) document.fonts.delete(activeFont)
     }
-  }, [cache, number])
+  }, [loadPage, number, attempt])
 
   function dismissSelection() {
     selection?.trigger.focus()
@@ -249,14 +158,21 @@ function MushafPage({
         {state.status === 'failed' && (
           <div className="p-4">
             <p role="alert">Mushaf page {number} could not be loaded.</p>
-            <Button onClick={retry}>Retry</Button>
+            <Button
+              onClick={() => {
+                setState({ status: 'loading' })
+                setAttempt((previous) => previous + 1)
+              }}
+            >
+              Retry
+            </Button>
           </div>
         )}
         {state.status === 'ready' && (
           <section
             className="mushaf-lines"
             aria-label={`Mushaf page ${number}`}
-            style={{ fontFamily: fontFamily(state.page) }}
+            style={{ fontFamily: state.font.family }}
             lang="ar"
             dir="rtl"
             translate="no"
@@ -268,52 +184,11 @@ function MushafPage({
                 className="mushaf-line"
                 data-centered={line.centered}
               >
-                {line.type === 'surah_name' ? (
-                  <h2 className="mushaf-heading">
-                    سُورَةُ {surahNames[line.surah - 1]}
-                  </h2>
-                ) : line.type === 'basmallah' ? (
-                  <p className="mushaf-heading">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
-                ) : (
-                  line.tokens.map(({ glyph, text, ref }, tokenIndex) => {
-                    if (ref === null) {
-                      return (
-                        <span
-                          // biome-ignore lint/suspicious/noArrayIndexKey: A marker's ordinal within its source line is fixed.
-                          key={tokenIndex}
-                          className="mushaf-glyph"
-                          aria-hidden="true"
-                        >
-                          {glyph}
-                        </span>
-                      )
-                    }
-
-                    return (
-                      <button
-                        key={ref}
-                        type="button"
-                        className="mushaf-glyph mushaf-word"
-                        aria-pressed={selection?.ref === ref}
-                        onClick={(event) =>
-                          setSelection({
-                            ref,
-                            text,
-                            trigger: event.currentTarget,
-                            keyboard: event.detail === 0,
-                          })
-                        }
-                      >
-                        <span className="sr-only">{text}</span>
-                        <span
-                          className="mushaf-word-shape"
-                          aria-hidden="true"
-                          data-glyph={glyph}
-                        />
-                      </button>
-                    )
-                  })
-                )}
+                <MushafLineContent
+                  line={line}
+                  selectedRef={selection?.ref}
+                  onSelect={setSelection}
+                />
               </div>
             ))}
           </section>
@@ -346,5 +221,58 @@ function MushafPage({
         </section>
       )}
     </>
+  )
+}
+
+function MushafLineContent({
+  line,
+  selectedRef,
+  onSelect,
+}: {
+  readonly line: Page['lines'][number]
+  readonly selectedRef: string | undefined
+  readonly onSelect: (selection: Selection) => void
+}) {
+  if (line.type === 'surah_name') {
+    return <h2 className="mushaf-heading">سُورَةُ {surahNames[line.surah - 1]}</h2>
+  }
+
+  if (line.type === 'basmallah') {
+    return <p className="mushaf-heading">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+  }
+
+  return line.tokens.map(({ glyph, text, ref }, index) =>
+    ref === null ? (
+      <span
+        // biome-ignore lint/suspicious/noArrayIndexKey: A marker's ordinal within its source line is fixed.
+        key={index}
+        className="mushaf-glyph"
+        aria-hidden="true"
+      >
+        {glyph}
+      </span>
+    ) : (
+      <button
+        key={ref}
+        type="button"
+        className="mushaf-glyph mushaf-word"
+        aria-pressed={selectedRef === ref}
+        onClick={(event) =>
+          onSelect({
+            ref,
+            text,
+            trigger: event.currentTarget,
+            keyboard: event.detail === 0,
+          })
+        }
+      >
+        <span className="sr-only">{text}</span>
+        <span
+          className="mushaf-word-shape"
+          aria-hidden="true"
+          data-glyph={glyph}
+        />
+      </button>
+    ),
   )
 }

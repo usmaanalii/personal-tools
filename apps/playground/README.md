@@ -51,7 +51,8 @@ The lab opens at `/personal-tools/mushaf/` on the default Vite base. It uses the
 and Next page. The address updates when the page changes. Select a word to see
 its QPC Hafs Arabic and its one-based Quran reference. Close the details to
 return focus to the selected word. The reader requests only the chosen page and
-keeps the five most recently used pages and fonts in memory.
+caches the five most recently used page/font pairs. Only the displayed font is
+registered with the document.
 
 Use QUL's signed-in download flow to get the
 [KFGQPC V2 layout SQLite export](https://qul.tarteel.ai/resources/mushaf-layout/10)
@@ -88,8 +89,11 @@ pnpm --filter playground dev
 ```
 
 Use `--pages` with selected numbers to regenerate individual page pairs. The
-browser checks the font checksum from the page JSON and keeps the page hidden
-until the matching font loads. The Arabic chapter-name list is extracted from
+preparation script applies the same layout checks as the audit and stages the
+selected pairs before replacing published files. The browser checks the font
+checksum from the page JSON and keeps the page hidden until the matching font
+loads. Retry refreshes both assets so a stale browser copy can be replaced.
+The Arabic chapter-name list is extracted from
 [Risan Bagja's quran-json 3.1.2](https://www.npmjs.com/package/quran-json/v/3.1.2)
 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 

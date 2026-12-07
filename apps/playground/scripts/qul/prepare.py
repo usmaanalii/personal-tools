@@ -8,9 +8,10 @@ import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from zipfile import BadZipFile, ZipFile
 
-from audit import ALL_PAGES, audit_page, layout_rows, read_word_export
+from audit import ALL_PAGES, checked_layout, read_word_export
 
 VERSE_NUMBER = re.compile('[٠-٩]+')
 
@@ -32,7 +33,6 @@ def token(glyph, arabic):
 
 
 def prepare_page(rows, glyphs, arabic, page, font):
-    audit_page(rows, glyphs, page, 0)
     if not font.startswith(b'wOF2'):
         raise ValueError(f'Page {page}: invalid WOFF2 signature')
 
@@ -59,22 +59,30 @@ def prepare(layout, glyph_path, arabic_path, font_path, output, pages):
     glyphs = read_word_export(glyph_path)
     arabic = read_word_export(arabic_path)
 
+    with closing(
+        sqlite3.connect(f'{layout.resolve().as_uri()}?mode=ro', uri=True)
+    ) as db:
+        _, checked_pages = checked_layout(db, glyphs, pages)
+
+    output.parent.mkdir(parents=True, exist_ok=True)
     with (
-        closing(
-            sqlite3.connect(f'{layout.resolve().as_uri()}?mode=ro', uri=True)
-        ) as db,
         ZipFile(font_path) as fonts,
+        TemporaryDirectory(dir=output.parent) as temporary,
     ):
-        for page in pages:
+        staged = Path(temporary)
+        for page, rows, _ in checked_pages:
             name = f'p{page}'
             font = fonts.read(f'{name}.woff2')
-            prepared = prepare_page(layout_rows(db, page), glyphs, arabic, page, font)
-            output.mkdir(parents=True, exist_ok=True)
-            (output / f'{name}.woff2').write_bytes(font)
-            (output / f'{name}.json').write_text(
+            prepared = prepare_page(rows, glyphs, arabic, page, font)
+            (staged / f'{name}.woff2').write_bytes(font)
+            (staged / f'{name}.json').write_text(
                 json.dumps(prepared, ensure_ascii=False, separators=(',', ':')),
                 encoding='utf-8',
             )
+
+        output.mkdir(exist_ok=True)
+        for asset in staged.iterdir():
+            asset.replace(output / asset.name)
 
 
 def main():
@@ -100,7 +108,7 @@ def main():
             args.arabic,
             args.fonts,
             args.output,
-            ALL_PAGES if args.all else args.pages,
+            ALL_PAGES if args.all else sorted(set(args.pages)),
         )
     except (
         OSError,

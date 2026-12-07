@@ -134,6 +134,10 @@ it.each([
     /Page 1, line 2: invalid centering/,
   ],
   [
+    "UPDATE pages SET line_type = 'basmallah', is_centered = 0 WHERE page_number = 1 AND line_number = 1",
+    /Page 1, line 1: basmallah must be centered/,
+  ],
+  [
     'UPDATE info SET number_of_pages = 605',
     /Expected a single 604-page layout/,
   ],
@@ -288,5 +292,58 @@ it('keeps a word’s position within its verse when the verse continues on the n
         },
       ],
     })
+  })
+})
+
+it('leaves an existing publication intact when a later selected page has no font', async () => {
+  await withExports(async (layout, glyphs) => {
+    const output = join(layout, '..', 'public')
+    const fonts = join(layout, '..', 'fonts.zip')
+    const font = Buffer.from('wOF2original')
+    writeFixtureFonts(fonts, font, [1])
+    const run = (...selection: string[]) =>
+      spawnSync(
+        'python3',
+        [prepare, layout, glyphs, glyphs, fonts, output, ...selection],
+        { encoding: 'utf8' },
+      )
+
+    expect(run().status).toBe(0)
+    writeFixtureFonts(fonts, Buffer.from('wOF2replacement'), [1])
+
+    const result = run('--pages', '1', '2')
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('p2.woff2')
+    expect(await readFile(join(output, 'p1.woff2'))).toEqual(font)
+  })
+})
+
+it('uses the same cross-page range checks when preparing assets', async () => {
+  await withExports((layout, glyphs) => {
+    const db = new DatabaseSync(layout)
+    db.exec(
+      'UPDATE pages SET first_word_id = 10, last_word_id = 11 WHERE page_number = 2 AND line_number = 2',
+    )
+    db.close()
+
+    const result = spawnSync(
+      'python3',
+      [
+        prepare,
+        layout,
+        glyphs,
+        glyphs,
+        'unused.zip',
+        'unused-output',
+        '--pages',
+        '1',
+        '2',
+      ],
+      { encoding: 'utf8' },
+    )
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('Page 2, line 2: glyph range out of order')
   })
 })

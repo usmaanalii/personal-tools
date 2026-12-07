@@ -1,11 +1,10 @@
-// Run from Playground after preparing all five samples and building the app.
+// Run from Playground after building the app.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
-import { gzipSync } from 'node:zlib'
 import { chromium } from '@playwright/test'
 import { createStaticServer } from '../../tests/infrastructure/static-server.mjs'
 
@@ -56,41 +55,22 @@ async function cdpThrottle(context, page) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
 }
 
-async function assetSizes(page, base) {
-  const entries = await page.evaluate(() =>
-    performance
-      .getEntriesByType('resource')
-      .map(({ name, transferSize, encodedBodySize }) => ({
-        name,
-        transferSize,
-        encodedBodySize,
-      })),
-  )
+function assetSizes(page, base) {
+  return page.evaluate(
+    (base) =>
+      performance.getEntriesByType('resource').map((entry) => {
+        const { name, transferSize, encodedBodySize } = entry
+        const url = new URL(name)
 
-  return Promise.all(
-    entries.map(async ({ name, transferSize, encodedBodySize }) => {
-      if (!name.startsWith(base)) {
-        const external = new URL(name)
         return {
-          path: external.origin + external.pathname,
+          path: name.startsWith(base)
+            ? name.slice(base.length)
+            : url.origin + url.pathname,
           transferBytes: transferSize,
           bodyBytes: encodedBodySize,
-          gzipBytes: null,
         }
-      }
-
-      const relative = name.slice(base.length)
-      const bytes = await readFile(resolve(dist, relative))
-
-      return {
-        path: relative,
-        transferBytes: transferSize,
-        bodyBytes: encodedBodySize,
-        gzipBytes: relative.endsWith('.woff2')
-          ? bytes.length
-          : gzipSync(bytes).length,
-      }
-    }),
+      }),
+    base,
   )
 }
 

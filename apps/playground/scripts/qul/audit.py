@@ -1,4 +1,4 @@
-"""Inspect local QUL layout and glyph exports before any sample assets are generated."""
+"""Inspect local QUL layout and glyph exports before assets are generated."""
 
 import argparse
 import hashlib
@@ -77,6 +77,8 @@ def audit_page(rows, glyph_ids, page, previous_end):
                 type(surah) is not int or not 1 <= surah <= 114
             ):
                 raise ValueError(f'{context}: invalid surah number')
+            if kind == 'basmallah' and centered not in (1, '1'):
+                raise ValueError(f'{context}: basmallah must be centered')
 
             continue
         if kind != 'ayah':
@@ -96,35 +98,39 @@ def audit_page(rows, glyph_ids, page, previous_end):
     if not glyph_count:
         raise ValueError(f'Page {page}: no glyph records')
 
-    return {'page': page, 'lines': len(rows), 'glyphRecords': glyph_count}, previous_end
+    return glyph_count, previous_end
+
+
+def checked_layout(db, glyphs, pages):
+    metadata = db.execute(
+        'SELECT name, number_of_pages, lines_per_page, font_name FROM info'
+    ).fetchall()
+    if len(metadata) != 1 or metadata[0][1] != len(ALL_PAGES):
+        raise ValueError('Expected a single 604-page layout in the info table')
+
+    layout = []
+    previous_end = 0
+    for page in pages:
+        rows = layout_rows(db, page)
+        count, previous_end = audit_page(rows, glyphs, page, previous_end)
+        layout.append((page, rows, count))
+
+    if len(pages) == len(ALL_PAGES) and sum(count for _, _, count in layout) != len(
+        glyphs
+    ):
+        raise ValueError('The complete layout does not account for every glyph record')
+
+    return metadata[0], layout
 
 
 def audit(layout_path, glyph_path, all_pages=False):
-    glyph_ids = read_word_export(glyph_path)
-    samples = []
-    previous_end = 0
-
+    glyphs = read_word_export(glyph_path)
     with closing(
         sqlite3.connect(f'{layout_path.resolve().as_uri()}?mode=ro', uri=True)
     ) as db:
-        info = db.execute(
-            'SELECT name, number_of_pages, lines_per_page, font_name FROM info'
+        (name, pages, line_count, font), layout = checked_layout(
+            db, glyphs, ALL_PAGES if all_pages else SAMPLE_PAGES
         )
-        metadata = info.fetchall()
-        if len(metadata) != 1 or metadata[0][1] != 604:
-            raise ValueError('Expected a single 604-page layout in the info table')
-
-        name, pages, line_count, font = metadata[0]
-        for page in ALL_PAGES if all_pages else SAMPLE_PAGES:
-            summary, previous_end = audit_page(
-                layout_rows(db, page), glyph_ids, page, previous_end
-            )
-            samples.append(summary)
-
-    if all_pages and sum(summary['glyphRecords'] for summary in samples) != len(
-        glyph_ids
-    ):
-        raise ValueError('The complete layout does not account for every glyph record')
 
     return {
         'layout': {
@@ -135,7 +141,10 @@ def audit(layout_path, glyph_path, all_pages=False):
             'sha256': sha256(layout_path),
         },
         'glyphs': {'sha256': sha256(glyph_path)},
-        'samples': samples,
+        'samples': [
+            {'page': page, 'lines': len(rows), 'glyphRecords': count}
+            for page, rows, count in layout
+        ],
     }
 
 
