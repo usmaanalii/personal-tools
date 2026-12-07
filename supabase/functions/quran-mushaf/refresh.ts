@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { readProviderToken } from '../quran/provider.ts'
-import { buildPageOne } from './page.ts'
+import { buildPageOne, pageOneSchema } from './page.ts'
 
 const contentBase = 'https://apis.quran.foundation/content/api/v4'
 const resources = ['mushafs/1', 'mushafs/5', 'quran_core/1'] as const
@@ -35,10 +35,18 @@ const feedSchema = z.object({
 })
 
 type Credentials = { readonly clientId: string; readonly clientSecret: string }
-type RetainedPage = { readonly checkpoint: string } & (
-  | { readonly page: ReturnType<typeof buildPageOne> }
-  | { readonly page: null; readonly unpublished: readonly string[] }
-)
+const checkpointSchema = z.string().min(1)
+
+export const retainedPageSchema = z.union([
+  z.object({ checkpoint: checkpointSchema, page: pageOneSchema }),
+  z.object({
+    checkpoint: checkpointSchema,
+    page: z.null(),
+    unpublished: z.array(z.enum(resources)).nonempty(),
+  }),
+])
+
+type RetainedPage = z.infer<typeof retainedPageSchema>
 
 async function getJson(url: string, headers: HeadersInit): Promise<unknown> {
   const response = await fetch(url, { headers, redirect: 'error' })

@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../server'
+import { runPageOneRefresh } from '../../quran-mushaf/run.ts'
+import { publishPageOne } from '../../quran-mushaf/publish.ts'
 import { refreshPageOne } from '../../quran-mushaf/refresh.ts'
 import { buildPageOne } from '../../quran-mushaf/page.ts'
 
@@ -336,4 +338,127 @@ it('follows the provider cursor before accepting a completed refresh checkpoint'
     page: null,
     unpublished: ['mushafs/5'],
   })
+})
+
+it('publishes the bootstrap projection and checkpoint together from the scheduled worker', async () => {
+  const fixture = retainedFixture()
+  const checkpoint = 'first-checkpoint'
+  const environment = new Map([
+    ['SUPABASE_PROJECT_REF', 'abcdefghijklmnopqrst'],
+    ['MUSHAF_SUPABASE_SECRET_KEY', 'sb_secret_fixture'],
+    ['QF_PRODUCTION_CLIENT_ID', credentials.clientId],
+    ['QF_PRODUCTION_CLIENT_SECRET', credentials.clientSecret],
+  ])
+  const rowUrl = `https://${environment.get('SUPABASE_PROJECT_REF')}.supabase.co/rest/v1/quran_mushaf_page_one`
+  const writes: unknown[] = []
+
+  mockAuth()
+  mockSnapshots(fixture)
+  server.use(
+    http.get(`${contentBase}/resources/sync`, () =>
+      completedFeed(checkpoint, [
+        mushafMutation('RESOURCE_CREATE', 1),
+        mushafMutation('RESOURCE_CREATE'),
+        {
+          type: 'RESOURCE_CREATE',
+          resource_group: 'quran_core',
+          resource_id: 1,
+        },
+      ]),
+    ),
+    http.get(rowUrl, ({ request }) => {
+      expect(request.headers.get('apikey')).toBe(
+        environment.get('MUSHAF_SUPABASE_SECRET_KEY'),
+      )
+
+      return HttpResponse.json({ revision: 0, retained: null })
+    }),
+    http.patch(rowUrl, async ({ request }) => {
+      writes.push(await request.json())
+
+      return HttpResponse.json({ revision: 1 })
+    }),
+  )
+
+  await runPageOneRefresh((name) => environment.get(name))
+
+  expect(writes).toEqual([
+    { revision: 1, retained: { checkpoint, page: fixture.previous.page } },
+  ])
+})
+
+it('keeps the last publication on a failed poll and advances it when a retry succeeds', async () => {
+  const { previous } = retainedFixture()
+  const checkpoint = 'recovered-checkpoint'
+  const database = {
+    url: 'https://test.supabase.co',
+    serviceKey: 'server-only-key',
+  }
+  const rowUrl = `${database.url}/rest/v1/quran_mushaf_page_one`
+  const writes: unknown[] = []
+
+  mockAuth()
+  server.use(
+    http.get(rowUrl, () =>
+      HttpResponse.json({ revision: 1, retained: previous }),
+    ),
+    http.patch(rowUrl, async ({ request }) => {
+      writes.push(await request.json())
+
+      return HttpResponse.json({ revision: 2 })
+    }),
+    http.get(
+      `${contentBase}/resources/sync`,
+      () => new HttpResponse(null, { status: 503 }),
+      { once: true },
+    ),
+    http.get(`${contentBase}/resources/sync`, ({ request }) => {
+      const params = new URL(request.url).searchParams
+
+      expect(params.get('sync_token')).toBe(previous.checkpoint)
+
+      return completedFeed(checkpoint, [])
+    }),
+  )
+
+  await expect(publishPageOne(credentials, database)).rejects.toThrow(
+    'Quran Foundation Content Sync returned 503',
+  )
+  expect(writes).toEqual([])
+
+  await publishPageOne(credentials, database)
+
+  expect(writes).toEqual([
+    { revision: 2, retained: { checkpoint, page: previous.page } },
+  ])
+})
+
+it('rejects a publication that lost a race with another refresh', async () => {
+  const { previous } = retainedFixture()
+  const database = {
+    url: 'https://test.supabase.co',
+    serviceKey: 'server-only-key',
+  }
+  const rowUrl = `${database.url}/rest/v1/quran_mushaf_page_one`
+
+  mockAuth()
+  server.use(
+    http.get(rowUrl, () =>
+      HttpResponse.json({ revision: 4, retained: previous }),
+    ),
+    http.get(`${contentBase}/resources/sync`, () =>
+      completedFeed('racing-checkpoint', []),
+    ),
+    http.patch(rowUrl, ({ request }) => {
+      const revision = new URL(request.url).searchParams.get('revision')
+
+      return revision === 'eq.4'
+        ? new HttpResponse(null, { status: 406 })
+        : HttpResponse.json({ revision: 5 })
+    }),
+  )
+
+  await expect(publishPageOne(credentials, database)).rejects.toThrow(
+    'Could not publish the Mushaf sync state',
+  )
 })

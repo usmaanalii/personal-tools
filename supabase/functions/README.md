@@ -46,12 +46,37 @@ only after a successful call. Store the projection and checkpoint together.
 A null page means a required resource was unpublished. Do not serve the
 previous projection in that case.
 
-Run the focused tests with
-`pnpm --filter edge-functions test tests/quran-mushaf` under Node 24. The
-module has no deployed entry point. Scheduling, durable storage, the
-application route and publication are tracked in [#115](https://github.com/usmaanalii/personal-tools/issues/115).
-The worker runtime must accommodate the three snapshots. Keep the page data,
-raw snapshots, credentials and checkpoint out of build artefacts and logs.
+The private refresh worker runs in GitHub Actions daily at 04:37 UTC and
+supports a manual run from `main` for bootstrap or recovery. A successful job
+writes the page and sync checkpoint together in a single Supabase row. The
+revision check rejects a write if another run has already updated the row.
+Postgres records the time of the last completed sync, including unchanged polls.
+Provider withdrawal replaces the saved page with a withdrawal record. A failed
+poll leaves the preceding revision available for retry.
+
+For hosted setup, apply the pending page-1 store migration to the approved
+Supabase project. Configure the `quran-mushaf-sync-production` GitHub environment
+for `main` with the `SUPABASE_PROJECT_REF` variable and the
+`MUSHAF_SUPABASE_SECRET_KEY`, `QF_PRODUCTION_CLIENT_ID` and
+`QF_PRODUCTION_CLIENT_SECRET` secrets. Use a dedicated Supabase server secret for
+the worker. The browser roles have no grants on the store. The worker's success
+and failure messages omit content, credentials and checkpoints.
+
+Run the workflow manually to bootstrap, then verify a scheduled run and check
+the database's last successful sync time. Verify recovery after a failed
+refresh and prove an applied change using an available provider update or a
+labelled controlled mutation. GitHub can disable schedules on inactive public
+repositories, so workflow silence is insufficient evidence of freshness.
+Disable the workflow to pause it and manually refresh to recover after correcting
+the cause. The application route and publication remain tracked in
+[#115](https://github.com/usmaanalii/personal-tools/issues/115). The read path
+must check for absent, withdrawn and overdue publications before the Pages entry
+is enabled.
+
+Run the HTTP tests with `pnpm --filter edge-functions test tests/quran-mushaf`
+under Node 24. Run the database tests with `supabase test db` after applying
+the migration in local Supabase. Keep the page data, raw snapshots, credentials
+and checkpoint out of build artefacts and logs.
 
 ### Account deletion
 

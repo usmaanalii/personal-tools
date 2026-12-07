@@ -36,18 +36,30 @@ const coreRow = z.object({
   position: id,
   location: z.string(),
 })
-type Token =
-  | {
-      readonly kind: 'word'
-      readonly reference: string
-      readonly glyph: string
-      readonly arabic: string
-    }
-  | {
-      readonly kind: 'end'
-      readonly glyph: string
-      readonly verseNumber: number
-    }
+const tokenSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('word'),
+    reference: z.string(),
+    glyph: z.string().min(1),
+    arabic: z.string().min(1),
+  }),
+  z.object({
+    kind: z.literal('end'),
+    glyph: z.string().min(1),
+    verseNumber: id,
+  }),
+])
+
+export const pageOneSchema = z.object({
+  lines: z.array(
+    z.object({
+      number: id.max(15),
+      tokens: z.array(tokenSchema),
+    }),
+  ),
+})
+
+type Token = Readonly<z.infer<typeof tokenSchema>>
 
 function records(payload: unknown, group: string, resource: number) {
   const snapshot = source.parse(payload)
