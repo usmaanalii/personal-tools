@@ -32,6 +32,27 @@ The existing Playground E2E workflow runs these tests independently of the front
 
 `quran` requires server-only Quran Foundation credentials and an allowed browser origin list; see [Quran setup and deployment](quran/README.md). Never put provider credentials in frontend configuration or test fixtures.
 
+### Quran.com Mushaf page 1 refresh
+
+The server-side `quran-mushaf/refresh.ts` module builds the page-1 projection
+and its checkpoint together. It uses Quran Foundation Content Sync with the
+production `content.quran.read` and `content.sync.read` scopes. QCF V2 layout
+comes from Mushaf 1, QPC Hafs Arabic from Mushaf 5, and canonical word
+references from Quran Core 1. [Source and provenance](https://github.com/usmaanalii/personal-tools/issues/115#issuecomment-7494823203)
+
+For a bootstrap, call `refreshPageOne(credentials, null)`. On later runs pass
+the previous result as the second argument. Save the result on the server
+only after a successful call. Store the projection and checkpoint together.
+A null page means a required resource was unpublished. Do not serve the
+previous projection in that case.
+
+Run the focused tests with
+`pnpm --filter edge-functions test tests/quran-mushaf` under Node 24. The
+module has no deployed entry point. Scheduling, durable storage, the
+application route and publication are tracked in [#115](https://github.com/usmaanalii/personal-tools/issues/115).
+The worker runtime must accommodate the three snapshots. Keep the page data,
+raw snapshots, credentials and checkpoint out of build artefacts and logs.
+
 ### Account deletion
 
 The backend for [issue #40](https://github.com/usmaanalii/personal-tools/issues/40) validates the bearer with Supabase Auth and checks the provider session in Postgres. It accepts four POST actions. `begin` sends a PKCE link to the account's confirmed email for an app callback configured on the server. `verify` consumes the code and revokes the temporary proof session. `cancel` invalidates an unclaimed intent. Only `confirm` can hard-delete an account. The service role is used only inside the Edge Function.
