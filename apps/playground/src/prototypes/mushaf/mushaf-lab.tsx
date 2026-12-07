@@ -187,7 +187,11 @@ function MushafPage({
                 <MushafLineContent
                   line={line}
                   selectedRef={selection?.ref}
-                  onSelect={setSelection}
+                  onSelect={(next) =>
+                    setSelection((previous) =>
+                      previous?.ref === next.ref ? null : next,
+                    )
+                  }
                 />
               </div>
             ))}

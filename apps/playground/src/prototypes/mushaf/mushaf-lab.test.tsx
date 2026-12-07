@@ -71,6 +71,22 @@ afterEach(() => {
   window.history.replaceState(null, '', window.location.pathname)
 })
 
+it('closes word details when the selected word is activated again', async () => {
+  const user = userEvent.setup()
+  supportPageFont()
+  server.use(http.get(asset('p1.json'), pageResponse))
+  render(<MushafLab />)
+
+  const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
+  await user.click(word)
+  await user.click(word)
+
+  expect(
+    screen.queryByRole('region', { name: 'Selected word' }),
+  ).not.toBeInTheDocument()
+  expect(word).toHaveAttribute('aria-pressed', 'false')
+})
+
 it('shows verified Arabic and the canonical reference and restores focus on dismissal', async () => {
   const user = userEvent.setup()
   supportPageFont()
