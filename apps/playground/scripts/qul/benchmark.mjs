@@ -166,12 +166,14 @@ async function measureRun(browser, base, number, trace) {
       await page.getByRole('button', { name: 'Close word details' }).click()
     }
 
-    const chooser = page.getByRole('combobox', { name: 'Sample page' })
+    const chooser = page.getByRole('spinbutton', { name: 'Page number' })
     const other = number === 1 ? 302 : 1
-    await chooser.selectOption(String(other))
+    await chooser.fill(String(other))
+    await chooser.press('Enter')
     await ready(page, other)
     const warmStart = performance.now()
-    await chooser.selectOption(String(number))
+    await chooser.fill(String(number))
+    await chooser.press('Enter')
     await ready(page, number)
     const warm = performance.now() - warmStart
     if (trace)

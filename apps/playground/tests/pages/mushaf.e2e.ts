@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('opens a real Mushaf page, selects a word, and refreshes a dense sample', async ({
+test('opens a real Mushaf page, selects a word, and refreshes the next page', async ({
   page,
 }) => {
   await page.goto('./')
@@ -20,15 +20,23 @@ test('opens a real Mushaf page, selects a word, and refreshes a dense sample', a
     .press('Escape')
   await expect(word).toBeFocused()
 
-  await page.getByRole('combobox', { name: 'Sample page' }).selectOption('302')
+  const number = page.getByRole('spinbutton', { name: 'Page number' })
+  await number.fill('302')
+  await number.press('Enter')
   const dense = page.getByRole('region', {
     name: 'Mushaf page 302',
     exact: true,
   })
   await expect(dense.getByRole('button').first()).toBeVisible()
 
+  await page.getByRole('button', { name: 'Next page' }).click()
+  const next = page.getByRole('region', {
+    name: 'Mushaf page 303',
+    exact: true,
+  })
+  await expect(next.getByRole('button').first()).toBeVisible()
   await page.reload()
 
-  await expect(dense.getByRole('button').first()).toBeVisible()
+  await expect(next.getByRole('button').first()).toBeVisible()
   await expect(details).toHaveCount(0)
 })

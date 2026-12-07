@@ -4,6 +4,7 @@
 
 - [Playground index](https://usmaanalii.github.io/personal-tools/)
 - [Quran reader](https://usmaanalii.github.io/personal-tools/quran/)
+- [Mushaf layout lab](https://usmaanalii.github.io/personal-tools/mushaf/)
 - [Quran word availability](https://usmaanalii.github.io/personal-tools/quran-word-availability/)
 - [Qur’an data coverage](https://usmaanalii.github.io/personal-tools/quran-data-coverage/)
 - [Supabase API demo](https://usmaanalii.github.io/personal-tools/supabase/)

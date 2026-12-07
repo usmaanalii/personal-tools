@@ -47,10 +47,11 @@ It builds the frontend against that local URL; verse/provider responses remain f
 ## Mushaf layout lab
 
 The lab opens at `/personal-tools/mushaf/` on the default Vite base. It uses the
-604-page QCF V2 (1421H print) layout for samples 1, 2, 3, 302 and 604.
-The page chooser updates the shareable URL. Select a word to see its QPC Hafs
-Arabic and its one-based Quran reference. Close the details to return focus to
-the selected word.
+604-page QCF V2 (1421H print) layout. Enter a page number or use Previous page
+and Next page. The address updates when the page changes. Select a word to see
+its QPC Hafs Arabic and its one-based Quran reference. Close the details to
+return focus to the selected word. The reader requests only the chosen page and
+keeps the five most recently used pages and fonts in memory.
 
 Use QUL's signed-in download flow to get the
 [KFGQPC V2 layout SQLite export](https://qul.tarteel.ai/resources/mushaf-layout/10)
@@ -61,16 +62,16 @@ repository root with Python 3, substituting the downloaded filenames.
 
 ```sh
 qul_downloads=apps/playground/data/qul/downloads
-python3 apps/playground/scripts/qul/audit.py "$qul_downloads/layout.db" "$qul_downloads/glyphs.json"
+python3 apps/playground/scripts/qul/audit.py "$qul_downloads/layout.db" "$qul_downloads/glyphs.json" --all
 ```
 
 The audit reports input SHA-256 checksums, layout metadata and range coverage for
-pages 1, 2, 3, 302 and 604. It uses the inclusive global IDs in the pinned
+all 604 pages when run with `--all`. It uses the inclusive global IDs in the pinned
 [QUL layout exporter](https://github.com/TarteelAI/quranic-universal-library/blob/a72f097f8a788e0c057cdc6769b1a8ece495e7b3/lib/exporter/export_mushaf_layout.rb)
 and [glyph exporter](https://github.com/TarteelAI/quranic-universal-library/blob/a72f097f8a788e0c057cdc6769b1a8ece495e7b3/lib/exporter/export_quran_word_script.rb).
 Record the acquisition date and exact packages alongside the output.
 
-The five prepared page pairs in `public/qul/` are the assets used by the Pages
+The 604 prepared page pairs in `public/qul/` are the assets used by the Pages
 build. To regenerate them, also download the
 [QPC Hafs word-by-word JSON](https://qul.tarteel.ai/resources/quran-script)
 and [QPC V2 page-font archive](https://qul.tarteel.ai/resources/font/249).
@@ -82,13 +83,15 @@ qul_downloads=apps/playground/data/qul/downloads
 python3 apps/playground/scripts/qul/prepare.py \
   "$qul_downloads/qpc-v2-15-lines.db" "$qul_downloads/qpc-v2.json" \
   "$qul_downloads/qpc-hafs-word-by-word.json" "$qul_downloads/QPC V2 Font.woff2.bz2" \
-  apps/playground/public/qul --pages 1 2 3 302 604
+  apps/playground/public/qul --all
 pnpm --filter playground dev
 ```
 
-Omit `--pages` to regenerate page 1 alone. The script writes only the requested
-page pairs. The browser checks the font checksum from the page JSON and keeps
-the page hidden until the matching font loads.
+Use `--pages` with selected numbers to regenerate individual page pairs. The
+browser checks the font checksum from the page JSON and keeps the page hidden
+until the matching font loads. The Arabic chapter-name list is extracted from
+[Risan Bagja's quran-json 3.1.2](https://www.npmjs.com/package/quran-json/v/3.1.2)
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 For local performance measurements, build Playground, then run the benchmark
 from its directory with Chromium installed for Playwright. It writes timing
@@ -102,8 +105,9 @@ node scripts/qul/benchmark.mjs
 
 To use a system Chromium, set `QUL_CHROMIUM_PATH` to its executable.
 The Pages workflow checks the deployed-route prefix, real word selection and
-refresh on a dense page before and after deployment. [Issue #22](https://github.com/usmaanalii/personal-tools/issues/22)
-tracks printed-reference comparisons, device verification and release.
+refresh on a dense page before and after deployment. The benchmark retains the
+five original reference pages for comparisons. [Issue #22](https://github.com/usmaanalii/personal-tools/issues/22)
+tracks printed-reference comparisons and device verification.
 
 ## Quran reader sign-in
 

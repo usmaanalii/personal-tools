@@ -233,7 +233,7 @@ it('keeps a word’s position within its verse when the verse continues on the n
   await withExports(async (layout) => {
     const db = new DatabaseSync(layout)
     db.exec(
-      'UPDATE pages SET first_word_id = 12, last_word_id = 13 WHERE page_number = 2 AND line_number = 2',
+      'UPDATE pages SET first_word_id = 12, last_word_id = 13 WHERE page_number = 2 AND line_number = 2; DELETE FROM pages WHERE page_number = 3; UPDATE pages SET page_number = 3 WHERE page_number = 1; UPDATE pages SET page_number = 4 WHERE page_number = 2',
     )
     db.close()
     const directory = join(layout, '..')
@@ -261,22 +261,22 @@ it('keeps a word’s position within its verse when the verse continues on the n
           ]
         }),
       )
-    writeFixtureFonts(fonts, Buffer.from('wOF2synthetic'), [1, 2])
+    writeFixtureFonts(fonts, Buffer.from('wOF2synthetic'), [3, 4])
     await writeFile(glyphs, JSON.stringify(records(() => '')))
     await writeFile(arabic, JSON.stringify(records((word) => word)))
 
     const result = spawnSync(
       'python3',
-      [prepare, layout, glyphs, arabic, fonts, output, '--pages', '1', '2'],
+      [prepare, layout, glyphs, arabic, fonts, output, '--pages', '3', '4'],
       { encoding: 'utf8' },
     )
 
     expect(result.stderr).toBe('')
     expect(result.status).toBe(0)
     expect(
-      JSON.parse(await readFile(join(output, 'p2.json'), 'utf8')),
+      JSON.parse(await readFile(join(output, 'p4.json'), 'utf8')),
     ).toMatchObject({
-      page: 2,
+      page: 4,
       lines: [
         { type: 'surah_name' },
         {

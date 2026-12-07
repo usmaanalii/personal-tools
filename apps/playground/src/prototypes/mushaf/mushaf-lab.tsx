@@ -1,16 +1,15 @@
 import { Button } from '@scratch-pages/ui'
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
+import { surahNames } from './surah-names'
 import '../../app/home.css'
 import './mushaf.css'
 
-const samplePages = [1, 2, 3, 302, 604]
-const surahNames: Partial<Record<number, string>> = {
-  1: 'الفَاتِحَة',
-  2: 'البَقَرَة',
-  112: 'الإِخْلَاص',
-  113: 'الفَلَق',
-  114: 'النَّاس',
+const pageCount = 604
+const maxCachedPages = 5
+
+function validPage(number: number) {
+  return Number.isInteger(number) && number >= 1 && number <= pageCount
 }
 
 const tokenSchema = z.object({
@@ -25,7 +24,7 @@ const lineSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('surah_name'),
     centered: z.boolean(),
-    surah: z.number().refine((number) => Object.hasOwn(surahNames, number)),
+    surah: z.number().int().min(1).max(surahNames.length),
   }),
   z.object({
     type: z.literal('ayah'),
@@ -41,6 +40,7 @@ const pageSchema = z.object({
 })
 
 type Page = z.infer<typeof pageSchema>
+type LoadedPage = { readonly page: Page; readonly font: FontFace }
 type Selection = {
   readonly text: string
   readonly ref: string
@@ -84,7 +84,31 @@ async function loadPage(number: number) {
   const font = new FontFace(fontFamily(page), bytes)
   document.fonts.add(await font.load())
 
-  return page
+  return { page, font }
+}
+
+function requestPage(number: number, cache: Map<number, Promise<LoadedPage>>) {
+  const request: Promise<LoadedPage> =
+    cache.get(number) ??
+    loadPage(number).catch((error: unknown) => {
+      if (cache.get(number) === request) cache.delete(number)
+      throw error
+    })
+
+  cache.delete(number)
+  cache.set(number, request)
+
+  const oldest = cache.keys().next().value
+  if (cache.size > maxCachedPages && oldest !== undefined) {
+    const evicted = cache.get(oldest)
+    cache.delete(oldest)
+    void evicted?.then(
+      ({ font }) => document.fonts.delete(font),
+      () => undefined,
+    )
+  }
+
+  return request
 }
 
 export default function MushafLab() {
@@ -92,9 +116,10 @@ export default function MushafLab() {
     const requested = Number(
       new URLSearchParams(window.location.search).get('page'),
     )
-    return samplePages.includes(requested) ? requested : 1
+    return validPage(requested) ? requested : 1
   })
-  const [cache] = useState(() => new Map<number, Promise<Page>>())
+  const [entered, setEntered] = useState(String(number))
+  const [cache] = useState(() => new Map<number, Promise<LoadedPage>>())
   const [attempt, setAttempt] = useState(0)
 
   function changePage(page: number) {
@@ -102,6 +127,7 @@ export default function MushafLab() {
     url.searchParams.set('page', String(page))
     window.history.replaceState(window.history.state, '', url)
     setNumber(page)
+    setEntered(String(page))
   }
 
   return (
@@ -116,22 +142,54 @@ export default function MushafLab() {
         Mushaf layout lab
       </h1>
       <p className="mt-0 mb-3 text-sm text-ui-muted">
-        QCF V2 (1421H print) · {samplePages.length} sample pages
+        QCF V2 (1421H print) · {pageCount} pages
       </p>
-      <label className="mb-4 flex w-fit items-center gap-3">
-        Sample page
-        <select
-          className="min-h-11 rounded-ui-control border border-ui-border bg-ui-surface px-2 focus-visible:outline-3 focus-visible:outline-ui-focus"
-          value={number}
-          onChange={(event) => changePage(Number(event.currentTarget.value))}
+      <div className="mb-4 flex flex-wrap items-end gap-2">
+        <form
+          className="flex items-end gap-2"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const page = Number(entered)
+            if (validPage(page)) changePage(page)
+          }}
         >
-          {samplePages.map((page) => (
-            <option key={page} value={page}>
-              {page}
-            </option>
-          ))}
-        </select>
-      </label>
+          <label className="grid gap-1 text-sm">
+            Page number
+            <input
+              className="min-h-11 w-24 rounded-ui-control border border-ui-border bg-ui-surface px-2 focus-visible:outline-3 focus-visible:outline-ui-focus"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={pageCount}
+              step={1}
+              required
+              value={entered}
+              onChange={(event) => setEntered(event.currentTarget.value)}
+            />
+          </label>
+          <Button type="submit" variant="outline" size="compact">
+            Go
+          </Button>
+        </form>
+        <Button
+          variant="outline"
+          size="compact"
+          aria-label="Previous page"
+          disabled={number === 1}
+          onClick={() => changePage(number - 1)}
+        >
+          Previous
+        </Button>
+        <Button
+          variant="outline"
+          size="compact"
+          aria-label="Next page"
+          disabled={number === pageCount}
+          onClick={() => changePage(number + 1)}
+        >
+          Next
+        </Button>
+      </div>
       <MushafPage
         key={`${number}:${attempt}`}
         number={number}
@@ -148,7 +206,7 @@ function MushafPage({
   retry,
 }: {
   readonly number: number
-  readonly cache: Map<number, Promise<Page>>
+  readonly cache: Map<number, Promise<LoadedPage>>
   readonly retry: () => void
 }) {
   const [state, setState] = useState<State>({ status: 'loading' })
@@ -156,18 +214,10 @@ function MushafPage({
 
   useEffect(() => {
     let current = true
-    let request = cache.get(number)
-
-    if (!request) {
-      request = loadPage(number).catch((error: unknown) => {
-        cache.delete(number)
-        throw error
-      })
-      cache.set(number, request)
-    }
+    const request = requestPage(number, cache)
 
     void request.then(
-      (page) => {
+      ({ page }) => {
         if (current) setState({ status: 'ready', page })
       },
       () => {
@@ -220,7 +270,7 @@ function MushafPage({
               >
                 {line.type === 'surah_name' ? (
                   <h2 className="mushaf-heading">
-                    سُورَةُ {surahNames[line.surah]}
+                    سُورَةُ {surahNames[line.surah - 1]}
                   </h2>
                 ) : line.type === 'basmallah' ? (
                   <p className="mushaf-heading">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>

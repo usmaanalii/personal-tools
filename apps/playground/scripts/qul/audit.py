@@ -8,6 +8,7 @@ from contextlib import closing
 from pathlib import Path
 
 SAMPLE_PAGES = (1, 2, 3, 302, 604)
+ALL_PAGES = range(1, 605)
 
 
 def sha256(path):
@@ -98,7 +99,7 @@ def audit_page(rows, glyph_ids, page, previous_end):
     return {'page': page, 'lines': len(rows), 'glyphRecords': glyph_count}, previous_end
 
 
-def audit(layout_path, glyph_path):
+def audit(layout_path, glyph_path, all_pages=False):
     glyph_ids = read_word_export(glyph_path)
     samples = []
     previous_end = 0
@@ -114,11 +115,16 @@ def audit(layout_path, glyph_path):
             raise ValueError('Expected a single 604-page layout in the info table')
 
         name, pages, line_count, font = metadata[0]
-        for page in SAMPLE_PAGES:
+        for page in ALL_PAGES if all_pages else SAMPLE_PAGES:
             summary, previous_end = audit_page(
                 layout_rows(db, page), glyph_ids, page, previous_end
             )
             samples.append(summary)
+
+    if all_pages and sum(summary['glyphRecords'] for summary in samples) != len(
+        glyph_ids
+    ):
+        raise ValueError('The complete layout does not account for every glyph record')
 
     return {
         'layout': {
@@ -137,10 +143,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('layout', type=Path, help='QUL KFGQPC V2 layout SQLite export')
     parser.add_argument('glyphs', type=Path, help='QUL QPC V2 word-by-word JSON export')
+    parser.add_argument('--all', action='store_true', help='Audit all 604 pages')
     args = parser.parse_args()
 
     try:
-        report = audit(args.layout, args.glyphs)
+        report = audit(args.layout, args.glyphs, args.all)
     except (
         OSError,
         sqlite3.Error,

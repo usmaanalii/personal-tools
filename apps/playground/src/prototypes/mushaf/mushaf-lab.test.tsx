@@ -48,6 +48,15 @@ function supportPageFont() {
   })
 }
 
+async function goToPage(
+  user: ReturnType<typeof userEvent.setup>,
+  number: number,
+) {
+  const input = screen.getByRole('spinbutton', { name: 'Page number' })
+  await user.clear(input)
+  await user.type(input, `${number}{Enter}`)
+}
+
 afterEach(() => {
   vi.unstubAllGlobals()
   Reflect.deleteProperty(document, 'fonts')
@@ -137,29 +146,28 @@ it('ignores a delayed page after returning to page 1 and reuses the pending page
   )
   render(<MushafLab />)
   const firstPage = () => screen.getByRole('region', { name: 'Mushaf page 1' })
-  const chooser = screen.getByRole('combobox', { name: 'Sample page' })
   await screen.findByRole('region', { name: 'Mushaf page 1' })
   await user.click(within(firstPage()).getByRole('button', { name: 'بِسۡمِ' }))
 
-  await user.selectOptions(chooser, '302')
+  await goToPage(user, 302)
   expect(screen.getByRole('status')).toHaveTextContent(
     'Loading Mushaf page 302',
   )
   expect(
     screen.queryByRole('region', { name: 'Selected word' }),
   ).not.toBeInTheDocument()
-  await user.selectOptions(chooser, '1')
+  await goToPage(user, 1)
   await screen.findByRole('region', { name: 'Mushaf page 1' })
   dense.resolve()
   expect(firstPage()).toBeVisible()
 
-  await user.selectOptions(chooser, '302')
+  await goToPage(user, 302)
 
   expect(await screen.findByRole('button', { name: 'مَرۡيَمَ' })).toBeVisible()
   expect(requested).toHaveBeenCalledTimes(1)
 })
 
-it('shows all five sample choices and keeps headings and basmallah outside the selectable words', async () => {
+it('keeps headings and basmallah outside the selectable words on the last page', async () => {
   const user = userEvent.setup()
   supportPageFont()
   server.use(
@@ -187,17 +195,12 @@ it('shows all five sample choices and keeps headings and basmallah outside the s
     ),
   )
   render(<MushafLab />)
-  const chooser = screen.getByRole('combobox', { name: 'Sample page' })
-  expect(
-    within(chooser)
-      .getAllByRole('option')
-      .map((option) => option.textContent),
-  ).toEqual(['1', '2', '3', '302', '604'])
-  await user.selectOptions(chooser, '604')
+  await goToPage(user, 604)
+  expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
 
   const page = await screen.findByRole('region', { name: 'Mushaf page 604' })
   expect(within(page).getByRole('heading', { level: 2 })).toHaveTextContent(
-    'الإِخْلَاص',
+    'الإخلاص',
   )
   expect(within(page).getByText('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ')).toBeVisible()
   expect(within(page).getAllByRole('button')).toEqual([
@@ -205,35 +208,42 @@ it('shows all five sample choices and keeps headings and basmallah outside the s
   ])
 })
 
-it('opens a directly linked sample without requesting page 1', async () => {
+it('opens a directly linked non-sample page with the At-Tawbah heading', async () => {
   supportPageFont()
   const requestedFirstPage = vi.fn(pageResponse)
   server.use(
     http.get(asset('p1.json'), requestedFirstPage),
-    http.get(asset('p3.json'), () =>
+    http.get(asset('p187.json'), () =>
       HttpResponse.json({
-        page: 3,
+        page: 187,
         fontIntegrity,
         lines: [
+          { type: 'surah_name', centered: true, surah: 9 },
           {
             type: 'ayah',
             centered: false,
-            tokens: [{ glyph: '', text: 'قَالُواْ', ref: '2:11:6' }],
+            tokens: [{ glyph: '', text: 'قَالُواْ', ref: '9:1:1' }],
           },
         ],
       }),
     ),
-    http.get(asset('p3.woff2'), () =>
+    http.get(asset('p187.woff2'), () =>
       HttpResponse.arrayBuffer(new ArrayBuffer(4)),
     ),
   )
-  window.history.replaceState(null, '', '?page=3')
+  window.history.replaceState(null, '', '?page=187')
   render(<MushafLab />)
 
+  const page = await screen.findByRole('region', { name: 'Mushaf page 187' })
+  expect(within(page).getByRole('heading', { level: 2 })).toHaveTextContent(
+    'التوبة',
+  )
   expect(
-    await screen.findByRole('region', { name: 'Mushaf page 3' }),
-  ).toBeVisible()
-  expect(screen.getByRole('combobox', { name: 'Sample page' })).toHaveValue('3')
+    within(page).queryByText('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'),
+  ).not.toBeInTheDocument()
+  expect(screen.getByRole('spinbutton', { name: 'Page number' })).toHaveValue(
+    187,
+  )
   expect(requestedFirstPage).not.toHaveBeenCalled()
 })
 
@@ -264,4 +274,45 @@ it('starts the matched font request while page data is still loading', async () 
   expect(
     await screen.findByRole('region', { name: 'Mushaf page 1' }),
   ).toBeVisible()
+})
+
+it('retains only five recently read pages and reloads the oldest after eviction', async () => {
+  const user = userEvent.setup()
+  supportPageFont()
+  const firstPageRequest = vi.fn(pageResponse)
+  server.use(
+    http.get(asset('p1.json'), firstPageRequest),
+    ...[2, 3, 4, 5, 6].flatMap((page) => [
+      http.get(asset(`p${page}.json`), () =>
+        HttpResponse.json({
+          page,
+          fontIntegrity,
+          lines: [
+            {
+              type: 'ayah',
+              centered: false,
+              tokens: [{ glyph: '', ref: `2:${page}:1`, text: 'قُلۡ' }],
+            },
+          ],
+        }),
+      ),
+      http.get(asset(`p${page}.woff2`), () =>
+        HttpResponse.arrayBuffer(new ArrayBuffer(4)),
+      ),
+    ]),
+  )
+  render(<MushafLab />)
+  await screen.findByRole('region', { name: 'Mushaf page 1' })
+
+  for (const page of [2, 3, 4, 5, 6]) {
+    await user.click(screen.getByRole('button', { name: 'Next page' }))
+    await screen.findByRole('region', { name: `Mushaf page ${page}` })
+  }
+
+  await goToPage(user, 1)
+
+  expect(
+    await screen.findByRole('region', { name: 'Mushaf page 1' }),
+  ).toBeVisible()
+  expect(firstPageRequest).toHaveBeenCalledTimes(2)
 })

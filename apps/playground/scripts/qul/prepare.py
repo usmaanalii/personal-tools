@@ -10,7 +10,7 @@ from contextlib import closing
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
-from audit import SAMPLE_PAGES, audit_page, layout_rows, read_word_export
+from audit import ALL_PAGES, audit_page, layout_rows, read_word_export
 
 VERSE_NUMBER = re.compile('[٠-٩]+')
 
@@ -86,14 +86,21 @@ def main():
         'fonts', type=Path, help='QUL ZIP archive containing the V2 page fonts'
     )
     parser.add_argument('output', type=Path)
-    parser.add_argument(
-        '--pages', type=int, nargs='+', choices=SAMPLE_PAGES, default=[1]
-    )
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument('--pages', type=int, nargs='+', default=[1])
+    selection.add_argument('--all', action='store_true', help='Prepare all 604 pages')
     args = parser.parse_args()
+    if any(page not in ALL_PAGES for page in args.pages):
+        parser.error('Page numbers must be between 1 and 604')
 
     try:
         prepare(
-            args.layout, args.glyphs, args.arabic, args.fonts, args.output, args.pages
+            args.layout,
+            args.glyphs,
+            args.arabic,
+            args.fonts,
+            args.output,
+            ALL_PAGES if args.all else args.pages,
         )
     except (
         OSError,

@@ -5,7 +5,7 @@ const destinations = [
   {
     path: 'mushaf/',
     title: 'Mushaf layout lab',
-    description: 'Read sample pages from the QCF V2 Madani Mushaf.',
+    description: 'Read all 604 pages of the QCF V2 Madani Mushaf.',
   },
   {
     path: 'quran/',
