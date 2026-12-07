@@ -1,3 +1,4 @@
+import { showQuranComMushafPreview } from './quran-com-mushaf-preview'
 import './home.css'
 
 const basePath = import.meta.env.BASE_URL
@@ -13,6 +14,15 @@ const destinations = [
     description:
       'Explore chapters and read verses in a calm, phone-first layout.',
   },
+  ...(showQuranComMushafPreview
+    ? [
+        {
+          path: 'quran-com-mushaf/',
+          title: 'Quran.com Mushaf lab',
+          description: 'Try the Quran Foundation QCF V2 layout on page 1.',
+        },
+      ]
+    : []),
   {
     path: 'quran-word-availability/',
     title: 'Quran word availability',

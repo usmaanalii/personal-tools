@@ -21,6 +21,9 @@ The playground is a small collection of tools and experiments. Start at the [ind
 
 The Quran word availability prototype uses captured verses to show whether each of the three sources has data for a word. [Design decision and verification](apps/playground/src/prototypes/quran/word-availability-review.md)
 
+The local Quran.com Mushaf lab lets readers select words on page 1 of Quran
+Foundation's QCF V2 layout. [Local preview](apps/playground/README.md#qurancom-mushaf-lab)
+
 ### Quran reader
 
 **Page:** [Open the Quran reader](https://usmaanalii.github.io/personal-tools/quran/)

@@ -4,16 +4,24 @@ import tailwindcss from '@tailwindcss/vite'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+const includeQuranComMushafPreview =
+  process.env.VITE_QURAN_COM_MUSHAF_PREVIEW === 'true'
 const appRoot = fileURLToPath(new URL('.', import.meta.url))
 
 export default defineConfig({
   base: process.env.VITE_BASE_PATH ?? '/personal-tools/',
   plugins: [react(), tailwindcss()],
+  define: {
+    'import.meta.env.QURAN_COM_MUSHAF_PREVIEW': includeQuranComMushafPreview,
+  },
   build: {
     rollupOptions: {
       input: {
         main: resolve(appRoot, 'index.html'),
         mushaf: resolve(appRoot, 'mushaf/index.html'),
+        ...(includeQuranComMushafPreview && {
+          quranComMushaf: resolve(appRoot, 'quran-com-mushaf/index.html'),
+        }),
         quran: resolve(appRoot, 'quran/index.html'),
         quranWordAvailability: resolve(
           appRoot,

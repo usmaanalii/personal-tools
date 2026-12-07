@@ -1,0 +1,147 @@
+import { readFileSync } from 'node:fs'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { expect, it, vi } from 'vitest'
+import { server } from '../../test-server'
+import { makePageOneResponse } from './page-one.test-data'
+import QuranComMushafLab from './quran-com-mushaf-lab'
+
+const pathname = (file: string) =>
+  new URL(
+    `${import.meta.env.BASE_URL}quran-com-mushaf/${file}`,
+    window.location.origin,
+  ).href
+const pageFont = new Uint8Array(readFileSync('public/qul/p1.woff2')).buffer
+
+function servePageOne(onTestFinished: (callback: () => void) => void) {
+  server.use(
+    http.get(pathname('page-1.json'), () =>
+      HttpResponse.json(makePageOneResponse()),
+    ),
+    http.get(pathname('page-1.woff2'), () =>
+      HttpResponse.arrayBuffer(pageFont),
+    ),
+  )
+  vi.stubGlobal(
+    'FontFace',
+    class {
+      constructor(readonly family: string) {}
+
+      async load() {
+        return this
+      }
+    },
+  )
+  Object.defineProperty(document, 'fonts', {
+    configurable: true,
+    value: new Set<FontFace>(),
+  })
+  onTestFinished(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+    Reflect.deleteProperty(document, 'fonts')
+  })
+}
+
+it('shows the selected word and restores focus when the reader closes its details', async ({
+  onTestFinished,
+}) => {
+  const user = userEvent.setup()
+  const response = makePageOneResponse()
+  const first = response.verses[0]?.words[0]?.text_qpc_hafs ?? ''
+  servePageOne(onTestFinished)
+  render(<QuranComMushafLab />)
+  const region = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const words = within(region).getAllByRole('button')
+
+  words[0]?.focus()
+  await user.keyboard('{Enter}')
+
+  expect(words).toHaveLength(29)
+  expect(words[0]).toHaveAccessibleName(first)
+  expect(within(region).getAllByRole('button', { pressed: true })).toEqual(
+    words.slice(0, 1),
+  )
+  const details = screen.getByRole('region', { name: 'Selected word' })
+  expect(within(details).getByText(first)).toHaveAttribute('lang', 'ar')
+  expect(within(details).getByText('1:1:1')).toBeVisible()
+
+  await user.click(
+    within(details).getByRole('button', { name: 'Close word details' }),
+  )
+
+  expect(details).not.toBeInTheDocument()
+  expect(words[0]).toHaveFocus()
+  expect(words[0]).toHaveAttribute('aria-pressed', 'false')
+})
+
+it('keeps words hidden behind a load error for a mismatched font and displays them on retry', async ({
+  onTestFinished,
+}) => {
+  const user = userEvent.setup()
+  servePageOne(onTestFinished)
+  server.use(
+    http.get(
+      pathname('page-1.woff2'),
+      () => HttpResponse.arrayBuffer(new ArrayBuffer(4)),
+      { once: true },
+    ),
+  )
+  render(<QuranComMushafLab />)
+
+  expect(screen.getByRole('status')).toHaveTextContent('Loading Mushaf page 1')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Mushaf page 1 could not be loaded',
+  )
+  expect(
+    screen.queryByRole('region', { name: 'Mushaf page 1' }),
+  ).not.toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Retry' }))
+
+  expect(
+    await screen.findByRole('region', { name: 'Mushaf page 1' }),
+  ).toBeVisible()
+  expect(
+    screen.getByRole('heading', { name: 'Quran.com Mushaf lab' }),
+  ).toHaveFocus()
+})
+
+it('shows a retryable error when a word has no readable Arabic', async ({
+  onTestFinished,
+}) => {
+  const response = makePageOneResponse()
+  const [firstVerse, ...remainingVerses] = response.verses
+  const [firstWord, ...remainingWords] = firstVerse?.words ?? []
+  if (!firstWord || !firstVerse)
+    throw new Error('The fixture requires a first word')
+  servePageOne(onTestFinished)
+  server.use(
+    http.get(pathname('page-1.json'), () =>
+      HttpResponse.json({
+        ...response,
+        verses: [
+          {
+            ...firstVerse,
+            words: [
+              { ...firstWord, text_qpc_hafs: firstWord.code_v2 },
+              ...remainingWords,
+            ],
+          },
+          ...remainingVerses,
+        ],
+      }),
+    ),
+  )
+  render(<QuranComMushafLab />)
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Mushaf page 1 could not be loaded',
+  )
+  expect(screen.getByRole('button', { name: 'Retry' })).toBeVisible()
+  expect(
+    screen.queryByRole('region', { name: 'Mushaf page 1' }),
+  ).not.toBeInTheDocument()
+})

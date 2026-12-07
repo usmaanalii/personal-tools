@@ -44,6 +44,49 @@ Lane imports require Python 3. Browser checks also require Deno 2.9.6, already u
 Playwright starts the actual local Quran function on port 8000 with empty provider credentials and restricted permissions.
 It builds the frontend against that local URL; verse/provider responses remain fixtures and dictionary requests use the real local route.
 
+## Quran.com Mushaf lab
+
+The local lab at `/personal-tools/quran-com-mushaf/` shows page 1 of Quran
+Foundation's QCF V2 Mushaf 1 (1441H reference). Select a word by touch, mouse
+or keyboard to highlight it and see its Arabic and one-based Quran reference.
+Closing details returns focus to the word. The reader reserves the page area
+while the JSON and matching font load. If either asset fails validation, retry
+from the page. The lab has no page picker in this slice.
+
+Build a local preview using Node 24. With the existing macOS Keychain setup
+for the production Quran Foundation credentials, run these commands from the
+repository root.
+
+```sh
+VITE_QURAN_COM_MUSHAF_PREVIEW=true pnpm --filter playground build:preview
+QF_PRODUCTION_CLIENT_ID="$(security find-generic-password -s QF_PRODUCTION_CLIENT_ID -w)" \
+QF_PRODUCTION_CLIENT_SECRET="$(security find-generic-password -s QF_PRODUCTION_CLIENT_SECRET -w)" \
+python3 apps/playground/scripts/quran-com-mushaf/preview.py
+```
+
+Open `http://127.0.0.1:5186/personal-tools/` and choose **Quran.com Mushaf lab**.
+The Python server listens only on loopback. It uses the authorised
+`content.quran.read` scope, holds the page and WOFF2 in memory, and supplies
+them at `page-1.json` and `page-1.woff2` beside the lab's HTML. Restart the
+server to acquire fresh source assets. Supply credentials only to the preview
+process.
+
+The app groups the provider's word records by physical line and verifies the
+layout, QCF glyph sequence and page font. The opening-page text uses the
+proportions of the 1441H reference. Playground uses its own heading typography
+and page styling, and the QCF font has different marker ornamentation from
+the printed page. [Source audit](https://github.com/usmaanalii/personal-tools/issues/115#issuecomment-7493757217)
+· [1441H reference](https://tawheedtech.com/quran-downloads/files/previews/madinah-hafs-1441/juz-01.webp)
+
+Vitest uses a fixture to cover word mapping, selection, malformed data and
+retry. The Pages browser test checks direct navigation and refresh of the
+static entry. Use the local preview to check the real data and font. Hosting
+real provider data requires an authorised Content Sync delivery and refresh
+path under the [Quran Foundation developer terms](https://api-docs.quran.foundation/legal/developer-terms/).
+The default Pages build omits the lab's link and static entry. To exercise the
+preview route against the opt-in build, run
+`VITE_QURAN_COM_MUSHAF_PREVIEW=true pnpm test:pages --grep 'opens and refreshes the separate Quran.com Mushaf page'`.
+
 ## Mushaf layout lab
 
 The lab opens at `/personal-tools/mushaf/` on the default Vite base. It uses the

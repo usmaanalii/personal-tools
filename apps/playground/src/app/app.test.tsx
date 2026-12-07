@@ -51,6 +51,23 @@ describe('Playground navigation', () => {
     ).toMatch(/supabase\/$/)
   })
 
+  it('opens the separate Quran.com Mushaf lab at its homepage link', async () => {
+    renderAtPath(import.meta.env.BASE_URL)
+    const destination = screen.getByRole('link', {
+      name: /Quran.com Mushaf lab/,
+    })
+    const href = destination.getAttribute('href')
+
+    expect(href).toBe(`${import.meta.env.BASE_URL}quran-com-mushaf/`)
+
+    window.history.pushState({}, '', href)
+    render(<App />)
+
+    expect(
+      await screen.findByRole('heading', { name: 'Quran.com Mushaf lab' }),
+    ).toBeVisible()
+  })
+
   it('links to the word availability page and renders it at that path', async () => {
     renderAtPath('/')
     const destination = screen.getByRole('link', {

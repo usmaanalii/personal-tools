@@ -1,0 +1,51 @@
+.qcf-opening-sheet {
+  container-type: inline-size;
+  aspect-ratio: 443 / 624;
+}
+
+.qcf-opening-heading {
+  display: grid;
+  place-items: center;
+  block-size: 22cqi;
+  margin: 0;
+  font-size: 4.6cqi;
+}
+
+.qcf-opening-text {
+  padding-block-start: 13cqi;
+}
+
+.qcf-opening-line {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  block-size: 10.2cqi;
+  gap: 0.25cqi;
+}
+
+.qcf-opening-glyph {
+  flex: none;
+  font-family: inherit;
+  font-size: 6.2cqi;
+  line-height: 1;
+  white-space: pre;
+  unicode-bidi: isolate-override;
+}
+
+.qcf-opening-word {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.qcf-opening-word[aria-pressed="true"] {
+  color: var(--theme-on-primary);
+  background: var(--theme-primary);
+}
+
+.qcf-opening-word:focus-visible {
+  position: relative;
+  outline: 2px solid var(--theme-focus);
+}

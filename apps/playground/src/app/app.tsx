@@ -1,11 +1,15 @@
 import { lazy, Suspense } from 'react'
 import { PlaygroundHome } from './playground-home'
+import { showQuranComMushafPreview } from './quran-com-mushaf-preview'
 import { RouteLoading } from './route-loading'
 import { ReaderLoading } from '../prototypes/quran/reader-loading'
 import { ReaderAccount, type ReaderAuth } from './reader-account'
 
 const QuranReader = lazy(() => import('../prototypes/quran/quran-reader'))
 const MushafLab = lazy(() => import('../prototypes/mushaf/mushaf-lab'))
+const QuranComMushafLab = lazy(
+  () => import('../prototypes/quran-com-mushaf/quran-com-mushaf-lab'),
+)
 const WordAvailabilityPreview = lazy(
   () => import('../prototypes/quran/word-availability-preview'),
 )
@@ -30,6 +34,20 @@ export default function App({ auth }: { readonly auth?: ReaderAuth }) {
         }
       >
         <MushafLab />
+      </Suspense>
+    )
+  }
+  if (showQuranComMushafPreview && route === 'quran-com-mushaf') {
+    return (
+      <Suspense
+        fallback={
+          <RouteLoading
+            title="Quran.com Mushaf lab"
+            message="Loading Quran.com Mushaf lab…"
+          />
+        }
+      >
+        <QuranComMushafLab />
       </Suspense>
     )
   }
