@@ -21,6 +21,10 @@ test('opens the Quran reader when its homepage link is selected', async ({
     ),
   ).toBe(true)
   await page.keyboard.press('Tab')
+  await expect(
+    page.getByRole('link', { name: /Mushaf layout lab/i }),
+  ).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: /Quran reader/i })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { name: 'Al-Fātiḥah' })).toBeVisible()
