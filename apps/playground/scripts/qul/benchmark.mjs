@@ -146,6 +146,9 @@ async function measureRun(browser, base, number, trace) {
       await page.getByRole('button', { name: 'Close word details' }).click()
     }
 
+    await page
+      .getByRole('button', { name: 'Show page controls' })
+      .press('Enter')
     const chooser = page.getByRole('spinbutton', { name: 'Page number' })
     const other = number === 1 ? 302 : 1
     await chooser.fill(String(other))
