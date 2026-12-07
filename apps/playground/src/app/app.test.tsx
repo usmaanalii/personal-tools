@@ -18,6 +18,7 @@ describe('Playground navigation', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent(message)
     expect(screen.getByRole('heading', { name: title })).toBeVisible()
+
     if (route === 'quran') {
       expect(
         screen.getByRole('heading', { name: 'Quran reader' }),
@@ -26,6 +27,7 @@ describe('Playground navigation', () => {
         screen.getByRole('region', { name: 'Current chapter' }),
       ).toHaveAttribute('aria-busy', 'true')
     }
+
     expect(
       screen.getByRole('link', { name: /All playground pages/i }),
     ).toHaveAttribute('href', import.meta.env.BASE_URL)
@@ -73,6 +75,7 @@ describe('Playground navigation', () => {
     const destination = screen.getByRole('link', {
       name: /Quran word availability/i,
     })
+
     const href = destination.getAttribute('href')
 
     expect(href).toBe(`${import.meta.env.BASE_URL}quran-word-availability/`)
@@ -90,6 +93,7 @@ describe('Playground navigation', () => {
     const destination = screen.getByRole('link', {
       name: /Qur’an data coverage/i,
     })
+
     const href = destination.getAttribute('href')
 
     expect(href).toBe(`${import.meta.env.BASE_URL}quran-data-coverage/`)

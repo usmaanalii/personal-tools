@@ -21,6 +21,7 @@ describe('Supabase demo', () => {
         return HttpResponse.json({ message: 'Hello from Supabase!', ok: true })
       }),
     )
+
     renderAtPath('/supabase/')
     const button = await screen.findByRole('button', { name: 'Call the API' })
 
@@ -40,12 +41,15 @@ describe('Supabase demo', () => {
 
   it('shows the greeting when Call the API is selected', async () => {
     renderAtPath('/supabase/')
+
     await userEvent.click(
       await screen.findByRole('button', { name: 'Call the API' }),
     )
 
     expect(await screen.findByText('API request succeeded.')).toBeVisible()
+
     const response = screen.getByRole('region', { name: 'API response' })
+
     expect(response).toBeVisible()
     expect(response).toHaveTextContent('"Hello from Supabase!"')
   })
@@ -56,8 +60,10 @@ describe('Supabase demo', () => {
         HttpResponse.json({ error: 'Network unavailable' }, { status: 503 }),
       ),
     )
+
     renderAtPath('/supabase/')
     const button = await screen.findByRole('button', { name: 'Call the API' })
+
     await userEvent.click(button)
 
     expect(
@@ -74,10 +80,12 @@ describe('Supabase demo', () => {
         HttpResponse.json({ error }, { status: 503 }),
       ),
     )
+
     renderAtPath('/supabase/')
     const button = await screen.findByRole('button', { name: 'Call the API' })
 
     await userEvent.click(button)
+
     expect(
       await screen.findByText(`API request failed: ${error}`),
     ).toBeVisible()
@@ -107,10 +115,13 @@ it('shows an error when Call the API receives an invalid greeting', async () => 
       HttpResponse.json({ ok: false, message: 'Not a success' }),
     ),
   )
+
   renderAtPath('/supabase/')
+
   await userEvent.click(
     await screen.findByRole('button', { name: 'Call the API' }),
   )
+
   expect(
     await screen.findByText(
       'API request failed: The API returned an unexpected response.',

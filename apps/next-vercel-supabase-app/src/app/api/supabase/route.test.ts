@@ -73,7 +73,9 @@ it.each([
 ])('returns a configuration error when %s', async (_scenario, url, key) => {
   vi.stubEnv('SUPABASE_URL', url)
   vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', key)
+
   const response = await GET()
+
   expect(response.status).toBe(503)
   await expect(response.json()).resolves.toEqual({
     error: 'Supabase is not configured.',

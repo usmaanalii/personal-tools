@@ -24,8 +24,11 @@ it('shows the greeting after checking the connection', async () => {
       HttpResponse.json({ ok: true, message: 'Hello from Supabase!' }),
     ),
   )
+
   const user = renderPage()
+
   await user.click(screen.getByRole('button', { name: 'Check connection' }))
+
   expect(
     await screen.findByRole('button', { name: 'Check again' }),
   ).toBeEnabled()
@@ -39,19 +42,25 @@ it('recovers when Try again is selected after a failed connection check', async 
       HttpResponse.json({ error: 'Backend unavailable' }, { status: 502 }),
     ),
   )
+
   const user = renderPage()
+
   await user.click(screen.getByRole('button', { name: 'Check connection' }))
+
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'The connection check failed. Please try again.',
   )
   expect(screen.getByRole('alert')).toBeVisible()
+
   server.use(
     http.get('/api/supabase', () =>
       HttpResponse.json({ ok: true, message: 'Hello from Supabase!' }),
     ),
   )
+
   await user.click(screen.getByRole('button', { name: 'Try again' }))
   await screen.findByRole('button', { name: 'Check again' })
+
   expect(screen.getByRole('status')).toHaveTextContent('Hello from Supabase!')
   expect(screen.getByRole('status')).toBeVisible()
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -65,11 +74,16 @@ it('shows progress and disables repeated submission when Enter activates Check c
       return HttpResponse.json({ ok: true, message: 'Hello from Supabase!' })
     }),
   )
+
   const user = renderPage()
+
   await user.tab()
+
   expect(screen.getByRole('button', { name: 'Check connection' })).toHaveFocus()
+
   try {
     await user.keyboard('{Enter}')
+
     expect(
       await screen.findByRole('button', { name: 'Checking connection…' }),
     ).toBeDisabled()
@@ -80,6 +94,7 @@ it('shows progress and disables repeated submission when Enter activates Check c
   } finally {
     pending.resolve()
   }
+
   expect(
     await screen.findByRole('button', { name: 'Check again' }),
   ).toBeEnabled()
@@ -93,8 +108,11 @@ it('offers Try again when Check connection cannot read the greeting', async () =
       HttpResponse.json({ ok: true, message: 42 }),
     ),
   )
+
   const user = renderPage()
+
   await user.click(screen.getByRole('button', { name: 'Check connection' }))
+
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'The connection check failed. Please try again.',
   )
