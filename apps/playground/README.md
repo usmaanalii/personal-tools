@@ -87,6 +87,14 @@ The default Pages build omits the lab's link and static entry. To exercise the
 preview route against the opt-in build, run
 `VITE_QURAN_COM_MUSHAF_PREVIEW=true pnpm test:pages --grep 'opens and refreshes the separate Quran.com Mushaf page'`.
 
+For a hosted preview, build with `VITE_QURAN_COM_MUSHAF_PREVIEW=true` and set
+`VITE_QURAN_COM_MUSHAF_HOSTED_URL` to the deployed
+`/functions/v1/quran-mushaf/page-1` URL. The URL is public configuration. The
+reader loads the retained page from that Edge Function and verifies the font
+downloaded from Quran Foundation's CDN. Keep the default Pages build in use
+until [the public checkpoint](https://github.com/usmaanalii/personal-tools/issues/115#page-1-public-checkpoint-approved-2026-12-07)
+passes. See the [backend setup](../../supabase/functions/README.md#qurancom-mushaf-page-1-refresh).
+
 ## Mushaf layout lab
 
 The lab opens at `/personal-tools/mushaf/` on the default Vite base. It uses the

@@ -32,3 +32,30 @@ export function makePageOneResponse() {
     })),
   }
 }
+
+export function makeRetainedPageOne(arabic: string) {
+  const { verses } = makePageOneResponse()
+  const positioned = verses.flatMap(({ verse_key, words }, verseIndex) =>
+    words.map((word) => ({
+      line: word.line_number,
+      token:
+        word.char_type_name === 'end'
+          ? { kind: 'end', glyph: word.code_v2, verseNumber: verseIndex + 1 }
+          : {
+              kind: 'word',
+              glyph: word.code_v2,
+              reference: `${verse_key}:${word.position}`,
+              arabic,
+            },
+    })),
+  )
+  const numbers = new Set(positioned.map(({ line }) => line))
+  const lines = Array.from(numbers, (number) => ({
+    number,
+    tokens: positioned
+      .filter(({ line }) => line === number)
+      .map(({ token }) => token),
+  }))
+
+  return { lines }
+}

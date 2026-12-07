@@ -68,10 +68,21 @@ refresh and prove an applied change using an available provider update or a
 labelled controlled mutation. GitHub can disable schedules on inactive public
 repositories, so workflow silence is insufficient evidence of freshness.
 Disable the workflow to pause it and manually refresh to recover after correcting
-the cause. The application route and publication remain tracked in
-[#115](https://github.com/usmaanalii/personal-tools/issues/115). The read path
-must check for absent, withdrawn and overdue publications before the Pages entry
-is enabled.
+the cause.
+
+The Playground reads its retained page through `GET /functions/v1/quran-mushaf/page-1`.
+The Edge Function reads the `quran_mushaf_sync` key from Supabase's server-side
+`SUPABASE_SECRET_KEYS`. It serves the page projection without the sync
+checkpoint and returns 503 for missing, withdrawn or invalid publications and
+publications seven days past their last successful sync. Responses disable
+caching. The function allows the Playground browser origin by default. Set
+`MUSHAF_READ_ALLOWED_ORIGINS` to a comma-separated list for a preview
+environment. The origin check is browser policy.
+
+Deploy the `quran-mushaf` Edge Function separately from the existing Quran
+reader to verify the hosted read path. Verify the scheduled run, recovery and
+other [page 1 publication checks](https://github.com/usmaanalii/personal-tools/issues/115#page-1-public-checkpoint-approved-2026-12-07)
+before enabling the Pages entry.
 
 Run the HTTP tests with `pnpm --filter edge-functions test tests/quran-mushaf`
 under Node 24. Run the database tests with `supabase test db` after applying

@@ -1,6 +1,57 @@
 import { expect, it } from 'vitest'
-import { makePageOneResponse } from './page-one.test-data'
-import { parsePageOne } from './page-one'
+import { makePageOneResponse, makeRetainedPageOne } from './page-one.test-data'
+import { parsePageOne, parseRetainedPageOne } from './page-one'
+
+it('rejects hosted words without readable Arabic', () => {
+  const invalid = makeRetainedPageOne('123')
+
+  expect(() => parseRetainedPageOne(invalid)).toThrow()
+})
+
+it('rejects a hosted word whose canonical reference does not match its position', () => {
+  const { lines } = makeRetainedPageOne('كلمة')
+  const [firstLine, ...rest] = lines
+  const [first, ...remaining] = firstLine?.tokens ?? []
+  if (!firstLine || !first)
+    throw new Error('The fixture requires an opening word')
+  const invalid = {
+    lines: [
+      {
+        ...firstLine,
+        tokens: [{ ...first, reference: '1:1:2' }, ...remaining],
+      },
+      ...rest,
+    ],
+  }
+
+  expect(() => parseRetainedPageOne(invalid)).toThrow()
+})
+
+it('rejects an incomplete hosted layout even when the supplied glyphs are correct', () => {
+  const { lines } = makeRetainedPageOne('كلمة')
+  const incomplete = { lines: lines.slice(0, -1) }
+
+  expect(() => parseRetainedPageOne(incomplete)).toThrow()
+})
+
+it('rejects a hosted glyph assigned to the wrong opening-page position', () => {
+  const { lines } = makeRetainedPageOne('كلمة')
+  const [firstLine, ...rest] = lines
+  const [first, second, ...remaining] = firstLine?.tokens ?? []
+  if (!firstLine || !first || !second)
+    throw new Error('The fixture requires two opening words')
+  const invalid = {
+    lines: [
+      {
+        ...firstLine,
+        tokens: [{ ...first, glyph: second.glyph }, second, ...remaining],
+      },
+      ...rest,
+    ],
+  }
+
+  expect(() => parseRetainedPageOne(invalid)).toThrow()
+})
 
 it('groups Quran Foundation words and verse ends in their physical lines', () => {
   const response = makePageOneResponse()

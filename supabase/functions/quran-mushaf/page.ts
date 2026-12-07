@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { pageOneSchema } from '../../../packages/api-contracts/src/quran-mushaf.ts'
 
 const id = z.number().int().positive()
 const source = z.object({
@@ -36,30 +37,9 @@ const coreRow = z.object({
   position: id,
   location: z.string(),
 })
-const tokenSchema = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('word'),
-    reference: z.string(),
-    glyph: z.string().min(1),
-    arabic: z.string().min(1),
-  }),
-  z.object({
-    kind: z.literal('end'),
-    glyph: z.string().min(1),
-    verseNumber: id,
-  }),
-])
-
-export const pageOneSchema = z.object({
-  lines: z.array(
-    z.object({
-      number: id.max(15),
-      tokens: z.array(tokenSchema),
-    }),
-  ),
-})
-
-type Token = Readonly<z.infer<typeof tokenSchema>>
+type Token = Readonly<
+  z.infer<typeof pageOneSchema>['lines'][number]['tokens'][number]
+>
 
 function records(payload: unknown, group: string, resource: number) {
   const snapshot = source.parse(payload)

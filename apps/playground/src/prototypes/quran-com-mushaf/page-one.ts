@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { pageOneSchema } from '@scratch-pages/api-contracts/quran-mushaf'
 
 const readableArabic = /[\u0621-\u063a\u0641-\u064a\u0671]/u
 
@@ -25,6 +26,15 @@ const pageOne = z.object({
 
 const wordCounts = [4, 4, 2, 3, 4, 3, 9]
 const lineTokenCounts = [5, 5, 7, 6, 6, 4, 3]
+const firstOpeningGlyph = 0xfc41
+const openingPositions = wordCounts.flatMap((words, index) => {
+  const verse = index + 1
+
+  return Array.from({ length: words + 1 }, (_, token) => ({
+    verse,
+    ref: token < words ? `1:${verse}:${token + 1}` : null,
+  }))
+})
 type Token = {
   readonly position: string
   readonly ref: string | null
@@ -32,11 +42,70 @@ type Token = {
   readonly text: string
 }
 
+export function parseRetainedPageOne(response: unknown) {
+  const { lines } = pageOneSchema.parse(response)
+
+  if (
+    lines.length !== lineTokenCounts.length ||
+    !lines.every(
+      ({ number, tokens }, index) =>
+        number === index + 2 && tokens.length === lineTokenCounts[index],
+    )
+  ) {
+    throw new Error('Unexpected line layout on hosted Mushaf page 1')
+  }
+
+  return lines.map(({ number, tokens }, lineIndex) => {
+    const offset = lineTokenCounts
+      .slice(0, lineIndex)
+      .reduce((sum, count) => sum + count, 0)
+    const mapped = tokens.map((token, tokenIndex): Token => {
+      const index = offset + tokenIndex
+      const glyph = String.fromCodePoint(firstOpeningGlyph + index)
+      const position = openingPositions[index]
+
+      if (!position || token.glyph !== glyph) {
+        throw new Error('Unexpected glyph on hosted Mushaf page 1')
+      }
+
+      if (token.kind === 'word') {
+        if (token.reference !== position.ref) {
+          throw new Error('Unexpected word reference on hosted Mushaf page 1')
+        }
+
+        if (!readableArabic.test(token.arabic)) {
+          throw new Error('Missing readable Arabic on hosted Mushaf page 1')
+        }
+
+        return {
+          position: token.reference,
+          ref: token.reference,
+          glyph: token.glyph,
+          text: token.arabic,
+        }
+      }
+
+      if (position.ref !== null || token.verseNumber !== position.verse) {
+        throw new Error('Unexpected verse end on hosted Mushaf page 1')
+      }
+
+      return {
+        position: `1:${token.verseNumber}:end`,
+        ref: null,
+        glyph: token.glyph,
+        text: String(token.verseNumber),
+      }
+    })
+
+    return { number, tokens: mapped }
+  })
+}
+
 export function parsePageOne(response: unknown) {
   const { verses } = pageOne.parse(response)
   let previousLine = 2
   // Page 1's verified WOFF2 assigns consecutive glyphs to the 36 positioned records.
-  let glyphCodePoint = 0xfc41
+  let glyphCodePoint = firstOpeningGlyph
   const lines = new Map<number, Token[]>()
 
   for (const [verseIndex, verse] of verses.entries()) {

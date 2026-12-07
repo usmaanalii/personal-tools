@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { expect, it, vi } from 'vitest'
 import { server } from '../../test-server'
-import { makePageOneResponse } from './page-one.test-data'
+import { makePageOneResponse, makeRetainedPageOne } from './page-one.test-data'
 import QuranComMushafLab from './quran-com-mushaf-lab'
 
 const pathname = (file: string) =>
@@ -74,6 +74,44 @@ it('shows the selected word and restores focus when the reader closes its detail
   expect(details).not.toBeInTheDocument()
   expect(words[0]).toHaveFocus()
   expect(words[0]).toHaveAttribute('aria-pressed', 'false')
+})
+
+it('shows a selectable Quran Foundation word from the hosted page response', async ({
+  onTestFinished,
+}) => {
+  const hostedUrl = 'https://edge.example/functions/v1/quran-mushaf/page-1'
+  const hostedWord = 'رَبّ'
+
+  servePageOne(onTestFinished)
+  vi.stubEnv('VITE_QURAN_COM_MUSHAF_HOSTED_URL', hostedUrl)
+  onTestFinished(() => {
+    vi.unstubAllEnvs()
+  })
+  server.use(
+    http.get(hostedUrl, () =>
+      HttpResponse.json(makeRetainedPageOne(hostedWord)),
+    ),
+    http.get(
+      'https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p1.woff2',
+      () => HttpResponse.arrayBuffer(pageFont),
+    ),
+  )
+  const user = userEvent.setup()
+  render(<QuranComMushafLab />)
+
+  const region = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const words = within(region).getAllByRole('button', { name: hostedWord })
+  const [first] = words
+  if (!first) throw new Error('The hosted page has no selectable words')
+
+  await user.click(first)
+
+  expect(words).toHaveLength(29)
+  expect(
+    within(screen.getByRole('region', { name: 'Selected word' })).getByText(
+      '1:1:1',
+    ),
+  ).toBeVisible()
 })
 
 it('keeps words hidden behind a load error for a mismatched font and displays them on retry', async ({

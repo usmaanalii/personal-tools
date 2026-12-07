@@ -5,6 +5,11 @@ verify_jwt = false
 [functions.account-deletion]
 verify_jwt = true
 
+[functions.quran-mushaf]
+# A fixed read-only Playground page. The handler enforces its browser origins.
+verify_jwt = false
+import_map = "./functions/quran/deno.json"
+
 [functions.quran]
 # Public read-only Quran content; no private data or user login.
 # CORS is browser policy, not authentication. The handler bounds upstream work.

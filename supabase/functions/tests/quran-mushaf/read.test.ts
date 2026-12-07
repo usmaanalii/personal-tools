@@ -1,0 +1,153 @@
+import { http, HttpResponse } from 'msw'
+import { expect, it } from 'vitest'
+import { pageOneSchema } from '../../../../packages/api-contracts/src/quran-mushaf.ts'
+import { createMushafReadHandler } from '../../quran-mushaf/read.ts'
+import { server } from '../server'
+
+const databaseUrl = 'https://db.example'
+const appOrigin = 'https://playground.example'
+const endpoint = 'https://edge.example/functions/v1/quran-mushaf/page-1'
+
+function setup() {
+  const page = pageOneSchema.parse({
+    lines: [
+      {
+        number: 2,
+        tokens: [
+          { kind: 'word', reference: '1:1:1', glyph: 'X', arabic: 'بِسْمِ' },
+        ],
+      },
+    ],
+  })
+  const handle = createMushafReadHandler({
+    databaseUrl,
+    serviceKey: 'fixture-key',
+    origins: [appOrigin],
+  })
+
+  return { handle, page }
+}
+
+it('returns only the retained page to the Playground origin with caching disabled', async () => {
+  const { handle, page } = setup()
+  server.use(
+    http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
+      HttpResponse.json({
+        page,
+        last_synced_at: new Date().toISOString(),
+        checkpoint: 'private-checkpoint',
+      }),
+    ),
+  )
+
+  const response = await handle(
+    new Request(endpoint, { headers: { Origin: appOrigin } }),
+  )
+
+  expect(response.status).toBe(200)
+  expect(response.headers.get('Access-Control-Allow-Origin')).toBe(appOrigin)
+  expect(response.headers.get('Cache-Control')).toBe('no-store')
+  expect(await response.json()).toEqual(page)
+})
+
+it('rejects a request outside the configured Playground origins', async () => {
+  const { handle } = setup()
+
+  const response = await handle(
+    new Request(endpoint, { headers: { Origin: 'https://other.example' } }),
+  )
+
+  expect(response.status).toBe(403)
+  expect(response.headers.has('Access-Control-Allow-Origin')).toBe(false)
+})
+
+it('returns an unavailable response when the retained page has been withdrawn', async () => {
+  const { handle } = setup()
+  server.use(
+    http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
+      HttpResponse.json({
+        page: null,
+        last_synced_at: new Date().toISOString(),
+      }),
+    ),
+  )
+
+  const response = await handle(
+    new Request(endpoint, { headers: { Origin: appOrigin } }),
+  )
+
+  expect(response.status).toBe(503)
+  expect(await response.json()).toEqual({
+    error: 'Mushaf page 1 is unavailable.',
+  })
+})
+
+it('returns an unavailable response when a saved page reaches its sync deadline', async () => {
+  const { handle, page } = setup()
+  const sevenDays = 7 * 24 * 60 * 60 * 1000
+  server.use(
+    http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
+      HttpResponse.json({
+        page,
+        last_synced_at: new Date(Date.now() - sevenDays).toISOString(),
+      }),
+    ),
+  )
+
+  const response = await handle(
+    new Request(endpoint, { headers: { Origin: appOrigin } }),
+  )
+
+  expect(response.status).toBe(503)
+})
+
+it('returns not found for a request for another Mushaf page', async () => {
+  const { handle, page } = setup()
+  server.use(
+    http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
+      HttpResponse.json({ page, last_synced_at: new Date().toISOString() }),
+    ),
+  )
+
+  const response = await handle(
+    new Request(endpoint.replace('page-1', 'page-2'), {
+      headers: { Origin: appOrigin },
+    }),
+  )
+
+  expect(response.status).toBe(404)
+})
+
+it('rejects POST even when a page is available', async () => {
+  const { handle, page } = setup()
+  server.use(
+    http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
+      HttpResponse.json({ page, last_synced_at: new Date().toISOString() }),
+    ),
+  )
+
+  const response = await handle(
+    new Request(endpoint, { method: 'POST', headers: { Origin: appOrigin } }),
+  )
+
+  expect(response.status).toBe(405)
+  expect(response.headers.get('Allow')).toBe('GET')
+})
+
+it('returns an unavailable response when the data store rejects the read', async () => {
+  const { handle, page } = setup()
+  server.use(
+    http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
+      HttpResponse.json(
+        { page, last_synced_at: new Date().toISOString() },
+        { status: 503 },
+      ),
+    ),
+  )
+
+  const response = await handle(
+    new Request(endpoint, { headers: { Origin: appOrigin } }),
+  )
+
+  expect(response.status).toBe(503)
+})
