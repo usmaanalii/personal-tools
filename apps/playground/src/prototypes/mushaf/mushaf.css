@@ -8,11 +8,11 @@
 }
 
 .mushaf-lines {
-  padding: 29cqi 3cqi;
+  padding: 29cqi var(--mushaf-line-padding);
 }
 
 .mushaf-sheet[data-opening="true"] .mushaf-lines {
-  padding: 5cqi 3cqi;
+  padding: 5cqi var(--mushaf-line-padding);
 }
 
 .mushaf-line {
@@ -21,7 +21,7 @@
   align-items: baseline;
   justify-content: space-between;
   min-block-size: 10.6cqi;
-  gap: 0.2cqi;
+  gap: var(--mushaf-word-gap);
 }
 
 .mushaf-sheet[data-opening="true"] .mushaf-line {
@@ -41,7 +41,7 @@
 .mushaf-glyph {
   flex: none;
   font-family: inherit;
-  font-size: 5.6cqi;
+  font-size: var(--mushaf-glyph-size, 5.6cqi);
   line-height: 1.35;
   unicode-bidi: isolate-override;
 }

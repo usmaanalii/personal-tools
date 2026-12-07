@@ -1,5 +1,12 @@
 import { Button } from '@scratch-pages/ui'
-import { type RefObject, useEffect, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
+import { linePadding, measurePageFontSize, wordGap } from './mushaf-fit'
 import {
   createPageLoader,
   type LoadedPage,
@@ -20,7 +27,7 @@ type Selection = {
 type State =
   | { status: 'loading' }
   | { status: 'failed' }
-  | ({ status: 'ready' } & LoadedPage)
+  | ({ status: 'ready'; fontSize: number } & LoadedPage)
 
 export default function MushafLab() {
   const [number, setNumber] = useState(() => {
@@ -149,18 +156,18 @@ function MushafPage({
     let current = true
     let activeFont: FontFace | undefined
 
-    void loadPage(number, attempt > 0).then(
-      ({ page, font }) => {
+    void loadPage(number, attempt > 0)
+      .then(({ page, font }) => {
         if (!current) return
 
         document.fonts.add(font)
         activeFont = font
-        setState({ status: 'ready', page, font })
-      },
-      () => {
+        const fontSize = measurePageFontSize(page, font)
+        setState({ status: 'ready', page, font, fontSize })
+      })
+      .catch(() => {
         if (current) setState({ status: 'failed' })
-      },
-    )
+      })
 
     return () => {
       current = false
@@ -178,6 +185,12 @@ function MushafPage({
       <div
         className="mushaf-sheet relative bg-ui-surface"
         data-opening={number <= 2}
+        style={
+          {
+            '--mushaf-line-padding': `${linePadding}cqi`,
+            '--mushaf-word-gap': `${wordGap}cqi`,
+          } as CSSProperties
+        }
       >
         <button
           ref={controlsToggle}
@@ -211,7 +224,12 @@ function MushafPage({
           <section
             className="mushaf-lines pointer-events-none relative"
             aria-label={`Mushaf page ${number}`}
-            style={{ fontFamily: state.font.family }}
+            style={
+              {
+                fontFamily: state.font.family,
+                '--mushaf-glyph-size': `${state.fontSize}cqi`,
+              } as CSSProperties
+            }
             lang="ar"
             dir="rtl"
             translate="no"
