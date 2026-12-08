@@ -1,6 +1,6 @@
 .mushaf-sheet {
-  /* Fifteen 10.6cqi lines, two 7cqi margins, plus room for rounding. */
-  --mushaf-sheet-height: 174;
+  /* Fifteen 11.2cqi lines, two 7cqi margins, plus room for rounding. */
+  --mushaf-sheet-height: 183;
   container-type: inline-size;
   width: min(100%, calc(100dvh * 100 / var(--mushaf-sheet-height)));
   aspect-ratio: 100 / var(--mushaf-sheet-height);
@@ -31,12 +31,12 @@
   flex-wrap: nowrap;
   align-items: baseline;
   justify-content: space-between;
-  min-block-size: 10.6cqi;
+  block-size: 11.2cqi;
   gap: var(--mushaf-word-gap);
 }
 
 .mushaf-sheet[data-opening="true"] .mushaf-line {
-  min-block-size: 8cqi;
+  block-size: 8cqi;
 }
 
 .mushaf-line[data-centered="true"] {

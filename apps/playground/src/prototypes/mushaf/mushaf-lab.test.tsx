@@ -96,25 +96,25 @@ it('turns pages with horizontal swipes and stays on the first page at the bounda
   render(<MushafLab />)
   const first = await screen.findByRole('region', { name: 'Mushaf page 1' })
 
-  fireEvent.touchStart(first, { touches: [{ clientX: 50, clientY: 100 }] })
+  fireEvent.touchStart(first, { touches: [{ clientX: 150, clientY: 100 }] })
   fireEvent.touchEnd(first, {
     touches: [],
-    changedTouches: [{ clientX: 150, clientY: 100 }],
+    changedTouches: [{ clientX: 50, clientY: 100 }],
   })
   expect(first).toBeInTheDocument()
 
-  fireEvent.touchStart(first, { touches: [{ clientX: 200, clientY: 100 }] })
+  fireEvent.touchStart(first, { touches: [{ clientX: 100, clientY: 100 }] })
   fireEvent.touchEnd(first, {
     touches: [],
-    changedTouches: [{ clientX: 100, clientY: 105 }],
+    changedTouches: [{ clientX: 200, clientY: 105 }],
   })
   const second = await screen.findByRole('region', { name: 'Mushaf page 2' })
   expect(window.location.search).toBe('?page=2')
 
-  fireEvent.touchStart(second, { touches: [{ clientX: 50, clientY: 100 }] })
+  fireEvent.touchStart(second, { touches: [{ clientX: 150, clientY: 100 }] })
   fireEvent.touchEnd(second, {
     touches: [],
-    changedTouches: [{ clientX: 150, clientY: 100 }],
+    changedTouches: [{ clientX: 50, clientY: 100 }],
   })
   expect(
     await screen.findByRole('region', { name: 'Mushaf page 1' }),

@@ -1,4 +1,4 @@
-import { Button } from '@scratch-pages/ui'
+import { Button, Skeleton } from '@scratch-pages/ui'
 import {
   type CSSProperties,
   type RefObject,
@@ -213,7 +213,7 @@ function MushafPage({
           )
             return
 
-          const nextPage = number + (horizontal < 0 ? 1 : -1)
+          const nextPage = number + (horizontal > 0 ? 1 : -1)
           if (validPage(nextPage)) changePage(nextPage)
         }}
         style={
@@ -234,9 +234,19 @@ function MushafPage({
           onClick={toggleControls}
         />
         {state.status === 'loading' && (
-          <p className="p-4" role="status">
-            Loading Mushaf page {number}…
-          </p>
+          <div className="mushaf-lines pointer-events-none" role="status">
+            <span className="sr-only">Loading Mushaf page {number}…</span>
+            {Array.from({ length: number <= 2 ? 8 : 15 }, (_, index) => (
+              <div
+                className="mushaf-line"
+                aria-hidden="true"
+                // biome-ignore lint/suspicious/noArrayIndexKey: Placeholder lines have fixed positions.
+                key={index}
+              >
+                <Skeleton className="h-[3cqi] w-full" />
+              </div>
+            ))}
+          </div>
         )}
         {state.status === 'failed' && (
           <div className="relative p-4">

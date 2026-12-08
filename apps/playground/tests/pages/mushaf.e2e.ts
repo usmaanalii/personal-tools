@@ -35,7 +35,7 @@ test.describe('touch navigation', () => {
     await expect(firstWord).toBeVisible()
     const bounds = await firstWord.boundingBox()
     if (!bounds) throw new Error('The first word has no bounds')
-    await swipe(bounds.x + bounds.width / 2, 50, bounds.y + bounds.height / 2)
+    await swipe(50, 300, bounds.y + bounds.height / 2)
     await expect(
       page.getByRole('region', { name: 'Mushaf page 395' }),
     ).toBeVisible()
@@ -43,7 +43,7 @@ test.describe('touch navigation', () => {
       page.getByRole('region', { name: 'Selected word' }),
     ).toHaveCount(0)
 
-    await swipe(50, 300, 400)
+    await swipe(300, 50, 400)
     await expect(firstWord).toBeVisible()
     await firstWord.tap()
     await expect(
@@ -54,7 +54,7 @@ test.describe('touch navigation', () => {
     await expect(
       page.getByRole('region', { name: 'Mushaf page 604' }),
     ).toBeVisible()
-    await swipe(300, 50, 400)
+    await swipe(50, 300, 400)
     await expect(
       page.getByRole('region', { name: 'Mushaf page 604' }),
     ).toBeVisible()

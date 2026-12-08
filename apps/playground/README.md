@@ -99,7 +99,7 @@ passes. See the [backend setup](../../supabase/functions/README.md#qurancom-mush
 
 The lab opens at `/personal-tools/mushaf/` on the default Vite base. It uses the
 604-page QCF V2 (1421H print) layout. Tap the page background or activate
-“Show page controls” to reveal navigation. Swipe left for the next page or right
+“Show page controls” to reveal navigation. Swipe right for the next page or left
 for the previous page, or use the page number and navigation controls. The address
 updates when the page changes. Select a word to see
 its QPC Hafs Arabic and its one-based Quran reference. Close the details to
