@@ -5,13 +5,12 @@
 - [Playground index](https://usmaanalii.github.io/personal-tools/)
 - [Quran reader](https://usmaanalii.github.io/personal-tools/quran/)
 - [Mushaf layout lab](https://usmaanalii.github.io/personal-tools/mushaf/)
+- [Mushaf interaction lab](https://usmaanalii.github.io/personal-tools/mushaf-interaction/)
 - [Quran word availability](https://usmaanalii.github.io/personal-tools/quran-word-availability/)
 - [Qur’an data coverage](https://usmaanalii.github.io/personal-tools/quran-data-coverage/)
 - [Supabase API demo](https://usmaanalii.github.io/personal-tools/supabase/)
 - [Next.js connection lab](https://next-vercel-supabase-app.vercel.app)
 - [Shared UI Storybook](https://usmaanalii.github.io/personal-tools/storybook/)
-
-In local builds, open the [Mushaf interaction lab and Mushaf stories](apps/playground/README.md#compose-a-mushaf-page).
 
 A small monorepo for personal web app experiments.
 
