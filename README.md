@@ -11,6 +11,8 @@
 - [Next.js connection lab](https://next-vercel-supabase-app.vercel.app)
 - [Shared UI Storybook](https://usmaanalii.github.io/personal-tools/storybook/)
 
+In local builds, open the [Mushaf interaction lab and Mushaf stories](apps/playground/README.md#compose-a-mushaf-page).
+
 A small monorepo for personal web app experiments.
 
 The Playground homepage, route-loading shells, Quran interface and two connection demos use the [shared light style guide](docs/style-guide/README.md) from `packages/design-tokens` and `packages/ui`. The [adoption inventory](docs/style-guide/adoption.md) records states, content exceptions and verification limits. The links above open the live sites. Local changes reach them only after an approved push and successful deployment. Production dark mode is planned for later; the catalogue demonstrates an alternate semantic mapping.

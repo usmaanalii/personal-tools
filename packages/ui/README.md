@@ -43,6 +43,11 @@ primitive.
 
 Prop descriptions and autodocs tags exist in source, but no Docs addon is installed and no generated Docs page is exposed. Storybook needs no environment variables or backend services. Playground's existing public `VITE_*` configuration still applies to the combined build; never add secrets to stories or browser builds. The app and catalogue use the same Storybook renderer version; see their package manifests and the [dependency record](../../docs/style-guide/README.md#dependency-ownership).
 
+**Playground / Mushaf** uses the app's renderer and prepared QUL page/font
+pairs. Its **Public Interface** story shows the prop reference in the catalogue.
+The standalone build serves the pairs from `qul/`. The combined Pages build
+loads them from the app's sibling asset directory. [Playground Mushaf guide](../../apps/playground/README.md#compose-a-mushaf-page)
+
 ## Publishing and verification
 
 The [live catalogue](https://usmaanalii.github.io/personal-tools/storybook/) was first published from [commit `8a5706d`](https://github.com/usmaanalii/personal-tools/commit/8a5706d987b10af7f6bbb2a31e05c13cd20cffc8) by [the successful Pages run](https://github.com/usmaanalii/personal-tools/actions/runs/41484993463) on 2026-11-02. All four hosted browser checks passed without interception, including the existing Playground routes.

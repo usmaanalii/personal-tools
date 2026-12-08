@@ -9,6 +9,11 @@ const destinations = [
     description: 'Read all 604 pages of the QCF V2 Madani Mushaf.',
   },
   {
+    path: 'mushaf-interaction/',
+    title: 'Mushaf interaction lab',
+    description: 'Highlight and clear individual Quran words on a Mushaf page.',
+  },
+  {
     path: 'quran/',
     title: 'Quran reader',
     description:

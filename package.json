@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "pnpm --filter playground dev",
     "build": "pnpm --filter playground build",
-    "build:pages": "pnpm build && pnpm --filter @scratch-pages/ui build:storybook && cp -R packages/ui/storybook-static apps/playground/dist/storybook",
+    "build:pages": "pnpm build && STORYBOOK_EMBEDDED_IN_PLAYGROUND=1 pnpm --filter @scratch-pages/ui build:storybook && cp -R packages/ui/storybook-static apps/playground/dist/storybook",
     "test:pages": "pnpm --filter playground exec playwright test --config playwright.pages.config.ts",
     "test:catalogue": "pnpm --filter playground exec playwright test --config playwright.catalogue.config.ts",
     "test": "pnpm --filter playground test",

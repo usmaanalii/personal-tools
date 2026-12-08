@@ -10,51 +10,14 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, expect, it, vi } from 'vitest'
 import { server } from '../../test-server'
+import {
+  asset,
+  fontIntegrity,
+  fontResponse,
+  pageResponse,
+  supportPageFont,
+} from '../../features/mushaf/mushaf.test-data'
 import MushafLab from './mushaf-lab'
-
-const fontIntegrity = 'sha256-3z9hmASpL9tAVxktxD3XSOp3itxSvEmM6AUkwBS4ERk='
-
-const asset = (file: string) =>
-  new URL(`${import.meta.env.BASE_URL}qul/${file}`, window.location.origin).href
-
-function pageResponse() {
-  return HttpResponse.json({
-    page: 1,
-    fontIntegrity,
-    lines: [
-      { type: 'surah_name', centered: true, surah: 1 },
-      {
-        type: 'ayah',
-        centered: true,
-        tokens: [
-          { glyph: '', ref: '1:1:1', text: 'بِسۡمِ' },
-          { glyph: '', ref: null, text: '١' },
-        ],
-      },
-    ],
-  })
-}
-
-function fontResponse() {
-  return HttpResponse.arrayBuffer(new ArrayBuffer(4))
-}
-
-function supportPageFont() {
-  server.use(http.get(asset('p1.woff2'), fontResponse))
-  vi.stubGlobal(
-    'FontFace',
-    class {
-      constructor(readonly family: string) {}
-
-      async load() {
-        return this
-      }
-    },
-  )
-  const fonts = new Set<FontFace>()
-  Object.defineProperty(document, 'fonts', { configurable: true, value: fonts })
-  return fonts
-}
 
 async function goToPage(
   user: ReturnType<typeof userEvent.setup>,

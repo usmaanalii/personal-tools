@@ -21,6 +21,38 @@ test('opens a shared button through Storybook and refreshes its direct link', as
   ).toBeVisible()
 })
 
+test('loads real QUL fonts in embedded Storybook panels and retains the shared font after removal', async ({
+  page,
+}) => {
+  await page.goto(
+    './storybook/iframe.html?id=playground-mushaf--embedded-readers',
+  )
+  const wide = page.getByRole('region', { name: 'Reader', exact: true })
+  const duplicate = page.getByRole('region', { name: 'Matching page' })
+  const final = page.getByRole('region', { name: 'Final page' })
+  const reading = wide.getByRole('region', { name: 'Mushaf page 302' })
+  await expect(reading).toBeVisible()
+  await expect(
+    duplicate.getByRole('region', { name: 'Mushaf page 302' }),
+  ).toBeVisible()
+  await expect(
+    final.getByRole('region', { name: 'Mushaf page 604' }),
+  ).toBeVisible()
+
+  const fontIsLoaded = () =>
+    reading.evaluate((element) => {
+      const family = getComputedStyle(element).fontFamily
+      return [...document.fonts].some(
+        (font) => font.family === family && font.status === 'loaded',
+      )
+    })
+  expect(await fontIsLoaded()).toBe(true)
+
+  await page.getByRole('button', { name: 'Remove matching page' }).click()
+  await expect(duplicate).toHaveCount(0)
+  expect(await fontIsLoaded()).toBe(true)
+})
+
 for (const [route, heading] of [
   ['./', 'Playground'],
   ['./quran/', 'Al-Fātiḥah'],

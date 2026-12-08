@@ -110,9 +110,7 @@ ordinary pages, the loaded page font is measured once to fit its widest line,
 and the size scales with the sheet width.
 The sheet fits within the visible viewport and remains stationary while reading.
 On short or landscape screens it becomes narrower to keep the full page visible.
-The reader requests only the chosen page and
-caches the five most recently used page/font pairs. Only the displayed font is
-registered with the document.
+The reader requests only the chosen page and its font.
 
 Use QUL's signed-in download flow to get the
 [KFGQPC V2 layout SQLite export](https://qul.tarteel.ai/resources/mushaf-layout/10)
@@ -172,6 +170,60 @@ The Pages workflow checks the deployed-route prefix, real word selection and
 refresh on a dense page before and after deployment. The benchmark retains the
 five original reference pages for comparisons. [Issue #22](https://github.com/usmaanalii/personal-tools/issues/22)
 tracks printed-reference comparisons and device verification.
+
+### Compose a Mushaf page
+
+Import the app-owned renderer directly. It fills the available container width
+and preserves the source line layout as the container resizes.
+
+```tsx
+import { MushafPage } from './features/mushaf/mushaf-page'
+
+export function ReadingPanel() {
+  return (
+    <div className="mx-auto w-full max-w-96">
+      <MushafPage number={3} />
+    </div>
+  )
+}
+```
+
+Set `number` to an integer from 1 through 604. The same entry point exports
+`pageCount` and `validPage` for page pickers. To make words actionable, pass
+`onWordActivate`. The callback receives `text` in readable QPC Hafs Arabic,
+`ref` as a one-based `surah:ayah:word` string, `trigger` for focus restoration,
+and `keyboard` for keyboard or assistive activation. Headings, basmallah and
+markers have no word activation. Without a callback, the Arabic is still
+available to assistive technology.
+
+Pass `highlightedWords` as a list of `WordReference` values. Change the list
+or pass an empty list to clear it. The renderer changes colors without
+measuring the font again or moving the words. Use surrounding UI for navigation
+and details. The optional `children` slot places a background control below
+the lines, as in the layout lab. The layout lab supplies its viewport height
+constraint and swipe handling.
+
+By default, the renderer resolves `qul/` under the Vite app base. An
+`assetBaseUrl` directory ending in a slash can point to the same prepared
+edition in a different host application. Relative overrides resolve against
+the document URL. The loader reserves the sheet while fetching and validating
+the selected JSON and WOFF2 pair, then renders with the matching font. Failure
+displays a Retry button that reloads both assets.
+
+Instances share requests and fitted page/font pairs by asset URL in the
+document. The cache keeps up to five pairs when space permits and protects
+all pairs in use. Each font stays registered until its last reader leaves.
+Unused pending requests can finish for a return visit within the cache and
+are aborted on eviction.
+
+The **Mushaf interaction lab** is available locally from Playground or at
+`/personal-tools/mushaf-interaction/` with the default base. It shows how to
+own selection outside the renderer. Activate two words, toggle either one off,
+or use **Clear highlights**. **Playground / Mushaf** in Storybook includes
+edition page controls, opening pages, embedded readers, highlights, loading,
+retry and a public prop reference. Standalone Storybook serves the prepared
+pairs under its own `qul/` directory. The combined Pages build shares
+Playground's published pairs with the catalogue.
 
 ## Quran reader sign-in
 

@@ -19,6 +19,7 @@ export default defineConfig({
       input: {
         main: resolve(appRoot, 'index.html'),
         mushaf: resolve(appRoot, 'mushaf/index.html'),
+        mushafInteraction: resolve(appRoot, 'mushaf-interaction/index.html'),
         ...(includeQuranComMushafPreview && {
           quranComMushaf: resolve(appRoot, 'quran-com-mushaf/index.html'),
         }),

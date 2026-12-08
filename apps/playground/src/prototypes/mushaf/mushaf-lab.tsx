@@ -1,33 +1,12 @@
-import { Button, Skeleton } from '@scratch-pages/ui'
+import { Button } from '@scratch-pages/ui'
+import { useRef, useState } from 'react'
 import {
-  type CSSProperties,
-  type RefObject,
-  useEffect,
-  useRef,
-  useState,
-} from 'react'
-import { linePadding, measurePageFontSize, wordGap } from './mushaf-fit'
-import {
-  createPageLoader,
-  type LoadedPage,
-  type Page,
+  MushafPage,
+  type MushafWordActivation,
   pageCount,
   validPage,
-} from './mushaf-pages'
-import { surahNames } from './surah-names'
+} from '../../features/mushaf/mushaf-page'
 import '../../app/home.css'
-import './mushaf.css'
-
-type Selection = {
-  readonly text: string
-  readonly ref: string
-  readonly trigger: HTMLButtonElement
-  readonly keyboard: boolean
-}
-type State =
-  | { status: 'loading' }
-  | { status: 'failed' }
-  | ({ status: 'ready'; fontSize: number } & LoadedPage)
 
 export default function MushafLab() {
   const [number, setNumber] = useState(() => {
@@ -37,7 +16,8 @@ export default function MushafLab() {
     return validPage(requested) ? requested : 1
   })
   const [entered, setEntered] = useState(String(number))
-  const [loadPage] = useState(createPageLoader)
+  const [selection, setSelection] = useState<MushafWordActivation | null>(null)
+  const touchStart = useRef<{ x: number; y: number } | null>(null)
   const [controlsOpen, setControlsOpen] = useState(false)
   const controlsToggle = useRef<HTMLButtonElement>(null)
 
@@ -45,8 +25,14 @@ export default function MushafLab() {
     const url = new URL(window.location.href)
     url.searchParams.set('page', String(page))
     window.history.replaceState(window.history.state, '', url)
+    if (page !== number) setSelection(null)
     setNumber(page)
     setEntered(String(page))
+  }
+
+  function dismissSelection() {
+    selection?.trigger.focus()
+    setSelection(null)
   }
 
   return (
@@ -123,72 +109,8 @@ export default function MushafLab() {
           </div>
         </div>
       )}
-      <MushafPage
-        key={number}
-        number={number}
-        loadPage={loadPage}
-        controlsOpen={controlsOpen}
-        controlsToggle={controlsToggle}
-        toggleControls={() => setControlsOpen((open) => !open)}
-        changePage={changePage}
-      />
-    </main>
-  )
-}
-
-function MushafPage({
-  number,
-  loadPage,
-  controlsOpen,
-  controlsToggle,
-  toggleControls,
-  changePage,
-}: {
-  readonly number: number
-  readonly loadPage: ReturnType<typeof createPageLoader>
-  readonly controlsOpen: boolean
-  readonly controlsToggle: RefObject<HTMLButtonElement | null>
-  readonly toggleControls: () => void
-  readonly changePage: (page: number) => void
-}) {
-  const [state, setState] = useState<State>({ status: 'loading' })
-  const [selection, setSelection] = useState<Selection | null>(null)
-  const [attempt, setAttempt] = useState(0)
-  const touchStart = useRef<{ x: number; y: number } | null>(null)
-
-  useEffect(() => {
-    let current = true
-    let activeFont: FontFace | undefined
-
-    void loadPage(number, attempt > 0)
-      .then(({ page, font }) => {
-        if (!current) return
-
-        document.fonts.add(font)
-        activeFont = font
-        const fontSize = measurePageFontSize(page, font)
-        setState({ status: 'ready', page, font, fontSize })
-      })
-      .catch(() => {
-        if (current) setState({ status: 'failed' })
-      })
-
-    return () => {
-      current = false
-      if (activeFont) document.fonts.delete(activeFont)
-    }
-  }, [loadPage, number, attempt])
-
-  function dismissSelection() {
-    selection?.trigger.focus()
-    setSelection(null)
-  }
-
-  return (
-    <>
       <div
-        className="mushaf-sheet relative bg-ui-surface"
-        data-opening={number <= 2}
+        className="flex w-full justify-center [--mushaf-available-height:100dvh] [touch-action:pan-y_pinch-zoom]"
         onTouchStart={(event) => {
           const touch =
             event.touches.length === 1 ? event.touches[0] : undefined
@@ -216,96 +138,32 @@ function MushafPage({
           const nextPage = number + (horizontal > 0 ? 1 : -1)
           if (validPage(nextPage)) changePage(nextPage)
         }}
-        style={
-          {
-            '--mushaf-line-padding': `${linePadding}cqi`,
-            '--mushaf-word-gap': `${wordGap}cqi`,
-          } as CSSProperties
-        }
       >
-        <button
-          ref={controlsToggle}
-          type="button"
-          className="absolute inset-0 w-full cursor-pointer border-0 bg-transparent focus-visible:outline-3 focus-visible:outline-ui-focus"
-          aria-label={
-            controlsOpen ? 'Hide page controls' : 'Show page controls'
+        <MushafPage
+          number={number}
+          highlightedWords={selection ? [selection.ref] : undefined}
+          onWordActivate={(next) =>
+            setSelection((previous) =>
+              previous?.ref === next.ref ? null : next,
+            )
           }
-          aria-expanded={controlsOpen}
-          onClick={toggleControls}
-        />
-        {state.status === 'loading' && (
-          <div className="mushaf-lines pointer-events-none" role="status">
-            <span className="sr-only">Loading Mushaf page {number}…</span>
-            {Array.from({ length: number <= 2 ? 8 : 15 }, (_, index) => (
-              <div
-                className="mushaf-line"
-                aria-hidden="true"
-                // biome-ignore lint/suspicious/noArrayIndexKey: Placeholder lines have fixed positions.
-                key={index}
-              >
-                <Skeleton className="h-[3cqi] w-full" />
-              </div>
-            ))}
-          </div>
-        )}
-        {state.status === 'failed' && (
-          <div className="relative p-4">
-            <p role="alert">Mushaf page {number} could not be loaded.</p>
-            <Button
-              onClick={() => {
-                setState({ status: 'loading' })
-                setAttempt((previous) => previous + 1)
-              }}
-            >
-              Retry
-            </Button>
-          </div>
-        )}
-        {state.status === 'ready' && (
-          <section
-            className="mushaf-lines pointer-events-none relative"
-            aria-label={`Mushaf page ${number}`}
-            style={
-              {
-                fontFamily: state.font.family,
-                '--mushaf-glyph-size': `${state.fontSize}cqi`,
-              } as CSSProperties
-            }
-            lang="ar"
-            dir="rtl"
-            translate="no"
-          >
-            {state.page.lines.map((line, index) => (
-              <div
-                // biome-ignore lint/suspicious/noArrayIndexKey: A line's ordinal is fixed by the source edition.
-                key={index}
-                className="mushaf-line"
-                data-centered={line.centered}
-              >
-                <MushafLineContent
-                  line={line}
-                  selectedRef={selection?.ref}
-                  onSelect={(next) =>
-                    setSelection((previous) =>
-                      previous?.ref === next.ref ? null : next,
-                    )
-                  }
-                />
-              </div>
-            ))}
-          </section>
-        )}
-        <span
-          className="mushaf-page-number pointer-events-none absolute bottom-[6%] left-[5%] text-sm"
-          aria-hidden="true"
         >
-          {number}
-        </span>
+          <button
+            ref={controlsToggle}
+            type="button"
+            className="absolute inset-0 w-full cursor-pointer border-0 bg-transparent focus-visible:outline-3 focus-visible:outline-ui-focus"
+            aria-label={
+              controlsOpen ? 'Hide page controls' : 'Show page controls'
+            }
+            aria-expanded={controlsOpen}
+            onClick={() => setControlsOpen((open) => !open)}
+          />
+        </MushafPage>
       </div>
       {selection && (
         <section
           aria-label="Selected word"
-          className="mushaf-selection rounded-ui-card border border-ui-border bg-ui-surface shadow-ui-card"
+          className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-1 mx-auto flex max-w-[40rem] items-center justify-between gap-3 rounded-ui-card border border-ui-border bg-ui-surface p-3 shadow-ui-card"
         >
           <div className="flex flex-wrap items-center gap-x-4" role="status">
             <strong className="text-xl" lang="ar" dir="rtl" translate="no">
@@ -328,59 +186,6 @@ function MushafPage({
           </Button>
         </section>
       )}
-    </>
-  )
-}
-
-function MushafLineContent({
-  line,
-  selectedRef,
-  onSelect,
-}: {
-  readonly line: Page['lines'][number]
-  readonly selectedRef: string | undefined
-  readonly onSelect: (selection: Selection) => void
-}) {
-  if (line.type === 'surah_name') {
-    return <h2 className="mushaf-heading">سُورَةُ {surahNames[line.surah - 1]}</h2>
-  }
-
-  if (line.type === 'basmallah') {
-    return <p className="mushaf-heading">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
-  }
-
-  return line.tokens.map(({ glyph, text, ref }, index) =>
-    ref === null ? (
-      <span
-        // biome-ignore lint/suspicious/noArrayIndexKey: A marker's ordinal within its source line is fixed.
-        key={index}
-        className="mushaf-glyph"
-        aria-hidden="true"
-      >
-        {glyph}
-      </span>
-    ) : (
-      <button
-        key={ref}
-        type="button"
-        className="mushaf-glyph mushaf-word pointer-events-auto"
-        aria-pressed={selectedRef === ref}
-        onClick={(event) =>
-          onSelect({
-            ref,
-            text,
-            trigger: event.currentTarget,
-            keyboard: event.detail === 0,
-          })
-        }
-      >
-        <span className="sr-only">{text}</span>
-        <span
-          className="mushaf-word-shape"
-          aria-hidden="true"
-          data-glyph={glyph}
-        />
-      </button>
-    ),
+    </main>
   )
 }

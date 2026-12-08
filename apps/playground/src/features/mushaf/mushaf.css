@@ -2,21 +2,28 @@
   /* Fifteen 11.2cqi lines, two 7cqi margins, plus room for rounding. */
   --mushaf-sheet-height: 183;
   container-type: inline-size;
-  width: min(100%, calc(100dvh * 100 / var(--mushaf-sheet-height)));
+  --mushaf-width-limit: calc(
+    var(--mushaf-available-height) *
+    100 /
+    var(--mushaf-sheet-height)
+  );
+  width: min(100%, var(--mushaf-width-limit, 100%));
   aspect-ratio: 100 / var(--mushaf-sheet-height);
-  touch-action: pan-y pinch-zoom;
 }
 
 .mushaf-sheet[data-opening="true"] {
-  width: min(100%, calc(100dvh * 100 / 82));
+  /* Preserve the opening-page width ratio emitted by the original build. */
+  --mushaf-width-limit: calc(var(--mushaf-available-height) * 1.21951);
   aspect-ratio: 100 / 74;
 }
 
 .mushaf-lines {
+  box-sizing: border-box;
   padding: 7cqi var(--mushaf-line-padding);
 }
 
 .mushaf-sheet[data-opening="true"] .mushaf-lines {
+  box-sizing: border-box;
   padding: 5cqi 3cqi;
 }
 
@@ -57,38 +64,6 @@
   unicode-bidi: isolate-override;
 }
 
-.mushaf-word {
-  padding: 0;
-  border: 0;
-  color: inherit;
-  background: transparent;
-  cursor: pointer;
-  user-select: none;
-}
-
-.mushaf-word[aria-pressed="true"] {
-  color: var(--theme-on-primary);
-  background: var(--theme-primary);
-}
-
 .mushaf-word-shape::before {
   content: attr(data-glyph);
-}
-
-.mushaf-word:focus-visible {
-  outline: 2px solid var(--theme-focus);
-}
-
-.mushaf-selection {
-  position: fixed;
-  z-index: 1;
-  inset-inline: 1rem;
-  inset-block-end: max(1rem, env(safe-area-inset-bottom));
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  max-inline-size: 40rem;
-  margin-inline: auto;
-  padding: 0.75rem;
 }
