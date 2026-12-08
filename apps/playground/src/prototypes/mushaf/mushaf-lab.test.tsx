@@ -1,5 +1,6 @@
 import {
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -71,6 +72,80 @@ afterEach(() => {
   vi.unstubAllGlobals()
   Reflect.deleteProperty(document, 'fonts')
   window.history.replaceState(null, '', window.location.pathname)
+})
+
+it('turns pages with horizontal swipes and stays on the first page at the boundary', async () => {
+  supportPageFont()
+  server.use(
+    http.get(asset('p1.json'), pageResponse),
+    http.get(asset('p2.woff2'), fontResponse),
+    http.get(asset('p2.json'), () =>
+      HttpResponse.json({
+        page: 2,
+        fontIntegrity,
+        lines: [
+          {
+            type: 'ayah',
+            centered: true,
+            tokens: [{ glyph: '', ref: '2:1:1', text: 'الم' }],
+          },
+        ],
+      }),
+    ),
+  )
+  render(<MushafLab />)
+  const first = await screen.findByRole('region', { name: 'Mushaf page 1' })
+
+  fireEvent.touchStart(first, { touches: [{ clientX: 50, clientY: 100 }] })
+  fireEvent.touchEnd(first, {
+    touches: [],
+    changedTouches: [{ clientX: 150, clientY: 100 }],
+  })
+  expect(first).toBeInTheDocument()
+
+  fireEvent.touchStart(first, { touches: [{ clientX: 200, clientY: 100 }] })
+  fireEvent.touchEnd(first, {
+    touches: [],
+    changedTouches: [{ clientX: 100, clientY: 105 }],
+  })
+  const second = await screen.findByRole('region', { name: 'Mushaf page 2' })
+  expect(window.location.search).toBe('?page=2')
+
+  fireEvent.touchStart(second, { touches: [{ clientX: 50, clientY: 100 }] })
+  fireEvent.touchEnd(second, {
+    touches: [],
+    changedTouches: [{ clientX: 150, clientY: 100 }],
+  })
+  expect(
+    await screen.findByRole('region', { name: 'Mushaf page 1' }),
+  ).toBeVisible()
+  expect(window.location.search).toBe('?page=1')
+})
+
+it('keeps the current page for vertical and multi-touch gestures', async () => {
+  supportPageFont()
+  server.use(http.get(asset('p1.json'), pageResponse))
+  render(<MushafLab />)
+  const first = await screen.findByRole('region', { name: 'Mushaf page 1' })
+
+  fireEvent.touchStart(first, { touches: [{ clientX: 200, clientY: 50 }] })
+  fireEvent.touchEnd(first, {
+    touches: [],
+    changedTouches: [{ clientX: 150, clientY: 200 }],
+  })
+  fireEvent.touchStart(first, {
+    touches: [
+      { clientX: 200, clientY: 50 },
+      { clientX: 220, clientY: 50 },
+    ],
+  })
+  fireEvent.touchEnd(first, {
+    touches: [],
+    changedTouches: [{ clientX: 70, clientY: 50 }],
+  })
+
+  expect(first).toBeVisible()
+  expect(window.location.search).toBe('')
 })
 
 it('reveals and hides navigation while preserving word selection', async () => {

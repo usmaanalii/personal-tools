@@ -50,9 +50,9 @@ export default function MushafLab() {
   }
 
   return (
-    <main className="playground-shell mx-auto min-h-dvh max-w-[44rem] font-ui-body text-ui-foreground">
+    <main className="playground-shell mx-auto flex h-dvh max-w-[44rem] items-center justify-center overflow-hidden font-ui-body text-ui-foreground">
       {controlsOpen && (
-        <div className="fixed inset-x-0 top-0 z-20 mx-auto max-w-[44rem] rounded-ui-card border border-ui-border bg-ui-surface p-4 shadow-ui-card">
+        <div className="fixed inset-x-0 top-0 z-20 mx-auto max-h-dvh max-w-[44rem] overflow-y-auto rounded-ui-card border border-ui-border bg-ui-surface p-4 shadow-ui-card">
           <a
             className="inline-flex min-h-11 items-center text-ui-primary underline-offset-4 focus-visible:outline-3 focus-visible:outline-ui-focus"
             href={import.meta.env.BASE_URL}
@@ -130,6 +130,7 @@ export default function MushafLab() {
         controlsOpen={controlsOpen}
         controlsToggle={controlsToggle}
         toggleControls={() => setControlsOpen((open) => !open)}
+        changePage={changePage}
       />
     </main>
   )
@@ -141,16 +142,19 @@ function MushafPage({
   controlsOpen,
   controlsToggle,
   toggleControls,
+  changePage,
 }: {
   readonly number: number
   readonly loadPage: ReturnType<typeof createPageLoader>
   readonly controlsOpen: boolean
   readonly controlsToggle: RefObject<HTMLButtonElement | null>
   readonly toggleControls: () => void
+  readonly changePage: (page: number) => void
 }) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [selection, setSelection] = useState<Selection | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const touchStart = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
     let current = true
@@ -185,6 +189,33 @@ function MushafPage({
       <div
         className="mushaf-sheet relative bg-ui-surface"
         data-opening={number <= 2}
+        onTouchStart={(event) => {
+          const touch =
+            event.touches.length === 1 ? event.touches[0] : undefined
+          touchStart.current = touch
+            ? { x: touch.clientX, y: touch.clientY }
+            : null
+        }}
+        onTouchCancel={() => {
+          touchStart.current = null
+        }}
+        onTouchEnd={(event) => {
+          const start = touchStart.current
+          touchStart.current = null
+          const touch = event.changedTouches[0]
+          if (!start || !touch || event.touches.length !== 0) return
+
+          const horizontal = touch.clientX - start.x
+          const vertical = touch.clientY - start.y
+          if (
+            Math.abs(horizontal) < 60 ||
+            Math.abs(horizontal) <= Math.abs(vertical) * 1.5
+          )
+            return
+
+          const nextPage = number + (horizontal < 0 ? 1 : -1)
+          if (validPage(nextPage)) changePage(nextPage)
+        }}
         style={
           {
             '--mushaf-line-padding': `${linePadding}cqi`,

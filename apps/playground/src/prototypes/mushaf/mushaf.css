@@ -1,9 +1,13 @@
 .mushaf-sheet {
   container-type: inline-size;
+  /* Allow the line grid and its padding to fit, including rounding. */
+  width: min(100%, calc(100dvh * 100 / 218));
   aspect-ratio: 832 / 1803;
+  touch-action: pan-y pinch-zoom;
 }
 
 .mushaf-sheet[data-opening="true"] {
+  width: min(100%, calc(100dvh * 100 / 82));
   aspect-ratio: 100 / 74;
 }
 

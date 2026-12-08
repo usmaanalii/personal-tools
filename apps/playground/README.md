@@ -99,13 +99,16 @@ passes. See the [backend setup](../../supabase/functions/README.md#qurancom-mush
 
 The lab opens at `/personal-tools/mushaf/` on the default Vite base. It uses the
 604-page QCF V2 (1421H print) layout. Tap the page background or activate
-“Show page controls” to reveal navigation. Enter a page number or use Previous
-page and Next page. The address updates when the page changes. Select a word to see
+“Show page controls” to reveal navigation. Swipe left for the next page or right
+for the previous page, or use the page number and navigation controls. The address
+updates when the page changes. Select a word to see
 its QPC Hafs Arabic and its one-based Quran reference. Close the details to
 return focus to the selected word, or select the same word again to deselect it.
 Ordinary pages use a portrait sheet with evenly spaced source lines; the first
 two pages retain their opening layout. For ordinary pages, the loaded page font
 is measured once to fit its widest line, and the size scales with the sheet width.
+The sheet fits within the visible viewport and remains stationary while reading.
+On short or landscape screens it becomes narrower to keep the full page visible.
 The reader requests only the chosen page and
 caches the five most recently used page/font pairs. Only the displayed font is
 registered with the document.
