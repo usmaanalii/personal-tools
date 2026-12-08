@@ -72,7 +72,7 @@ test('keeps the whole reading page stationary within the viewport', async ({
     { width: 844, height: 390 },
   ]) {
     await page.setViewportSize(viewport)
-    for (const number of [1, 2, 394, 604]) {
+    for (const number of [1, 2, 9, 394, 604]) {
       await page.goto(`./mushaf/?page=${number}`)
       const reading = page.getByRole('region', {
         name: `Mushaf page ${number}`,
@@ -88,6 +88,9 @@ test('keeps the whole reading page stationary within the viewport', async ({
       expect((after?.y ?? 0) + (after?.height ?? 0)).toBeLessThanOrEqual(
         viewport.height + 1,
       )
+      if (number === 9 && viewport.width < viewport.height) {
+        expect(after?.width).toBeGreaterThan(viewport.width * 0.95)
+      }
     }
     await page
       .getByRole('button', { name: 'Show page controls' })

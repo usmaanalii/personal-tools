@@ -1,6 +1,6 @@
 import type { Page } from './mushaf-pages'
 
-export const linePadding = 3
+export const linePadding = 1.5
 export const wordGap = 0.2
 const readingWidth = 100 - 2 * linePadding
 const maximumSize = 7

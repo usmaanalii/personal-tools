@@ -104,9 +104,10 @@ for the previous page, or use the page number and navigation controls. The addre
 updates when the page changes. Select a word to see
 its QPC Hafs Arabic and its one-based Quran reference. Close the details to
 return focus to the selected word, or select the same word again to deselect it.
-Ordinary pages use a portrait sheet with evenly spaced source lines; the first
-two pages retain their opening layout. For ordinary pages, the loaded page font
-is measured once to fit its widest line, and the size scales with the sheet width.
+Ordinary pages use a centered portrait sheet with narrow margins and evenly
+spaced source lines. The first two pages retain their opening layout. For
+ordinary pages, the loaded page font is measured once to fit its widest line,
+and the size scales with the sheet width.
 The sheet fits within the visible viewport and remains stationary while reading.
 On short or landscape screens it becomes narrower to keep the full page visible.
 The reader requests only the chosen page and

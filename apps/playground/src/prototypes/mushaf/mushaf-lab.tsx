@@ -286,7 +286,7 @@ function MushafPage({
           </section>
         )}
         <span
-          className="pointer-events-none absolute bottom-[6%] left-[5%] text-sm"
+          className="mushaf-page-number pointer-events-none absolute bottom-[6%] left-[5%] text-sm"
           aria-hidden="true"
         >
           {number}

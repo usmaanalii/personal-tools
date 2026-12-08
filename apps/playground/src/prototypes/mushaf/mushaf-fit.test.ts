@@ -7,5 +7,5 @@ it('fits all lines with space between their words', () => {
       [800, 800],
       [600, 100, 100],
     ]),
-  ).toBeCloseTo(5.8625)
+  ).toBeCloseTo(6.05)
 })
