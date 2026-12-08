@@ -41,10 +41,10 @@ The Quran reader uses manual activation so arrow-key focus does not start a
 dictionary request. Its real page integration and browser checks exercise the
 primitive.
 
-Prop descriptions and autodocs tags exist in source, but no Docs addon is installed and no generated Docs page is exposed. Storybook needs no environment variables or backend services. Playground's existing public `VITE_*` configuration still applies to the combined build; never add secrets to stories or browser builds. The app and catalogue use the same Storybook renderer version; see their package manifests and the [dependency record](../../docs/style-guide/README.md#dependency-ownership).
+The Storybook Docs addon generates reference pages from stories tagged `autodocs` and their prop descriptions. Storybook needs no environment variables or backend services. Playground's existing public `VITE_*` configuration still applies to the combined build; never add secrets to stories or browser builds. The app and catalogue use the same Storybook renderer version; see their package manifests and the [dependency record](../../docs/style-guide/README.md#dependency-ownership).
 
 **Playground / Mushaf** uses the app's renderer and prepared QUL page/font
-pairs. Its **Public Interface** story shows the prop reference in the catalogue.
+pairs. **Playground / Mushaf / Docs** shows the generated public prop reference in the catalogue.
 The standalone build serves the pairs from `qul/`. The combined Pages build
 loads them from the app's sibling asset directory. [Playground Mushaf guide](../../apps/playground/README.md#compose-a-mushaf-page)
 

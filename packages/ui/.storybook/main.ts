@@ -14,7 +14,7 @@ const config: StorybookConfig = {
     ? []
     : [{ from: '../../../apps/playground/public/qul', to: '/qul' }],
   framework: '@storybook/react-vite',
-  addons: [],
+  addons: ['@storybook/addon-docs'],
   viteFinal: async (config) => {
     config.plugins = [...(config.plugins ?? []), tailwindcss()]
     config.define = {

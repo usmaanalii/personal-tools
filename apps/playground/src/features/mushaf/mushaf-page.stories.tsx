@@ -4,17 +4,6 @@ import { useId, useLayoutEffect, useState } from 'react'
 import { MushafPage, pageCount, type WordReference } from './mushaf-page'
 
 const assetBaseUrl: string = import.meta.env.STORYBOOK_QUL_ASSETS
-const propDocumentation = {
-  number: 'One-based page number in the 604-page QCF V2 edition.',
-  assetBaseUrl:
-    'Optional URL to a directory of matching QUL JSON and WOFF2 pairs. The URL ends in a slash.',
-  highlightedWords: 'Controlled list of one-based surah:ayah:word references.',
-  onWordActivate:
-    'Enables native word buttons and receives readable Arabic, the reference, the triggering button, and keyboard activation.',
-  children:
-    'Optional content behind the reading lines, such as a page-background button.',
-}
-
 const meta = {
   title: 'Playground/Mushaf',
   component: MushafPage,
@@ -23,22 +12,28 @@ const meta = {
   args: { number: 3, assetBaseUrl },
   argTypes: {
     number: {
-      description: propDocumentation.number,
+      description: 'One-based page number in the 604-page QCF V2 edition.',
       control: { type: 'number', min: 1, max: pageCount, step: 1 },
     },
     assetBaseUrl: {
-      description: propDocumentation.assetBaseUrl,
+      description:
+        'Optional URL to a directory of matching QUL JSON and WOFF2 pairs. The URL ends in a slash.',
       control: false,
     },
     highlightedWords: {
-      description: propDocumentation.highlightedWords,
+      description: 'Controlled list of one-based surah:ayah:word references.',
       control: 'object',
     },
     onWordActivate: {
-      description: propDocumentation.onWordActivate,
+      description:
+        'Enables native word buttons and receives readable Arabic, the reference, the triggering button, and keyboard activation.',
       control: false,
     },
-    children: { description: propDocumentation.children, control: false },
+    children: {
+      description:
+        'Optional content behind the reading lines, such as a page-background button.',
+      control: false,
+    },
   },
   decorators: [
     (Story) => (
@@ -189,28 +184,11 @@ function AssetState({ number, failure }: { number: number; failure: boolean }) {
 }
 
 export const Loading: Story = {
+  tags: ['!autodocs'],
   render: ({ number }) => <AssetState number={number} failure={false} />,
 }
 
 export const AssetFailure: Story = {
+  tags: ['!autodocs'],
   render: ({ number }) => <AssetState number={number} failure />,
-}
-
-export const PublicInterface: Story = {
-  render: () => (
-    <article className="mx-auto max-w-prose">
-      <h1 className="font-ui-heading text-2xl font-bold">Mushaf page props</h1>
-      <dl className="grid gap-2">
-        {Object.entries(propDocumentation).map(([name, description]) => (
-          <div key={name}>
-            <dt className="font-mono font-bold">{name}</dt>
-            <dd className="m-0">{description}</dd>
-          </div>
-        ))}
-      </dl>
-      <pre className="overflow-auto">
-        <code>{'<MushafPage number={3} />'}</code>
-      </pre>
-    </article>
-  ),
 }

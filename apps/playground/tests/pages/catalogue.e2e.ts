@@ -21,6 +21,20 @@ test('opens a shared button through Storybook and refreshes its direct link', as
   ).toBeVisible()
 })
 
+test('opens the generated Mushaf Docs page from its deployed URL', async ({
+  page,
+}) => {
+  // The combined artifact must include the generated entry, prop table and preview assets.
+  await page.goto('./storybook/?path=/docs/playground-mushaf--docs')
+  const preview = page.frameLocator('iframe[title="storybook-preview-iframe"]')
+  await expect(
+    preview.getByRole('row', { name: /highlightedWords.*Controlled list/ }),
+  ).toBeVisible()
+  await expect(
+    preview.getByRole('region', { name: 'Mushaf page 3', exact: true }).first(),
+  ).toBeVisible()
+})
+
 test('loads real QUL fonts in embedded Storybook panels and retains the shared font after removal', async ({
   page,
 }) => {

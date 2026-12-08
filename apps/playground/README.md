@@ -221,8 +221,8 @@ The **Mushaf interaction lab** is available locally from Playground or at
 own selection outside the renderer. Activate two words, toggle either one off,
 or use **Clear highlights**. **Playground / Mushaf** in Storybook includes
 edition page controls, opening pages, embedded readers, highlights, loading,
-retry and a public prop reference. Standalone Storybook serves the prepared
-pairs under its own `qul/` directory. The combined Pages build shares
+retry and a generated **Docs** page with the public prop reference. Standalone
+Storybook serves the prepared pairs under its own `qul/` directory. The combined Pages build shares
 Playground's published pairs with the catalogue.
 
 ## Quran reader sign-in
