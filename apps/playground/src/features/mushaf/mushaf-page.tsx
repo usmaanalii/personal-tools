@@ -229,7 +229,7 @@ function MushafLineContent({
       <button
         key={ref}
         type="button"
-        className="mushaf-glyph pointer-events-auto cursor-pointer select-none border-0 bg-transparent p-0 text-inherit aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus"
+        className="mushaf-glyph pointer-events-auto cursor-pointer select-none border-0 bg-transparent p-0 text-inherit hover:bg-ui-border aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary aria-pressed:hover:bg-ui-primary-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus"
         aria-pressed={highlighted}
         onClick={(event) =>
           onWordActivate({
