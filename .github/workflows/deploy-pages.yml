@@ -204,4 +204,5 @@ jobs:
         env:
           PLAYWRIGHT_BASE_URL: ${{ needs.deploy.outputs.page_url }}
           VITE_PLAYGROUND_POLICY_EFFECTIVE_DATE: ${{ vars.PLAYGROUND_POLICY_EFFECTIVE_DATE }}
+          VITE_QURAN_COM_MUSHAF_HOSTED_URL: ${{ vars.QURAN_COM_MUSHAF_HOSTED_URL }}
           VITE_QURAN_COM_MUSHAF_PREVIEW: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL != '' && 'true' || 'false' }}

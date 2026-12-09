@@ -24,7 +24,8 @@ const destinations = [
         {
           path: 'quran-com-mushaf/',
           title: 'Quran.com Mushaf lab',
-          description: 'Try the Quran Foundation QCF V2 layout on page 1.',
+          description:
+            'Explore the Quran Foundation QCF V2 layout and select words.',
         },
       ]
     : []),

@@ -50,6 +50,43 @@ it('returns only the retained page to the Playground origin with caching disable
   expect(await response.json()).toEqual(page)
 })
 
+it('returns the requested page of the retained edition without the sync checkpoint', async () => {
+  const { handle, page } = setup()
+  const number = 604
+  const requested = {
+    ...page,
+    number,
+    fontSha256: 'OXTiLz6xtzuffE4RjZqRvcPGtei7xMUBuytA1xf/XGo=',
+  }
+
+  server.use(
+    http.get(
+      `${databaseUrl}/rest/v1/rpc/quran_mushaf_read_page`,
+      ({ request }) => {
+        const requestedNumber = new URL(request.url).searchParams.get(
+          'page_number',
+        )
+
+        return HttpResponse.json({
+          page: { ...requested, number: Number(requestedNumber) },
+          last_synced_at: new Date().toISOString(),
+          checkpoint: 'private-checkpoint',
+        })
+      },
+    ),
+  )
+
+  const response = await handle(
+    new Request(endpoint.replace('page-1', `pages/${number}`), {
+      headers: { Origin: appOrigin },
+    }),
+  )
+
+  expect(response.status).toBe(200)
+  expect(response.headers.get('Cache-Control')).toBe('no-store')
+  expect(await response.json()).toEqual(requested)
+})
+
 it('rejects a request outside the configured Playground origins', async () => {
   const { handle } = setup()
 
@@ -59,6 +96,34 @@ it('rejects a request outside the configured Playground origins', async () => {
 
   expect(response.status).toBe(403)
   expect(response.headers.has('Access-Control-Allow-Origin')).toBe(false)
+})
+
+it('returns unavailable when storage supplies a different numbered page', async () => {
+  const { handle, page } = setup()
+
+  server.use(
+    http.get(`${databaseUrl}/rest/v1/rpc/quran_mushaf_read_page`, () =>
+      HttpResponse.json({
+        page: {
+          ...page,
+          number: 2,
+          fontSha256: 'OXTiLz6xtzuffE4RjZqRvcPGtei7xMUBuytA1xf/XGo=',
+        },
+        last_synced_at: new Date().toISOString(),
+      }),
+    ),
+  )
+
+  const response = await handle(
+    new Request(endpoint.replace('page-1', 'pages/302'), {
+      headers: { Origin: appOrigin },
+    }),
+  )
+
+  expect(response.status).toBe(503)
+  expect(await response.json()).toEqual({
+    error: 'Mushaf page 302 is unavailable.',
+  })
 })
 
 it('returns an unavailable response when the retained page has been withdrawn', async () => {

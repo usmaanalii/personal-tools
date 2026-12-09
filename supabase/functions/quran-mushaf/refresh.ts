@@ -37,23 +37,40 @@ const feedSchema = z.object({
 
 type Credentials = { readonly clientId: string; readonly clientSecret: string }
 const checkpointSchema = z.string().min(1)
+const unpublishedSchema = z.array(z.enum(resources))
 
 export const retainedPageSchema = z.union([
   z.object({ checkpoint: checkpointSchema, page: pageOneSchema }),
   z.object({
     checkpoint: checkpointSchema,
     page: z.null(),
-    unpublished: z.array(z.enum(resources)).nonempty(),
+    unpublished: unpublishedSchema.nonempty(),
   }),
 ])
 
 type RetainedPage = z.infer<typeof retainedPageSchema>
 
+export const editionSyncStateSchema = z.object({
+  revision: z.number().int().nonnegative(),
+  checkpoint: checkpointSchema.nullable(),
+  unpublished: unpublishedSchema,
+})
+
+type PreviousSync = {
+  readonly checkpoint: string
+  readonly unpublished: readonly (typeof resources)[number][]
+}
+
+class ContentSyncResponseError extends Error {
+  constructor(readonly status: number) {
+    super(`Quran Foundation Content Sync returned ${status}`)
+  }
+}
+
 async function getJson(url: string, headers: HeadersInit): Promise<unknown> {
   const response = await fetch(url, { headers, redirect: 'error' })
 
-  if (!response.ok)
-    throw new Error(`Quran Foundation Content Sync returned ${response.status}`)
+  if (!response.ok) throw new ContentSyncResponseError(response.status)
 
   return response.json()
 }
@@ -89,10 +106,37 @@ async function readFeed(params: URLSearchParams, headers: HeadersInit) {
   throw new Error('Quran Foundation Content Sync returned a repeated cursor')
 }
 
-export async function refreshPageOne(
+async function readChanges(
+  headers: HeadersInit,
+  previous: PreviousSync | null,
+) {
+  const params = new URLSearchParams({
+    resources: 'mushafs:1,5;quran_core:1',
+    per_page: '100',
+  })
+
+  if (previous) {
+    params.set('sync_token', previous.checkpoint)
+
+    try {
+      return { ...(await readFeed(params, headers)), bootstrap: false }
+    } catch (error) {
+      if (!(error instanceof ContentSyncResponseError) || error.status !== 410)
+        throw error
+    }
+
+    params.delete('sync_token')
+  }
+
+  params.set('bootstrap', 'true')
+
+  return { ...(await readFeed(params, headers)), bootstrap: true }
+}
+
+export async function readMushafRefresh(
   { clientId, clientSecret }: Credentials,
-  previous: RetainedPage | null,
-): Promise<RetainedPage> {
+  previous: PreviousSync | null,
+) {
   const authResponse = await fetch(
     'https://oauth2.quran.foundation/oauth2/token',
     {
@@ -108,18 +152,21 @@ export async function refreshPageOne(
   )
   const token = await readProviderToken(authResponse)
   const headers = { 'x-client-id': clientId, 'x-auth-token': token.value }
-  const params = new URLSearchParams({
-    resources: 'mushafs:1,5;quran_core:1',
-    per_page: '100',
-    ...(previous ? { sync_token: previous.checkpoint } : { bootstrap: 'true' }),
-  })
-  const { checkpoint, mutations } = await readFeed(params, headers)
+  const { checkpoint, mutations, bootstrap } = await readChanges(
+    headers,
+    previous,
+  )
 
   if (
     previous &&
+    !bootstrap &&
     mutations.every((mutation) => mutation.type === 'RESOURCE_UPDATE')
   ) {
-    return { ...previous, checkpoint }
+    return {
+      kind: 'unchanged' as const,
+      checkpoint,
+      unpublished: previous.unpublished,
+    }
   }
 
   const advertised = new Set(
@@ -128,14 +175,12 @@ export async function refreshPageOne(
     ),
   )
 
-  if (!previous && !resources.every((resource) => advertised.has(resource))) {
+  if (bootstrap && !resources.every((resource) => advertised.has(resource))) {
     throw new Error('Quran Foundation Content Sync bootstrap is incomplete')
   }
 
   const availability = new Map<string, boolean>(
-    previous?.page === null
-      ? previous.unpublished.map((resource) => [resource, false])
-      : [],
+    previous?.unpublished.map((resource) => [resource, false]),
   )
 
   for (const mutation of mutations) {
@@ -150,7 +195,7 @@ export async function refreshPageOne(
   )
 
   if (unpublished.length > 0) {
-    return { checkpoint, page: null, unpublished }
+    return { kind: 'withdrawn' as const, checkpoint, unpublished }
   }
 
   const [layout, hafs, core] = await Promise.all(
@@ -159,8 +204,34 @@ export async function refreshPageOne(
     ),
   )
 
+  return { kind: 'replace' as const, checkpoint, layout, hafs, core }
+}
+
+export async function refreshPageOne(
+  credentials: Credentials,
+  previous: RetainedPage | null,
+): Promise<RetainedPage> {
+  const refresh = await readMushafRefresh(
+    credentials,
+    previous && {
+      checkpoint: previous.checkpoint,
+      unpublished: previous.page === null ? previous.unpublished : [],
+    },
+  )
+
+  if (refresh.kind === 'unchanged' && previous)
+    return { ...previous, checkpoint: refresh.checkpoint }
+  if (refresh.kind === 'withdrawn')
+    return {
+      checkpoint: refresh.checkpoint,
+      page: null,
+      unpublished: refresh.unpublished,
+    }
+  if (refresh.kind !== 'replace')
+    throw new Error('Mushaf sync has no previous publication')
+
   return {
-    checkpoint,
-    page: buildPageOne(layout, hafs, core),
+    checkpoint: refresh.checkpoint,
+    page: buildPageOne(refresh.layout, refresh.hafs, refresh.core),
   }
 }

@@ -93,6 +93,34 @@ under Node 24. Run the database tests with `supabase test db` after applying
 the migration in local Supabase. Keep the page data, raw snapshots, credentials
 and checkpoint out of build artefacts and logs.
 
+### Quran.com Mushaf full edition
+
+Apply the full-edition migration and deploy the `quran-mushaf` Edge Function
+before switching the `quran-mushaf-sync-production` environment variable
+`MUSHAF_SYNC_EDITION` to `full`. The worker uses the same three Quran Foundation
+resources and server credentials. It validates all 604 pages and their canonical
+word joins before replacing the edition. The database updates the edition and
+checkpoint in one transaction and keeps the existing page-one reader current.
+An unchanged poll updates freshness without rewriting the pages. An expired
+checkpoint triggers a new Content Sync bootstrap. A withdrawn resource removes
+the pages and leaves a withdrawal record so a later refresh can detect restoration.
+
+Use the manual workflow run for the first publication. Verify numbered reads for
+pages 1, 2, 3, 302 and 604, one scheduled refresh, and the recovery drill before
+changing the Pages hosted URL. Check direct load and reload for page 302 and a
+word selection on the deployed reader. If the rollout needs to return to page-one
+coverage, restore the previous hosted URL and keep the worker running to keep the
+retained data current. [Playground deployment settings](../../apps/playground/README.md#qurancom-mushaf-lab)
+
+The full-edition endpoint returns the projection for one requested page under
+`/functions/v1/quran-mushaf/pages/<number>`. Its expected font digest comes from
+`qcf-v2-font-sha256.json` in page order. The digests were verified against the
+documented Quran Foundation WOFF2 files and the corresponding Content Sync glyphs.
+If a CDN font changes, verify the new font's glyph mappings against the current
+page before updating the digest. Run the workflow with `rebuild_edition=true`
+to publish the verified digests with a fresh projection. A mismatch keeps
+the page hidden and offers a retry. [Font rendering guide](https://api-docs.quran.foundation/docs/tutorials/fonts/font-rendering/)
+
 ### Playground privacy operations
 
 Keep the published Privacy Policy aligned with actual operations. The

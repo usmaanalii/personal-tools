@@ -1,10 +1,17 @@
 import { expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../server'
-import { runPageOneRefresh } from '../../quran-mushaf/run.ts'
-import { publishPageOne } from '../../quran-mushaf/publish.ts'
+import { runMushafRefresh } from '../../quran-mushaf/run.ts'
+import {
+  publishMushafEdition,
+  publishPageOne,
+} from '../../quran-mushaf/publish.ts'
 import { refreshPageOne } from '../../quran-mushaf/refresh.ts'
-import { buildPageOne } from '../../quran-mushaf/page.ts'
+import {
+  buildMushafEdition,
+  buildMushafPages,
+  buildPageOne,
+} from '../../quran-mushaf/page.ts'
 
 function snapshot(
   resourceGroup: string,
@@ -120,6 +127,65 @@ it('rejects a page whose verse end was replaced by a duplicate selectable word',
   ).toThrow()
 })
 
+it('keeps a dense page word and its verse-end marker on their source lines', () => {
+  const page = 302
+  const reference = '18:75:1'
+  const glyph = '\uFC41 \uFC42'
+  const arabic = 'كَلِمَةٌ'
+  const word = {
+    record_type: 'mushaf_word',
+    page_number: page,
+    line_number: 2,
+    position_in_page: 1,
+    verse_id: 2215,
+    position_in_verse: 1,
+    word_id: 32_000,
+    char_type_name: 'word',
+    text: glyph,
+  }
+  const end = {
+    ...word,
+    line_number: 3,
+    position_in_page: 2,
+    position_in_verse: 2,
+    word_id: word.word_id + 1,
+    char_type_name: 'end',
+    text: '\uFC43',
+  }
+
+  const pages = buildMushafPages(
+    snapshot('mushafs', 1, [end, word]),
+    snapshot('mushafs', 5, [{ ...word, text: arabic }]),
+    snapshot('quran_core', 1, [
+      {
+        record_type: 'word',
+        char_type_name: 'word',
+        id: word.word_id,
+        verse_id: word.verse_id,
+        verse_key: '18:75',
+        position: 1,
+        location: reference,
+      },
+    ]),
+  )
+
+  expect(pages).toEqual([
+    {
+      number: page,
+      lines: [
+        {
+          number: word.line_number,
+          tokens: [{ kind: 'word', reference, glyph, arabic }],
+        },
+        {
+          number: end.line_number,
+          tokens: [{ kind: 'end', glyph: end.text, verseNumber: end.verse_id }],
+        },
+      ],
+    },
+  ])
+})
+
 const contentBase = 'https://apis.quran.foundation/content/api/v4'
 const credentials = { clientId: 'test-client', clientSecret: 'test-secret' }
 
@@ -139,6 +205,118 @@ function retainedFixture() {
     },
   }
 }
+
+function editionFixture() {
+  const opening = pageSources()
+  const arabicName = 'النساء'
+  const other = Array.from({ length: 603 }, (_, index) => {
+    const page = index + 2
+    const first = page === 2 ? 3 : page === 77 ? 2 : 1
+    const last = page === 2 ? 8 : page === 76 ? 14 : 15
+
+    return Array.from({ length: last - first + 1 }, (_, offset) => {
+      const line = first + offset
+      const id = page * 100 + line
+      const startsChapter = offset === 0 && (page === 2 || page === 77)
+      const verseId = startsChapter ? id : id + 200_000
+      const reference = startsChapter ? (page === 2 ? '2:1' : '4:1') : `3:${id}`
+
+      return { page, line, id, offset, verseId, reference }
+    })
+  }).flat()
+  const layout = other.map(({ page, line, id, offset, verseId }) => ({
+    record_type: 'mushaf_word',
+    page_number: page,
+    line_number: line,
+    word_id: id,
+    verse_id: verseId,
+    position_in_page: offset + 1,
+    position_in_verse: 1,
+    char_type_name: 'word',
+    text: '\uFC41',
+  }))
+  const core = other.map(({ id, verseId, reference }) => ({
+    record_type: 'word',
+    id,
+    verse_id: verseId,
+    verse_key: reference,
+    position: 1,
+    location: `${reference}:1`,
+    char_type_name: 'word',
+  }))
+
+  return {
+    arabicName,
+    layoutSnapshot: snapshot('mushafs', 1, [...opening.layout, ...layout]),
+    hafsSnapshot: snapshot('mushafs', 5, [
+      ...opening.hafs,
+      ...layout.map((row) => ({ ...row, text: opening.arabic })),
+    ]),
+    coreSnapshot: snapshot('quran_core', 1, [
+      ...opening.core,
+      ...core,
+      {
+        record_type: 'chapter',
+        chapter_number: 1,
+        name_arabic: 'الفاتحة',
+        bismillah_pre: false,
+      },
+      {
+        record_type: 'chapter',
+        chapter_number: 2,
+        name_arabic: 'البقرة',
+        bismillah_pre: true,
+      },
+      {
+        record_type: 'chapter',
+        chapter_number: 4,
+        name_arabic: arabicName,
+        bismillah_pre: true,
+      },
+    ]),
+  }
+}
+
+it('rejects an incomplete set of pages as a full Mushaf edition', () => {
+  const { layoutSnapshot, hafsSnapshot, coreSnapshot } = retainedFixture()
+
+  expect(() =>
+    buildMushafEdition(layoutSnapshot, hafsSnapshot, coreSnapshot),
+  ).toThrow('Quran Foundation Mushaf must cover all 604 pages')
+})
+
+it('rejects 604 populated pages when a canonical word is missing from the layout', () => {
+  const { layoutSnapshot, hafsSnapshot, coreSnapshot } = editionFixture()
+  const omitted = {
+    record_type: 'word',
+    char_type_name: 'word',
+    id: 999_999,
+    verse_id: 999_999,
+    verse_key: '114:6',
+    position: 1,
+    location: '114:6:1',
+  }
+
+  expect(() =>
+    buildMushafEdition(layoutSnapshot, hafsSnapshot, {
+      ...coreSnapshot,
+      records: [...coreSnapshot.records, omitted],
+    }),
+  ).toThrow('Incomplete Quran Foundation word identities')
+})
+
+it('keeps a chapter heading and basmallah in their source slots across a page break', () => {
+  const { layoutSnapshot, hafsSnapshot, coreSnapshot, arabicName } =
+    editionFixture()
+
+  const edition = buildMushafEdition(layoutSnapshot, hafsSnapshot, coreSnapshot)
+  const [before, after] = edition.slice(75, 77)
+
+  expect(before?.decorations).toEqual([
+    { number: 15, kind: 'heading', arabic: arabicName },
+  ])
+  expect(after?.decorations).toEqual([{ number: 1, kind: 'basmallah' }])
+})
 
 function mockAuth() {
   server.use(
@@ -162,7 +340,10 @@ function mockSnapshots({
   layoutSnapshot,
   hafsSnapshot,
   coreSnapshot,
-}: ReturnType<typeof retainedFixture>) {
+}: Pick<
+  ReturnType<typeof retainedFixture>,
+  'layoutSnapshot' | 'hafsSnapshot' | 'coreSnapshot'
+>) {
   server.use(
     http.get(`${contentBase}/resources/snapshots/mushafs/1`, () =>
       HttpResponse.json(layoutSnapshot),
@@ -185,6 +366,52 @@ function completedFeed(checkpoint: string, mutations: unknown[]) {
 function mushafMutation(type: string, resourceId = 5) {
   return { type, resource_group: 'mushafs', resource_id: resourceId }
 }
+
+it('publishes all pages and the bootstrap checkpoint as one database operation', async () => {
+  const checkpoint = 'edition-bootstrap'
+  const url = 'https://database.example'
+  const publishes: unknown[] = []
+
+  mockAuth()
+  mockSnapshots(editionFixture())
+  server.use(
+    http.get(`${contentBase}/resources/sync`, () =>
+      completedFeed(checkpoint, [
+        mushafMutation('RESOURCE_CREATE', 1),
+        mushafMutation('RESOURCE_CREATE'),
+        {
+          type: 'RESOURCE_CREATE',
+          resource_group: 'quran_core',
+          resource_id: 1,
+        },
+      ]),
+    ),
+    http.get(`${url}/rest/v1/quran_mushaf_edition`, () =>
+      HttpResponse.json({ revision: 0, checkpoint: null, unpublished: [] }),
+    ),
+    http.post(
+      `${url}/rest/v1/rpc/quran_mushaf_publish_edition`,
+      async ({ request }) => {
+        publishes.push(await request.json())
+
+        return new HttpResponse(null, { status: 204 })
+      },
+    ),
+  )
+
+  await publishMushafEdition(credentials, { url, serviceKey: 'service-key' })
+
+  expect(publishes).toEqual([
+    {
+      expected_revision: 0,
+      next_checkpoint: checkpoint,
+      next_pages: Array.from({ length: 604 }, (_, index) =>
+        expect.objectContaining({ number: index + 1 }),
+      ),
+      next_unpublished: [],
+    },
+  ])
+})
 
 it('builds a retained page and checkpoint from an authorised Content Sync bootstrap', async () => {
   const fixture = retainedFixture()
@@ -304,6 +531,39 @@ it('withdraws the retained page when a required provider resource is deleted', a
   })
 })
 
+it('rebuilds the publication through Content Sync when its checkpoint expires', async () => {
+  const fixture = retainedFixture()
+  const checkpoint = 'bootstrap-after-expiration'
+
+  mockAuth()
+  mockSnapshots(fixture)
+  server.use(
+    http.get(`${contentBase}/resources/sync`, ({ request }) => {
+      const params = new URL(request.url).searchParams
+
+      if (params.get('sync_token') === fixture.previous.checkpoint) {
+        return new HttpResponse(null, { status: 410 })
+      }
+
+      expect(params.get('bootstrap')).toBe('true')
+
+      return completedFeed(checkpoint, [
+        mushafMutation('RESOURCE_CREATE', 1),
+        mushafMutation('RESOURCE_CREATE'),
+        {
+          type: 'RESOURCE_CREATE',
+          resource_group: 'quran_core',
+          resource_id: 1,
+        },
+      ])
+    }),
+  )
+
+  const retained = await refreshPageOne(credentials, fixture.previous)
+
+  expect(retained).toEqual({ page: fixture.previous.page, checkpoint })
+})
+
 it('follows the provider cursor before accepting a completed refresh checkpoint', async () => {
   const { previous } = retainedFixture()
   const checkpoint = 'final-checkpoint'
@@ -380,11 +640,108 @@ it('publishes the bootstrap projection and checkpoint together from the schedule
     }),
   )
 
-  await runPageOneRefresh((name) => environment.get(name))
+  await runMushafRefresh((name) => environment.get(name))
 
   expect(writes).toEqual([
     { revision: 1, retained: { checkpoint, page: fixture.previous.page } },
   ])
+})
+
+it('advances the edition checkpoint from the scheduled worker after an unchanged sync', async () => {
+  const project = 'abcdefghijklmnopqrst'
+  const rest = `https://${project}.supabase.co/rest/v1`
+  const checkpoint = 'next-edition-checkpoint'
+  const previous = 'earlier-edition-checkpoint'
+  const environment = new Map([
+    ['SUPABASE_PROJECT_REF', project],
+    ['MUSHAF_SUPABASE_SECRET_KEY', 'sb_secret_fixture'],
+    ['QF_PRODUCTION_CLIENT_ID', credentials.clientId],
+    ['QF_PRODUCTION_CLIENT_SECRET', credentials.clientSecret],
+    ['MUSHAF_SYNC_EDITION', 'full'],
+  ])
+  const writes: unknown[] = []
+
+  mockAuth()
+  server.use(
+    http.get(`${rest}/quran_mushaf_edition`, () =>
+      HttpResponse.json({ revision: 3, checkpoint: previous, unpublished: [] }),
+    ),
+    http.get(`${contentBase}/resources/sync`, ({ request }) => {
+      expect(new URL(request.url).searchParams.get('sync_token')).toBe(previous)
+
+      return completedFeed(checkpoint, [])
+    }),
+    http.post(
+      `${rest}/rpc/quran_mushaf_publish_edition`,
+      async ({ request }) => {
+        writes.push(await request.json())
+
+        return new HttpResponse(null, { status: 204 })
+      },
+    ),
+  )
+
+  await runMushafRefresh((name) => environment.get(name))
+
+  expect(writes).toEqual([
+    {
+      expected_revision: 3,
+      next_checkpoint: checkpoint,
+      next_pages: null,
+      next_unpublished: [],
+    },
+  ])
+})
+
+it('requests a fresh bootstrap for an operator-initiated edition rebuild', async () => {
+  const project = 'abcdefghijklmnopqrst'
+  const rest = `https://${project}.supabase.co/rest/v1`
+  const environment = new Map([
+    ['SUPABASE_PROJECT_REF', project],
+    ['MUSHAF_SUPABASE_SECRET_KEY', 'sb_secret_fixture'],
+    ['QF_PRODUCTION_CLIENT_ID', credentials.clientId],
+    ['QF_PRODUCTION_CLIENT_SECRET', credentials.clientSecret],
+    ['MUSHAF_SYNC_EDITION', 'full'],
+    ['MUSHAF_REBUILD_EDITION', 'true'],
+  ])
+
+  mockAuth()
+  mockSnapshots(editionFixture())
+  server.use(
+    http.get(`${rest}/quran_mushaf_edition`, () =>
+      HttpResponse.json({
+        revision: 4,
+        checkpoint: 'active-edition',
+        unpublished: [],
+      }),
+    ),
+    http.get(`${contentBase}/resources/sync`, ({ request }) => {
+      expect(new URL(request.url).searchParams.get('bootstrap')).toBe('true')
+
+      return completedFeed('rebuilt-edition', [
+        mushafMutation('RESOURCE_CREATE', 1),
+        mushafMutation('RESOURCE_CREATE'),
+        {
+          type: 'RESOURCE_CREATE',
+          resource_group: 'quran_core',
+          resource_id: 1,
+        },
+      ])
+    }),
+    http.post(
+      `${rest}/rpc/quran_mushaf_publish_edition`,
+      async ({ request }) => {
+        expect(await request.json()).toMatchObject({
+          expected_revision: 4,
+          next_checkpoint: 'rebuilt-edition',
+        })
+
+        return new HttpResponse(null, { status: 204 })
+      },
+    ),
+  )
+
+  await runMushafRefresh((name) => environment.get(name))
 })
 
 it('keeps the last publication on a failed poll and advances it when a retry succeeds', async () => {

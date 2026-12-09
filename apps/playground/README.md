@@ -120,6 +120,14 @@ GitHub Pages can report success while continuing to serve the earlier artifact
 when two releases use the same commit. Verify the live route after publishing.
 [GitHub Pages deployment version issue](https://github.com/actions/deploy-pages/issues/383)
 
+For the full edition, set the hosted URL to `/functions/v1/quran-mushaf/pages/1`
+after the backend has published all 604 pages. The reader then supports previous
+and next controls, a page number field, and direct links such as `?page=302`.
+It loads the requested page and the matching font and checks the font's SHA-256
+before showing the words. A failed page or font load offers a retry. To restore
+page-one coverage, return the hosted URL to `/functions/v1/quran-mushaf/page-1`
+and publish from a new Pages revision. [Full-edition backend setup](../../supabase/functions/README.md#qurancom-mushaf-full-edition)
+
 ## Mushaf layout lab
 
 The lab opens at `/personal-tools/mushaf/` on the default Vite base. It uses the

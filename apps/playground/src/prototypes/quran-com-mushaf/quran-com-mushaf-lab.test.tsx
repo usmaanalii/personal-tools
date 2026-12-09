@@ -13,6 +13,7 @@ const pathname = (file: string) =>
     window.location.origin,
   ).href
 const pageFont = new Uint8Array(readFileSync('public/qul/p1.woff2')).buffer
+const fixtureFontDigest = 'OXTiLz6xtzuffE4RjZqRvcPGtei7xMUBuytA1xf/XGo='
 
 function servePageOne(onTestFinished: (callback: () => void) => void) {
   server.use(
@@ -42,6 +43,40 @@ function servePageOne(onTestFinished: (callback: () => void) => void) {
     vi.unstubAllGlobals()
     Reflect.deleteProperty(document, 'fonts')
   })
+}
+
+const editionApi = 'https://edge.example/functions/v1/quran-mushaf/pages'
+const editionFonts = 'https://verses.quran.foundation/fonts/quran/hafs/v2/woff2'
+
+function serveEdition(
+  onTestFinished: (callback: () => void) => void,
+  initialPage: number,
+) {
+  const original = window.location.href
+  const direct = new URL(original)
+  const canvas = vi
+    .spyOn(HTMLCanvasElement.prototype, 'getContext')
+    .mockReturnValue(null)
+
+  direct.searchParams.set('page', String(initialPage))
+  window.history.replaceState(null, '', direct)
+  vi.stubEnv('VITE_QURAN_COM_MUSHAF_HOSTED_URL', `${editionApi}/1`)
+  servePageOne(onTestFinished)
+  onTestFinished(() => {
+    canvas.mockRestore()
+    window.history.replaceState(null, '', original)
+    vi.unstubAllEnvs()
+  })
+  server.use(
+    http.get(`${editionApi}/:page`, ({ params }) =>
+      HttpResponse.json({
+        ...makeRetainedPageOne('كَلِمَةٌ'),
+        number: Number(params.page),
+        fontSha256: fixtureFontDigest,
+      }),
+    ),
+    http.get(`${editionFonts}/:file`, () => HttpResponse.arrayBuffer(pageFont)),
+  )
 }
 
 it('shows the selected word and restores focus when the reader closes its details', async ({
@@ -114,6 +149,43 @@ it('shows a selectable Quran Foundation word from the hosted page response', asy
   ).toBeVisible()
 })
 
+it('opens the requested page from its link and exposes that page’s word reference', async ({
+  onTestFinished,
+}) => {
+  const number = 302
+  const reference = '18:75:1'
+  const arabic = 'قَالَ'
+
+  serveEdition(onTestFinished, number)
+  server.use(
+    http.get(`${editionApi}/${number}`, () =>
+      HttpResponse.json({
+        number,
+        fontSha256: fixtureFontDigest,
+        lines: [
+          {
+            number: 1,
+            tokens: [{ kind: 'word', glyph: 'X', arabic, reference }],
+          },
+        ],
+      }),
+    ),
+  )
+  const user = userEvent.setup()
+  render(<QuranComMushafLab />)
+
+  const page = await screen.findByRole('region', {
+    name: `Mushaf page ${number}`,
+  })
+  await user.click(within(page).getByRole('button', { name: arabic }))
+
+  expect(
+    within(screen.getByRole('region', { name: 'Selected word' })).getByText(
+      reference,
+    ),
+  ).toBeVisible()
+})
+
 it('keeps words hidden behind a load error for a mismatched font and displays them on retry', async ({
   onTestFinished,
 }) => {
@@ -145,6 +217,122 @@ it('keeps words hidden behind a load error for a mismatched font and displays th
   expect(
     screen.getByRole('heading', { name: 'Quran.com Mushaf lab' }),
   ).toHaveFocus()
+})
+
+it('keeps an edition page hidden when the font bytes do not match the page', async ({
+  onTestFinished,
+}) => {
+  const page = 302
+
+  serveEdition(onTestFinished, page)
+  server.use(
+    http.get(`${editionFonts}/p${page}.woff2`, () =>
+      HttpResponse.arrayBuffer(new ArrayBuffer(4)),
+    ),
+  )
+  render(<QuranComMushafLab />)
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    `Mushaf page ${page} could not be loaded`,
+  )
+  expect(
+    screen.queryByRole('region', { name: `Mushaf page ${page}` }),
+  ).not.toBeInTheDocument()
+})
+
+it('moves from the penultimate page to the last page and updates the shareable URL', async ({
+  onTestFinished,
+}) => {
+  const last = 604
+
+  serveEdition(onTestFinished, last - 1)
+  const user = userEvent.setup()
+  render(<QuranComMushafLab />)
+  const page = await screen.findByRole('region', {
+    name: `Mushaf page ${last - 1}`,
+  })
+
+  const [first] = within(page).getAllByRole('button')
+  if (!first) throw new Error('The test page requires a selectable word')
+
+  await user.click(first)
+  await user.click(screen.getByRole('button', { name: 'Next page' }))
+
+  expect(
+    await screen.findByRole('region', { name: `Mushaf page ${last}` }),
+  ).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
+  expect(
+    screen.queryByRole('region', { name: 'Selected word' }),
+  ).not.toBeInTheDocument()
+  expect(new URL(window.location.href).searchParams.get('page')).toBe(
+    String(last),
+  )
+})
+
+it('shows the surah heading and basmallah before the first selectable word', async ({
+  onTestFinished,
+}) => {
+  const number = 2
+  const arabic = 'ذَٰلِكَ'
+
+  serveEdition(onTestFinished, number)
+  server.use(
+    http.get(`${editionApi}/${number}`, () =>
+      HttpResponse.json({
+        number,
+        fontSha256: fixtureFontDigest,
+        decorations: [
+          { number: 1, kind: 'heading', arabic: 'البقرة' },
+          { number: 2, kind: 'basmallah' },
+        ],
+        lines: [
+          {
+            number: 3,
+            tokens: [{ kind: 'word', glyph: 'X', arabic, reference: '2:2:1' }],
+          },
+        ],
+      }),
+    ),
+  )
+  render(<QuranComMushafLab />)
+
+  const page = within(
+    await screen.findByRole('region', { name: `Mushaf page ${number}` }),
+  )
+  const heading = page.getByRole('heading', { name: /البقرة/ })
+  const basmallah = page.getByText(/^بِسْمِ/)
+  const word = page.getByRole('button', { name: arabic })
+
+  expect(
+    heading.compareDocumentPosition(basmallah) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy()
+  expect(
+    basmallah.compareDocumentPosition(word) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy()
+})
+
+it('jumps directly to the page number entered by the reader', async ({
+  onTestFinished,
+}) => {
+  const target = 302
+  const user = userEvent.setup()
+
+  serveEdition(onTestFinished, 1)
+  render(<QuranComMushafLab />)
+  const input = screen.getByRole('spinbutton', { name: 'Page number' })
+
+  await user.clear(input)
+  await user.type(input, String(target))
+  await user.click(screen.getByRole('button', { name: 'Go' }))
+
+  expect(
+    await screen.findByRole('region', { name: `Mushaf page ${target}` }),
+  ).toBeVisible()
+  expect(new URL(window.location.href).searchParams.get('page')).toBe(
+    String(target),
+  )
 })
 
 it('shows a retryable error when a word has no readable Arabic', async ({

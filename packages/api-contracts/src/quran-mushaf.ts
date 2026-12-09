@@ -23,3 +23,19 @@ export const pageOneSchema = z.object({
     }),
   ),
 })
+
+export const qcfV2PageCount = 604
+export const mushafPageNumberSchema = id.max(qcfV2PageCount)
+const decorationSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('heading'),
+    number: id.max(15),
+    arabic: z.string().min(1),
+  }),
+  z.object({ kind: z.literal('basmallah'), number: id.max(15) }),
+])
+export const mushafPageSchema = pageOneSchema.extend({
+  number: mushafPageNumberSchema,
+  fontSha256: z.string().regex(/^[A-Za-z0-9+/]{43}=$/),
+  decorations: z.array(decorationSchema).optional(),
+})

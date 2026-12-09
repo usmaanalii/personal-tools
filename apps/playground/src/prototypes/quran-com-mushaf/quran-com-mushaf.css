@@ -23,6 +23,12 @@
   gap: 0.25cqi;
 }
 
+.qcf-edition-decoration {
+  margin: 0;
+  font-family: serif;
+  font-size: 5cqi;
+}
+
 .qcf-opening-glyph {
   flex: none;
   font-family: inherit;
@@ -48,4 +54,30 @@
 .qcf-opening-word:focus-visible {
   position: relative;
   outline: 2px solid var(--theme-focus);
+}
+
+.qcf-word-shape::before {
+  content: attr(data-glyph);
+}
+
+.qcf-opening-sheet[data-layout="second"] .qcf-opening-text {
+  padding-block-start: 24cqi;
+}
+
+.qcf-opening-sheet[data-layout="ordinary"] .qcf-opening-text {
+  padding: 8cqi 1.5cqi;
+}
+
+.qcf-opening-sheet[data-layout="ordinary"] .qcf-opening-line {
+  block-size: 8.2cqi;
+  gap: 0.2cqi;
+}
+
+.qcf-opening-sheet[data-layout="ordinary"]
+  .qcf-opening-line:has(> :nth-child(2)) {
+  justify-content: space-between;
+}
+
+.qcf-opening-sheet[data-layout="ordinary"] .qcf-opening-glyph {
+  font-size: inherit;
 }
