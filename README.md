@@ -3,6 +3,8 @@
 ## Quick access
 
 - [Playground index](https://usmaanalii.github.io/personal-tools/)
+- [Playground Privacy Policy](https://usmaanalii.github.io/personal-tools/privacy/)
+- [Playground Terms of Use](https://usmaanalii.github.io/personal-tools/terms/)
 - [Quran reader](https://usmaanalii.github.io/personal-tools/quran/)
 - [Mushaf layout lab](https://usmaanalii.github.io/personal-tools/mushaf/)
 - [Mushaf interaction lab](https://usmaanalii.github.io/personal-tools/mushaf-interaction/)
