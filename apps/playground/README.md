@@ -44,6 +44,22 @@ Lane imports require Python 3. Browser checks also require Deno 2.9.6, already u
 Playwright starts the actual local Quran function on port 8000 with empty provider credentials and restricted permissions.
 It builds the frontend against that local URL; verse/provider responses remain fixtures and dictionary requests use the real local route.
 
+## Privacy Policy and Terms of Use
+
+Playground’s public policy pages live at `/privacy/` and `/terms/` under the
+configured Pages prefix. On `main`, the Pages build reads the
+`PLAYGROUND_POLICY_EFFECTIVE_DATE` GitHub variable (`YYYY-MM-DD`) and the
+`PLAYGROUND_POLICY_CONTACT` GitHub secret (a JSON object with `operator`, `email`
+and `address` strings). The secret keeps these values out of Git history and
+build logs. The approved values become public text in the built pages. A build
+with an effective date and invalid contact configuration fails. Builds without
+an effective date omit the policy links and pages.
+
+For local verification, use synthetic contact details in
+`PLAYGROUND_POLICY_CONTACT` and set `VITE_PLAYGROUND_POLICY_EFFECTIVE_DATE`
+before building and running the Pages browser checks. Keep real contact
+details out of local test fixtures and tracked files.
+
 ## Quran.com Mushaf lab
 
 The local lab at `/personal-tools/quran-com-mushaf/` shows page 1 of Quran
@@ -94,6 +110,11 @@ reader loads the retained page from that Edge Function and verifies the font
 downloaded from Quran Foundation's CDN. Keep the default Pages build in use
 until [the public checkpoint](https://github.com/usmaanalii/personal-tools/issues/115#page-1-public-checkpoint-approved-2026-12-07)
 passes. See the [backend setup](../../supabase/functions/README.md#qurancom-mushaf-page-1-refresh).
+
+After verifying the published policy pages and the checkpoint, set the
+`QURAN_COM_MUSHAF_HOSTED_URL` GitHub variable to the approved production
+endpoint and run the Pages workflow on `main`. The workflow uses that variable
+to include and verify the reader. Leave it unset for policy-only publication.
 
 ## Mushaf layout lab
 

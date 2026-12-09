@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import App from './app'
 
 function renderAtPath(path: string) {
@@ -10,6 +10,23 @@ function renderAtPath(path: string) {
 afterEach(() => window.history.pushState({}, '', '/'))
 
 describe('Playground navigation', () => {
+  it('links to the published privacy policy and terms of use', () => {
+    vi.stubEnv('VITE_PLAYGROUND_POLICY_EFFECTIVE_DATE', '2026-12-09')
+    onTestFinished(() => {
+      vi.unstubAllEnvs()
+    })
+
+    renderAtPath(import.meta.env.BASE_URL)
+
+    expect(
+      screen.getByRole('link', { name: 'Privacy Policy' }),
+    ).toHaveAttribute('href', `${import.meta.env.BASE_URL}privacy/`)
+    expect(screen.getByRole('link', { name: 'Terms of Use' })).toHaveAttribute(
+      'href',
+      `${import.meta.env.BASE_URL}terms/`,
+    )
+  })
+
   it.each([
     ['quran', 'Quran reader', 'Loading Quran reader…'],
     ['supabase', 'Supabase API demo', 'Loading Supabase demo…'],

@@ -10,6 +10,40 @@ function releaseWorkflow() {
   return load(readFileSync('.github/workflows/deploy-pages.yml', 'utf8'))
 }
 
+test('only provides approved policy contact details to the main-branch Pages build', () => {
+  const { jobs } = releaseWorkflow()
+  const policySteps = Object.values(jobs).flatMap(({ steps }) =>
+    steps.filter(({ env }) => env?.PLAYGROUND_POLICY_CONTACT),
+  )
+
+  assert.deepEqual(
+    policySteps.map(({ run }) => run),
+    ['pnpm build:pages'],
+  )
+  assert.equal(
+    policySteps[0].env.PLAYGROUND_POLICY_CONTACT,
+    `\${{ github.ref == 'refs/heads/main' && secrets.PLAYGROUND_POLICY_CONTACT || '' }}`,
+  )
+})
+
+test('builds and verifies the hosted Mushaf only when main has a hosted URL', () => {
+  const { jobs } = releaseWorkflow()
+  const build = jobs.build.steps.find(({ run }) => run === 'pnpm build:pages')
+  const local = jobs.build.steps.find(({ run }) => run === 'pnpm test:pages')
+  const hosted = jobs.verify.steps.find(({ run }) =>
+    run?.endsWith(' pnpm test:pages'),
+  )
+  const enabled = `\${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL != '' && 'true' || 'false' }}`
+
+  assert.equal(
+    build.env.VITE_QURAN_COM_MUSHAF_HOSTED_URL,
+    `\${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL || '' }}`,
+  )
+  assert.equal(build.env.VITE_QURAN_COM_MUSHAF_PREVIEW, enabled)
+  assert.equal(local.env.VITE_QURAN_COM_MUSHAF_PREVIEW, enabled)
+  assert.equal(hosted.env.VITE_QURAN_COM_MUSHAF_PREVIEW, enabled)
+})
+
 test('selects Playground E2E for shared auth changes on pushes and pull requests', () => {
   const workflow = load(readFileSync('.github/workflows/e2e.yml', 'utf8'))
   const filterStep = workflow.jobs.changes.steps.find(

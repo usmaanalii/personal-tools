@@ -74,10 +74,17 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
           VITE_ACCOUNT_DELETION_ENABLED: ${{ github.ref == 'refs/heads/main' && 'true' || 'false' }}
+          VITE_PLAYGROUND_POLICY_EFFECTIVE_DATE: ${{ github.ref == 'refs/heads/main' && vars.PLAYGROUND_POLICY_EFFECTIVE_DATE || '' }}
+          PLAYGROUND_POLICY_CONTACT: ${{ github.ref == 'refs/heads/main' && secrets.PLAYGROUND_POLICY_CONTACT || '' }}
+          VITE_QURAN_COM_MUSHAF_HOSTED_URL: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL || '' }}
+          VITE_QURAN_COM_MUSHAF_PREVIEW: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL != '' && 'true' || 'false' }}
       - name: Install Chromium
         run: pnpm --filter playground exec playwright install --with-deps chromium
       - name: Verify the complete artifact under the deployment prefix
         run: pnpm test:pages
+        env:
+          VITE_PLAYGROUND_POLICY_EFFECTIVE_DATE: ${{ github.ref == 'refs/heads/main' && vars.PLAYGROUND_POLICY_EFFECTIVE_DATE || '' }}
+          VITE_QURAN_COM_MUSHAF_PREVIEW: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL != '' && 'true' || 'false' }}
       - name: Verify catalogue component presentation
         run: pnpm test:catalogue
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
@@ -196,3 +203,5 @@ jobs:
         run: PLAYWRIGHT_BASE_URL="${PLAYWRIGHT_BASE_URL%/}/" pnpm test:pages
         env:
           PLAYWRIGHT_BASE_URL: ${{ needs.deploy.outputs.page_url }}
+          VITE_PLAYGROUND_POLICY_EFFECTIVE_DATE: ${{ vars.PLAYGROUND_POLICY_EFFECTIVE_DATE }}
+          VITE_QURAN_COM_MUSHAF_PREVIEW: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL != '' && 'true' || 'false' }}

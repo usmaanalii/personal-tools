@@ -80,6 +80,25 @@ export function PlaygroundHome() {
             </a>
           ))}
         </nav>
+        {import.meta.env.VITE_PLAYGROUND_POLICY_EFFECTIVE_DATE && (
+          <nav
+            className="mt-8 flex flex-wrap gap-x-6 gap-y-2"
+            aria-label="Policies"
+          >
+            <a
+              href={`${basePath}privacy/`}
+              className="text-ui-foreground underline"
+            >
+              Privacy Policy
+            </a>
+            <a
+              href={`${basePath}terms/`}
+              className="text-ui-foreground underline"
+            >
+              Terms of Use
+            </a>
+          </nav>
+        )}
       </div>
     </main>
   )
