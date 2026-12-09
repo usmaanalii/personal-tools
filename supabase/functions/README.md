@@ -93,6 +93,43 @@ under Node 24. Run the database tests with `supabase test db` after applying
 the migration in local Supabase. Keep the page data, raw snapshots, credentials
 and checkpoint out of build artefacts and logs.
 
+### Playground privacy operations
+
+Keep the published Privacy Policy aligned with actual operations. The
+Playground operator owns privacy enquiries, deletion requests and the
+production credentials. [Quran Foundation developer privacy requirements](https://api-docs.quran.foundation/legal/developer-privacy/)
+
+**Backups.** The production project is on Supabase Free, which does not
+automatically back up the database. The operator confirmed there are no manual
+production backups. If the backup setup changes, expire any backup containing
+deleted account data within 90 days and verify that a recovery does not restore
+deleted accounts to service. Hard-delete live account data within 30 days of a
+verified request. [Supabase Free backups](https://supabase.com/kb/faqs/platform/free-plan-backups)
+
+**Credential rotation.** Rotate the production Quran Foundation
+client secret and dedicated Mushaf Supabase key every 90 days and replace a
+suspected exposed credential promptly. Confirm which services use the
+production Quran Foundation client before rotating it in Developer Console.
+Update the GitHub refresh environment and any Supabase Quran function using
+the same client. Redeploy the affected functions as needed and verify chapter
+reading, search and a production Mushaf refresh.
+
+Create a replacement Supabase secret key before retiring the previous key.
+Update `MUSHAF_SUPABASE_SECRET_KEY` in GitHub and prepare the separate Mushaf
+read function to use the replacement key name in `SUPABASE_SECRET_KEYS`.
+Verify the refresh worker and the hosted page endpoint before revoking the
+previous key. Record the rotation date and the test results without values.
+[Quran Foundation client setup](https://api-docs.quran.foundation/docs/tutorials/oidc/client-setup/) · [Supabase key rotation](https://supabase.com/docs/guides/security/rotate-leaked-api-keys)
+
+**Reported underage accounts.** Use the published privacy contact to
+receive reports. Confirm the relevant account and age status with the minimum
+information needed. If the account is confirmed to belong to a child under
+13, use Supabase Authentication to block further sign-in and hard-delete the
+account and associated Playground records. Verify removal. A temporary ban
+alone does not revoke existing sessions. Keep the case out of Git and public
+logs. This procedure responds to reports. Playground does not ask for dates
+of birth. [Supabase user management](https://supabase.com/docs/guides/auth/managing-user-data)
+
 ### Account deletion
 
 The backend for [issue #40](https://github.com/usmaanalii/personal-tools/issues/40) validates the bearer with Supabase Auth and checks the provider session in Postgres. It accepts four POST actions. `begin` sends a PKCE link to the account's confirmed email for an app callback configured on the server. `verify` consumes the code and revokes the temporary proof session. `cancel` invalidates an unclaimed intent. Only `confirm` can hard-delete an account. The service role is used only inside the Edge Function.
