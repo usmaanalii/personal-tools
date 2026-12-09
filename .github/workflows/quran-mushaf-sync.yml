@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "37 4 * * *"
   workflow_dispatch:
+    inputs:
+      recovery_drill:
+        description: Verify recovery after a blocked Content Sync request
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,14 +32,51 @@ jobs:
           deno-version: "2.9.6"
       - name: Refresh the private page projection
         env:
+          RECOVERY_DRILL: ${{ github.event_name == 'workflow_dispatch' && inputs.recovery_drill }}
           SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
           MUSHAF_SUPABASE_SECRET_KEY: ${{ secrets.MUSHAF_SUPABASE_SECRET_KEY }}
           QF_PRODUCTION_CLIENT_ID: ${{ secrets.QF_PRODUCTION_CLIENT_ID }}
           QF_PRODUCTION_CLIENT_SECRET: ${{ secrets.QF_PRODUCTION_CLIENT_SECRET }}
-        run: >-
-          deno run --no-prompt --frozen
-          --config=supabase/functions/quran/deno.json
-          --lock=supabase/functions/quran/deno.lock
-          --allow-env=SUPABASE_PROJECT_REF,MUSHAF_SUPABASE_SECRET_KEY,QF_PRODUCTION_CLIENT_ID,QF_PRODUCTION_CLIENT_SECRET
-          --allow-net="oauth2.quran.foundation,apis.quran.foundation,${SUPABASE_PROJECT_REF}.supabase.co"
-          supabase/functions/quran-mushaf/run.ts
+        shell: bash
+        run: |
+          worker=supabase/functions/quran-mushaf/run.ts
+          refresh=(
+            deno run --no-prompt --frozen
+            --config=supabase/functions/quran/deno.json
+            --lock=supabase/functions/quran/deno.lock
+            --allow-env=SUPABASE_PROJECT_REF,MUSHAF_SUPABASE_SECRET_KEY,QF_PRODUCTION_CLIENT_ID,QF_PRODUCTION_CLIENT_SECRET
+            --allow-net="oauth2.quran.foundation,apis.quran.foundation,${SUPABASE_PROJECT_REF}.supabase.co"
+          )
+
+          if [[ "$RECOVERY_DRILL" == 'true' ]]; then
+            read_publication() {
+              local store="https://${SUPABASE_PROJECT_REF}.supabase.co/rest/v1/quran_mushaf_page_one"
+              curl --fail --silent --show-error --header @- \
+                "$store?select=revision,last_synced_at" \
+                <<< "apikey: $MUSHAF_SUPABASE_SECRET_KEY"$'\nAccept: application/vnd.pgrst.object+json' |
+                jq -ce '{revision, last_synced_at} | select((.revision | type) == "number" and (.last_synced_at | type) == "string")'
+            }
+
+            before=$(read_publication)
+            if "${refresh[@]}" --deny-net=apis.quran.foundation "$worker"; then
+              echo 'The controlled refresh unexpectedly succeeded' >&2
+              exit 1
+            fi
+
+            after_failure=$(read_publication)
+            if [[ "$after_failure" != "$before" ]]; then
+              echo 'The failed refresh changed the stored publication' >&2
+              exit 1
+            fi
+
+            echo 'The failed refresh kept the previous publication'
+          fi
+
+          "${refresh[@]}" "$worker"
+
+          if [[ "$RECOVERY_DRILL" == 'true' ]]; then
+            after_retry=$(read_publication)
+            jq -ne --argjson before "$before" --argjson after "$after_retry" \
+              '$after.revision == ($before.revision + 1) and $after.last_synced_at > $before.last_synced_at' >/dev/null
+            echo 'The normal retry recorded a new publication'
+          fi

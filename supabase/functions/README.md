@@ -63,10 +63,14 @@ the worker. The browser roles have no grants on the store. The worker's success
 and failure messages omit content, credentials and checkpoints.
 
 Run the workflow manually to bootstrap, then verify a scheduled run and check
-the database's last successful sync time. Verify recovery after a failed
-refresh and prove an applied change using an available provider update or a
-labelled controlled mutation. GitHub can disable schedules on inactive public
-repositories, so workflow silence is insufficient evidence of freshness.
+the database's last successful sync time. To verify recovery, run the workflow
+on `main` with the `recovery_drill` input enabled. The first attempt blocks the
+Content Sync host for that process and must fail without changing the stored
+revision or sync time. The normal retry must advance both. Check that the
+hosted page still loads and record the run. Prove an applied change using an
+available provider update or a labelled controlled mutation. GitHub can disable
+schedules on inactive public repositories, so workflow silence is insufficient
+evidence of freshness.
 Disable the workflow to pause it and manually refresh to recover after correcting
 the cause.
 
