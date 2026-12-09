@@ -113,8 +113,12 @@ passes. See the [backend setup](../../supabase/functions/README.md#qurancom-mush
 
 After verifying the published policy pages and the checkpoint, set the
 `QURAN_COM_MUSHAF_HOSTED_URL` GitHub variable to the approved production
-endpoint and run the Pages workflow on `main`. The workflow uses that variable
-to include and verify the reader. Leave it unset for policy-only publication.
+endpoint. The workflow uses that variable to include and verify the reader.
+Leave it unset for policy-only publication. If Pages is already serving the
+current commit, publish the configuration change from a new `main` revision.
+GitHub Pages can report success while continuing to serve the earlier artifact
+when two releases use the same commit. Verify the live route after publishing.
+[GitHub Pages deployment version issue](https://github.com/actions/deploy-pages/issues/383)
 
 ## Mushaf layout lab
 
