@@ -206,8 +206,10 @@ Run `supabase test db` against a local Supabase stack after applying the
 account-deletion migrations. The database tests cover intent ownership, proof
 expiry and replay, browser-role grants, sequential claims, recovery and audit.
 They roll back their fixtures. If the local Supabase stack cannot start, run the
-SQL checks on isolated PostgreSQL and record which Supabase components the run
-exercised.
+SQL checks on isolated PostgreSQL with pgTAP and pg_cron. Apply the repository
+migrations in order and use disposable Auth table and role fixtures. Report that
+scope with the results, and verify live Supabase Auth, Edge Functions and
+scheduled job execution separately when needed.
 
 Deploy the migrations before the Edge Function, then enable deletion only on
 the controlled [Playground](../../apps/playground/README.md#account-deletion)
