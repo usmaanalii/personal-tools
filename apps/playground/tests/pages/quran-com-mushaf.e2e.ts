@@ -32,8 +32,8 @@ test('keeps the local Quran.com Mushaf lab out of the default Pages build', asyn
   await expect(
     page.getByRole('link', { name: /Quran.com Mushaf lab/ }),
   ).toHaveCount(0)
-  const response = await page.goto('./quran-com-mushaf/')
-  expect(response?.status()).toBe(404)
+  const response = await page.request.get('./quran-com-mushaf/')
+  expect(response.status()).toBe(404)
 })
 
 test('opens a numbered Mushaf link and keeps the chosen last page after reload', async ({

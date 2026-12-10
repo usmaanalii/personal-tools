@@ -221,40 +221,89 @@ export function ReadingPanel() {
 }
 ```
 
-Set `number` to an integer from 1 through 604. The same entry point exports
-`pageCount` and `validPage` for page pickers. To make words actionable, pass
-`onWordActivate`. The callback receives `text` in readable QPC Hafs Arabic,
-`ref` as a one-based `surah:ayah:word` string, `trigger` for focus restoration,
-and `keyboard` for keyboard or assistive activation. Headings, basmallah and
-markers have no word activation. Without a callback, the Arabic is still
-available to assistive technology.
+The default source is QUL's 1421H layout. For the independent 1441H Quran
+Foundation edition, create one source per delivery configuration and reuse it
+across renders. The source resolves the same approved delivery configuration
+as the Quran.com lab.
 
-Pass `highlightedWords` as a list of `WordReference` values. Change the list
-or pass an empty list to clear it. The renderer changes colors without
-measuring the font again or moving the words. Use surrounding UI for navigation
-and details. The optional `children` slot places a background control below
-the lines, as in the layout lab. The layout lab supplies its viewport height
-constraint and swipe handling.
+```tsx
+import { useState } from 'react'
+import { MushafPage, type WordReference } from './features/mushaf/mushaf-page'
+import { createQuranFoundationSource } from './features/mushaf/quran-foundation-source'
 
-By default, the renderer resolves `qul/` under the Vite app base. An
-`assetBaseUrl` directory ending in a slash can point to the same prepared
-edition in a different host application. Relative overrides resolve against
-the document URL. The loader reserves the sheet while fetching and validating
-the selected JSON and WOFF2 pair, then renders with the matching font. Failure
-displays a Retry button that reloads both assets.
+const source = createQuranFoundationSource()
 
-Instances share requests and fitted page/font pairs by asset URL in the
-document. The cache keeps up to five pairs when space permits and protects
-all pairs in use. Each font stays registered until its last reader leaves.
-Unused pending requests can finish for a return visit within the cache and
-are aborted on eviction.
+export function FoundationReadingPanel() {
+  const [words, setWords] = useState<readonly WordReference[]>([])
+  return (
+    <div className="mx-auto w-full max-w-96">
+      <button type="button" onClick={() => setWords([])}>
+        Clear highlights
+      </button>
+      <MushafPage
+        number={1}
+        source={source}
+        highlightedWords={words}
+        onWordActivate={({ ref }) =>
+          setWords((previous) =>
+            previous.includes(ref)
+              ? previous.filter((word) => word !== ref)
+              : [...previous, ref],
+          )
+        }
+      />
+    </div>
+  )
+}
+```
+
+QUL supports pages 1–604. Its `pageCount` and `validPage` exports support page
+pickers. Check `source.pageCount` before offering Foundation navigation. The
+local preview and the hosted legacy URL support page 1. The hosted
+`/pages/1` URL enables pages 1–604. See [Quran.com Mushaf lab](#qurancom-mushaf-lab)
+for local assets, authorised hosting and release gates. The same page number
+can have different physical line membership, glyphs and dimensions across
+editions.
+
+`onWordActivate` receives readable Arabic in `text`, a one-based
+`surah:ayah:word` reference in `ref`, the `trigger` button for focus
+restoration and `keyboard` for keyboard or assistive activation. Headings,
+basmallah and markers have no activation. Omit the callback for read-only
+presentation. Set `highlightedWords` from consumer state and clear it with
+an empty list. Highlights change colour without refitting lines or reloading
+assets. Reset selection when your own navigation changes page or source.
+
+The optional `children` slot layers a background control beneath the lines.
+Set `onRetry` to move focus to a stable surrounding control when requested,
+as in the Quran.com lab. Navigation, gestures, viewport constraints and word
+details belong to the surrounding prototype.
+
+The default QUL source resolves `qul/` under the Vite app base. Pass
+`assetBaseUrl` ending in a slash to use another location for the prepared QUL
+JSON/WOFF2 pairs. Relative overrides resolve against the document URL. An
+explicit `source` takes precedence over the QUL override.
+
+Both sources reserve the edition's sheet space and show glyphs after verifying
+the matching font digest. The renderer shares pending requests for the same
+delivery and page. It registers each verified font under an independent family
+and releases the registration when the last reader of that font leaves. QUL
+keeps up to five reusable pairs when space permits and protects active
+readers. Foundation requests the projection with `no-store` on each new visit,
+including while another reader remains open. The CDN font follows browser
+caching rules and is verified against the current projection's expected digest
+on each read. Retry fetches the selected projection and refreshes its font.
 
 The **Mushaf interaction lab** is available locally from Playground or at
 `/personal-tools/mushaf-interaction/` with the default base. It shows how to
 own selection outside the renderer. Activate two words, toggle either one off,
 or use **Clear highlights**. **Playground / Mushaf** in Storybook includes
 edition page controls, opening pages, embedded readers, highlights, loading,
-retry and a generated **Docs** page with the public prop reference. Standalone
+retry and a generated **Docs** page with the public prop reference. The
+**Foundation adapter fixture and QUL** story compares both adapters side by
+side at the same page number and uses the controlled highlight API with the
+Foundation adapter. It builds synthetic HTTP responses from the permitted QUL
+assets and includes no Foundation projection or font files. Use the authorised
+delivery path to verify Foundation edition fidelity. Standalone
 Storybook serves the prepared pairs under its own `qul/` directory. The combined Pages build shares
 Playground's published pairs with the catalogue.
 

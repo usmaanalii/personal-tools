@@ -1,16 +1,36 @@
 import { Button, Skeleton } from '@scratch-pages/ui'
-import { type CSSProperties, type ReactNode, useEffect, useState } from 'react'
-import { linePadding, wordGap } from './mushaf-fit'
 import {
-  acquirePage,
-  type FittedPage,
-  type Page,
-  type WordReference,
-} from './mushaf-pages'
-import { surahNames } from './surah-names'
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
+import { linePadding, wordGap } from './mushaf-fit'
+import { createQulSource } from './mushaf-pages'
+import { acquirePage, type FittedPage } from './mushaf-resources'
+import type { MushafLine, MushafSource, WordReference } from './mushaf-source'
 import './mushaf.css'
+import './quran-foundation-layout.css'
 
-export { pageCount, validPage, type WordReference } from './mushaf-pages'
+export { pageCount, validPage } from './mushaf-pages'
+export type { MushafSource, WordReference } from './mushaf-source'
+
+const layouts = {
+  'qul-1421h': {
+    sheet: 'mushaf-sheet bg-ui-surface text-ui-foreground',
+    placeholders: true,
+    pageNumber: true,
+    failureButton: undefined,
+  },
+  'foundation-1441h': {
+    sheet:
+      'foundation-mushaf-sheet rounded-ui-card border border-ui-border bg-ui-surface',
+    placeholders: false,
+    pageNumber: false,
+    failureButton: 'outline',
+  },
+} as const
 
 export type MushafWordActivation = {
   readonly text: string
@@ -20,9 +40,11 @@ export type MushafWordActivation = {
 }
 
 export type MushafPageProps = {
-  /** One-based page number in the 604-page QCF V2 edition. */
+  /** One-based page number supported by the selected source. */
   readonly number: number
-  /** Optional asset directory URL with a trailing slash. Defaults to Playground’s QUL assets. */
+  /** Verified page source. Defaults to the QUL 1421H edition. */
+  readonly source?: MushafSource | undefined
+  /** Optional QUL asset directory URL with a trailing slash. Defaults to Playground’s QUL assets. */
   readonly assetBaseUrl?: string | undefined
   /** Canonical word references painted with the highlight colors. */
   readonly highlightedWords?: readonly WordReference[] | undefined
@@ -30,6 +52,8 @@ export type MushafPageProps = {
   readonly onWordActivate?: ((word: MushafWordActivation) => void) | undefined
   /** Optional content layered under the canonical lines, such as a background control. */
   readonly children?: ReactNode
+  /** Optional focus restoration for a consumer that owns a stable heading. */
+  readonly onRetry?: (() => void) | undefined
 }
 
 type State =
@@ -40,17 +64,24 @@ type State =
 export function MushafPage({
   number,
   assetBaseUrl,
+  source,
+  onRetry,
   children,
   highlightedWords,
   onWordActivate,
 }: MushafPageProps) {
-  const directory = assetBaseUrl
-    ? new URL(assetBaseUrl, document.baseURI).href
-    : new URL(`${import.meta.env.BASE_URL}qul/`, window.location.origin).href
+  const selected = useMemo(
+    () => source ?? createQulSource(assetBaseUrl),
+    [source, assetBaseUrl],
+  )
+  const layout = layouts[selected.edition]
 
   return (
     <div
-      className="mushaf-sheet relative bg-ui-surface text-ui-foreground"
+      className={`relative ${layout.sheet}`}
+      data-layout={
+        number > 2 ? 'ordinary' : number === 2 ? 'second' : 'opening'
+      }
       data-opening={number <= 2}
       style={
         {
@@ -61,36 +92,44 @@ export function MushafPage({
     >
       {children}
       <PageContent
-        key={`${directory}:${number}`}
+        key={JSON.stringify([selected.id, number])}
         number={number}
-        directory={directory}
+        source={selected}
+        onRetry={onRetry}
         highlightedWords={highlightedWords}
         onWordActivate={onWordActivate}
       />
-      <span
-        className="mushaf-page-number pointer-events-none absolute bottom-[6%] left-[5%] text-sm"
-        aria-hidden="true"
-      >
-        {number}
-      </span>
+      {layout.pageNumber && (
+        <span
+          className="mushaf-page-number pointer-events-none absolute bottom-[6%] left-[5%] text-sm"
+          aria-hidden="true"
+        >
+          {number}
+        </span>
+      )}
     </div>
   )
 }
 
 function PageContent({
   number,
-  directory,
+  source,
+  onRetry,
   highlightedWords,
   onWordActivate,
-}: Pick<MushafPageProps, 'number' | 'highlightedWords' | 'onWordActivate'> & {
-  readonly directory: string
+}: Pick<
+  MushafPageProps,
+  'number' | 'highlightedWords' | 'onWordActivate' | 'onRetry'
+> & {
+  readonly source: MushafSource
 }) {
+  const layout = layouts[source.edition]
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let current = true
-    const lease = acquirePage(number, directory, attempt > 0)
+    const lease = acquirePage(number, source, attempt > 0)
 
     void lease.ready
       .then((page) => {
@@ -104,30 +143,39 @@ function PageContent({
       current = false
       lease.release()
     }
-  }, [number, directory, attempt])
+  }, [number, source, attempt])
 
   return (
     <>
-      {state.status === 'loading' && (
-        <div className="mushaf-lines pointer-events-none" role="status">
-          <span className="sr-only">Loading Mushaf page {number}…</span>
-          {Array.from({ length: number <= 2 ? 8 : 15 }, (_, index) => (
-            <div
-              className="mushaf-line"
-              aria-hidden="true"
-              // biome-ignore lint/suspicious/noArrayIndexKey: Placeholder lines have fixed positions.
-              key={index}
-            >
-              <Skeleton className="h-[3cqi] w-full" />
-            </div>
-          ))}
-        </div>
-      )}
+      {state.status === 'loading' &&
+        (layout.placeholders ? (
+          <div className="mushaf-lines pointer-events-none" role="status">
+            <span className="sr-only">Loading Mushaf page {number}…</span>
+            {Array.from({ length: number <= 2 ? 8 : 15 }, (_, index) => (
+              <div
+                className="mushaf-line"
+                aria-hidden="true"
+                // biome-ignore lint/suspicious/noArrayIndexKey: Placeholder lines have fixed positions.
+                key={index}
+              >
+                <Skeleton className="h-[3cqi] w-full" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="p-4" role="status">
+            Loading Mushaf page {number}…
+          </p>
+        ))}
       {state.status === 'failed' && (
         <div className="relative p-4">
-          <p role="alert">Mushaf page {number} could not be loaded.</p>
+          <p className="mushaf-load-error" role="alert">
+            Mushaf page {number} could not be loaded.
+          </p>
           <Button
+            variant={layout.failureButton}
             onClick={() => {
+              onRetry?.()
               setState({ status: 'loading' })
               setAttempt((previous) => previous + 1)
             }}
@@ -150,10 +198,9 @@ function PageContent({
           dir="rtl"
           translate="no"
         >
-          {state.page.lines.map((line, index) => (
+          {state.lines.map((line) => (
             <div
-              // biome-ignore lint/suspicious/noArrayIndexKey: A line's ordinal is fixed by the source edition.
-              key={index}
+              key={line.number}
               className="mushaf-line"
               data-centered={line.centered}
             >
@@ -175,12 +222,12 @@ function MushafLineContent({
   highlightedWords,
   onWordActivate,
 }: {
-  readonly line: Page['lines'][number]
+  readonly line: MushafLine
   readonly highlightedWords: readonly WordReference[] | undefined
   readonly onWordActivate: MushafPageProps['onWordActivate']
 }) {
   if (line.type === 'surah_name') {
-    return <h2 className="mushaf-heading">سُورَةُ {surahNames[line.surah - 1]}</h2>
+    return <h2 className="mushaf-heading">{line.text}</h2>
   }
 
   if (line.type === 'basmallah') {

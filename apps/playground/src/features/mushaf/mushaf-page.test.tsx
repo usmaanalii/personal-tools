@@ -1,14 +1,22 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, expect, it, vi } from 'vitest'
 import { server } from '../../test-server'
+import { makeRetainedPageOne } from './quran-foundation.test-data'
+import { createQuranFoundationSource } from './quran-foundation-source'
 import { MushafPage } from './mushaf-page'
 import {
   asset,
+  fontIntegrity,
   fontResponse,
   pageResponse,
   supportPageFont,
 } from './mushaf.test-data'
+
+const fixtureIntegrity = fontIntegrity.slice('sha256-'.length)
+const foundationFont = (number: number) =>
+  `https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p${number}.woff2`
 
 afterEach(() => {
   cleanup()
@@ -64,4 +72,156 @@ it('loads both assets from a supplied directory', async () => {
   expect(
     await screen.findByRole('region', { name: 'Mushaf page 1' }),
   ).toBeVisible()
+})
+
+it('renders a Foundation page with externally controlled highlights and canonical word activation', async () => {
+  supportPageFont()
+  const pageUrl = 'https://example.test/quran/pages/1'
+  const source = createQuranFoundationSource(pageUrl)
+  const activate = vi.fn()
+  const requestPage = vi.fn(() =>
+    HttpResponse.json({
+      ...makeRetainedPageOne('كَلِمَةٌ'),
+      number: 1,
+      fontSha256: fixtureIntegrity,
+    }),
+  )
+  server.use(
+    http.get(pageUrl, requestPage),
+    http.get(foundationFont(1), fontResponse),
+  )
+  const reader = render(
+    <MushafPage number={1} source={source} onWordActivate={activate} />,
+  )
+  const region = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const words = within(region).getAllByRole('button', { name: 'كَلِمَةٌ' })
+
+  const [first] = words
+  if (!first) throw new Error('Expected selectable Foundation words')
+  await userEvent.click(first)
+  expect(activate).toHaveBeenCalledWith({
+    ref: '1:1:1',
+    text: 'كَلِمَةٌ',
+    trigger: words[0],
+    keyboard: false,
+  })
+  expect(words[0]).toHaveAttribute('aria-pressed', 'false')
+
+  reader.rerender(
+    <MushafPage
+      number={1}
+      source={source}
+      onWordActivate={activate}
+      highlightedWords={['1:1:1', '1:1:2']}
+    />,
+  )
+  expect(within(region).getAllByRole('button', { pressed: true })).toEqual(
+    words.slice(0, 2),
+  )
+  reader.rerender(<MushafPage number={1} source={source} />)
+  expect(within(region).queryByRole('button')).not.toBeInTheDocument()
+  expect(requestPage).toHaveBeenCalledTimes(1)
+})
+
+it('keeps same-number QUL and Foundation readers on independent fonts', async () => {
+  const fonts = supportPageFont()
+  const url = 'https://example.test/quran/pages/1'
+  const source = createQuranFoundationSource(url)
+  server.use(
+    http.get(asset('p1.json'), pageResponse),
+    http.get(url, () =>
+      HttpResponse.json({
+        ...makeRetainedPageOne('كَلِمَةٌ'),
+        number: 1,
+        fontSha256: fixtureIntegrity,
+      }),
+    ),
+    http.get(foundationFont(1), fontResponse),
+  )
+
+  const qul = render(<MushafPage number={1} />)
+  const foundation = render(<MushafPage number={1} source={source} />)
+  await within(qul.container).findByText('بِسۡمِ')
+  await within(foundation.container).findAllByText('كَلِمَةٌ')
+
+  const families = Array.from(fonts, (font) => font.family)
+  expect(new Set(families).size).toBe(2)
+  qul.unmount()
+  expect(fonts.size).toBe(1)
+  expect(within(foundation.container).getAllByText('كَلِمَةٌ')).toHaveLength(29)
+  foundation.unmount()
+  expect(fonts.size).toBe(0)
+})
+
+it('shares concurrent Foundation reads and revalidates a later visit even with an active reader', async () => {
+  const fonts = supportPageFont()
+  const url = 'https://example.test/quran/pages/1'
+  const fetchPage = vi.fn(globalThis.fetch)
+  const source = createQuranFoundationSource(url, fetchPage)
+  const request = vi.fn(() => {
+    if (requestCount++ > 0) return new HttpResponse(null, { status: 503 })
+    return HttpResponse.json({
+      ...makeRetainedPageOne('كَلِمَةٌ'),
+      number: 1,
+      fontSha256: fixtureIntegrity,
+    })
+  })
+  let requestCount = 0
+  server.use(http.get(url, request), http.get(foundationFont(1), fontResponse))
+
+  const first = render(<MushafPage number={1} source={source} />)
+  const second = render(<MushafPage number={1} source={source} />)
+  await within(first.container).findAllByText('كَلِمَةٌ')
+  await within(second.container).findAllByText('كَلِمَةٌ')
+  expect(request).toHaveBeenCalledTimes(1)
+  expect(fonts.size).toBe(1)
+  first.unmount()
+  expect(fonts.size).toBe(1)
+
+  const later = render(<MushafPage number={1} source={source} />)
+  expect(await within(later.container).findByRole('alert')).toBeVisible()
+  expect(request).toHaveBeenCalledTimes(2)
+  expect(fetchPage).toHaveBeenCalledWith(
+    new URL(url),
+    expect.objectContaining({ cache: 'no-store' }),
+  )
+  expect(within(later.container).queryByText('كَلِمَةٌ')).not.toBeInTheDocument()
+  second.unmount()
+  expect(fonts.size).toBe(0)
+})
+
+it('discards a delayed Foundation page when switched to QUL at the same number', async () => {
+  const fonts = supportPageFont()
+  const url = 'https://example.test/quran/pages/1'
+  const source = createQuranFoundationSource(url)
+  const started = Promise.withResolvers<void>()
+  const response = Promise.withResolvers<Response>()
+  const canceled = Promise.withResolvers<void>()
+  server.use(
+    http.get(asset('p1.json'), pageResponse),
+    http.get(url, ({ request }) => {
+      request.signal.addEventListener('abort', () => canceled.resolve(), {
+        once: true,
+      })
+      started.resolve()
+      return response.promise
+    }),
+    http.get(foundationFont(1), fontResponse),
+  )
+  const reader = render(<MushafPage number={1} source={source} />)
+  await started.promise
+
+  reader.rerender(<MushafPage number={1} />)
+  await canceled.promise
+  response.resolve(
+    HttpResponse.json({
+      ...makeRetainedPageOne('كَلِمَةٌ'),
+      number: 1,
+      fontSha256: fixtureIntegrity,
+    }),
+  )
+
+  expect(await screen.findByText('بِسۡمِ')).toBeInTheDocument()
+  expect(screen.queryByText('كَلِمَةٌ')).not.toBeInTheDocument()
+  expect(fonts.size).toBe(1)
 })

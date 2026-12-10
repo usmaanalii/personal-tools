@@ -28,6 +28,9 @@ test('opens the generated Mushaf Docs page from its deployed URL', async ({
   await page.goto('./storybook/?path=/docs/playground-mushaf--docs')
   const preview = page.frameLocator('iframe[title="storybook-preview-iframe"]')
   await expect(
+    preview.getByRole('row', { name: /source.*Defaults to QUL/ }),
+  ).toBeVisible()
+  await expect(
     preview.getByRole('row', { name: /highlightedWords.*Controlled list/ }),
   ).toBeVisible()
   await expect(
@@ -65,6 +68,38 @@ test('loads real QUL fonts in embedded Storybook panels and retains the shared f
   await page.getByRole('button', { name: 'Remove matching page' }).click()
   await expect(duplicate).toHaveCount(0)
   expect(await fontIsLoaded()).toBe(true)
+})
+
+test('registers separate native fonts for same-number readers in the Foundation fixture story', async ({
+  page,
+}) => {
+  await page.goto(
+    './storybook/iframe.html?id=playground-mushaf--foundation-and-qul',
+  )
+  const foundation = page.getByRole('region', {
+    name: 'Foundation fixture reader',
+  })
+  const qul = page.getByRole('region', { name: 'QUL reader' })
+  const foundationPage = foundation.getByRole('region', {
+    name: 'Mushaf page 1',
+  })
+  const qulPage = qul.getByRole('region', { name: 'Mushaf page 1' })
+
+  await expect(foundationPage).toBeVisible()
+  await expect(qulPage).toBeVisible()
+  const [foundationFont, qulFont] = await Promise.all(
+    [foundationPage, qulPage].map((reader) =>
+      reader.evaluate((element) => {
+        const family = getComputedStyle(element).fontFamily
+        return [...document.fonts].find(
+          (font) => font.family === family && font.status === 'loaded',
+        )?.family
+      }),
+    ),
+  )
+  expect(foundationFont).toBeDefined()
+  expect(qulFont).toBeDefined()
+  expect(foundationFont).not.toBe(qulFont)
 })
 
 for (const [route, heading] of [

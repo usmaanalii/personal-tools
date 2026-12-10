@@ -3,6 +3,11 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useId, useLayoutEffect, useState } from 'react'
 import { MushafPage, pageCount, type WordReference } from './mushaf-page'
 
+import {
+  createFoundationStorySource,
+  fixturePages,
+} from './quran-foundation-story-fixture'
+
 const assetBaseUrl: string = import.meta.env.STORYBOOK_QUL_ASSETS
 const meta = {
   title: 'Playground/Mushaf',
@@ -12,8 +17,18 @@ const meta = {
   args: { number: 3, assetBaseUrl },
   argTypes: {
     number: {
-      description: 'One-based page number in the 604-page QCF V2 edition.',
+      description: 'One-based page number supported by the selected source.',
       control: { type: 'number', min: 1, max: pageCount, step: 1 },
+    },
+    source: {
+      description:
+        'Defaults to QUL (1421H). Use createQuranFoundationSource for the independent 1441H edition. The source provides its page count and owns asset verification.',
+      control: false,
+    },
+    onRetry: {
+      description:
+        'Optional callback for moving focus to a surrounding control when retry starts.',
+      control: false,
     },
     assetBaseUrl: {
       description:
@@ -191,4 +206,63 @@ export const Loading: Story = {
 export const AssetFailure: Story = {
   tags: ['!autodocs'],
   render: ({ number }) => <AssetState number={number} failure />,
+}
+
+export const FoundationAndQul: Story = {
+  name: 'Foundation adapter fixture and QUL',
+  args: { number: 1 },
+  argTypes: {
+    number: { control: 'select', options: fixturePages },
+  },
+  render: function FoundationAndQulStory({ number }) {
+    const [source] = useState(() => createFoundationStorySource(assetBaseUrl))
+
+    return (
+      <>
+        <p className="mb-4 max-w-prose">
+          The Foundation adapter uses synthetic responses and permitted QUL
+          fonts in this example. The right-hand reader shows the QUL edition.
+        </p>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] items-start gap-4">
+          <FoundationFixtureReader
+            key={number}
+            number={number}
+            source={source}
+          />
+          <section aria-label="QUL reader" className="min-w-0">
+            <MushafPage number={number} assetBaseUrl={assetBaseUrl} />
+          </section>
+        </div>
+      </>
+    )
+  },
+}
+
+function FoundationFixtureReader({
+  number,
+  source,
+}: Pick<React.ComponentProps<typeof MushafPage>, 'number' | 'source'>) {
+  const [words, setWords] = useState<readonly WordReference[]>([])
+  return (
+    <section
+      aria-label="Foundation fixture reader"
+      className="grid min-w-0 gap-3"
+    >
+      <Button variant="outline" onClick={() => setWords([])}>
+        Clear highlights
+      </Button>
+      <MushafPage
+        number={number}
+        source={source}
+        highlightedWords={words}
+        onWordActivate={({ ref }) =>
+          setWords((previous) =>
+            previous.includes(ref)
+              ? previous.filter((word) => word !== ref)
+              : [...previous, ref],
+          )
+        }
+      />
+    </section>
+  )
 }

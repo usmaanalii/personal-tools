@@ -1,6 +1,12 @@
 import { expect, it } from 'vitest'
-import { makePageOneResponse, makeRetainedPageOne } from './page-one.test-data'
-import { parsePageOne, parseRetainedPageOne } from './page-one'
+import {
+  makePageOneResponse,
+  makeRetainedPageOne,
+} from './quran-foundation.test-data'
+import {
+  parsePageOne,
+  parseRetainedPageOne,
+} from './quran-foundation-opening-page'
 
 it('rejects hosted words without readable Arabic', () => {
   const invalid = makeRetainedPageOne('123')

@@ -1,4 +1,4 @@
-import type { Page } from './mushaf-pages'
+import type { MushafPageAssets } from './mushaf-source'
 
 export const linePadding = 1.5
 export const wordGap = 0.2
@@ -16,17 +16,17 @@ export function getFittedFontSize(lines: readonly (readonly number[])[]) {
   }, maximumSize)
 }
 
-export function measurePageFontSize(page: Page, font: FontFace) {
-  if (page.page <= 2) return defaultSize
+export function measurePageFontSize({ number, lines, font }: MushafPageAssets) {
+  if (number <= 2) return defaultSize
 
   const context = document.createElement('canvas').getContext('2d')
   if (!context) return defaultSize
 
   context.font = `100px "${font.family}"`
-  const lines = page.lines.flatMap((line) =>
+  const widths = lines.flatMap((line) =>
     line.type === 'ayah'
       ? [line.tokens.map((token) => context.measureText(token.glyph).width)]
       : [],
   )
-  return getFittedFontSize(lines)
+  return getFittedFontSize(widths)
 }

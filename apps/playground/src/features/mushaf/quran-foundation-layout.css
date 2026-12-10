@@ -1,0 +1,65 @@
+.foundation-mushaf-sheet {
+  container-type: inline-size;
+  aspect-ratio: 443 / 624;
+}
+
+.foundation-mushaf-sheet .mushaf-lines {
+  padding: 0;
+}
+
+.foundation-mushaf-sheet .mushaf-line {
+  align-items: center;
+  block-size: 10.2cqi;
+  gap: 0.25cqi;
+}
+
+.foundation-mushaf-sheet[data-layout="opening"] .mushaf-line:first-child {
+  block-size: 22cqi;
+  margin-block-end: 13cqi;
+}
+
+.foundation-mushaf-sheet[data-layout="opening"]
+  .mushaf-line:first-child
+  .mushaf-heading {
+  font-family: var(--theme-font-body);
+  font-size: 4.6cqi;
+}
+
+.foundation-mushaf-sheet .mushaf-glyph {
+  font-size: 6.2cqi;
+  line-height: 1;
+  white-space: pre;
+}
+
+.foundation-mushaf-sheet .mushaf-glyph:hover:not([aria-pressed="true"]) {
+  background: transparent;
+}
+
+.foundation-mushaf-sheet .mushaf-glyph[aria-pressed="true"]:hover {
+  background: var(--theme-primary);
+}
+
+.foundation-mushaf-sheet .mushaf-glyph:focus-visible {
+  position: relative;
+}
+
+.foundation-mushaf-sheet .mushaf-load-error {
+  margin-block-start: 0;
+}
+
+.foundation-mushaf-sheet[data-layout="second"] .mushaf-lines {
+  padding-block-start: 24cqi;
+}
+
+.foundation-mushaf-sheet[data-layout="ordinary"] .mushaf-lines {
+  padding: 8cqi var(--mushaf-line-padding);
+}
+
+.foundation-mushaf-sheet[data-layout="ordinary"] .mushaf-line {
+  block-size: 8.2cqi;
+  gap: var(--mushaf-word-gap);
+}
+
+.foundation-mushaf-sheet[data-layout="ordinary"] .mushaf-glyph {
+  font-size: var(--mushaf-glyph-size);
+}

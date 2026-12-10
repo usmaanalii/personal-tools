@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { pageOneSchema } from '@scratch-pages/api-contracts/quran-mushaf'
 
-const readableArabic = /[\u0621-\u063a\u0641-\u064a\u0671]/u
+import { readableArabic } from './mushaf-source'
 
 const pageWord = z.object({
   page_number: z.literal(1),

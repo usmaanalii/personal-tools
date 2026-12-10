@@ -4,7 +4,10 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { expect, it, vi } from 'vitest'
 import { server } from '../../test-server'
-import { makePageOneResponse, makeRetainedPageOne } from './page-one.test-data'
+import {
+  makePageOneResponse,
+  makeRetainedPageOne,
+} from '../../features/mushaf/quran-foundation.test-data'
 import QuranComMushafLab from './quran-com-mushaf-lab'
 
 const pathname = (file: string) =>
@@ -370,4 +373,38 @@ it('shows a retryable error when a word has no readable Arabic', async ({
   expect(
     screen.queryByRole('region', { name: 'Mushaf page 1' }),
   ).not.toBeInTheDocument()
+})
+
+it('rejects a numbered page with a noncanonical word reference', async ({
+  onTestFinished,
+}) => {
+  const number = 302
+  serveEdition(onTestFinished, number)
+  server.use(
+    http.get(`${editionApi}/${number}`, () =>
+      HttpResponse.json({
+        number,
+        fontSha256: fixtureFontDigest,
+        lines: [
+          {
+            number: 1,
+            tokens: [
+              {
+                kind: 'word',
+                glyph: 'X',
+                arabic: 'كَلِمَةٌ',
+                reference: '18:75:0',
+              },
+            ],
+          },
+        ],
+      }),
+    ),
+  )
+  render(<QuranComMushafLab />)
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Mushaf page 302 could not be loaded',
+  )
+  expect(screen.queryByRole('button', { name: 'كَلِمَةٌ' })).not.toBeInTheDocument()
 })
