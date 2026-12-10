@@ -62,12 +62,19 @@ details out of local test fixtures and tracked files.
 
 ## Quran.com Mushaf lab
 
+The live lab is serving page 1. The production API has published all 604 pages.
+Pages will switch to numbered navigation after the first successful scheduled
+full-edition refresh. The current Pages run verified the lab route and skipped
+the numbered-page test. [Live lab](https://usmaanalii.github.io/personal-tools/quran-com-mushaf/)
+· [Pages verification](https://github.com/usmaanalii/personal-tools/actions/runs/48580312138/job/149275951608)
+· [Backend verification](../../supabase/functions/README.md#qurancom-mushaf-full-edition)
+
 The local lab at `/personal-tools/quran-com-mushaf/` shows page 1 of Quran
 Foundation's QCF V2 Mushaf 1 (1441H reference). Select a word by touch, mouse
 or keyboard to highlight it and see its Arabic and one-based Quran reference.
 Closing details returns focus to the word. The reader reserves the page area
 while the JSON and matching font load. If either asset fails validation, retry
-from the page. The lab has no page picker in this slice.
+from the page. This local preview has no page picker.
 
 Build a local preview using Node 24. With the existing macOS Keychain setup
 for the production Quran Foundation credentials, run these commands from the

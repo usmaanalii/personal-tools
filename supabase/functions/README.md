@@ -95,6 +95,15 @@ and checkpoint out of build artefacts and logs.
 
 ### Quran.com Mushaf full edition
 
+Production published all 604 pages on 10 December 2026. Version 3 of the
+`quran-mushaf` Edge Function returned pages 1, 2, 3, 302 and 604 with their
+expected page numbers and font digests. The recovery drill confirmed that a
+blocked Content Sync request preserved the publication and that a normal retry
+advanced its revision. The first scheduled full-edition refresh is pending.
+[Bootstrap run](https://github.com/usmaanalii/personal-tools/actions/runs/48675213271)
+· [Recovery drill](https://github.com/usmaanalii/personal-tools/actions/runs/48675430106)
+· [Production Edge Functions](https://supabase.com/dashboard/project/igcpdfceijwqescflyub/functions)
+
 Apply the full-edition migration and deploy the `quran-mushaf` Edge Function
 before switching the `quran-mushaf-sync-production` environment variable
 `MUSHAF_SYNC_EDITION` to `full`. The worker uses the same three Quran Foundation
@@ -107,10 +116,11 @@ the pages and leaves a withdrawal record so a later refresh can detect restorati
 
 Use the manual workflow run for the first publication. Verify numbered reads for
 pages 1, 2, 3, 302 and 604, one scheduled refresh, and the recovery drill before
-changing the Pages hosted URL. Check direct load and reload for page 302 and a
-word selection on the deployed reader. If the rollout needs to return to page-one
-coverage, restore the previous hosted URL and keep the worker running to keep the
-retained data current. [Playground deployment settings](../../apps/playground/README.md#qurancom-mushaf-lab)
+changing the Pages hosted URL. On the deployed reader, open page 302 directly,
+select a word, then navigate to page 604 and reload it. If the rollout needs to
+return to page-one coverage, restore the previous hosted URL and keep the worker
+running to keep the retained data current.
+[Playground deployment settings](../../apps/playground/README.md#qurancom-mushaf-lab)
 
 The full-edition endpoint returns the projection for one requested page under
 `/functions/v1/quran-mushaf/pages/<number>`. Its expected font digest comes from
