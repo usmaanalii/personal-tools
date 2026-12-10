@@ -2,6 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(5);
 
+load 'safeupdate';
 set local role service_role;
 
 select public.quran_mushaf_publish_edition(
