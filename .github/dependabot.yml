@@ -11,7 +11,7 @@ updates:
     multi-ecosystem-group: daily-dependencies
     open-pull-requests-limit: 5
   - package-ecosystem: npm
-    directory: /apps/playground
+    directory: /apps/prototype
     patterns:
       - "*"
     multi-ecosystem-group: daily-dependencies

@@ -74,23 +74,23 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
           VITE_ACCOUNT_DELETION_ENABLED: ${{ github.ref == 'refs/heads/main' && 'true' || 'false' }}
-          VITE_PLAYGROUND_POLICY_EFFECTIVE_DATE: ${{ github.ref == 'refs/heads/main' && vars.PLAYGROUND_POLICY_EFFECTIVE_DATE || '' }}
-          PLAYGROUND_POLICY_CONTACT: ${{ github.ref == 'refs/heads/main' && secrets.PLAYGROUND_POLICY_CONTACT || '' }}
+          VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE: ${{ github.ref == 'refs/heads/main' && (vars.PROTOTYPE_POLICY_EFFECTIVE_DATE || vars.PLAYGROUND_POLICY_EFFECTIVE_DATE) || '' }}
+          PROTOTYPE_POLICY_CONTACT: ${{ github.ref == 'refs/heads/main' && (secrets.PROTOTYPE_POLICY_CONTACT || secrets.PLAYGROUND_POLICY_CONTACT) || '' }}
           VITE_QURAN_COM_MUSHAF_HOSTED_URL: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL || '' }}
           VITE_QURAN_COM_MUSHAF_PREVIEW: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL != '' && 'true' || 'false' }}
       - name: Install Chromium
-        run: pnpm --filter playground exec playwright install --with-deps chromium
+        run: pnpm --filter prototype exec playwright install --with-deps chromium
       - name: Verify the complete artifact under the deployment prefix
         run: pnpm test:pages
         env:
-          VITE_PLAYGROUND_POLICY_EFFECTIVE_DATE: ${{ github.ref == 'refs/heads/main' && vars.PLAYGROUND_POLICY_EFFECTIVE_DATE || '' }}
+          VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE: ${{ github.ref == 'refs/heads/main' && (vars.PROTOTYPE_POLICY_EFFECTIVE_DATE || vars.PLAYGROUND_POLICY_EFFECTIVE_DATE) || '' }}
           VITE_QURAN_COM_MUSHAF_PREVIEW: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL != '' && 'true' || 'false' }}
       - name: Verify catalogue component presentation
         run: pnpm test:catalogue
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         if: needs.selection.outputs.pages == 'true'
         with:
-          path: apps/playground/dist
+          path: apps/prototype/dist
 
   backend:
     name: Deploy and verify Supabase Edge Functions
@@ -111,10 +111,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Generate licensed release assets
         run: |
-          pnpm --filter playground quran:backend
-          pnpm --filter playground lane:data
-          pnpm --filter playground mufradat:data
-          pnpm --filter playground exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran/coverage-data
+          pnpm --filter prototype quran:backend
+          pnpm --filter prototype lane:data
+          pnpm --filter prototype mufradat:data
+          pnpm --filter prototype exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran/coverage-data
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: "3.0.0"
@@ -196,13 +196,13 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
-      - run: pnpm install --frozen-lockfile --filter playground...
+      - run: pnpm install --frozen-lockfile --filter prototype...
       - name: Install Chromium
-        run: pnpm --filter playground exec playwright install --with-deps chromium
+        run: pnpm --filter prototype exec playwright install --with-deps chromium
       - name: Verify the public Pages routes
         run: PLAYWRIGHT_BASE_URL="${PLAYWRIGHT_BASE_URL%/}/" pnpm test:pages
         env:
           PLAYWRIGHT_BASE_URL: ${{ needs.deploy.outputs.page_url }}
-          VITE_PLAYGROUND_POLICY_EFFECTIVE_DATE: ${{ vars.PLAYGROUND_POLICY_EFFECTIVE_DATE }}
+          VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE: ${{ (vars.PROTOTYPE_POLICY_EFFECTIVE_DATE || vars.PLAYGROUND_POLICY_EFFECTIVE_DATE) }}
           VITE_QURAN_COM_MUSHAF_HOSTED_URL: ${{ vars.QURAN_COM_MUSHAF_HOSTED_URL }}
           VITE_QURAN_COM_MUSHAF_PREVIEW: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL != '' && 'true' || 'false' }}

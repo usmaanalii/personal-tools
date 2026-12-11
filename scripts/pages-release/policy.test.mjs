@@ -92,7 +92,7 @@ test('selects only Pages when a frontend file changes', async () => {
     {},
     {
       latest: async () => verified,
-      changedSince: async () => ['apps/playground/src/main.tsx'],
+      changedSince: async () => ['apps/prototype/src/main.tsx'],
     },
   )
   assert.deepEqual(result, { backend: false, pages: true })
@@ -112,7 +112,7 @@ test('selects only Pages when the shared auth package changes', async () => {
 
 test('a frontend dependency bump leaves the verified Edge Functions in place', async () => {
   const revision = 'b'.repeat(40)
-  const manifest = 'apps/playground/package.json'
+  const manifest = 'apps/prototype/package.json'
   const lock = 'pnpm-lock.yaml'
   const oldManifest = readFileSync(manifest, 'utf8')
   const oldLock = readFileSync(lock, 'utf8')
@@ -141,7 +141,7 @@ test('a changed Zod resolution selects the backend even when only the lockfile c
   const revision = 'b'.repeat(40)
   const lock = readFileSync('pnpm-lock.yaml', 'utf8')
   const manifest = JSON.parse(
-    readFileSync('apps/playground/package.json', 'utf8'),
+    readFileSync('apps/prototype/package.json', 'utf8'),
   )
   const updatedLock = lock.replaceAll(manifest.dependencies.zod, '99.0.0')
   assert.notEqual(updatedLock, lock)
@@ -180,7 +180,7 @@ test('unreadable generator dependencies require a backend release', async () => 
 
 test('frontend and unrelated changes reuse the verified backend', () => {
   assert.equal(
-    needsBackendRelease(['apps/playground/src/main.tsx', 'README.md']),
+    needsBackendRelease(['apps/prototype/src/main.tsx', 'README.md']),
     false,
   )
 })
@@ -202,12 +202,12 @@ test('each shipped backend input selects a backend release', () => {
     'supabase/functions/quran/deno.lock',
     'supabase/functions/hello/index.ts',
     'packages/api-contracts/src/hello.ts',
-    'apps/playground/data/quran/publication.json',
-    'apps/playground/data/lane/source.zip',
-    'apps/playground/data/mufradat/source.xml',
-    'apps/playground/scripts/quran-data/coverage-index.mjs',
-    'apps/playground/scripts/lane-data/import.py',
-    'apps/playground/scripts/mufradat-data/import.py',
+    'apps/prototype/data/quran/publication.json',
+    'apps/prototype/data/lane/source.zip',
+    'apps/prototype/data/mufradat/source.xml',
+    'apps/prototype/scripts/quran-data/coverage-index.mjs',
+    'apps/prototype/scripts/lane-data/import.py',
+    'apps/prototype/scripts/mufradat-data/import.py',
     '.github/workflows/deploy-pages.yml',
     '.github/actions/setup-release-node/action.yml',
     'scripts/release-shared/github.mjs',

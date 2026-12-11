@@ -5,7 +5,7 @@ const generators = ['quran:backend', 'lane:data', 'mufradat:data']
 // The Node generators use Zod directly and through the shared/function sources.
 // Hosted runtime dependencies are pinned separately by the function Deno locks.
 const generatorWorkspaces = [
-  'apps/playground',
+  'apps/prototype',
   'packages/api-contracts',
   'supabase/functions',
 ]

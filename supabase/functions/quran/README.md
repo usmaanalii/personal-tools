@@ -2,7 +2,7 @@
 
 See [Edge Function releases](../../../.github/workflows/README.md#edge-function-releases) for the current release procedure.
 
-Read-only bridge between Playground and the current Quran Foundation Content and Search APIs. It uses native fetch and the documented OAuth2 Client Credentials flow; no database, service-role client, or user login is needed. The official SDK 3.15.1 was evaluated: its token cache handles early renewal but its Content path lacks in-flight token coordination and a 401 retry. The HTTP integration implements the documented lifecycle directly instead of adding SDK-specific workarounds.
+Read-only bridge between Prototype and the current Quran Foundation Content and Search APIs. It uses native fetch and the documented OAuth2 Client Credentials flow; no database, service-role client, or user login is needed. The official SDK 3.15.1 was evaluated: its token cache handles early renewal but its Content path lacks in-flight token coordination and a 401 retry. The HTTP integration implements the documented lifecycle directly instead of adding SDK-specific workarounds.
 
 ## Configuration
 
@@ -224,13 +224,13 @@ result falls back to temporary unavailability. This budget is not a hosted SLO.
 Generate the complete local package from the repository root:
 
 ```sh
-pnpm --filter playground quran:backend
+pnpm --filter prototype quran:backend
 ```
 
 The output is gitignored `supabase/functions/quran/data/`. Its manifest records
 gzip hashes, decoded sizes, pinned provenance, reference identity and preview
 status. `supabase/config.toml` includes the explicit nested gzip glob and notices
-for bundling. Use `pnpm --filter playground quran:backend` for a release package.
+for bundling. Use `pnpm --filter prototype quran:backend` for a release package.
 That command refuses to write data while publication evidence is absent.
 Preview packages must not be deployed. The raw Supabase CLI does not enforce
 this project guard; always regenerate through the guarded release command.
@@ -238,7 +238,7 @@ Deploy with the Docker bundler. Do not use `--use-api`: its successful upload
 does not include the static assets needed by this reader. Verify an available
 grammar response after every deployment.
 
-Publication evidence in `apps/playground/data/quran/publication.json` records
+Publication evidence in `apps/prototype/data/quran/publication.json` records
 the published website/application-use grant reviewed on 2026-11-06. The original
 source ZIP and notices are preserved. Package and deploy the backend first. Verify aligned and
 unavailable occurrences, real latency, CORS and legacy responses before frontend
@@ -264,8 +264,8 @@ retain their contracts.
 Generate both backend datasets before a release:
 
 ```sh
-pnpm --filter playground quran:backend
-pnpm --filter playground lane:data
+pnpm --filter prototype quran:backend
+pnpm --filter prototype lane:data
 ```
 
 The Lane command uses Python 3 and the pinned, unchanged archive offline.
@@ -279,7 +279,7 @@ calls the real local Deno route using bundled Lane files and fixture verse data.
 These checks do not establish hosted Supabase bundling or physical-device use.
 
 Initial coverage is eight entries through three root mappings and two lemma
-exceptions. See [source, licence and coverage](../../../apps/playground/data/lane/README.md).
+exceptions. See [source, licence and coverage](../../../apps/prototype/data/lane/README.md).
 Deploy and verify name/Allah matches, multiple mercy entries, no-match and retry
 outcomes, CORS and existing content before frontend publication.
 The #20 route is available in function version 9, recorded below.
@@ -296,15 +296,15 @@ Source/index/entry read failures return a safe 503 and remain retryable.
 
 `bundled-mufradat.ts` checks asset checksums and caches successfully validated data.
 The source review, four-entry mapping set and CC BY-NC-SA 4.0 conditions are
-documented in [Mufradāt sources](../../../apps/playground/data/mufradat/README.md).
+documented in [Mufradāt sources](../../../apps/prototype/data/mufradat/README.md).
 Only original Arabic is distributed. No published English translation is included.
 
 Before deployment, generate all three datasets:
 
 ```sh
-pnpm --filter playground quran:backend
-pnpm --filter playground lane:data
-pnpm --filter playground mufradat:data
+pnpm --filter prototype quran:backend
+pnpm --filter prototype lane:data
+pnpm --filter prototype mufradat:data
 ```
 
 The last command uses Python 3 and pinned offline inputs.
@@ -340,7 +340,7 @@ Offline dictionary occurrence reports are excluded from `static_files`.
 Browser builds contain attribution notices and API client code; they contain no dictionary packs or entry files.
 
 Each dictionary's `coverage.json` records the raw 114-chapter inventory, baseline and expanded associations, snapshot-verified denominators, unresolved keys and every word identity.
-The overlap command in [Mufradāt sources](../../../apps/playground/data/mufradat/README.md#reproducible-import-and-delivery) verifies common input identity and hashes both reports.
+The overlap command in [Mufradāt sources](../../../apps/prototype/data/mufradat/README.md#reproducible-import-and-delivery) verifies common input identity and hashes both reports.
 The chapters 1–2 reference verifies 5,250 occurrences, including 5,221 in Al-Baqarah.
 Expanded Lane associates 3,105 Al-Baqarah words; Mufradāt associates 1,258.
 Both associate 1,099 of those words.
@@ -372,7 +372,7 @@ without a match claim. Every continuation retains the same lookup provenance.
 The legacy route and responses without metadata remain compatible.
 The reader treats missing provenance as unavailable and never reconstructs it from
 provider fields, query parameters or Arabic spelling.
-See [matching policy and reader states](../../../apps/playground/data/lane/README.md#match-provenance-45).
+See [matching policy and reader states](../../../apps/prototype/data/lane/README.md#match-provenance-45).
 
 Before publishing the frontend, regenerate all three datasets and deploy the
 complete function with the documented Docker bundler. Verify live name/Allah lemma
@@ -442,7 +442,7 @@ lemma or root match basis.
 
 The owner confirmed noncommercial Playground use on 2026-11-14. The published
 Corpus terms permit attributed annotation use in a website or application.
-Apply that grant to the bounded results displayed in Playground. Preserve
+Apply that grant to the bounded results displayed in Prototype. Preserve
 the original imported spelling in each result and apply normalisation to
 comparison keys only. Keep the unchanged Corpus 0.4 archive and reproduce
 its Corpus and embedded Tanzil Uthmani 1.0.2 notices. The generated index
@@ -450,7 +450,7 @@ and verbatim notices stay in the function bundle, and the site links to the
 public source notices. This decision covers the integrated lookup. A
 downloadable, corpus-wide index needs a separate decision.
 [Corpus terms](https://corpus.quran.com/download/) ·
-[Pinned Corpus and Tanzil notices](../../../apps/playground/data/quran/README.md#publication-status)
+[Pinned Corpus and Tanzil notices](../../../apps/prototype/data/quran/README.md#publication-status)
 
 Lane and Mufradāt contribute status, match basis, and counts per source.
 Keep the source credits and licence links with the results via the page's
@@ -458,8 +458,8 @@ source notices. The underlying Lane mapping adaptation is CC BY-SA 3.0 US.
 The reviewed OpenITI Mufradāt mapping adaptation is CC BY-NC-SA 4.0. Each
 source retains its own licence and the lookup returns no headwords, entry IDs,
 or article bodies.
-[Lane source and licence](../../../apps/playground/data/lane/README.md#attribution-and-licence) ·
-[Mufradāt source and licence](../../../apps/playground/data/mufradat/README.md#licence-and-attribution)
+[Lane source and licence](../../../apps/prototype/data/lane/README.md#attribution-and-licence) ·
+[Mufradāt source and licence](../../../apps/prototype/data/mufradat/README.md#licence-and-attribution)
 
 Quran Foundation evidence on the page is limited to documented chapter
 availability and historical aggregate join counts. The lookup index uses
@@ -473,13 +473,13 @@ Generate the existing morphology and both dictionary bundles. Generate the
 coverage asset from the workspace root:
 
 ```sh
-pnpm --filter playground exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran/coverage-data
+pnpm --filter prototype exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran/coverage-data
 ```
 
 The Docker bundler selects the coverage index, checksum manifest and verbatim
 notice via `static_files`. Keep the array on one line in `supabase/config.toml`
 because the lexicon release test reads it in that format. After changing the
-array, run `pnpm --filter playground test lexicon-release.test.ts` before
+array, run `pnpm --filter prototype test lexicon-release.test.ts` before
 deploying.
 
 Run the local function and verify word form, exact
@@ -549,10 +549,10 @@ From the repository root using Node 24:
 ```sh
 pnpm test:functions
 pnpm --filter edge-functions test:coverage
-pnpm --filter playground test
-pnpm --filter playground typecheck
-pnpm --filter playground build
-pnpm --filter playground test:e2e
+pnpm --filter prototype test
+pnpm --filter prototype typecheck
+pnpm --filter prototype build
+pnpm --filter prototype test:e2e
 pnpm lint
 ```
 

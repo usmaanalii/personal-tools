@@ -4,13 +4,13 @@
 
 A required check must report a result even when a PR does not affect its app. A workflow-level `paths` filter can skip the whole workflow and leave that check pending, blocking the merge.
 
-Let PR workflows start, then decide which jobs need to run. The Playground Playwright workflow uses `dorny/paths-filter` in its `changes` job and runs `playwright` only for relevant changes. A skipped job counts as success for required checks. Its main-branch pushes still use workflow-level path filters because those runs are not PR merge checks; a manual run starts the Playwright job.
+Let PR workflows start, then decide which jobs need to run. The Prototype Playwright workflow uses `dorny/paths-filter` in its `changes` job and runs `playwright` only for relevant changes. A skipped job counts as success for required checks. Its main-branch pushes still use workflow-level path filters because those runs are not PR merge checks; a manual run starts the Playwright job.
 
 The Vercel workflow uses a project list and an always-running summary check for the same reason.
 
 ## Shared release setup
 
-Pages, Supabase and Vercel jobs use the [release Node setup action](../actions/setup-release-node/action.yml) after checkout. It owns the action pins and package-manager cache. The pnpm setup action reads the version from `packageManager` in the root `package.json`, including in the standalone lint and Playground E2E workflows. Each job chooses its Node version and runs its own frozen install, keeping selection, build and browser dependencies scoped to the job that uses them.
+Pages, Supabase and Vercel jobs use the [release Node setup action](../actions/setup-release-node/action.yml) after checkout. It owns the action pins and package-manager cache. The pnpm setup action reads the version from `packageManager` in the root `package.json`, including in the standalone lint and Prototype E2E workflows. Each job chooses its Node version and runs its own frozen install, keeping selection, build and browser dependencies scoped to the job that uses them.
 
 The release scripts share a [GitHub repository client](../../scripts/release-shared/github.mjs) for metadata reads. Each platform owns its deployment baseline and release decisions. Treat changes to the setup action and shared release client as release inputs for their consumers.
 
@@ -36,13 +36,13 @@ Require **Next.js quality and E2E** and **Biome lint** in branch protection. The
 
 Generated output follows `.gitignore`. Biome also excludes generated Next.js declarations and `pnpm-lock.yaml`. Its formatter skips the pinned Quran foundation snapshot to preserve its recorded checksum, while lint still checks that file. Biome leaves import organisation disabled. Ruff checks Python import order. The separate Next.js quality job runs the app's additional Biome lint rules and checks its formatting with Biome.
 
-## Playground Quran reader
+## Prototype Quran reader
 
-The Pages and Playground E2E workflows use Node 24. Both run the separate Edge Function API-contract suite. This does not change the root Node pin or the separate Next.js job.
+The Pages and Prototype E2E workflows use Node 24. Both run the separate Edge Function API-contract suite. This does not change the root Node pin or the separate Next.js job.
 
-Playground app changes and any Edge Function workspace changes trigger Playground E2E. The workflow runs frontend Vitest tests and `pnpm test:functions`, builds the static production files, then uses desktop and mobile browsers to check routing, refresh and layout under `/personal-tools/`. There is no SPA fallback. The browser checks use fixture content; detailed page and handler tests use Vitest with MSW supplying HTTP responses.
+Prototype app changes and any Edge Function workspace changes trigger Prototype E2E. The workflow runs frontend Vitest tests and `pnpm test:functions`, builds the static production files, then uses desktop and mobile browsers to check routing, refresh and layout under `/personal-tools/`. There is no SPA fallback. The browser checks use fixture content; detailed page and handler tests use Vitest with MSW supplying HTTP responses.
 
-Changes in `packages/auth/**` trigger Playground E2E and select the Pages and Next.js apps. An auth-only change reuses the verified Supabase backend.
+Changes in `packages/auth/**` trigger Prototype E2E and select the Pages and Next.js apps. An auth-only change reuses the verified Supabase backend.
 
 To check an existing deployment against real services, run the workflow manually with `deployment_url`. Include the path prefix and trailing slash. That input runs `test:smoke`; the E2E workflow does not deploy anything.
 
@@ -50,13 +50,13 @@ The Pages workflow deploys and verifies required Supabase changes before publish
 
 ## Shared style guide
 
-Changes in `packages/design-tokens/**` or `packages/ui/**` cause Pages, Playground E2E and Next checks to run, including the PR change-detection steps. Pages builds and checks the shared UI Storybook catalogue as part of its combined artifact. Next independently builds and checks its consumer; it does not repeat the catalogue build.
+Changes in `packages/design-tokens/**` or `packages/ui/**` cause Pages, Prototype E2E and Next checks to run, including the PR change-detection steps. Pages builds and checks the shared UI Storybook catalogue as part of its combined artifact. Next independently builds and checks its consumer; it does not repeat the catalogue build.
 
-The short frontend/function Vitest suites remain in Pages to prevent publication on failure and in Playground E2E for independently dispatched verification. Pages browser checks cover artifact assembly, nested catalogue assets and route refresh. Its separate `test:catalogue` step checks browser-only component presentation: semantic control mapping, portal typography and responsive composition. Both use the catalogue built once for that workflow. Playground's browser suite covers app routing, focus and responsive integration. Detailed state behaviour belongs in Vitest.
+The short frontend/function Vitest suites remain in Pages to prevent publication on failure and in Prototype E2E for independently dispatched verification. Pages browser checks cover artifact assembly, nested catalogue assets and route refresh. Its separate `test:catalogue` step checks browser-only component presentation: semantic control mapping, portal typography and responsive composition. Both use the catalogue built once for that workflow. Prototype's browser suite covers app routing, focus and responsive integration. Detailed state behaviour belongs in Vitest.
 
 The connection browser journeys run axe accessibility scans alongside their short route and action checks.
 
-Playground's #20 dictionary journey calls the actual local Quran Deno entry point
+Prototype's #20 dictionary journey calls the actual local Quran Deno entry point
 with generated, pinned Lane assets. Playwright owns that server on port 8000,
 starts it with empty provider credentials and restricted permissions, and builds
 the frontend against its local URL. Verse/provider responses remain fixtures.
@@ -66,9 +66,9 @@ production frontend; it does not prove the hosted Supabase gateway or deployment
 
 ## Shared API contracts
 
-Changes to `packages/api-contracts/**` cause Pages, Playground E2E and Next verification to run, including PR change detection. Changes to the deployed `hello` and `quran` sources select the backend through the Pages workflow.
+Changes to `packages/api-contracts/**` cause Pages, Prototype E2E and Next verification to run, including PR change detection. Changes to the deployed `hello` and `quran` sources select the backend through the Pages workflow.
 
-Playground E2E and the Pages quality job install Deno 2.9.6 and run `pnpm --filter edge-functions check:deno` with frozen lockfiles for `hello`, `quran` and `account-deletion`. Both jobs also run the Node/MSW handler tests. The Deno check covers imports and types. Hosted verification and provider credentials belong to the deployment jobs. Deploy and verify the Quran v2 backend before publishing the frontend that uses it.
+Prototype E2E and the Pages quality job install Deno 2.9.6 and run `pnpm --filter edge-functions check:deno` with frozen lockfiles for `hello`, `quran` and `account-deletion`. Both jobs also run the Node/MSW handler tests. The Deno check covers imports and types. Hosted verification and provider credentials belong to the deployment jobs. Deploy and verify the Quran v2 backend before publishing the frontend that uses it.
 
 ## Combined Pages artifact and Storybook
 
@@ -76,17 +76,17 @@ Playground E2E and the Pages quality job install Deno 2.9.6 and run `pnpm --filt
 
 Every push to `main` enters release selection. The workflow compares backend and Pages inputs with the newest verified deployment of each. Missing or uncertain history selects work. If a newer backend attempt failed, the workflow redeploys both functions even when a later commit restores the earlier source. This repairs partial releases after a revert. Frontend-only changes reuse the verified backend. A no-op skips the build and release jobs.
 
-For changes to the Playground manifest or the pnpm lockfile, backend selection compares the asset generator commands, their Node settings and the resolved Zod inputs. Frontend dependency bumps can still select Pages. If the workflow cannot compare the backend inputs, it selects a backend release.
+For changes to the Prototype manifest or the pnpm lockfile, backend selection compares the asset generator commands, their Node settings and the resolved Zod inputs. Frontend dependency bumps can still select Pages. If the workflow cannot compare the backend inputs, it selects a backend release.
 
-When Pages is selected, the build uploads `apps/playground/dist` and the deployment job publishes that exact artifact. The build cleans and builds Playground, then builds Storybook and copies the complete output to `dist/storybook/`. A single production concurrency group spans selection, checks, Supabase deployment and Pages publication. A newer push queues while a production release is running. The workflow checks the current `main` revision before starting either production write. PRs have separate groups and read-only permissions.
+When Pages is selected, the build uploads `apps/prototype/dist` and the deployment job publishes that exact artifact. The build cleans and builds Prototype, then builds Storybook and copies the complete output to `dist/storybook/`. A single production concurrency group spans selection, checks, Supabase deployment and Pages publication. A newer push queues while a production release is running. The workflow checks the current `main` revision before starting either production write. PRs have separate groups and read-only permissions.
 
 When selection requests Pages, **Verify the published Pages site** fails if publication was skipped or failed. After publication, it runs `pnpm test:pages` against the public site to check its routes, direct links and refreshes.
 
 The prefix-aware static server has no SPA fallback. Browser checks load every existing page shell directly and after refresh, and load the Storybook index/manager/preview through nested URLs. The local Quran check uses the existing HTTP fixture because the page waits for chapter data; no Storybook assets are intercepted. They do not prove backend connectivity. The prepublication check consumes the built artifact without rebuilding it. A failed test or build prevents upload/deployment.
 
-Before publishing: install Chromium with `pnpm --filter playground exec playwright install --with-deps chromium`, run `pnpm build:pages`, then `pnpm test:pages`. For an existing public deployment, run `PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm test:pages` (no local server or backend/asset mocks). Record the commit SHA, Pages run and hosted result on #33. The first hosted check passed on 2026-11-02 for commit `8a5706d` ([Pages run](https://github.com/usmaanalii/personal-tools/actions/runs/41484993463)); root Quick access now includes the verified Storybook URL.
+Before publishing: install Chromium with `pnpm --filter prototype exec playwright install --with-deps chromium`, run `pnpm build:pages`, then `pnpm test:pages`. For an existing public deployment, run `PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm test:pages` (no local server or backend/asset mocks). Record the commit SHA, Pages run and hosted result on #33. The first hosted check passed on 2026-11-02 for commit `8a5706d` ([Pages run](https://github.com/usmaanalii/personal-tools/actions/runs/41484993463)); root Quick access now includes the verified Storybook URL.
 
-To recover Pages, fix or revert the change through the approved commit and push workflow, or start a fresh dispatch on `main`. Keep Playground and Storybook together. Check the public routes after release. A failed prepublication run leaves the previous Pages deployment serving.
+To recover Pages, fix or revert the change through the approved commit and push workflow, or start a fresh dispatch on `main`. Keep Prototype and Storybook together. Check the public routes after release. A failed prepublication run leaves the previous Pages deployment serving.
 
 ## Edge Function releases
 

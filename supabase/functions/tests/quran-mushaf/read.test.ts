@@ -5,7 +5,7 @@ import { createMushafReadHandler } from '../../quran-mushaf/read.ts'
 import { server } from '../server'
 
 const databaseUrl = 'https://db.example'
-const appOrigin = 'https://playground.example'
+const appOrigin = 'https://prototype.example'
 const endpoint = 'https://edge.example/functions/v1/quran-mushaf/page-1'
 
 function setup() {
@@ -28,7 +28,7 @@ function setup() {
   return { handle, page }
 }
 
-it('returns only the retained page to the Playground origin with caching disabled', async () => {
+it('returns only the retained page to the Prototype origin with caching disabled', async () => {
   const { handle, page } = setup()
   server.use(
     http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
@@ -87,7 +87,7 @@ it('returns the requested page of the retained edition without the sync checkpoi
   expect(await response.json()).toEqual(requested)
 })
 
-it('rejects a request outside the configured Playground origins', async () => {
+it('rejects a request outside the configured Prototype origins', async () => {
   const { handle } = setup()
 
   const response = await handle(

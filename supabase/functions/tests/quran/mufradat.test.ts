@@ -27,7 +27,7 @@ async function withData(
   try {
     execFileSync('python3', [
       new URL(
-        '../../../../apps/playground/scripts/mufradat-data/import.py',
+        '../../../../apps/prototype/scripts/mufradat-data/import.py',
         import.meta.url,
       ).pathname,
       ...(expanded ? ['--expanded'] : []),
@@ -122,7 +122,7 @@ it('serves newly reviewed Al-Baqarah entries from the normal release import', as
   try {
     execFileSync(
       'pnpm',
-      ['--filter', 'playground', 'mufradat:data', '--output', directory],
+      ['--filter', 'prototype', 'mufradat:data', '--output', directory],
       { stdio: 'pipe' },
     )
     const read = handler(directory)

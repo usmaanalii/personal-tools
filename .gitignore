@@ -30,13 +30,13 @@ coverage/
 release-evidence/
 
 # Reproducible chapter assets are generated from pinned app-local source inputs.
-apps/playground/public/quran-data/
-apps/playground/public/quran-lexicons/
+apps/prototype/public/quran-data/
+apps/prototype/public/quran-lexicons/
 supabase/functions/quran/data/
 supabase/functions/quran/coverage-data/
 supabase/functions/quran/lane-data/
 supabase/functions/quran/mufradat-data/
-apps/playground/public/quran-mufradat/
+apps/prototype/public/quran-mufradat/
 
 # Original QUL downloads for local Mushaf development.
-/apps/playground/data/qul/downloads/
+/apps/prototype/data/qul/downloads/

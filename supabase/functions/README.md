@@ -24,7 +24,7 @@ tests/setup.ts               # shared MSW lifecycle and fake-timer reset
 
 Coverage includes the greeting and Quran handlers, Quran environment parsing, provider validation, bundled-file readers and the account-deletion handler and provider adapters. It excludes Deno entry points and does not verify platform authentication, deployed CORS or configured secrets. App deployment smoke tests exercise deployed assets and live service responses.
 
-The existing Playground E2E workflow runs these tests independently of the frontend tests and triggers on all `supabase/functions/**` changes. The Pages build also runs the backend suite. `pnpm test:all` includes this workspace.
+The existing Prototype E2E workflow runs these tests independently of the frontend tests and triggers on all `supabase/functions/**` changes. The Pages build also runs the backend suite. `pnpm test:all` includes this workspace.
 
 ## Development and deployment
 
@@ -74,12 +74,12 @@ evidence of freshness.
 Disable the workflow to pause it and manually refresh to recover after correcting
 the cause.
 
-The Playground reads its retained page through `GET /functions/v1/quran-mushaf/page-1`.
+The Prototype reads its retained page through `GET /functions/v1/quran-mushaf/page-1`.
 The Edge Function reads the `quran_mushaf_sync` key from Supabase's server-side
 `SUPABASE_SECRET_KEYS`. It serves the page projection without the sync
 checkpoint and returns 503 for missing, withdrawn or invalid publications and
 publications seven days past their last successful sync. Responses disable
-caching. The function allows the Playground browser origin by default. Set
+caching. The function allows the Prototype browser origin by default. Set
 `MUSHAF_READ_ALLOWED_ORIGINS` to a comma-separated list for a preview
 environment. The origin check is browser policy.
 
@@ -124,7 +124,7 @@ changing the Pages hosted URL. On the deployed reader, open page 302 directly,
 select a word, then navigate to page 604 and reload it. If the rollout needs to
 return to page-one coverage, restore the previous hosted URL and keep the worker
 running to keep the retained data current.
-[Playground deployment settings](../../apps/playground/README.md#qurancom-mushaf-lab)
+[Prototype deployment settings](../../apps/prototype/README.md#qurancom-mushaf-lab)
 
 The full-edition endpoint returns the projection for one requested page under
 `/functions/v1/quran-mushaf/pages/<number>`. Its expected font digest comes from
@@ -135,10 +135,10 @@ page before updating the digest. Run the workflow with `rebuild_edition=true`
 to publish the verified digests with a fresh projection. A mismatch keeps
 the page hidden and offers a retry. [Font rendering guide](https://api-docs.quran.foundation/docs/tutorials/fonts/font-rendering/)
 
-### Playground privacy operations
+### Prototype privacy operations
 
 Keep the published Privacy Policy aligned with actual operations. The
-Playground operator owns privacy enquiries, deletion requests and the
+Prototype operator owns privacy enquiries, deletion requests and the
 production credentials. [Quran Foundation developer privacy requirements](https://api-docs.quran.foundation/legal/developer-privacy/)
 
 **Backups.** The production project is on Supabase Free, which does not
@@ -167,9 +167,9 @@ previous key. Record the rotation date and the test results without values.
 receive reports. Confirm the relevant account and age status with the minimum
 information needed. If the account is confirmed to belong to a child under
 13, use Supabase Authentication to block further sign-in and hard-delete the
-account and associated Playground records. Verify removal. A temporary ban
+account and associated Prototype records. Verify removal. A temporary ban
 alone does not revoke existing sessions. Keep the case out of Git and public
-logs. This procedure responds to reports. Playground does not ask for dates
+logs. This procedure responds to reports. Prototype does not ask for dates
 of birth. [Supabase user management](https://supabase.com/docs/guides/auth/managing-user-data)
 
 ### Account deletion
@@ -228,7 +228,7 @@ scope with the results, and verify live Supabase Auth, Edge Functions and
 scheduled job execution separately when needed.
 
 Deploy the migrations before the Edge Function, then enable deletion only on
-the controlled [Playground](../../apps/playground/README.md#account-deletion)
+the controlled [Prototype](../../apps/prototype/README.md#account-deletion)
 and [Next.js](../../apps/next-vercel-supabase-app/README.md#account-deletion)
 builds for [#113](https://github.com/usmaanalii/personal-tools/issues/113).
 For rollback, disable the app flags and remove the affected callback setting
@@ -240,17 +240,17 @@ The [Pages release workflow](../../.github/workflows/README.md#edge-function-rel
 For an approved manual recovery, check out the compatible revision and generate all four bundles from the repository root:
 
 ```sh
-pnpm --filter playground quran:backend
-pnpm --filter playground lane:data
-pnpm --filter playground mufradat:data
-pnpm --filter playground exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran/coverage-data
+pnpm --filter prototype quran:backend
+pnpm --filter prototype lane:data
+pnpm --filter prototype mufradat:data
+pnpm --filter prototype exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran/coverage-data
 ```
 
 Use the Docker bundler and the explicit target with CLI 3.0.0. Deploy each named function from the complete repository root using `supabase functions deploy <function> --remote=<existing-project-ref> --yes`. Docker includes the assets declared in `supabase/config.toml`. Keep the attribution and notices from the guarded generators. Use the recovery workflow to reconcile release history after a manual deploy.
 
 ## Shared contracts
 
-[`packages/api-contracts`](../../packages/api-contracts/README.md) owns public request/response schemas and inferred types. The frontend imports schemas through workspace subpaths. Handlers use relative `.ts` imports for Deno. `quran/provider.ts` validates Quran Foundation tokens, chapters and verses before use by the handler. Content and Search share an authenticated request path with independent token caches and one retry after HTTP 401. The Next app and Playground share the hello response schema.
+[`packages/api-contracts`](../../packages/api-contracts/README.md) owns public request/response schemas and inferred types. The frontend imports schemas through workspace subpaths. Handlers use relative `.ts` imports for Deno. `quran/provider.ts` validates Quran Foundation tokens, chapters and verses before use by the handler. Content and Search share an authenticated request path with independent token caches and one retry after HTTP 401. The Next app and Prototype share the hello response schema.
 
 Quran v2 responses are validated before transmission. Legacy routes retain the provider response format for existing clients. Client response validation remains necessary across independent deployments. JSON application errors use the shared response helper. Each endpoint supplies its own status and headers, including its CORS policy.
 

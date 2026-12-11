@@ -62,7 +62,7 @@ async function withLaneData(
         JSON.parse(
           await readFile(
             new URL(
-              '../../../../apps/playground/data/lane/mappings.json',
+              '../../../../apps/prototype/data/lane/mappings.json',
               import.meta.url,
             ),
             'utf8',
@@ -82,7 +82,7 @@ async function withLaneData(
         'pnpm',
         [
           '--filter',
-          'playground',
+          'prototype',
           'lane:data',
           '--output',
           directory,
@@ -93,7 +93,7 @@ async function withLaneData(
     else
       execFileSync('python3', [
         new URL(
-          '../../../../apps/playground/scripts/lane-data/import.py',
+          '../../../../apps/prototype/scripts/lane-data/import.py',
           import.meta.url,
         ).pathname,
         '--output',

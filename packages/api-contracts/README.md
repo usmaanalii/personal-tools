@@ -73,7 +73,7 @@ The backend rejects invalid, mismatched or stale cursors with 400.
 Clients fetch every page and keep successful entries retryable when continuation fails.
 The original dictionary route remains compatible with existing browser builds.
 
-`translationHtml` is explicitly untrusted provider markup. Playground extracts inert text and removes script, style, and footnote nodes; never insert this field directly into HTML. Attribution and translation selection belong to the backend. Component display models may differ from wire DTOs.
+`translationHtml` is explicitly untrusted provider markup. Prototype extracts inert text and removes script, style, and footnote nodes; never insert this field directly into HTML. Attribution and translation selection belong to the backend. Component display models may differ from wire DTOs.
 
 Quran v2 verses may include selectable `words`. Each word carries its chapter,
 verse and position, Arabic, nullable meaning and transliteration. Optional

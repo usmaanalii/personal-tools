@@ -6,7 +6,7 @@ verify_jwt = false
 verify_jwt = true
 
 [functions.quran-mushaf]
-# A fixed read-only Playground page. The handler enforces its browser origins.
+# A fixed read-only Prototype page. The handler enforces its browser origins.
 verify_jwt = false
 import_map = "./functions/quran/deno.json"
 

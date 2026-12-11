@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "apps/playground/**"
+      - "apps/prototype/**"
       - "packages/api-contracts/**"
       - "packages/auth/**"
       - "packages/design-tokens/**"
@@ -40,7 +40,7 @@ jobs:
         with:
           filters: |
             e2e:
-              - 'apps/playground/**'
+              - 'apps/prototype/**'
               - 'packages/api-contracts/**'
               - 'packages/auth/**'
               - 'packages/design-tokens/**'
@@ -71,10 +71,10 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium system dependencies
-        run: pnpm --filter playground exec playwright install-deps chromium
+        run: pnpm --filter prototype exec playwright install-deps chromium
       - name: Install Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm --filter playground exec playwright install chromium
+        run: pnpm --filter prototype exec playwright install chromium
       - name: Page integration tests (Vitest)
         run: pnpm test
       - uses: denoland/setup-deno@v2
@@ -90,13 +90,13 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.deployment_url != ''
         env:
           PLAYWRIGHT_BASE_URL: ${{ inputs.deployment_url }}
-        run: pnpm --filter playground test:smoke
+        run: pnpm --filter prototype test:smoke
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: playwright-report
           path: |
-            apps/playground/playwright-report/
-            apps/playground/test-results/
-            apps/playground/smoke-test-results/
+            apps/prototype/playwright-report/
+            apps/prototype/test-results/
+            apps/prototype/smoke-test-results/
           retention-days: 7

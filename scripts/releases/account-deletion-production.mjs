@@ -1,7 +1,7 @@
 import { project } from './config.mjs'
 
 const next = project('next')
-const playgroundOrigin = 'https://usmaanalii.github.io'
+const prototypeOrigin = 'https://usmaanalii.github.io'
 const environmentKey = 'ACCOUNT_DELETION_ENABLED'
 
 function client(origin, token) {
@@ -38,7 +38,7 @@ async function verifySupabase() {
     {
       method: 'OPTIONS',
       headers: {
-        origin: playgroundOrigin,
+        origin: prototypeOrigin,
         'access-control-request-method': 'POST',
         'access-control-request-headers': 'authorization,apikey,content-type',
       },
@@ -47,13 +47,13 @@ async function verifySupabase() {
   )
   if (
     preflight.status !== 204 ||
-    preflight.headers.get('access-control-allow-origin') !== playgroundOrigin
+    preflight.headers.get('access-control-allow-origin') !== prototypeOrigin
   ) {
     throw new Error(
-      `The production function did not accept the Playground preflight (HTTP ${preflight.status})`,
+      `The production function did not accept the Prototype preflight (HTTP ${preflight.status})`,
     )
   }
-  console.log('Production account deletion accepts the Playground preflight.')
+  console.log('Production account deletion accepts the Prototype preflight.')
 }
 
 async function configureVercel() {

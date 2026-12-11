@@ -13,7 +13,7 @@ function releaseWorkflow() {
 test('only provides approved policy contact details to the main-branch Pages build', () => {
   const { jobs } = releaseWorkflow()
   const policySteps = Object.values(jobs).flatMap(({ steps }) =>
-    steps.filter(({ env }) => env?.PLAYGROUND_POLICY_CONTACT),
+    steps.filter(({ env }) => env?.PROTOTYPE_POLICY_CONTACT),
   )
 
   assert.deepEqual(
@@ -21,8 +21,8 @@ test('only provides approved policy contact details to the main-branch Pages bui
     ['pnpm build:pages'],
   )
   assert.equal(
-    policySteps[0].env.PLAYGROUND_POLICY_CONTACT,
-    `\${{ github.ref == 'refs/heads/main' && secrets.PLAYGROUND_POLICY_CONTACT || '' }}`,
+    policySteps[0].env.PROTOTYPE_POLICY_CONTACT,
+    `\${{ github.ref == 'refs/heads/main' && (secrets.PROTOTYPE_POLICY_CONTACT || secrets.PLAYGROUND_POLICY_CONTACT) || '' }}`,
   )
 })
 
@@ -44,7 +44,7 @@ test('builds and verifies the hosted Mushaf only when main has a hosted URL', ()
   assert.equal(hosted.env.VITE_QURAN_COM_MUSHAF_PREVIEW, enabled)
 })
 
-test('selects Playground E2E for shared auth changes on pushes and pull requests', () => {
+test('selects Prototype E2E for shared auth changes on pushes and pull requests', () => {
   const workflow = load(readFileSync('.github/workflows/e2e.yml', 'utf8'))
   const filterStep = workflow.jobs.changes.steps.find(
     ({ id }) => id === 'filter',

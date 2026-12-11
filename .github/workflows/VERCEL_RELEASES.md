@@ -37,7 +37,7 @@ PRs compare their base commit with the checked-out merge commit. A manual run on
 
 An app's own files select that app. Shared-package changes select the apps that use those packages. Changes to the root lockfile, manifest, workspace, Biome, Node, npm or Vercel-ignore settings select all apps, as do changes under `.github/` or to the release scripts. Update the affected-file lists when an app starts using another shared package.
 
-Once a successful release exists to compare against, unrelated docs or Playground changes can skip the Next app. The required check still reports a result when no apps need testing.
+Once a successful release exists to compare against, unrelated docs or Prototype changes can skip the Next app. The required check still reports a result when no apps need testing.
 
 ## Why there are two builds
 

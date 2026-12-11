@@ -4,7 +4,7 @@ The connection page uses the [shared light style guide](../../docs/style-guide/R
 
 **Live app:** https://next-vercel-supabase-app.vercel.app
 
-This App Router app runs independently of Playground. Select Check connection on the home page to call the public Supabase `hello` Edge Function through the Next.js server at `GET /api/supabase`. The page shows progress, displays a safe error if the request fails, and lets you retry.
+This App Router app runs independently of Prototype. Select Check connection on the home page to call the public Supabase `hello` Edge Function through the Next.js server at `GET /api/supabase`. The page shows progress, displays a safe error if the request fails, and lets you retry.
 
 ## Run locally
 
@@ -24,7 +24,7 @@ The server calls `/functions/v1/hello` and checks the response JSON with Zod. It
 
 ## Google sign-in
 
-Set `AUTH_ORIGIN` to the exact origin visitors use, such as `http://localhost:3000` for local development. In the existing Supabase project, enable Google and add that origin's `/auth/callback` to the redirect allowlist. Google must continue to redirect to the Supabase project's OAuth callback. Keep the existing Playground allowlist entries.
+Set `AUTH_ORIGIN` to the exact origin visitors use, such as `http://localhost:3000` for local development. In the existing Supabase project, enable Google and add that origin's `/auth/callback` to the redirect allowlist. Google must continue to redirect to the Supabase project's OAuth callback. Keep the existing Prototype allowlist entries.
 
 The home page displays the account controls when auth is configured. Users can sign in, reload the page, and sign out from the current Next.js session. The public connection check remains available to guests.
 
@@ -34,7 +34,7 @@ Next.js exchanges the PKCE code and keeps the access and refresh tokens in host-
 
 Email sign-in uses the same exact `/auth/callback` allowlist entry. The browser sends the request to the same-origin `/auth/email-link` route. Open the email link in the requesting browser within 10 minutes, while its proof cookie is available. A later sign-in request can replace that proof.
 
-Use the shared Supabase project's Email provider, `ConfirmationURL` template and SMTP setup. On the authorised Vercel deployment, request a link, confirm the return to the account section, reload, then sign out. Repeat the expired-link, replay and identity checks for this app. Do not record the browser during the real account checks. [Shared email configuration and hosted checks](../playground/README.md#email-sign-in-links)
+Use the shared Supabase project's Email provider, `ConfirmationURL` template and SMTP setup. On the authorised Vercel deployment, request a link, confirm the return to the account section, reload, then sign out. Repeat the expired-link, replay and identity checks for this app. Do not record the browser during the real account checks. [Shared email configuration and hosted checks](../prototype/README.md#email-sign-in-links)
 
 ## Quality checks
 
@@ -127,7 +127,7 @@ To confirm a release, check that its workflow completed successfully and its rel
 
 ## Shared API contract
 
-The greeting route validates upstream JSON with `greetingSchema`, a re-export of the hello schema shared with Playground and the Edge Function. The route also uses the JSON error response helper from the API contracts package. Install dependencies from the repository root and include workspace files outside the app Root Directory in Vercel builds. The current hosted hello response already satisfies the shared schema. [API contracts](../../packages/api-contracts/README.md)
+The greeting route validates upstream JSON with `greetingSchema`, a re-export of the hello schema shared with Prototype and the Edge Function. The route also uses the JSON error response helper from the API contracts package. Install dependencies from the repository root and include workspace files outside the app Root Directory in Vercel builds. The current hosted hello response already satisfies the shared schema. [API contracts](../../packages/api-contracts/README.md)
 
 ## Shared default guide
 

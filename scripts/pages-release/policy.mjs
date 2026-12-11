@@ -11,14 +11,14 @@ const backendInputs = [
   'supabase/functions/hello/',
   'supabase/functions/quran/',
   'packages/api-contracts/',
-  'apps/playground/data/',
-  'apps/playground/scripts/',
+  'apps/prototype/data/',
+  'apps/prototype/scripts/',
   'scripts/pages-release/',
   'scripts/release-shared/',
 ]
 const generatorDependencyPaths = [
   'pnpm-lock.yaml',
-  'apps/playground/package.json',
+  'apps/prototype/package.json',
 ]
 
 export function canPublish({ selection, build, backend, required }) {
@@ -89,7 +89,7 @@ export async function selectRelease({ manual, forceBackend, revision }, io) {
         (path) =>
           workspaceInputs.includes(path) ||
           [
-            'apps/playground/',
+            'apps/prototype/',
             'packages/api-contracts/',
             'packages/auth/',
             'packages/design-tokens/',
