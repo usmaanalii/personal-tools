@@ -36,7 +36,9 @@ const command = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('confirm'), intent: z.uuid() }),
   z.strictObject({
     action: z.literal('begin'),
-    app: z.enum(['playground', 'next']),
+    app: z
+      .enum(['prototype', 'playground', 'next'])
+      .transform((app) => (app === 'prototype' ? 'playground' : app)),
   }),
   z.strictObject({
     action: z.literal('verify'),

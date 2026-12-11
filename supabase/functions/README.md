@@ -180,6 +180,8 @@ Deletion email requests are limited to one per account per minute. Unclaimed int
 
 Set `ACCOUNT_DELETION_PLAYGROUND_CALLBACK` and `ACCOUNT_DELETION_NEXT_CALLBACK` as Edge Function settings for the apps being tested. The function adds a `deletion_intent` query parameter to the callback URL. For a callback outside the Supabase Auth Site URL origin, add an allowlist pattern with the exact origin and path followed by `[?]deletion_intent=????????-????-????-????-????????????`. The bracketed question mark matches the literal query delimiter. The remaining question marks match the intent UUID's character positions. Keep the ordinary sign-in callbacks as exact URLs. [Supabase Auth redirect matching](https://github.com/supabase/auth/blob/master/internal/utilities/request.go) The configured Playground callback supplies the allowed browser origin. Next.js sends account commands from its server and uses `/auth/account-deletion/callback` on its configured origin. Supabase provides the URL, anon key and service-role key to the function runtime.
 
+The account-deletion `begin` action accepts both `prototype` and `playground` for the callback configured by `ACCOUNT_DELETION_PLAYGROUND_CALLBACK`. Deploy this compatibility before publishing a client that sends `prototype`. Retire the `playground` request value only after all supported clients send `prototype` and the hosted callback flow has been verified.
+
 Route deletion links to the deletion verifier before handling ordinary sign-in. Send the proof code and intent with the session that requested the link. When verification succeeds, show the final confirmation and preserve the existing app session. Only explicit confirmation can start deletion.
 
 #### Verification email copy

@@ -35,63 +35,67 @@ function signedInAccount() {
   return { account, session, settings, supabaseUrl, request }
 }
 
-it('sends a PKCE link to the confirmed email and returns its intent ID', async () => {
-  const { account, session, settings, supabaseUrl, request } = signedInAccount()
-  const email = 'verified@example.test'
-  const reserved = new Map<string, string>()
-  const delivered: string[] = []
-  server.use(
-    http.post(
-      `${supabaseUrl}/rest/v1/rpc/account_deletion_proof`,
-      async ({ request }) => {
-        const body = (await request.json()) as Record<string, string>
-        if (
-          body.operation !== 'begin' ||
-          body.account !== account ||
-          body.session !== session
-        ) {
-          return HttpResponse.json({ status: 'invalid_intent' })
-        }
-        reserved.set(body.intent, body.verifier)
-        return HttpResponse.json({ status: 'started', email })
-      },
-    ),
-    http.post(`${supabaseUrl}/auth/v1/otp`, async ({ request }) => {
-      const callback = new URL(
-        new URL(request.url).searchParams.get('redirect_to') ??
-          'https://invalid.example',
-      )
-      const intent = callback.searchParams.get('deletion_intent') ?? ''
-      const digest = await crypto.subtle.digest(
-        'SHA-256',
-        new TextEncoder().encode(reserved.get(intent)),
-      )
-      const body = await request.json()
-      expect(callback.origin + callback.pathname).toBe(
-        settings.callbacks.playground,
-      )
-      expect(body).toMatchObject({
-        email,
-        create_user: false,
-        code_challenge_method: 's256',
-        code_challenge: Buffer.from(digest).toString('base64url'),
-      })
-      delivered.push(intent)
-      return HttpResponse.json({})
-    }),
-  )
+it.each(['playground', 'prototype'])(
+  'sends a PKCE link to the confirmed email and returns its intent ID for %s',
+  async (app) => {
+    const { account, session, settings, supabaseUrl, request } =
+      signedInAccount()
+    const email = 'verified@example.test'
+    const reserved = new Map<string, string>()
+    const delivered: string[] = []
+    server.use(
+      http.post(
+        `${supabaseUrl}/rest/v1/rpc/account_deletion_proof`,
+        async ({ request }) => {
+          const body = (await request.json()) as Record<string, string>
+          if (
+            body.operation !== 'begin' ||
+            body.account !== account ||
+            body.session !== session
+          ) {
+            return HttpResponse.json({ status: 'invalid_intent' })
+          }
+          reserved.set(body.intent, body.verifier)
+          return HttpResponse.json({ status: 'started', email })
+        },
+      ),
+      http.post(`${supabaseUrl}/auth/v1/otp`, async ({ request }) => {
+        const callback = new URL(
+          new URL(request.url).searchParams.get('redirect_to') ??
+            'https://invalid.example',
+        )
+        const intent = callback.searchParams.get('deletion_intent') ?? ''
+        const digest = await crypto.subtle.digest(
+          'SHA-256',
+          new TextEncoder().encode(reserved.get(intent)),
+        )
+        const body = await request.json()
+        expect(callback.origin + callback.pathname).toBe(
+          settings.callbacks.playground,
+        )
+        expect(body).toMatchObject({
+          email,
+          create_user: false,
+          code_challenge_method: 's256',
+          code_challenge: Buffer.from(digest).toString('base64url'),
+        })
+        delivered.push(intent)
+        return HttpResponse.json({})
+      }),
+    )
 
-  const response = await createAccountDeletionEndpoint(settings)(
-    request({ action: 'begin', app: 'playground' }),
-  )
+    const response = await createAccountDeletionEndpoint(settings)(
+      request({ action: 'begin', app }),
+    )
 
-  expect(response.status).toBe(201)
-  expect(delivered).toHaveLength(1)
-  expect(await response.json()).toEqual({
-    status: 'sent',
-    intent: delivered[0],
-  })
-})
+    expect(response.status).toBe(201)
+    expect(delivered).toHaveLength(1)
+    expect(await response.json()).toEqual({
+      status: 'sent',
+      intent: delivered[0],
+    })
+  },
+)
 
 it('records identity proof only after revoking the separate proof session', async () => {
   const { account, session, settings, supabaseUrl, request } = signedInAccount()
