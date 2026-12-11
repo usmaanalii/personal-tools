@@ -3,8 +3,8 @@ import { useState } from 'react'
 import {
   MushafPage,
   type WordReference,
-} from '../../features/mushaf/mushaf-page'
-import '../../app/home.css'
+} from '../src/features/mushaf/mushaf-page'
+import '../src/app/home.css'
 
 export default function MushafInteractionLab() {
   const [words, setWords] = useState<readonly WordReference[]>([])

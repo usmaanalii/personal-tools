@@ -8,7 +8,7 @@ import { ReaderAccount, type ReaderAuth } from './reader-account'
 const QuranReader = lazy(() => import('../prototypes/quran/quran-reader'))
 const MushafLab = lazy(() => import('../prototypes/mushaf/mushaf-lab'))
 const MushafInteractionLab = lazy(
-  () => import('../prototypes/mushaf-interaction/mushaf-interaction-lab'),
+  () => import('../../mushaf-interaction/mushaf-interaction-lab'),
 )
 const QuranComMushafLab = lazy(
   () => import('../prototypes/quran-com-mushaf/quran-com-mushaf-lab'),

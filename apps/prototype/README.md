@@ -324,6 +324,22 @@ delivery path to verify Foundation edition fidelity. Standalone
 Storybook serves the prepared pairs under its own `qul/` directory. The combined Pages build shares
 Prototype's published pairs with the catalogue.
 
+## Adding a prototype route
+
+Use [Mushaf Interaction](mushaf-interaction/) as the pattern. Create a
+`<route>/index.html` beside the page component and its Vitest tests. Keep any
+route-specific hooks, data adapters and fixtures in that folder as needed.
+The HTML entry loads `/src/main.tsx`. Register it in
+`vite.config.ts` and add the route folder to the UI test and TypeScript
+includes. Add the lazy page import and route to `src/app/app.tsx` and the
+navigation link to `src/app/prototype-home.tsx`. Include the route folder as a
+Tailwind source in `src/app/styles.css`.
+
+Vite emits the entry at `dist/<route>/index.html`. Verify a direct visit and
+refresh under `/personal-tools/<route>/` against the built Pages artifact.
+Keep the renderer and its shared data and font handling in
+`src/features/mushaf/`.
+
 ## Quran reader sign-in
 
 Reading is available to guests. The account controls below the reader let visitors sign in with Google or request a sign-in link by email. The browser restores a valid session on reload. Sign-out ends the current browser session. Bookmarks belong to the current reading visit. The Quran Edge Function accepts anonymous requests and receives no reader session token.

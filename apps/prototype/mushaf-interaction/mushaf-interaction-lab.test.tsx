@@ -6,8 +6,8 @@ import {
   asset,
   fontIntegrity,
   supportPageFont,
-} from '../../features/mushaf/mushaf.test-data'
-import { server } from '../../test-server'
+} from '../src/features/mushaf/mushaf.test-data'
+import { server } from '../src/test-server'
 import MushafInteractionLab from './mushaf-interaction-lab'
 
 afterEach(() => {
