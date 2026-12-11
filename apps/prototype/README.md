@@ -333,7 +333,9 @@ The HTML entry loads `/src/main.tsx`. Register it in
 `vite.config.ts` and add the route folder to the UI test and TypeScript
 includes. Add the lazy page import and route to `src/app/app.tsx` and the
 navigation link to `src/app/prototype-home.tsx`. Include the route folder as a
-Tailwind source in `src/app/styles.css`.
+Tailwind source in `src/app/styles.css`. When moving an existing route, compare
+the generated app CSS with the baseline build. Direct loading and refresh can
+pass even when Tailwind omits styles used by the moved page.
 
 Vite emits the entry at `dist/<route>/index.html`. Verify a direct visit and
 refresh under `/personal-tools/<route>/` against the built Pages artifact.
