@@ -99,9 +99,13 @@ Production published all 604 pages on 10 December 2026. Version 3 of the
 `quran-mushaf` Edge Function returned pages 1, 2, 3, 302 and 604 with their
 expected page numbers and font digests. The recovery drill confirmed that a
 blocked Content Sync request preserved the publication and that a normal retry
-advanced its revision. The first scheduled full-edition refresh is pending.
+advanced its revision. The 11 December manual full-edition refresh advanced
+the sync timestamp and left all 604 pages published. Pages switched to numbered
+navigation after that check. Verification of the scheduled refresh is pending.
 [Bootstrap run](https://github.com/usmaanalii/personal-tools/actions/runs/48675213271)
 · [Recovery drill](https://github.com/usmaanalii/personal-tools/actions/runs/48675430106)
+· [Manual full-edition refresh](https://github.com/usmaanalii/personal-tools/actions/runs/48739361186)
+· [Pages verification](https://github.com/usmaanalii/personal-tools/actions/runs/48741163777/job/149836214614)
 · [Production Edge Functions](https://supabase.com/dashboard/project/igcpdfceijwqescflyub/functions)
 
 Apply the full-edition migration and deploy the `quran-mushaf` Edge Function

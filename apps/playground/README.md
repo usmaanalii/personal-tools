@@ -62,11 +62,11 @@ details out of local test fixtures and tracked files.
 
 ## Quran.com Mushaf lab
 
-The live lab is serving page 1. The production API has published all 604 pages.
-Pages will switch to numbered navigation after the first successful scheduled
-full-edition refresh. The current Pages run verified the lab route and skipped
-the numbered-page test. [Live lab](https://usmaanalii.github.io/personal-tools/quran-com-mushaf/)
-· [Pages verification](https://github.com/usmaanalii/personal-tools/actions/runs/48580312138/job/149275951608)
+The live lab serves all 604 pages with numbered navigation and direct links.
+On 11 December 2026, Playwright opened page 302 directly, selected word
+`18:75:1`, then navigated to page 604 and verified it after a reload.
+[Live lab](https://usmaanalii.github.io/personal-tools/quran-com-mushaf/)
+· [Pages verification](https://github.com/usmaanalii/personal-tools/actions/runs/48741163777/job/149836214614)
 · [Backend verification](../../supabase/functions/README.md#qurancom-mushaf-full-edition)
 
 The local lab at `/personal-tools/quran-com-mushaf/` shows page 1 of Quran
