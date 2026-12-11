@@ -1,14 +1,28 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { afterEach, describe, expect, it } from 'vitest'
-import App from '../../app/app'
-import { helloEndpoint, server } from '../../test-server'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import App from '../src/app/app'
+import { getSupabaseConfig } from '../src/app/supabase-config'
+import { server } from '../src/test-server'
+
+const config = getSupabaseConfig()
+if (!config) throw new Error('Supabase test configuration is missing.')
+
+const helloEndpoint = `${config.supabaseUrl}/functions/v1/hello`
 
 function renderAtPath(path: string) {
   window.history.pushState({}, '', path)
   render(<App />)
 }
+
+beforeEach(() => {
+  server.use(
+    http.get(helloEndpoint, () =>
+      HttpResponse.json({ message: 'Hello from Supabase!', ok: true }),
+    ),
+  )
+})
 
 afterEach(() => window.history.pushState({}, '', '/'))
 

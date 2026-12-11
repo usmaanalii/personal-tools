@@ -19,7 +19,7 @@ const WordAvailabilityPreview = lazy(
 const QuranDataCoverage = lazy(
   () => import('../prototypes/quran/quran-data-coverage'),
 )
-const SupabaseDemo = lazy(() => import('../prototypes/supabase/supabase-demo'))
+const SupabaseDemo = lazy(() => import('../../supabase/supabase-demo'))
 export function getPrototypeRoute() {
   return window.location.pathname.split('/').filter(Boolean).at(-1)
 }

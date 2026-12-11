@@ -585,7 +585,7 @@ Tests follow the same ownership as source code:
 ```text
 src/app/app.test.tsx                         # shared homepage/routing
 src/prototypes/quran/*.test.tsx              # reader page integration
-src/prototypes/supabase/*.test.tsx           # demo page integration
+supabase/*.test.tsx                          # demo page integration
 tests/prototypes/quran/                      # reader E2E, deployment smoke and content fixture
 tests/prototypes/supabase/                   # demo E2E and deployment smoke
 tests/infrastructure/                       # static server, launcher and HTTP integration check

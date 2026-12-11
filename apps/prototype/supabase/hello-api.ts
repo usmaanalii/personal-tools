@@ -3,7 +3,7 @@ import {
   type HelloResponse,
 } from '@scratch-pages/api-contracts/hello'
 import { ApiErrorSchema } from '@scratch-pages/api-contracts/error'
-import { getSupabaseConfig } from '../../app/supabase-config'
+import { getSupabaseConfig } from '../src/app/supabase-config'
 
 export async function getHello(): Promise<HelloResponse> {
   const config = getSupabaseConfig()

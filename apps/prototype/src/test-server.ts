@@ -9,7 +9,6 @@ const config = getSupabaseConfig()
 if (!config) throw new Error('Supabase test configuration is missing.')
 
 export const quranEndpoint = `${config.supabaseUrl}/functions/v1/quran/v2`
-export const helloEndpoint = `${config.supabaseUrl}/functions/v1/hello`
 
 export const server = setupServer(
   http.get(`${quranEndpoint}/chapters`, () => HttpResponse.json({ chapters })),
@@ -35,7 +34,4 @@ export const server = setupServer(
       nextPage: null,
     })
   }),
-  http.get(helloEndpoint, () =>
-    HttpResponse.json({ message: 'Hello from Supabase!', ok: true }),
-  ),
 )

@@ -118,6 +118,7 @@ export default defineConfig({
           include: [
             'src/**/*.test.{ts,tsx}',
             'mushaf-interaction/**/*.test.{ts,tsx}',
+            'supabase/**/*.test.{ts,tsx}',
           ],
           setupFiles: ['./src/test-setup.ts'],
         },
