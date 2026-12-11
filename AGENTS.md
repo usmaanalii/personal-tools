@@ -18,6 +18,7 @@ This file owns rules shared by the personal-tools workspace. App-specific additi
 - `test:smoke` targets an actual deployment without asset replacement or backend interception. Fixture-backed checks do not prove live backend connectivity. Do not maintain a second detailed behavioral suite under a live/mocked split.
 - When an implementation issue meets its acceptance criteria and optional live verification remains, create a linked `qa` issue. Include the deployed revision, prerequisites, exact steps, expected results, and the evidence needed to close it. Keep any live check required by the original acceptance criteria open on the original issue.
 - Supabase Edge Function API-contract tests belong to `supabase/functions/tests/<function>/`, not frontend app directories. Run them with `pnpm test:functions`.
+- If a test that builds dictionary or morphology fixtures fails during concurrent verification, rerun the failing case by itself on both the baseline and the changed revision before classifying it as a regression. Record both results.
 - When an issue requires a pre-implementation test-by-test review, complete the baseline review and record it on the issue before editing implementation files. For each in-scope test, capture its file and line, what it sets up and does, and what its assertions prove. Include each parameterized input and link the final verification to the committed revision.
 
 ## Documentation
