@@ -2,6 +2,12 @@
 
 See [Edge Function releases](../../../.github/workflows/README.md#edge-function-releases) for the current release procedure.
 
+Supabase also has a deployment target named `quran-reader`. It uses the same
+entry point, schemas and generated assets as `quran`. The Pages client and
+regular release workflow still target `quran`. Verify the replacement on the
+hosted project before changing callers. Keep both URLs available during the
+[rollout and rollback window](https://github.com/usmaanalii/personal-tools/issues/137#issuecomment-7662136982).
+
 Read-only bridge between Prototype and the current Quran Foundation Content and Search APIs. It uses native fetch and the documented OAuth2 Client Credentials flow; no database, service-role client, or user login is needed. The official SDK 3.15.1 was evaluated: its token cache handles early renewal but its Content path lacks in-flight token coordination and a 401 retry. The Quran Foundation adapter implements the documented lifecycle directly.
 
 ## Configuration

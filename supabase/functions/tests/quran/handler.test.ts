@@ -1619,6 +1619,37 @@ describe('Quran upstream response contracts', () => {
 })
 
 describe('Quran v2 owned contract', () => {
+  it('returns owned chapter metadata at the quran-reader URL', async () => {
+    upstream()
+    const chapter = buildProviderChapter(1, 'Al-Fatihah', 7)
+    server.use(
+      http.get(
+        'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+        () => HttpResponse.json({ chapters: [chapter] }),
+      ),
+    )
+
+    const response = await setup()(
+      new Request('https://example.com/functions/v1/quran-reader/v2/chapters', {
+        headers: { Origin: origin },
+      }),
+    )
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      chapters: [
+        {
+          id: chapter.id,
+          name: chapter.name_simple,
+          arabic: chapter.name_arabic,
+          meaning: chapter.translated_name.name,
+          verses: chapter.verses_count,
+          place: 'Meccan',
+        },
+      ],
+    })
+  })
+
   it('returns owned chapter fields while preserving the legacy response', async () => {
     upstream()
     const provider = {

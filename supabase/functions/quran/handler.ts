@@ -76,7 +76,10 @@ export function createQuranHandler(config: Config) {
       return new Response(null, { status: 204, headers })
     if (request.method !== 'GET') return error('Method not allowed.', 405)
     const url = new URL(request.url)
-    const pathRoute = url.pathname.split('/quran/')[1] ?? ''
+    const pathRoute =
+      /^\/(?:functions\/v1\/)?(?:quran|quran-reader)\/(.*)$/.exec(
+        url.pathname,
+      )?.[1] ?? ''
     const ownedContract = pathRoute.startsWith('v2/')
     const route = ownedContract ? pathRoute.slice(3) : pathRoute
     const chapter = url.searchParams.get('chapter') ?? ''
