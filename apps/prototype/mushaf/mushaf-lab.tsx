@@ -1,33 +1,105 @@
 import { Button } from '@scratch-pages/ui'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   MushafPage,
   type MushafWordActivation,
   pageCount,
   validPage,
 } from '../src/features/mushaf/mushaf-page'
+import { createQuranFoundationSource } from '../src/features/mushaf/quran-foundation-source'
 import '../src/app/home.css'
 
-export default function MushafLab() {
-  const [number, setNumber] = useState(() => {
-    const requested = Number(
-      new URLSearchParams(window.location.search).get('page'),
+type SourceName = 'tarteel' | 'quran-com'
+
+function readLocation(foundationPageCount: number, defaultSource: SourceName) {
+  const url = new URL(window.location.href)
+  const requestedSource = url.searchParams.get('source')
+  const source =
+    requestedSource === null
+      ? defaultSource
+      : requestedSource === 'quran-com'
+        ? 'quran-com'
+        : 'tarteel'
+  const notices: string[] = []
+  if (requestedSource !== null && requestedSource !== source) {
+    url.searchParams.set('source', source)
+    notices.push('Unknown Mushaf source. Showing Tarteel / QUL.')
+  }
+
+  const requestedPage = url.searchParams.get('page')
+  const lastPage = source === 'quran-com' ? foundationPageCount : pageCount
+  const number = requestedPage === null ? 1 : Number(requestedPage)
+  if (!validPage(number) || number > lastPage) {
+    url.searchParams.set('page', '1')
+    notices.push(
+      lastPage === 1
+        ? 'Quran.com only supports page 1 in this preview.'
+        : `Invalid page number. Showing page 1 of ${lastPage}.`,
     )
-    return validPage(requested) ? requested : 1
-  })
+    return { url, source, number: 1, notices } as const
+  }
+  return { url, source, number, notices } as const
+}
+
+export default function MushafLab({
+  defaultSource = 'tarteel',
+}: {
+  readonly defaultSource?: SourceName
+}) {
+  const [foundation] = useState(() => createQuranFoundationSource())
+  const [location, setLocation] = useState(() =>
+    readLocation(foundation.pageCount, defaultSource),
+  )
+  const { source, number, notices } = location
+  const lastPage = source === 'quran-com' ? foundation.pageCount : pageCount
   const [entered, setEntered] = useState(String(number))
   const [selection, setSelection] = useState<MushafWordActivation | null>(null)
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const [controlsOpen, setControlsOpen] = useState(false)
   const controlsToggle = useRef<HTMLButtonElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
 
-  function changePage(page: number) {
+  useEffect(() => {
+    function restoreLocation() {
+      const restored = readLocation(foundation.pageCount, defaultSource)
+      window.history.replaceState(window.history.state, '', restored.url)
+      setLocation(restored)
+      setEntered(String(restored.number))
+      setSelection(null)
+      touchStart.current = null
+    }
+    window.addEventListener('popstate', restoreLocation)
+    return () => window.removeEventListener('popstate', restoreLocation)
+  }, [defaultSource, foundation.pageCount])
+
+  useEffect(() => {
+    if (location.notices.length && window.location.href !== location.url.href) {
+      window.history.replaceState(window.history.state, '', location.url)
+    }
+  }, [location])
+
+  function changePage(
+    page: number,
+    nextSource: SourceName = source,
+    nextNotices: string[] = [],
+  ) {
     const url = new URL(window.location.href)
     url.searchParams.set('page', String(page))
-    window.history.replaceState(window.history.state, '', url)
-    if (page !== number) setSelection(null)
-    setNumber(page)
+    if (nextSource !== source) url.searchParams.set('source', nextSource)
+    if (url.href !== window.location.href)
+      window.history.pushState(null, '', url)
+    if (page !== number || nextSource !== source) setSelection(null)
+    touchStart.current = null
+    setLocation({ url, source: nextSource, number: page, notices: nextNotices })
     setEntered(String(page))
+    if (
+      source === 'quran-com' &&
+      nextSource === source &&
+      page !== number &&
+      (page === 1 || page === lastPage)
+    ) {
+      heading.current?.focus({ preventScroll: true })
+    }
   }
 
   function dismissSelection() {
@@ -37,6 +109,16 @@ export default function MushafLab() {
 
   return (
     <main className="prototype-shell mx-auto flex h-dvh max-w-[44rem] items-center justify-center overflow-hidden font-ui-body text-ui-foreground">
+      {notices.length > 0 && (
+        <div
+          role="status"
+          className="pointer-events-none fixed inset-x-4 bottom-4 z-30 mx-auto w-fit rounded-ui-card border border-ui-border bg-ui-surface px-3 py-2 text-sm shadow-ui-card"
+        >
+          {notices.map((notice) => (
+            <p key={notice}>{notice}</p>
+          ))}
+        </div>
+      )}
       {controlsOpen && (
         <div className="fixed inset-x-0 top-0 z-20 mx-auto max-h-dvh max-w-[44rem] overflow-y-auto rounded-ui-card border border-ui-border bg-ui-surface p-4 shadow-ui-card">
           <a
@@ -45,12 +127,57 @@ export default function MushafLab() {
           >
             ← All prototypes
           </a>
-          <h1 className="mt-2 mb-1 font-ui-heading text-3xl font-bold">
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="mt-2 mb-1 font-ui-heading text-3xl font-bold"
+          >
             Mushaf layout lab
           </h1>
           <p className="mt-0 mb-3 text-sm text-ui-muted">
-            QCF V2 (1421H print) · {pageCount} pages
+            {source === 'tarteel'
+              ? 'QCF V2 (1421H print)'
+              : 'QCF V2 (1441H print)'}
+            {' · '}
+            {lastPage === 1 ? 'Page 1 only' : `${lastPage} pages`}
           </p>
+          {source === 'quran-com' && (
+            <p className="mt-0 mb-3 text-sm text-ui-muted">
+              Data and font provided by{' '}
+              <a
+                className="text-ui-primary underline focus-visible:outline-3 focus-visible:outline-ui-focus"
+                href="https://quran.foundation/"
+              >
+                Quran Foundation
+              </a>
+              .
+            </p>
+          )}
+          <label className="mb-3 grid w-fit gap-1 text-sm">
+            Mushaf source
+            <select
+              className="min-h-11 rounded-ui-control border border-ui-border bg-ui-surface px-2 focus-visible:outline-3 focus-visible:outline-ui-focus"
+              value={source}
+              onChange={(event) => {
+                const next =
+                  event.currentTarget.value === 'quran-com'
+                    ? 'quran-com'
+                    : 'tarteel'
+                const fallback =
+                  next === 'quran-com' && number > foundation.pageCount
+                changePage(
+                  fallback ? 1 : number,
+                  next,
+                  fallback
+                    ? ['Quran.com only supports page 1 in this preview.']
+                    : [],
+                )
+              }}
+            >
+              <option value="tarteel">Tarteel / QUL</option>
+              <option value="quran-com">Quran.com</option>
+            </select>
+          </label>
           <Button
             variant="outline"
             size="compact"
@@ -61,56 +188,58 @@ export default function MushafLab() {
           >
             Close page controls
           </Button>
-          <div className="mb-4 flex flex-wrap items-end gap-2">
-            <form
-              className="flex items-end gap-2"
-              onSubmit={(event) => {
-                event.preventDefault()
-                const page = Number(entered)
-                if (validPage(page)) changePage(page)
-              }}
-            >
-              <label className="grid gap-1 text-sm">
-                Page number
-                <input
-                  className="min-h-11 w-24 rounded-ui-control border border-ui-border bg-ui-surface px-2 focus-visible:outline-3 focus-visible:outline-ui-focus"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={pageCount}
-                  step={1}
-                  required
-                  value={entered}
-                  onChange={(event) => setEntered(event.currentTarget.value)}
-                />
-              </label>
-              <Button type="submit" variant="outline" size="compact">
-                Go
+          {lastPage > 1 && (
+            <div className="mb-4 flex flex-wrap items-end gap-2">
+              <form
+                className="flex items-end gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  const page = Number(entered)
+                  if (validPage(page) && page <= lastPage) changePage(page)
+                }}
+              >
+                <label className="grid gap-1 text-sm">
+                  Page number
+                  <input
+                    className="min-h-11 w-24 rounded-ui-control border border-ui-border bg-ui-surface px-2 focus-visible:outline-3 focus-visible:outline-ui-focus"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={lastPage}
+                    step={1}
+                    required
+                    value={entered}
+                    onChange={(event) => setEntered(event.currentTarget.value)}
+                  />
+                </label>
+                <Button type="submit" variant="outline" size="compact">
+                  Go
+                </Button>
+              </form>
+              <Button
+                variant="outline"
+                size="compact"
+                aria-label="Previous page"
+                disabled={number === 1}
+                onClick={() => changePage(number - 1)}
+              >
+                Previous
               </Button>
-            </form>
-            <Button
-              variant="outline"
-              size="compact"
-              aria-label="Previous page"
-              disabled={number === 1}
-              onClick={() => changePage(number - 1)}
-            >
-              Previous
-            </Button>
-            <Button
-              variant="outline"
-              size="compact"
-              aria-label="Next page"
-              disabled={number === pageCount}
-              onClick={() => changePage(number + 1)}
-            >
-              Next
-            </Button>
-          </div>
+              <Button
+                variant="outline"
+                size="compact"
+                aria-label="Next page"
+                disabled={number === lastPage}
+                onClick={() => changePage(number + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          )}
         </div>
       )}
       <div
-        className="flex w-full justify-center [--mushaf-available-height:100dvh] [touch-action:pan-y_pinch-zoom]"
+        className="flex w-full justify-center [--mushaf-available-height:100dvh] [touch-action:pan-y_pinch-zoom] [&>.foundation-mushaf-sheet]:w-[min(100%,calc(100dvh*443/624))]"
         onTouchStart={(event) => {
           const touch =
             event.touches.length === 1 ? event.touches[0] : undefined
@@ -136,17 +265,26 @@ export default function MushafLab() {
             return
 
           const nextPage = number + (horizontal > 0 ? 1 : -1)
-          if (validPage(nextPage)) changePage(nextPage)
+          if (validPage(nextPage) && nextPage <= lastPage) changePage(nextPage)
         }}
       >
         <MushafPage
           number={number}
+          source={source === 'quran-com' ? foundation : undefined}
+          onRetry={() =>
+            (heading.current ?? controlsToggle.current)?.focus({
+              preventScroll: true,
+            })
+          }
           highlightedWords={selection ? [selection.ref] : undefined}
-          onWordActivate={(next) =>
+          onWordActivate={(next) => {
+            if (notices.length > 0) {
+              setLocation({ ...location, notices: [] })
+            }
             setSelection((previous) =>
               previous?.ref === next.ref ? null : next,
             )
-          }
+          }}
         >
           <button
             ref={controlsToggle}

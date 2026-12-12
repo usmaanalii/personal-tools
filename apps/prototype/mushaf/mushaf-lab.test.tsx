@@ -37,6 +37,50 @@ afterEach(() => {
   window.history.replaceState(null, '', window.location.pathname)
 })
 
+it('returns to page one and explains the coverage when switching to a one-page source', async () => {
+  const user = userEvent.setup()
+  window.history.replaceState(null, '', '?page=2')
+  supportPageFont()
+  server.use(
+    http.get(asset('p2.json'), () => new HttpResponse(null, { status: 503 })),
+    http.get(asset('p2.woff2'), fontResponse),
+    http.get(
+      '*/quran-com-mushaf/page-1.json',
+      () => new HttpResponse(null, { status: 503 }),
+    ),
+    http.get('*/quran-com-mushaf/page-1.woff2', fontResponse),
+  )
+  render(<MushafLab />)
+
+  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+  await user.selectOptions(screen.getByLabelText('Mushaf source'), 'quran-com')
+
+  expect(window.location.search).toBe('?page=1&source=quran-com')
+  expect(screen.getByText(/Quran\.com only supports page 1/i)).toBeVisible()
+  expect(screen.queryByRole('spinbutton', { name: 'Page number' })).toBeNull()
+})
+
+it('normalises an unknown source and an invalid page without adding history', async () => {
+  const user = userEvent.setup()
+  window.history.replaceState(null, '', '?source=unknown&page=2.5&keep=1')
+  const historyLength = window.history.length
+  supportPageFont()
+  server.use(http.get(asset('p1.json'), pageResponse))
+  render(<MushafLab />)
+
+  expect(
+    await screen.findByRole('region', { name: 'Mushaf page 1' }),
+  ).toBeVisible()
+  expect(screen.getByText(/unknown Mushaf source/i)).toBeVisible()
+  expect(screen.getByText(/invalid page number/i)).toBeVisible()
+  expect(window.location.search).toBe('?source=tarteel&page=1&keep=1')
+  expect(window.history.length).toBe(historyLength)
+
+  await user.click(screen.getByRole('button', { name: 'بِسۡمِ' }))
+  expect(screen.getByRole('region', { name: 'Selected word' })).toBeVisible()
+  expect(screen.queryByText(/invalid page number/i)).toBeNull()
+})
+
 it('turns pages with horizontal swipes and stays on the first page at the boundary', async () => {
   supportPageFont()
   server.use(

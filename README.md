@@ -6,7 +6,7 @@
 - [Prototype Privacy Policy](https://usmaanalii.github.io/personal-tools/privacy/)
 - [Prototype Terms of Use](https://usmaanalii.github.io/personal-tools/terms/)
 - [Quran reader](https://usmaanalii.github.io/personal-tools/quran/)
-- [Quran.com Mushaf lab](https://usmaanalii.github.io/personal-tools/quran-com-mushaf/)
+- [Quran.com Mushaf legacy link](https://usmaanalii.github.io/personal-tools/quran-com-mushaf/)
 - [Mushaf layout lab](https://usmaanalii.github.io/personal-tools/mushaf/)
 - [Mushaf interaction lab](https://usmaanalii.github.io/personal-tools/mushaf-interaction/)
 - [Quran word availability](https://usmaanalii.github.io/personal-tools/quran-word-availability/)
@@ -25,8 +25,7 @@ The prototype app hosts a small collection of tools and experiments. Start at th
 
 The Quran word availability prototype uses captured verses to show whether each of the three sources has data for a word. [Design decision and verification](apps/prototype/quran-word-availability/word-availability-review.md)
 
-The Quran.com Mushaf lab lets readers open any of the 604 pages in Quran
-Foundation's QCF V2 layout and select words. [Hosted lab](https://usmaanalii.github.io/personal-tools/quran-com-mushaf/) · [Local preview](apps/prototype/README.md#qurancom-mushaf-lab)
+The Mushaf layout lab offers Tarteel / QUL and Quran.com as reading sources. The published Quran.com edition covers all 604 pages. The legacy Quran.com link opens the same reader with that source selected. [Mushaf layout lab](https://usmaanalii.github.io/personal-tools/mushaf/) · [Local preview](apps/prototype/README.md#qurancom-source)
 
 ### Quran reader
 

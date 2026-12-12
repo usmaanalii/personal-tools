@@ -1,4 +1,3 @@
-import { showQuranComMushafPreview } from './quran-com-mushaf-preview'
 import './home.css'
 
 const basePath = import.meta.env.BASE_URL
@@ -6,7 +5,8 @@ const destinations = [
   {
     path: 'mushaf/',
     title: 'Mushaf layout lab',
-    description: 'Read all 604 pages of the QCF V2 Madani Mushaf.',
+    description:
+      'Read the QCF V2 Madani Mushaf and switch between Tarteel / QUL and Quran.com.',
   },
   {
     path: 'mushaf-interaction/',
@@ -19,16 +19,6 @@ const destinations = [
     description:
       'Explore chapters and read verses in a calm, phone-first layout.',
   },
-  ...(showQuranComMushafPreview
-    ? [
-        {
-          path: 'quran-com-mushaf/',
-          title: 'Quran.com Mushaf lab',
-          description:
-            'Explore the Quran Foundation QCF V2 layout and select words.',
-        },
-      ]
-    : []),
   {
     path: 'quran-word-availability/',
     title: 'Quran word availability',

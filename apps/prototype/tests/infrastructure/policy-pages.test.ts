@@ -34,17 +34,22 @@ it('builds direct policy routes with the configured contact rendered as text', a
   expect(privacy).toContain('mailto:test@example.org')
 })
 
-it('refuses to build the hosted Mushaf when the public policies are disabled', async () => {
-  const outDir = await mkdtemp(join(tmpdir(), 'prototype-policies-required-'))
-  onTestFinished(() => rm(outDir, { recursive: true, force: true }))
-  vi.stubEnv('VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE', undefined)
-  vi.stubEnv('VITE_QURAN_COM_MUSHAF_PREVIEW', 'true')
-  vi.stubEnv('VITE_QURAN_COM_MUSHAF_HOSTED_URL', 'https://example.org/page-1')
-  onTestFinished(() => {
-    vi.unstubAllEnvs()
-  })
+it.each(['true', undefined])(
+  'requires public policies for the hosted Mushaf with preview flag %s',
+  async (previewFlag) => {
+    const outDir = await mkdtemp(join(tmpdir(), 'prototype-policies-required-'))
+    onTestFinished(() => rm(outDir, { recursive: true, force: true }))
+    vi.stubEnv('VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE', undefined)
+    vi.stubEnv('VITE_QURAN_COM_MUSHAF_PREVIEW', previewFlag)
+    vi.stubEnv('VITE_QURAN_COM_MUSHAF_HOSTED_URL', 'https://example.org/page-1')
+    onTestFinished(() => {
+      vi.unstubAllEnvs()
+    })
 
-  await expect(
-    build({ configLoader: 'runner', logLevel: 'silent', build: { outDir } }),
-  ).rejects.toThrow('The hosted Mushaf requires the public Prototype policies')
-})
+    await expect(
+      build({ configLoader: 'runner', logLevel: 'silent', build: { outDir } }),
+    ).rejects.toThrow(
+      'The hosted Mushaf requires the public Prototype policies',
+    )
+  },
+)

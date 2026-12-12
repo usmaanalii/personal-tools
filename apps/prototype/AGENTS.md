@@ -8,7 +8,7 @@
 
 - Build each directly addressable route as a separate Vite HTML entry point and list it in `vite.config.ts` under `build.rollupOptions.input`. GitHub Pages serves static files without SPA route fallback, so a client-side route alone is not enough for direct links or refreshes.
 - Verify each route by opening its URL directly and refreshing it in Playwright.
-- Keep the QUL and Quran.com Mushaf labs independently runnable. Use QUL data for the QUL lab and Quran Foundation data for the Quran.com lab, including in previews.
+- Use one Mushaf layout page with Tarteel / QUL and Quran.com source options. Preserve each source’s own data and font pairing. Keep the legacy Quran.com route as a static entry to the same page in builds that previously shipped it.
 
 ## Test allocation
 

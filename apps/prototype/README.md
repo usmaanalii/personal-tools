@@ -70,16 +70,16 @@ For local verification, use synthetic contact details in
 before building and running the Pages browser checks. Keep real contact
 details out of local test fixtures and tracked files.
 
-## Quran.com Mushaf lab
+## Quran.com source
 
-The live lab serves all 604 pages with numbered navigation and direct links.
+The published Quran.com edition serves all 604 pages. Existing Quran.com lab links open the shared layout with Quran.com selected.
 On 11 December 2026, Playwright opened page 302 directly, selected word
 `18:75:1`, then navigated to page 604 and verified it after a reload.
 [Live lab](https://usmaanalii.github.io/personal-tools/quran-com-mushaf/)
 · [Pages verification](https://github.com/usmaanalii/personal-tools/actions/runs/48741163777/job/149836214614)
 · [Backend verification](../../supabase/functions/README.md#qurancom-mushaf-full-edition)
 
-The local lab at `/personal-tools/quran-com-mushaf/` shows page 1 of Quran
+The local Quran.com preview shows page 1 of Quran
 Foundation's QCF V2 Mushaf 1 (1441H reference). Select a word by touch, mouse
 or keyboard to highlight it and see its Arabic and one-based Quran reference.
 Closing details returns focus to the word. The reader reserves the page area
@@ -97,7 +97,7 @@ QF_PRODUCTION_CLIENT_SECRET="$(security find-generic-password -s QF_PRODUCTION_C
 python3 apps/prototype/scripts/quran-com-mushaf/preview.py
 ```
 
-Open `http://127.0.0.1:5186/personal-tools/` and choose **Quran.com Mushaf lab**.
+Open `http://127.0.0.1:5186/personal-tools/mushaf/?source=quran-com` to read the preview.
 The Python server listens only on loopback. It uses the authorised
 `content.quran.read` scope, holds the page and WOFF2 in memory, and supplies
 them at `page-1.json` and `page-1.woff2` beside the lab's HTML. Restart the
@@ -147,8 +147,11 @@ and publish from a new Pages revision. [Full-edition backend setup](../../supaba
 
 ## Mushaf layout lab
 
-The lab opens at `/personal-tools/mushaf/` on the default Vite base. It uses the
-604-page QCF V2 (1421H print) layout. Tap the page background or activate
+The lab opens at `/personal-tools/mushaf/` on the default Vite base. It defaults
+to page 1 of the 604-page Tarteel / QUL QCF V2 (1421H print) layout. The source
+picker also offers Quran.com. Source and page are shareable URL parameters, such
+as `?source=quran-com&page=302`. When the selected source does not cover the
+current page, the reader explains the available coverage and returns to page 1. Tap the page background or activate
 “Show page controls” to reveal navigation. Swipe right for the next page or left
 for the previous page, or use the page number and navigation controls. The address
 updates when the page changes. Select a word to see
@@ -277,7 +280,7 @@ export function FoundationReadingPanel() {
 QUL supports pages 1–604. Its `pageCount` and `validPage` exports support page
 pickers. Check `source.pageCount` before offering Foundation navigation. The
 local preview and the hosted legacy URL support page 1. The hosted
-`/pages/1` URL enables pages 1–604. See [Quran.com Mushaf lab](#qurancom-mushaf-lab)
+`/pages/1` URL enables pages 1–604. See [Quran.com source](#qurancom-source)
 for local assets, authorised hosting and release gates. The same page number
 can have different physical line membership, glyphs and dimensions across
 editions.

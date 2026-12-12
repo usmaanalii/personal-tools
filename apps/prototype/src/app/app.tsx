@@ -10,9 +10,6 @@ const MushafLab = lazy(() => import('../../mushaf/mushaf-lab'))
 const MushafInteractionLab = lazy(
   () => import('../../mushaf-interaction/mushaf-interaction-lab'),
 )
-const QuranComMushafLab = lazy(
-  () => import('../../quran-com-mushaf/quran-com-mushaf-lab'),
-)
 const WordAvailabilityPreview = lazy(
   () => import('../../quran-word-availability/word-availability-preview'),
 )
@@ -26,7 +23,9 @@ export function getPrototypeRoute() {
 
 export default function App({ auth }: { readonly auth?: ReaderAuth }) {
   const route = getPrototypeRoute()
-  if (route === 'mushaf') {
+  const foundationAlias =
+    showQuranComMushafPreview && route === 'quran-com-mushaf'
+  if (route === 'mushaf' || foundationAlias) {
     return (
       <Suspense
         fallback={
@@ -36,7 +35,7 @@ export default function App({ auth }: { readonly auth?: ReaderAuth }) {
           />
         }
       >
-        <MushafLab />
+        <MushafLab defaultSource={foundationAlias ? 'quran-com' : 'tarteel'} />
       </Suspense>
     )
   }
@@ -51,20 +50,6 @@ export default function App({ auth }: { readonly auth?: ReaderAuth }) {
         }
       >
         <MushafInteractionLab />
-      </Suspense>
-    )
-  }
-  if (showQuranComMushafPreview && route === 'quran-com-mushaf') {
-    return (
-      <Suspense
-        fallback={
-          <RouteLoading
-            title="Quran.com Mushaf lab"
-            message="Loading Quran.com Mushaf lab…"
-          />
-        }
-      >
-        <QuranComMushafLab />
       </Suspense>
     )
   }

@@ -37,11 +37,7 @@ function escapePolicyText(text: string) {
 
 const policyContact = policyEffectiveDate ? getPolicyContact() : null
 
-if (
-  includeQuranComMushafPreview &&
-  process.env.VITE_QURAN_COM_MUSHAF_HOSTED_URL &&
-  !policyContact
-) {
+if (process.env.VITE_QURAN_COM_MUSHAF_HOSTED_URL && !policyContact) {
   throw new Error('The hosted Mushaf requires the public Prototype policies')
 }
 
@@ -119,7 +115,6 @@ export default defineConfig({
             'src/**/*.test.{ts,tsx}',
             'mushaf/**/*.test.{ts,tsx}',
             'mushaf-interaction/**/*.test.{ts,tsx}',
-            'quran-com-mushaf/**/*.test.{ts,tsx}',
             'supabase/**/*.test.{ts,tsx}',
             'quran-word-availability/**/*.test.{ts,tsx}',
             'quran-data-coverage/**/*.test.{ts,tsx}',
