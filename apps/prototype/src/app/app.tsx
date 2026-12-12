@@ -6,12 +6,12 @@ import { ReaderLoading } from '../../quran/reader-loading'
 import { ReaderAccount, type ReaderAuth } from './reader-account'
 
 const QuranReader = lazy(() => import('../../quran/quran-reader'))
-const MushafLab = lazy(() => import('../prototypes/mushaf/mushaf-lab'))
+const MushafLab = lazy(() => import('../../mushaf/mushaf-lab'))
 const MushafInteractionLab = lazy(
   () => import('../../mushaf-interaction/mushaf-interaction-lab'),
 )
 const QuranComMushafLab = lazy(
-  () => import('../prototypes/quran-com-mushaf/quran-com-mushaf-lab'),
+  () => import('../../quran-com-mushaf/quran-com-mushaf-lab'),
 )
 const WordAvailabilityPreview = lazy(
   () => import('../../quran-word-availability/word-availability-preview'),

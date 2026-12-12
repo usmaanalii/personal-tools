@@ -3,11 +3,11 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { expect, it, vi } from 'vitest'
-import { server } from '../../test-server'
+import { server } from '../src/test-server'
 import {
   makePageOneResponse,
   makeRetainedPageOne,
-} from '../../features/mushaf/quran-foundation.test-data'
+} from '../src/features/mushaf/quran-foundation.test-data'
 import QuranComMushafLab from './quran-com-mushaf-lab'
 
 const pathname = (file: string) =>

@@ -20,7 +20,9 @@
   },
   "include": [
     "src",
+    "mushaf",
     "mushaf-interaction",
+    "quran-com-mushaf",
     "supabase",
     "quran-word-availability",
     "quran-data-coverage",

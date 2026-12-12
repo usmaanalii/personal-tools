@@ -7,8 +7,8 @@ import { useRef, useState } from 'react'
 import {
   MushafPage,
   type MushafWordActivation,
-} from '../../features/mushaf/mushaf-page'
-import { createQuranFoundationSource } from '../../features/mushaf/quran-foundation-source'
+} from '../src/features/mushaf/mushaf-page'
+import { createQuranFoundationSource } from '../src/features/mushaf/quran-foundation-source'
 
 export default function QuranComMushafLab() {
   const [source] = useState(() => createQuranFoundationSource())

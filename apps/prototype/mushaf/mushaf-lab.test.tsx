@@ -9,14 +9,14 @@ import {
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, expect, it, vi } from 'vitest'
-import { server } from '../../test-server'
+import { server } from '../src/test-server'
 import {
   asset,
   fontIntegrity,
   fontResponse,
   pageResponse,
   supportPageFont,
-} from '../../features/mushaf/mushaf.test-data'
+} from '../src/features/mushaf/mushaf.test-data'
 import MushafLab from './mushaf-lab'
 
 async function goToPage(

@@ -117,7 +117,9 @@ export default defineConfig({
           environment: 'jsdom',
           include: [
             'src/**/*.test.{ts,tsx}',
+            'mushaf/**/*.test.{ts,tsx}',
             'mushaf-interaction/**/*.test.{ts,tsx}',
+            'quran-com-mushaf/**/*.test.{ts,tsx}',
             'supabase/**/*.test.{ts,tsx}',
             'quran-word-availability/**/*.test.{ts,tsx}',
             'quran-data-coverage/**/*.test.{ts,tsx}',

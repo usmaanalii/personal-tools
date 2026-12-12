@@ -1,6 +1,8 @@
 @import "@scratch-pages/ui/styles.css";
 @source "../";
+@source "../../mushaf";
 @source "../../mushaf-interaction";
+@source "../../quran-com-mushaf";
 @source "../../supabase";
 @source "../../quran-word-availability";
 @source "../../quran-data-coverage";

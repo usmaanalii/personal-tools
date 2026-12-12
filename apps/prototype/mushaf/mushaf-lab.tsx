@@ -5,8 +5,8 @@ import {
   type MushafWordActivation,
   pageCount,
   validPage,
-} from '../../features/mushaf/mushaf-page'
-import '../../app/home.css'
+} from '../src/features/mushaf/mushaf-page'
+import '../src/app/home.css'
 
 export default function MushafLab() {
   const [number, setNumber] = useState(() => {
