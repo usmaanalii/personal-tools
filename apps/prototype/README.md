@@ -112,13 +112,15 @@ the printed page. [Source audit](https://github.com/usmaanalii/personal-tools/is
 · [1441H reference](https://tawheedtech.com/quran-downloads/files/previews/madinah-hafs-1441/juz-01.webp)
 
 Vitest uses a fixture to cover word mapping, selection, malformed data and
-retry. The Pages browser test checks direct navigation and refresh of the
-static entry. Use the local preview to check the real data and font. Hosting
+retry. Use the local preview to check the real data and font. Hosting
 real provider data requires an authorised Content Sync delivery and refresh
 path under the [Quran Foundation developer terms](https://api-docs.quran.foundation/legal/developer-terms/).
-The default Pages build omits the lab's link and static entry. To exercise the
-preview route against the opt-in build, run
-`VITE_QURAN_COM_MUSHAF_PREVIEW=true pnpm test:pages --grep 'opens and refreshes the separate Quran.com Mushaf page'`.
+
+The opt-in Pages build includes the legacy Quran.com static entry. Run
+`VITE_QURAN_COM_MUSHAF_PREVIEW=true pnpm test:pages --grep 'opens the legacy Quran.com link'`
+against that build to verify the alias, browser history and refresh. After
+publishing the full edition, use the live Pages check to verify that Quran.com
+opens page 302 and retains page 604 after refresh.
 
 For a hosted preview, build with `VITE_QURAN_COM_MUSHAF_PREVIEW=true` and set
 `VITE_QURAN_COM_MUSHAF_HOSTED_URL` to the deployed
