@@ -350,6 +350,54 @@ it('returns a verses page at the dictionary deadline even if an index read stall
   }
 })
 
+it('returns verses with available grammar and Lane temporarily unavailable at the total request deadline', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+  try {
+    const totalBudgetMs = 120
+    const grammarElapsedMs = 80
+    const grammarStarted = Promise.withResolvers<void>()
+    const grammarChapter =
+      Promise.withResolvers<ReturnType<typeof bismiChapter>>()
+    const laneStarted = Promise.withResolvers<void>()
+    const lane = createBundledLaneReader(() => {
+      laneStarted.resolve()
+      return new Promise<Uint8Array>(() => {})
+    })
+
+    const pending = read(
+      provider(),
+      false,
+      () => {
+        grammarStarted.resolve()
+        return grammarChapter.promise
+      },
+      { lane, timeoutMs: totalBudgetMs },
+    )
+
+    await grammarStarted.promise
+    await vi.advanceTimersByTimeAsync(grammarElapsedMs)
+    grammarChapter.resolve(bismiChapter())
+    await laneStarted.promise
+    await vi.advanceTimersByTimeAsync(totalBudgetMs - grammarElapsedMs - 1)
+
+    expect(await Promise.race([pending, Promise.resolve(null)])).toBeNull()
+
+    await vi.advanceTimersByTimeAsync(1)
+    const response = await Promise.race([pending, Promise.resolve(null)])
+
+    expect(response?.status).toBe(200)
+    expect(
+      VersesResponseSchema.parse(await response?.json()).verses[0]?.words?.[0],
+    ).toMatchObject({
+      meaning: 'In (the) name',
+      grammar: { status: 'available' },
+      availability: { corpus: 'lexical', lane: 'temporarily_unavailable' },
+    })
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 it('returns 502 for a cancelled verses request while another reader can finish loading the shared indexes', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
   try {
