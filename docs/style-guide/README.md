@@ -29,9 +29,9 @@ Storybook documents the default, loading/disabled, retry and long-label states p
 
 ## Catalogue demonstrations
 
-`Foundations / Semantic themes / Comparison` renders the same Button, Input and ViewSwitcher under the default mapping and an alternate slate mapping. The optional `@scratch-pages/design-tokens/catalogue.css` import is confined to the story. Production apps import `styles.css` and retain the default theme.
+`Components / Semantic themes / Comparison` renders the same Button, Input and ViewSwitcher under the default mapping and an alternate slate mapping. The optional `@scratch-pages/design-tokens/catalogue.css` import is confined to the story. Production apps import `styles.css` and retain the default theme.
 
-`Prototypes / Quran / Verse reading` shows the production verse view stacked and with translation beside Arabic on wider canvases. Both collapse to a single column on narrow canvases. The app owns `VerseView`; generic UI imports no feature code. These examples demonstrate composition and token reuse, not a proposed Quran brand.
+`Prototypes / Quran reader` shows the production verse view stacked and with translation beside Arabic on wider canvases. Both collapse to a single column on narrow canvases. The app owns `VerseView`; generic UI imports no feature code. These examples demonstrate composition and token reuse, not a proposed Quran brand.
 
 ## Check ownership
 

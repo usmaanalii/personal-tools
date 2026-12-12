@@ -10,7 +10,7 @@ import {
 
 const assetBaseUrl: string = import.meta.env.STORYBOOK_QUL_ASSETS
 const meta = {
-  title: 'Prototypes/Mushaf',
+  title: 'Components/MushafPage',
   id: 'playground-mushaf',
   component: MushafPage,
   tags: ['autodocs'],

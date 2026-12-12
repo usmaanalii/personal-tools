@@ -6,9 +6,8 @@ const embedded = process.env.STORYBOOK_EMBEDDED_IN_PROTOTYPE === '1'
 const config: StorybookConfig = {
   stories: [
     '../src/**/*.stories.@(ts|tsx)',
-    '../../../apps/prototype/src/app/**/*.stories.@(ts|tsx)',
-    '../../../apps/prototype/src/features/mushaf/**/*.stories.@(ts|tsx)',
-    '../../../apps/prototype/quran/**/*.stories.@(ts|tsx)',
+    '../../../apps/prototype/*/*.stories.@(ts|tsx)',
+    '../../../apps/prototype/src/features/**/*.stories.@(ts|tsx)',
   ],
   staticDirs: embedded
     ? []
@@ -19,6 +18,9 @@ const config: StorybookConfig = {
     config.plugins = [...(config.plugins ?? []), tailwindcss()]
     config.define = {
       ...config.define,
+      'import.meta.env.STORYBOOK_PROTOTYPE_BASE_URL': JSON.stringify(
+        embedded ? '../' : 'https://usmaanalii.github.io/personal-tools/',
+      ),
       'import.meta.env.STORYBOOK_QUL_ASSETS': JSON.stringify(
         embedded ? '../qul/' : './qul/',
       ),

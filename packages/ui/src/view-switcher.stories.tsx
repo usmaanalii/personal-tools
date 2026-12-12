@@ -3,7 +3,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ViewSwitcher } from './view-switcher'
 
 const meta = {
-  title: 'Controls/View switcher',
+  title: 'Components/View switcher',
+  id: 'controls-view-switcher',
   component: ViewSwitcher,
   tags: ['autodocs'],
   args: {

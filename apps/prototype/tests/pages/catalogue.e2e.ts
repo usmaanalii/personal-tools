@@ -21,6 +21,59 @@ test('opens a shared button through Storybook and refreshes its direct link', as
   ).toBeVisible()
 })
 
+test('lists all six prototypes and links to their published routes', async ({
+  page,
+}) => {
+  const destinations = [
+    ['Mushaf layout lab', 'mushaf', 'prototypes-mushaf-layout-lab'],
+    [
+      'Mushaf interaction lab',
+      'mushaf-interaction',
+      'prototypes-mushaf-interaction-lab',
+    ],
+    ['Quran reader', 'quran', 'playground-quran-verse-reading'],
+    [
+      'Quran word availability',
+      'quran-word-availability',
+      'prototypes-quran-word-availability',
+    ],
+    [
+      'Qur’an data coverage',
+      'quran-data-coverage',
+      'prototypes-qur-an-data-coverage',
+    ],
+    ['Supabase API demo', 'supabase', 'prototypes-supabase-api-demo'],
+  ] as const
+
+  await page.goto('./storybook/')
+  const sidebar = page.getByRole('navigation', { name: 'Stories' })
+  await expect(sidebar.getByText(/^(Prototypes|Components)$/)).toHaveText([
+    'Prototypes',
+    'Components',
+  ])
+  const preview = page.frameLocator('iframe[title="storybook-preview-iframe"]')
+
+  for (const [title, route, entryId] of destinations) {
+    const entry = sidebar.getByRole('button', { name: title, exact: true })
+    if ((await entry.getAttribute('aria-expanded')) !== 'true') {
+      await entry.click()
+    }
+    await sidebar
+      .getByRole('link', { name: 'Docs', exact: true })
+      .and(page.locator(`[href$="/docs/${entryId}--docs"]`))
+      .click()
+    await expect(
+      preview.getByRole('heading', { name: title, exact: true }),
+    ).toBeVisible()
+    const link = preview
+      .getByRole('link', { name: 'Open prototype (new tab)' })
+      .first()
+    await expect(link).toHaveAttribute('href', `../${route}/`)
+    const url = await link.evaluate((anchor: HTMLAnchorElement) => anchor.href)
+    expect((await page.request.get(url)).ok()).toBe(true)
+  }
+})
+
 test('opens the generated Mushaf Docs page from its deployed URL', async ({
   page,
 }) => {

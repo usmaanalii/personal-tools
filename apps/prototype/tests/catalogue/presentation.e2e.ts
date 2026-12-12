@@ -1,6 +1,19 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
+test('links from standalone Storybook to the published Mushaf layout lab', async ({
+  page,
+}) => {
+  await page.goto('?path=/docs/prototypes-mushaf-layout-lab--docs')
+  const preview = page.frameLocator('iframe[title="storybook-preview-iframe"]')
+  await expect(
+    preview.getByRole('link', { name: 'Open prototype (new tab)' }).first(),
+  ).toHaveAttribute(
+    'href',
+    'https://usmaanalii.github.io/personal-tools/mushaf/',
+  )
+})
+
 test('keeps the word dialog in the shared body typeface outside the reader subtree', async ({
   page,
 }) => {
