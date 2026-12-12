@@ -1,7 +1,5 @@
-import type {
-  QuranWord,
-  LaneResponse,
-} from '@scratch-pages/api-contracts/quran'
+import type { QuranWord } from '@scratch-pages/api-contracts/quran'
+import type { LaneResponse } from '@scratch-pages/api-contracts/quran-lane'
 import { dictionaryLookups } from '@scratch-pages/api-contracts/dictionary-lookups'
 import { getLaneEntries } from '../src/features/quran/quran-api'
 

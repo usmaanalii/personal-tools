@@ -10,7 +10,7 @@ import {
   type LaneEntry,
   type LaneRequest,
   type LaneResponse,
-} from '../../../packages/api-contracts/src/quran.ts'
+} from '../../../packages/api-contracts/src/quran-lane.ts'
 import { cacheIndex, selectEntries } from './dictionary-index.ts'
 import { waitForSource } from './wait-for-source.ts'
 

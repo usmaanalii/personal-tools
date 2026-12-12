@@ -109,129 +109,34 @@ export const VersesResponseSchema = z.object({
 })
 export type VersesResponse = z.infer<typeof VersesResponseSchema>
 
-export const LaneEntryIdSchema = z.string().regex(/^n\d+$/)
-export const LaneRequestSchema = z
-  .object({
-    root: z.string().min(1).max(16).optional(),
-    lemma: z.string().min(1).max(80).optional(),
-  })
-  .strict()
-  .refine((query) => query.root || query.lemma, 'A root or lemma is required')
-export type LaneRequest = z.infer<typeof LaneRequestSchema>
+export {
+  LaneEntryIdSchema,
+  LaneRequestSchema,
+  type LaneRequest,
+  LaneEntrySchema,
+  type LaneEntry,
+  LANE_PAGE_SIZE,
+  LaneMatchSchema,
+  type LaneMatch,
+  LaneResponseSchema,
+  type LaneResponse,
+  LanePageRequestSchema,
+  type LanePageRequest,
+  LanePageResponseSchema,
+  type LanePageResponse,
+} from './quran-lane.ts'
 
-export const LaneEntrySchema = z.object({
-  id: LaneEntryIdSchema,
-  headword: z.string(),
-  root: z.string(),
-  file: z.string().regex(/^[A-Za-z0-9_$]+\.xml$/),
-  sourceUrl: z
-    .string()
-    .regex(
-      /^https:\/\/github\.com\/alpheios-project\/lan\/blob\/[a-f0-9]{40}\/db\/lexica\/ara\/lan\/[A-Za-z0-9_$]+\.xml$/,
-    ),
-  blocks: z.array(
-    z.object({
-      kind: z.enum(['text', 'form', 'sense']),
-      label: z.string(),
-      runs: z.array(
-        z.object({
-          text: z.string(),
-          lang: z.string().nullable(),
-          emphasis: z.boolean(),
-        }),
-      ),
-    }),
-  ),
-})
-export type LaneEntry = z.infer<typeof LaneEntrySchema>
-export const LANE_PAGE_SIZE = 12
-export const LaneMatchSchema = z.object({
-  kind: z.enum(['lemma', 'root']),
-  key: z.string().min(1).max(80),
-})
-export type LaneMatch = z.infer<typeof LaneMatchSchema>
-export const LaneResponseSchema = z.object({
-  entries: z
-    .array(
-      z.object({
-        id: LaneEntryIdSchema,
-        entry: LaneEntrySchema.nullable(),
-        match: LaneMatchSchema.optional(),
-      }),
-    )
-    .max(LANE_PAGE_SIZE)
-    .refine(
-      (entries) =>
-        entries.every((item) => !item.entry || item.entry.id === item.id),
-      'Entry identity mismatch',
-    )
-    .refine(
-      (entries) =>
-        new Set(entries.map((item) => item.id)).size === entries.length,
-      'Duplicate entries',
-    ),
-})
-export type LaneResponse = z.infer<typeof LaneResponseSchema>
-
-const LaneCursorSchema = z
-  .string()
-  .max(200)
-  .regex(/^[a-f0-9]{64}\.[1-9]\d*\.[a-f0-9]{64}$/)
-export const LanePageRequestSchema = LaneRequestSchema.safeExtend({
-  cursor: LaneCursorSchema.optional(),
-})
-export type LanePageRequest = z.infer<typeof LanePageRequestSchema>
-export const LanePageResponseSchema = LaneResponseSchema.safeExtend({
-  entryIds: z.array(LaneEntryIdSchema),
-  revision: z.string().regex(/^[a-f0-9]{64}$/),
-  nextCursor: LaneCursorSchema.nullable(),
-})
-export type LanePageResponse = z.infer<typeof LanePageResponseSchema>
-
-export const MufradatRequestSchema = LaneRequestSchema
-export type MufradatRequest = z.infer<typeof MufradatRequestSchema>
-export const MufradatEntryIdSchema = z.string().regex(/^jk-l[1-9]\d*$/)
-export const MufradatEntrySchema = z.object({
-  id: MufradatEntryIdSchema,
-  headword: z.string().min(1),
-  startLine: z.number().int().positive(),
-  endLine: z.number().int().positive(),
-  sourceUrl: z
-    .string()
-    .regex(
-      /^https:\/\/github\.com\/OpenITI\/0525AH\/blob\/[a-f0-9]{40}\/data\/0502RaghibIsbahani\/0502RaghibIsbahani.Mufradat\/0502RaghibIsbahani.Mufradat.JK001150-ara1#L\d+-L\d+$/,
-    ),
-  raw: z.string().min(1),
-  pages: z.array(z.string().regex(/^PageV\d+P\d+$/)),
-  paragraphs: z.array(z.string().min(1)).min(1),
-})
-export type MufradatEntry = z.infer<typeof MufradatEntrySchema>
-export const MufradatResponseSchema = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('matched'), entry: MufradatEntrySchema }),
-  z.object({ status: z.literal('missing') }),
-  z.object({
-    status: z.literal('ambiguous'),
-    ids: z.array(MufradatEntryIdSchema).min(2).max(12),
-  }),
-])
-export type MufradatResponse = z.infer<typeof MufradatResponseSchema>
-export const MufradatCompleteResponseSchema = z.union([
+export {
+  MufradatRequestSchema,
+  type MufradatRequest,
+  MufradatEntryIdSchema,
+  MufradatEntrySchema,
+  type MufradatEntry,
   MufradatResponseSchema,
-  z.object({
-    status: z.literal('multiple'),
-    entries: z
-      .array(MufradatEntrySchema)
-      .min(2)
-      .refine(
-        (entries) =>
-          new Set(entries.map((entry) => entry.id)).size === entries.length,
-        'Duplicate entries',
-      ),
-  }),
-])
-export type MufradatCompleteResponse = z.infer<
-  typeof MufradatCompleteResponseSchema
->
+  type MufradatResponse,
+  MufradatCompleteResponseSchema,
+  type MufradatCompleteResponse,
+} from './quran-mufradat.ts'
 
 export {
   COVERAGE_PAGE_SIZE,

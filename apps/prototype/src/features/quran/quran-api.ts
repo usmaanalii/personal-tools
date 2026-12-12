@@ -2,17 +2,21 @@ import {
   ChaptersResponseSchema,
   VersesRequestSchema,
   VersesResponseSchema,
+  type Chapter,
+  type VersesResponse,
+  type QuranWord,
+} from '@scratch-pages/api-contracts/quran'
+import {
   LaneRequestSchema,
   LanePageResponseSchema,
   type LanePageResponse,
   type LaneRequest,
-  type Chapter,
-  type VersesResponse,
-  type QuranWord,
+} from '@scratch-pages/api-contracts/quran-lane'
+import {
   MufradatRequestSchema,
   MufradatCompleteResponseSchema,
   type MufradatRequest,
-} from '@scratch-pages/api-contracts/quran'
+} from '@scratch-pages/api-contracts/quran-mufradat'
 import {
   CoverageLookupResponseSchema,
   type CoverageLookupRequest,

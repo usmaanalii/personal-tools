@@ -46,6 +46,11 @@ The `quran-coverage` subpath owns the word and root coverage lookup schemas and
 types for `/v2/coverage/lookup`. Use it to validate lookup inputs and responses.
 The `quran` subpath re-exports these definitions for existing consumers.
 
+Use `quran-lane` for Lane article and pagination contracts and `quran-mufradat`
+for Mufradāt article contracts. Both use the same exact root-or-lemma request
+schema, which also types queries derived from word grammar. The `quran` subpath
+continues to export both dictionaries' schemas and types.
+
 Quran verses may additionally contain `words: QuranWord[]`. Each word has
 `chapter`, `verse`, `position` (positive provider position), `arabic`, and nullable
 `meaning` and `transliteration`. The occurrence key is `chapter:verse:position`.
@@ -60,7 +65,7 @@ verse against the requested reading context. Provider models remain backend-only
 - `quran`: GET `/functions/v1/quran/v2/chapters` returns `{ chapters: Chapter[] }`. Chapter fields are `id`, `name`, `arabic`, `meaning`, `verses`, and `place` (`Meccan` or `Medinan`).
 - `quran`: GET `/functions/v1/quran/v2/verses?chapter=1&page=1` returns `{ verses: [{ number, arabic, translationHtml }], translationName, nextPage }`. Chapter is 1–114; page is 1–15 and defaults to 1. A page contains 1–20 verses. `nextPage` is the next sequential page or null.
 - `error`: `buildApiErrorResponse` writes the validated `{ error: string }` body using the status and headers supplied by the endpoint. Clients can validate incoming JSON with `ApiErrorSchema`. CORS rejection and preflight can have empty bodies. Platform-generated errors are outside this schema.
-- `quran`: GET `/functions/v1/quran/v2/dictionary?root=سمو&lemma=ٱسْم` returns `{ entries: [{ id, entry }] }`. At least one exact root (1–16 characters) or lemma (1–80 characters) is required. Unknown/duplicate query parameters are rejected.
+- `quran-lane`: GET `/functions/v1/quran/v2/dictionary?root=سمو&lemma=ٱسْم` returns `{ entries: [{ id, entry }] }`. At least one exact root (1–16 characters) or lemma (1–80 characters) is required. Unknown/duplicate query parameters are rejected.
 
 `LaneRequestSchema` and `LaneResponseSchema` own the dictionary contract.
 A lookup returns at most 12 distinct entries. A successful `entry` contains its

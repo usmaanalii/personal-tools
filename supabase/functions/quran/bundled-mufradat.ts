@@ -6,7 +6,7 @@ import {
   MufradatCompleteResponseSchema,
   type MufradatEntry,
   type MufradatRequest,
-} from '../../../packages/api-contracts/src/quran.ts'
+} from '../../../packages/api-contracts/src/quran-mufradat.ts'
 import { cacheIndex, selectEntries } from './dictionary-index.ts'
 
 const IndexSchema = z.object({

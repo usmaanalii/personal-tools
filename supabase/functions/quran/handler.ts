@@ -1,13 +1,15 @@
+import { VersesRequestSchema } from '../../../packages/api-contracts/src/quran.ts'
 import {
-  VersesRequestSchema,
   LaneRequestSchema,
   LaneResponseSchema,
   LanePageRequestSchema,
   LanePageResponseSchema,
+} from '../../../packages/api-contracts/src/quran-lane.ts'
+import {
   MufradatRequestSchema,
   MufradatResponseSchema,
   MufradatCompleteResponseSchema,
-} from '../../../packages/api-contracts/src/quran.ts'
+} from '../../../packages/api-contracts/src/quran-mufradat.ts'
 import {
   CoverageLookupRequestSchema,
   CoverageLookupResponseSchema,

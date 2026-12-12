@@ -7,6 +7,8 @@
     "./quran": "./src/quran.ts",
     "./quran-search": "./src/quran-search.ts",
     "./quran-coverage": "./src/quran-coverage.ts",
+    "./quran-lane": "./src/quran-lane.ts",
+    "./quran-mufradat": "./src/quran-mufradat.ts",
     "./quran-mushaf": "./src/quran-mushaf.ts",
     "./dictionary-lookups": "./src/dictionary-lookups.ts",
     "./hello": "./src/hello.ts",

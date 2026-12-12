@@ -1,7 +1,5 @@
-import type {
-  LaneMatch,
-  LaneRequest,
-} from '../../../packages/api-contracts/src/quran.ts'
+import type { ExactDictionaryRequest } from '../../../packages/api-contracts/src/quran-dictionary-request.ts'
+import type { LaneMatch } from '../../../packages/api-contracts/src/quran-lane.ts'
 import { waitForSource } from './wait-for-source.ts'
 
 type Lookup = {
@@ -10,7 +8,7 @@ type Lookup = {
 }
 
 export function selectEntries(
-  query: LaneRequest,
+  query: ExactDictionaryRequest,
   lookup: Lookup,
 ): { ids: string[]; match?: LaneMatch } {
   if (query.lemma && Object.hasOwn(lookup.lemmas, query.lemma)) {
@@ -30,7 +28,7 @@ export function selectEntries(
 
 export type LoadDictionaryIndex = (
   signal?: AbortSignal,
-) => Promise<(query: LaneRequest) => readonly string[]>
+) => Promise<(query: ExactDictionaryRequest) => readonly string[]>
 const indexBudgetMs = 200
 
 export function cacheIndex<T>(

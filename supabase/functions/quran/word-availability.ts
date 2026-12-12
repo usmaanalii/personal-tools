@@ -1,7 +1,5 @@
-import type {
-  LaneRequest,
-  VersesResponse,
-} from '../../../packages/api-contracts/src/quran.ts'
+import type { VersesResponse } from '../../../packages/api-contracts/src/quran.ts'
+import type { ExactDictionaryRequest } from '../../../packages/api-contracts/src/quran-dictionary-request.ts'
 import { dictionaryLookups } from '../../../packages/api-contracts/src/dictionary-lookups.ts'
 import type { LoadDictionaryIndex } from './dictionary-index.ts'
 
@@ -20,7 +18,7 @@ async function loadDictionaryLookup(
 }
 
 function dictionaryAvailability(
-  queries: LaneRequest[] | undefined,
+  queries: ExactDictionaryRequest[] | undefined,
   lookup: DictionaryLookup | 'temporarily_unavailable' | undefined,
 ) {
   if (lookup === 'temporarily_unavailable') return lookup

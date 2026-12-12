@@ -1,11 +1,12 @@
-import type { LaneRequest, WordGrammar } from './quran.ts'
+import type { ExactDictionaryRequest } from './quran-dictionary-request.ts'
+import type { WordGrammar } from './quran.ts'
 
 export function dictionaryLookups(
   grammar: WordGrammar | undefined,
-): LaneRequest[] {
+): ExactDictionaryRequest[] {
   if (grammar?.status !== 'available') return []
 
-  const lookups = new Map<string, LaneRequest>()
+  const lookups = new Map<string, ExactDictionaryRequest>()
 
   for (const { kind, root, lemma } of grammar.segments) {
     if (kind !== 'stem' || (!root && !lemma)) continue
