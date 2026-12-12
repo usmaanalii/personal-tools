@@ -350,6 +350,84 @@ it('returns a verses page at the dictionary deadline even if an index read stall
   }
 })
 
+it('returns 502 for a cancelled verses request while another reader can finish loading the shared indexes', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+  try {
+    const controller = new AbortController()
+    const laneStarted = Promise.withResolvers<void>()
+    const mufradatStarted = Promise.withResolvers<void>()
+    const catalogue = Promise.withResolvers<Uint8Array>()
+    const laneAssets = indexAssets('catalogue.json', {
+      roots: { سمو: ['n1'] },
+      lemmas: {},
+      entryFiles: {},
+    })
+
+    const index = Promise.withResolvers<Uint8Array>()
+    const mufradatAssets = indexAssets('index.json', {
+      roots: { سمو: ['jk-l1'] },
+      lemmas: {},
+    })
+
+    const lane = createBundledLaneReader((path) => {
+      if (!path.pathname.endsWith('/catalogue.json')) return laneAssets(path)
+
+      laneStarted.resolve()
+      return catalogue.promise
+    })
+
+    const mufradat = createBundledMufradatReader((path) => {
+      if (!path.pathname.endsWith('/index.json')) return mufradatAssets(path)
+
+      mufradatStarted.resolve()
+      return index.promise
+    })
+
+    providerRequests(provider())
+    const handler = createQuranHandler({
+      clientId: 'test-client',
+      clientSecret: 'test-secret',
+      environment: 'prelive',
+      origins: [origin],
+      readMorphology: async () => bismiChapter(),
+      lane,
+      mufradat,
+    })
+
+    const page = (signal?: AbortSignal) =>
+      handler(
+        new Request(
+          'https://example.com/functions/v1/quran/v2/verses?chapter=1',
+          {
+            headers: { Origin: origin },
+            signal,
+          },
+        ),
+      )
+
+    const cancelled = page(controller.signal)
+    await Promise.all([laneStarted.promise, mufradatStarted.promise])
+    const remaining = page()
+    controller.abort()
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(
+      (await Promise.race([cancelled, Promise.resolve(null)]))?.status,
+    ).toBe(502)
+
+    catalogue.resolve(await laneAssets(new URL('file:///catalogue.json')))
+    index.resolve(await mufradatAssets(new URL('file:///index.json')))
+    const response = await remaining
+
+    expect(
+      VersesResponseSchema.parse(await response.json()).verses[0]?.words?.[0]
+        ?.availability,
+    ).toMatchObject({ lane: 'indexed', mufradat: 'indexed' })
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 it('retries a stalled dictionary index on the next verses request', async () => {
   const laneAssets = indexAssets('catalogue.json', {
     roots: { سمو: ['n1'] },
@@ -733,6 +811,103 @@ it('preserves verses and meanings when grammar data cannot be read', async () =>
       },
     ],
   })
+})
+
+it('returns 502 without waiting for a morphology read that starts as the reader cancels', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+  try {
+    const controller = new AbortController()
+    const started = Promise.withResolvers<void>()
+    providerRequests(provider())
+    const handler = createQuranHandler({
+      clientId: 'test-client',
+      clientSecret: 'test-secret',
+      environment: 'prelive',
+      origins: [origin],
+      readMorphology: () => {
+        controller.abort()
+        started.resolve()
+        return new Promise<unknown>(() => {})
+      },
+    })
+
+    const pending = handler(
+      new Request(
+        'https://example.com/functions/v1/quran/v2/verses?chapter=1',
+        {
+          headers: { Origin: origin },
+          signal: controller.signal,
+        },
+      ),
+    )
+    await started.promise
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect((await Promise.race([pending, Promise.resolve(null)]))?.status).toBe(
+      502,
+    )
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('returns the required verses with grammar temporarily unavailable when the total deadline expires', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+  try {
+    const totalBudget = 120
+    const providerElapsed = 80
+    const providerStarted = Promise.withResolvers<void>()
+    const releaseProvider = Promise.withResolvers<void>()
+    const grammarStarted = Promise.withResolvers<void>()
+
+    providerRequests(provider())
+    server.use(
+      http.get(
+        'https://apis-prelive.quran.foundation/content/api/v4/verses/by_chapter/1',
+        async () => {
+          providerStarted.resolve()
+          await releaseProvider.promise
+          return HttpResponse.json(provider())
+        },
+      ),
+    )
+    const handler = createQuranHandler({
+      clientId: 'test-client',
+      clientSecret: 'test-secret',
+      environment: 'prelive',
+      origins: [origin],
+      timeoutMs: totalBudget,
+      readMorphology: () => {
+        grammarStarted.resolve()
+        return new Promise<unknown>(() => {})
+      },
+    })
+
+    const pending = handler(
+      new Request(
+        'https://example.com/functions/v1/quran/v2/verses?chapter=1',
+        {
+          headers: { Origin: origin },
+        },
+      ),
+    )
+    await providerStarted.promise
+    await vi.advanceTimersByTimeAsync(providerElapsed)
+    releaseProvider.resolve()
+    await grammarStarted.promise
+    await vi.advanceTimersByTimeAsync(totalBudget - providerElapsed)
+    const response = await Promise.race([pending, Promise.resolve(null)])
+
+    expect(response?.status).toBe(200)
+    expect(
+      VersesResponseSchema.parse(await response?.json()).verses[0]?.words?.[0],
+    ).toMatchObject({
+      meaning: 'In (the) name',
+      grammar: { status: 'temporarily_unavailable' },
+    })
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 it('returns meanings at the 200 ms grammar deadline when data never arrives', async () => {

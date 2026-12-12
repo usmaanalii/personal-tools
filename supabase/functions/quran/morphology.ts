@@ -6,6 +6,7 @@ import {
 } from '../../../packages/api-contracts/src/quran.ts'
 import { dictionaryLookups } from '../../../packages/api-contracts/src/dictionary-lookups.ts'
 import { lookupMorphology, MorphologyChapterSchema } from './morphology-data.ts'
+import { waitForSource } from './wait-for-source.ts'
 
 export type MorphologyReader = (
   chapter: number,
@@ -69,16 +70,12 @@ export async function enrichGrammar(
   const expiresAt = Date.now() + grammarBudgetMs
   const controller = new AbortController()
   const signal = AbortSignal.any([requestSignal, controller.signal])
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const deadline = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => {
-      controller.abort()
-      reject(new Error('Grammar budget exceeded'))
-    }, grammarBudgetMs)
-  })
+  const timer = setTimeout(() => controller.abort(), grammarBudgetMs)
 
   try {
-    const raw = await Promise.race([readChapter(chapter, signal), deadline])
+    signal.throwIfAborted()
+    const raw = await waitForSource(readChapter(chapter, signal), signal)
+
     if (Date.now() >= expiresAt) throw new Error('Grammar budget exceeded')
     const morphology = MorphologyChapterSchema.parse(raw)
     const enriched = withGrammar(page, (word) => {

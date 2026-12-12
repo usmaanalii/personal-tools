@@ -144,7 +144,7 @@ deployment smoke suite after publication.
 
 ## Security and operational limits
 
-Fixed HTTPS upstream hosts and allowlisted operations prevent arbitrary URL forwarding. Secrets/tokens stay in server memory and outbound auth headers; no upstream error bodies or auth headers are returned or logged. Requests reject redirects and each upstream fetch has an 8-second timeout. The frontend validates response shapes and renders translation content as inert text rather than injecting HTML.
+Fixed HTTPS upstream hosts and allowlisted operations prevent arbitrary URL forwarding. Secrets/tokens stay in server memory and outbound auth headers; no upstream error bodies or auth headers are returned or logged. Requests reject redirects. Owned verse pages share an 8-second request deadline. Shared token acquisition and upstream calls for other routes have an 8-second timeout per fetch. The frontend validates response shapes and renders translation content as inert text rather than injecting HTML.
 
 CORS only controls which browser origins may read responses. It does not authenticate callers: non-browser callers can supply an allowed Origin. The aggregate budget of 60 valid requests per minute **per warm function instance** bounds local work, but is not a distributed rate limit and resets when an instance restarts. Shared token requests reduce duplicate authentication only inside one instance. This does not provide global denial-of-service or quota protection. Review project usage and upstream quotas before broader public rollout; add a distributed limiter if required by observed traffic or provider limits.
 
@@ -202,6 +202,17 @@ References: [Word fields](https://api-docs.quran.foundation/docs/api/field-refer
 [Native dialog](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog).
 
 ## Grammar enrichment (#19, local implementation)
+
+`verse-composition.ts` owns the `/v2/verses` request deadline. Its budget covers
+Quran Foundation, morphology and both dictionary indexes. If the deadline expires
+before the required page is ready, the handler returns the existing `502`
+response. If only an optional source is still pending, the page is returned with
+that source marked temporarily unavailable. Morphology and the dictionary
+indexes keep their independent 200 ms deadlines.
+
+Client cancellation aborts the verse fetch and stops that request waiting for
+morphology, dictionary indexes or a token. Other requests can still use the
+shared token or index load.
 
 V2 verse pages automatically receive optional grammar outcomes beside word
 meanings. `morphology.ts` matches chapter, verse, position and Arabic text against
@@ -407,7 +418,7 @@ The function shares each checksum-verified index with its article endpoint
 within the worker. The handler receives each bundled dictionary as a source
 with its own index and article operations. Concurrent requests share an in-flight load with a 200 ms
 deadline. The next request can retry a failed or timed-out load. Cancelling an
-article request stops its wait and lets other requests continue using the same
+article or verse request stops its wait and lets other requests continue using the same
 load. Verses access only the bundled Lane catalogue and Mufradāt index and
 their manifests. The loads run in parallel after grammar enrichment. A slow or
 failed index leaves the other source, verses and grammar available.

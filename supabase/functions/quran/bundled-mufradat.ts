@@ -83,8 +83,8 @@ export function createBundledMufradatReader(
     all: (query: MufradatRequest, signal: AbortSignal) =>
       load(query, signal, true),
     loadCoverageIndex: loadIndex,
-    async loadIndex() {
-      const index = await loadIndex()
+    async loadIndex(signal?: AbortSignal) {
+      const index = await loadIndex(signal)
       return (query: MufradatRequest) => selectEntries(query, index).ids
     },
   }

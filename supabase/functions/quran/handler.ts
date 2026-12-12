@@ -16,13 +16,13 @@ import {
   createQuranFoundation,
   QuranFoundationRequestError,
 } from './quran-foundation.ts'
-import { enrichGrammar, type MorphologyReader } from './morphology.ts'
+import type { MorphologyReader } from './morphology.ts'
 import {
   InvalidLaneCursor,
   type createBundledLaneReader,
 } from './bundled-lane.ts'
 import type { createBundledMufradatReader } from './bundled-mufradat.ts'
-import { enrichDictionaryAvailability } from './word-availability.ts'
+import { createVerseReader } from './verse-composition.ts'
 import { InvalidCoverageCursor, type createCoverageLookup } from './coverage.ts'
 
 type Config = {
@@ -50,6 +50,13 @@ export function createQuranHandler(config: Config) {
     clientId,
     clientSecret,
     environment,
+    timeoutMs,
+  })
+  const readVersePage = createVerseReader({
+    readRequiredPage: foundation.readVersePage,
+    readMorphology: config.readMorphology,
+    lane,
+    mufradat,
     timeoutMs,
   })
   let windowStart = Date.now()
@@ -253,20 +260,10 @@ export function createQuranHandler(config: Config) {
           { headers },
         )
 
-      const versePage = await foundation.readVersePage(chapterId, pageNumber)
-      const versesWithGrammar = await enrichGrammar(
-        versePage,
-        chapterId,
-        request.signal,
-        config.readMorphology,
+      return Response.json(
+        await readVersePage(chapterId, pageNumber, request.signal),
+        { headers },
       )
-      const content = await enrichDictionaryAvailability(
-        versesWithGrammar,
-        lane,
-        mufradat,
-      )
-
-      return Response.json(content, { headers })
     } catch (cause) {
       return error(
         'Quran content is temporarily unavailable. Please try again.',

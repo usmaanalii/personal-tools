@@ -166,8 +166,8 @@ export function createBundledLaneReader(
     legacy,
     page,
     loadCoverageIndex: loadCatalogue,
-    async loadIndex() {
-      const lookup = await loadCatalogue()
+    async loadIndex(signal?: AbortSignal) {
+      const lookup = await loadCatalogue(signal)
       return (query: LaneRequest) => selectEntries(query, lookup).ids
     },
   }

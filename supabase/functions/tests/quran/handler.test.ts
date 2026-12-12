@@ -1245,6 +1245,88 @@ describe('Quran content proxy', () => {
     })
     expect(contentRequests).toBe(0)
   })
+  it('returns 502 while a shared token is pending and the other reader still receives content', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    const tokenStarted = Promise.withResolvers<void>()
+    const releaseToken = Promise.withResolvers<void>()
+    const token = vi.fn(async () => {
+      tokenStarted.resolve()
+      await releaseToken.promise
+      return HttpResponse.json({
+        access_token: 'shared-token',
+        expires_in: 3600,
+      })
+    })
+
+    server.use(
+      http.post('https://prelive-oauth2.quran.foundation/oauth2/token', token),
+      http.get(
+        'https://apis-prelive.quran.foundation/content/api/v4/verses/by_chapter/1',
+        () => HttpResponse.json({ verses: [] }),
+      ),
+    )
+
+    const handle = setup()
+    const controller = new AbortController()
+    const cancelled = handle(
+      new Request(request('v2/verses?chapter=1'), {
+        signal: controller.signal,
+      }),
+    )
+
+    try {
+      await tokenStarted.promise
+      const remaining = handle(request('verses?chapter=1'))
+      controller.abort()
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(
+        (await Promise.race([cancelled, Promise.resolve(null)]))?.status,
+      ).toBe(502)
+
+      releaseToken.resolve()
+      const response = await remaining
+
+      expect(response.status).toBe(200)
+      expect(token).toHaveBeenCalledTimes(1)
+    } finally {
+      releaseToken.resolve()
+      vi.useRealTimers()
+    }
+  })
+
+  it('returns 502 and aborts an in-flight Quran Foundation verse request when the reader cancels', async () => {
+    upstream()
+    const started = Promise.withResolvers<AbortSignal>()
+    const release = Promise.withResolvers<void>()
+
+    server.use(
+      http.get(
+        'https://apis-prelive.quran.foundation/content/api/v4/verses/by_chapter/1',
+        async ({ request }) => {
+          started.resolve(request.signal)
+          await release.promise
+          return HttpResponse.json({ verses: [] })
+        },
+      ),
+    )
+
+    const controller = new AbortController()
+    const pending = setup()(
+      new Request(request('v2/verses?chapter=1'), {
+        signal: controller.signal,
+      }),
+    )
+    const upstreamSignal = await started.promise
+
+    controller.abort()
+    release.resolve()
+    const response = await pending
+
+    expect(upstreamSignal.aborted).toBe(true)
+    expect(response.status).toBe(502)
+  })
+
   it('requests the English translation available in pre-live', async () => {
     upstream()
     let translationId = ''

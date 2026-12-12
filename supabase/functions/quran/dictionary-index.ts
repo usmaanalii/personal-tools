@@ -2,6 +2,7 @@ import type {
   LaneMatch,
   LaneRequest,
 } from '../../../packages/api-contracts/src/quran.ts'
+import { waitForSource } from './wait-for-source.ts'
 
 type Lookup = {
   roots: Record<string, string[]>
@@ -27,9 +28,9 @@ export function selectEntries(
   return { ids: [] }
 }
 
-export type LoadDictionaryIndex = () => Promise<
-  (query: LaneRequest) => readonly string[]
->
+export type LoadDictionaryIndex = (
+  signal?: AbortSignal,
+) => Promise<(query: LaneRequest) => readonly string[]>
 const indexBudgetMs = 200
 
 export function cacheIndex<T>(
@@ -58,15 +59,6 @@ export function cacheIndex<T>(
       pending = undefined
       throw error
     })
-    if (!signal) return pending
-
-    const { promise: cancelled, reject } = Promise.withResolvers<never>()
-    const cancel = () => reject(signal.reason)
-    signal.addEventListener('abort', cancel, { once: true })
-    try {
-      return await Promise.race([pending, cancelled])
-    } finally {
-      signal.removeEventListener('abort', cancel)
-    }
+    return waitForSource(pending, signal)
   }
 }

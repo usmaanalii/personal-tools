@@ -6,11 +6,14 @@ import { dictionaryLookups } from '../../../packages/api-contracts/src/dictionar
 import type { LoadDictionaryIndex } from './dictionary-index.ts'
 
 type DictionaryLookup = Awaited<ReturnType<LoadDictionaryIndex>>
-type DictionarySource = { readonly loadIndex: LoadDictionaryIndex }
+export type DictionarySource = { readonly loadIndex: LoadDictionaryIndex }
 
-async function loadDictionaryLookup(source?: DictionarySource) {
+async function loadDictionaryLookup(
+  signal: AbortSignal,
+  source?: DictionarySource,
+) {
   try {
-    return await source?.loadIndex()
+    return await source?.loadIndex(signal)
   } catch {
     return 'temporarily_unavailable' as const
   }
@@ -29,6 +32,7 @@ function dictionaryAvailability(
 
 export async function enrichDictionaryAvailability(
   page: VersesResponse,
+  signal: AbortSignal,
   laneSource?: DictionarySource,
   mufradatSource?: DictionarySource,
 ): Promise<VersesResponse> {
@@ -39,8 +43,8 @@ export async function enrichDictionaryAvailability(
   )
     return page
   const [lane, mufradat] = await Promise.all([
-    loadDictionaryLookup(laneSource),
-    loadDictionaryLookup(mufradatSource),
+    loadDictionaryLookup(signal, laneSource),
+    loadDictionaryLookup(signal, mufradatSource),
   ])
   return {
     ...page,

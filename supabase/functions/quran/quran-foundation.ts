@@ -2,6 +2,7 @@ import { VERSES_PER_PAGE } from '../../../packages/api-contracts/src/quran.ts'
 import { readProviderToken } from '../_shared/quran-foundation/token.ts'
 import { englishTranslation, mapChapters, mapVerses } from './provider.ts'
 import { searchVerses } from './search.ts'
+import { waitForSource } from './wait-for-source.ts'
 
 type Config = {
   clientId: string
@@ -68,10 +69,14 @@ export function createQuranFoundation({
     return pendingTokens[scope]
   }
 
-  async function readProvider(scope: ProviderScope, path: string) {
+  async function readProvider(
+    scope: ProviderScope,
+    path: string,
+    requestSignal?: AbortSignal,
+  ) {
     const read = (token: string) =>
       fetch(`${apiBase}/${path}`, {
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: requestSignal ?? AbortSignal.timeout(timeoutMs),
         redirect: 'error',
         headers: {
           'x-auth-token': token,
@@ -79,7 +84,11 @@ export function createQuranFoundation({
           Accept: 'application/json',
         },
       })
-    const token = await getToken(scope)
+    const readToken = () => {
+      requestSignal?.throwIfAborted()
+      return waitForSource(getToken(scope), requestSignal)
+    }
+    const token = await readToken()
     const response = await read(token)
 
     if (response.status !== 401) return response
@@ -87,22 +96,23 @@ export function createQuranFoundation({
     // Preserve any newer token acquired by a simultaneous request.
     if (cachedTokens[scope]?.value === token) delete cachedTokens[scope]
 
-    return read(await getToken(scope))
+    return read(await readToken())
   }
 
   async function readJson(
     scope: ProviderScope,
     path: string,
+    signal?: AbortSignal,
   ): Promise<unknown> {
-    const response = await readProvider(scope, path)
+    const response = await readProvider(scope, path, signal)
 
     if (!response.ok) throw new QuranFoundationRequestError(response.status)
 
     return response.json()
   }
 
-  function readContent(path: string) {
-    return readJson('content', `content/api/v4/${path}`)
+  function readContent(path: string, signal?: AbortSignal) {
+    return readJson('content', `content/api/v4/${path}`, signal)
   }
 
   function readLegacyChapters() {
@@ -113,9 +123,15 @@ export function createQuranFoundation({
     return mapChapters(await readLegacyChapters())
   }
 
-  function readVerses(chapter: number, page: number, includeWords: boolean) {
+  function readVerses(
+    chapter: number,
+    page: number,
+    includeWords: boolean,
+    signal?: AbortSignal,
+  ) {
     return readContent(
       `verses/by_chapter/${chapter}?fields=text_uthmani&translations=${englishTranslation.id}&per_page=${VERSES_PER_PAGE}&page=${page}${includeWords ? '&words=true&word_fields=text_uthmani&language=en' : ''}`,
+      signal,
     )
   }
 
@@ -129,8 +145,12 @@ export function createQuranFoundation({
     readLegacyChapters,
     readLegacyVerses: (chapter: number, page: number) =>
       readVerses(chapter, page, false),
-    async readVersePage(chapter: number, page: number) {
-      return mapVerses(await readVerses(chapter, page, true), page, chapter)
+    async readVersePage(chapter: number, page: number, signal: AbortSignal) {
+      return mapVerses(
+        await readVerses(chapter, page, true, signal),
+        page,
+        chapter,
+      )
     },
     search: (input: Parameters<typeof searchVerses>[0]) =>
       searchVerses(input, {
