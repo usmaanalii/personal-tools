@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { buildWord } from '../../../src/prototypes/quran/quran-fixtures.test-data'
-import { availabilitySnapshots } from '../../../src/prototypes/quran/word-availability-snapshots'
+import { availabilitySnapshots } from '../../../quran-word-availability/word-availability-snapshots'
 import { mockQuranContent } from './content-fixture'
 
 test('fits dense Arabic and restores focus to the last selected word', async ({

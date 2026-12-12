@@ -119,6 +119,7 @@ export default defineConfig({
             'src/**/*.test.{ts,tsx}',
             'mushaf-interaction/**/*.test.{ts,tsx}',
             'supabase/**/*.test.{ts,tsx}',
+            'quran-word-availability/**/*.test.{ts,tsx}',
           ],
           setupFiles: ['./src/test-setup.ts'],
         },

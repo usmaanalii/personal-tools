@@ -382,7 +382,7 @@ The reader shows three circles under each selectable Arabic word. Their order is
 
 The indicators use the optional [word source availability](../../supabase/functions/quran/README.md#word-source-availability-46) that comes with the verse page. An indexed match indicates possible content. The word dialog uses the existing grammar payload and requests dictionary articles when their tabs are opened.
 
-The **Quran word availability** Prototype page (`/quran-word-availability/`) shows one filled or hollow circle per source on captured Arabic verses. It runs offline using v13 verses responses. See the [design decision and verification](src/prototypes/quran/word-availability-review.md) for the sample provenance and how the prototype maps availability.
+The **Quran word availability** Prototype page (`/quran-word-availability/`) shows one filled or hollow circle per source on captured Arabic verses. It runs offline using v13 verses responses. See the [design decision and verification](quran-word-availability/word-availability-review.md) for the sample provenance and how the prototype maps availability.
 
 ## Qur’an data coverage
 
@@ -585,6 +585,7 @@ Tests follow the same ownership as source code:
 ```text
 src/app/app.test.tsx                         # shared homepage/routing
 src/prototypes/quran/*.test.tsx              # reader page integration
+quran-word-availability/*.test.tsx           # availability preview integration
 supabase/*.test.tsx                          # demo page integration
 tests/prototypes/quran/                      # reader E2E, deployment smoke and content fixture
 tests/prototypes/supabase/                   # demo E2E and deployment smoke

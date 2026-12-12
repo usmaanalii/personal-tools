@@ -23,7 +23,7 @@ The Prototype homepage, route-loading shells, Quran interface and two connection
 
 The prototype app hosts a small collection of tools and experiments. Start at the [index page](https://usmaanalii.github.io/personal-tools/) to choose one.
 
-The Quran word availability prototype uses captured verses to show whether each of the three sources has data for a word. [Design decision and verification](apps/prototype/src/prototypes/quran/word-availability-review.md)
+The Quran word availability prototype uses captured verses to show whether each of the three sources has data for a word. [Design decision and verification](apps/prototype/quran-word-availability/word-availability-review.md)
 
 The Quran.com Mushaf lab lets readers open any of the 604 pages in Quran
 Foundation's QCF V2 layout and select words. [Hosted lab](https://usmaanalii.github.io/personal-tools/quran-com-mushaf/) · [Local preview](apps/prototype/README.md#qurancom-mushaf-lab)

@@ -18,5 +18,11 @@
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true
   },
-  "include": ["src", "mushaf-interaction", "supabase", "vite.config.ts"]
+  "include": [
+    "src",
+    "mushaf-interaction",
+    "supabase",
+    "quran-word-availability",
+    "vite.config.ts"
+  ]
 }

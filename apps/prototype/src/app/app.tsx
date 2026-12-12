@@ -14,7 +14,7 @@ const QuranComMushafLab = lazy(
   () => import('../prototypes/quran-com-mushaf/quran-com-mushaf-lab'),
 )
 const WordAvailabilityPreview = lazy(
-  () => import('../prototypes/quran/word-availability-preview'),
+  () => import('../../quran-word-availability/word-availability-preview'),
 )
 const QuranDataCoverage = lazy(
   () => import('../prototypes/quran/quran-data-coverage'),

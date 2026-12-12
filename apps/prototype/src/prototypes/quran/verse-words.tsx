@@ -6,7 +6,7 @@ import type { Ayah } from './quran-api'
 import {
   describeWordAvailability,
   WordAvailabilityCircles,
-} from './word-availability'
+} from '../../features/word-availability'
 
 export function VerseWords({
   verse,

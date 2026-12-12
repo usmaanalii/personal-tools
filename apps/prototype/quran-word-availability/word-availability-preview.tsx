@@ -4,9 +4,9 @@ import {
   describeWordAvailability,
   WordAvailabilityCircles,
   wordAvailabilitySourceOrder,
-} from './word-availability'
-import '../../app/home.css'
-import './styles.css'
+} from '../src/features/word-availability'
+import '../src/app/home.css'
+import '../src/prototypes/quran/styles.css'
 
 const filled = '●'
 const hollow = '○'

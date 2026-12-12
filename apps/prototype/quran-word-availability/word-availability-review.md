@@ -4,7 +4,7 @@ Open **Quran word availability** from the local Prototype homepage, or go direct
 
 ## Captured verses
 
-The snapshots preserve the Arabic word strings and availability statuses from hosted Supabase `quran` version 13 on 13 November 2026. The prototype uses these captures offline. [Availability contract and status definitions](../../../../../supabase/functions/quran/README.md#word-source-availability-46)
+The snapshots preserve the Arabic word strings and availability statuses from hosted Supabase `quran` version 13 on 13 November 2026. The prototype uses these captures offline. [Availability contract and status definitions](../../../supabase/functions/quran/README.md#word-source-availability-46)
 
 | Sample          | What to inspect                                                                                                                                            |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
