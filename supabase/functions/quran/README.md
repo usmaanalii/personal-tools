@@ -267,8 +267,10 @@ safe JSON errors, `no-store` responses and the per-isolate request budget.
 `packages/api-contracts` owns the bounded request and structured response schemas.
 `bundled-lane.ts` hides the mapping/index and file representations behind a single
 lookup operation. It verifies file checksums before parsing and caches successful
-reads within the function instance. A failed entry returns `entry: null` while
-other matches remain distinct; index/read failures produce a safe 503 response.
+reads within the function instance. Legacy and paginated lookups share one
+manifest load per instance. Each lookup can cancel its own wait, and a later
+lookup can retry a failed manifest read. A failed entry returns `entry: null`
+while other matches remain distinct; index/read failures produce a safe 503 response.
 No match returns an empty array. Existing chapters, verses and legacy routes
 retain their contracts.
 

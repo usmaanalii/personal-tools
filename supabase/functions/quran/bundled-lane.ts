@@ -12,6 +12,7 @@ import {
   type LaneResponse,
 } from '../../../packages/api-contracts/src/quran.ts'
 import { cacheIndex, selectEntries } from './dictionary-index.ts'
+import { waitForSource } from './wait-for-source.ts'
 
 export class InvalidLaneCursor extends Error {}
 
@@ -40,25 +41,33 @@ export function createBundledLaneReader(
   readFile: (path: URL) => Promise<Uint8Array>,
   directory = new URL('./lane-data/', import.meta.url),
 ) {
-  let manifest: z.infer<typeof ManifestSchema> | null = null
+  let manifest: Promise<z.infer<typeof ManifestSchema>> | undefined
   let index: z.infer<typeof LaneIndexSchema> | null = null
   const cache = new Map<string, LaneEntry>()
+
+  async function readManifest() {
+    const raw = await readFile(new URL('manifest.json', directory))
+
+    return ManifestSchema.parse(JSON.parse(new TextDecoder().decode(raw)))
+  }
+
+  function loadManifest() {
+    manifest ??= readManifest().catch((error) => {
+      manifest = undefined
+      throw error
+    })
+
+    return manifest
+  }
+
   async function read(
     path: string,
     signal?: AbortSignal,
     compressed = false,
   ): Promise<unknown> {
     signal?.throwIfAborted()
-    const assets =
-      manifest ??
-      ManifestSchema.parse(
-        JSON.parse(
-          new TextDecoder().decode(
-            await readFile(new URL('manifest.json', directory)),
-          ),
-        ),
-      )
-    manifest = assets
+    const assets = await waitForSource(loadManifest(), signal)
+    signal?.throwIfAborted()
     const raw = Uint8Array.from(await readFile(new URL(path, directory)))
     if ((await checksum(raw)) !== assets.files[path])
       throw new Error('Lane asset checksum mismatch')
@@ -107,7 +116,8 @@ export function createBundledLaneReader(
     signal.throwIfAborted()
     const lookup = await loadCatalogue(signal)
     signal.throwIfAborted()
-    const revision = manifest?.files['catalogue.json'] ?? ''
+    const { files } = await loadManifest()
+    const revision = files['catalogue.json'] ?? ''
     const { ids, match } = selectEntries(query, lookup)
     const binding = await checksum(
       new TextEncoder().encode(

@@ -453,6 +453,89 @@ it('returns a safe error when reading dictionary data fails', async () => {
   })
 })
 
+it('returns Lane matches from concurrent legacy and paginated lookups with one manifest read', async () => {
+  await withLaneData(async (_reader, directory) => {
+    const readAsset = vi.fn((path: URL) => readFile(path))
+    const reader = createBundledLaneReader(
+      readAsset,
+      pathToFileURL(`${directory}/`),
+    )
+    const query = { lemma: 'ٱسْم' }
+
+    const [legacy, page] = await Promise.all([
+      reader.legacy(query, new AbortController().signal),
+      reader.page(query, new AbortController().signal),
+    ])
+
+    expect(legacy.entries.map(({ entry }) => entry?.id)).toEqual(['n20831'])
+    expect(page.entries.map(({ entry }) => entry?.id)).toEqual(['n20831'])
+    expect(
+      readAsset.mock.calls.filter(([path]) =>
+        path.pathname.endsWith('/manifest.json'),
+      ),
+    ).toHaveLength(1)
+  }, true)
+}, 30_000)
+
+it('cancels one Lane lookup while another finishes using the same manifest read', async () => {
+  await withLaneData(async (_reader, directory) => {
+    const manifestReady = Promise.withResolvers<void>()
+    const manifestPath = join(directory, 'manifest.json')
+    const readManifest = vi.fn(async () => {
+      await manifestReady.promise
+
+      return readFile(manifestPath)
+    })
+
+    const reader = createBundledLaneReader(
+      (path) =>
+        path.pathname.endsWith('/manifest.json')
+          ? readManifest()
+          : readFile(path),
+      pathToFileURL(`${directory}/`),
+    )
+    const controller = new AbortController()
+    const query = { lemma: 'ٱسْم' }
+
+    const cancelled = reader.legacy(query, controller.signal)
+    const active = reader.legacy(query, new AbortController().signal)
+    controller.abort()
+
+    try {
+      await expect(cancelled).rejects.toBe(controller.signal.reason)
+    } finally {
+      manifestReady.resolve()
+      await active
+    }
+
+    expect((await active).entries.map(({ entry }) => entry?.id)).toEqual([
+      'n20831',
+    ])
+    expect(readManifest).toHaveBeenCalledOnce()
+  })
+})
+
+it('returns a Lane match on the next lookup after a failed manifest read', async () => {
+  await withLaneData(async (_reader, directory) => {
+    const readAsset = vi
+      .fn((path: URL) => readFile(path))
+      .mockRejectedValueOnce(new Error('Manifest unavailable'))
+
+    const reader = createBundledLaneReader(
+      readAsset,
+      pathToFileURL(`${directory}/`),
+    )
+    const query = { lemma: 'ٱسْم' }
+
+    await expect(
+      reader.legacy(query, new AbortController().signal),
+    ).rejects.toThrow('Manifest unavailable')
+    const recovered = await reader.legacy(query, new AbortController().signal)
+
+    expect(recovered.entries.map(({ entry }) => entry?.id)).toEqual(['n20831'])
+  })
+})
+
 it('reuses validated bundled data within a function instance and returns no match for unreviewed roots', async () => {
   await withLaneData(async (reader, directory) => {
     const query = { lemma: 'ٱسْم' }
