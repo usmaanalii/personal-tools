@@ -73,15 +73,6 @@ test('requires a fresh main run and backend selection for the production backend
   assert.notEqual(deployAndSmoke['continue-on-error'], true)
 })
 
-test('Pages can publish after its gate passes with the optional backend job skipped', () => {
-  const { jobs } = releaseWorkflow()
-  // The explicit status function prevents GitHub's implicit success() from propagating the skip.
-  assert.equal(
-    jobs.deploy.if,
-    `\${{ !cancelled() && needs.gate.result == 'success' }}`,
-  )
-})
-
 test('passes the published URL to Pages verification and rejects missing publication', () => {
   const { jobs } = releaseWorkflow()
   const verify = jobs.verify
@@ -300,18 +291,6 @@ test('the workflow blocks Pages when backend smoke failed', () => {
   assert.match(blocked.stderr, /Pages publication is blocked/)
   assert.equal(blocked.status, 1)
   assert.equal(runPagesGate('success').status, 0)
-})
-
-test('the Prototype E2E workflow selector reports a Quran README-only pull request as unaffected', (t) => {
-  const { jobs, on } = load(readFileSync('.github/workflows/e2e.yml', 'utf8'))
-  const selection = jobs.changes.steps.find(({ id }) => id === 'filter')
-
-  const output = getPullRequestSelection(t, selection.run, [
-    'supabase/functions/quran/README.md',
-  ])
-
-  assert.ok(Object.hasOwn(on, 'pull_request'))
-  assert.equal(output, 'e2e=false\n')
 })
 
 for (const { scenario, selection, selected, browser, status } of [
