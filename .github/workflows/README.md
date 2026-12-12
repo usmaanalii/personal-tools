@@ -92,6 +92,8 @@ Run `pnpm test:pages` against the combined artifact first. Then rebuild standalo
 
 Before publishing: install Chromium with `pnpm --filter prototype exec playwright install --with-deps chromium`, run `pnpm build:pages`, then `pnpm test:pages`. For an existing public deployment, run `PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm test:pages` (no local server or backend/asset mocks). Record the commit SHA, Pages run and hosted result on #33. The first hosted check passed on 2026-11-02 for commit `8a5706d` ([Pages run](https://github.com/usmaanalii/personal-tools/actions/runs/41484993463)); root Quick access now includes the verified Storybook URL.
 
+If a release stops because `main` has advanced, check whether the queued run for the current revision completes the required deployment and verification before starting manual recovery.
+
 To recover Pages, fix or revert the change through the approved commit and push workflow, or start a fresh dispatch on `main`. Keep Prototype and Storybook together. Check the public routes after release. A failed prepublication run leaves the previous Pages deployment serving.
 
 ## Edge Function releases
