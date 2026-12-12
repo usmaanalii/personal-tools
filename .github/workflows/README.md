@@ -52,7 +52,7 @@ The Pages workflow deploys and verifies required Supabase changes before publish
 
 Changes in `packages/design-tokens/**` or `packages/ui/**` cause Pages, Prototype E2E and Next checks to run, including the PR change-detection steps. Pages builds and checks the shared UI Storybook catalogue as part of its combined artifact. Next independently builds and checks its consumer; it does not repeat the catalogue build.
 
-The short frontend/function Vitest suites remain in Pages to prevent publication on failure and in Prototype E2E for independently dispatched verification. Pages browser checks cover artifact assembly, nested catalogue assets and route refresh. Its separate `test:catalogue` step checks browser-only component presentation: semantic control mapping, portal typography and responsive composition. Both use the catalogue built once for that workflow. Prototype's browser suite covers app routing, focus and responsive integration. Detailed state behaviour belongs in Vitest.
+The short frontend/function Vitest suites remain in Pages to prevent publication on failure and in Prototype E2E for independently dispatched verification. Pages browser checks cover artifact assembly, nested catalogue assets and route refresh. The separate `test:catalogue` step checks semantic control mapping, portal typography and responsive composition in the standalone Storybook build. Prototype's browser suite covers app routing, focus and responsive integration. Detailed state behaviour belongs in Vitest.
 
 The connection browser journeys run axe accessibility scans alongside their short route and action checks.
 
@@ -83,6 +83,8 @@ When Pages is selected, the build uploads `apps/prototype/dist` and the deployme
 When selection requests Pages, **Verify the published Pages site** fails if publication was skipped or failed. After publication, it runs `pnpm test:pages` against the public site to check its routes, direct links and refreshes.
 
 The prefix-aware static server has no SPA fallback. Browser checks load every existing page shell directly and after refresh, and load the Storybook index/manager/preview through nested URLs. The local Quran check uses the existing HTTP fixture because the page waits for chapter data; no Storybook assets are intercepted. They do not prove backend connectivity. The prepublication check consumes the built artifact without rebuilding it. A failed test or build prevents upload/deployment.
+
+Run `pnpm test:pages` against the combined artifact first. Then rebuild standalone Storybook with `pnpm --filter @scratch-pages/ui build:storybook` before running `pnpm test:catalogue`. Both build modes write to `packages/ui/storybook-static/`, and the mode determines how prototype links and QUL assets resolve. By this point the combined build has copied its embedded catalogue into `apps/prototype/dist/storybook/`, which is the copy that Pages publishes.
 
 Before publishing: install Chromium with `pnpm --filter prototype exec playwright install --with-deps chromium`, run `pnpm build:pages`, then `pnpm test:pages`. For an existing public deployment, run `PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm test:pages` (no local server or backend/asset mocks). Record the commit SHA, Pages run and hosted result on #33. The first hosted check passed on 2026-11-02 for commit `8a5706d` ([Pages run](https://github.com/usmaanalii/personal-tools/actions/runs/41484993463)); root Quick access now includes the verified Storybook URL.
 

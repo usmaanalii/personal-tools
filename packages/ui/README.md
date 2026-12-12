@@ -18,7 +18,7 @@ Install the browser first with `pnpm --filter prototype exec playwright install 
 
 Standalone output is `packages/ui/storybook-static/`. The combined build creates `apps/prototype/dist/storybook/` alongside Prototype's index, Quran and Supabase pages. Both outputs are ignored by Git. Storybook's generated asset URLs are relative, so no extra base-path override is required. Run `pnpm build:pages` again after changes; `pnpm build` alone creates only Prototype output.
 
-**Prototypes** has one entry for each published prototype URL. The standalone catalogue links to the public site. The embedded catalogue links to sibling routes and includes the legacy Quran.com Mushaf entry when the build serves that route.
+**Prototypes** has one MDX entry for each published prototype URL. Use the deployed routes as the catalogue inventory, including directly addressable legacy routes. The standalone catalogue links to the public site. The embedded catalogue links to sibling routes and includes the legacy Quran.com Mushaf entry when the build serves that route. When adding a conditional route, verify the embedded sidebar and its links with the route enabled and disabled.
 
 **Themes** contains **Foundations** and **Components**. Foundations includes the semantic theme comparison, which applies the optional `@scratch-pages/design-tokens/catalogue.css` mapping to shared controls. Components includes reusable controls, MushafPage and the stacked and parallel Quran verse examples. `pnpm test:catalogue` checks presentation on port 5174, including responsive verse composition, dialog typography, theme tokens and accessibility. `pnpm test:pages` verifies the embedded catalogue, its prototype links and asset loading.
 
