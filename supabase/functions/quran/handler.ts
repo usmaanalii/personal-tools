@@ -7,9 +7,11 @@ import {
   MufradatRequestSchema,
   MufradatResponseSchema,
   MufradatCompleteResponseSchema,
+} from '../../../packages/api-contracts/src/quran.ts'
+import {
   CoverageLookupRequestSchema,
   CoverageLookupResponseSchema,
-} from '../../../packages/api-contracts/src/quran.ts'
+} from '../../../packages/api-contracts/src/quran-coverage.ts'
 import { SearchQuerySchema } from '../../../packages/api-contracts/src/quran-search.ts'
 import { buildApiErrorResponse } from '../../../packages/api-contracts/src/error.ts'
 import {

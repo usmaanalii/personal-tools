@@ -4,7 +4,7 @@ import {
   type CoverageDictionaryStatus,
   type CoverageLookupRequest,
   type CoverageLookupResponse,
-} from '@scratch-pages/api-contracts/quran'
+} from '@scratch-pages/api-contracts/quran-coverage'
 import { lookupCoverage } from '../src/features/quran/quran-api'
 
 type LookupQuery = Pick<CoverageLookupRequest, 'mode' | 'query'>

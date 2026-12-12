@@ -12,9 +12,11 @@ import {
   MufradatRequestSchema,
   MufradatCompleteResponseSchema,
   type MufradatRequest,
+} from '@scratch-pages/api-contracts/quran'
+import {
   CoverageLookupResponseSchema,
   type CoverageLookupRequest,
-} from '@scratch-pages/api-contracts/quran'
+} from '@scratch-pages/api-contracts/quran-coverage'
 import {
   SearchRequestSchema,
   SearchResponseSchema,

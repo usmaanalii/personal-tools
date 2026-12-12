@@ -42,6 +42,10 @@ The page token is the next provider page number, encoded as a string. The Edge
 Function uses `SearchQuerySchema` for the URL query, including the 100-character
 limit and a default page of 1.
 
+The `quran-coverage` subpath owns the word and root coverage lookup schemas and
+types for `/v2/coverage/lookup`. Use it to validate lookup inputs and responses.
+The `quran` subpath re-exports these definitions for existing consumers.
+
 Quran verses may additionally contain `words: QuranWord[]`. Each word has
 `chapter`, `verse`, `position` (positive provider position), `arabic`, and nullable
 `meaning` and `transliteration`. The occurrence key is `chapter:verse:position`.

@@ -6,7 +6,7 @@ import {
   type CoverageDictionaryStatus,
   type CoverageLookupRequest,
   type CoverageLookupResponse,
-} from '../../../packages/api-contracts/src/quran.ts'
+} from '../../../packages/api-contracts/src/quran-coverage.ts'
 import { selectEntries } from './dictionary-index.ts'
 
 export const CoverageIndexSchema = z.object({
