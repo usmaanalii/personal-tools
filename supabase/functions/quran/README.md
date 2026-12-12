@@ -65,6 +65,11 @@ Responses are `no-store`; chapter and verse content are not cached. Access token
 
 `dictionary-http.ts` owns the four Lane and Mufradāt article routes. It validates their queries and responses, applies the article request deadline and maps reader failures to HTTP errors. `handler.ts` applies the shared CORS, method, query parameter and rate limit checks. The bundled readers own lookups, pagination and caching.
 
+When a dictionary file read cannot be aborted, use `waitForSource` with the request
+signal so cancellation or the deadline ends the caller’s wait. For regression
+coverage, stall the read and verify that the route returns its existing `503`
+before releasing it.
+
 ## Search integration (#67)
 
 `GET /functions/v1/quran/v2/search?query=mercy&language=english` accepts a
