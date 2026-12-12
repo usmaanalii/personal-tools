@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { load } from 'js-yaml'
 
@@ -305,49 +305,13 @@ test('the workflow blocks Pages when backend smoke failed', () => {
 test('the Prototype E2E workflow selector reports a Quran README-only pull request as unaffected', (t) => {
   const { jobs, on } = load(readFileSync('.github/workflows/e2e.yml', 'utf8'))
   const selection = jobs.changes.steps.find(({ id }) => id === 'filter')
-  const cwd = mkdtempSync(join(tmpdir(), 'prototype-e2e-'))
-  t.after(() => rmSync(cwd, { recursive: true, force: true }))
-  const githubOutput = join(cwd, 'output')
-  const git = (...args) => {
-    const result = spawnSync(
-      'git',
-      ['-c', 'user.name=CI test', '-c', 'user.email=ci@example.test', ...args],
-      { cwd, encoding: 'utf8' },
-    )
-    assert.equal(result.status, 0, result.stderr)
-    return result.stdout.trim()
-  }
 
-  git('init', '--quiet')
-  git('commit', '--allow-empty', '-m', 'Verified base')
-  const base = git('rev-parse', 'HEAD')
-  mkdirSync(join(cwd, 'supabase/functions/quran'), { recursive: true })
-  writeFileSync(join(cwd, 'supabase/functions/quran/README.md'), '# Quran\n')
-  git('add', '.')
-  git('commit', '-m', 'README-only change')
-  const sha = git('rev-parse', 'HEAD')
-
-  assert.ok(
-    selection.run,
-    'Expected the workflow to run its Git-based selector',
-  )
-  const result = spawnSync(selection.run, {
-    shell: true,
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      GIT_DIR: join(cwd, '.git'),
-      GIT_WORK_TREE: cwd,
-      GITHUB_EVENT_NAME: 'pull_request',
-      GITHUB_SHA: sha,
-      GITHUB_OUTPUT: githubOutput,
-      PULL_REQUEST_BASE_SHA: base,
-    },
-  })
+  const output = getPullRequestSelection(t, selection.run, [
+    'supabase/functions/quran/README.md',
+  ])
 
   assert.ok(Object.hasOwn(on, 'pull_request'))
-  assert.equal(result.status, 0, result.stderr)
-  assert.equal(readFileSync(githubOutput, 'utf8'), 'e2e=false\n')
+  assert.equal(output, 'e2e=false\n')
 })
 
 for (const { scenario, selection, selected, browser, status } of [
@@ -399,3 +363,155 @@ for (const { scenario, selection, selected, browser, status } of [
     assert.equal(result.status, status, result.stdout)
   })
 }
+
+function getPullRequestSelection(t, command, paths, { baseOverride } = {}) {
+  const cwd = mkdtempSync(join(tmpdir(), 'pr-selection-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  const githubOutput = join(cwd, 'output')
+  const git = (...args) => {
+    const result = spawnSync(
+      'git',
+      ['-c', 'user.name=CI test', '-c', 'user.email=ci@example.test', ...args],
+      { cwd, encoding: 'utf8' },
+    )
+
+    assert.equal(result.status, 0, result.stderr)
+
+    return result.stdout.trim()
+  }
+
+  git('init', '--quiet')
+  git('commit', '--allow-empty', '-m', 'PR base')
+  const base = git('rev-parse', 'HEAD')
+  for (const path of paths) {
+    const file = join(cwd, path)
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, 'Changed in the PR\n')
+  }
+
+  git('add', '.')
+  git('commit', '-m', 'PR changes')
+  const sha = git('rev-parse', 'HEAD')
+
+  const result = spawnSync(command, {
+    shell: true,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      GIT_DIR: join(cwd, '.git'),
+      GIT_WORK_TREE: cwd,
+      GITHUB_EVENT_NAME: 'pull_request',
+      GITHUB_REF: 'refs/pull/1/merge',
+      GITHUB_SHA: sha,
+      GITHUB_OUTPUT: githubOutput,
+      PULL_REQUEST_BASE_SHA: baseOverride ?? base,
+    },
+  })
+
+  assert.equal(result.status, 0, result.stderr)
+
+  return readFileSync(githubOutput, 'utf8')
+}
+
+function getPagesPrSelection(t, paths, options) {
+  const selection = releaseWorkflow().jobs.selection.steps.find(
+    ({ id }) => id === 'select',
+  )
+
+  return getPullRequestSelection(t, selection.run, paths, options)
+}
+
+test('the Pages selector reports a Next-only pull request as unaffected', (t) => {
+  const output = getPagesPrSelection(t, [
+    'apps/next-vercel-supabase-app/src/app/page.tsx',
+  ])
+
+  assert.equal(output, 'quality=false\n')
+})
+
+test('the Pages selector reports a Quran function README-only pull request as unaffected', (t) => {
+  const output = getPagesPrSelection(t, ['supabase/functions/quran/README.md'])
+
+  assert.equal(output, 'quality=false\n')
+})
+
+test('the Pages selector reports a Prototype guide-only pull request as unaffected', (t) => {
+  const output = getPagesPrSelection(t, ['apps/prototype/AGENTS.md'])
+
+  assert.equal(output, 'quality=false\n')
+})
+
+for (const path of [
+  'packages/ui/.storybook/prototypes/mushaf.mdx',
+  'apps/prototype/public/qul/p1.json',
+]) {
+  test(`the Pages selector selects quality when a README changes alongside ${path}`, (t) => {
+    const output = getPagesPrSelection(t, [
+      'supabase/functions/quran/README.md',
+      path,
+    ])
+
+    assert.equal(output, 'quality=true\n')
+  })
+}
+
+test('the Pages selector selects quality when it cannot read the pull request base', (t) => {
+  const output = getPagesPrSelection(
+    t,
+    ['apps/next-vercel-supabase-app/src/app/page.tsx'],
+    { baseOverride: '1'.repeat(40) },
+  )
+
+  assert.equal(output, 'quality=true\n')
+})
+
+test('the Pages check distinguishes unaffected, completed and incomplete quality work', () => {
+  const { jobs } = releaseWorkflow()
+  const check = Object.values(jobs).find(
+    ({ name }) => name === 'Pages quality and routing',
+  )
+
+  assert.deepEqual(check.needs, ['selection', 'build'])
+  assert.equal(
+    jobs.selection.if,
+    "github.event_name == 'pull_request' || github.ref == 'refs/heads/main'",
+  )
+  assert.equal(
+    jobs.selection.outputs.quality,
+    `\${{ steps.select.outputs.quality }}`,
+  )
+  assert.equal(
+    jobs.build.if.replace(/\s+/g, ' ').trim(),
+    "needs.selection.outputs.quality == 'true'",
+  )
+  assert.deepEqual(check.steps[0].env, {
+    SELECTION_RESULT: `\${{ needs.selection.result }}`,
+    QUALITY_SELECTED: `\${{ needs.selection.outputs.quality }}`,
+    QUALITY_RESULT: `\${{ needs.build.result }}`,
+  })
+
+  for (const [selection, selected, quality, status] of [
+    ['success', 'false', 'skipped', 0],
+    ['failure', 'false', 'skipped', 1],
+    ['success', 'true', 'skipped', 1],
+    ['success', 'true', 'success', 0],
+    ['success', '', 'skipped', 1],
+  ]) {
+    const result = spawnSync(check.steps[0].run, {
+      shell: true,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        SELECTION_RESULT: selection,
+        QUALITY_SELECTED: selected,
+        QUALITY_RESULT: quality,
+      },
+    })
+
+    assert.equal(result.status, status, `${selection}:${selected}:${quality}`)
+    assert.equal(
+      result.stdout.includes('Pages quality unaffected.'),
+      selected === 'false' && status === 0,
+    )
+  }
+})

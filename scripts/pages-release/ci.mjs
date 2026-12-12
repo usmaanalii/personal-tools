@@ -14,6 +14,10 @@ const revision = {
   event: env.GITHUB_EVENT_NAME,
 }
 const github = githubRepository(env.GITHUB_REPOSITORY, env.GH_TOKEN)
+const documentationOnlyFiles = [
+  'apps/prototype/AGENTS.md',
+  'supabase/functions/quran/README.md',
+]
 
 async function supabaseMetadata(url, token) {
   const response = await fetch(url, {
@@ -42,7 +46,43 @@ function deployDiagnostic(error) {
   return `CLI failure${exit}`
 }
 
+function getChangedPaths(base) {
+  execFileSync('git', ['merge-base', '--is-ancestor', base, revision.sha], {
+    stdio: 'ignore',
+  })
+
+  return execFileSync(
+    'git',
+    ['diff', '--no-renames', '--name-only', '-z', base, revision.sha],
+    { encoding: 'utf8' },
+  )
+    .split('\0')
+    .filter(Boolean)
+}
+
+function selectPullRequest() {
+  const base = env.PULL_REQUEST_BASE_SHA
+  const shaPattern = /^[a-f0-9]{40}$/
+
+  if (!shaPattern.test(base) || !shaPattern.test(revision.sha)) return true
+
+  try {
+    return getChangedPaths(base).some(
+      (path) =>
+        !documentationOnlyFiles.includes(path) &&
+        !path.startsWith('apps/next-vercel-supabase-app/'),
+    )
+  } catch {
+    return true
+  }
+}
+
 async function select() {
+  if (revision.event === 'pull_request') {
+    appendFileSync(env.GITHUB_OUTPUT, `quality=${selectPullRequest()}\n`)
+    return
+  }
+
   await assertCurrent()
   const result = await selectRelease(
     {
@@ -54,27 +94,12 @@ async function select() {
       latest: (environment) => latestAttempt(environment, github),
       readAt: (sha, path) =>
         execFileSync('git', ['show', `${sha}:${path}`], { encoding: 'utf8' }),
-      changedSince: (base) => {
-        execFileSync(
-          'git',
-          ['merge-base', '--is-ancestor', base, revision.sha],
-          { stdio: 'ignore' },
-        )
-        return execFileSync(
-          'git',
-          ['diff', '--no-renames', '--name-only', '-z', base, revision.sha],
-          {
-            encoding: 'utf8',
-          },
-        )
-          .split('\0')
-          .filter(Boolean)
-      },
+      changedSince: getChangedPaths,
     },
   )
   appendFileSync(
     env.GITHUB_OUTPUT,
-    `backend=${result.backend}\npages=${result.pages}\n`,
+    `backend=${result.backend}\npages=${result.pages}\nquality=${result.backend || result.pages}\n`,
   )
   console.log(
     `Release selection: backend=${result.backend}, pages=${result.pages}`,

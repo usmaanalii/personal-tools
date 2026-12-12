@@ -74,7 +74,9 @@ Prototype E2E and the Pages quality job install Deno 2.9.6 and run `pnpm --filte
 
 ## Combined Pages artifact and Storybook
 
-`deploy-pages.yml` is the only Pages deployment owner. On every PR it runs the existing frontend and function tests, then `pnpm build:pages` and `pnpm test:pages` on Node 24 with frozen workspace installation. The named **Pages quality and routing** check always runs, so an unrelated PR does not leave it pending. It can be made a required check in branch protection. PR jobs have only read access and do not upload or deploy Pages artifacts.
+`deploy-pages.yml` is the only Pages deployment owner. On PRs it compares the tested merge commit with the PR base. Changes limited to the Next app, the Prototype agent guide or the Quran function README skip the Pages build and quality work. Any other change or an unavailable comparison selects the frontend and function tests, `pnpm build:pages`, and the Pages and catalogue browser checks. Those jobs use Node 24 and a frozen workspace installation. PR jobs have read-only access and skip artifact upload and deployment.
+
+The **Pages quality and routing** check passes when selected quality work succeeds or when successful selection confirms an unaffected change. It fails when selection fails or selected work fails or skips. This check can be required in branch protection.
 
 Every push to `main` enters release selection. The workflow compares backend and Pages inputs with the newest verified deployment of each. Missing or uncertain history selects work. If a newer backend attempt failed, the workflow redeploys both functions even when a later commit restores the earlier source. This repairs partial releases after a revert. Frontend-only changes reuse the verified backend. A no-op skips the build and release jobs. The Prototype agent guide (`apps/prototype/AGENTS.md`) is excluded from the Pages input comparison.
 
