@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -42,23 +48,6 @@ test('builds and verifies the hosted Mushaf only when main has a hosted URL', ()
   assert.equal(build.env.VITE_QURAN_COM_MUSHAF_PREVIEW, enabled)
   assert.equal(local.env.VITE_QURAN_COM_MUSHAF_PREVIEW, enabled)
   assert.equal(hosted.env.VITE_QURAN_COM_MUSHAF_PREVIEW, enabled)
-})
-
-test('selects Prototype E2E for shared auth changes on pushes and pull requests', () => {
-  const workflow = load(readFileSync('.github/workflows/e2e.yml', 'utf8'))
-  const filterStep = workflow.jobs.changes.steps.find(
-    ({ id }) => id === 'filter',
-  )
-  const pullRequest = load(filterStep.with.filters)
-  const authPath = 'packages/auth/**'
-
-  assert.deepEqual(
-    {
-      push: workflow.on.push.paths.includes(authPath),
-      pullRequest: pullRequest.e2e.includes(authPath),
-    },
-    { push: true, pullRequest: true },
-  )
 })
 
 test('the Pages writer depends on the backend gate and new pushes leave production runs in progress', () => {
@@ -312,3 +301,101 @@ test('the workflow blocks Pages when backend smoke failed', () => {
   assert.equal(blocked.status, 1)
   assert.equal(runPagesGate('success').status, 0)
 })
+
+test('the Prototype E2E workflow selector reports a Quran README-only pull request as unaffected', (t) => {
+  const { jobs, on } = load(readFileSync('.github/workflows/e2e.yml', 'utf8'))
+  const selection = jobs.changes.steps.find(({ id }) => id === 'filter')
+  const cwd = mkdtempSync(join(tmpdir(), 'prototype-e2e-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  const githubOutput = join(cwd, 'output')
+  const git = (...args) => {
+    const result = spawnSync(
+      'git',
+      ['-c', 'user.name=CI test', '-c', 'user.email=ci@example.test', ...args],
+      { cwd, encoding: 'utf8' },
+    )
+    assert.equal(result.status, 0, result.stderr)
+    return result.stdout.trim()
+  }
+
+  git('init', '--quiet')
+  git('commit', '--allow-empty', '-m', 'Verified base')
+  const base = git('rev-parse', 'HEAD')
+  mkdirSync(join(cwd, 'supabase/functions/quran'), { recursive: true })
+  writeFileSync(join(cwd, 'supabase/functions/quran/README.md'), '# Quran\n')
+  git('add', '.')
+  git('commit', '-m', 'README-only change')
+  const sha = git('rev-parse', 'HEAD')
+
+  assert.ok(
+    selection.run,
+    'Expected the workflow to run its Git-based selector',
+  )
+  const result = spawnSync(selection.run, {
+    shell: true,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      GIT_DIR: join(cwd, '.git'),
+      GIT_WORK_TREE: cwd,
+      GITHUB_EVENT_NAME: 'pull_request',
+      GITHUB_SHA: sha,
+      GITHUB_OUTPUT: githubOutput,
+      PULL_REQUEST_BASE_SHA: base,
+    },
+  })
+
+  assert.ok(Object.hasOwn(on, 'pull_request'))
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(readFileSync(githubOutput, 'utf8'), 'e2e=false\n')
+})
+
+for (const { scenario, selection, selected, browser, status } of [
+  {
+    scenario: 'fails when selected work is skipped',
+    selection: 'success',
+    selected: 'true',
+    browser: 'skipped',
+    status: 1,
+  },
+  {
+    scenario: 'fails when the detector fails after reporting unaffected',
+    selection: 'failure',
+    selected: 'false',
+    browser: 'skipped',
+    status: 1,
+  },
+  {
+    scenario: 'passes when the detector confirms an unaffected change',
+    selection: 'success',
+    selected: 'false',
+    browser: 'skipped',
+    status: 0,
+  },
+  {
+    scenario: 'passes when selected work succeeds',
+    selection: 'success',
+    selected: 'true',
+    browser: 'success',
+    status: 0,
+  },
+]) {
+  test(`the Prototype E2E check ${scenario}`, () => {
+    const { jobs } = load(readFileSync('.github/workflows/e2e.yml', 'utf8'))
+    const check = Object.values(jobs).find(({ name }) => name === 'playwright')
+    assert.ok(check)
+
+    const result = spawnSync(check.steps[0].run, {
+      shell: true,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        SELECTION_RESULT: selection,
+        E2E_SELECTED: selected,
+        E2E_RESULT: browser,
+      },
+    })
+
+    assert.equal(result.status, status, result.stdout)
+  })
+}

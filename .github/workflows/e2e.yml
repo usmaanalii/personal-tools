@@ -4,18 +4,6 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths:
-      - "apps/prototype/**"
-      - "packages/api-contracts/**"
-      - "packages/auth/**"
-      - "packages/design-tokens/**"
-      - "packages/ui/**"
-      - "supabase/functions/**"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - ".nvmrc"
-      - ".github/workflows/e2e.yml"
   workflow_dispatch:
     inputs:
       deployment_url:
@@ -28,33 +16,33 @@ permissions:
 
 jobs:
   changes:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
-      pull-requests: read
+      contents: read
+      actions: read
     outputs:
       e2e: ${{ steps.filter.outputs.e2e }}
     steps:
-      - uses: dorny/paths-filter@v4
-        id: filter
+      - uses: actions/checkout@v7
         with:
-          filters: |
-            e2e:
-              - 'apps/prototype/**'
-              - 'packages/api-contracts/**'
-              - 'packages/auth/**'
-              - 'packages/design-tokens/**'
-              - 'packages/ui/**'
-              - 'supabase/functions/**'
-              - 'package.json'
-              - 'pnpm-lock.yaml'
-              - 'pnpm-workspace.yaml'
-              - '.nvmrc'
-              - '.github/workflows/e2e.yml'
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Test Prototype E2E selection
+        run: node --test scripts/prototype-e2e/*.test.mjs
+      - id: filter
+        name: Select Prototype E2E
+        run: node scripts/prototype-e2e/ci.mjs
+        env:
+          GH_TOKEN: ${{ github.event_name == 'push' && github.token || '' }}
+          PULL_REQUEST_BASE_SHA: ${{ github.event.pull_request.base.sha }}
 
-  playwright:
+  browser:
     needs: changes
-    if: always() && (github.event_name != 'pull_request' || (needs.changes.result == 'success' && needs.changes.outputs.e2e == 'true'))
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -100,3 +88,25 @@ jobs:
             apps/prototype/test-results/
             apps/prototype/smoke-test-results/
           retention-days: 7
+
+  required:
+    name: playwright
+    needs: [changes, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require browser success or an explicitly unaffected change
+        env:
+          SELECTION_RESULT: ${{ needs.changes.result }}
+          E2E_SELECTED: ${{ needs.changes.outputs.e2e }}
+          E2E_RESULT: ${{ needs.browser.result }}
+        run: |
+          if [ "$SELECTION_RESULT" != success ]; then
+            echo 'Prototype E2E selection failed.'
+            exit 1
+          fi
+          case "$E2E_SELECTED:$E2E_RESULT" in
+            true:success) echo 'Prototype E2E passed.' ;;
+            false:skipped) echo 'Prototype E2E unaffected.' ;;
+            *) echo 'Prototype E2E did not complete as selected.'; exit 1 ;;
+          esac

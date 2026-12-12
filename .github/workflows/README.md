@@ -4,7 +4,9 @@
 
 A required check must report a result even when a PR does not affect its app. A workflow-level `paths` filter can skip the whole workflow and leave that check pending, blocking the merge.
 
-Let PR workflows start, then decide which jobs need to run. The Prototype Playwright workflow uses `dorny/paths-filter` in its `changes` job and runs `playwright` only for relevant changes. A skipped job counts as success for required checks. Its main-branch pushes still use workflow-level path filters because those runs are not PR merge checks; a manual run starts the Playwright job.
+Let PR workflows start, then decide which jobs need to run. Prototype E2E uses the checked-out merge commit and its PR base to select work. On main pushes, it compares against a successful Prototype E2E push run so changes that still need verification stay in scope. If GitHub or Git cannot provide a comparable baseline, the workflow runs full verification. Manual runs also run full verification.
+
+The `playwright` check reports success when selected browser work passes or when successful selection explicitly reports an unaffected change. It fails if selection fails or if selected work fails or skips.
 
 The Vercel workflow uses a project list and an always-running summary check for the same reason.
 
@@ -40,7 +42,7 @@ Generated output follows `.gitignore`. Biome also excludes generated Next.js dec
 
 The Pages and Prototype E2E workflows use Node 24. Both run the separate Edge Function API-contract suite. This does not change the root Node pin or the separate Next.js job.
 
-Prototype app changes and any Edge Function workspace changes trigger Prototype E2E. The workflow runs frontend Vitest tests and `pnpm test:functions`, builds the static production files, then uses desktop and mobile browsers to check routing, refresh and layout under `/personal-tools/`. There is no SPA fallback. The browser checks use fixture content; detailed page and handler tests use Vitest with MSW supplying HTTP responses.
+Prototype and Edge Function inputs select Prototype E2E. The Prototype agent guide and the Quran function README are excluded from that decision. If either changes alongside a runtime input, the selected checks still run. The workflow runs frontend Vitest tests and `pnpm test:functions`, builds the static production files, then uses desktop and mobile browsers to check routing, refresh and layout under `/personal-tools/`. There is no SPA fallback. The browser checks use fixture content; detailed page and handler tests use Vitest with MSW supplying HTTP responses.
 
 Changes in `packages/auth/**` trigger Prototype E2E and select the Pages and Next.js apps. An auth-only change reuses the verified Supabase backend.
 
