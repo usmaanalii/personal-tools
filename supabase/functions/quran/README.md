@@ -277,9 +277,11 @@ lookup operation. It verifies file checksums before parsing. Legacy and paginate
 lookups share the manifest and a cache of up to 256 validated articles per
 function instance. Adding a new article at capacity evicts the oldest insertion.
 Concurrent legacy lookups share cold index and same-article reads. Each caller
-can cancel its own wait, and a later lookup can retry a failed read. A failed
-article returns `entry: null` alongside any successful matches. Index failures
-produce a safe 503 response, and an unmatched lookup returns an empty array.
+can cancel its own wait, and a later lookup can retry a failed read. On the
+paginated route, cancellation or the request deadline ends the wait for a pending
+pack read and returns the existing 503 response. A failed article returns
+`entry: null` alongside any successful matches. Index failures produce a safe 503
+response, and an unmatched lookup returns an empty array.
 
 The 256 largest articles in the audited bundle total 9.8 MB of decoded JSON.
 Those articles, all bundled Mufradāt entries and the dictionary metadata

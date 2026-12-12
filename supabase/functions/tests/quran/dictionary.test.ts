@@ -508,6 +508,46 @@ function createLaneFixture({ fillerCount = 0 } = {}) {
   return { readAsset, directory, entryPath, packPath, legacyId }
 }
 
+it('returns 503 for a cancelled Lane page while its pack read is pending', async () => {
+  const { readAsset, directory, packPath } = createLaneFixture()
+  const packUrl = new URL(packPath, directory)
+  const started = Promise.withResolvers<void>()
+  const release = Promise.withResolvers<void>()
+  const lane = createBundledLaneReader(async (url) => {
+    if (url.href === packUrl.href) {
+      started.resolve()
+      await release.promise
+    }
+
+    return readAsset(url)
+  }, directory)
+  const controller = new AbortController()
+  const query = new URLSearchParams({ lemma: 'ٱللَّه' })
+  const request = new Request(
+    `https://example.com/functions/v1/quran/v2/dictionary/entries?${query}`,
+    { headers: { Origin: origin }, signal: controller.signal },
+  )
+
+  const pending = createHandler({ lane })(request)
+  await started.promise
+  controller.abort()
+
+  try {
+    const response = await Promise.race([
+      pending,
+      new Promise<undefined>((resolve) => setImmediate(resolve)),
+    ])
+
+    expect(response?.status).toBe(503)
+    expect(await response?.json()).toEqual({
+      error: 'Dictionary temporarily unavailable.',
+    })
+  } finally {
+    release.resolve()
+    await pending
+  }
+})
+
 it('rereads evicted Lane entries with identical legacy and paginated results', async () => {
   const { readAsset, directory, entryPath, packPath } = createLaneFixture({
     fillerCount: 254,

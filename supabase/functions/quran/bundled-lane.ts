@@ -80,7 +80,9 @@ export function createBundledLaneReader(
     signal?.throwIfAborted()
     const assets = await waitForSource(loadManifest(), signal)
     signal?.throwIfAborted()
-    const raw = Uint8Array.from(await readFile(new URL(path, directory)))
+    const raw = Uint8Array.from(
+      await waitForSource(readFile(new URL(path, directory)), signal),
+    )
     if ((await checksum(raw)) !== assets.files[path])
       throw new Error('Lane asset checksum mismatch')
     signal?.throwIfAborted()
