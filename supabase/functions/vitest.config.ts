@@ -14,6 +14,7 @@ export default defineConfig({
         '_shared/quran-foundation/*.ts',
         'quran/environment.ts',
         'quran/handler.ts',
+        'quran/quran-foundation.ts',
         'quran/provider.ts',
         'quran/search.ts',
         'quran/morphology.ts',

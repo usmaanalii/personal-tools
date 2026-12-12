@@ -2,7 +2,7 @@
 
 See [Edge Function releases](../../../.github/workflows/README.md#edge-function-releases) for the current release procedure.
 
-Read-only bridge between Prototype and the current Quran Foundation Content and Search APIs. It uses native fetch and the documented OAuth2 Client Credentials flow; no database, service-role client, or user login is needed. The official SDK 3.15.1 was evaluated: its token cache handles early renewal but its Content path lacks in-flight token coordination and a 401 retry. The HTTP integration implements the documented lifecycle directly instead of adding SDK-specific workarounds.
+Read-only bridge between Prototype and the current Quran Foundation Content and Search APIs. It uses native fetch and the documented OAuth2 Client Credentials flow; no database, service-role client, or user login is needed. The official SDK 3.15.1 was evaluated: its token cache handles early renewal but its Content path lacks in-flight token coordination and a 401 retry. The Quran Foundation adapter implements the documented lifecycle directly.
 
 ## Configuration
 
@@ -54,7 +54,7 @@ If the production check fails, repeat steps 2–4 with `prelive`.
 
 ## API contract
 
-The entry point is `index.ts`, which imports `handler.ts`, the private `provider.ts` adapter, and schemas from `packages/api-contracts`. Deploy function `quran` to the existing `scratch-pages-hello-world` project from the complete repository root using the Supabase CLI; it must bundle all relative imports. Keep the function-specific `deno.json` and `deno.lock`. Uploading only the two former source files is insufficient. This is a deliberately public reading endpoint; `verify_jwt=false` allows visitors without user sessions. Do not reuse that setting for private data endpoints. The browser sends its public `apikey` header, but the handler does not treat this public value as authentication.
+The entry point is `index.ts`. `handler.ts` owns HTTP policy and calls `quran-foundation.ts` for chapters, verse pages and search. The adapter owns provider hosts, OAuth token state, retries and response acquisition. Its private `provider.ts` and `search.ts` code maps provider responses to the owned schemas in `packages/api-contracts`. Deploy function `quran` to the existing `scratch-pages-hello-world` project from the complete repository root using the Supabase CLI so it bundles all relative imports. Keep the function-specific `deno.json` and `deno.lock`. This is a deliberately public reading endpoint; `verify_jwt=false` allows visitors without user sessions. Do not reuse that setting for private data endpoints. The browser sends its public `apikey` header, but the handler does not treat this public value as authentication.
 
 - `GET /functions/v1/quran/chapters`: chapter metadata, `language=en`.
 - `GET /functions/v1/quran/verses?chapter=<1–114>&page=<1–15>`: one page of up to 20 verses with Uthmani text and translation 85 (M.A.S. Abdel Haleem). Page defaults to 1.
