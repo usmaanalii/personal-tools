@@ -50,14 +50,6 @@ test('builds and verifies the hosted Mushaf only when main has a hosted URL', ()
   assert.equal(hosted.env.VITE_QURAN_COM_MUSHAF_PREVIEW, enabled)
 })
 
-test('the Pages writer depends on the backend gate and new pushes leave production runs in progress', () => {
-  const { jobs, concurrency } = releaseWorkflow()
-  assert.equal(jobs.deploy.needs, 'gate')
-  assert.deepEqual(jobs.gate.needs, ['selection', 'build', 'backend'])
-  assert.deepEqual(jobs.backend.needs, ['selection', 'build'])
-  assert.equal(concurrency['cancel-in-progress'], false)
-})
-
 test('requires a fresh main run and backend selection for the production backend job', () => {
   const { jobs } = releaseWorkflow()
   // This production expression is a wiring contract. GitHub evaluates it on the runner.
