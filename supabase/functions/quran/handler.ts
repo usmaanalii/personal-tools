@@ -1,16 +1,5 @@
 import { VersesRequestSchema } from '../../../packages/api-contracts/src/quran.ts'
 import {
-  LaneRequestSchema,
-  LaneResponseSchema,
-  LanePageRequestSchema,
-  LanePageResponseSchema,
-} from '../../../packages/api-contracts/src/quran-lane.ts'
-import {
-  MufradatRequestSchema,
-  MufradatResponseSchema,
-  MufradatCompleteResponseSchema,
-} from '../../../packages/api-contracts/src/quran-mufradat.ts'
-import {
   CoverageLookupRequestSchema,
   CoverageLookupResponseSchema,
 } from '../../../packages/api-contracts/src/quran-coverage.ts'
@@ -22,22 +11,20 @@ import {
 } from './quran-foundation.ts'
 import type { MorphologyReader } from './morphology.ts'
 import {
-  InvalidLaneCursor,
-  type createBundledLaneReader,
-} from './bundled-lane.ts'
-import type { createBundledMufradatReader } from './bundled-mufradat.ts'
+  createDictionaryHandler,
+  type DictionaryReaders,
+  getDictionaryRoute,
+} from './dictionary-http.ts'
 import { createVerseReader } from './verse-composition.ts'
 import { InvalidCoverageCursor, type createCoverageLookup } from './coverage.ts'
 
-type Config = {
+type Config = DictionaryReaders & {
   clientId: string
   clientSecret: string
   environment: string
   origins: readonly string[]
   timeoutMs?: number
   readMorphology?: MorphologyReader
-  lane?: ReturnType<typeof createBundledLaneReader>
-  mufradat?: ReturnType<typeof createBundledMufradatReader>
   lookupCoverage?: ReturnType<typeof createCoverageLookup>
 }
 
@@ -59,6 +46,11 @@ export function createQuranHandler(config: Config) {
   const readVersePage = createVerseReader({
     readRequiredPage: foundation.readVersePage,
     readMorphology: config.readMorphology,
+    lane,
+    mufradat,
+    timeoutMs,
+  })
+  const handleDictionary = createDictionaryHandler({
     lane,
     mufradat,
     timeoutMs,
@@ -89,26 +81,15 @@ export function createQuranHandler(config: Config) {
     const route = ownedContract ? pathRoute.slice(3) : pathRoute
     const chapter = url.searchParams.get('chapter') ?? ''
     const page = url.searchParams.get('page') ?? '1'
-    const completeMufradat = ownedContract && route === 'mufradat/entries'
-    const mufradatRoute =
-      ownedContract && (route === 'mufradat' || completeMufradat)
-    const dictionaryPage = ownedContract && route === 'dictionary/entries'
-    const dictionary =
-      ownedContract &&
-      (route === 'dictionary' || dictionaryPage || mufradatRoute)
+    const dictionary = getDictionaryRoute(pathRoute)
     const coverage = ownedContract && route === 'coverage/lookup'
     const search = ownedContract && route === 'search'
-    const allowed = search
+    const allowed: readonly string[] = search
       ? Object.keys(SearchQuerySchema.shape)
       : coverage
         ? ['mode', 'query', 'cursor']
-        : dictionaryPage
-          ? ['root', 'lemma', 'cursor']
-          : dictionary
-            ? ['root', 'lemma']
-            : route === 'chapters'
-              ? []
-              : ['chapter', 'page']
+        : (dictionary?.queryKeys ??
+          (route === 'chapters' ? [] : ['chapter', 'page']))
     if (
       (!search &&
         !coverage &&
@@ -184,69 +165,13 @@ export function createQuranHandler(config: Config) {
         return error('Coverage lookup temporarily unavailable.', 503)
       }
     }
-    if (dictionaryPage) {
-      const query = LanePageRequestSchema.safeParse(
-        Object.fromEntries(url.searchParams),
+    if (dictionary)
+      return handleDictionary(
+        dictionary.path,
+        url.searchParams,
+        request.signal,
+        headers,
       )
-      if (!query.success) return error('Invalid dictionary request.', 400)
-      if (!lane) return error('Dictionary temporarily unavailable.', 503)
-      try {
-        const signal = AbortSignal.any([
-          request.signal,
-          AbortSignal.timeout(timeoutMs),
-        ])
-        return Response.json(
-          LanePageResponseSchema.parse(await lane.page(query.data, signal)),
-          { headers },
-        )
-      } catch (cause) {
-        if (cause instanceof InvalidLaneCursor)
-          return error('Invalid or expired dictionary continuation.', 400)
-        return error('Dictionary temporarily unavailable.', 503)
-      }
-    }
-    if (mufradatRoute) {
-      const query = MufradatRequestSchema.safeParse(
-        Object.fromEntries(url.searchParams),
-      )
-      if (!query.success) return error('Invalid Mufradat request.', 400)
-      if (!mufradat) return error('Mufradat temporarily unavailable.', 503)
-      try {
-        const signal = AbortSignal.any([
-          request.signal,
-          AbortSignal.timeout(timeoutMs),
-        ])
-        const content = completeMufradat
-          ? MufradatCompleteResponseSchema.parse(
-              await mufradat.all(query.data, signal),
-            )
-          : MufradatResponseSchema.parse(
-              await mufradat.legacy(query.data, signal),
-            )
-        return Response.json(content, { headers })
-      } catch {
-        return error('Mufradat temporarily unavailable.', 503)
-      }
-    }
-    if (dictionary) {
-      const query = LaneRequestSchema.safeParse(
-        Object.fromEntries(url.searchParams),
-      )
-      if (!query.success) return error('Invalid dictionary request.', 400)
-      if (!lane) return error('Dictionary temporarily unavailable.', 503)
-      try {
-        const signal = AbortSignal.any([
-          request.signal,
-          AbortSignal.timeout(timeoutMs),
-        ])
-        const content = LaneResponseSchema.parse(
-          await lane.legacy(query.data, signal),
-        )
-        return Response.json(content, { headers })
-      } catch {
-        return error('Dictionary temporarily unavailable.', 503)
-      }
-    }
 
     try {
       if (route === 'chapters') {

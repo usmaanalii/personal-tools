@@ -63,6 +63,8 @@ The entry point is `index.ts`. `handler.ts` owns HTTP policy and calls `quran-fo
 
 Responses are `no-store`; chapter and verse content are not cached. Access tokens remain server-side, are reused within a warm function instance, and are re-requested 30 seconds before expiry. Concurrent token acquisition shares one promise. A content 401 invalidates that token and retries once; a repeated failure is surfaced safely. Environments have separate function configurations and token state.
 
+`dictionary-http.ts` owns the four Lane and Mufradāt article routes. It validates their queries and responses, applies the article request deadline and maps reader failures to HTTP errors. `handler.ts` applies the shared CORS, method, query parameter and rate limit checks. The bundled readers own lookups, pagination and caching.
+
 ## Search integration (#67)
 
 `GET /functions/v1/quran/v2/search?query=mercy&language=english` accepts a
