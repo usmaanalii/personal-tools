@@ -3,6 +3,7 @@
 - For changes to the Quran reader's visual design, interaction patterns, responsive layout, or accessibility, consult the `ui-ux-pro-max` skill and use its search workflow. Restore the project skill with `npx skills experimental_install` if it is not installed locally at `.agents/skills/ui-ux-pro-max/SKILL.md`.
 - Preserve a calm, content-first reading experience. Evaluate generated recommendations against Quran reading context rather than applying unrelated product palettes mechanically.
 - When increasing the reading area for ordinary pages in the QUL Mushaf lab, reduce the sheet margins first. Keep the printed lines and their alignment, and verify in portrait and landscape that the full page fits and the page number clears the final line.
+- In Vite lazy routes, load optional web font stylesheets separately from the route’s CSS imports. A failed font stylesheet request can reject the route’s CSS preload. In Playwright, abort the font request and check that the text and controls still work.
 
 ## GitHub Pages routes
 
