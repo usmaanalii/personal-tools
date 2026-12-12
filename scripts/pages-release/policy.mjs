@@ -86,16 +86,18 @@ export async function selectRelease({ manual, forceBackend, revision }, io) {
     pages:
       Boolean(manual) ||
       pages === null ||
-      pages.paths.some(
-        (path) =>
-          workspaceInputs.includes(path) ||
-          [
-            'apps/prototype/',
-            'packages/api-contracts/',
-            'packages/auth/',
-            'packages/design-tokens/',
-            'packages/ui/',
-          ].some((prefix) => path.startsWith(prefix)),
-      ),
+      pages.paths
+        .filter((path) => path !== 'apps/prototype/AGENTS.md')
+        .some(
+          (path) =>
+            workspaceInputs.includes(path) ||
+            [
+              'apps/prototype/',
+              'packages/api-contracts/',
+              'packages/auth/',
+              'packages/design-tokens/',
+              'packages/ui/',
+            ].some((prefix) => path.startsWith(prefix)),
+        ),
   }
 }

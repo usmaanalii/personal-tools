@@ -44,6 +44,18 @@ test('a no-op revision schedules neither production job', async () => {
   assert.deepEqual(result, { backend: false, pages: false })
 })
 
+test('selects neither release when only the Prototype agent guide changes since verified deployments', async () => {
+  const result = await selectRelease(
+    {},
+    {
+      latest: async () => verified,
+      changedSince: async () => ['apps/prototype/AGENTS.md'],
+    },
+  )
+
+  assert.deepEqual(result, { backend: false, pages: false })
+})
+
 test('controlled manual recovery can redeploy the backend at the current revision', async () => {
   const io = { latest: async () => verified, changedSince: async () => [] }
   assert.deepEqual(
