@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
   ChaptersResponseSchema,
+  isSequentialVersePagination,
   VersesResponseSchema,
 } from '../../../packages/api-contracts/src/quran-reading.ts'
 
@@ -94,10 +95,7 @@ function mapWords(payload: unknown, chapter: number, verse: number) {
 
 export function mapVerses(payload: unknown, page: number, chapter: number) {
   const provider = ProviderVersesSchema.parse(payload)
-  if (
-    provider.pagination.next_page !== null &&
-    provider.pagination.next_page !== page + 1
-  ) {
+  if (!isSequentialVersePagination(page, provider.pagination.next_page)) {
     throw new Error('Unexpected provider pagination')
   }
   return VersesResponseSchema.parse({

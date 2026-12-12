@@ -108,3 +108,10 @@ export const VersesResponseSchema = z.object({
   nextPage: z.number().int().min(1).max(15).nullable(),
 })
 export type VersesResponse = z.infer<typeof VersesResponseSchema>
+
+export function isSequentialVersePagination(
+  page: number,
+  nextPage: VersesResponse['nextPage'],
+) {
+  return nextPage === null || nextPage === page + 1
+}

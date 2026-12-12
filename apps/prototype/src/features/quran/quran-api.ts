@@ -1,5 +1,6 @@
 import {
   ChaptersResponseSchema,
+  isSequentialVersePagination,
   VersesRequestSchema,
   VersesResponseSchema,
   type Chapter,
@@ -162,7 +163,7 @@ export async function getVerses(
   )
   if (!result.success) throw new Error(formatError)
   const { nextPage, translationName } = result.data
-  if (nextPage !== null && nextPage !== page + 1)
+  if (!isSequentialVersePagination(page, nextPage))
     throw new Error('Quran pagination has an unexpected format.')
   const verses = result.data.verses.map((verse): Ayah => {
     const translation = readTranslationText(verse.translationHtml)
