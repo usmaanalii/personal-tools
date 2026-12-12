@@ -13,7 +13,7 @@ import {
   ChaptersResponseSchema,
   VersesRequestSchema,
   VersesResponseSchema,
-} from '@scratch-pages/api-contracts/quran'
+} from '@scratch-pages/api-contracts/quran-reading'
 import {
   SearchRequestSchema,
   SearchResponseSchema,
@@ -25,6 +25,14 @@ import {
 ```
 
 ## Contracts
+
+`quran-reading` owns the v2 chapter and verse contracts, including word
+enrichment and occurrence identity. The Quran Edge Function validates mapped
+provider data against these schemas, and Prototype uses the same schemas to
+parse the HTTP responses. The provider schemas live in the Edge Function.
+Prototype derives its display verse from the shared type and extracts inert
+translation text. The `quran` subpath re-exports the reading contracts for
+existing imports.
 
 The `quran-search` subpath owns the search schemas and inferred types. The
 `quran` subpath still re-exports them for existing consumers. A request carries
@@ -62,8 +70,8 @@ the base verse remains validated; the reader also checks occurrence chapter and
 verse against the requested reading context. Provider models remain backend-only.
 
 - `hello`: GET `/functions/v1/hello` returns `{ ok: true, message: string }`.
-- `quran`: GET `/functions/v1/quran/v2/chapters` returns `{ chapters: Chapter[] }`. Chapter fields are `id`, `name`, `arabic`, `meaning`, `verses`, and `place` (`Meccan` or `Medinan`).
-- `quran`: GET `/functions/v1/quran/v2/verses?chapter=1&page=1` returns `{ verses: [{ number, arabic, translationHtml }], translationName, nextPage }`. Chapter is 1–114; page is 1–15 and defaults to 1. A page contains 1–20 verses. `nextPage` is the next sequential page or null.
+- `quran-reading`: GET `/functions/v1/quran/v2/chapters` returns `{ chapters: Chapter[] }`. Chapter fields are `id`, `name`, `arabic`, `meaning`, `verses`, and `place` (`Meccan` or `Medinan`).
+- `quran-reading`: GET `/functions/v1/quran/v2/verses?chapter=1&page=1` returns `{ verses: [{ number, arabic, translationHtml }], translationName, nextPage }`. Chapter is 1–114; page is 1–15 and defaults to 1. A page contains 1–20 verses. `nextPage` is the next sequential page or null.
 - `error`: `buildApiErrorResponse` writes the validated `{ error: string }` body using the status and headers supplied by the endpoint. Clients can validate incoming JSON with `ApiErrorSchema`. CORS rejection and preflight can have empty bodies. Platform-generated errors are outside this schema.
 - `quran-lane`: GET `/functions/v1/quran/v2/dictionary?root=سمو&lemma=ٱسْم` returns `{ entries: [{ id, entry }] }`. At least one exact root (1–16 characters) or lemma (1–80 characters) is required. Unknown/duplicate query parameters are rejected.
 

@@ -1,4 +1,4 @@
-import type { QuranWord } from '@scratch-pages/api-contracts/quran'
+import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 
 type Availability = NonNullable<QuranWord['availability']>
 type CapturedWord = readonly [

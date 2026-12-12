@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import type { QuranWord } from '@scratch-pages/api-contracts/quran'
+import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 import type { MufradatEntry } from '@scratch-pages/api-contracts/quran-mufradat'
 import { createMufradatReader } from './mufradat-data'
 import {

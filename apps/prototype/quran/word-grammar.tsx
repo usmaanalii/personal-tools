@@ -4,7 +4,7 @@ import {
   occurrenceKey,
   type QuranWord,
   type WordGrammar as GrammarOutcome,
-} from '@scratch-pages/api-contracts/quran'
+} from '@scratch-pages/api-contracts/quran-reading'
 import type { RetryGrammar } from './use-reader'
 
 type GrammarAnalysis = Pick<

@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode, type RefObject } from 'react'
 import {
   occurrenceKey,
   type QuranWord,
-} from '@scratch-pages/api-contracts/quran'
+} from '@scratch-pages/api-contracts/quran-reading'
 import {
   Button,
   TabsRoot,

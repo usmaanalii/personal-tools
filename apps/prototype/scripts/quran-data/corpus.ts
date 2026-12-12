@@ -1,5 +1,5 @@
 /// <reference lib="es2024.object" />
-import { occurrenceKey } from '../../../../packages/api-contracts/src/quran.ts'
+import { occurrenceKey } from '../../../../packages/api-contracts/src/quran-reading.ts'
 import type {
   MorphologyChapter,
   MorphologySegment,

@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { Button } from '@scratch-pages/ui'
-import type { QuranWord } from '@scratch-pages/api-contracts/quran'
+import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 import type { LaneEntry } from '@scratch-pages/api-contracts/quran-lane'
 import { createLaneReader, type LaneResult } from './lane-data'
 import {

@@ -6,7 +6,7 @@ import {
 import {
   occurrenceKey,
   type QuranWord,
-} from '@scratch-pages/api-contracts/quran'
+} from '@scratch-pages/api-contracts/quran-reading'
 import type { Ayah } from '../src/features/quran/quran-api'
 import {
   describeWordAvailability,

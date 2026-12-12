@@ -1,4 +1,4 @@
-import type { QuranWord } from '@scratch-pages/api-contracts/quran'
+import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 
 export function WordContent({
   word,

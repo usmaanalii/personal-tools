@@ -1,4 +1,4 @@
-import { VERSES_PER_PAGE } from '../../../packages/api-contracts/src/quran.ts'
+import { VERSES_PER_PAGE } from '../../../packages/api-contracts/src/quran-reading.ts'
 import { readProviderToken } from '../_shared/quran-foundation/token.ts'
 import { englishTranslation, mapChapters, mapVerses } from './provider.ts'
 import { searchVerses } from './search.ts'

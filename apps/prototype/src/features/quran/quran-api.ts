@@ -4,8 +4,7 @@ import {
   VersesResponseSchema,
   type Chapter,
   type VersesResponse,
-  type QuranWord,
-} from '@scratch-pages/api-contracts/quran'
+} from '@scratch-pages/api-contracts/quran-reading'
 import {
   LaneRequestSchema,
   LanePageResponseSchema,
@@ -31,11 +30,11 @@ import { getSupabaseConfig } from '../../app/supabase-config'
 import { readTranslationText } from './translation-text'
 
 export type { Chapter }
-export type Ayah = {
-  number: number
-  arabic: string
+export type Ayah = Pick<
+  VersesResponse['verses'][number],
+  'number' | 'arabic' | 'words'
+> & {
   translation: string
-  words?: QuranWord[]
 }
 export type VersePage = Omit<VersesResponse, 'verses'> & { verses: Ayah[] }
 

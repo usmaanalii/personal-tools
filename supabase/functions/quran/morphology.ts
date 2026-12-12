@@ -3,7 +3,7 @@ import {
   type QuranWord,
   type VersesResponse,
   type WordGrammar,
-} from '../../../packages/api-contracts/src/quran.ts'
+} from '../../../packages/api-contracts/src/quran-reading.ts'
 import { dictionaryLookups } from '../../../packages/api-contracts/src/dictionary-lookups.ts'
 import { lookupMorphology, MorphologyChapterSchema } from './morphology-data.ts'
 import { waitForSource } from './wait-for-source.ts'

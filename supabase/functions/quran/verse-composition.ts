@@ -1,4 +1,4 @@
-import type { VersesResponse } from '../../../packages/api-contracts/src/quran.ts'
+import type { VersesResponse } from '../../../packages/api-contracts/src/quran-reading.ts'
 import { enrichGrammar, type MorphologyReader } from './morphology.ts'
 import {
   type DictionarySource,

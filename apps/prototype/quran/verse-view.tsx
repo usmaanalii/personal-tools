@@ -1,6 +1,6 @@
 import { Button } from '@scratch-pages/ui'
 import type { Ref } from 'react'
-import type { QuranWord } from '@scratch-pages/api-contracts/quran'
+import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 import type { Ayah, Chapter } from '../src/features/quran/quran-api'
 import { Icon } from './reader-icon'
 import { VerseWords } from './verse-words'

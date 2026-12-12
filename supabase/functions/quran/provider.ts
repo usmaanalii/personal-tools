@@ -2,7 +2,7 @@ import { z } from 'zod'
 import {
   ChaptersResponseSchema,
   VersesResponseSchema,
-} from '../../../packages/api-contracts/src/quran.ts'
+} from '../../../packages/api-contracts/src/quran-reading.ts'
 
 export const englishTranslation = {
   id: 85,

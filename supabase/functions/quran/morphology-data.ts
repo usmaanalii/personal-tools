@@ -3,7 +3,7 @@ import {
   GrammarSegmentSchema,
   occurrenceKey,
   WordSchema as QuranWordSchema,
-} from '../../../packages/api-contracts/src/quran.ts'
+} from '../../../packages/api-contracts/src/quran-reading.ts'
 
 const SegmentSchema = GrammarSegmentSchema.extend({
   id: z.string(),

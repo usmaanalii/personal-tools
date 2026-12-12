@@ -1,4 +1,4 @@
-import type { QuranWord } from '@scratch-pages/api-contracts/quran'
+import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 import type { MufradatCompleteResponse } from '@scratch-pages/api-contracts/quran-mufradat'
 import { dictionaryLookups } from '@scratch-pages/api-contracts/dictionary-lookups'
 import { getMufradatEntry } from '../src/features/quran/quran-api'

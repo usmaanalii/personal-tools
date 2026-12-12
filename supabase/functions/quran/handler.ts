@@ -1,4 +1,4 @@
-import { VersesRequestSchema } from '../../../packages/api-contracts/src/quran.ts'
+import { VersesRequestSchema } from '../../../packages/api-contracts/src/quran-reading.ts'
 import {
   CoverageLookupRequestSchema,
   CoverageLookupResponseSchema,

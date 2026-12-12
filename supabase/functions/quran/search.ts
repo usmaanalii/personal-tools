@@ -3,7 +3,7 @@ import {
   type SearchQuerySchema,
   SearchResponseSchema,
 } from '../../../packages/api-contracts/src/quran-search.ts'
-import { VERSES_PER_PAGE } from '../../../packages/api-contracts/src/quran.ts'
+import { VERSES_PER_PAGE } from '../../../packages/api-contracts/src/quran-reading.ts'
 import { englishTranslation, type mapChapters } from './provider.ts'
 
 const ProviderNavigationHitSchema = z.object({

@@ -3,7 +3,7 @@ import {
   occurrenceKey,
   type QuranWord,
   type WordGrammar,
-} from '@scratch-pages/api-contracts/quran'
+} from '@scratch-pages/api-contracts/quran-reading'
 import {
   getChapters,
   getVerses,
