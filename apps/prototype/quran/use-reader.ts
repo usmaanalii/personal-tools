@@ -8,16 +8,9 @@ import {
   getChapters,
   getVerses,
   type Chapter,
-  type Ayah,
   type VersePage,
 } from '../src/features/quran/quran-api'
 import { getVersePage } from './reading-location'
-
-export type SavedVerse = {
-  readonly chapterId: number
-  readonly verseNumber: number
-  readonly translation: string
-}
 
 export type RetryGrammar = (
   word: QuranWord,
@@ -86,8 +79,6 @@ export function useReader(chapters: readonly [Chapter, ...Chapter[]]) {
   })
   const { chapter: selected, page, attempt } = current
   const [activeVerse, setActiveVerse] = useState<number | null>(null)
-  const [savedChapterIds, setSavedChapterIds] = useState<readonly number[]>([])
-  const [savedVerses, setSavedVerses] = useState<readonly SavedVerse[]>([])
   const key = `${selected}:${page}:${attempt}`
   useEffect(() => {
     if (current.status !== 'loading') return
@@ -130,11 +121,6 @@ export function useReader(chapters: readonly [Chapter, ...Chapter[]]) {
     goToPage(id, getVersePage(verse))
     setActiveVerse(null)
   }
-  const matchesVerse = (bookmark: SavedVerse, verseNumber: number) =>
-    bookmark.chapterId === selected && bookmark.verseNumber === verseNumber
-  const isVerseSaved = (verseNumber: number) =>
-    savedVerses.some((bookmark) => matchesVerse(bookmark, verseNumber))
-
   const retryGrammar: RetryGrammar = async (word, signal) => {
     const refreshed = await getVerses(
       word.chapter,
@@ -180,15 +166,6 @@ export function useReader(chapters: readonly [Chapter, ...Chapter[]]) {
     })
     return 'recovered'
   }
-  const toggleSavedVerse = (verse: Ayah) => {
-    const { number: verseNumber, translation } = verse
-
-    setSavedVerses((bookmarks) =>
-      bookmarks.some((bookmark) => matchesVerse(bookmark, verseNumber))
-        ? bookmarks.filter((bookmark) => !matchesVerse(bookmark, verseNumber))
-        : [...bookmarks, { chapterId: selected, verseNumber, translation }],
-    )
-  }
 
   return {
     reading: {
@@ -202,15 +179,6 @@ export function useReader(chapters: readonly [Chapter, ...Chapter[]]) {
       previousChapter: chapters[chapterIndex - 1],
       nextChapter: chapters[chapterIndex + 1],
     },
-    bookmarks: {
-      bookmarked: savedChapterIds.includes(selected),
-      savedChapters: chapters.filter((item) =>
-        savedChapterIds.includes(item.id),
-      ),
-      savedVerses,
-      isVerseSaved,
-      count: savedVerses.length + savedChapterIds.length,
-    },
     actions: {
       retryGrammar,
       commitWordPage: (page: number, data: VersePage) => {
@@ -222,13 +190,6 @@ export function useReader(chapters: readonly [Chapter, ...Chapter[]]) {
         openChapter(chapterId, verseNumber)
         setActiveVerse(verseNumber)
       },
-      toggleSavedVerse,
-      toggleChapterBookmark: () =>
-        setSavedChapterIds((ids) =>
-          ids.includes(selected)
-            ? ids.filter((id) => id !== selected)
-            : [...ids, selected],
-        ),
       activateVerse: (verseNumber: number) => setActiveVerse(verseNumber),
       previousPage: () => goToPage(selected, page - 1),
       nextPage: () => {

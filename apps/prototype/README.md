@@ -587,6 +587,8 @@ Find Pages browser artifacts in `pages-test-results/` and deployment smoke artif
 
 The reader page, private components, hooks, stories, fixtures and page integration tests live beside `quran/index.html`. The Data Coverage route shares the Quran client, and Word Availability shares the Quran stylesheet, both under `src/features/quran/`.
 
+`use-reader-bookmarks.ts` owns the saved chapter and verse lists for the reader session. `use-reader.ts` owns chapter and verse loading and the reading position. The reader page handles focus and scroll when opening a saved verse.
+
 Tests follow the same ownership as source code:
 
 ```text

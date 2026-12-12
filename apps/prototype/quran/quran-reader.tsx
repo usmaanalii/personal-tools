@@ -15,6 +15,7 @@ import { ReadingPanel } from './reading-panel'
 import { Icon } from './reader-icon'
 import type { Chapter } from '../src/features/quran/quran-api'
 import { useChapters, useReader } from './use-reader'
+import { useReaderBookmarks } from './use-reader-bookmarks'
 import { ReaderLoading, VerseSkeleton } from './reader-loading'
 import { WordAvailabilityLegend } from '../src/features/word-availability'
 import { SearchPanel } from './search-panel'
@@ -44,7 +45,7 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
   const readingHeading = useRef<HTMLHeadingElement>(null)
   const browsingHeading = useRef<HTMLHeadingElement>(null)
   const searchHeading = useRef<HTMLHeadingElement>(null)
-  const { reading, bookmarks, actions } = useReader(chapters)
+  const { reading, actions } = useReader(chapters)
   const {
     selected,
     chapter,
@@ -56,12 +57,18 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
     key,
     activeVerse,
   } = reading
-  const { bookmarked, savedChapters, savedVerses, isVerseSaved } = bookmarks
+  const bookmarks = useReaderBookmarks(chapters, selected)
+  const {
+    bookmarked,
+    savedChapters,
+    savedVerses,
+    isVerseSaved,
+    toggleSavedVerse,
+    toggleChapterBookmark,
+  } = bookmarks
   const {
     openChapter,
     openSavedVerse,
-    toggleSavedVerse,
-    toggleChapterBookmark,
     activateVerse,
     previousPage,
     nextPage,
