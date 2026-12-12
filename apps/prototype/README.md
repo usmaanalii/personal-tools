@@ -337,6 +337,11 @@ Tailwind source in `src/app/styles.css`. When moving an existing route, compare
 the generated app CSS with the baseline build. Direct loading and refresh can
 pass even when Tailwind omits styles used by the moved page.
 
+If a catalogue check fails after moving an existing route, rerun the failing
+check against the pre-move revision using the same build mode and browser
+environment. Compare the affected Storybook entry IDs and CSS hashes to see
+what changed.
+
 Vite emits the entry at `dist/<route>/index.html`. Verify a direct visit and
 refresh under `/personal-tools/<route>/` against the built Pages artifact.
 Keep the renderer and its shared data and font handling in
