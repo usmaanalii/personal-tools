@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { readProviderToken } from '../quran/provider.ts'
+import { readProviderToken } from '../_shared/quran-foundation/token.ts'
 import { pageOneSchema } from '../../../packages/api-contracts/src/quran-mushaf.ts'
 import { buildPageOne } from './page.ts'
 

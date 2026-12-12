@@ -200,6 +200,7 @@ test('each shipped backend input selects a backend release', () => {
   for (const path of [
     'supabase/config.toml',
     'supabase/functions/quran/deno.lock',
+    'supabase/functions/_shared/quran-foundation/token.ts',
     'supabase/functions/hello/index.ts',
     'packages/api-contracts/src/hello.ts',
     'apps/prototype/data/quran/publication.json',

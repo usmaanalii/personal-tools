@@ -4,7 +4,8 @@ import { createBundledLaneReader } from './bundled-lane.ts'
 import { createBundledMufradatReader } from './bundled-mufradat.ts'
 import { createBundledCoverageIndex } from './bundled-coverage.ts'
 import { createCoverageLookup } from './coverage.ts'
-import { resolveQuranCredentials, resolveQuranOrigins } from './environment.ts'
+import { resolveQuranOrigins } from '../_shared/quran-foundation/origins.ts'
+import { resolveQuranCredentials } from './environment.ts'
 
 const lane = createBundledLaneReader(Deno.readFile)
 const mufradat = createBundledMufradatReader(Deno.readFile)

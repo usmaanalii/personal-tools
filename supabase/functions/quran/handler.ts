@@ -13,12 +13,8 @@ import {
   CoverageLookupResponseSchema,
 } from '../../../packages/api-contracts/src/quran.ts'
 import { buildApiErrorResponse } from '../../../packages/api-contracts/src/error.ts'
-import {
-  englishTranslation,
-  mapChapters,
-  mapVerses,
-  readProviderToken,
-} from './provider.ts'
+import { readProviderToken } from '../_shared/quran-foundation/token.ts'
+import { englishTranslation, mapChapters, mapVerses } from './provider.ts'
 import { enrichGrammar, type MorphologyReader } from './morphology.ts'
 import {
   InvalidLaneCursor,

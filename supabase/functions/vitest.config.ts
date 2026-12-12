@@ -11,6 +11,7 @@ export default defineConfig({
       include: [
         'account-deletion/{authenticate,confirm,endpoint,handler}.ts',
         'hello/handler.ts',
+        '_shared/quran-foundation/*.ts',
         'quran/environment.ts',
         'quran/handler.ts',
         'quran/provider.ts',

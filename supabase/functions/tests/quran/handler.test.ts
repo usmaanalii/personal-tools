@@ -2,10 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { delay, http, HttpResponse } from 'msw'
 import { server } from '../server'
 import { createQuranHandler } from '../../quran/handler'
-import {
-  resolveQuranCredentials,
-  resolveQuranOrigins,
-} from '../../quran/environment.ts'
+import { resolveQuranCredentials } from '../../quran/environment.ts'
+import { resolveQuranOrigins } from '../../_shared/quran-foundation/origins.ts'
 import { SearchResponseSchema } from '../../../../packages/api-contracts/src/quran.ts'
 
 const origin = 'https://usmaanalii.github.io'

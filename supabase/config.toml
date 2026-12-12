@@ -8,7 +8,7 @@ verify_jwt = true
 [functions.quran-mushaf]
 # A fixed read-only Prototype page. The handler enforces its browser origins.
 verify_jwt = false
-import_map = "./functions/quran/deno.json"
+import_map = "./functions/quran-mushaf/deno.json"
 
 [functions.quran]
 # Public read-only Quran content; no private data or user login.

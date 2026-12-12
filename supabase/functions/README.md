@@ -1,6 +1,6 @@
 # Edge Functions
 
-This workspace owns the `hello`, `quran` and `account-deletion` Edge Functions and their API-contract tests. Install dependencies from the repository root with `pnpm install`.
+This workspace owns the `hello`, `quran`, `quran-mushaf` and `account-deletion` Edge Functions and their API-contract tests. Install dependencies from the repository root with `pnpm install`.
 
 ## Tests
 
@@ -33,6 +33,11 @@ The existing Prototype E2E workflow runs these tests independently of the fronte
 `quran` requires server-only Quran Foundation credentials and an allowed browser origin list; see [Quran setup and deployment](quran/README.md). Never put provider credentials in frontend configuration or test fixtures.
 
 ### Quran.com Mushaf page 1 refresh
+
+The Mushaf read endpoint and scheduled refresh use the import map and lockfile
+in `quran-mushaf/`. Both Edge Functions use the Quran Foundation
+token-response and browser-origin configuration parsers in
+`_shared/quran-foundation/`.
 
 The server-side `quran-mushaf/refresh.ts` module builds the page-1 projection
 and its checkpoint together. It uses Quran Foundation Content Sync with the

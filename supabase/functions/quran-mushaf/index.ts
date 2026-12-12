@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { resolveQuranOrigins } from '../quran/environment.ts'
+import { resolveQuranOrigins } from '../_shared/quran-foundation/origins.ts'
 import { createMushafReadHandler } from './read.ts'
 
 const databaseUrl = z.url().parse(Deno.env.get('SUPABASE_URL'))

@@ -48,8 +48,8 @@ jobs:
           worker=supabase/functions/quran-mushaf/run.ts
           refresh=(
             deno run --no-prompt --frozen
-            --config=supabase/functions/quran/deno.json
-            --lock=supabase/functions/quran/deno.lock
+            --config=supabase/functions/quran-mushaf/deno.json
+            --lock=supabase/functions/quran-mushaf/deno.lock
             --allow-env=SUPABASE_PROJECT_REF,MUSHAF_SUPABASE_SECRET_KEY,QF_PRODUCTION_CLIENT_ID,QF_PRODUCTION_CLIENT_SECRET,MUSHAF_SYNC_EDITION,MUSHAF_REBUILD_EDITION
             --allow-net="oauth2.quran.foundation,apis.quran.foundation,${SUPABASE_PROJECT_REF}.supabase.co"
           )
