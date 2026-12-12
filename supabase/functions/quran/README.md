@@ -274,6 +274,10 @@ while other matches remain distinct; index/read failures produce a safe 503 resp
 No match returns an empty array. Existing chapters, verses and legacy routes
 retain their contracts.
 
+When expanding the Lane bundle or changing its cache policy, measure the heap
+retained by parsed entries and metadata against the Edge Function worker budget,
+allowing headroom for temporary request allocations.
+
 Generate both backend datasets before a release:
 
 ```sh
