@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@scratch-pages/ui'
 import { getHello, type HelloResponse } from './hello-api'
-import './supabase-demo.css'
 
 type ApiState =
   | { status: 'idle' }
@@ -53,7 +52,7 @@ export default function SupabaseDemo() {
   }
 
   return (
-    <main className="supabase-demo mx-auto my-[12vh] max-w-[46rem] px-6 font-ui-body leading-[1.6] text-ui-foreground">
+    <main className="[body:has(&)]:bg-ui-background mx-auto my-[12vh] max-w-[46rem] px-6 font-ui-body leading-[1.6] text-ui-foreground">
       <a
         className="mb-[18px] inline-block text-[.9rem] text-ui-primary"
         href={import.meta.env.BASE_URL}

@@ -19,16 +19,11 @@ export type { MushafSource, WordReference } from './mushaf-source'
 const layouts = {
   'qul-1421h': {
     sheet: '',
-    placeholders: true,
     openingPageNumber: true,
-    failureButton: undefined,
   },
   'foundation-1441h': {
-    sheet:
-      'foundation-mushaf-sheet data-[opening=true]:rounded-ui-card data-[opening=true]:border data-[opening=true]:border-ui-border',
-    placeholders: false,
+    sheet: 'foundation-mushaf-sheet',
     openingPageNumber: false,
-    failureButton: 'outline',
   },
 } as const
 
@@ -101,7 +96,7 @@ export function MushafPage({
       />
       {(number > 2 || layout.openingPageNumber) && (
         <span
-          className="mushaf-page-number pointer-events-none absolute bottom-[6%] left-[5%] text-sm"
+          className={`pointer-events-none absolute left-[5%] ${number > 2 ? 'bottom-[1.5cqi] text-[length:min(0.875rem,4cqi)] leading-tight' : 'bottom-[6%] text-sm'}`}
           aria-hidden="true"
         >
           {number}
@@ -123,7 +118,6 @@ function PageContent({
 > & {
   readonly source: MushafSource
 }) {
-  const layout = layouts[source.edition]
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
 
@@ -147,33 +141,28 @@ function PageContent({
 
   return (
     <>
-      {state.status === 'loading' &&
-        (layout.placeholders ? (
-          <div className="mushaf-lines pointer-events-none" role="status">
-            <span className="sr-only">Loading Mushaf page {number}…</span>
-            {Array.from({ length: number <= 2 ? 8 : 15 }, (_, index) => (
-              <div
-                className="mushaf-line"
-                aria-hidden="true"
-                // biome-ignore lint/suspicious/noArrayIndexKey: Placeholder lines have fixed positions.
-                key={index}
-              >
-                <Skeleton className="h-[3cqi] w-full" />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="p-4" role="status">
-            Loading Mushaf page {number}…
-          </p>
-        ))}
+      {state.status === 'loading' && (
+        <div
+          className="mushaf-lines box-border pointer-events-none"
+          role="status"
+        >
+          <span className="sr-only">Loading Mushaf page {number}…</span>
+          {Array.from({ length: number <= 2 ? 8 : 15 }, (_, index) => (
+            <div
+              className="mushaf-line flex flex-nowrap items-baseline justify-between data-[centered=true]:justify-center"
+              aria-hidden="true"
+              // biome-ignore lint/suspicious/noArrayIndexKey: Placeholder lines have fixed positions.
+              key={index}
+            >
+              <Skeleton className="h-[3cqi] w-full" />
+            </div>
+          ))}
+        </div>
+      )}
       {state.status === 'failed' && (
         <div className="relative p-4">
-          <p className="mushaf-load-error" role="alert">
-            Mushaf page {number} could not be loaded.
-          </p>
+          <p role="alert">Mushaf page {number} could not be loaded.</p>
           <Button
-            variant={layout.failureButton}
             onClick={() => {
               onRetry?.()
               setState({ status: 'loading' })
@@ -186,7 +175,7 @@ function PageContent({
       )}
       {state.status === 'ready' && (
         <section
-          className="mushaf-lines pointer-events-none relative"
+          className="mushaf-lines box-border pointer-events-none relative"
           aria-label={`Mushaf page ${number}`}
           style={
             {
@@ -201,7 +190,7 @@ function PageContent({
           {state.lines.map((line) => (
             <div
               key={line.number}
-              className="mushaf-line"
+              className="mushaf-line flex flex-nowrap items-baseline justify-between data-[centered=true]:justify-center"
               data-centered={line.centered}
             >
               <MushafLineContent
@@ -227,11 +216,11 @@ function MushafLineContent({
   readonly onWordActivate: MushafPageProps['onWordActivate']
 }) {
   if (line.type === 'surah_name') {
-    return <h2 className="mushaf-heading">{line.text}</h2>
+    return <h2 className="mushaf-heading m-0">{line.text}</h2>
   }
 
   if (line.type === 'basmallah') {
-    return <p className="mushaf-heading">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+    return <p className="mushaf-heading m-0">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
   }
 
   return line.tokens.map(({ glyph, text, ref }, index) => {
@@ -240,7 +229,7 @@ function MushafLineContent({
         <span
           // biome-ignore lint/suspicious/noArrayIndexKey: A marker's ordinal within its source line is fixed.
           key={index}
-          className="mushaf-glyph"
+          className="mushaf-glyph flex-none"
           aria-hidden="true"
         >
           {glyph}
@@ -264,7 +253,7 @@ function MushafLineContent({
       return (
         <span
           key={ref}
-          className="mushaf-glyph data-[highlighted=true]:bg-ui-primary data-[highlighted=true]:text-ui-on-primary"
+          className="mushaf-glyph flex-none data-[highlighted=true]:bg-ui-primary data-[highlighted=true]:text-ui-on-primary"
           data-highlighted={highlighted}
         >
           {content}
@@ -276,7 +265,7 @@ function MushafLineContent({
       <button
         key={ref}
         type="button"
-        className="mushaf-glyph pointer-events-auto cursor-pointer select-none border-0 bg-transparent p-0 text-inherit hover:bg-ui-border aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary aria-pressed:hover:bg-ui-primary-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus"
+        className="mushaf-glyph flex-none pointer-events-auto cursor-pointer select-none border-0 bg-transparent p-0 text-inherit hover:bg-ui-border aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary aria-pressed:hover:bg-ui-primary-hover focus-visible:relative focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus"
         aria-pressed={highlighted}
         onClick={(event) =>
           onWordActivate({

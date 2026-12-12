@@ -9,10 +9,11 @@ test('loads the comparison directly and after refresh', async ({ page }) => {
   await expect(heading).toBeVisible()
 })
 
-test('fits a dense Arabic verse with usable word targets and keyboard selection on a narrow screen', async ({
+test('fits a dense Arabic verse and supports keyboard selection when the web font is unavailable', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 })
+  await page.route('https://fonts.googleapis.com/**', (route) => route.abort())
   await page.goto('./quran-word-availability/')
   const verse = page.getByRole('region', { name: 'Al-Baqarah 2:20' })
   const words = verse.getByRole('button')

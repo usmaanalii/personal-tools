@@ -1,3 +1,4 @@
+import { ArabicFont } from '../src/features/quran/arabic-presentation'
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Button } from '@scratch-pages/ui'
@@ -9,7 +10,7 @@ import {
   ChapterSearch,
 } from './chapter-browser'
 import type { Chapter } from '../src/features/quran/quran-api'
-import '../src/features/quran/styles.css'
+import { readerDocumentClassName } from './reader-styles'
 
 const firstChapter: Chapter = {
   id: 1,
@@ -63,9 +64,10 @@ function ChapterBrowserExample({ state, width }: ExampleProps) {
       : chapters
   return (
     <div
-      className="quran-reader max-w-full bg-ui-background p-4 font-ui-body text-ui-foreground"
+      className={`${readerDocumentClassName} max-w-full bg-ui-background p-4 font-ui-body text-ui-foreground`}
       style={{ width }}
     >
+      <ArabicFont />
       {state === 'loading' || retrying ? (
         <ChapterRequestStatus message="Loading chapters…" />
       ) : state === 'failed' ? (

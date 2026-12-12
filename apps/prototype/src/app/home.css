@@ -1,9 +1,0 @@
-/* Only the mounted home/loading shell resets the document; prototypes own their layout. */
-body:has(.prototype-shell) {
-  margin: 0;
-  background: var(--theme-background);
-}
-.prototype-shell,
-.prototype-shell * {
-  box-sizing: border-box;
-}

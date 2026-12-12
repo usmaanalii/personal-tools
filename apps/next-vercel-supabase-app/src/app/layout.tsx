@@ -11,8 +11,13 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html
+      lang="en"
+      className="box-border scheme-light font-ui-body **:box-border"
+    >
+      <body className="m-0 bg-ui-background leading-[1.6] text-ui-foreground">
+        {children}
+      </body>
     </html>
   )
 }

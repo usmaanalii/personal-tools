@@ -1,6 +1,6 @@
+import { arabicFontClassName } from '../src/features/quran/arabic-presentation'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@scratch-pages/ui'
-import '../src/features/quran/styles.css'
 import { VerseView } from './verse-view'
 import { BookmarkList } from './bookmark-list'
 import { ChapterList } from './chapter-list'
@@ -241,14 +241,14 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
         <nav
           ref={navigation}
           aria-label="Reader controls"
-          className="reader-navigation border-0 border-b border-solid border-ui-border bg-ui-surface"
+          className="reader-navigation sticky inset-x-0 top-0 z-10 grid min-h-(--reader-nav-space) grid-cols-4 gap-1 border-0 border-b border-solid border-ui-border bg-ui-surface pt-[calc(0.25rem+env(safe-area-inset-top))] pr-[max(0.5rem,env(safe-area-inset-right))] pb-1 pl-[max(0.5rem,env(safe-area-inset-left))] [html:has(&)]:[--reader-nav-space:calc(3.5rem+env(safe-area-inset-top))] [html:has(&)]:scroll-pt-(--reader-nav-space) min-[20rem]:fixed sm:flex sm:justify-center"
         >
           {destinations.map((destination) => (
             <Button
               key={destination.id}
               variant="ghost"
               size="compact"
-              className="min-w-0 wrap-anywhere transition-none"
+              className="min-w-0 wrap-anywhere transition-none max-sm:px-1 max-sm:text-[0.75rem]"
               aria-pressed={view === destination.id}
               onClick={() => changeView(destination.id)}
             >
@@ -364,7 +364,12 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
               selected !== 1 &&
               selected !== 9 &&
               page === 1 && (
-                <p className="bismillah m-0" translate="no" lang="ar" dir="rtl">
+                <p
+                  className={`${arabicFontClassName} m-0 px-0 pt-[4px] pb-[10px] text-center text-[22px] leading-[normal] text-ui-foreground`}
+                  translate="no"
+                  lang="ar"
+                  dir="rtl"
+                >
                   بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
                 </p>
               )

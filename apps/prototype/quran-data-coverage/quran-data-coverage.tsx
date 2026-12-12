@@ -1,4 +1,4 @@
-import '../src/app/home.css'
+import { prototypeShellClassName } from '../src/app/prototype-shell'
 import counts from './quran-coverage-counts.json'
 import { QuranCoverageLookup } from './quran-coverage-lookup'
 
@@ -75,7 +75,9 @@ function coverageCount(count: number, total: number) {
 
 export default function QuranDataCoverage() {
   return (
-    <main className="prototype-shell mx-auto min-h-dvh max-w-[52rem] px-4 py-8 font-ui-body text-ui-foreground sm:px-8">
+    <main
+      className={`${prototypeShellClassName} mx-auto min-h-dvh max-w-[52rem] px-4 py-8 font-ui-body text-ui-foreground sm:px-8`}
+    >
       <a
         className="inline-flex min-h-11 items-center text-ui-primary focus-visible:outline-3 focus-visible:outline-ui-focus"
         href={import.meta.env.BASE_URL}

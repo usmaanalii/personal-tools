@@ -3,7 +3,7 @@ import { createQuranFoundationSource } from './quran-foundation-source'
 import { makeRetainedPageOne } from './quran-foundation.test-data'
 import { surahNames } from './surah-names'
 
-export const fixturePages = [1, 2, 3, 302, 604]
+export const fixturePages = [1, 2, 3, 187, 302, 394, 604]
 
 export function createFoundationStorySource(assetBaseUrl: string) {
   const endpoint = new URL('foundation-story-fixture/pages/1', document.baseURI)

@@ -18,26 +18,14 @@
 }
 
 .mushaf-lines {
-  box-sizing: border-box;
   padding: 7cqi var(--mushaf-line-padding);
 }
 
 .mushaf-sheet[data-opening="true"] .mushaf-lines {
-  box-sizing: border-box;
   padding: 5cqi 3cqi;
 }
 
-.mushaf-sheet[data-opening="false"] .mushaf-page-number {
-  bottom: 1.5cqi;
-  font-size: min(0.875rem, 4cqi);
-  line-height: 1.25;
-}
-
 .mushaf-line {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: baseline;
-  justify-content: space-between;
   block-size: 11.2cqi;
   gap: var(--mushaf-word-gap);
 }
@@ -46,18 +34,12 @@
   block-size: 8cqi;
 }
 
-.mushaf-line[data-centered="true"] {
-  justify-content: center;
-}
-
 .mushaf-heading {
-  margin: 0;
   font-family: serif;
   font-size: 5cqi;
 }
 
 .mushaf-glyph {
-  flex: none;
   font-family: inherit;
   font-size: var(--mushaf-glyph-size, 5.6cqi);
   line-height: 1.35;

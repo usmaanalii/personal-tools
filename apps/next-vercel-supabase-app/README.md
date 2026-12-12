@@ -1,6 +1,6 @@
 # Next.js + Vercel + Supabase
 
-The connection page uses the [shared light style guide](../../docs/style-guide/README.md), including its design tokens and Button component. Shared styles enter through `src/app/globals.css`, which registers production sources and excludes tests. Page presentation uses Tailwind; global CSS retains the document baseline. The page and layout are Server Components; `ConnectionCheck` handles browser interactions, and the server route holds the Supabase configuration. After changing shared UI, run `pnpm --filter next-vercel-supabase-app check` and `test:e2e`. Dark mode is planned for later.
+The connection page uses the [shared light style guide](../../docs/style-guide/README.md), including its design tokens and Button component. Shared styles enter through `src/app/globals.css`, which registers production sources and excludes tests. Tailwind utilities in the root layout set the document baseline and page components own their presentation. The page and layout are Server Components; `ConnectionCheck` handles browser interactions, and the server route holds the Supabase configuration. After changing shared UI, run `pnpm --filter next-vercel-supabase-app check` and `test:e2e`. Dark mode is planned for later.
 
 **Live app:** https://next-vercel-supabase-app.vercel.app
 

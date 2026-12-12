@@ -4,7 +4,7 @@ The Supabase connection page adopts the workspace's shared light tokens and owne
 
 A React and Vite app with separately addressable pages: the homepage (`/`), Quran reader (`/quran/`), word availability (`/quran-word-availability/`), Qur’an data coverage (`/quran-data-coverage/`), and Supabase demo (`/supabase/`). The reader loads chapters and paginated Arabic verses with the English translation by M.A.S. Abdel Haleem through the Supabase `quran` Edge Function. Bookmarks last for the current session; audio and reading progress are not connected. The Pages workflow publishes frontend changes from `main`.
 
-The homepage and lazy-route loading shells use shared typography, surfaces, focus and spacing. Navigation cards have larger text and use the default guide without Quran-specific decoration. Each loading shell names its destination, announces progress with a polite status and links back to the homepage. The route-specific loading text is unchanged. Ordinary presentation uses Tailwind in each component. `src/app/styles.css` generates utilities once for the app, excluding test and story sources; `home.css` retains only the conditional document baseline. Prototype layouts and content remain app-owned. No dependencies or configuration values were added for #27.
+The homepage and lazy-route loading shells use shared typography, surfaces, focus and spacing. Navigation cards have larger text and use the default guide without Quran-specific decoration. Each loading shell names its destination, announces progress with a polite status and links back to the homepage. The route-specific loading text is unchanged. Ordinary presentation uses Tailwind in each component. `src/app/styles.css` generates utilities once for the app, excluding test and story sources. The shared shell utility classes apply the document baseline only while a prototype shell is mounted. Prototype layouts and content remain app-owned. No dependencies or configuration values were added for #27.
 
 Storybook includes the homepage and both route-loading shells under Prototype, plus the Quran reader's chapter-loading and failed-request shells. The chapter stories show isolated browsing states and search. Use the reader itself to review its destination navigation.
 
@@ -160,12 +160,30 @@ updates when the page changes. Select a word to see
 its QPC Hafs Arabic and its one-based Quran reference. Close the details to
 return focus to the selected word, or select the same word again to deselect it.
 Both sources use the same centered portrait sheet, margins and row spacing on
-ordinary pages. The first two pages follow each edition’s opening layout. For
-ordinary pages, the loaded page font is measured once to fit its widest line,
+ordinary pages. The first two pages retain each edition’s opening proportions and
+line placement. Both sources use the same loading placeholders, retry control,
+word selection and focus styles. For ordinary pages, the loaded page font is measured once to fit its widest line,
 and the size scales with the sheet width.
 The sheet fits within the visible viewport and remains stationary while reading.
 On short or landscape screens it becomes narrower to keep the full page visible.
 The reader requests only the chosen page and its font.
+
+Tailwind owns the app’s presentation, including viewport-safe reader navigation
+and Arabic word target states. These styles remain with the rendering code:
+
+- `src/features/mushaf/mushaf.css` ties the sheet height, width limit, line pitch
+  and padding to container width. It also isolates glyph direction and renders
+  the provider glyph string independently of the accessible word text.
+- `src/features/mushaf/quran-foundation-layout.css` retains the 1441H opening-page
+  ratio, heading and line offsets, and significant whitespace in Foundation
+  glyph strings. The 1441H opening pages omit the on-sheet page number,
+  consistent with the layout documented against the [1441H reference](https://tawheedtech.com/quran-downloads/files/previews/madinah-hafs-1441/juz-01.webp).
+- The renderer sets the registered page font and the size measured from the
+  widest line at runtime. It supplies line padding and word gap from the same
+  inputs used by the fit calculation.
+- The shared Arabic presentation module loads Noto Naskh Arabic in the reader,
+  the word availability prototype and their stories. If the font request fails,
+  the controls and text still render with the serif fallback.
 
 Use QUL's signed-in download flow to get the
 [KFGQPC V2 layout SQLite export](https://qul.tarteel.ai/resources/mushaf-layout/10)

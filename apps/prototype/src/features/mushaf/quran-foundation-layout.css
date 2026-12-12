@@ -18,13 +18,6 @@
   margin-block-end: 13cqi;
 }
 
-.foundation-mushaf-sheet[data-layout="opening"]
-  .mushaf-line:first-child
-  .mushaf-heading {
-  font-family: var(--theme-font-body);
-  font-size: 4.6cqi;
-}
-
 .foundation-mushaf-sheet .mushaf-glyph {
   white-space: pre;
 }
@@ -32,22 +25,6 @@
 .foundation-mushaf-sheet[data-opening="true"] .mushaf-glyph {
   font-size: 6.2cqi;
   line-height: 1;
-}
-
-.foundation-mushaf-sheet .mushaf-glyph:hover:not([aria-pressed="true"]) {
-  background: transparent;
-}
-
-.foundation-mushaf-sheet .mushaf-glyph[aria-pressed="true"]:hover {
-  background: var(--theme-primary);
-}
-
-.foundation-mushaf-sheet .mushaf-glyph:focus-visible {
-  position: relative;
-}
-
-.foundation-mushaf-sheet .mushaf-load-error {
-  margin-block-start: 0;
 }
 
 .foundation-mushaf-sheet[data-layout="second"] .mushaf-lines {

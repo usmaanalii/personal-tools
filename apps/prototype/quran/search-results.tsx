@@ -1,3 +1,4 @@
+import { verseArabicClassName } from '../src/features/quran/arabic-presentation'
 import { Fragment, useRef } from 'react'
 import { Button } from '@scratch-pages/ui'
 import type {
@@ -95,7 +96,7 @@ export function SearchResults({
               {result.chapterName} {result.chapter}:{result.verse}
             </span>
             <span
-              className="arabic-text block wrap-anywhere"
+              className={`${verseArabicClassName} block wrap-anywhere`}
               lang="ar"
               dir="rtl"
               translate="no"

@@ -4,13 +4,15 @@ import {
   MushafPage,
   type WordReference,
 } from '../src/features/mushaf/mushaf-page'
-import '../src/app/home.css'
+import { prototypeShellClassName } from '../src/app/prototype-shell'
 
 export default function MushafInteractionLab() {
   const [words, setWords] = useState<readonly WordReference[]>([])
 
   return (
-    <main className="prototype-shell min-h-dvh bg-ui-background px-4 py-5 font-ui-body text-ui-foreground">
+    <main
+      className={`${prototypeShellClassName} min-h-dvh bg-ui-background px-4 py-5 font-ui-body text-ui-foreground`}
+    >
       <div className="mx-auto grid max-w-96 gap-4">
         <a
           className="inline-flex min-h-11 w-fit items-center text-ui-primary underline-offset-4 focus-visible:outline-3 focus-visible:outline-ui-focus"

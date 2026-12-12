@@ -1,4 +1,4 @@
-import './home.css'
+import { prototypeShellClassName } from './prototype-shell'
 
 const basePath = import.meta.env.BASE_URL
 const destinations = [
@@ -39,7 +39,9 @@ const destinations = [
 
 export function PrototypeHome() {
   return (
-    <main className="prototype-shell grid min-h-dvh content-start bg-ui-background px-6 py-12 font-ui-body text-ui-foreground sm:content-center">
+    <main
+      className={`${prototypeShellClassName} grid min-h-dvh content-start bg-ui-background px-6 py-12 font-ui-body text-ui-foreground sm:content-center`}
+    >
       <div className="mx-auto w-full max-w-[40rem]">
         <p className="m-0 mb-3 text-xs font-bold tracking-widest text-ui-muted">
           PERSONAL TOOLS

@@ -1,5 +1,6 @@
+import { ArabicFont } from '../src/features/quran/arabic-presentation'
 import type { ReactNode } from 'react'
-import '../src/features/quran/styles.css'
+import { readerDocumentClassName } from './reader-styles'
 
 export function ReaderLayout({
   children,
@@ -9,7 +10,10 @@ export function ReaderLayout({
   readonly navigation?: ReactNode
 }) {
   return (
-    <div className="quran-reader min-h-dvh bg-ui-surface font-ui-body text-ui-foreground">
+    <div
+      className={`${readerDocumentClassName} min-h-dvh bg-ui-surface font-ui-body text-ui-foreground has-[.reader-navigation]:pr-[env(safe-area-inset-right)] has-[.reader-navigation]:pl-[env(safe-area-inset-left)] min-[20rem]:has-[.reader-navigation]:pt-(--reader-nav-space)`}
+    >
+      <ArabicFont />
       {navigation}
       <main className="mx-auto max-w-3xl px-3 py-3 sm:px-8 sm:py-5">
         {children}

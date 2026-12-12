@@ -7,7 +7,7 @@ import {
   validPage,
 } from '../src/features/mushaf/mushaf-page'
 import { createQuranFoundationSource } from '../src/features/mushaf/quran-foundation-source'
-import '../src/app/home.css'
+import { prototypeShellClassName } from '../src/app/prototype-shell'
 
 type SourceName = 'tarteel' | 'quran-com'
 
@@ -108,7 +108,9 @@ export default function MushafLab({
   }
 
   return (
-    <main className="prototype-shell mx-auto flex h-dvh max-w-[44rem] items-center justify-center overflow-hidden font-ui-body text-ui-foreground">
+    <main
+      className={`${prototypeShellClassName} mx-auto flex h-dvh max-w-[44rem] items-center justify-center overflow-hidden font-ui-body text-ui-foreground`}
+    >
       {notices.length > 0 && (
         <div
           role="status"

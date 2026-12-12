@@ -1,10 +1,11 @@
+import { ArabicFont } from '../src/features/quran/arabic-presentation'
 import { type ComponentProps, useRef, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { buildOpeningVerse, chapters } from './quran-fixtures.test-data'
 import { VerseView } from './verse-view'
 import { ReaderWordDetails } from './reader-word-details'
 import { useWordSelection } from './use-word-selection'
-import '../src/features/quran/styles.css'
+import { readerDocumentClassName } from './reader-styles'
 
 function VerseReadingExample({
   layout = 'stacked',
@@ -20,13 +21,16 @@ function VerseReadingExample({
     commitPage: () => {},
   })
   return (
-    <main className="quran-reader min-h-screen bg-ui-background p-4 font-ui-body text-ui-foreground sm:p-8">
+    <main
+      className={`${readerDocumentClassName} min-h-screen bg-ui-background p-4 font-ui-body text-ui-foreground sm:p-8`}
+    >
       <h1 ref={heading} tabIndex={-1} className="font-ui-heading text-2xl">
         Al-Fātiḥah
       </h1>
       <p className="text-sm text-ui-muted">
         Dr. Mustafa Khattab, The Clear Quran · Quran Foundation
       </p>
+      <ArabicFont />
       <div className="verse-list rounded-ui-card bg-ui-surface p-4">
         <VerseView
           verse={verse}

@@ -1,4 +1,9 @@
 import {
+  ayahMarkClassName,
+  quranWordClassName,
+  verseArabicClassName,
+} from '../src/features/quran/arabic-presentation'
+import {
   occurrenceKey,
   type QuranWord,
 } from '@scratch-pages/api-contracts/quran'
@@ -21,7 +26,7 @@ export function VerseWords({
 }) {
   return (
     <p
-      className={`arabic-text ${className}`}
+      className={`${verseArabicClassName} ${className}`}
       translate="no"
       lang="ar"
       dir="rtl"
@@ -34,7 +39,7 @@ export function VerseWords({
               <span key={item.position}>
                 <button
                   type="button"
-                  className="quran-word quran-word-with-availability relative"
+                  className={`${quranWordClassName} pb-[10px]`}
                   id={`reader-word-${reference}`}
                   aria-label={`${item.arabic} · ${reference}`}
                   aria-describedby={descriptionId}
@@ -55,7 +60,7 @@ export function VerseWords({
             )
           })
         : verse.arabic}
-      <span className="ayah-mark">۝{verse.number}</span>
+      <span className={ayahMarkClassName}>۝{verse.number}</span>
     </p>
   )
 }

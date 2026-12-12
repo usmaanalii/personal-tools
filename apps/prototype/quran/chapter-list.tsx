@@ -1,3 +1,4 @@
+import { arabicFontClassName } from '../src/features/quran/arabic-presentation'
 import type { Chapter } from '../src/features/quran/quran-api'
 
 type ChapterListProps = {
@@ -30,7 +31,7 @@ export function ChapterChoice({
         </span>
       </span>
       <span
-        className="chapter-arabic col-start-2 row-start-2 text-ui-primary sm:col-auto sm:row-auto"
+        className={`${arabicFontClassName} col-start-2 row-start-2 text-[20px] leading-[1.8] text-ui-primary sm:col-auto sm:row-auto`}
         translate="no"
         lang="ar"
         dir="rtl"
