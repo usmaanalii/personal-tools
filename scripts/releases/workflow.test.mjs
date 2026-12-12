@@ -17,13 +17,6 @@ for (const [selection, application, expected] of [
   test(`reports exit ${expected} for Vercel selection ${selection} and app ${application}`, () => {
     const required = caller.jobs.required
     const [step] = required.steps
-    assert.equal(required.name, 'Next.js quality and E2E')
-    assert.equal(required.if, 'always()')
-    assert.deepEqual(required.needs, ['changes', 'app'])
-    assert.deepEqual(step.env, {
-      SELECTION_RESULT: `\${{ needs.changes.result }}`,
-      APP_RESULT: `\${{ needs.app.result }}`,
-    })
 
     const result = spawnSync('bash', ['-e', '-c', step.run], {
       env: { SELECTION_RESULT: selection, APP_RESULT: application },

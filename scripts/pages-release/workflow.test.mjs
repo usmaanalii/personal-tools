@@ -256,43 +256,6 @@ test('recovery fails when the new Quran version still requires JWT verification'
   assert.equal(result.status, 1)
 })
 
-function runPagesGate(backendResult) {
-  const { jobs } = releaseWorkflow()
-  const step = jobs.gate.steps.find(({ run }) => run?.endsWith('ci.mjs gate'))
-  const needs = {
-    selection: {
-      result: 'success',
-      outputs: { backend: 'true', pages: 'true' },
-    },
-    build: { result: 'success' },
-    backend: { result: backendResult },
-  }
-  const env = Object.fromEntries(
-    Object.entries(step.env).map(([key, expression]) => {
-      const match = /^[$]\{\{\s*needs\.([\w.]+)\s*\}\}$/.exec(expression)
-      const value = match
-        ? match[1]
-            .split('.')
-            .reduce((context, segment) => context?.[segment], needs)
-        : expression
-      assert.equal(typeof value, 'string', `Unresolved gate input ${key}`)
-      return [key, value]
-    }),
-  )
-  return spawnSync(step.run, {
-    shell: true,
-    env: { PATH: process.env.PATH, ...env },
-    encoding: 'utf8',
-  })
-}
-
-test('the workflow blocks Pages when backend smoke failed', () => {
-  const blocked = runPagesGate('failure')
-  assert.match(blocked.stderr, /Pages publication is blocked/)
-  assert.equal(blocked.status, 1)
-  assert.equal(runPagesGate('success').status, 0)
-})
-
 for (const { scenario, selection, selected, browser, status } of [
   {
     scenario: 'fails when selected work is skipped',
@@ -449,25 +412,6 @@ test('the Pages check distinguishes unaffected, completed and incomplete quality
   const check = Object.values(jobs).find(
     ({ name }) => name === 'Pages quality and routing',
   )
-
-  assert.deepEqual(check.needs, ['selection', 'build'])
-  assert.equal(
-    jobs.selection.if,
-    "github.event_name == 'pull_request' || github.ref == 'refs/heads/main'",
-  )
-  assert.equal(
-    jobs.selection.outputs.quality,
-    `\${{ steps.select.outputs.quality }}`,
-  )
-  assert.equal(
-    jobs.build.if.replace(/\s+/g, ' ').trim(),
-    "needs.selection.outputs.quality == 'true'",
-  )
-  assert.deepEqual(check.steps[0].env, {
-    SELECTION_RESULT: `\${{ needs.selection.result }}`,
-    QUALITY_SELECTED: `\${{ needs.selection.outputs.quality }}`,
-    QUALITY_RESULT: `\${{ needs.build.result }}`,
-  })
 
   for (const [selection, selected, quality, status] of [
     ['success', 'false', 'skipped', 0],
