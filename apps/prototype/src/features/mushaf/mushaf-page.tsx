@@ -18,16 +18,16 @@ export type { MushafSource, WordReference } from './mushaf-source'
 
 const layouts = {
   'qul-1421h': {
-    sheet: 'mushaf-sheet bg-ui-surface text-ui-foreground',
+    sheet: '',
     placeholders: true,
-    pageNumber: true,
+    openingPageNumber: true,
     failureButton: undefined,
   },
   'foundation-1441h': {
     sheet:
-      'foundation-mushaf-sheet rounded-ui-card border border-ui-border bg-ui-surface',
+      'foundation-mushaf-sheet data-[opening=true]:rounded-ui-card data-[opening=true]:border data-[opening=true]:border-ui-border',
     placeholders: false,
-    pageNumber: false,
+    openingPageNumber: false,
     failureButton: 'outline',
   },
 } as const
@@ -78,7 +78,7 @@ export function MushafPage({
 
   return (
     <div
-      className={`relative ${layout.sheet}`}
+      className={`mushaf-sheet relative bg-ui-surface text-ui-foreground ${layout.sheet}`}
       data-layout={
         number > 2 ? 'ordinary' : number === 2 ? 'second' : 'opening'
       }
@@ -99,7 +99,7 @@ export function MushafPage({
         highlightedWords={highlightedWords}
         onWordActivate={onWordActivate}
       />
-      {layout.pageNumber && (
+      {(number > 2 || layout.openingPageNumber) && (
         <span
           className="mushaf-page-number pointer-events-none absolute bottom-[6%] left-[5%] text-sm"
           aria-hidden="true"

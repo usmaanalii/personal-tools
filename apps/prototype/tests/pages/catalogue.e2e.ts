@@ -102,6 +102,26 @@ test('registers separate native fonts for same-number readers in the Foundation 
   expect(foundationFont).not.toBe(qulFont)
 })
 
+test('gives ordinary Mushaf pages the same reading space in both source fixtures', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(
+    './storybook/iframe.html?id=playground-mushaf--foundation-and-qul&args=number:3',
+  )
+
+  const pages = page.getByRole('region', { name: 'Mushaf page 3', exact: true })
+  await expect(pages).toHaveCount(2)
+  const [foundation, qul] = await Promise.all([
+    pages.nth(0).boundingBox(),
+    pages.nth(1).boundingBox(),
+  ])
+  if (!foundation || !qul) throw new Error('Both readings need visible bounds')
+
+  expect(Math.abs(foundation.width - qul.width)).toBeLessThanOrEqual(1)
+  expect(Math.abs(foundation.height - qul.height)).toBeLessThanOrEqual(1)
+})
+
 for (const [route, heading] of [
   ['./', 'Prototypes'],
   ['./quran/', 'Al-Fātiḥah'],

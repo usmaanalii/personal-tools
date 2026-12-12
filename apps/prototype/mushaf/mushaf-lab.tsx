@@ -239,7 +239,7 @@ export default function MushafLab({
         </div>
       )}
       <div
-        className="flex w-full justify-center [--mushaf-available-height:100dvh] [touch-action:pan-y_pinch-zoom] [&>.foundation-mushaf-sheet]:w-[min(100%,calc(100dvh*443/624))]"
+        className="flex w-full justify-center [--mushaf-available-height:100dvh] [touch-action:pan-y_pinch-zoom]"
         onTouchStart={(event) => {
           const touch =
             event.touches.length === 1 ? event.touches[0] : undefined
