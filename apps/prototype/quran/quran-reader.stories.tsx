@@ -1,4 +1,3 @@
-import { PrototypeStoryLink } from '../src/app/prototype-story-link'
 import { ArabicFont } from '../src/features/quran/arabic-presentation'
 import { type ComponentProps, useRef, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -56,7 +55,7 @@ function VerseReadingExample({
 }
 
 const meta = {
-  title: 'Prototypes/Quran reader',
+  title: 'Themes/Components/Quran verse reading',
   id: 'playground-quran-verse-reading',
   component: VerseReadingExample,
   tags: ['autodocs'],
@@ -73,7 +72,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Open the Quran reader or compare its verse presentation with sample content.',
+          'Compare the Quran reader’s stacked and parallel verse layouts with sample content.',
       },
     },
   },
@@ -81,11 +80,6 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
-
-export const OpenPrototype: Story = {
-  parameters: { layout: 'centered', controls: { disable: true } },
-  render: () => <PrototypeStoryLink path="quran/" />,
-}
 
 export const Stacked: Story = {}
 export const ParallelTranslation: Story = {

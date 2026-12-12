@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { TabsRoot, TabsList, TabsTrigger, TabsContent } from './tabs'
 
 const meta = {
-  title: 'Components/Tabs',
+  title: 'Themes/Components/Tabs',
   id: 'navigation-tabs',
   component: TabsRoot,
   tags: ['autodocs'],

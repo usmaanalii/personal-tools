@@ -60,7 +60,7 @@ function SemanticThemes() {
 }
 
 const meta = {
-  title: 'Components/Semantic themes',
+  title: 'Themes/Foundations/Semantic themes',
   id: 'foundations-semantic-themes',
   component: SemanticThemes,
   tags: ['autodocs'],

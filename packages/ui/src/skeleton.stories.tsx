@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Skeleton } from './skeleton'
 
 const meta = {
-  title: 'Components/Skeleton',
+  title: 'Themes/Components/Skeleton',
   id: 'feedback-skeleton',
   component: Skeleton,
   tags: ['autodocs'],

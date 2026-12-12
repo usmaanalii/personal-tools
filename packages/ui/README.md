@@ -2,7 +2,7 @@
 
 `@scratch-pages/ui` owns reusable React controls, shared Tailwind utilities and the Storybook catalogue. Apps compose these controls and own their behaviour. Foundation and semantic variables come from `@scratch-pages/design-tokens`; see the [style guide](../../docs/style-guide/README.md).
 
-`Skeleton` adapts the [shadcn/ui primitive](https://ui.shadcn.com/docs/components/skeleton) to the shared border colour and control radius, without adding dependencies. Give each placeholder dimensions that match its content. It is decorative (`aria-hidden`); callers supply a polite loading announcement and `aria-busy` on the region being updated. Pulse animation runs only when reduced motion is not requested. Storybook's Components/Skeleton examples show text and card shapes; the Quran reader supplies the loading compositions.
+`Skeleton` adapts the [shadcn/ui primitive](https://ui.shadcn.com/docs/components/skeleton) to the shared border colour and control radius, without adding dependencies. Give each placeholder dimensions that match its content. It is decorative (`aria-hidden`); callers supply a polite loading announcement and `aria-busy` on the region being updated. Pulse animation runs only when reduced motion is not requested. Storybook's Themes / Components / Skeleton examples show text and card shapes; the Quran reader supplies the loading compositions.
 
 Use Node 24 and pnpm 9.5.0 for the Pages build. Install from the repository root with `pnpm install --frozen-lockfile`.
 
@@ -18,9 +18,9 @@ Install the browser first with `pnpm --filter prototype exec playwright install 
 
 Standalone output is `packages/ui/storybook-static/`. The combined build creates `apps/prototype/dist/storybook/` alongside Prototype's index, Quran and Supabase pages. Both outputs are ignored by Git. Storybook's generated asset URLs are relative, so no extra base-path override is required. Run `pnpm build:pages` again after changes; `pnpm build` alone creates only Prototype output.
 
-**Prototypes** mirrors the six destinations on the Prototype homepage. Each entry links to its real page. The standalone catalogue opens the public site, and the embedded catalogue opens the sibling route in the same deployment. The Quran reader entry also includes stacked and parallel verse compositions using the production view and sample content.
+**Prototypes** has one entry for each published prototype URL. The standalone catalogue links to the public site. The embedded catalogue links to sibling routes and includes the legacy Quran.com Mushaf entry when the build serves that route.
 
-**Components** documents reusable controls and MushafPage. The semantic themes comparison applies the optional `@scratch-pages/design-tokens/catalogue.css` mapping to shared controls. `pnpm test:catalogue` checks presentation on port 5174, including responsive verse composition, dialog typography, theme tokens and accessibility. `pnpm test:pages` verifies the embedded catalogue, its prototype links and asset loading.
+**Themes** contains **Foundations** and **Components**. Foundations includes the semantic theme comparison, which applies the optional `@scratch-pages/design-tokens/catalogue.css` mapping to shared controls. Components includes reusable controls, MushafPage and the stacked and parallel Quran verse examples. `pnpm test:catalogue` checks presentation on port 5174, including responsive verse composition, dialog typography, theme tokens and accessibility. `pnpm test:pages` verifies the embedded catalogue, its prototype links and asset loading.
 
 Import controls from `@scratch-pages/ui` and import `@scratch-pages/ui/styles.css` in the consuming stylesheet. When composing with app-local Tailwind classes, register the app sources with `@source` in that stylesheet; shared control classes are scanned by the package. Styling uses tokens and complete literal utility strings. Button accepts `variant="primary" | "outline" | "ghost"` and `size="default" | "icon" | "compact"`; give icon-only actions an accessible name. Input needs a visible label; ViewSwitcher owns native grouped button semantics while its caller owns the selected value. Dialog owns the Radix integration, modal semantics and shared overlay/surface styles; consumers own responsive dimensions, naming through `DialogTitle`, and dismissal behavior.
 
@@ -41,9 +41,9 @@ primitive.
 
 The Storybook Docs addon generates reference pages from stories tagged `autodocs` and their prop descriptions. Storybook needs no environment variables or backend services. Prototype's existing public `VITE_*` configuration still applies to the combined build; never add secrets to stories or browser builds. The app and catalogue use the same Storybook renderer version; see their package manifests and the [dependency record](../../docs/style-guide/README.md#dependency-ownership).
 
-Add each prototype's catalogue entry beside its HTML entry. Keep component stories beside their owners. Existing IDs for shared controls, MushafPage and the Quran reader verse compositions preserve their published direct links. For the retired navigation overview, use the [Prototype homepage](https://usmaanalii.github.io/personal-tools/). Use the Quran reader or Supabase API demo entry for the retired chapter and loading examples.
+Add each prototype's MDX entry in `.storybook/prototypes/`. Keep component stories beside their owners. Existing IDs for shared controls, MushafPage and the Quran reader verse compositions preserve their published direct links. For the retired navigation overview, use the [Prototype homepage](https://usmaanalii.github.io/personal-tools/). Use the Quran reader or Supabase API demo entry for the retired chapter and loading examples.
 
-**Components / MushafPage / Docs** shows the generated public prop reference. The standalone build serves the prepared QUL page/font pairs from `qul/`. The combined Pages build loads them from the app's sibling asset directory. [Prototype Mushaf guide](../../apps/prototype/README.md#compose-a-mushaf-page)
+**Themes / Components / MushafPage / Docs** shows the generated public prop reference. The standalone build serves the prepared QUL page/font pairs from `qul/`. The combined Pages build loads them from the app's sibling asset directory. [Prototype Mushaf guide](../../apps/prototype/README.md#compose-a-mushaf-page)
 
 ## Publishing and verification
 

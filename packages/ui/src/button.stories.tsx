@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Button } from './button'
 
 const meta = {
-  title: 'Components/Button',
+  title: 'Themes/Components/Button',
   id: 'controls-button',
   component: Button,
   tags: ['autodocs'],

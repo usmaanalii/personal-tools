@@ -6,6 +6,9 @@ const embedded = process.env.STORYBOOK_EMBEDDED_IN_PROTOTYPE === '1'
 const config: StorybookConfig = {
   stories: [
     '../src/**/*.stories.@(ts|tsx)',
+    embedded && process.env.VITE_QURAN_COM_MUSHAF_PREVIEW !== 'true'
+      ? './prototypes/!(quran-com-mushaf).mdx'
+      : './prototypes/*.mdx',
     '../../../apps/prototype/*/*.stories.@(ts|tsx)',
     '../../../apps/prototype/src/features/**/*.stories.@(ts|tsx)',
   ],

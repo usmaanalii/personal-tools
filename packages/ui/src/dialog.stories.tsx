@@ -9,7 +9,7 @@ import {
 } from './dialog'
 
 const meta = {
-  title: 'Components/Dialog',
+  title: 'Themes/Components/Dialog',
   id: 'overlays-dialog',
   component: DialogContent,
   tags: ['autodocs'],

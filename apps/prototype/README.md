@@ -6,7 +6,7 @@ A React and Vite app with separately addressable pages: the homepage (`/`), Qura
 
 The homepage and lazy-route loading shells use shared typography, surfaces, focus and spacing. Navigation cards have larger text and use the default guide without Quran-specific decoration. Each loading shell names its destination, announces progress with a polite status and links back to the homepage. The route-specific loading text is unchanged. Ordinary presentation uses Tailwind in each component. `src/app/styles.css` generates utilities once for the app, excluding test and story sources. The shared shell utility classes apply the document baseline only while a prototype shell is mounted. Prototype layouts and content remain app-owned. No dependencies or configuration values were added for #27.
 
-Storybook's **Prototypes** group mirrors the homepage destinations. Each entry links to the real page.
+Storybook’s **Prototypes** group has one entry per prototype URL, including the legacy Quran.com Mushaf route when available. **Themes** contains foundations, shared components and presentation examples.
 
 The Quran reader opens in **Read**. **Search** accepts chapter and verse references such as `1:3`. It also finds Arabic and English text across the chapters available in the reader, including all 114 chapters in production. Selecting a result opens the verse in Read, focuses it and briefly highlights it. **Chapters** contains chapter search, and **Bookmarks** lists saved chapters and verses. Navigation stays at the top on all screen sizes. Read uses the document scroll and keeps the chapter heading compact. Page and chapter controls, translation credits, the word-source legend and source links follow the verses.
 
@@ -16,7 +16,7 @@ All four views share the static `/quran/` entry point. Switching to Chapters or 
 
 `use-reader.ts` owns chapter requests, verse loading, retries and pagination. It stores chapter bookmarks by chapter ID and verse bookmarks by chapter ID and verse number, alongside the translation shown in the bookmark list. `quran-reader.tsx` owns destination changes and verse focus. `search-panel.tsx` keeps the query and results for the current visit and retries the exact failed request. `src/features/quran/quran-api.ts` validates responses from the Quran function for the reader and Data Coverage. `reading-navigation.tsx` renders the page and chapter controls. `reading-location.ts` shares verse page calculation and word occurrence identity across reading, rendering and word navigation. Shared Skeleton placeholders respect reduced motion. The reader announces loading and offers retry actions for failed chapter and verse requests. Chapter choices use the available API catalogue. The [chapter browsing state inventory](quran/chapter-browsing-journeys.md) records the earlier layout.
 
-`pnpm --filter @scratch-pages/ui storybook` opens the shared catalogue. Place a new prototype's Storybook entry beside its HTML entry and use `PrototypeStoryLink` to link to the route. Prototype's colocated stories are included in normal TypeScript checks.
+`pnpm --filter @scratch-pages/ui storybook` opens the shared catalogue. Place a new prototype’s MDX entry in the [Storybook catalogue](../../packages/ui/.storybook/prototypes) and use `PrototypeStoryLink` to link to the route.
 
 ## Development
 
@@ -336,7 +336,7 @@ on each read. Retry fetches the selected projection and refreshes its font.
 The **Mushaf interaction lab** is available locally from Prototype or at
 `/personal-tools/mushaf-interaction/` with the default base. It shows how to
 own selection outside the renderer. Activate two words, toggle either one off,
-or use **Clear highlights**. **Components / MushafPage** in Storybook includes
+or use **Clear highlights**. **Themes / Components / MushafPage** in Storybook includes
 edition page controls, opening pages, embedded readers, highlights, loading,
 retry and a generated **Docs** page with the public prop reference. The
 **Foundation adapter fixture and QUL** story compares both adapters side by

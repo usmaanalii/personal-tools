@@ -6,7 +6,7 @@ const preview: Preview = {
     layout: 'centered',
     options: {
       storySort: {
-        order: ['Prototypes', 'Components'],
+        order: ['Prototypes', 'Themes', ['Foundations', 'Components']],
         method: 'alphabetical',
       },
     },
