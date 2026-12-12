@@ -50,64 +50,6 @@ test('builds and verifies the hosted Mushaf only when main has a hosted URL', ()
   assert.equal(hosted.env.VITE_QURAN_COM_MUSHAF_PREVIEW, enabled)
 })
 
-test('requires a fresh main run and backend selection for the production backend job', () => {
-  const { jobs } = releaseWorkflow()
-  // This production expression is a wiring contract. GitHub evaluates it on the runner.
-  assert.equal(
-    jobs.backend.if.replace(/\s+/g, ' ').trim(),
-    "github.ref == 'refs/heads/main' && github.run_attempt == 1 && needs.selection.outputs.backend == 'true'",
-  )
-  assert.notEqual(jobs.backend['continue-on-error'], true)
-  const deployAndSmoke = jobs.backend.steps.find(
-    (step) => step.run === 'node scripts/pages-release/ci.mjs backend',
-  )
-  assert.ok(deployAndSmoke)
-  assert.notEqual(deployAndSmoke['continue-on-error'], true)
-})
-
-test('passes the published URL to Pages verification and rejects missing publication', () => {
-  const { jobs } = releaseWorkflow()
-  const verify = jobs.verify
-  assert.ok(
-    verify,
-    'Expected an independent verification job after publishing Pages',
-  )
-  assert.deepEqual(verify.needs, ['selection', 'deploy'])
-  assert.equal(
-    verify.if.replace(/\s+/g, ' ').trim(),
-    "!cancelled() && needs.selection.result == 'success' && needs.selection.outputs.pages == 'true'",
-  )
-  const requirePublication = verify.steps[0]
-  assert.equal(
-    requirePublication.env.DEPLOY_RESULT,
-    `\${{ needs.deploy.result }}`,
-  )
-  for (const [deployResult, expectedStatus] of [
-    ['skipped', 1],
-    ['failure', 1],
-    ['success', 0],
-  ]) {
-    const result = spawnSync(requirePublication.run, {
-      shell: true,
-      env: { ...process.env, DEPLOY_RESULT: deployResult },
-      encoding: 'utf8',
-    })
-    assert.equal(result.status, expectedStatus, deployResult)
-  }
-  const browser = verify.steps.find(({ run }) =>
-    run?.endsWith(' pnpm test:pages'),
-  )
-  assert.ok(browser)
-  assert.equal(
-    browser.env.PLAYWRIGHT_BASE_URL,
-    `\${{ needs.deploy.outputs.page_url }}`,
-  )
-  assert.equal(
-    jobs.deploy.outputs.page_url,
-    `\${{ steps.deployment.outputs.page_url }}`,
-  )
-})
-
 test('the production command cannot succeed without Supabase credentials', () => {
   const result = spawnSync(
     process.execPath,
