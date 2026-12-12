@@ -85,6 +85,8 @@ jobs:
         env:
           VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE: ${{ github.ref == 'refs/heads/main' && (vars.PROTOTYPE_POLICY_EFFECTIVE_DATE || vars.PLAYGROUND_POLICY_EFFECTIVE_DATE) || '' }}
           VITE_QURAN_COM_MUSHAF_PREVIEW: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL != '' && 'true' || 'false' }}
+      - name: Build standalone Storybook
+        run: pnpm --filter @scratch-pages/ui build:storybook
       - name: Verify catalogue component presentation
         run: pnpm test:catalogue
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
