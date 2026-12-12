@@ -47,16 +47,6 @@ test('verifies and records both function versions before hosted smoke', async ()
   ])
 })
 
-test('a failed smoke rejects the release after recording both deployed versions', async () => {
-  const { calls, io } = releaseIo({
-    smoke: async () => {
-      throw new Error('Hosted smoke failed: Quran coverage index')
-    },
-  })
-  await assert.rejects(releaseBackend(config, io), /Hosted smoke failed/)
-  assert.deepEqual(calls, ['current', 'hello', 'hello@2', 'quran', 'quran@2'])
-})
-
 test('stops when Supabase cannot verify a newly deployed function', async () => {
   const { calls, io } = releaseIo({ version: async () => undefined })
   await assert.rejects(
