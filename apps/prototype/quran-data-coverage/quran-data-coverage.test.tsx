@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
-import { server } from '../../test-server'
+import { server } from '../src/test-server'
 import QuranDataCoverage from './quran-data-coverage'
 
 const lookupUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/quran/v2/coverage/lookup`

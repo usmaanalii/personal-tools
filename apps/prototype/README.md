@@ -386,7 +386,7 @@ The **Quran word availability** Prototype page (`/quran-word-availability/`) sho
 
 ## Qur’an data coverage
 
-Open `/quran-data-coverage/` under the Prototype base path. The overview compares pinned Corpus positions, direct dictionary roots, and historical Quran Foundation joins. Coverage counts reproduce with `pnpm --filter prototype exec python3 scripts/quran-data/coverage-summary.py src/prototypes/quran/quran-coverage-counts.json`. Only the aggregate and source notices enter the browser build.
+Open `/quran-data-coverage/` under the Prototype base path. The overview compares pinned Corpus positions, direct dictionary roots, and historical Quran Foundation joins. Coverage counts reproduce with `pnpm --filter prototype exec python3 scripts/quran-data/coverage-summary.py quran-data-coverage/quran-coverage-counts.json`. Only the aggregate and source notices enter the browser build.
 
 Word form lookup uses NFC, removes tatweel and Arabic marks U+064B–U+0652, and collapses whitespace. It preserves hamza, weak letters, alif wasla, and the source spelling in results. Root lookup uses NFC and exact root spelling. Dictionary selection uses the exact imported lemma and root, with an explicit lemma override taking precedence even when empty.
 
@@ -586,6 +586,7 @@ Tests follow the same ownership as source code:
 src/app/app.test.tsx                         # shared homepage/routing
 src/prototypes/quran/*.test.tsx              # reader page integration
 quran-word-availability/*.test.tsx           # availability preview integration
+quran-data-coverage/*.test.tsx               # data coverage preview integration
 supabase/*.test.tsx                          # demo page integration
 tests/prototypes/quran/                      # reader E2E, deployment smoke and content fixture
 tests/prototypes/supabase/                   # demo E2E and deployment smoke

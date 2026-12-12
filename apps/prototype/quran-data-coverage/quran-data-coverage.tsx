@@ -1,4 +1,4 @@
-import '../../app/home.css'
+import '../src/app/home.css'
 import counts from './quran-coverage-counts.json'
 import { QuranCoverageLookup } from './quran-coverage-lookup'
 

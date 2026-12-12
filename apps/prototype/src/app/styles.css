@@ -3,6 +3,7 @@
 @source "../../mushaf-interaction";
 @source "../../supabase";
 @source "../../quran-word-availability";
+@source "../../quran-data-coverage";
 @source not "../../**/*.stories.*";
 @source not "../../**/*.test.*";
 @source not "../../**/*.test-data.*";

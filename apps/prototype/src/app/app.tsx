@@ -17,7 +17,7 @@ const WordAvailabilityPreview = lazy(
   () => import('../../quran-word-availability/word-availability-preview'),
 )
 const QuranDataCoverage = lazy(
-  () => import('../prototypes/quran/quran-data-coverage'),
+  () => import('../../quran-data-coverage/quran-data-coverage'),
 )
 const SupabaseDemo = lazy(() => import('../../supabase/supabase-demo'))
 export function getPrototypeRoute() {

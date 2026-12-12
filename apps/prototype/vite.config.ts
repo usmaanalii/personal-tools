@@ -120,6 +120,7 @@ export default defineConfig({
             'mushaf-interaction/**/*.test.{ts,tsx}',
             'supabase/**/*.test.{ts,tsx}',
             'quran-word-availability/**/*.test.{ts,tsx}',
+            'quran-data-coverage/**/*.test.{ts,tsx}',
           ],
           setupFiles: ['./src/test-setup.ts'],
         },

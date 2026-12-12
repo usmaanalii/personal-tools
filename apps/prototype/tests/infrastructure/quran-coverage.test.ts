@@ -44,7 +44,7 @@ it('reproduces the display aggregate from the pinned importers', async () => {
     const display = join(output, 'coverage.json')
     execFileSync('python3', ['scripts/quran-data/coverage-summary.py', display])
     expect(await readFile(display, 'utf8')).toBe(
-      await readFile('src/prototypes/quran/quran-coverage-counts.json', 'utf8'),
+      await readFile('quran-data-coverage/quran-coverage-counts.json', 'utf8'),
     )
   } finally {
     await rm(output, { recursive: true, force: true })

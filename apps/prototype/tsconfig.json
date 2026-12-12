@@ -23,6 +23,7 @@
     "mushaf-interaction",
     "supabase",
     "quran-word-availability",
+    "quran-data-coverage",
     "vite.config.ts"
   ]
 }
