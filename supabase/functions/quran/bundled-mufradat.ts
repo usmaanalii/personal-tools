@@ -16,6 +16,7 @@ const IndexSchema = z.object({
 const ManifestSchema = z.object({
   files: z.record(z.string(), z.string().regex(/^[a-f0-9]{64}$/)),
 })
+const maxCachedMufradatEntries = 256
 
 export function createBundledMufradatReader(
   readFile: (path: URL) => Promise<Uint8Array>,
@@ -68,6 +69,10 @@ export function createBundledMufradatReader(
           MufradatEntrySchema.parse(await read(`entries/${id}.json`, signal))
         if (entry.id !== id) throw new Error('Mufradat entry identity mismatch')
         entries.set(id, entry)
+        if (entries.size > maxCachedMufradatEntries) {
+          const oldest = entries.keys().next()
+          if (!oldest.done) entries.delete(oldest.value)
+        }
         return entry
       }),
     )

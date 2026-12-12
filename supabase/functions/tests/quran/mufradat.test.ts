@@ -314,6 +314,66 @@ it('reuses loaded data for later lookups in the same function instance', async (
   })
 })
 
+it('reloads the oldest Mufradat article after the cache reaches capacity', async () => {
+  const directory = new URL('file:///mufradat-test/')
+  const files = new Map<string, Buffer>()
+  const roots: Record<string, string[]> = {}
+  const lineCount = 257
+  for (let line = 1; line <= lineCount; line += 1) {
+    const id = `jk-l${line}`
+    const root = `root-${line}`
+    roots[root] = [id]
+    files.set(
+      `entries/${id}.json`,
+      Buffer.from(
+        JSON.stringify({
+          id,
+          headword: root,
+          startLine: line,
+          endLine: line,
+          sourceUrl: `https://github.com/OpenITI/0525AH/blob/${'a'.repeat(40)}/data/0502RaghibIsbahani/0502RaghibIsbahani.Mufradat/0502RaghibIsbahani.Mufradat.JK001150-ara1#L${line}-L${line}`,
+          raw: root,
+          pages: [],
+          paragraphs: [root],
+        }),
+      ),
+    )
+  }
+  files.set('index.json', Buffer.from(JSON.stringify({ roots, lemmas: {} })))
+  files.set(
+    'manifest.json',
+    Buffer.from(
+      JSON.stringify({
+        files: Object.fromEntries(
+          Array.from(files, ([path, bytes]) => [
+            path,
+            createHash('sha256').update(bytes).digest('hex'),
+          ]),
+        ),
+      }),
+    ),
+  )
+  const readFile = vi.fn(async (path: URL) => {
+    const bytes = files.get(path.href.slice(directory.href.length))
+    if (!bytes) throw new Error(`Unexpected fixture path ${path.pathname}`)
+    return bytes
+  })
+  const { legacy } = createBundledMufradatReader(readFile, directory)
+  const signal = new AbortController().signal
+  const first = await legacy({ root: 'root-1' }, signal)
+  expect(first.status).toBe('matched')
+
+  for (let line = 2; line <= lineCount; line += 1) {
+    await legacy({ root: `root-${line}` }, signal)
+  }
+
+  expect(await legacy({ root: 'root-1' }, signal)).toEqual(first)
+  const oldestArticle = new URL('entries/jk-l1.json', directory)
+  expect(
+    readFile.mock.calls.filter(([path]) => path.href === oldestArticle.href),
+  ).toHaveLength(2)
+})
+
 it('returns ambiguous candidates when a key maps to several entries', async () => {
   await withData(async (directory) => {
     await replaceAsset(directory, 'index.json', {

@@ -318,7 +318,10 @@ It shares the existing CORS, methods, safe errors, timeout and per-instance budg
 Successful responses distinguish matched, missing and ambiguous data.
 Source/index/entry read failures return a safe 503 and remain retryable.
 
-`bundled-mufradat.ts` checks asset checksums and caches successfully validated data.
+`bundled-mufradat.ts` verifies asset checksums and keeps up to 256 validated
+articles per reader instance. Inserting an article beyond that limit evicts the
+earliest inserted article. Later lookups validate evicted articles again against the
+reader's packaged manifest.
 The source review, four-entry mapping set and CC BY-NC-SA 4.0 conditions are
 documented in [Mufradāt sources](../../../apps/prototype/data/mufradat/README.md).
 Only original Arabic is distributed. No published English translation is included.
