@@ -266,17 +266,22 @@ safe JSON errors, `no-store` responses and the per-isolate request budget.
 
 `packages/api-contracts` owns the bounded request and structured response schemas.
 `bundled-lane.ts` hides the mapping/index and file representations behind a single
-lookup operation. It verifies file checksums before parsing and caches successful
-reads within the function instance. Legacy and paginated lookups share one
-manifest load per instance. Each lookup can cancel its own wait, and a later
-lookup can retry a failed manifest read. A failed entry returns `entry: null`
-while other matches remain distinct; index/read failures produce a safe 503 response.
-No match returns an empty array. Existing chapters, verses and legacy routes
-retain their contracts.
+lookup operation. It verifies file checksums before parsing. Legacy and paginated
+lookups share the manifest and a cache of up to 256 validated articles per
+function instance. Adding a new article at capacity evicts the oldest insertion.
+Concurrent legacy lookups share cold index and same-article reads. Each caller
+can cancel its own wait, and a later lookup can retry a failed read. A failed
+article returns `entry: null` alongside any successful matches. Index failures
+produce a safe 503 response, and an unmatched lookup returns an empty array.
 
-When expanding the Lane bundle or changing its cache policy, measure the heap
-retained by parsed entries and metadata against the Edge Function worker budget,
-allowing headroom for temporary request allocations.
+The 256 largest articles in the audited bundle total 9.8 MB of decoded JSON.
+Those articles, all bundled Mufradāt entries and the dictionary metadata
+retained about 26.9 MB of heap in a local Node probe. When expanding the bundle
+or changing its cache policy, measure the heap retained by parsed entries and
+metadata against the Edge Function worker budget. Leave room for temporary
+request allocations. See the
+[bundle audit](https://github.com/usmaanalii/personal-tools/issues/137#issuecomment-7656231375) and
+[Supabase worker limits](https://supabase.com/docs/guides/functions/limits).
 
 Generate both backend datasets before a release:
 

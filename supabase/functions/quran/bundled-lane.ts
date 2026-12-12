@@ -29,6 +29,7 @@ export const LaneCatalogueSchema = LaneIndexSchema.extend({
 const ManifestSchema = z.object({
   files: z.record(z.string(), z.string().regex(/^[a-f0-9]{64}$/)),
 })
+const maxCachedLaneEntries = 256
 
 async function checksum(raw: Uint8Array) {
   const digest = await crypto.subtle.digest('SHA-256', Uint8Array.from(raw))
@@ -42,8 +43,19 @@ export function createBundledLaneReader(
   directory = new URL('./lane-data/', import.meta.url),
 ) {
   let manifest: Promise<z.infer<typeof ManifestSchema>> | undefined
-  let index: z.infer<typeof LaneIndexSchema> | null = null
+  let legacyIndex: Promise<z.infer<typeof LaneIndexSchema>> | undefined
   const cache = new Map<string, LaneEntry>()
+  const pendingLegacyEntries = new Map<string, Promise<LaneEntry>>()
+
+  function cacheEntry(id: string, entry: LaneEntry) {
+    cache.set(id, entry)
+
+    if (cache.size > maxCachedLaneEntries) {
+      const oldest = cache.keys().next()
+
+      if (!oldest.done) cache.delete(oldest.value)
+    }
+  }
 
   async function readManifest() {
     const raw = await readFile(new URL('manifest.json', directory))
@@ -81,25 +93,51 @@ export function createBundledLaneReader(
       : new TextDecoder().decode(raw)
     return JSON.parse(text)
   }
+
+  function loadLegacyIndex() {
+    legacyIndex ??= read('index.json')
+      .then((value) => LaneIndexSchema.parse(value))
+      .catch((error) => {
+        legacyIndex = undefined
+        throw error
+      })
+
+    return legacyIndex
+  }
+
+  async function getLegacyEntry(id: string, signal: AbortSignal) {
+    const cached = cache.get(id)
+    if (cached) return cached
+
+    const pending = pendingLegacyEntries.get(id)
+    if (pending) return waitForSource(pending, signal)
+
+    const load = read(`lane/${id}.json`)
+      .then((value) => {
+        const entry = LaneEntrySchema.parse(value)
+        cacheEntry(id, entry)
+
+        return entry
+      })
+      .finally(() => pendingLegacyEntries.delete(id))
+
+    pendingLegacyEntries.set(id, load)
+
+    return waitForSource(load, signal)
+  }
+
   const legacy = async (
     query: LaneRequest,
     signal: AbortSignal,
   ): Promise<LaneResponse> => {
     signal.throwIfAborted()
-    const lookup =
-      index ?? LaneIndexSchema.parse(await read('index.json', signal))
-    index = lookup
+    const lookup = await waitForSource(loadLegacyIndex(), signal)
+    signal.throwIfAborted()
     const { ids } = selectEntries(query, lookup)
     const entries = await Promise.all(
       ids.map((id) =>
-        Promise.resolve(cache.get(id))
-          .then(async (cached) => {
-            const entry =
-              cached ??
-              LaneEntrySchema.parse(await read(`lane/${id}.json`, signal))
-            cache.set(id, entry)
-            return { id, entry }
-          })
+        getLegacyEntry(id, signal)
+          .then((entry) => ({ id, entry }))
           .catch(() => ({ id, entry: null })),
       ),
     )
@@ -154,7 +192,7 @@ export function createBundledLaneReader(
           const entry = cache.get(id) ?? (await packs.get(file))?.[id]
           if (!entry || entry.id !== id)
             throw new Error('Lane entry identity mismatch')
-          cache.set(id, entry)
+          cacheEntry(id, entry)
           return { id, entry, match }
         } catch {
           return { id, entry: null }
