@@ -1,9 +1,9 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
-import App from '../../app/app'
+import App from '../src/app/app'
 import { http, HttpResponse } from 'msw'
-import { server, quranEndpoint } from '../../test-server'
+import { server, quranEndpoint } from '../src/test-server'
 import { renderReader } from './quran-reader.test-render'
 
 afterEach(() => window.history.pushState({}, '', '/'))

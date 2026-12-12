@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
-import { server, quranEndpoint } from '../../test-server'
+import { server, quranEndpoint } from '../src/test-server'
 import { buildWord } from './quran-fixtures.test-data'
 import { WordMufradat } from './word-mufradat'
 import { buildMufradatEntry } from './mufradat-fixtures.test-data'

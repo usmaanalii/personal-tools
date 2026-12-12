@@ -8,7 +8,7 @@ const config: StorybookConfig = {
     '../src/**/*.stories.@(ts|tsx)',
     '../../../apps/prototype/src/app/**/*.stories.@(ts|tsx)',
     '../../../apps/prototype/src/features/mushaf/**/*.stories.@(ts|tsx)',
-    '../../../apps/prototype/src/prototypes/quran/**/*.stories.@(ts|tsx)',
+    '../../../apps/prototype/quran/**/*.stories.@(ts|tsx)',
   ],
   staticDirs: embedded
     ? []

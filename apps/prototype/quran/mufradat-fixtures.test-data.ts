@@ -2,7 +2,7 @@ import {
   MufradatEntrySchema,
   type MufradatEntry,
 } from '@scratch-pages/api-contracts/quran'
-import { reviewedMufradatEntries } from '../../../data/mufradat/reviewed-entries.test-data'
+import { reviewedMufradatEntries } from '../data/mufradat/reviewed-entries.test-data'
 
 export function buildMufradatEntry(
   id = 'jk-l5840',

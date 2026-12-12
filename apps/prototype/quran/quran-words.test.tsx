@@ -8,10 +8,10 @@ import {
   type QuranWord,
   type VersesResponse,
 } from '@scratch-pages/api-contracts/quran'
-import App from '../../app/app'
-import { server, quranEndpoint } from '../../test-server'
+import App from '../src/app/app'
+import { server, quranEndpoint } from '../src/test-server'
 import { buildLanePage, buildWord, chapters } from './quran-fixtures.test-data'
-import { importCorpus } from '../../../scripts/quran-data/corpus'
+import { importCorpus } from '../scripts/quran-data/corpus'
 import { buildMufradatEntry } from './mufradat-fixtures.test-data'
 
 function grammarChapter() {

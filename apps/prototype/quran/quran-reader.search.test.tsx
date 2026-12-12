@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
-import { server, quranEndpoint } from '../../test-server'
+import { server, quranEndpoint } from '../src/test-server'
 import { renderReader } from './quran-reader.test-render'
 
 afterEach(() => window.history.pushState({}, '', '/'))

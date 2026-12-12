@@ -2,10 +2,10 @@ import { lazy, Suspense } from 'react'
 import { PrototypeHome } from './prototype-home'
 import { showQuranComMushafPreview } from './quran-com-mushaf-preview'
 import { RouteLoading } from './route-loading'
-import { ReaderLoading } from '../prototypes/quran/reader-loading'
+import { ReaderLoading } from '../../quran/reader-loading'
 import { ReaderAccount, type ReaderAuth } from './reader-account'
 
-const QuranReader = lazy(() => import('../prototypes/quran/quran-reader'))
+const QuranReader = lazy(() => import('../../quran/quran-reader'))
 const MushafLab = lazy(() => import('../prototypes/mushaf/mushaf-lab'))
 const MushafInteractionLab = lazy(
   () => import('../../mushaf-interaction/mushaf-interaction-lab'),

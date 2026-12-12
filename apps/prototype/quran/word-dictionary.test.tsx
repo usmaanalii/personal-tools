@@ -3,9 +3,9 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
-import { server, quranEndpoint } from '../../test-server'
+import { server, quranEndpoint } from '../src/test-server'
 import { buildLanePage, buildWord } from './quran-fixtures.test-data'
-import { importCorpus } from '../../../scripts/quran-data/corpus'
+import { importCorpus } from '../scripts/quran-data/corpus'
 import {
   WordGrammarSchema,
   LaneEntrySchema,

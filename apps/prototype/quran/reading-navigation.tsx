@@ -1,5 +1,5 @@
 import { Button } from '@scratch-pages/ui'
-import type { Chapter } from './quran-api'
+import type { Chapter } from '../src/features/quran/quran-api'
 import { Icon } from './reader-icon'
 
 type AdjacentChapter = Pick<Chapter, 'id' | 'name'>

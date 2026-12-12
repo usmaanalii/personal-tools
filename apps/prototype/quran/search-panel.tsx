@@ -4,7 +4,7 @@ import type {
   SearchRequest,
   SearchResponse,
 } from '@scratch-pages/api-contracts/quran'
-import { getSearchResults } from './quran-api'
+import { getSearchResults } from '../src/features/quran/quran-api'
 import { SearchResults } from './search-results'
 
 type SearchPanelProps = {

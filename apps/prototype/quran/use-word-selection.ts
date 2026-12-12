@@ -3,7 +3,11 @@ import {
   occurrenceKey,
   type QuranWord,
 } from '@scratch-pages/api-contracts/quran'
-import { getVerses, type Ayah, type VersePage } from './quran-api'
+import {
+  getVerses,
+  type Ayah,
+  type VersePage,
+} from '../src/features/quran/quran-api'
 import { getVersePage } from './reading-location'
 
 type Direction = -1 | 1

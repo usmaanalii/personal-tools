@@ -4,7 +4,7 @@ import { buildOpeningVerse, chapters } from './quran-fixtures.test-data'
 import { VerseView } from './verse-view'
 import { ReaderWordDetails } from './reader-word-details'
 import { useWordSelection } from './use-word-selection'
-import './styles.css'
+import '../src/features/quran/styles.css'
 
 function VerseReadingExample({
   layout = 'stacked',

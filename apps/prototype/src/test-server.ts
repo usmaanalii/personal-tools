@@ -1,10 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { getSupabaseConfig } from './app/supabase-config'
-import {
-  chapters,
-  alFatihah,
-} from './prototypes/quran/quran-fixtures.test-data'
+import { chapters, alFatihah } from '../quran/quran-fixtures.test-data'
 const config = getSupabaseConfig()
 if (!config) throw new Error('Supabase test configuration is missing.')
 

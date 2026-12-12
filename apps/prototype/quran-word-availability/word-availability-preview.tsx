@@ -6,7 +6,7 @@ import {
   wordAvailabilitySourceOrder,
 } from '../src/features/word-availability'
 import '../src/app/home.css'
-import '../src/prototypes/quran/styles.css'
+import '../src/features/quran/styles.css'
 
 const filled = '●'
 const hollow = '○'

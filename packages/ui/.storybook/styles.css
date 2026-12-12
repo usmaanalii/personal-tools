@@ -2,5 +2,7 @@
 @import "tailwindcss/utilities.css" source(none);
 @source "../src/";
 @source "../../../apps/prototype/src/";
+@source "../../../apps/prototype/quran/";
 @source not "../src/**/*.test.*";
 @source not "../../../apps/prototype/src/**/*.test.*";
+@source not "../../../apps/prototype/quran/**/*.test.*";

@@ -10,7 +10,7 @@ import {
   type Chapter,
   type Ayah,
   type VersePage,
-} from './quran-api'
+} from '../src/features/quran/quran-api'
 import { getVersePage } from './reading-location'
 
 export type SavedVerse = {

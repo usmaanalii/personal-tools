@@ -3,7 +3,7 @@ import type {
   MufradatCompleteResponse,
 } from '@scratch-pages/api-contracts/quran'
 import { dictionaryLookups } from '@scratch-pages/api-contracts/dictionary-lookups'
-import { getMufradatEntry } from './quran-api'
+import { getMufradatEntry } from '../src/features/quran/quran-api'
 
 export function createMufradatReader() {
   const cache = new Map<string, MufradatCompleteResponse>()

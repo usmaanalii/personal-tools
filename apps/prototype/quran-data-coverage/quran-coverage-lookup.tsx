@@ -5,7 +5,7 @@ import {
   type CoverageLookupRequest,
   type CoverageLookupResponse,
 } from '@scratch-pages/api-contracts/quran'
-import { lookupCoverage } from '../src/prototypes/quran/quran-api'
+import { lookupCoverage } from '../src/features/quran/quran-api'
 
 type LookupQuery = Pick<CoverageLookupRequest, 'mode' | 'query'>
 type WordResult = Extract<CoverageLookupResponse, { mode: 'word' }>

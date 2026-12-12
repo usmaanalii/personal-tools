@@ -4,7 +4,7 @@ import {
   chapters,
   alFatihah,
   buildOpeningVerse,
-} from '../../../src/prototypes/quran/quran-fixtures.test-data'
+} from '../../../quran/quran-fixtures.test-data'
 import { importCorpus } from '../../../scripts/quran-data/corpus'
 import { enrichGrammar } from '../../../../../supabase/functions/quran/morphology'
 

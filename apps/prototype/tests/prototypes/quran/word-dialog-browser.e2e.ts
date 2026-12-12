@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { mockQuranContent } from './content-fixture'
-import { buildWord } from '../../../src/prototypes/quran/quran-fixtures.test-data'
+import { buildWord } from '../../../quran/quran-fixtures.test-data'
 
 test('keeps keyboard focus in the word dialog and returns it to the last selected word', async ({
   page,

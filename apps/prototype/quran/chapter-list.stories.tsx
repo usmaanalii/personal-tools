@@ -8,8 +8,8 @@ import {
   ChapterRequestStatus,
   ChapterSearch,
 } from './chapter-browser'
-import type { Chapter } from './quran-api'
-import './styles.css'
+import type { Chapter } from '../src/features/quran/quran-api'
+import '../src/features/quran/styles.css'
 
 const firstChapter: Chapter = {
   id: 1,

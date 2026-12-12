@@ -4,7 +4,7 @@ import type {
   SearchResponse,
   SearchResult,
 } from '@scratch-pages/api-contracts/quran'
-import { readTranslationText } from './translation-text'
+import { readTranslationText } from '../src/features/quran/translation-text'
 
 function renderArabic({ arabic, arabicMatches }: SearchResult) {
   if (!arabicMatches?.length) return arabic

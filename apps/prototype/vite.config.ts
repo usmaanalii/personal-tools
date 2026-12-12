@@ -121,6 +121,7 @@ export default defineConfig({
             'supabase/**/*.test.{ts,tsx}',
             'quran-word-availability/**/*.test.{ts,tsx}',
             'quran-data-coverage/**/*.test.{ts,tsx}',
+            'quran/**/*.test.{ts,tsx}',
           ],
           setupFiles: ['./src/test-setup.ts'],
         },

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { buildWord } from '../../../src/prototypes/quran/quran-fixtures.test-data'
+import { buildWord } from '../../../quran/quran-fixtures.test-data'
 import { availabilitySnapshots } from '../../../quran-word-availability/word-availability-snapshots'
 import { mockQuranContent } from './content-fixture'
 

@@ -14,7 +14,7 @@ Arabic search shows a matching ayah total when the reader has complete coverage 
 
 All four views share the static `/quran/` entry point. Switching to Chapters or Bookmarks and back preserves the selected chapter, page and scroll position. Search retains its query, results and scroll position during the current visit. Selecting a chapter opens its first page. Selecting a saved verse opens its page and focuses the verse's bookmark control. The browser's Back and Forward buttons traverse page visits. A fresh load or refresh starts in Read at the first available chapter. Search and bookmarks belong to the current reader visit.
 
-`use-reader.ts` owns chapter requests, verse loading, retries and pagination. It stores chapter bookmarks by chapter ID and verse bookmarks by chapter ID and verse number, alongside the translation shown in the bookmark list. `quran-reader.tsx` owns destination changes and verse focus. `search-panel.tsx` keeps the query and results for the current visit and retries the exact failed request. `quran-api.ts` validates search responses from the Quran function. `reading-navigation.tsx` renders the page and chapter controls. `reading-location.ts` shares verse page calculation and word occurrence identity across reading, rendering and word navigation. Shared Skeleton placeholders respect reduced motion. The reader announces loading and offers retry actions for failed chapter and verse requests. Chapter choices use the available API catalogue. The [chapter browsing state inventory](src/prototypes/quran/chapter-browsing-journeys.md) records the earlier layout.
+`use-reader.ts` owns chapter requests, verse loading, retries and pagination. It stores chapter bookmarks by chapter ID and verse bookmarks by chapter ID and verse number, alongside the translation shown in the bookmark list. `quran-reader.tsx` owns destination changes and verse focus. `search-panel.tsx` keeps the query and results for the current visit and retries the exact failed request. `src/features/quran/quran-api.ts` validates responses from the Quran function for the reader and Data Coverage. `reading-navigation.tsx` renders the page and chapter controls. `reading-location.ts` shares verse page calculation and word occurrence identity across reading, rendering and word navigation. Shared Skeleton placeholders respect reduced motion. The reader announces loading and offers retry actions for failed chapter and verse requests. Chapter choices use the available API catalogue. The [chapter browsing state inventory](quran/chapter-browsing-journeys.md) records the earlier layout.
 
 `pnpm --filter @scratch-pages/ui storybook` opens the shared catalogue, including Prototype's twelve chapter examples (six states at mobile and desktop widths). Prototype declares the same pinned Storybook renderer as a development dependency so its colocated stories are included in normal TypeScript checks; it adds no production dependency.
 
@@ -424,11 +424,11 @@ invalid word records retain whole-verse Arabic; missing annotations have explici
 unavailable labels. Word text is rendered inertly. The English word data is
 credited to Quran Foundation separately from the selected whole-verse translator;
 no authorship by that translator is implied. Grammar and dictionary behaviour are documented separately below.
-See the [journey/state inventory](src/prototypes/quran/word-meaning-journeys.md).
+See the [journey/state inventory](quran/word-meaning-journeys.md).
 
 No new environment variables or backend dependencies are required. The dialog
 migration adds the exact `@radix-ui/react-dialog` 1.1.23 runtime dependency to
-`@scratch-pages/ui`; see the [#26 verification record](src/prototypes/quran/word-dialog-verification.md)
+`@scratch-pages/ui`; see the [#26 verification record](quran/word-dialog-verification.md)
 for compatibility, bundle impact and revert details. Backend version 6 was
 deployed on 2026-11-01 with the existing server-side credentials. Live checks
 verified all 7 Al-Fatihah verses and Al-Baqarah pages 1, 2 and 15, including word
@@ -463,7 +463,7 @@ Arrow keys move between tabs; Enter or Space selects the focused tab. Grammar
 is selected on opening. Moving between words preserves the active tab;
 closing and reopening starts with Grammar.
 
-See the [#23 verification record](src/prototypes/quran/word-selection-verification.md)
+See the [#23 verification record](quran/word-selection-verification.md)
 for checks and evidence limits. The existing Pages workflow publishes the
 frontend after an approved push; this refactor adds no deployment steps.
 
@@ -570,7 +570,7 @@ If Deno is unavailable, build the preview assets with the environment values fro
 
 The suite includes navigation journeys and focused browser checks for loading layout and word dialogs. Detailed feature behavior belongs in Vitest; `quran-words.test.tsx` covers real page composition, word content, Arabic language metadata and attribution with HTTP fixtures. Content assertions share that integration surface rather than repeating them in an isolated word-content suite. `quran-reader.test.tsx` also checks cancellation of a pending verse request when another chapter is opened. `word-dialog-browser.e2e.ts` checks that the same dialog stays open across a page change and that Escape returns focus to the destination word. It also checks focus containment, accessible naming with axe, and stable dialog bounds across grammar retries. Its long-content case checks viewport fit and keeps sources, word context and navigation in view after scrolling, then uses the word controls and closes the dialog in landscape. `reader-presentation.e2e.ts` checks selected-button hover contrast on desktop. Typography and precise positioning are reviewed visually. The shared word factory validates fixtures with the production schema; fixtures reject unsupported chapter/page requests, and pagination uses Al-Baqarah rather than inventing a second page for seven-verse Al-Fatihah.
 
-The static-server fallback/404 contract runs once in Vitest's Node infrastructure project, not in a browser matrix. Word-data mapping and failure recovery are covered independently in backend-owned tests. Vitest/jsdom verifies real composition and word behavior; it does not prove browser focus containment or rendered geometry. The focused browser checks use fixture content and do not prove live backend connectivity, physical safe areas or browser zoom. See the historical [#23 verification record](src/prototypes/quran/word-selection-verification.md) and [#26 dialog record](src/prototypes/quran/word-dialog-verification.md) for their original evidence and limits.
+The static-server fallback/404 contract runs once in Vitest's Node infrastructure project, not in a browser matrix. Word-data mapping and failure recovery are covered independently in backend-owned tests. Vitest/jsdom verifies real composition and word behavior; it does not prove browser focus containment or rendered geometry. The focused browser checks use fixture content and do not prove live backend connectivity, physical safe areas or browser zoom. See the historical [#23 verification record](quran/word-selection-verification.md) and [#26 dialog record](quran/word-dialog-verification.md) for their original evidence and limits.
 
 `pnpm build:pages && pnpm test:pages` verifies catalogue navigation and refresh, then each static page's direct loading and refresh in the combined publication artifact. It samples catalogue navigation without enumerating every visual variant. Vitest verifies each real lazy route's loading heading, status, home destination and replacement by tool content. Browser checks cover keyboard navigation, responsive fit and static route loading under `/personal-tools/`; they do not prove live backend connectivity or screen-reader announcements.
 
@@ -580,11 +580,14 @@ The browser tests intercept Quran reader and coverage requests at that URL.
 
 Find Pages browser artifacts in `pages-test-results/` and deployment smoke artifacts in `smoke-test-results/`, relative to the Prototype app. Each browser suite clears its own output directory when it starts.
 
+The reader page, private components, hooks, stories, fixtures and page integration tests live beside `quran/index.html`. The Data Coverage route shares the Quran client, and Word Availability shares the Quran stylesheet, both under `src/features/quran/`.
+
 Tests follow the same ownership as source code:
 
 ```text
 src/app/app.test.tsx                         # shared homepage/routing
-src/prototypes/quran/*.test.tsx              # reader page integration
+quran/*.test.tsx                             # reader page integration
+src/features/quran/*.test.ts                 # shared Quran client contract
 quran-word-availability/*.test.tsx           # availability preview integration
 quran-data-coverage/*.test.tsx               # data coverage preview integration
 supabase/*.test.tsx                          # demo page integration

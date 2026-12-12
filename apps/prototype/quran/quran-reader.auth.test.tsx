@@ -2,11 +2,11 @@ import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
-import App from '../../app/app'
+import App from '../src/app/app'
 import type { Auth, EmailLinkAuth, Session } from '@scratch-pages/auth'
-import type { CallbackResult } from '../../app/auth-callback'
-import { createSupabaseAuth } from '../../app/supabase-auth'
-import { quranEndpoint, server } from '../../test-server'
+import type { CallbackResult } from '../src/app/auth-callback'
+import { createSupabaseAuth } from '../src/app/supabase-auth'
+import { quranEndpoint, server } from '../src/test-server'
 
 afterEach(() => {
   window.history.replaceState({}, '', '/')

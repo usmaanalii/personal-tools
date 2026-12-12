@@ -2,11 +2,11 @@ import {
   occurrenceKey,
   type QuranWord,
 } from '@scratch-pages/api-contracts/quran'
-import type { Ayah } from './quran-api'
+import type { Ayah } from '../src/features/quran/quran-api'
 import {
   describeWordAvailability,
   WordAvailabilityCircles,
-} from '../../features/word-availability'
+} from '../src/features/word-availability'
 
 export function VerseWords({
   verse,

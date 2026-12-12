@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { RouteLoading } from './route-loading'
-import { ReaderLoading } from '../prototypes/quran/reader-loading'
+import { ReaderLoading } from '../../quran/reader-loading'
 
 const meta = {
   title: 'Prototypes/Route loading',

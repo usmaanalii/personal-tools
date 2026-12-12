@@ -1,4 +1,4 @@
-import type { Chapter } from './quran-api'
+import type { Chapter } from '../src/features/quran/quran-api'
 
 type ChapterListProps = {
   chapters: readonly Chapter[]

@@ -4,7 +4,7 @@ import {
   type LanePageResponse,
   type QuranWord,
 } from '@scratch-pages/api-contracts/quran'
-import type { Chapter, Ayah } from './quran-api'
+import type { Chapter, Ayah } from '../src/features/quran/quran-api'
 
 export function buildLanePage(
   overrides: Partial<LanePageResponse> = {},

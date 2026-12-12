@@ -1,5 +1,5 @@
 import { ChapterChoice } from './chapter-list'
-import type { Chapter } from './quran-api'
+import type { Chapter } from '../src/features/quran/quran-api'
 import type { SavedVerse } from './use-reader'
 
 export function BookmarkList({
