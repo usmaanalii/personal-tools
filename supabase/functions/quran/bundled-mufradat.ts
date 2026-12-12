@@ -8,6 +8,7 @@ import {
   type MufradatRequest,
 } from '../../../packages/api-contracts/src/quran-mufradat.ts'
 import { cacheIndex, selectEntries } from './dictionary-index.ts'
+import { waitForSource } from './wait-for-source.ts'
 
 const IndexSchema = z.object({
   roots: z.record(z.string(), z.array(MufradatEntryIdSchema)),
@@ -66,7 +67,9 @@ export function createBundledMufradatReader(
       ids.map(async (id) => {
         const entry =
           entries.get(id) ??
-          MufradatEntrySchema.parse(await read(`entries/${id}.json`, signal))
+          MufradatEntrySchema.parse(
+            await waitForSource(read(`entries/${id}.json`, signal), signal),
+          )
         if (entry.id !== id) throw new Error('Mufradat entry identity mismatch')
         entries.set(id, entry)
         if (entries.size > maxCachedMufradatEntries) {

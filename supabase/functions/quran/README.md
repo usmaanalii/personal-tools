@@ -322,6 +322,9 @@ Source/index/entry read failures return a safe 503 and remain retryable.
 articles per reader instance. Inserting an article beyond that limit evicts the
 earliest inserted article. Later lookups validate evicted articles again against the
 reader's packaged manifest.
+Cancellation or the article request deadline ends the caller's wait even if a
+file read is still pending. An article that arrives after cancellation is
+discarded.
 The source review, four-entry mapping set and CC BY-NC-SA 4.0 conditions are
 documented in [Mufradāt sources](../../../apps/prototype/data/mufradat/README.md).
 Only original Arabic is distributed. No published English translation is included.

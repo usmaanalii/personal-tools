@@ -195,6 +195,51 @@ it('returns 503 when the source reader is not configured', async () => {
   })
 })
 
+it('returns 503 when a Mufradat request is cancelled during a stalled article read', async () => {
+  await withData(async (directory) => {
+    const started = Promise.withResolvers<void>()
+    const stalledArticle = Promise.withResolvers<Uint8Array>()
+    const mufradat = createBundledMufradatReader(
+      async (url) => {
+        if (url.pathname.includes('/entries/')) {
+          started.resolve()
+          return stalledArticle.promise
+        }
+
+        return readFile(url)
+      },
+      pathToFileURL(`${directory}/`),
+    )
+    const read = createQuranHandler({
+      clientId: '',
+      clientSecret: '',
+      environment: 'prelive',
+      origins: [origin],
+      mufradat,
+    })
+    const controller = new AbortController()
+
+    const response = read(new Request(request(), { signal: controller.signal }))
+    const first = await Promise.race([
+      started.promise.then(() => 'started'),
+      response,
+    ])
+    expect(first).toBe('started')
+    controller.abort()
+    const result = await Promise.race([
+      response,
+      new Promise<undefined>((resolve) => setImmediate(resolve)),
+    ])
+    stalledArticle.reject(new Error('Article read failed'))
+    await response
+
+    expect(result?.status).toBe(503)
+    expect(await result?.json()).toEqual({
+      error: 'Mufradat temporarily unavailable.',
+    })
+  })
+})
+
 it.each([
   {
     description: 'rejects a lookup without a root or lemma',
