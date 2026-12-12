@@ -111,26 +111,41 @@ async function withLaneData(
   }
 }
 
-it.each([
+const itWithExpandedLane = it
+  .extend<{ expandedLaneDirectory: string }>({
+    expandedLaneDirectory: [
+      // biome-ignore lint/correctness/noEmptyPattern: Vitest requires fixture dependencies to be destructured.
+      async ({}, use) => {
+        await withLaneData((_reader, directory) => use(directory), true)
+      },
+      { scope: 'file' },
+    ],
+  })
+  .extend('laneReader', ({ expandedLaneDirectory }) =>
+    createBundledLaneReader(
+      readFile,
+      pathToFileURL(`${expandedLaneDirectory}/`),
+    ),
+  )
+
+itWithExpandedLane.for([
   { root: 'سمو', lemma: 'ٱسْم', id: 'n20831' },
   { root: 'اله', lemma: 'ٱللَّه', id: 'n1123' },
 ])(
   'identifies the reviewed $lemma selection on the complete HTTP route before considering roots',
-  async ({ root, lemma, id }) => {
-    await withLaneData(async (reader) => {
-      const handler = createHandler({ lane: reader })
-      const response = await handler(
-        new Request(
-          `https://example.com/functions/v1/quran/v2/dictionary/entries?${new URLSearchParams({ root, lemma })}`,
-          { headers: { Origin: origin } },
-        ),
-      )
-      expect(response.status).toBe(200)
-      const result = LanePageResponseSchema.parse(await response.json())
-      expect(result.entries.map(({ id, match }) => ({ id, match }))).toEqual([
-        { id, match: { kind: 'lemma', key: lemma } },
-      ])
-    }, true)
+  async ({ root, lemma, id }, { laneReader }) => {
+    const handler = createHandler({ lane: laneReader })
+    const response = await handler(
+      new Request(
+        `https://example.com/functions/v1/quran/v2/dictionary/entries?${new URLSearchParams({ root, lemma })}`,
+        { headers: { Origin: origin } },
+      ),
+    )
+    expect(response.status).toBe(200)
+    const result = LanePageResponseSchema.parse(await response.json())
+    expect(result.entries.map(({ id, match }) => ({ id, match }))).toEqual([
+      { id, match: { kind: 'lemma', key: lemma } },
+    ])
   },
   30_000,
 )
@@ -167,8 +182,9 @@ it('withholds unresolved roots and explicitly empty lemma overrides without fall
   )
 }, 30_000)
 
-it('registers the deployed entry point with expanded dictionary delivery', async () => {
-  await withLaneData(async (_reader, directory) => {
+itWithExpandedLane(
+  'registers the deployed entry point with expanded dictionary delivery',
+  async ({ expandedLaneDirectory }) => {
     const registered =
       Promise.withResolvers<(request: Request) => Promise<Response>>()
     const packaged = new URL('../../quran/lane-data/', import.meta.url)
@@ -182,7 +198,7 @@ it('registers the deployed entry point with expanded dictionary delivery', async
         return readFile(
           new URL(
             path.href.slice(packaged.href.length),
-            pathToFileURL(`${directory}/`),
+            pathToFileURL(`${expandedLaneDirectory}/`),
           ),
         )
       },
@@ -209,12 +225,14 @@ it('registers the deployed entry point with expanded dictionary delivery', async
     } finally {
       vi.unstubAllGlobals()
     }
-  }, true)
-}, 30_000)
+  },
+  30_000,
+)
 
-it('serves every entry in a large expanded root through bounded pages while retaining the legacy response', async () => {
-  await withLaneData(async (reader) => {
-    const handler = createHandler({ lane: reader })
+itWithExpandedLane(
+  'serves every entry in a large expanded root through bounded pages while retaining the legacy response',
+  async ({ laneReader }) => {
+    const handler = createHandler({ lane: laneReader })
     const firstResponse = await handler(
       new Request(
         'https://example.com/functions/v1/quran/v2/dictionary/entries?root=كتب&lemma=كِتَٰب',
@@ -261,12 +279,14 @@ it('serves every entry in a large expanded root through bounded pages while reta
         (item) => item.id,
       ),
     ).toEqual(['n15076', 'n15091', 'n15096'])
-  }, true)
-}, 30_000)
+  },
+  30_000,
+)
 
-it('rejects dictionary continuations belonging to another lookup or dataset revision', async () => {
-  await withLaneData(async (reader) => {
-    const handler = createHandler({ lane: reader })
+itWithExpandedLane(
+  'rejects dictionary continuations belonging to another lookup or dataset revision',
+  async ({ laneReader }) => {
+    const handler = createHandler({ lane: laneReader })
     const response = await handler(
       new Request(
         'https://example.com/functions/v1/quran/v2/dictionary/entries?root=كتب',
@@ -295,8 +315,9 @@ it('rejects dictionary continuations belonging to another lookup or dataset revi
     expect(responses.map((result) => result.status)).toEqual([
       400, 400, 400, 400, 400,
     ])
-  }, true)
-}, 30_000)
+  },
+  30_000,
+)
 
 it('serves owned Lane entries on demand without requesting Quran Foundation content', async () => {
   const handler = createHandler({
@@ -691,12 +712,13 @@ it('returns a legacy Lane match on a later lookup after a failed shared index re
   expect(readIndex).toHaveBeenCalledTimes(2)
 })
 
-it('returns Lane matches from concurrent legacy and paginated lookups with one manifest read', async () => {
-  await withLaneData(async (_reader, directory) => {
+itWithExpandedLane(
+  'returns Lane matches from concurrent legacy and paginated lookups with one manifest read',
+  async ({ expandedLaneDirectory }) => {
     const readAsset = vi.fn((path: URL) => readFile(path))
     const reader = createBundledLaneReader(
       readAsset,
-      pathToFileURL(`${directory}/`),
+      pathToFileURL(`${expandedLaneDirectory}/`),
     )
     const query = { lemma: 'ٱسْم' }
 
@@ -712,8 +734,9 @@ it('returns Lane matches from concurrent legacy and paginated lookups with one m
         path.pathname.endsWith('/manifest.json'),
       ),
     ).toHaveLength(1)
-  }, true)
-}, 30_000)
+  },
+  30_000,
+)
 
 it('cancels one Lane lookup while another finishes using the same manifest read', async () => {
   await withLaneData(async (_reader, directory) => {
