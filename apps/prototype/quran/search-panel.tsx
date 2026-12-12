@@ -3,7 +3,7 @@ import { Button, Input } from '@scratch-pages/ui'
 import type {
   SearchRequest,
   SearchResponse,
-} from '@scratch-pages/api-contracts/quran'
+} from '@scratch-pages/api-contracts/quran-search'
 import { getSearchResults } from '../src/features/quran/quran-api'
 import { SearchResults } from './search-results'
 

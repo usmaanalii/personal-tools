@@ -15,6 +15,10 @@ import {
   VersesResponseSchema,
 } from '@scratch-pages/api-contracts/quran'
 import {
+  SearchRequestSchema,
+  SearchResponseSchema,
+} from '@scratch-pages/api-contracts/quran-search'
+import {
   ApiErrorSchema,
   buildApiErrorResponse,
 } from '@scratch-pages/api-contracts/error'
@@ -22,10 +26,11 @@ import {
 
 ## Contracts
 
-`SearchRequestSchema` and `SearchResponseSchema` define an application-owned
-search interface. A request carries a non-empty query, Arabic or English mode,
-and a nullable opaque page token. A ready response carries attributed text
-results, a nullable next-page token and complete, limited or unknown coverage.
+The `quran-search` subpath owns the search schemas and inferred types. The
+`quran` subpath still re-exports them for existing consumers. A request carries
+a non-empty query, Arabic or English mode, and a nullable opaque page token. A
+ready response carries attributed text results, a nullable next-page token and
+complete, limited or unknown coverage.
 An optional `matchingAyahs` counts distinct matching verses under complete
 coverage. A result can carry `arabicMatches`, ordered ranges with an inclusive
 `start` and exclusive `end` in UTF-16 code units of the canonical `arabic`

@@ -5,7 +5,7 @@ import { getSearchResults } from './quran-api'
 import {
   SearchRequestSchema,
   SearchResponseSchema,
-} from '@scratch-pages/api-contracts/quran'
+} from '@scratch-pages/api-contracts/quran-search'
 
 it('loads an attributed search page through the Quran function', async () => {
   vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co')

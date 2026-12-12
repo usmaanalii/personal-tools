@@ -4,7 +4,7 @@ import { server } from '../server'
 import { createQuranHandler } from '../../quran/handler'
 import { resolveQuranCredentials } from '../../quran/environment.ts'
 import { resolveQuranOrigins } from '../../_shared/quran-foundation/origins.ts'
-import { SearchResponseSchema } from '../../../../packages/api-contracts/src/quran.ts'
+import { SearchResponseSchema } from '../../../../packages/api-contracts/src/quran-search.ts'
 
 const origin = 'https://usmaanalii.github.io'
 

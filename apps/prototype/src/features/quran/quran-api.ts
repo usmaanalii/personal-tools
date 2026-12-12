@@ -14,11 +14,13 @@ import {
   type MufradatRequest,
   CoverageLookupResponseSchema,
   type CoverageLookupRequest,
+} from '@scratch-pages/api-contracts/quran'
+import {
   SearchRequestSchema,
   SearchResponseSchema,
   type SearchRequest,
   type SearchResponse,
-} from '@scratch-pages/api-contracts/quran'
+} from '@scratch-pages/api-contracts/quran-search'
 import { getSupabaseConfig } from '../../app/supabase-config'
 import { readTranslationText } from './translation-text'
 

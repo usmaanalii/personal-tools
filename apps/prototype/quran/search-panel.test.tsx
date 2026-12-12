@@ -1,4 +1,4 @@
-import type { SearchResponse } from '@scratch-pages/api-contracts/quran'
+import type { SearchResponse } from '@scratch-pages/api-contracts/quran-search'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'

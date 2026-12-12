@@ -1,6 +1,5 @@
 import {
   VersesRequestSchema,
-  SearchQuerySchema,
   LaneRequestSchema,
   LaneResponseSchema,
   LanePageRequestSchema,
@@ -11,6 +10,7 @@ import {
   CoverageLookupRequestSchema,
   CoverageLookupResponseSchema,
 } from '../../../packages/api-contracts/src/quran.ts'
+import { SearchQuerySchema } from '../../../packages/api-contracts/src/quran-search.ts'
 import { buildApiErrorResponse } from '../../../packages/api-contracts/src/error.ts'
 import {
   createQuranFoundation,

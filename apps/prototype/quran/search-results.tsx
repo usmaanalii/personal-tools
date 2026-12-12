@@ -4,7 +4,7 @@ import { Button } from '@scratch-pages/ui'
 import type {
   SearchResponse,
   SearchResult,
-} from '@scratch-pages/api-contracts/quran'
+} from '@scratch-pages/api-contracts/quran-search'
 import { readTranslationText } from '../src/features/quran/translation-text'
 
 function renderArabic({ arabic, arabicMatches }: SearchResult) {
