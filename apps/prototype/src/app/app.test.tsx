@@ -50,7 +50,7 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', import.meta.env.BASE_URL)
     expect(
       await screen.findByRole('heading', {
-        name: route === 'quran' ? 'Al-Fātiḥah' : 'Hello from GitHub Pages',
+        name: route === 'quran' ? 'Al-Fātiḥah' : 'Quran chapters from Supabase',
       }),
     ).toBeVisible()
     expect(screen.queryByText(message)).not.toBeInTheDocument()

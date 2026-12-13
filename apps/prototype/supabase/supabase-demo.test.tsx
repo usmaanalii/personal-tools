@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { chapters } from '../quran/quran-fixtures.test-data'
 import App from '../src/app/app'
 import { getSupabaseConfig } from '../src/app/supabase-config'
 import { server } from '../src/test-server'
@@ -9,7 +10,7 @@ import { server } from '../src/test-server'
 const config = getSupabaseConfig()
 if (!config) throw new Error('Supabase test configuration is missing.')
 
-const helloEndpoint = `${config.supabaseUrl}/functions/v1/hello`
+const chaptersEndpoint = `${config.supabaseUrl}/functions/v1/quran-reader/v2/chapters`
 
 function renderAtPath(path: string) {
   window.history.pushState({}, '', path)
@@ -17,22 +18,36 @@ function renderAtPath(path: string) {
 }
 
 beforeEach(() => {
-  server.use(
-    http.get(helloEndpoint, () =>
-      HttpResponse.json({ message: 'Hello from Supabase!', ok: true }),
-    ),
-  )
+  server.use(http.get(chaptersEndpoint, () => HttpResponse.json({ chapters })))
 })
 
-afterEach(() => window.history.pushState({}, '', '/'))
+afterEach(() => {
+  vi.unstubAllEnvs()
+  window.history.pushState({}, '', '/')
+})
 
 describe('Supabase demo', () => {
-  it('shows progress and disables Call the API while waiting for the greeting', async () => {
+  it('shows when Supabase configuration is missing', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', '')
+    renderAtPath('/supabase/')
+
+    const button = await screen.findByRole('button', { name: 'Call the API' })
+    await userEvent.click(button)
+
+    expect(
+      await screen.findByText(
+        'API request failed: The Quran reader is not configured yet.',
+      ),
+    ).toBeVisible()
+    expect(button).toBeEnabled()
+  })
+
+  it('shows progress and disables Call the API while waiting for the chapter catalogue', async () => {
     const pending = Promise.withResolvers<void>()
     server.use(
-      http.get(helloEndpoint, async () => {
+      http.get(chaptersEndpoint, async () => {
         await pending.promise
-        return HttpResponse.json({ message: 'Hello from Supabase!', ok: true })
+        return HttpResponse.json({ chapters })
       }),
     )
 
@@ -53,7 +68,7 @@ describe('Supabase demo', () => {
     expect(button).toBeEnabled()
   })
 
-  it('shows the greeting when Call the API is selected', async () => {
+  it('shows the chapter catalogue when Call the API is selected', async () => {
     renderAtPath('/supabase/')
 
     await userEvent.click(
@@ -62,17 +77,15 @@ describe('Supabase demo', () => {
 
     expect(await screen.findByText('API request succeeded.')).toBeVisible()
 
-    const response = screen.getByRole('region', { name: 'API response' })
+    const response = screen.getByRole('region', { name: 'Quran chapters' })
 
     expect(response).toBeVisible()
-    expect(response).toHaveTextContent('"Hello from Supabase!"')
+    expect(response).toHaveTextContent(chapters[0].name)
   })
 
-  it('shows an error and re-enables Call the API when the greeting cannot be loaded', async () => {
+  it('shows an error and re-enables Call the API when the chapter catalogue cannot be loaded', async () => {
     server.use(
-      http.get(helloEndpoint, () =>
-        HttpResponse.json({ error: 'Network unavailable' }, { status: 503 }),
-      ),
+      http.get(chaptersEndpoint, () => new HttpResponse(null, { status: 502 })),
     )
 
     renderAtPath('/supabase/')
@@ -81,18 +94,16 @@ describe('Supabase demo', () => {
     await userEvent.click(button)
 
     expect(
-      await screen.findByText('API request failed: Network unavailable'),
+      await screen.findByText(
+        'API request failed: Quran content is temporarily unavailable. Please try again.',
+      ),
     ).toBeVisible()
     expect(button).toBeEnabled()
   })
 
-  it('shows the greeting when Call the API succeeds after an error', async () => {
-    const error = 'Network unavailable'
-    const greeting = 'Hello from Supabase!'
+  it('shows the chapter catalogue when Call the API succeeds after an error', async () => {
     server.use(
-      http.get(helloEndpoint, () =>
-        HttpResponse.json({ error }, { status: 503 }),
-      ),
+      http.get(chaptersEndpoint, () => new HttpResponse(null, { status: 502 })),
     )
 
     renderAtPath('/supabase/')
@@ -101,33 +112,33 @@ describe('Supabase demo', () => {
     await userEvent.click(button)
 
     expect(
-      await screen.findByText(`API request failed: ${error}`),
+      await screen.findByText(
+        'API request failed: Quran content is temporarily unavailable. Please try again.',
+      ),
     ).toBeVisible()
 
     server.use(
-      http.get(helloEndpoint, () =>
-        HttpResponse.json({ message: greeting, ok: true }),
-      ),
+      http.get(chaptersEndpoint, () => HttpResponse.json({ chapters })),
     )
 
     await userEvent.click(button)
 
     expect(await screen.findByText('API request succeeded.')).toBeVisible()
-    const response = screen.getByRole('region', { name: 'API response' })
+    const response = screen.getByRole('region', { name: 'Quran chapters' })
 
     expect(response).toBeVisible()
-    expect(response).toHaveTextContent(greeting)
+    expect(response).toHaveTextContent(chapters[0].name)
     expect(
-      screen.queryByText(`API request failed: ${error}`),
+      screen.queryByText(
+        'API request failed: Quran content is temporarily unavailable. Please try again.',
+      ),
     ).not.toBeInTheDocument()
   })
 })
 
-it('shows an error when Call the API receives an invalid greeting', async () => {
+it('shows an error when Call the API receives an invalid chapter catalogue', async () => {
   server.use(
-    http.get(helloEndpoint, () =>
-      HttpResponse.json({ ok: false, message: 'Not a success' }),
-    ),
+    http.get(chaptersEndpoint, () => HttpResponse.json({ chapters: [] })),
   )
 
   renderAtPath('/supabase/')
@@ -138,7 +149,7 @@ it('shows an error when Call the API receives an invalid greeting', async () => 
 
   expect(
     await screen.findByText(
-      'API request failed: The API returned an unexpected response.',
+      'API request failed: Quran content has an unexpected format.',
     ),
   ).toBeVisible()
   expect(screen.queryByText('API request succeeded.')).not.toBeInTheDocument()

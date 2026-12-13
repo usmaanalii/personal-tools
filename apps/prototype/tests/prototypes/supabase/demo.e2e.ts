@@ -7,11 +7,11 @@ test('opens the homepage from the Supabase demo and returns through keyboard nav
   await page.goto('./supabase/')
 
   await expect(
-    page.getByRole('heading', { name: 'Hello from GitHub Pages' }),
+    page.getByRole('heading', { name: 'Quran chapters from Supabase' }),
   ).toBeVisible()
   await page.reload()
   await expect(
-    page.getByRole('heading', { name: 'Hello from GitHub Pages' }),
+    page.getByRole('heading', { name: 'Quran chapters from Supabase' }),
   ).toBeVisible()
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   await page.getByRole('link', { name: /All prototypes/i }).click()
@@ -26,6 +26,6 @@ test('opens the homepage from the Supabase demo and returns through keyboard nav
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/personal-tools\/supabase\/$/)
   await expect(
-    page.getByRole('heading', { name: 'Hello from GitHub Pages' }),
+    page.getByRole('heading', { name: 'Quran chapters from Supabase' }),
   ).toBeVisible()
 })

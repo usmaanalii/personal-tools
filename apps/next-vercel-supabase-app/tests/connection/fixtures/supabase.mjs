@@ -134,7 +134,10 @@ const server = createServer((request, response) => {
       return
     }
   }
-  if (request.url !== '/functions/v1/hello' || request.method !== 'GET') {
+  if (
+    request.url !== '/functions/v1/quran-reader/v2/chapters' ||
+    request.method !== 'GET'
+  ) {
     response.writeHead(404).end()
     return
   }
@@ -144,7 +147,24 @@ const server = createServer((request, response) => {
       .end(JSON.stringify({ error: 'Invalid fixture key' }))
     return
   }
-  response.end(JSON.stringify({ ok: true, message: 'Hello from Supabase!' }))
+  if (request.headers.origin !== undefined) {
+    response.writeHead(403).end()
+    return
+  }
+  response.end(
+    JSON.stringify({
+      chapters: [
+        {
+          id: 1,
+          name: 'Al-Fatihah',
+          arabic: 'الفاتحة',
+          meaning: 'The Opening',
+          verses: 7,
+          place: 'Meccan',
+        },
+      ],
+    }),
+  )
 })
 
 server.listen(54329, '127.0.0.1')

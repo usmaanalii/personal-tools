@@ -133,13 +133,13 @@ See the [Prototype README](apps/prototype/README.md) for route-specific browser 
 
 **Page:** [Open the Supabase API demo](https://usmaanalii.github.io/personal-tools/supabase/)
 
-Try a GET request to the public `hello` Edge Function and inspect the response. The Quran reader is a separate page and does not call this function.
+Load the Quran chapter catalogue from the public `quran-reader` Edge Function. The demo shows each chapter’s name, meaning and verse count.
 
 For local work on the Supabase example, copy `apps/prototype/.env.example` to `apps/prototype/.env.local` and fill in the project URL and publishable key. GitHub Actions reads the same public values from repository variables named `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
 Values prefixed with `VITE_` are included in the browser build. Use only the Supabase publishable key there; it is intentionally public and must be paired with appropriate Row Level Security policies. Never put a Supabase secret or service-role key in a `VITE_` variable or frontend code.
 
-The function at `supabase/functions/hello/index.ts` returns a public demo response. It does not read or write private data. Add database changes as Supabase migrations and enable Row Level Security for tables accessed by client apps.
+The demo uses the same read-only `GET /functions/v1/quran-reader/v2/chapters` operation as the Quran reader.
 
 ## GitHub Pages
 
@@ -153,7 +153,7 @@ In repository settings, set **Pages > Build and deployment > Source** to **GitHu
 
 [`apps/next-vercel-supabase-app`](apps/next-vercel-supabase-app/README.md) is an independent Next.js App Router app configured for Vercel and the existing public Supabase demo function.
 
-Select **Check connection** to call Supabase through the Next.js server. The page shows progress, displays the greeting on success, and lets you retry after a failed request. The app has strict TypeScript, lint and formatting checks, API and page integration tests, and desktop/mobile browser smoke checks.
+Select **Check connection** to call Supabase through the Next.js server. The page shows progress, displays the chapter catalogue on success, and lets you retry after a failed request. The app has strict TypeScript, lint and formatting checks, API and page integration tests, and desktop/mobile browser smoke checks.
 
 The Next.js app supports optional Google and email-link sign-in through the shared auth contract. [Next.js sign-in setup](apps/next-vercel-supabase-app/README.md#google-sign-in)
 

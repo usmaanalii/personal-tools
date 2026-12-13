@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
+import { opening } from '../../../test/chapters'
 import { server } from '../../../test/server'
 import { GET } from './route'
 
@@ -15,39 +16,42 @@ it('returns a configuration error when Supabase is not configured', async () => 
   })
 })
 
-it('returns the greeting after forwarding the public key to Supabase', async () => {
+it('returns validated chapters from the Supabase server request', async () => {
   vi.stubEnv('SUPABASE_URL', 'https://demo.supabase.co')
   vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test')
   server.use(
-    http.get('https://demo.supabase.co/functions/v1/hello', ({ request }) => {
-      expect(request.headers.get('apikey')).toBe('sb_publishable_test')
-      return HttpResponse.json({ ok: true, message: 'Hello from Supabase!' })
-    }),
+    http.get(
+      'https://demo.supabase.co/functions/v1/quran-reader/v2/chapters',
+      ({ request }) => {
+        expect(request.headers.get('apikey')).toBe('sb_publishable_test')
+        expect(request.headers.get('origin')).toBeNull()
+        return HttpResponse.json({ chapters: [opening] })
+      },
+    ),
   )
 
   const response = await GET()
 
   expect(response.status).toBe(200)
   await expect(response.json()).resolves.toEqual({
-    ok: true,
-    message: 'Hello from Supabase!',
+    chapters: [opening],
   })
 })
 
 it.each([
   [
-    'an HTTP failure with a greeting-shaped body',
-    () => HttpResponse.json({ ok: true, message: 'Hello' }, { status: 500 }),
+    'an HTTP failure with a valid chapter catalogue',
+    () => HttpResponse.json({ chapters: [opening] }, { status: 500 }),
   ],
   [
     'an upstream outage',
     () => new HttpResponse('internal details', { status: 500 }),
   ],
   [
-    'an unsuccessful payload',
-    () => HttpResponse.json({ ok: false, message: 'Unavailable' }),
+    'an invalid chapter',
+    () => HttpResponse.json({ chapters: [{ ...opening, verses: 0 }] }),
   ],
-  ['an empty greeting', () => HttpResponse.json({ ok: true, message: '' })],
+  ['an empty chapter catalogue', () => HttpResponse.json({ chapters: [] })],
   ['a malformed payload', () => HttpResponse.json({ message: 42 })],
   ['non-JSON content', () => new HttpResponse('not JSON')],
   ['a network failure', () => HttpResponse.error()],
@@ -55,7 +59,10 @@ it.each([
   vi.stubEnv('SUPABASE_URL', 'https://demo.supabase.co')
   vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test')
   server.use(
-    http.get('https://demo.supabase.co/functions/v1/hello', upstreamResponse),
+    http.get(
+      'https://demo.supabase.co/functions/v1/quran-reader/v2/chapters',
+      upstreamResponse,
+    ),
   )
 
   const response = await GET()

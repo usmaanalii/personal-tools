@@ -185,7 +185,7 @@ test('gives ordinary Mushaf pages the same reading space in both source fixtures
 for (const [route, heading] of [
   ['./', 'Prototypes'],
   ['./quran/', 'Al-Fātiḥah'],
-  ['./supabase/', 'Hello from GitHub Pages'],
+  ['./supabase/', 'Quran chapters from Supabase'],
 ]) {
   test(`preserves direct loading and refresh of ${route} in the combined artifact`, async ({
     page,

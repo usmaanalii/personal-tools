@@ -32,7 +32,7 @@ pnpm --filter prototype test:e2e
 
 For both the Quran reader and Supabase demo, copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Both are public browser configuration; never use a secret or service-role key. Vitest uses `.env.test` and MSW responses.
 
-`src/app/supabase-config.ts` reads those two values for the greeting, Quran content and Quran search clients. Each client handles missing configuration according to its own API contract.
+`src/app/supabase-config.ts` reads those two values for Quran content and search. The Quran reader and Supabase demo share the same validated chapter catalogue request.
 
 Grammar in #19 uses the recorded published website/application-use grant.
 `build` and the Pages build enforce its publication record.
@@ -577,7 +577,7 @@ Run `pnpm lint` from the repository root for shared Biome recommended lint rules
 
 UI test descriptions use the visible interaction and outcome: **shows** for displayed results, **opens** for navigation, and **marks** for pressed bookmark states.
 
-Vitest with React Testing Library in jsdom covers component routing, greetings, request errors, chapter search and navigation, bookmark state, pagination, loading recovery, and safe translation text. Backend API-contract tests belong to the independent `edge-functions` workspace under `supabase/functions/tests/`; run `pnpm test:functions` from the repository root. They exercise real handlers against mocked upstream token/content endpoints, including token reuse, expiry, bounded retry, input restrictions, request budgets, and timeouts. These checks do not verify hosted credentials. The UI suite does not prove browser layout or deployed routing.
+Vitest with React Testing Library in jsdom covers component routing, chapter catalogue loading and retry, request errors, chapter search and navigation, bookmark state, pagination, loading recovery, and safe translation text. Backend API-contract tests belong to the independent `edge-functions` workspace under `supabase/functions/tests/`; run `pnpm test:functions` from the repository root. They exercise real handlers against mocked upstream token/content endpoints, including token reuse, expiry, bounded retry, input restrictions, request budgets, and timeouts. These checks do not verify hosted credentials. The UI suite does not prove browser layout or deployed routing.
 
 Vitest search tests render the panel and reader against MSW responses to exercise loading, cancellation, pagination, retry and result navigation. Playwright checks focus, scroll and narrow layouts against the built reader. The service calls the Quran function when browser configuration is present. With no browser configuration, it reports search as unavailable. Direct references use the existing Content API. In pre-live, the function returns only results from the two readable chapters. An empty results page can still offer a next page.
 
@@ -637,7 +637,7 @@ Run against an existing deployed website, including its base prefix and trailing
 PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm --filter prototype test:smoke
 ```
 
-The `*-deployment.e2e.ts` files alongside each prototype’s E2E tests open the actual deployed Quran reader, confirm content and translation load after refresh, and call the greeting function through the Supabase demo. They run on desktop and mobile Chromium without replacing HTML, assets or backend responses. They do not build or deploy anything, and do not repeat detailed pagination/bookmark behavior. Loopback HTTP URLs are accepted for testing an already-served production build configured against real services. The Playwright workflow accepts the same root URL through its optional manual `deployment_url` input.
+The `*-deployment.e2e.ts` files alongside each prototype’s E2E tests open the actual deployed Quran reader, confirm content and translation load after refresh, and load the live chapter catalogue through the Supabase demo. They run on desktop and mobile Chromium without replacing HTML, assets or backend responses. They do not build or deploy anything, and do not repeat detailed pagination/bookmark behavior. Loopback HTTP URLs are accepted for testing an already-served production build configured against real services. The Playwright workflow accepts the same root URL through its optional manual `deployment_url` input.
 
 ## Deployment
 
@@ -647,7 +647,7 @@ See the [root README](../../README.md) for live links, repository variables, and
 
 ## API contracts
 
-Public schemas and inferred types live in [`@scratch-pages/api-contracts`](../../packages/api-contracts/README.md). The hello and Quran fetch adapters validate successful responses using those schemas. Quran consumes application-owned v2 data and backend attribution; it retains only display-specific conversion of untrusted translation HTML into inert text. No additional environment variables or generation step are needed.
+Public schemas and inferred types live in [`@scratch-pages/api-contracts`](../../packages/api-contracts/README.md). The Quran fetch adapter validates successful responses using those schemas. Quran consumes application-owned v2 data and backend attribution; it retains only display-specific conversion of untrusted translation HTML into inert text. No additional environment variables or generation step are needed.
 
 The v2 backend was first deployed and verified on 2026-10-30. The Pages workflow verifies backend changes before publishing the frontend. The current `quran-reader` slug also serves the original unversioned `/chapters` and `/verses` routes. See the [migration instructions](../../supabase/functions/quran-reader/README.md#owned-v2-contract-and-migration).
 

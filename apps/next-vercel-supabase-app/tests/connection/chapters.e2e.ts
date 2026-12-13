@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 import AxeBuilder from '@axe-core/playwright'
 
-test('shows the greeting when Check connection is selected', async ({
+test('shows Quran chapters through the Next.js server route', async ({
   page,
 }) => {
   const errors: Error[] = []
@@ -11,12 +11,20 @@ test('shows the greeting when Check connection is selected', async ({
   await expect(
     page.getByRole('heading', { name: 'Next.js connection lab' }),
   ).toBeVisible()
+  const catalogueResponse = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === '/api/supabase',
+  )
   await page
     .getByRole('button', { name: 'Check connection', exact: true })
     .click()
-  const greeting = page.getByRole('region', { name: 'Say hello to Supabase.' })
-  await expect(greeting.getByRole('status')).toHaveText('Hello from Supabase!')
-  await expect(greeting.getByRole('status')).toBeVisible()
+  expect((await catalogueResponse).ok()).toBe(true)
+  const catalogue = page.getByRole('region', { name: 'Quran chapters' })
+  await expect(catalogue.getByRole('status')).toHaveText(
+    'Quran chapters loaded.',
+  )
+  await expect(
+    catalogue.getByRole('listitem').filter({ hasText: 'Al-Fatihah' }),
+  ).toContainText('7 verses')
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,

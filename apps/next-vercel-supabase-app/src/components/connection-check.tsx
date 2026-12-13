@@ -2,13 +2,16 @@
 
 import { useState } from 'react'
 import { Button } from '@scratch-pages/ui'
-import { greetingSchema } from '../lib/greeting'
+import {
+  ChaptersResponseSchema,
+  type Chapter,
+} from '@scratch-pages/api-contracts/quran-reading'
 
 type ConnectionState =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'success'; message: string }
-  | { status: 'error' }
+  | { status: 'success'; chapters: Chapter[] }
+  | { status: 'error'; message: string }
 
 function getConnectionCopy(state: ConnectionState) {
   switch (state.status) {
@@ -17,7 +20,7 @@ function getConnectionCopy(state: ConnectionState) {
     case 'loading':
       return { button: 'Checking connection…', status: 'Waiting for Supabase…' }
     case 'success':
-      return { button: 'Check again', status: state.message }
+      return { button: 'Check again', status: 'Quran chapters loaded.' }
     case 'error':
       return { button: 'Try again', status: '' }
   }
@@ -31,12 +34,19 @@ export function ConnectionCheck() {
     setState({ status: 'loading' })
     try {
       const response = await fetch('/api/supabase', { cache: 'no-store' })
+      if (response.status === 503) {
+        setState({ status: 'error', message: 'Supabase is not configured.' })
+        return
+      }
       if (!response.ok) throw new Error('Connection check failed')
       const payload: unknown = await response.json()
-      const greeting = greetingSchema.parse(payload)
-      setState({ status: 'success', message: greeting.message })
+      const { chapters } = ChaptersResponseSchema.parse(payload)
+      setState({ status: 'success', chapters })
     } catch {
-      setState({ status: 'error' })
+      setState({
+        status: 'error',
+        message: 'Could not load Quran chapters. Please try again.',
+      })
     }
   }
 
@@ -45,14 +55,11 @@ export function ConnectionCheck() {
       className="rounded-ui-card border border-solid border-ui-border bg-ui-surface p-[clamp(1.5rem,5vw,3rem)] shadow-ui-card"
       aria-labelledby="connection-heading"
     >
-      <p className="m-0 max-w-[40rem] font-mono text-[.8rem] tracking-[.07em] text-ui-primary">
-        LIVE CONNECTION
-      </p>
       <h2
         id="connection-heading"
         className="mt-3 mb-4 text-[clamp(1.5rem,4vw,2rem)] leading-[1.25]"
       >
-        Say hello to Supabase.
+        Quran chapters
       </h2>
       <p className="max-w-[40rem] text-ui-muted">
         The request travels through this app’s Next.js server to a public
@@ -70,7 +77,7 @@ export function ConnectionCheck() {
       </Button>
       {state.status === 'error' && (
         <p className="max-w-[40rem] text-ui-error" role="alert">
-          The connection check failed. Please try again.
+          {state.message}
         </p>
       )}
       <p
@@ -79,6 +86,15 @@ export function ConnectionCheck() {
       >
         {copy.status}
       </p>
+      {state.status === 'success' && (
+        <ol className="max-h-56 overflow-auto">
+          {state.chapters.map((chapter) => (
+            <li key={chapter.id} value={chapter.id}>
+              {chapter.name} · {chapter.meaning} · {chapter.verses} verses
+            </li>
+          ))}
+        </ol>
+      )}
     </section>
   )
 }

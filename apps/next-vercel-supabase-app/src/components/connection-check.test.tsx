@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
+import { opening } from '../test/chapters'
 import { server } from '../test/server'
 import { ConnectionLab } from './connection-lab'
 
@@ -18,11 +19,9 @@ it('shows the ready message before checking the connection', () => {
   expect(screen.getByRole('status')).toBeVisible()
 })
 
-it('shows the greeting after checking the connection', async () => {
+it('shows the chapter catalogue after checking the connection', async () => {
   server.use(
-    http.get('/api/supabase', () =>
-      HttpResponse.json({ ok: true, message: 'Hello from Supabase!' }),
-    ),
+    http.get('/api/supabase', () => HttpResponse.json({ chapters: [opening] })),
   )
 
   const user = renderPage()
@@ -32,7 +31,7 @@ it('shows the greeting after checking the connection', async () => {
   expect(
     await screen.findByRole('button', { name: 'Check again' }),
   ).toBeEnabled()
-  expect(screen.getByRole('status')).toHaveTextContent('Hello from Supabase!')
+  expect(screen.getByRole('listitem')).toHaveTextContent(opening.name)
   expect(screen.getByRole('status')).toBeVisible()
 })
 
@@ -48,20 +47,18 @@ it('recovers when Try again is selected after a failed connection check', async 
   await user.click(screen.getByRole('button', { name: 'Check connection' }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'The connection check failed. Please try again.',
+    'Could not load Quran chapters. Please try again.',
   )
   expect(screen.getByRole('alert')).toBeVisible()
 
   server.use(
-    http.get('/api/supabase', () =>
-      HttpResponse.json({ ok: true, message: 'Hello from Supabase!' }),
-    ),
+    http.get('/api/supabase', () => HttpResponse.json({ chapters: [opening] })),
   )
 
   await user.click(screen.getByRole('button', { name: 'Try again' }))
   await screen.findByRole('button', { name: 'Check again' })
 
-  expect(screen.getByRole('status')).toHaveTextContent('Hello from Supabase!')
+  expect(screen.getByRole('listitem')).toHaveTextContent(opening.name)
   expect(screen.getByRole('status')).toBeVisible()
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
@@ -71,7 +68,7 @@ it('shows progress and disables repeated submission when Enter activates Check c
   server.use(
     http.get('/api/supabase', async () => {
       await pending.promise
-      return HttpResponse.json({ ok: true, message: 'Hello from Supabase!' })
+      return HttpResponse.json({ chapters: [opening] })
     }),
   )
 
@@ -98,15 +95,13 @@ it('shows progress and disables repeated submission when Enter activates Check c
   expect(
     await screen.findByRole('button', { name: 'Check again' }),
   ).toBeEnabled()
-  expect(screen.getByRole('status')).toHaveTextContent('Hello from Supabase!')
+  expect(screen.getByRole('listitem')).toHaveTextContent(opening.name)
   expect(screen.getByRole('status')).toBeVisible()
 })
 
-it('offers Try again when Check connection cannot read the greeting', async () => {
+it('offers Try again when Check connection cannot read the chapter catalogue', async () => {
   server.use(
-    http.get('/api/supabase', () =>
-      HttpResponse.json({ ok: true, message: 42 }),
-    ),
+    http.get('/api/supabase', () => HttpResponse.json({ chapters: [] })),
   )
 
   const user = renderPage()
@@ -114,8 +109,22 @@ it('offers Try again when Check connection cannot read the greeting', async () =
   await user.click(screen.getByRole('button', { name: 'Check connection' }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'The connection check failed. Please try again.',
+    'Could not load Quran chapters. Please try again.',
   )
   expect(screen.getByRole('alert')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
+})
+
+it('shows when Supabase is not configured', async () => {
+  server.use(
+    http.get('/api/supabase', () => new HttpResponse(null, { status: 503 })),
+  )
+
+  const user = renderPage()
+  await user.click(screen.getByRole('button', { name: 'Check connection' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Supabase is not configured.',
+  )
   expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
 })

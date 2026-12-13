@@ -129,7 +129,7 @@ vercel rollback <verified-previous-deployment-id> --scope team_MZ10t1hz7YShThLCk
 PLAYWRIGHT_BASE_URL=https://next-vercel-supabase-app.vercel.app pnpm --filter next-vercel-supabase-app test:smoke
 ```
 
-Also check the deployment ID returned by `/v4/aliases/next-vercel-supabase-app.vercel.app?teamId=...`. A passing greeting test alone does not identify which deployment is serving the domain. Record the restored ID, commit SHA and checks on the issue. Only restore a previously verified service.
+Also check the deployment ID returned by `/v4/aliases/next-vercel-supabase-app.vercel.app?teamId=...`. A passing chapter catalogue smoke test alone does not identify which deployment is serving the domain. Record the restored ID, commit SHA and checks on the issue. Only restore a previously verified service.
 
 [Vercel rollback](https://vercel.com/docs/instant-rollback) disables automatic domain assignment. This workflow explicitly promotes future staged production builds. Re-enable it after recovery and after the next current-main release has been authorised. Do not deliberately break the public app to test recovery.
 

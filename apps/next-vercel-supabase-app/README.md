@@ -4,7 +4,7 @@ The connection page uses the [shared light style guide](../../docs/style-guide/R
 
 **Live app:** https://next-vercel-supabase-app.vercel.app
 
-This App Router app runs independently of Prototype. Select Check connection on the home page to call the public Supabase `hello` Edge Function through the Next.js server at `GET /api/supabase`. The page shows progress, displays a safe error if the request fails, and lets you retry.
+This App Router app runs independently of Prototype. Select Check connection on the home page to call the public Supabase Quran reader through the Next.js server at `GET /api/supabase`. The page shows progress, lists the chapter names, meanings and verse counts on success, displays a safe error if the request fails, and lets you retry.
 
 ## Run locally
 
@@ -20,7 +20,7 @@ Fill in `.env.local`, then open http://localhost:3000 to check the connection. Y
 
 Use `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from the existing Supabase project. These are server-only variables in this app. Do not use `NEXT_PUBLIC_`, secret keys, or service-role keys. Local environment files are ignored by Git. No new database tables or schema changes are needed.
 
-The server calls `/functions/v1/hello` and checks the response JSON with Zod. It returns a safe 502 response if the upstream service returns an error, cannot be reached, takes more than eight seconds, or sends invalid JSON data. Requests are not cached. Calling from the server also avoids changing the function's browser CORS settings.
+The server calls `/functions/v1/quran-reader/v2/chapters` with the configured publishable key and validates the JSON with Zod. The reader accepts a GET without an Origin header on this operation. The browser calls only the same-origin Next route. The route returns 503 for missing configuration and a safe 502 for upstream failures, timeouts or invalid JSON. Requests bypass the cache.
 
 ## Google sign-in
 
@@ -45,13 +45,13 @@ pnpm --filter next-vercel-supabase-app check
 pnpm --filter next-vercel-supabase-app test:e2e
 ```
 
-`check` runs Biome lint and formatting checks, Next route type generation, strict TypeScript and Vitest integration tests with coverage. Lint warnings fail the check. The lint rules include the shared recommended rules, Next.js/React checks, explicit-any and `@ts-ignore` errors, and floating-promise checks. Coverage must reach 100% of statements, branches, functions and lines in the app's `src/app/api/` and `src/lib/` code. The greeting route tests exercise the shared response schema through HTTP responses. The schema source lives in `packages/api-contracts`, outside this coverage gate.
+`check` runs Biome lint and formatting checks, Next route type generation, strict TypeScript and Vitest integration tests with coverage. Lint warnings fail the check. The lint rules include the shared recommended rules, Next.js/React checks, explicit-any and `@ts-ignore` errors, and floating-promise checks. Coverage must reach 100% of statements, branches, functions and lines in the app's `src/app/api/` and `src/lib/` code. The chapter catalogue route tests exercise the shared response schema through HTTP responses. The schema source lives in `packages/api-contracts`, outside this coverage gate.
 
-The UI tests render the connection lab and account controls in jsdom. MSW supplies HTTP responses for the hello check and the server auth tests. The account controls also run with fake Google, email and sign-out actions.
+The UI tests render the connection lab and account controls in jsdom. MSW supplies HTTP responses for the chapter catalogue check and the server auth tests. The account controls also run with fake Google, email and sign-out actions.
 
 The app's `biome.json` extends the repository settings. Biome replaces ESLint, but its type inference and rules differ from typescript-eslint. The floating-promise rule is enabled as an error and is still an experimental nursery rule. Strict TypeScript runs as a separate check.
 
-`test:e2e` builds Next.js for production and starts it on port 3100. It also starts a local Supabase fixture on port 54329. Desktop and mobile Chromium tests check the public greeting, Google and email callbacks, session restoration and sign-out. The email test reads its link from the fixture mailbox.
+`test:e2e` builds Next.js for production and starts it on port 3100. It also starts a local Supabase fixture on port 54329. Desktop and mobile Chromium tests check the public chapter catalogue, Google and email callbacks, session restoration and sign-out. The email test reads its link from the fixture mailbox.
 
 The test files are:
 
@@ -59,7 +59,7 @@ The test files are:
 - `src/app/api/supabase/route.test.ts` for the HTTP handler.
 - `src/app/auth/google.test.ts` for callback, session, and cookie behaviour at the provider boundary.
 - `src/app/auth/email-link.test.ts` for the email request, provider throttling and callback proof.
-- `tests/connection/greeting.e2e.ts` for the browser journey used locally and on deployments.
+- `tests/connection/chapters.e2e.ts` for the browser journey used locally and on deployments.
 - `tests/connection/authentication.e2e.ts` for the local production auth journey.
 - `tests/connection/fixtures/` for the local upstream server.
 
@@ -88,7 +88,7 @@ Playwright starts and stops the local app and fake backend. It refuses to reuse 
 
 Use the existing project `prj_JMebKnoQdyM6tIXkOSCbVNsMOSyc` in team `team_MZ10t1hz7YShThLCkaopqpe6` (`usyyys-projects`). Keep its Root Directory set to `apps/next-vercel-supabase-app`, use Node 22.x, and allow access to workspace files outside that folder. Configure production `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` on the server. This app does not need another Vercel project.
 
-For production Google sign-in, set the server-only `AUTH_ORIGIN=https://next-vercel-supabase-app.vercel.app` and allowlist `https://next-vercel-supabase-app.vercel.app/auth/callback` in Supabase. To verify Google on a protected preview, configure that deployment with its own approved HTTPS origin and allowlist its exact callback. Use a stable preview alias if the deployment origin is not available when signing in. The generated pre-promotion URL uses the public greeting smoke unless it has been configured as an exact auth origin.
+For production Google sign-in, set the server-only `AUTH_ORIGIN=https://next-vercel-supabase-app.vercel.app` and allowlist `https://next-vercel-supabase-app.vercel.app/auth/callback` in Supabase. To verify Google on a protected preview, configure that deployment with its own approved HTTPS origin and allowlist its exact callback. Use a stable preview alias if the deployment origin is not available when signing in. The generated pre-promotion URL uses the public chapter catalogue smoke unless it has been configured as an exact auth origin.
 
 If the public connection check works and **Sign in with Google** is missing, check that `AUTH_ORIGIN` is set for Vercel Production. After changing it, run the **Vercel workspace apps** workflow on `main` to deploy with the new value. Once the button appears, check that it opens Google and returns to the app through `/auth/callback`.
 
@@ -111,7 +111,7 @@ For an already accessible deployment:
 PLAYWRIGHT_BASE_URL=https://next-vercel-supabase-app.vercel.app pnpm --filter next-vercel-supabase-app test:smoke
 ```
 
-This command opens the deployed app in desktop and mobile browsers and checks the greeting through the real Next route and Supabase service. It starts no local server or fake backend.
+This command opens the deployed app in desktop and mobile browsers and checks the chapter catalogue through the real Next route and Supabase service. It starts no local server or fake backend.
 
 Protected deployment URLs need extra setup. Before providing the automation-bypass secret, the release runner checks Vercel's metadata for the expected team, project, production environment, commit SHA and URL. It then supplies `VERCEL_VERIFIED_ORIGIN` and exchanges the secret for a secure cookie limited to that host. That setup request cannot follow redirects, and later requests use the cookie. Hosted checks save no traces, screenshots, videos or browser login state. Local browser tests keep their usual failure recordings.
 
@@ -127,7 +127,7 @@ To confirm a release, check that its workflow completed successfully and its rel
 
 ## Shared API contract
 
-The greeting route validates upstream JSON with `greetingSchema`, a re-export of the hello schema shared with Prototype and the Edge Function. The route also uses the JSON error response helper from the API contracts package. Install dependencies from the repository root and include workspace files outside the app Root Directory in Vercel builds. The current hosted hello response already satisfies the shared schema. [API contracts](../../packages/api-contracts/README.md)
+The route validates upstream JSON with `ChaptersResponseSchema`, shared with Prototype and the Edge Function. The route also uses the JSON error response helper from the API contracts package. Install dependencies from the repository root and include workspace files outside the app Root Directory in Vercel builds. [API contracts](../../packages/api-contracts/README.md)
 
 ## Shared default guide
 
