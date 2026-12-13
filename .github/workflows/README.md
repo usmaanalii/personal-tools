@@ -116,7 +116,7 @@ Before enabling the workflow on `main`, configure the GitHub Actions environment
 
 The Pages workflow deploys and verifies `quran-reader`. For an `account-deletion` contract change, verify the deployed function version and complete the signed-in email callback before switching clients. The Pages preflight checks CORS. The hosted account-deletion rollout is tracked in [issue #40](https://github.com/usmaanalii/personal-tools/issues/40).
 
-Set a compatibility window in the rollout plan for each public Edge Function rename. Start it after the last known caller has migrated and the replacement has passed live checks. Review invocation logs across the window to confirm that client traffic has stopped, excluding rollout probes. Record any owner-approved exception in the rollout issue. Before deleting the old function, publish and verify the release workflow with the old slug removed from its deployment targets and smoke checks.
+Set a compatibility window in the rollout plan before retiring a public Edge Function, including when callers move to an existing endpoint. Start it after the last known caller has migrated and the replacement has passed live checks. Review invocation logs across the window to confirm that client traffic has stopped, excluding rollout probes. Record any owner-approved exception in the rollout issue. Before deleting the old function, publish and verify the release workflow with the old slug removed from its deployment targets and smoke checks.
 
 After deleting a retired Edge Function, verify that its former public URLs return HTTP 404 and rerun the live client journey against the replacement.
 
