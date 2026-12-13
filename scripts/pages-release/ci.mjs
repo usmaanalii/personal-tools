@@ -5,8 +5,8 @@ import {
   reportComparison,
 } from '../release-shared/comparison.mjs'
 import { githubRepository } from '../release-shared/github.mjs'
+import { verifiedBase } from '../release-shared/verification-history.mjs'
 import { verificationPlan } from '../release-shared/verification-inputs.mjs'
-import { workflowComparison } from '../release-shared/workflow-comparison.mjs'
 import { releaseBackend } from './backend.mjs'
 import { latestAttempt, verifyCurrentMain } from './github.mjs'
 import { canPublish, selectRelease } from './policy.mjs'
@@ -49,11 +49,16 @@ function deployDiagnostic(error) {
 
 async function select() {
   await assertCurrent()
-  const { base, paths } = await workflowComparison(
-    env,
-    github,
-    'deploy-pages.yml',
-  )
+  const push = revision.event === 'push'
+  const base = push
+    ? ((await verifiedBase(
+        github,
+        env.GITHUB_RUN_ID,
+        'deploy-pages.yml',
+        'playwright',
+      )) ?? (await verifiedBase(github, env.GITHUB_RUN_ID, 'e2e.yml')))
+    : null
+  const paths = push ? changedPaths({ base, revision: revision.sha }) : null
   const { tasks, reason } = verificationPlan(paths)
   const result = await selectRelease(
     {
@@ -76,15 +81,19 @@ async function select() {
   )
   const release = result.backend || result.pages
   const quality = release || tasks.has('pages') || tasks.has('functions')
+  const browser = push && tasks.has('prototype')
+  const e2e = push && (browser || tasks.has('functions'))
+  const qualitySuites =
+    quality && (release || browser || tasks.has('functions'))
   appendFileSync(
     env.GITHUB_OUTPUT,
-    `quality=${quality}\nbackend=${result.backend}\npages=${result.pages}\n`,
+    `quality=${quality}\nquality_suites=${qualitySuites}\nbrowser=${browser}\ne2e=${e2e}\nbackend=${result.backend}\npages=${result.pages}\n`,
   )
   for (const task of ['pages', 'prototype', 'functions']) {
-    const selected = release || (quality && tasks.has(task))
+    const selected = release || tasks.has(task)
     appendFileSync(env.GITHUB_OUTPUT, `verify_${task}=${selected}\n`)
     reportComparison({
-      task: `Pages verification / ${task}`,
+      task: `Main verification / ${task}`,
       base,
       revision: revision.sha,
       paths,

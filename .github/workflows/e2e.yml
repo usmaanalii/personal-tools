@@ -1,8 +1,6 @@
 name: Playwright E2E Tests
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       deployment_url:
@@ -17,9 +15,6 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: read
     outputs:
       e2e: ${{ steps.filter.outputs.e2e }}
       verify_prototype: ${{ steps.filter.outputs.verify_prototype }}
@@ -37,8 +32,6 @@ jobs:
       - id: filter
         name: Select Prototype E2E
         run: node scripts/prototype-e2e/ci.mjs
-        env:
-          GH_TOKEN: ${{ github.event_name == 'push' && github.token || '' }}
 
   browser:
     needs: changes
@@ -51,7 +44,10 @@ jobs:
         with:
           node-version: "24"
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --filter prototype... --filter edge-functions...
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
       - name: Cache Playwright browsers
         if: needs.changes.outputs.verify_prototype == 'true'
         uses: actions/cache@v6.1.0

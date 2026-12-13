@@ -359,6 +359,8 @@ test('the Pages check distinguishes unaffected, completed and incomplete quality
         SELECTION_RESULT: selection,
         QUALITY_SELECTED: selected,
         QUALITY_RESULT: quality,
+        SUITES_SELECTED: 'true',
+        SUITES_RESULT: 'success',
       },
     })
 
