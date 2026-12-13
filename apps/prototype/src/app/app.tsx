@@ -105,3 +105,5 @@ export default function App({ auth }: { readonly auth?: ReaderAuth }) {
   }
   return <PrototypeHome />
 }
+
+// Shared verification trial fixture.
