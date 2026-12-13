@@ -159,6 +159,8 @@ Fixed HTTPS upstream hosts and allowlisted operations prevent arbitrary URL forw
 
 CORS only controls which browser origins may read responses. It does not authenticate callers: non-browser callers can supply an allowed Origin. The aggregate budget of 60 valid requests per minute **per warm function instance** bounds local work, but is not a distributed rate limit and resets when an instance restarts. Shared token requests reduce duplicate authentication only inside one instance. This does not provide global denial-of-service or quota protection. Review project usage and upstream quotas before broader public rollout; add a distributed limiter if required by observed traffic or provider limits.
 
+Before running a cache saturation benchmark, calculate the minimum requests needed to fill the cache from the pinned data. Check that those requests fit within one worker’s rate limit and lifetime. If the target is unreachable, report the occupancy the worker reached and label the memory measurements as partial-cache results.
+
 No tables or database privileges are introduced. If private bookmarks or progress are added later, they need separate user authorization and RLS policies.
 
 ## Owned v2 contract and migration
