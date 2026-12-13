@@ -8,7 +8,7 @@ import { occurrenceKey } from '../../../../packages/api-contracts/src/quran-read
 import {
   lookupMorphology,
   WordOccurrenceSchema,
-} from '../../../../supabase/functions/quran/morphology-data.ts'
+} from '../../../../supabase/functions/quran-reader/morphology-data.ts'
 
 const ReferenceSchema = z.object({
   sourceUrl: z.url(),

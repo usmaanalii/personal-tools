@@ -109,7 +109,7 @@ The reading text unwraps continuation lines, removes technical `#`, `~~`, `@QB@`
 Arabic wording, punctuation and source errors remain unchanged.
 Expansion restores the whole entry after the labelled initial excerpt.
 
-The default output is `supabase/functions/quran/mufradat-data/` with `index.json`, `entries/{entryId}.json`, `coverage.json`, `manifest.json` and `NOTICE.txt`.
+The default output is `supabase/functions/quran-reader/mufradat-data/` with `index.json`, `entries/{entryId}.json`, `coverage.json`, `manifest.json` and `NOTICE.txt`.
 The pnpm command enables `--expanded`; direct Python invocation without it reproduces the original four-entry set.
 The manifest includes source/version/checksum/licence and per-file SHA-256 checksums.
 `--source` and `--mappings` support explicit input verification.
@@ -125,8 +125,8 @@ Generate cross-dictionary overlap after regenerating both reports:
 
 ```sh
 python3 apps/prototype/scripts/quran-data/lexicon.py \
-  --lane supabase/functions/quran/lane-data/coverage.json \
-  --mufradat supabase/functions/quran/mufradat-data/coverage.json \
+  --lane supabase/functions/quran-reader/lane-data/coverage.json \
+  --mufradat supabase/functions/quran-reader/mufradat-data/coverage.json \
   --output /tmp/lexicon-overlap.json
 ```
 

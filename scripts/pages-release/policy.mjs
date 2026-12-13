@@ -9,7 +9,7 @@ const workspaceInputs = [
 ]
 const backendInputs = [
   'supabase/functions/hello/',
-  'supabase/functions/quran/',
+  'supabase/functions/quran-reader/',
   'supabase/functions/_shared/quran-foundation/',
   'packages/api-contracts/',
   'apps/prototype/data/',

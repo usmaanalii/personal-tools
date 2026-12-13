@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../server'
-import { createQuranHandler } from '../../quran/handler'
+import { createQuranHandler } from '../../quran-reader/handler'
 import { importCorpus } from '../../../../apps/prototype/scripts/quran-data/corpus.ts'
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -9,13 +9,13 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { createHash } from 'node:crypto'
-import { createBundledMorphologyReader } from '../../quran/bundled-morphology.ts'
+import { createBundledMorphologyReader } from '../../quran-reader/bundled-morphology.ts'
 import {
   LanePageResponseSchema,
   VersesResponseSchema,
 } from '../../../../packages/api-contracts/src/quran.ts'
-import { createBundledLaneReader } from '../../quran/bundled-lane.ts'
-import { createBundledMufradatReader } from '../../quran/bundled-mufradat.ts'
+import { createBundledLaneReader } from '../../quran-reader/bundled-lane.ts'
+import { createBundledMufradatReader } from '../../quran-reader/bundled-mufradat.ts'
 
 const origin = 'https://usmaanalii.github.io'
 function bismiChapter() {
@@ -133,7 +133,7 @@ async function read(
   })
   return handler(
     new Request(
-      `https://example.com/functions/v1/quran/${legacy ? '' : 'v2/'}verses?chapter=1`,
+      `https://example.com/functions/v1/quran-reader/${legacy ? '' : 'v2/'}verses?chapter=1`,
       { headers: { Origin: origin } },
     ),
   )
@@ -199,7 +199,7 @@ it('uses the same Lane catalogue for verse availability and the article route', 
     lane,
   })
   const request = (path: string) =>
-    new Request(`https://example.com/functions/v1/quran/v2/${path}`, {
+    new Request(`https://example.com/functions/v1/quran-reader/v2/${path}`, {
       headers: { Origin: origin },
     })
   const verses = await handler(request('verses?chapter=1'))
@@ -445,7 +445,7 @@ it('returns 502 for a cancelled verses request while another reader can finish l
     const page = (signal?: AbortSignal) =>
       handler(
         new Request(
-          'https://example.com/functions/v1/quran/v2/verses?chapter=1',
+          'https://example.com/functions/v1/quran-reader/v2/verses?chapter=1',
           {
             headers: { Origin: origin },
             signal,
@@ -502,7 +502,7 @@ it('retries a stalled dictionary index on the next verses request', async () => 
   const requestPage = () =>
     handler(
       new Request(
-        'https://example.com/functions/v1/quran/v2/verses?chapter=1',
+        'https://example.com/functions/v1/quran-reader/v2/verses?chapter=1',
         { headers: { Origin: origin } },
       ),
     )
@@ -544,7 +544,7 @@ it('ends a cancelled dictionary request while the shared catalogue is still load
   const requestDictionary = (signal?: AbortSignal) =>
     handler(
       new Request(
-        'https://example.com/functions/v1/quran/v2/dictionary/entries?root=سمو',
+        'https://example.com/functions/v1/quran-reader/v2/dictionary/entries?root=سمو',
         { headers: { Origin: origin }, signal },
       ),
     )
@@ -668,10 +668,10 @@ it('publishes all three source statuses from the Edge Function entry point', asy
     })
     try {
       vi.resetModules()
-      await import('../../quran/index.ts')
+      await import('../../quran-reader/index.ts')
       const response = await (await registered.promise)(
         new Request(
-          'https://example.com/functions/v1/quran/v2/verses?chapter=1',
+          'https://example.com/functions/v1/quran-reader/v2/verses?chapter=1',
           { headers: { Origin: origin } },
         ),
       )
@@ -881,7 +881,7 @@ it('returns 502 without waiting for a morphology read that starts as the reader 
 
     const pending = handler(
       new Request(
-        'https://example.com/functions/v1/quran/v2/verses?chapter=1',
+        'https://example.com/functions/v1/quran-reader/v2/verses?chapter=1',
         {
           headers: { Origin: origin },
           signal: controller.signal,
@@ -933,7 +933,7 @@ it('returns the required verses with grammar temporarily unavailable when the to
 
     const pending = handler(
       new Request(
-        'https://example.com/functions/v1/quran/v2/verses?chapter=1',
+        'https://example.com/functions/v1/quran-reader/v2/verses?chapter=1',
         {
           headers: { Origin: origin },
         },
@@ -1383,7 +1383,7 @@ it('registers a function entry point that serves grammar from its bundled data',
       QF_ENV: 'prelive',
       QF_ALLOWED_ORIGINS: origin,
     }
-    const packagedRoot = new URL('../../quran/data/', import.meta.url)
+    const packagedRoot = new URL('../../quran-reader/data/', import.meta.url)
     const fixtureRoot = pathToFileURL(`${directory}/`)
     providerRequests(provider())
     vi.stubGlobal('Deno', {
@@ -1401,11 +1401,11 @@ it('registers a function entry point that serves grammar from its bundled data',
     try {
       // The entry point reads its environment once during module evaluation.
       vi.resetModules()
-      await import('../../quran/index.ts')
+      await import('../../quran-reader/index.ts')
       const handler = await registered.promise
       const response = await handler(
         new Request(
-          'https://example.com/functions/v1/quran/v2/verses?chapter=1',
+          'https://example.com/functions/v1/quran-reader/v2/verses?chapter=1',
           { headers: { Origin: origin } },
         ),
       )

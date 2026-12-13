@@ -13,13 +13,13 @@ pnpm --filter edge-functions check:deno # requires Deno 2.9.6
 Vitest runs in Node with real Web Request/Response objects. Quran Foundation OAuth/content responses are intercepted by MSW at the HTTP boundary; application handlers remain real. Unexpected outbound requests fail the suite. No hosted credentials or running Supabase project are required.
 
 ```text
-hello/handler.ts              # public greeting HTTP contract
-hello/index.ts                # Deno server registration
-quran/handler.ts              # Quran proxy HTTP contract
-quran/index.ts                # Deno environment and server registration
-tests/hello/handler.test.ts   # GET, preflight, method rejection and response headers
-tests/quran/handler.test.ts   # validation, tokens, retries, pagination, limits and errors
-tests/setup.ts               # shared MSW lifecycle and fake-timer reset
+hello/handler.ts                   # public greeting HTTP contract
+hello/index.ts                     # Deno server registration
+quran-reader/handler.ts            # composed reader HTTP contract
+quran-reader/index.ts              # Deno environment and server registration
+tests/hello/handler.test.ts        # GET, preflight, method rejection and response headers
+tests/quran-reader/handler.test.ts # validation, tokens, retries, pagination, limits and errors
+tests/setup.ts                     # shared MSW lifecycle and fake-timer reset
 ```
 
 Coverage includes the greeting and Quran handlers, Quran environment parsing, provider validation, bundled-file readers and the account-deletion handler and provider adapters. It excludes Deno entry points and does not verify platform authentication, deployed CORS or configured secrets. App deployment smoke tests exercise deployed assets and live service responses.
@@ -30,7 +30,7 @@ The existing Prototype E2E workflow runs these tests independently of the fronte
 
 `hello` returns a public demo greeting for GET, answers OPTIONS, and rejects other methods. It needs no environment variables. Its browser CORS origin is `https://usmaanalii.github.io`.
 
-`quran` requires server-only Quran Foundation credentials and an allowed browser origin list; see [Quran setup and deployment](quran/README.md). Never put provider credentials in frontend configuration or test fixtures.
+`quran-reader` requires server-only Quran Foundation credentials and an allowed browser origin list; see [Quran setup and deployment](quran-reader/README.md). Never put provider credentials in frontend configuration or test fixtures.
 
 ### Quran.com Mushaf page 1 refresh
 
@@ -79,7 +79,7 @@ evidence of freshness.
 Disable the workflow to pause it and manually refresh to recover after correcting
 the cause.
 
-The Prototype reads its retained page through `GET /functions/v1/quran-com-mushaf/page-1`.
+The Prototype reads numbered pages from `/functions/v1/quran-com-mushaf/pages/<number>`. The retained page remains available at `GET /functions/v1/quran-com-mushaf/page-1`.
 The Edge Function reads the `quran_mushaf_sync` key from Supabase's server-side
 `SUPABASE_SECRET_KEYS`. It serves the page projection without the sync
 checkpoint and returns 503 for missing, withdrawn or invalid publications and
@@ -93,9 +93,10 @@ and scheduled refresh. It serves `/page-1` and `/pages/<number>` from the shared
 publication store. Deploy `quran-com-mushaf` separately from the Quran reader
 after production approval. Verify the retained page and numbered pages 1, 2,
 3, 302 and 604, including canonical content, page identity and font digests.
-The previous `quran-mushaf` slug was retired after the Pages cutover. If a
-rollback needs that URL, restore a known-good compatible deployment before
-changing the Pages setting. [Retirement record](https://github.com/usmaanalii/personal-tools/issues/137#issuecomment-7669537122)
+The previous `quran-mushaf` slug was retired after the Pages cutover. The read
+handler retains that path prefix for rollback. If a rollback needs the previous
+public URL, restore a known-good compatible deployment before changing the
+Pages setting. [Retirement record](https://github.com/usmaanalii/personal-tools/issues/137#issuecomment-7669537122)
 
 Verify the scheduled run, recovery and other [page 1 publication checks](https://github.com/usmaanalii/personal-tools/issues/115#page-1-public-checkpoint-approved-2026-12-07)
 before enabling the Pages entry.
@@ -255,14 +256,14 @@ For an approved manual recovery, check out the compatible revision and generate 
 pnpm --filter prototype quran:backend
 pnpm --filter prototype lane:data
 pnpm --filter prototype mufradat:data
-pnpm --filter prototype exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran/coverage-data
+pnpm --filter prototype exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran-reader/coverage-data
 ```
 
 Use the Docker bundler and the explicit target with CLI 3.0.0. Deploy each named function from the complete repository root using `supabase functions deploy <function> --remote=<existing-project-ref> --yes`. Docker includes the assets declared in `supabase/config.toml`. Keep the attribution and notices from the guarded generators. Use the recovery workflow to reconcile release history after a manual deploy.
 
 ## Shared contracts
 
-[`packages/api-contracts`](../../packages/api-contracts/README.md) owns public request/response schemas and inferred types. The frontend imports schemas through workspace subpaths. Handlers use relative `.ts` imports for Deno. `quran/provider.ts` validates Quran Foundation tokens, chapters and verses before use by the handler. Content and Search share an authenticated request path with independent token caches and one retry after HTTP 401. The Next app and Prototype share the hello response schema.
+[`packages/api-contracts`](../../packages/api-contracts/README.md) owns public request/response schemas and inferred types. The frontend imports schemas through workspace subpaths. Handlers use relative `.ts` imports for Deno. `quran-reader/provider.ts` validates Quran Foundation tokens, chapters and verses before use by the handler. Content and Search share an authenticated request path with independent token caches and one retry after HTTP 401. The Next app and Prototype share the hello response schema.
 
 Quran v2 responses are validated before transmission. Legacy routes retain the provider response format for existing clients. Client response validation remains necessary across independent deployments. JSON application errors use the shared response helper. Each endpoint supplies its own status and headers, including its CORS policy.
 

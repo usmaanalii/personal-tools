@@ -1,6 +1,9 @@
 import { expect, it } from 'vitest'
-import { createQuranHandler } from '../../quran/handler'
-import { createCoverageLookup, type CoverageIndex } from '../../quran/coverage'
+import { createQuranHandler } from '../../quran-reader/handler'
+import {
+  createCoverageLookup,
+  type CoverageIndex,
+} from '../../quran-reader/coverage'
 import { CoverageLookupResponseSchema } from '../../../../packages/api-contracts/src/quran-coverage'
 
 const origin = 'https://usmaanalii.github.io'
@@ -12,7 +15,7 @@ function requestCoverage(
   const params = new URLSearchParams(parameters)
   return handler(
     new Request(
-      `https://example.test/functions/v1/quran/v2/coverage/lookup?${params}`,
+      `https://example.test/functions/v1/quran-reader/v2/coverage/lookup?${params}`,
       { headers: { Origin: origin } },
     ),
   )

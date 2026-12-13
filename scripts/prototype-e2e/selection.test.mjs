@@ -5,7 +5,7 @@ import { selectPrototypeE2e } from './selection.mjs'
 test('skips Prototype E2E for a Quran README-only pull request', async () => {
   const selected = await selectPrototypeE2e(
     { event: 'pull_request', pullRequestBase: 'a'.repeat(40) },
-    { changedSince: () => ['supabase/functions/quran/README.md'] },
+    { changedSince: () => ['supabase/functions/quran-reader/README.md'] },
   )
 
   assert.equal(selected, false)
@@ -21,7 +21,9 @@ test('skips Prototype E2E for a Quran README-only push after successful verifica
         workflow_runs: [{ conclusion: 'success', head_sha: verified }],
       }),
       changedSince: (base) =>
-        base === verified ? ['supabase/functions/quran/README.md'] : null,
+        base === verified
+          ? ['supabase/functions/quran-reader/README.md']
+          : null,
     },
   )
 
@@ -47,7 +49,7 @@ test('runs Prototype E2E for a pull request that changes shared auth and the Qur
     { event: 'pull_request', pullRequestBase: 'a'.repeat(40) },
     {
       changedSince: () => [
-        'supabase/functions/quran/README.md',
+        'supabase/functions/quran-reader/README.md',
         'packages/auth/src/index.ts',
       ],
     },
@@ -70,7 +72,7 @@ test('runs Prototype E2E on a documentation push with shared auth awaiting verif
         ],
       }),
       changedSince: (base) => [
-        'supabase/functions/quran/README.md',
+        'supabase/functions/quran-reader/README.md',
         ...(base === verified ? ['packages/auth/src/index.ts'] : []),
       ],
     },

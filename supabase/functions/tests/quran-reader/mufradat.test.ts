@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
-import { createQuranHandler } from '../../quran/handler.ts'
-import { createBundledMufradatReader } from '../../quran/bundled-mufradat.ts'
+import { createQuranHandler } from '../../quran-reader/handler.ts'
+import { createBundledMufradatReader } from '../../quran-reader/bundled-mufradat.ts'
 import {
   MufradatEntrySchema,
   MufradatResponseSchema,
@@ -15,7 +15,7 @@ import {
 const origin = 'https://usmaanalii.github.io'
 function request(query = 'root=رحم') {
   return new Request(
-    `https://example.com/functions/v1/quran/v2/mufradat?${query}`,
+    `https://example.com/functions/v1/quran-reader/v2/mufradat?${query}`,
     { headers: { Origin: origin } },
   )
 }
@@ -58,7 +58,7 @@ it('makes both verified source entries readable while preserving legacy ambiguit
     const read = handler(directory)
     const response = await read(
       new Request(
-        'https://example.com/functions/v1/quran/v2/mufradat/entries?root=بعد',
+        'https://example.com/functions/v1/quran-reader/v2/mufradat/entries?root=بعد',
         { headers: { Origin: origin } },
       ),
     )
@@ -81,7 +81,10 @@ it('serves reviewed Mufradāt entries through the registered function endpoint',
   await withData(async (directory) => {
     const registered =
       Promise.withResolvers<(request: Request) => Promise<Response>>()
-    const packaged = new URL('../../quran/mufradat-data/', import.meta.url)
+    const packaged = new URL(
+      '../../quran-reader/mufradat-data/',
+      import.meta.url,
+    )
     vi.stubGlobal('Deno', {
       env: { get: () => undefined },
       serve: (read: (request: Request) => Promise<Response>) =>
@@ -99,10 +102,10 @@ it('serves reviewed Mufradāt entries through the registered function endpoint',
     })
     try {
       vi.resetModules()
-      await import('../../quran/index.ts')
+      await import('../../quran-reader/index.ts')
       const response = await (await registered.promise)(
         new Request(
-          'https://example.com/functions/v1/quran/v2/mufradat/entries?root=بعد',
+          'https://example.com/functions/v1/quran-reader/v2/mufradat/entries?root=بعد',
           { headers: { Origin: origin } },
         ),
       )

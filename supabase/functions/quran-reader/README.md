@@ -1,10 +1,12 @@
-# Quran content function
+# Quran reader function
 
 See [Edge Function releases](../../../.github/workflows/README.md#edge-function-releases) for the current release procedure.
 
 The Pages client and release workflow use `quran-reader`. Its entry point and
 generated assets are in this directory. The retired `quran` deployment target
-is disabled in the Supabase configuration.
+is disabled in the Supabase configuration. The handler still accepts the
+retired path prefix for rollback. Supabase routes public requests through the
+active `quran-reader` slug.
 
 Read-only bridge between Prototype and the current Quran Foundation Content and Search APIs. It uses native fetch and the documented OAuth2 Client Credentials flow; no database, service-role client, or user login is needed. The official SDK 3.15.1 was evaluated: its token cache handles early renewal but its Content path lacks in-flight token coordination and a 401 retry. The Quran Foundation adapter implements the documented lifecycle directly.
 
@@ -191,7 +193,7 @@ verse. End markers are excluded; absent annotations produce null. English glosse
 are accepted only when their language is English. Source credit is Quran
 Foundation word data, independent of full-verse translation attribution.
 
-Backend fixtures in `../tests/quran/words.test.ts` cover request selectors,
+Backend fixtures in `../tests/quran-reader/words.test.ts` cover request selectors,
 mapping, invalid/missing enrichment and legacy compatibility. Frontend fixtures
 prove display behaviour separately. Live HTTP checks on 2026-11-01 using current
 credentials verified 29 words across all 7 Al-Fatihah verses, 230 words on
@@ -251,7 +253,7 @@ Generate the complete local package from the repository root:
 pnpm --filter prototype quran:backend
 ```
 
-The output is gitignored `supabase/functions/quran/data/`. Its manifest records
+The output is gitignored `supabase/functions/quran-reader/data/`. Its manifest records
 gzip hashes, decoded sizes, pinned provenance, reference identity and preview
 status. `supabase/config.toml` includes the explicit nested gzip glob and notices
 for bundling. Use `pnpm --filter prototype quran:backend` for a release package.
@@ -516,14 +518,13 @@ Generate the existing morphology and both dictionary bundles. Generate the
 coverage asset from the workspace root:
 
 ```sh
-pnpm --filter prototype exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran/coverage-data
+pnpm --filter prototype exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran-reader/coverage-data
 ```
 
 The Docker bundler selects the coverage index, checksum manifest and verbatim
-notice via `static_files`. Keep the array on one line in `supabase/config.toml`
-because the lexicon release test reads it in that format. After changing the
-array, run `pnpm --filter prototype test lexicon-release.test.ts` before
-deploying.
+notice via the `quran-reader` `static_files` in `supabase/config.toml`. After
+changing the array, run `pnpm --filter prototype test lexicon-release.test.ts`
+before deploying.
 
 Run the local function and verify word form, exact
 root and a continuation against those generated assets. After approved
@@ -599,6 +600,6 @@ pnpm --filter prototype test:e2e
 pnpm lint
 ```
 
-The backend-owned tests in `../tests/quran/handler.test.ts` exercise this handler through its Request/Response interface with MSW upstream responses. Coverage measures the handler, not the Deno environment/server entry point. Production static-site/layout browser checks use fixture content; neither proves real provider credentials. The separate deployment smoke uses the deployed website and real service responses. After credentials are saved and the function deployed, separately verify live chapters and verses, preflight, invalid-input rejection, and generic error responses. Never print token responses or request auth headers. Verify the frontend build contains no QF credentials before publishing. Commit/push and GitHub Pages release require the repository owner's approval.
+The backend-owned tests in `../tests/quran-reader/handler.test.ts` exercise this handler through its Request/Response interface with MSW upstream responses. Coverage measures the handler, not the Deno environment/server entry point. Production static-site/layout browser checks use fixture content; neither proves real provider credentials. The separate deployment smoke uses the deployed website and real service responses. After credentials are saved and the function deployed, separately verify live chapters and verses, preflight, invalid-input rejection, and generic error responses. Never print token responses or request auth headers. Verify the frontend build contains no QF credentials before publishing. Commit/push and GitHub Pages release require the repository owner's approval.
 
 Official references: [Content quickstart](https://api-docs.quran.foundation/docs/quickstart/), [token lifecycle](https://api-docs.quran.foundation/docs/quickstart/token-management/), [Supabase secrets](https://supabase.com/docs/guides/functions/secrets), [public function authentication](https://supabase.com/docs/guides/functions/auth).

@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { createQuranHandler } from '../../quran/handler.ts'
+import { createQuranHandler } from '../../quran-reader/handler.ts'
 import {
   type LaneEntry,
   LaneResponseSchema,
@@ -8,7 +8,7 @@ import {
 import {
   createBundledLaneReader,
   LaneIndexSchema,
-} from '../../quran/bundled-lane.ts'
+} from '../../quran-reader/bundled-lane.ts'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -44,7 +44,7 @@ function request(
   query = 'root=%D8%B3%D9%85%D9%88&lemma=%D9%B1%D8%B3%D9%92%D9%85',
 ) {
   return new Request(
-    `https://example.com/functions/v1/quran/v2/dictionary?${query}`,
+    `https://example.com/functions/v1/quran-reader/v2/dictionary?${query}`,
     { headers: { Origin: origin } },
   )
 }
@@ -137,7 +137,7 @@ itWithExpandedLane.for([
     const handler = createHandler({ lane: laneReader })
     const response = await handler(
       new Request(
-        `https://example.com/functions/v1/quran/v2/dictionary/entries?${new URLSearchParams({ root, lemma })}`,
+        `https://example.com/functions/v1/quran-reader/v2/dictionary/entries?${new URLSearchParams({ root, lemma })}`,
         { headers: { Origin: origin } },
       ),
     )
@@ -158,7 +158,7 @@ it('withholds unresolved roots and explicitly empty lemma overrides without fall
         [{ root: 'وقي' }, { root: 'سمو', lemma: 'ٱسْم' }].map(async (query) => {
           const response = await handler(
             new Request(
-              `https://example.com/functions/v1/quran/v2/dictionary/entries?${new URLSearchParams(query)}`,
+              `https://example.com/functions/v1/quran-reader/v2/dictionary/entries?${new URLSearchParams(query)}`,
               { headers: { Origin: origin } },
             ),
           )
@@ -187,7 +187,7 @@ itWithExpandedLane(
   async ({ expandedLaneDirectory }) => {
     const registered =
       Promise.withResolvers<(request: Request) => Promise<Response>>()
-    const packaged = new URL('../../quran/lane-data/', import.meta.url)
+    const packaged = new URL('../../quran-reader/lane-data/', import.meta.url)
     vi.stubGlobal('Deno', {
       env: { get: () => undefined },
       serve: (handler: (request: Request) => Promise<Response>) =>
@@ -205,10 +205,10 @@ itWithExpandedLane(
     })
     try {
       vi.resetModules()
-      await import('../../quran/index.ts')
+      await import('../../quran-reader/index.ts')
       const response = await (await registered.promise)(
         new Request(
-          'https://example.com/functions/v1/quran/v2/dictionary/entries?root=نفق',
+          'https://example.com/functions/v1/quran-reader/v2/dictionary/entries?root=نفق',
           { headers: { Origin: origin } },
         ),
       )
@@ -235,7 +235,7 @@ itWithExpandedLane(
     const handler = createHandler({ lane: laneReader })
     const firstResponse = await handler(
       new Request(
-        'https://example.com/functions/v1/quran/v2/dictionary/entries?root=كتب&lemma=كِتَٰب',
+        'https://example.com/functions/v1/quran-reader/v2/dictionary/entries?root=كتب&lemma=كِتَٰب',
         { headers: { Origin: origin } },
       ),
     )
@@ -251,7 +251,7 @@ itWithExpandedLane(
       if (!cursor) return []
       const response = await handler(
         new Request(
-          `https://example.com/functions/v1/quran/v2/dictionary/entries?${new URLSearchParams({ root: 'كتب', lemma: 'كِتَٰب', cursor })}`,
+          `https://example.com/functions/v1/quran-reader/v2/dictionary/entries?${new URLSearchParams({ root: 'كتب', lemma: 'كِتَٰب', cursor })}`,
           { headers: { Origin: origin } },
         ),
       )
@@ -289,7 +289,7 @@ itWithExpandedLane(
     const handler = createHandler({ lane: laneReader })
     const response = await handler(
       new Request(
-        'https://example.com/functions/v1/quran/v2/dictionary/entries?root=كتب',
+        'https://example.com/functions/v1/quran-reader/v2/dictionary/entries?root=كتب',
         { headers: { Origin: origin } },
       ),
     )
@@ -306,7 +306,7 @@ itWithExpandedLane(
       ].map((query) =>
         handler(
           new Request(
-            `https://example.com/functions/v1/quran/v2/dictionary/entries?${new URLSearchParams(query)}`,
+            `https://example.com/functions/v1/quran-reader/v2/dictionary/entries?${new URLSearchParams(query)}`,
             { headers: { Origin: origin } },
           ),
         ),
@@ -545,7 +545,7 @@ it('returns 503 for a cancelled Lane page while its pack read is pending', async
   const controller = new AbortController()
   const query = new URLSearchParams({ lemma: 'ٱللَّه' })
   const request = new Request(
-    `https://example.com/functions/v1/quran/v2/dictionary/entries?${query}`,
+    `https://example.com/functions/v1/quran-reader/v2/dictionary/entries?${query}`,
     { headers: { Origin: origin }, signal: controller.signal },
   )
 

@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
-import { pageOneSchema } from '../../../../packages/api-contracts/src/quran-mushaf.ts'
+import { pageOneSchema } from '../../../../packages/api-contracts/src/quran-com-mushaf.ts'
 import { createMushafReadHandler } from '../../quran-com-mushaf/read.ts'
 import { server } from '../server'
 

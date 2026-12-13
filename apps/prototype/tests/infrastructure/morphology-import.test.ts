@@ -9,12 +9,12 @@ import { importCorpus } from '../../scripts/quran-data/corpus.ts'
 import {
   lookupMorphology,
   MorphologyChapterSchema,
-} from '../../../../supabase/functions/quran/morphology-data.ts'
+} from '../../../../supabase/functions/quran-reader/morphology-data.ts'
 import { packageMorphology } from '../../scripts/quran-data/package.ts'
 import {
   createBundledMorphologyReader,
   MorphologyAssetManifestSchema,
-} from '../../../../supabase/functions/quran/bundled-morphology.ts'
+} from '../../../../supabase/functions/quran-reader/bundled-morphology.ts'
 import { pathToFileURL } from 'node:url'
 
 // Verbatim v0.4 records. The complete unchanged source and notices live in data/quran/source/.
@@ -419,7 +419,7 @@ it('records the exact reference snapshot checksum and reports its alignment gaps
   try {
     const referenceFile = join(directory, 'reference.json')
     const reference = JSON.stringify({
-      sourceUrl: 'https://example.test/functions/v1/quran/v2/verses',
+      sourceUrl: 'https://example.test/functions/v1/quran-reader/v2/verses',
       retrievedAt: '2026-11-05T09:00:00.000Z',
       words: [
         { chapter: 1, verse: 1, position: 1, arabic: 'بِسْمِ' },
@@ -438,7 +438,7 @@ it('records the exact reference snapshot checksum and reports its alignment gaps
       await readFile(join(directory, 'output/manifest.json'), 'utf8'),
     )
     expect(manifest.reference).toEqual({
-      sourceUrl: 'https://example.test/functions/v1/quran/v2/verses',
+      sourceUrl: 'https://example.test/functions/v1/quran-reader/v2/verses',
       retrievedAt: '2026-11-05T09:00:00.000Z',
       sha256: createHash('sha256').update(reference).digest('hex'),
     })

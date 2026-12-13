@@ -50,7 +50,7 @@ Changes in `packages/auth/**` trigger Prototype E2E and select the Pages and Nex
 
 To check an existing deployment against real services, run the workflow manually with `deployment_url`. Include the path prefix and trailing slash. That input runs `test:smoke`; the E2E workflow does not deploy anything.
 
-The Pages workflow deploys and verifies required Supabase changes before publishing the site. Quran Foundation credentials belong in Supabase function secrets. The Pages build uses the existing public Supabase variables. See [Edge Function releases](#edge-function-releases) and the [Quran function README](../../supabase/functions/quran/README.md).
+The Pages workflow deploys and verifies required Supabase changes before publishing the site. Quran Foundation credentials belong in Supabase function secrets. The Pages build uses the existing public Supabase variables. See [Edge Function releases](#edge-function-releases) and the [Quran function README](../../supabase/functions/quran-reader/README.md).
 
 ## Shared style guide
 
@@ -70,9 +70,9 @@ production frontend; it does not prove the hosted Supabase gateway or deployment
 
 ## Shared API contracts
 
-Changes to `packages/api-contracts/**` cause Pages, Prototype E2E and Next verification to run, including PR change detection. Changes to the deployed `hello` source or the shared reader source under `supabase/functions/quran/` select the backend through the Pages workflow.
+Changes to `packages/api-contracts/**` cause Pages, Prototype E2E and Next verification to run, including PR change detection. Changes to the deployed `hello` source or the reader source under `supabase/functions/quran-reader/` select the backend through the Pages workflow.
 
-Prototype E2E and the Pages quality job install Deno 2.9.6 and run `pnpm --filter edge-functions check:deno` with frozen lockfiles for `hello`, `quran`, `quran-com-mushaf` and `account-deletion`. The Mushaf check covers the read endpoint and the scheduled sync worker. Both jobs also run the Node/MSW handler tests. The Deno check covers imports and types. Hosted verification and provider credentials belong to the deployment jobs. Deploy and verify the Quran v2 backend before publishing the frontend that uses it.
+Prototype E2E and the Pages quality job install Deno 2.9.6 and run `pnpm --filter edge-functions check:deno` with frozen lockfiles for `hello`, `quran-reader`, `quran-com-mushaf` and `account-deletion`. The Mushaf check covers the read endpoint and the scheduled sync worker. Both jobs also run the Node/MSW handler tests. The Deno check covers imports and types. Hosted verification and provider credentials belong to the deployment jobs. Deploy and verify the Quran v2 backend before publishing the frontend that uses it.
 
 ## Combined Pages artifact and Storybook
 
@@ -103,7 +103,7 @@ To recover Pages, fix or revert the change through the approved commit and push 
 Before enabling the workflow on `main`, configure the GitHub Actions environment `supabase-production` and restrict it to `main`. Confirm the existing `github-pages` environment permits `main`. Check that older Pages runs have finished before cutover.
 
 - Set the environment variable `SUPABASE_PROJECT_REF` to the existing project reference. Its HTTPS URL must match the repository's `VITE_SUPABASE_URL`.
-- Set the environment secret `SUPABASE_ACCESS_TOKEN` to a Supabase Management API access token with access to read and deploy Edge Functions in that project. The Supabase CLI may also require project or production branch read access. The Quran function reads its environment selector, credential pairs and allowed origins from Supabase secrets. See the [environment switch and rollback guide](../../supabase/functions/quran/README.md#production-access).
+- Set the environment secret `SUPABASE_ACCESS_TOKEN` to a Supabase Management API access token with access to read and deploy Edge Functions in that project. The Supabase CLI may also require project or production branch read access. The Quran reader reads its environment selector, credential pairs and allowed origins from Supabase secrets. See the [environment switch and rollback guide](../../supabase/functions/quran-reader/README.md#production-access).
 - The PR checks run the contract suite, frozen Deno checks and release-policy tests without deployment credentials. The production job generates all four licensed bundles and uses pinned CLI 3.0.0 with Docker. See [Edge Function deployment](../../supabase/functions/README.md#development-and-deployment).
 
 The Pages workflow deploys and verifies `hello` and `quran-reader`. For an `account-deletion` contract change, verify the deployed function version and complete the signed-in email callback before switching clients. The Pages preflight checks CORS. The hosted account-deletion rollout is tracked in [issue #40](https://github.com/usmaanalii/personal-tools/issues/40).

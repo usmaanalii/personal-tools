@@ -31,7 +31,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        'pnpm lane:data && pnpm mufradat:data && deno run --frozen --config ../../supabase/functions/quran/deno.json --allow-env=QF_CLIENT_ID,QF_CLIENT_SECRET,QF_PRELIVE_CLIENT_ID,QF_PRELIVE_CLIENT_SECRET,QF_PRODUCTION_CLIENT_ID,QF_PRODUCTION_CLIENT_SECRET,QF_ENV,QF_ALLOWED_ORIGINS,NODE_ENV --allow-read=../../supabase/functions/quran --allow-net=0.0.0.0:8000 ../../supabase/functions/quran/index.ts',
+        'pnpm lane:data && pnpm mufradat:data && deno run --frozen --config ../../supabase/functions/quran-reader/deno.json --allow-env=QF_CLIENT_ID,QF_CLIENT_SECRET,QF_PRELIVE_CLIENT_ID,QF_PRELIVE_CLIENT_SECRET,QF_PRODUCTION_CLIENT_ID,QF_PRODUCTION_CLIENT_SECRET,QF_ENV,QF_ALLOWED_ORIGINS,NODE_ENV --allow-read=../../supabase/functions/quran-reader --allow-net=0.0.0.0:8000 ../../supabase/functions/quran-reader/index.ts',
       env: {
         QF_CLIENT_ID: '',
         QF_CLIENT_SECRET: '',

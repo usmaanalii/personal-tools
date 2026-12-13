@@ -53,7 +53,7 @@ function servePageOne(onTestFinished: (callback: () => void) => void) {
   })
 }
 
-const editionApi = 'https://edge.example/functions/v1/quran-mushaf/pages'
+const editionApi = 'https://edge.example/functions/v1/quran-com-mushaf/pages'
 const editionFonts = 'https://verses.quran.foundation/fonts/quran/hafs/v2/woff2'
 
 function serveEdition(
@@ -122,7 +122,7 @@ it('shows the selected word and restores focus when the reader closes its detail
 it('shows a selectable Quran Foundation word from the hosted page response', async ({
   onTestFinished,
 }) => {
-  const hostedUrl = 'https://edge.example/functions/v1/quran-mushaf/page-1'
+  const hostedUrl = 'https://edge.example/functions/v1/quran-com-mushaf/page-1'
   const hostedWord = 'رَبّ'
 
   servePageOne(onTestFinished)

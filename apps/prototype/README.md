@@ -408,7 +408,7 @@ The browser calls `/functions/v1/quran-reader/v2/chapters` and `/functions/v1/qu
 
 The reader shows three circles under each selectable Arabic word. Their order is always Corpus, Lane and Mufradāt from left to right. A filled circle indicates Corpus analysis (including grammar-only analysis) or one or more indexed dictionary matches. A hollow circle can mean a missing match, unknown coverage or a temporary source failure. When the verse response omits availability, the circles are hollow and the word’s accessible description says availability was not reported. Otherwise, the description gives the status for each source.
 
-The indicators use the optional [word source availability](../../supabase/functions/quran/README.md#word-source-availability-46) that comes with the verse page. An indexed match indicates possible content. The word dialog uses the existing grammar payload and requests dictionary articles when their tabs are opened.
+The indicators use the optional [word source availability](../../supabase/functions/quran-reader/README.md#word-source-availability-46) that comes with the verse page. An indexed match indicates possible content. The word dialog uses the existing grammar payload and requests dictionary articles when their tabs are opened.
 
 The **Quran word availability** Prototype page (`/quran-word-availability/`) shows one filled or hollow circle per source on captured Arabic verses. It runs offline using v13 verses responses. See the [design decision and verification](quran-word-availability/word-availability-review.md) for the sample provenance and how the prototype maps availability.
 
@@ -420,15 +420,15 @@ Word form lookup uses NFC, removes tatweel and Arabic marks U+064B–U+0652, and
 
 **Load more occurrences** continues the submitted word lookup, even if you edit the form. A failed continuation leaves the displayed positions available. Retry the same page or use **Restart lookup** to fetch the first page again. Submitting the form starts a new lookup.
 
-For local lookup, run `pnpm --filter prototype exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran/coverage-data` from the workspace root. Generate Lane and Mufradāt indexes with `pnpm --filter prototype lane:data` and `pnpm --filter prototype mufradat:data`. Start the local Quran function with permission to read those generated assets. Point `VITE_SUPABASE_URL` at the local function gateway and allow the browser origin through `QF_ALLOWED_ORIGINS`. The lookup uses pinned data and requires no Foundation credentials.
+For local lookup, run `pnpm --filter prototype exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran-reader/coverage-data` from the workspace root. Generate Lane and Mufradāt indexes with `pnpm --filter prototype lane:data` and `pnpm --filter prototype mufradat:data`. Start the local Quran function with permission to read those generated assets. Point `VITE_SUPABASE_URL` at the local function gateway and allow the browser origin through `QF_ALLOWED_ORIGINS`. The lookup uses pinned data and requires no Foundation credentials.
 
-The lookup is for noncommercial use. See the source notices on the page and the [lookup publication record](../../supabase/functions/quran/README.md#data-coverage-lookup-68) for the response fields, source terms and release checks.
+The lookup is for noncommercial use. See the source notices on the page and the [lookup publication record](../../supabase/functions/quran-reader/README.md#data-coverage-lookup-68) for the response fields, source terms and release checks.
 
-The reader uses the Quran Foundation environment selected by the Supabase `quran-reader` function. Store both credential pairs in Supabase Edge Function secrets. Pre-live includes Al-Fatihah and Al-Baqarah. Once Quran Foundation approves production Content API access, change `QF_ENV` and redeploy `quran-reader`. The browser uses the same URL in both environments. Follow the [setup, switch and rollback instructions](../../supabase/functions/quran/README.md#production-access).
+The reader uses the Quran Foundation environment selected by the Supabase `quran-reader` function. Store both credential pairs in Supabase Edge Function secrets. Pre-live includes Al-Fatihah and Al-Baqarah. Once Quran Foundation approves production Content API access, change `QF_ENV` and redeploy `quran-reader`. The browser uses the same URL in both environments. Follow the [setup, switch and rollback instructions](../../supabase/functions/quran-reader/README.md#production-access).
 
 The Pages workflow verifies `quran-reader` before publishing the frontend from `main`. After publication, verify the reader and a word lookup against the deployed `quran-reader/v2` URL. For local function development, copy `supabase/functions/.env.example` to the gitignored `.env`, populate the credentials, and configure the frontend public Supabase values for your local project. Explicitly configure `QF_ALLOWED_ORIGINS` for local browser origins; the hosted default only permits `https://usmaanalii.github.io`.
 
-See the [Quran function README](../../supabase/functions/quran/README.md) for the API contract, security controls, limitations, and deployment verification. Without configuration or during upstream failures, the reader shows a retryable error; it never substitutes sample verses. The translation is rendered as plain text with attribution; formatting and footnote markers are removed. Quranic text opts out of browser translation. Audio controls are disabled until playback is implemented, and the chapter shortcut does not claim saved reading progress.
+See the [Quran function README](../../supabase/functions/quran-reader/README.md) for the API contract, security controls, limitations, and deployment verification. Without configuration or during upstream failures, the reader shows a retryable error; it never substitutes sample verses. The translation is rendered as plain text with attribution; formatting and footnote markers are removed. Quranic text opts out of browser translation. Audio controls are disabled until playback is implemented, and the chapter shortcut does not claim saved reading progress.
 
 ## Word meanings (#18)
 
@@ -464,7 +464,7 @@ positions, English glosses, transliteration, translation attribution, legacy
 responses and CORS. Pages publishes the frontend through the approved push;
 the deployment smoke checks real word details after publication. An older
 backend remains usable but supplies whole-verse reading only. Full-Quran
-coverage still needs production access. See the [backend rollout checklist](../../supabase/functions/quran/README.md#word-data-addition-18).
+coverage still needs production access. See the [backend rollout checklist](../../supabase/functions/quran-reader/README.md#word-data-addition-18).
 
 ### Word-details ownership (#23)
 
@@ -541,7 +541,7 @@ offline imports outside `public/`. If `public/quran-data/` contains an older
 full import, move that directory outside the app before building. The notices
 step refuses stale corpus files so Vite cannot copy them into the website.
 Backend packaging writes gzip files
-under `supabase/functions/quran/data/`. The normal `quran:backend` command blocks
+under `supabase/functions/quran-reader/data/`. The normal `quran:backend` command blocks
 if publication evidence is absent. The checked-in record cites the published
 website/application-use grant and its attribution and notice conditions.
 Use `--preview` only for local packages. Both packages use the pinned ZIP and
@@ -649,12 +649,12 @@ See the [root README](../../README.md) for live links, repository variables, and
 
 Public schemas and inferred types live in [`@scratch-pages/api-contracts`](../../packages/api-contracts/README.md). The hello and Quran fetch adapters validate successful responses using those schemas. Quran consumes application-owned v2 data and backend attribution; it retains only display-specific conversion of untrusted translation HTML into inert text. No additional environment variables or generation step are needed.
 
-The v2 backend was deployed and verified on 2026-10-30; frontend publication follows the approved push through Pages. Existing legacy backend routes remain available for older browser builds. Backend rollout must precede this frontend release; see the [migration instructions](../../supabase/functions/quran/README.md#owned-v2-contract-and-migration).
+The v2 backend was first deployed and verified on 2026-10-30. The Pages workflow verifies backend changes before publishing the frontend. The current `quran-reader` slug also serves the original unversioned `/chapters` and `/verses` routes. See the [migration instructions](../../supabase/functions/quran-reader/README.md#owned-v2-contract-and-migration).
 
 ## Lane dictionary (#20)
 
 Open word details and select the **Dictionary** tab. The browser sends available,
-verified grammar stem roots/lemmas to the existing Supabase Quran function.
+verified grammar stem roots and lemmas to `quran-reader`.
 Matching and entry files remain backend-owned. No dictionary request is made
 until that tab opens, and no additional Quran Foundation call is required.
 

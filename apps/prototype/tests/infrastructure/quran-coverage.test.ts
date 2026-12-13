@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { expect, it } from 'vitest'
-import { createBundledCoverageIndex } from '../../../../supabase/functions/quran/bundled-coverage'
-import { createBundledMufradatReader } from '../../../../supabase/functions/quran/bundled-mufradat'
-import { createCoverageLookup } from '../../../../supabase/functions/quran/coverage'
-import { createQuranHandler } from '../../../../supabase/functions/quran/handler'
+import { createBundledCoverageIndex } from '../../../../supabase/functions/quran-reader/bundled-coverage'
+import { createBundledMufradatReader } from '../../../../supabase/functions/quran-reader/bundled-mufradat'
+import { createCoverageLookup } from '../../../../supabase/functions/quran-reader/coverage'
+import { createQuranHandler } from '../../../../supabase/functions/quran-reader/handler'
 
 it('packages the private index, integrity manifest and verbatim Corpus and Tanzil notices', async () => {
   const output = await mkdtemp(join(tmpdir(), 'quran-coverage-bundle-'))
@@ -31,7 +31,9 @@ it('packages the private index, integrity manifest and verbatim Corpus and Tanzi
       sha256: createHash('sha256').update(index).digest('hex'),
     })
     for (const file of ['index.json.gz', 'manifest.json', 'NOTICE.txt']) {
-      expect(config).toContain(`"./functions/quran/coverage-data/${file}"`)
+      expect(config).toContain(
+        `"./functions/quran-reader/coverage-data/${file}"`,
+      )
     }
   } finally {
     await rm(output, { recursive: true, force: true })
@@ -117,7 +119,7 @@ it('serves metadata from the pinned corpus and dictionary while isolating a fail
       const params = new URLSearchParams({ mode, query })
       return handle(
         new Request(
-          `https://example.test/functions/v1/quran/v2/coverage/lookup?${params}`,
+          `https://example.test/functions/v1/quran-reader/v2/coverage/lookup?${params}`,
           { headers: { Origin: origin } },
         ),
       )

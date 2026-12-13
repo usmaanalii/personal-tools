@@ -8,7 +8,10 @@ const { values } = parseArgs({
 const outputDirectory =
   values.output ??
   fileURLToPath(
-    new URL('../../../../supabase/functions/quran/data/', import.meta.url),
+    new URL(
+      '../../../../supabase/functions/quran-reader/data/',
+      import.meta.url,
+    ),
   )
 const report = await packageMorphology({
   outputDirectory,

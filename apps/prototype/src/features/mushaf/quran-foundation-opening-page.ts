@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { pageOneSchema } from '@scratch-pages/api-contracts/quran-mushaf'
+import { pageOneSchema } from '@scratch-pages/api-contracts/quran-com-mushaf'
 
 import { readableArabic } from './mushaf-source'
 

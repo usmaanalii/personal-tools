@@ -93,7 +93,7 @@ pnpm --filter prototype lane:data --output /tmp/lane-data
 pnpm --filter prototype lane:data --notices-only
 ```
 
-The full import defaults to `supabase/functions/quran/lane-data/`.
+The full import defaults to `supabase/functions/quran-reader/lane-data/`.
 It produces the legacy `index.json` and `lane/{entryId}.json`, an expanded `catalogue.json`, compressed `packs/*.json.gz`, `coverage.json`, `manifest.json` and `NOTICE.txt`.
 Packs contain at most 32 entries and use deterministic gzip bytes.
 The catalogue maps each stable entry ID to its pack.
@@ -139,7 +139,7 @@ Deploy and verify the backend addition before publishing the frontend.
 Backend version 9 was deployed on 2026-11-06 from [af358a5](https://github.com/usmaanalii/personal-tools/commit/af358a5626b42194769736ddaadc514b01928487).
 Live HTTP checks verified name/Allah matches, distinct mercy entries, no match, existing chapters and grammar, legacy chapters, CORS, validation, methods and preflight.
 Frontend publication uses the separate Pages workflow after push.
-See [function release instructions](../../../../supabase/functions/quran/README.md).
+See [function release instructions](../../../../supabase/functions/quran-reader/README.md).
 The #44 expanded route is deployed in function version 11.
 Hosted entries for كتب, رزق, نفق and علم matched the generated pinned packs across every continuation page.
 Publish the #44 reader through the Pages workflow after the backend checks.

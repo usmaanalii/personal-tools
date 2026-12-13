@@ -20,7 +20,7 @@ const revision = {
 const github = githubRepository(env.GITHUB_REPOSITORY, env.GH_TOKEN)
 const documentationOnlyFiles = [
   'apps/prototype/AGENTS.md',
-  'supabase/functions/quran/README.md',
+  'supabase/functions/quran-reader/README.md',
 ]
 
 async function supabaseMetadata(url, token) {

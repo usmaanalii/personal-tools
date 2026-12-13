@@ -306,7 +306,9 @@ test('the Pages selector reports a Next-only pull request as unaffected', (t) =>
 })
 
 test('the Pages selector reports a Quran function README-only pull request as unaffected', (t) => {
-  const output = getPagesPrSelection(t, ['supabase/functions/quran/README.md'])
+  const output = getPagesPrSelection(t, [
+    'supabase/functions/quran-reader/README.md',
+  ])
 
   assert.equal(output, 'quality=false\n')
 })
@@ -323,7 +325,7 @@ for (const path of [
 ]) {
   test(`the Pages selector selects quality when a README changes alongside ${path}`, (t) => {
     const output = getPagesPrSelection(t, [
-      'supabase/functions/quran/README.md',
+      'supabase/functions/quran-reader/README.md',
       path,
     ])
 

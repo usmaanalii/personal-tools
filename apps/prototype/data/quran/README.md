@@ -75,7 +75,7 @@ validates this boundary. To use another pinned snapshot, pass its path through
   builds use `--notices-only`; the browser receives only `quran-data/NOTICE.txt`.
   Vite's deployment base owns its URL. Grammar arrives through the verse API.
 - `pnpm --filter prototype quran:backend --preview` creates local-only gzip
-  chapters under `supabase/functions/quran/data/`. The backend manifest records
+  chapters under `supabase/functions/quran-reader/data/`. The backend manifest records
   compressed/decoded hashes and sizes as well as the original provenance.
   The command without `--preview` enforces the publication requirement.
 - Re-running with identical inputs produces identical output. The complete

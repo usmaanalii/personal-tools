@@ -4,7 +4,7 @@ import {
   mushafPageNumberSchema,
   mushafPageSchema,
   pageOneSchema,
-} from '../../../packages/api-contracts/src/quran-mushaf.ts'
+} from '../../../packages/api-contracts/src/quran-com-mushaf.ts'
 
 type Config = {
   readonly databaseUrl: string
