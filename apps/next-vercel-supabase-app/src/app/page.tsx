@@ -1,3 +1,4 @@
+// CI selection fixture for issue #140.
 import { cookies } from 'next/headers'
 import { AccountControls } from '../components/account-controls'
 import { ConnectionLab } from '../components/connection-lab'
