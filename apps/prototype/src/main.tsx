@@ -1,3 +1,4 @@
+// CI selection fixture for issue #140.
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App, { getPrototypeRoute } from './app/app'
