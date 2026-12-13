@@ -2,6 +2,7 @@ name: Deploy to GitHub Pages
 
 on:
   pull_request:
+    branches-ignore: ["refactor/140-shared-verification-base"]
   push:
     branches: [main]
   workflow_dispatch:

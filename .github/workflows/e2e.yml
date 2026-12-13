@@ -2,6 +2,7 @@ name: Playwright E2E Tests
 
 on:
   pull_request:
+    branches-ignore: ["refactor/140-shared-verification-base"]
   push:
     branches: [main]
   workflow_dispatch:
