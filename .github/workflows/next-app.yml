@@ -54,6 +54,7 @@ jobs:
       project: ${{ matrix.key }}
       environment: ${{ matrix.environment }}
       node: ${{ matrix.node }}
+      root: ${{ matrix.root }}
       release: ${{ matrix.release }}
 
   required:

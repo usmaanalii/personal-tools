@@ -74,6 +74,7 @@ for (const config of projects()) {
       key: config.key,
       environment: config.environment,
       node: config.node,
+      root: config.root,
       release,
     })
 }

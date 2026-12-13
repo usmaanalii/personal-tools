@@ -46,19 +46,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Cache Playwright browsers
+      - uses: ./.github/actions/setup-prototype-chromium
         if: needs.changes.outputs.verify_prototype == 'true'
-        uses: actions/cache@v6.1.0
-        id: playwright-cache
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - name: Install Chromium system dependencies
-        if: needs.changes.outputs.verify_prototype == 'true'
-        run: pnpm --filter prototype exec playwright install-deps chromium
-      - name: Install Chromium
-        if: needs.changes.outputs.verify_prototype == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm --filter prototype exec playwright install chromium
       - name: Page integration tests (Vitest)
         if: needs.changes.outputs.verify_prototype == 'true'
         run: pnpm test

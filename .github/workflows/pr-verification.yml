@@ -81,17 +81,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: "2.9.6"
-      - name: Cache Playwright browsers
-        uses: actions/cache@v6.1.0
-        id: playwright-cache
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - name: Install Chromium system dependencies
-        run: pnpm --filter prototype exec playwright install-deps chromium
-      - name: Install Chromium
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm --filter prototype exec playwright install chromium
+      - uses: ./.github/actions/setup-prototype-chromium
       - name: Production frontend journeys (fixture verses, local Deno dictionary)
         run: pnpm test:e2e
       - uses: actions/upload-artifact@v7

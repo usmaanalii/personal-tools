@@ -22,6 +22,8 @@ Pages, Supabase, Vercel, lint and standalone Prototype E2E jobs use the [release
 
 The action caches the pnpm store. The key includes the runner OS and architecture, Node version, install scope, package-manager configuration and lockfile. A lockfile change can restore the most recent compatible store for the same scope. The frozen install always runs and downloads any missing dependencies. To recover from a problematic cache, advance the store key prefix in the setup action and run cold.
 
+Prototype browser verification restores Chromium binaries for the installed Playwright version, Linux distribution and runner architecture. Each run installs system dependencies and invokes Playwright's binary installer, which downloads any missing binaries. The cache directory carries no Playwright authentication state. Pip and Deno stay uncached because the measured Ruff install and frozen Deno check were short.
+
 The release scripts share a [GitHub repository client](../../scripts/release-shared/github.mjs) for metadata reads. Each platform owns its deployment baseline and release decisions. Treat changes to the setup action and shared release client as release inputs for their consumers.
 
 ## Vercel workspace apps
