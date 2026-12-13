@@ -1,5 +1,9 @@
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync } from 'node:fs'
+import {
+  changedPaths,
+  reportComparison,
+} from '../release-shared/comparison.mjs'
 import { githubRepository } from '../release-shared/github.mjs'
 import { projects } from './config.mjs'
 import { selectProjects } from './selection.mjs'
@@ -15,8 +19,6 @@ const github = githubRepository(repository, process.env.GH_TOKEN)
 // Use each project's last successful environment deployment, rather than just
 // push.before: failed, superseded and skipped runs must not lose pending changes.
 async function baseline(config) {
-  if (process.env.GITHUB_EVENT_NAME === 'pull_request')
-    return event.pull_request.base.sha
   if (process.env.GITHUB_EVENT_NAME !== 'push') return null
   const deployments = await github(
     `deployments?environment=${encodeURIComponent(config.environment)}&per_page=30`,
@@ -34,22 +36,40 @@ async function baseline(config) {
 const selected = []
 for (const config of projects()) {
   let paths = null
-  try {
-    const base = await baseline(config)
-    if (base && /^[a-f0-9]{40}$/.test(base)) {
-      const output = execFileSync(
-        'git',
-        ['diff', '--name-only', '-z', base, sha],
-        { encoding: 'utf8' },
+  const isPullRequest = process.env.GITHUB_EVENT_NAME === 'pull_request'
+  let base
+  if (isPullRequest) {
+    base = event.pull_request?.base?.sha
+    paths = changedPaths({ base, revision: sha, pullRequest: true })
+  } else {
+    try {
+      base = await baseline(config)
+      if (base && /^[a-f0-9]{40}$/.test(base)) {
+        const output = execFileSync(
+          'git',
+          ['diff', '--name-only', '-z', base, sha],
+          { encoding: 'utf8' },
+        )
+        paths = output.split('\0').filter(Boolean)
+      }
+    } catch {
+      console.error(
+        `Change detection unavailable for ${config.key}; running all its checks and release gates.`,
       )
-      paths = output.split('\0').filter(Boolean)
     }
-  } catch {
-    console.error(
-      `Change detection unavailable for ${config.key}; running all its checks and release gates.`,
-    )
   }
-  if (selectProjects([config], paths).length)
+  const affected = selectProjects([config], paths).length > 0
+  if (isPullRequest) {
+    reportComparison({
+      task: `${config.key} quality`,
+      base,
+      revision: sha,
+      paths,
+      selected: affected,
+      summary: process.env.GITHUB_STEP_SUMMARY,
+    })
+  }
+  if (affected)
     selected.push({
       key: config.key,
       environment: config.environment,

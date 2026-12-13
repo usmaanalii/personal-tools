@@ -1,5 +1,9 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
+import {
+  changedPaths,
+  reportComparison,
+} from '../release-shared/comparison.mjs'
 import { githubRepository } from '../release-shared/github.mjs'
 import { releaseBackend } from './backend.mjs'
 import { latestAttempt, verifyCurrentMain } from './github.mjs'
@@ -46,40 +50,30 @@ function deployDiagnostic(error) {
   return `CLI failure${exit}`
 }
 
-function getChangedPaths(base) {
-  execFileSync('git', ['merge-base', '--is-ancestor', base, revision.sha], {
-    stdio: 'ignore',
-  })
-
-  return execFileSync(
-    'git',
-    ['diff', '--no-renames', '--name-only', '-z', base, revision.sha],
-    { encoding: 'utf8' },
-  )
-    .split('\0')
-    .filter(Boolean)
-}
-
-function selectPullRequest() {
-  const base = env.PULL_REQUEST_BASE_SHA
-  const shaPattern = /^[a-f0-9]{40}$/
-
-  if (!shaPattern.test(base) || !shaPattern.test(revision.sha)) return true
-
-  try {
-    return getChangedPaths(base).some(
-      (path) =>
-        !documentationOnlyFiles.includes(path) &&
-        !path.startsWith('apps/next-vercel-supabase-app/'),
-    )
-  } catch {
-    return true
-  }
-}
-
 async function select() {
   if (revision.event === 'pull_request') {
-    appendFileSync(env.GITHUB_OUTPUT, `quality=${selectPullRequest()}\n`)
+    const base = env.PULL_REQUEST_BASE_SHA
+    const paths = changedPaths({
+      base,
+      revision: revision.sha,
+      pullRequest: true,
+    })
+    const selected =
+      paths === null ||
+      paths.some(
+        (path) =>
+          !documentationOnlyFiles.includes(path) &&
+          !path.startsWith('apps/next-vercel-supabase-app/'),
+      )
+    appendFileSync(env.GITHUB_OUTPUT, `quality=${selected}\n`)
+    reportComparison({
+      task: 'Pages quality',
+      base,
+      revision: revision.sha,
+      paths,
+      selected,
+      summary: env.GITHUB_STEP_SUMMARY,
+    })
     return
   }
 
@@ -94,7 +88,11 @@ async function select() {
       latest: (environment) => latestAttempt(environment, github),
       readAt: (sha, path) =>
         execFileSync('git', ['show', `${sha}:${path}`], { encoding: 'utf8' }),
-      changedSince: getChangedPaths,
+      changedSince: (base) => {
+        const paths = changedPaths({ base, revision: revision.sha })
+        if (paths === null) throw new Error('No comparable release baseline')
+        return paths
+      },
     },
   )
   appendFileSync(

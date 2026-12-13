@@ -253,9 +253,10 @@ function getPullRequestSelection(t, command, paths, { baseOverride } = {}) {
     return result.stdout.trim()
   }
 
-  git('init', '--quiet')
+  git('init', '--quiet', '-b', 'main')
   git('commit', '--allow-empty', '-m', 'PR base')
   const base = git('rev-parse', 'HEAD')
+  git('switch', '-c', 'feature')
   for (const path of paths) {
     const file = join(cwd, path)
     mkdirSync(dirname(file), { recursive: true })
@@ -264,6 +265,8 @@ function getPullRequestSelection(t, command, paths, { baseOverride } = {}) {
 
   git('add', '.')
   git('commit', '-m', 'PR changes')
+  git('switch', 'main')
+  git('merge', '--no-ff', '-m', 'Tested PR merge', 'feature')
   const sha = git('rev-parse', 'HEAD')
 
   const result = spawnSync(command, {

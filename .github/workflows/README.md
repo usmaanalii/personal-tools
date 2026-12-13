@@ -6,6 +6,8 @@ A required check must report a result even when a PR does not affect its app. A 
 
 Let PR workflows start, then decide which jobs need to run. Prototype E2E uses the checked-out merge commit and its PR base to select work. On main pushes, it compares against a successful Prototype E2E push run so changes that still need verification stay in scope. If GitHub or Git cannot provide a comparable baseline, the workflow runs full verification. Manual runs also run full verification.
 
+Pages, Prototype E2E and Next PR selectors compare the tested GitHub merge commit with its first parent and verify that the parent matches the event's base SHA. A missing or mismatched base selects verification conservatively. The comparison records both paths of a move and includes deleted files. The PR selection job summaries show the baseline, tested revision and whether missing comparison data forced verification. Prototype also reports its push comparison against successful verification history. Unexpected Git failures fail the selection job. Pages and Vercel keep their existing production release baselines and recovery decisions.
+
 The `playwright` check reports success when selected browser work passes or when successful selection explicitly reports an unaffected change. It fails if selection fails or if selected work fails or skips.
 
 The Vercel workflow uses a project list and an always-running summary check for the same reason.

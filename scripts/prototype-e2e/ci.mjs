@@ -1,5 +1,8 @@
-import { execFileSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
+import {
+  changedPaths,
+  reportComparison,
+} from '../release-shared/comparison.mjs'
 import { githubRepository } from '../release-shared/github.mjs'
 import { selectPrototypeE2e } from './selection.mjs'
 
@@ -18,21 +21,20 @@ const selected = await selectPrototypeE2e(
   },
   {
     github: githubRepository(env.GITHUB_REPOSITORY, env.GH_TOKEN),
-    changedSince: (base) => {
-      execFileSync('git', ['merge-base', '--is-ancestor', base, sha], {
-        stdio: 'ignore',
-      })
-
-      return execFileSync(
-        'git',
-        ['diff', '--no-renames', '--name-only', '-z', base, sha],
-        { encoding: 'utf8' },
-      )
-        .split('\0')
-        .filter(Boolean)
-    },
+    changedSince: (base) =>
+      changedPaths({
+        base,
+        revision: sha,
+        pullRequest: env.GITHUB_EVENT_NAME === 'pull_request',
+      }),
+    report: (comparison) =>
+      reportComparison({
+        task: 'Prototype E2E',
+        revision: sha,
+        ...comparison,
+        summary: env.GITHUB_STEP_SUMMARY,
+      }),
   },
 )
 
 appendFileSync(env.GITHUB_OUTPUT, `e2e=${selected}\n`)
-console.log(selected ? 'Prototype E2E selected.' : 'Prototype E2E unaffected.')
