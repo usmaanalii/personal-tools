@@ -5,6 +5,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
+import { z } from 'zod'
 
 it('counts dictionary overlap by source and verified occurrence and hashes both reports', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'lexicon-overlap-fixture-'))
@@ -126,7 +127,7 @@ it('reports dictionary overlap for every source word separately from occurrence-
   }
 }, 30_000)
 
-it('bundles expanded dictionary assets while excluding offline occurrence audit reports', async () => {
+it('bundles expanded dictionary assets for quran-reader without offline occurrence audit reports', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'lexicon-release-'))
   try {
     const lane = join(directory, 'functions/quran/lane-data')
@@ -139,9 +140,18 @@ it('bundles expanded dictionary assets while excluding offline occurrence audit 
       new URL('../../../../supabase/config.toml', import.meta.url),
       'utf8',
     )
-    const match = config.match(/^static_files = (\[.*\])$/m)
-    if (!match?.[1]) throw new Error('Missing function static files')
-    const patterns: string[] = JSON.parse(match[1])
+    const readerConfig = config
+      .split(/^\[/m)
+      .find((section) => section.startsWith('functions.quran-reader]'))
+    const staticFiles = readerConfig?.match(
+      /^static_files = (\[[^\]]*\])/m,
+    )?.[1]
+
+    if (!staticFiles) throw new Error('Missing quran-reader static files')
+
+    const patterns = z
+      .array(z.string())
+      .parse(JSON.parse(staticFiles.replace(/,\s*\]$/u, ']')))
     const bundled = globSync(patterns, { cwd: directory })
     expect(bundled).toContain('functions/quran/lane-data/catalogue.json')
     expect(
