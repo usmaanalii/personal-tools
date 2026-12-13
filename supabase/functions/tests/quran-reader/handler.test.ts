@@ -1619,6 +1619,36 @@ describe('Quran upstream response contracts', () => {
 })
 
 describe('Quran v2 owned contract', () => {
+  it('returns chapters to a server caller without granting browser origin access', async () => {
+    upstream()
+    const chapter = buildProviderChapter(1, 'Al-Fatihah', 7)
+    server.use(
+      http.get(
+        'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+        () => HttpResponse.json({ chapters: [chapter] }),
+      ),
+    )
+    const handler = setup()
+    const url = request('v2/chapters').url
+    const response = await handler(new Request(url))
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull()
+    expect(response.headers.get('Vary')).toBe('Origin')
+    expect(await response.json()).toEqual({
+      chapters: [
+        {
+          id: chapter.id,
+          name: chapter.name_simple,
+          arabic: chapter.name_arabic,
+          meaning: chapter.translated_name.name,
+          verses: chapter.verses_count,
+          place: 'Meccan',
+        },
+      ],
+    })
+  })
+
   it.each(['quran-reader', 'quran'])(
     'returns owned chapter metadata for the %s path',
     async (slug) => {

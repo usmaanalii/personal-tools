@@ -165,9 +165,15 @@ function hostedFixtures(t, overrides = {}) {
       ) {
         return new HttpResponse(null, { status: 403 })
       }
-      assert.equal(request.headers.get('origin'), origin)
+      const serverCaller =
+        route === '/quran-reader/v2/chapters' &&
+        request.headers.get('origin') === null
+      if (!serverCaller) assert.equal(request.headers.get('origin'), origin)
       const [status, body] = routes[route]
-      return HttpResponse.json(body, { status, headers: cors })
+      return HttpResponse.json(body, {
+        status,
+        headers: serverCaller ? {} : cors,
+      })
     }),
   )
   server.listen({ onUnhandledFrame: 'error' })
@@ -185,6 +191,7 @@ test('records all public release checks against the configured Supabase project'
   const readerChecks = [
     'Quran preflight',
     'Quran v2 chapters',
+    'Quran v2 chapters from server',
     'Quran v2 verses and morphology',
     'Lane dictionary entries',
     'Mufradat dictionary entries',
@@ -213,6 +220,7 @@ test('records all public release checks against the configured Supabase project'
       ['OPTIONS', '/hello', origin],
       ['OPTIONS', '/quran-reader/v2/chapters', origin],
       ['GET', '/quran-reader/v2/chapters', 'https://invalid.example'],
+      ['GET', '/quran-reader/v2/chapters', undefined],
     ].sort(),
   )
 })

@@ -5,7 +5,7 @@ export async function verifyHostedBackend(publicUrl, fetchResponse = fetch) {
   async function check(
     label,
     path,
-    { status = 200, method = 'GET', body, allowed = true } = {},
+    { status = 200, method = 'GET', body, requestOrigin = origin } = {},
   ) {
     try {
       const response = await fetchResponse(
@@ -13,7 +13,7 @@ export async function verifyHostedBackend(publicUrl, fetchResponse = fetch) {
         {
           method,
           headers: {
-            Origin: allowed ? origin : 'https://invalid.example',
+            ...(requestOrigin !== null && { Origin: requestOrigin }),
             ...(method === 'OPTIONS' && {
               'Access-Control-Request-Method': 'GET',
               'Access-Control-Request-Headers': 'apikey',
@@ -26,7 +26,7 @@ export async function verifyHostedBackend(publicUrl, fetchResponse = fetch) {
       if (
         response.status !== status ||
         response.headers.get('Access-Control-Allow-Origin') !==
-          (allowed ? origin : null) ||
+          (requestOrigin === origin ? origin : null) ||
         (method === 'OPTIONS' &&
           (!response.headers
             .get('Access-Control-Allow-Methods')
@@ -56,11 +56,14 @@ export async function verifyHostedBackend(publicUrl, fetchResponse = fetch) {
     method: 'OPTIONS',
     status: 204,
   })
+  const hasOpeningChapter = (data) =>
+    data.chapters?.some((chapter) => chapter.id === 1 && chapter.verses === 7)
   await checkReader('Quran v2 chapters', '/v2/chapters', {
-    body: (data) =>
-      data.chapters?.some(
-        (chapter) => chapter.id === 1 && chapter.verses === 7,
-      ),
+    body: hasOpeningChapter,
+  })
+  await checkReader('Quran v2 chapters from server', '/v2/chapters', {
+    requestOrigin: null,
+    body: hasOpeningChapter,
   })
   await checkReader('Quran v2 verses and morphology', '/v2/verses?chapter=1', {
     body: (data) =>
@@ -121,7 +124,7 @@ export async function verifyHostedBackend(publicUrl, fetchResponse = fetch) {
   })
   await checkReader('Quran disallowed origin', '/v2/chapters', {
     status: 403,
-    allowed: false,
+    requestOrigin: 'https://invalid.example',
   })
   return passed
 }

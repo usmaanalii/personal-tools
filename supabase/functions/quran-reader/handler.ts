@@ -59,27 +59,35 @@ export function createQuranHandler(config: Config) {
   let requests = 0
 
   return async (request: Request): Promise<Response> => {
-    const origin = request.headers.get('origin') ?? ''
+    const origin = request.headers.get('origin')
+    const url = new URL(request.url)
+    const pathRoute =
+      /^\/(?:functions\/v1\/)?(?:quran|quran-reader)\/(.*)$/.exec(
+        url.pathname,
+      )?.[1] ?? ''
+    const serverChapterRead =
+      origin === null && request.method === 'GET' && pathRoute === 'v2/chapters'
+    if (
+      !serverChapterRead &&
+      (origin === null || !config.origins.includes(origin))
+    )
+      return new Response(null, { status: 403 })
+
     const headers = {
-      'Access-Control-Allow-Origin': origin,
-      'Access-Control-Allow-Headers': 'apikey, content-type',
-      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      ...(origin !== null && {
+        'Access-Control-Allow-Origin': origin,
+        'Access-Control-Allow-Headers': 'apikey, content-type',
+        'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      }),
       Vary: 'Origin',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
     }
     const error = (message: string, status: number) =>
       buildApiErrorResponse(message, { status, headers })
-    if (!config.origins.includes(origin))
-      return new Response(null, { status: 403 })
     if (request.method === 'OPTIONS')
       return new Response(null, { status: 204, headers })
     if (request.method !== 'GET') return error('Method not allowed.', 405)
-    const url = new URL(request.url)
-    const pathRoute =
-      /^\/(?:functions\/v1\/)?(?:quran|quran-reader)\/(.*)$/.exec(
-        url.pathname,
-      )?.[1] ?? ''
     const ownedContract = pathRoute.startsWith('v2/')
     const route = ownedContract ? pathRoute.slice(3) : pathRoute
     const chapter = url.searchParams.get('chapter') ?? ''

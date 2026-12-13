@@ -270,3 +270,5 @@ Quran v2 responses are validated before transmission. Legacy routes retain the p
 The E2E and Pages workflows run frozen Deno entry-point checks with Deno 2.9.6 and Node handler tests. Shared-contract changes trigger both app workflows and select an Edge Function release. Hosted smoke checks public CORS, legacy and v2 contracts, representative enrichment and all four asset sets.
 
 Release verification on 2026-10-30: Quran version 5 and hello version 3 were deployed with complete import graphs through the Supabase connector. Live checks passed for hello GET/OPTIONS/method rejection and Quran v2 content, pagination, attribution, legacy responses, CORS and invalid inputs. Provider access remains pre-live.
+
+For the demo migration, deploy and verify `quran-reader/v2/chapters` from both the Pages origin and a server request without an Origin header before publishing the two updated demos. Verify both live demos before retiring `hello` and its release checks.

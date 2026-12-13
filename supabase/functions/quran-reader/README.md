@@ -171,7 +171,9 @@ The current frontend calls `GET /functions/v1/quran-reader/v2/chapters` and `GET
 
 The handler maps the v2 chapter catalogue directly. For v2 verse pages it validates and maps the upstream response, attaches grammar by word occurrence, and uses that analysis to resolve dictionary availability.
 
-Existing `/chapters` and `/verses` routes retain their previous upstream-shaped bodies for deployed clients. They are superseded by `/v2/chapters` and `/v2/verses` on the current reader slug. Both versions retain the same CORS, methods, request restrictions, token lifecycle, and shared per-instance budget. Malformed upstream v2 payloads and nonsequential pagination return a generic 502 without validation details.
+Existing `/chapters` and `/verses` routes retain their previous upstream-shaped bodies for deployed clients. They are superseded by `/v2/chapters` and `/v2/verses` on the current reader slug. Both versions share the browser origin allowlist, methods, request restrictions, token lifecycle, and per-instance budget. Malformed upstream v2 payloads and nonsequential pagination return a generic 502 without validation details.
+
+The public `GET /v2/chapters` also accepts server requests without an `Origin` header, including requests from the Next.js connection lab. Those responses omit CORS permission headers. Requests with an Origin still use the configured allowlist. The chapter limit, input checks and shared request budget apply to both callers.
 
 Quran v2 was deployed as function version 5 on 2026-10-30 using the Supabase connector with the complete source/import graph, including function-specific Deno configuration and shared schemas. Live checks confirmed two pre-live chapters, Al-Fatihah verses 1–7, Al-Baqarah page 2 (21–40) and page 15 (281–286), translation attribution, legacy response formats, CORS, preflight, and invalid-input rejection. Pages followed the verified backend release.
 
