@@ -40,3 +40,5 @@ export default async function Home({ searchParams }: PageProps<'/'>) {
     />
   )
 }
+
+// Hosted verification fixture for issue 140.
