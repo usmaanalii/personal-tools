@@ -8,8 +8,8 @@ runs:
       shell: bash
       run: |
         source /etc/os-release
-        version="$(pnpm --filter prototype exec playwright --version)"
-        printf 'version=%s\nplatform=%s-%s\n' "${version#Version }" "$ID" "$VERSION_ID" >> "$GITHUB_OUTPUT"
+        version="$(node -p "require('./apps/prototype/node_modules/@playwright/test/package.json').version")"
+        printf 'version=%s\nplatform=%s-%s\n' "$version" "$ID" "$VERSION_ID" >> "$GITHUB_OUTPUT"
     - name: Cache Playwright browsers
       uses: actions/cache@v6.1.0
       with:
