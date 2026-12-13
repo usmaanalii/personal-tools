@@ -40,3 +40,5 @@ export default async function Home({ searchParams }: PageProps<'/'>) {
     />
   )
 }
+
+// Shared verification trial fixture.
