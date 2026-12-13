@@ -33,6 +33,9 @@ jobs:
       group: vercel-quality-${{ inputs.project }}-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
+      - name: Hold selected quality work for the issue 140 cancellation trial
+        if: github.event_name == 'pull_request' && github.head_ref == 'test/140-next-failure-cancel'
+        run: sleep 360
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false

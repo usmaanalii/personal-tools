@@ -31,11 +31,7 @@ jobs:
         run: pnpm test:release:vercel
       - id: select
         name: Select affected projects (fail open to checks, never skip on uncertainty)
-        run: |
-          echo 'any=false' >> "$GITHUB_OUTPUT"
-          echo 'matrix={"include":[]}' >> "$GITHUB_OUTPUT"
-          echo 'Issue #140 trial: failing the detector after emitting unaffected outputs.'
-          exit 42
+        run: node scripts/releases/select.mjs
         env:
           GH_TOKEN: ${{ github.token }}
 
