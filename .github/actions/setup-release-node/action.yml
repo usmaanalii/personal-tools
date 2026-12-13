@@ -1,5 +1,5 @@
-name: Set up release Node and pnpm
-description: Install the workspace package manager and the caller's Node.js runtime
+name: Set up release Node and workspace dependencies
+description: Set up Node and pnpm, then install the selected workspace dependencies
 inputs:
   node-version:
     description: Node.js version required by this release job
@@ -7,12 +7,44 @@ inputs:
   node-version-file:
     description: Checked-in Node.js version file when the job uses the workspace pin
     required: false
+  install-scope:
+    description: Workspace dependency set (root, prototype, prototype-functions, pages, or workspace)
+    required: true
 runs:
   using: composite
   steps:
     - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
-    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+    - id: node
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
       with:
         node-version: ${{ inputs.node-version }}
         node-version-file: ${{ inputs.node-version-file }}
-        cache: pnpm
+        package-manager-cache: false
+    - name: Locate the pnpm store
+      id: pnpm-store
+      shell: bash
+      run: |
+        store_path=$(pnpm store path --silent)
+        printf 'path=%s\n' "$store_path" >> "$GITHUB_OUTPUT"
+    - name: Cache the pnpm store for this install scope
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.pnpm-store.outputs.path }}
+        key: pnpm-store-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-${{ inputs.install-scope }}-${{ hashFiles('package.json', 'pnpm-workspace.yaml', '.npmrc') }}-${{ hashFiles('pnpm-lock.yaml') }}
+        restore-keys: pnpm-store-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-${{ inputs.install-scope }}-${{ hashFiles('package.json', 'pnpm-workspace.yaml', '.npmrc') }}-
+    - name: Install selected workspace dependencies
+      shell: bash
+      env:
+        INSTALL_SCOPE: ${{ inputs.install-scope }}
+      run: |
+        case "$INSTALL_SCOPE" in
+          root) filters=(--filter personal-tools) ;;
+          prototype) filters=(--filter prototype...) ;;
+          # Integration checks import code from both packages and run Prototype data generators.
+          prototype-functions) filters=(--filter prototype... --filter edge-functions...) ;;
+          # Pages also runs root release-policy tests. Its generator imports function modules.
+          pages) filters=(--filter personal-tools --filter prototype... --filter edge-functions...) ;;
+          workspace) filters=() ;;
+          *) printf 'Unknown pnpm install scope: %s\n' "$INSTALL_SCOPE" >&2; exit 1 ;;
+        esac
+        pnpm install --frozen-lockfile "${filters[@]}"

@@ -43,8 +43,7 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
-      # The suites import each other's code and run Prototype data generators.
-      - run: pnpm install --frozen-lockfile --filter prototype... --filter edge-functions...
+          install-scope: prototype-functions
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -75,7 +74,7 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
-      - run: pnpm install --frozen-lockfile --filter prototype... --filter edge-functions...
+          install-scope: prototype-functions
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -117,16 +116,7 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
-      - name: Install the required workspace packages
-        env:
-          BUILD_SELECTED: ${{ needs.selection.outputs.pages }}
-        run: |
-          filters=(--filter personal-tools)
-          if [ "$BUILD_SELECTED" = true ]; then
-            # The Quran generator imports Edge Function modules.
-            filters+=(--filter prototype... --filter edge-functions...)
-          fi
-          pnpm install --frozen-lockfile "${filters[@]}"
+          install-scope: ${{ needs.selection.outputs.pages == 'true' && 'pages' || 'root' }}
       - run: pnpm test:release:pages
       - uses: actions/setup-python@v6
         if: needs.selection.outputs.pages == 'true'

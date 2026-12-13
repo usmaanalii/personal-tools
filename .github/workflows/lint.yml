@@ -29,15 +29,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.event_name == 'push' && github.token || '' }}
           PULL_REQUEST_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-      - uses: pnpm/action-setup@v6
-        if: steps.select.outputs.biome == 'true'
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup-release-node
         if: steps.select.outputs.biome == 'true'
         with:
           node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile --filter personal-tools
-        if: steps.select.outputs.biome == 'true'
+          install-scope: root
       - run: pnpm exec biome lint . --error-on-warnings
         if: steps.select.outputs.biome == 'true'
       - run: pnpm format:check

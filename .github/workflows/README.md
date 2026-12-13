@@ -18,7 +18,9 @@ The Vercel workflow uses a project list and an always-running summary check for 
 
 ## Shared release setup
 
-Pages, Supabase and Vercel jobs use the [release Node setup action](../actions/setup-release-node/action.yml) after checkout. It owns the action pins and package-manager cache. The pnpm setup action reads the version from `packageManager` in the root `package.json`, including in the standalone lint and Prototype E2E workflows. Each job chooses its Node version and runs its own frozen install, keeping selection, build and browser dependencies scoped to the job that uses them.
+Pages, Supabase, Vercel, lint and standalone Prototype E2E jobs use the [release Node setup action](../actions/setup-release-node/action.yml) for frozen workspace installs. Each job selects its Node version and install scope. The action reads the pnpm version from `packageManager` in the root `package.json` and uses the same scope for the install filters and the cache key.
+
+The action caches the pnpm store. The key includes the runner OS and architecture, Node version, install scope, package-manager configuration and lockfile. A lockfile change can restore the most recent compatible store for the same scope. The frozen install always runs and downloads any missing dependencies. To recover from a problematic cache, advance the store key prefix in the setup action and run cold.
 
 The release scripts share a [GitHub repository client](../../scripts/release-shared/github.mjs) for metadata reads. Each platform owns its deployment baseline and release decisions. Treat changes to the setup action and shared release client as release inputs for their consumers.
 
