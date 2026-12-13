@@ -17,6 +17,9 @@ on:
       node:
         required: true
         type: string
+      root:
+        required: true
+        type: string
       release:
         required: true
         type: boolean
@@ -43,6 +46,9 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: ${{ inputs.node }}
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            pnpm-workspace.yaml
       - run: pnpm install --frozen-lockfile
       - name: Lint, formatting, strict types and integration coverage
         run: node scripts/releases/commands.mjs "$PROJECT" quality
@@ -50,9 +56,11 @@ jobs:
           PROJECT: ${{ inputs.project }}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: apps/*/.next/cache
-          key: fixture-build-${{ inputs.project }}-${{ runner.os }}-${{ inputs.node }}-${{ hashFiles('pnpm-lock.yaml', 'apps/**/next.config.*') }}-${{ github.sha }}
-          restore-keys: fixture-build-${{ inputs.project }}-${{ runner.os }}-${{ inputs.node }}-${{ hashFiles('pnpm-lock.yaml', 'apps/**/next.config.*') }}-
+          path: ${{ inputs.root }}/.next/cache
+          key: ${{ env.FIXTURE_CACHE_PREFIX }}-${{ github.sha }}
+          restore-keys: ${{ env.FIXTURE_CACHE_PREFIX }}-
+        env:
+          FIXTURE_CACHE_PREFIX: fixture-build-v2-${{ inputs.project }}-${{ runner.os }}-${{ runner.arch }}-${{ inputs.node }}-${{ hashFiles('package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', format('{0}/next.config.*', inputs.root), format('{0}/tsconfig.json', inputs.root), format('{0}/package.json', inputs.root), format('{0}/playwright.config.*', inputs.root)) }}
       - name: Install Chromium
         run: node scripts/releases/commands.mjs "$PROJECT" browserInstall
         env:
@@ -92,6 +100,9 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: ${{ inputs.node }}
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            pnpm-workspace.yaml
       - run: pnpm install --frozen-lockfile
       - name: Install reviewed deployment CLI
         run: npm install --global vercel@65.8.0

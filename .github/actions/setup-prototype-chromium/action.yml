@@ -1,0 +1,23 @@
+name: Set up Prototype Chromium
+description: Install Linux browser dependencies and reuse matching Playwright binaries
+runs:
+  using: composite
+  steps:
+    - name: Identify installed Playwright and the runner image
+      id: browser
+      shell: bash
+      run: |
+        source /etc/os-release
+        version="$(pnpm --filter prototype exec playwright --version)"
+        printf 'version=%s\nplatform=%s-%s\n' "${version#Version }" "$ID" "$VERSION_ID" >> "$GITHUB_OUTPUT"
+    - name: Cache Playwright browsers
+      uses: actions/cache@v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.browser.outputs.platform }}-${{ steps.browser.outputs.version }}
+    - name: Install Chromium system dependencies
+      shell: bash
+      run: pnpm --filter prototype exec playwright install-deps chromium
+    - name: Ensure the pinned Chromium binaries are installed
+      shell: bash
+      run: pnpm --filter prototype exec playwright install chromium

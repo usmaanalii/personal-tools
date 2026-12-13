@@ -7,6 +7,10 @@ inputs:
   node-version-file:
     description: Checked-in Node.js version file when the job uses the workspace pin
     required: false
+  cache-dependency-path:
+    description: Lockfile and manifests identifying the dependency scope this job installs
+    required: false
+    default: pnpm-lock.yaml
 runs:
   using: composite
   steps:
@@ -16,3 +20,4 @@ runs:
         node-version: ${{ inputs.node-version }}
         node-version-file: ${{ inputs.node-version-file }}
         cache: pnpm
+        cache-dependency-path: ${{ inputs.cache-dependency-path }}

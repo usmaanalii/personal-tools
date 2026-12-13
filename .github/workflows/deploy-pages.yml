@@ -65,6 +65,10 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            apps/prototype/package.json
+            supabase/functions/package.json
       # The suites import each other's code and run Prototype data generators.
       - run: pnpm install --frozen-lockfile --filter prototype... --filter edge-functions...
       - uses: actions/setup-python@v6
@@ -97,6 +101,10 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            apps/prototype/package.json
+            supabase/functions/package.json
       - run: pnpm install --frozen-lockfile --filter prototype... --filter edge-functions...
       - uses: actions/setup-python@v6
         with:
@@ -104,17 +112,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: "2.9.6"
-      - name: Cache Playwright browsers
-        uses: actions/cache@v6.1.0
-        id: playwright-cache
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - name: Install Chromium system dependencies
-        run: pnpm --filter prototype exec playwright install-deps chromium
-      - name: Install Chromium
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm --filter prototype exec playwright install chromium
+      - uses: ./.github/actions/setup-prototype-chromium
       - name: Production frontend journeys (fixture verses, local Deno dictionary)
         run: pnpm test:e2e
       - uses: actions/upload-artifact@v7
@@ -138,6 +136,11 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            ${{ needs.selection.outputs.verify_pages == 'true' && 'apps/prototype/package.json' || '' }}
+            ${{ needs.selection.outputs.verify_pages == 'true' && 'supabase/functions/package.json' || '' }}
+            ${{ needs.selection.outputs.verify_pages == 'true' && 'package.json' || '' }}
       - name: Install the required workspace packages
         env:
           BUILD_SELECTED: ${{ needs.selection.outputs.verify_pages }}
@@ -252,6 +255,9 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            pnpm-workspace.yaml
       - run: pnpm install --frozen-lockfile
       - name: Generate licensed release assets
         run: |
@@ -343,6 +349,9 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            apps/prototype/package.json
       - run: pnpm install --frozen-lockfile --filter prototype...
       - name: Install Chromium
         run: pnpm --filter prototype exec playwright install --with-deps chromium
