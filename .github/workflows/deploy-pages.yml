@@ -283,6 +283,7 @@ jobs:
   publication:
     name: Publication readiness (no deploy)
     needs: gate
+    if: ${{ !cancelled() && needs.gate.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

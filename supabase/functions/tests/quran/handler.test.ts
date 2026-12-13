@@ -1822,5 +1822,3 @@ it.each([
 ])('rejects a v2 request when $reason', async ({ path }) => {
   expect((await setup()(request(`v2/${path}`))).status).toBe(400)
 })
-
-throw new Error('Deliberate queue rehearsal shared-suite failure')

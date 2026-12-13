@@ -63,7 +63,12 @@ if (process.argv[2] === 'select') {
         const changed = compare(base)
         if (changed === null)
           throw new Error('No comparable deployment fixture')
-        return changed
+        // Rehearsal driver edits do not represent changes to the deployed source.
+        return changed.filter(
+          (path) =>
+            path !== '.github/workflows/deploy-pages.yml' &&
+            path !== 'scripts/pages-release/rehearse.mjs',
+        )
       },
       readAt: (base, path) => inspect(['show', `${base}:${path}`]),
     },
