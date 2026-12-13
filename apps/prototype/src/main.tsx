@@ -44,3 +44,5 @@ root.render(
     <App />
   </StrictMode>,
 )
+
+// Fixture for the first PR supersession check.
