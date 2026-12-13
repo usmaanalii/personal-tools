@@ -72,7 +72,7 @@ function hostedFixtures(t, overrides = {}) {
   }
   const routes = {
     '/hello': [200, { ok: true, message: 'Hello from Supabase!' }],
-    '/quran/v2/chapters': [
+    '/quran-reader/v2/chapters': [
       200,
       {
         chapters: [
@@ -87,8 +87,8 @@ function hostedFixtures(t, overrides = {}) {
         ],
       },
     ],
-    '/quran/v2/verses?chapter=1': [200, verses()],
-    '/quran/v2/dictionary/entries?root=كتب': [
+    '/quran-reader/v2/verses?chapter=1': [200, verses()],
+    '/quran-reader/v2/dictionary/entries?root=كتب': [
       200,
       {
         entries: [{ id: entry.id, entry }],
@@ -97,7 +97,7 @@ function hostedFixtures(t, overrides = {}) {
         nextCursor: null,
       },
     ],
-    '/quran/v2/mufradat/entries?root=رحم': [
+    '/quran-reader/v2/mufradat/entries?root=رحم': [
       200,
       {
         status: 'matched',
@@ -113,7 +113,7 @@ function hostedFixtures(t, overrides = {}) {
         },
       },
     ],
-    '/quran/v2/coverage/lookup?mode=root&query=كتب': [
+    '/quran-reader/v2/coverage/lookup?mode=root&query=كتب': [
       200,
       {
         mode: 'root',
@@ -123,52 +123,50 @@ function hostedFixtures(t, overrides = {}) {
         mufradat: coverage,
       },
     ],
-    '/quran/chapters': [
+    '/quran-reader/chapters': [
       200,
       { chapters: [{ id: 1, name_simple: 'Al-Fatihah' }] },
     ],
-    '/quran/verses?chapter=1': [
+    '/quran-reader/verses?chapter=1': [
       200,
       { verses: [{ verse_number: 1, text_uthmani: 'بسم' }], pagination: {} },
     ],
-    '/quran/v2/verses?chapter=115': [
+    '/quran-reader/v2/verses?chapter=115': [
       400,
       { error: 'Invalid chapter or page.' },
     ],
     ...overrides,
   }
   const server = setupServer(
-    ...['/hello', '/quran/v2/chapters', '/quran-reader/v2/chapters'].map(
-      (path) =>
-        http.options(functionsUrl + path, ({ request }) => {
-          assert.equal(request.headers.get('origin'), origin)
-          assert.equal(
-            request.headers.get('access-control-request-method'),
-            'GET',
-          )
-          assert.equal(
-            request.headers.get('access-control-request-headers'),
-            'apikey',
-          )
-          return new HttpResponse(null, { status: 204, headers: cors })
-        }),
+    ...['/hello', '/quran-reader/v2/chapters'].map((path) =>
+      http.options(functionsUrl + path, ({ request }) => {
+        assert.equal(request.headers.get('origin'), origin)
+        assert.equal(
+          request.headers.get('access-control-request-method'),
+          'GET',
+        )
+        assert.equal(
+          request.headers.get('access-control-request-headers'),
+          'apikey',
+        )
+        return new HttpResponse(null, { status: 204, headers: cors })
+      }),
     ),
     http.get(`${functionsUrl}/*`, ({ request }) => {
       const url = new URL(request.url)
       const route = decodeURI(url.href.slice(functionsUrl.length))
-      const fixtureRoute = route.replace(/^\/quran-reader\//u, '/quran/')
       assert.ok(
-        Object.hasOwn(routes, fixtureRoute),
+        Object.hasOwn(routes, route),
         `Unexpected function request ${route}`,
       )
       if (
-        fixtureRoute === '/quran/v2/chapters' &&
+        route === '/quran-reader/v2/chapters' &&
         request.headers.get('origin') === 'https://invalid.example'
       ) {
         return new HttpResponse(null, { status: 403 })
       }
       assert.equal(request.headers.get('origin'), origin)
-      const [status, body] = routes[fixtureRoute]
+      const [status, body] = routes[route]
       return HttpResponse.json(body, { status, headers: cors })
     }),
   )
@@ -200,7 +198,6 @@ test('records all public release checks against the configured Supabase project'
     'Hello greeting',
     'Hello preflight',
     ...readerChecks,
-    ...readerChecks.map((label) => `quran-reader: ${label}`),
   ])
   const requests = fetchProbe.mock.calls.map(
     ({ arguments: [url, options] }) => [
@@ -213,16 +210,7 @@ test('records all public release checks against the configured Supabase project'
     requests.sort(),
     [
       ...routes.map((route) => ['GET', route, origin]),
-      ...routes
-        .filter((route) => route.startsWith('/quran/'))
-        .map((route) => [
-          'GET',
-          route.replace('/quran/', '/quran-reader/'),
-          origin,
-        ]),
       ['OPTIONS', '/hello', origin],
-      ['OPTIONS', '/quran/v2/chapters', origin],
-      ['GET', '/quran/v2/chapters', 'https://invalid.example'],
       ['OPTIONS', '/quran-reader/v2/chapters', origin],
       ['GET', '/quran-reader/v2/chapters', 'https://invalid.example'],
     ].sort(),
@@ -232,22 +220,22 @@ test('records all public release checks against the configured Supabase project'
 for (const [label, route, response] of [
   [
     'Quran v2 verses and morphology',
-    '/quran/v2/verses?chapter=1',
+    '/quran-reader/v2/verses?chapter=1',
     [200, verses('temporarily_unavailable')],
   ],
   [
     'Lane dictionary entries',
-    '/quran/v2/dictionary/entries?root=كتب',
+    '/quran-reader/v2/dictionary/entries?root=كتب',
     [200, { entries: [] }],
   ],
   [
     'Mufradat dictionary entries',
-    '/quran/v2/mufradat/entries?root=رحم',
+    '/quran-reader/v2/mufradat/entries?root=رحم',
     [200, { status: 'missing' }],
   ],
   [
     'Quran coverage index',
-    '/quran/v2/coverage/lookup?mode=root&query=كتب',
+    '/quran-reader/v2/coverage/lookup?mode=root&query=كتب',
     [503, { error: 'Coverage lookup temporarily unavailable.' }],
   ],
 ]) {

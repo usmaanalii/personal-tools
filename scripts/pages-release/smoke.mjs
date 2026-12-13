@@ -49,26 +49,20 @@ export async function verifyHostedBackend(publicUrl, fetchResponse = fetch) {
     body: (data) => data.ok === true && data.message === 'Hello from Supabase!',
   })
   await check('Hello preflight', '/hello', { method: 'OPTIONS', status: 204 })
-  await verifyReader(check, 'quran')
-  await verifyReader(check, 'quran-reader', 'quran-reader: ')
-  return passed
-}
+  const checkReader = (label, path, options) =>
+    check(label, `/quran-reader${path}`, options)
 
-async function verifyReader(check, slug, labelPrefix = '') {
-  const checkRoute = (label, path, options) =>
-    check(`${labelPrefix}${label}`, `/${slug}${path}`, options)
-
-  await checkRoute('Quran preflight', '/v2/chapters', {
+  await checkReader('Quran preflight', '/v2/chapters', {
     method: 'OPTIONS',
     status: 204,
   })
-  await checkRoute('Quran v2 chapters', '/v2/chapters', {
+  await checkReader('Quran v2 chapters', '/v2/chapters', {
     body: (data) =>
       data.chapters?.some(
         (chapter) => chapter.id === 1 && chapter.verses === 7,
       ),
   })
-  await checkRoute('Quran v2 verses and morphology', '/v2/verses?chapter=1', {
+  await checkReader('Quran v2 verses and morphology', '/v2/verses?chapter=1', {
     body: (data) =>
       Boolean(data.translationName) &&
       data.nextPage === null &&
@@ -84,7 +78,7 @@ async function verifyReader(check, slug, labelPrefix = '') {
           word.grammar.segments?.length > 0,
       ),
   })
-  await checkRoute(
+  await checkReader(
     'Lane dictionary entries',
     '/v2/dictionary/entries?root=كتب',
     {
@@ -92,7 +86,7 @@ async function verifyReader(check, slug, labelPrefix = '') {
         data.entries?.some(({ entry }) => entry?.blocks?.length > 0),
     },
   )
-  await checkRoute(
+  await checkReader(
     'Mufradat dictionary entries',
     '/v2/mufradat/entries?root=رحم',
     {
@@ -102,7 +96,7 @@ async function verifyReader(check, slug, labelPrefix = '') {
           data.entries?.some((entry) => Boolean(entry.raw))),
     },
   )
-  await checkRoute(
+  await checkReader(
     'Quran coverage index',
     '/v2/coverage/lookup?mode=root&query=كتب',
     {
@@ -110,23 +104,24 @@ async function verifyReader(check, slug, labelPrefix = '') {
         data.mode === 'root' && data.root === 'كتب' && data.total > 0,
     },
   )
-  await checkRoute('Legacy Quran chapters', '/chapters', {
+  await checkReader('Legacy Quran chapters', '/chapters', {
     body: (data) =>
       data.chapters?.some((chapter) => chapter.id === 1 && chapter.name_simple),
   })
-  await checkRoute('Legacy Quran verses', '/verses?chapter=1', {
+  await checkReader('Legacy Quran verses', '/verses?chapter=1', {
     body: (data) =>
       Boolean(data.pagination) &&
       data.verses?.some(
         (verse) => verse.verse_number === 1 && verse.text_uthmani,
       ),
   })
-  await checkRoute('Quran invalid chapter', '/v2/verses?chapter=115', {
+  await checkReader('Quran invalid chapter', '/v2/verses?chapter=115', {
     status: 400,
     body: (data) => typeof data.error === 'string',
   })
-  await checkRoute('Quran disallowed origin', '/v2/chapters', {
+  await checkReader('Quran disallowed origin', '/v2/chapters', {
     status: 403,
     allowed: false,
   })
+  return passed
 }

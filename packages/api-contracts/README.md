@@ -70,10 +70,10 @@ the base verse remains validated; the reader also checks occurrence chapter and
 verse against the requested reading context. Provider models remain backend-only.
 
 - `hello`: GET `/functions/v1/hello` returns `{ ok: true, message: string }`.
-- `quran-reading`: GET `/functions/v1/quran/v2/chapters` returns `{ chapters: Chapter[] }`. Chapter fields are `id`, `name`, `arabic`, `meaning`, `verses`, and `place` (`Meccan` or `Medinan`).
-- `quran-reading`: GET `/functions/v1/quran/v2/verses?chapter=1&page=1` returns `{ verses: [{ number, arabic, translationHtml }], translationName, nextPage }`. Chapter is 1–114; page is 1–15 and defaults to 1. A page contains 1–20 verses. `nextPage` is the next sequential page or null.
+- `quran-reading`: GET `/functions/v1/quran-reader/v2/chapters` returns `{ chapters: Chapter[] }`. Chapter fields are `id`, `name`, `arabic`, `meaning`, `verses`, and `place` (`Meccan` or `Medinan`).
+- `quran-reading`: GET `/functions/v1/quran-reader/v2/verses?chapter=1&page=1` returns `{ verses: [{ number, arabic, translationHtml }], translationName, nextPage }`. Chapter is 1–114; page is 1–15 and defaults to 1. A page contains 1–20 verses. `nextPage` is the next sequential page or null.
 - `error`: `buildApiErrorResponse` writes the validated `{ error: string }` body using the status and headers supplied by the endpoint. Clients can validate incoming JSON with `ApiErrorSchema`. CORS rejection and preflight can have empty bodies. Platform-generated errors are outside this schema.
-- `quran-lane`: GET `/functions/v1/quran/v2/dictionary?root=سمو&lemma=ٱسْم` returns `{ entries: [{ id, entry }] }`. At least one exact root (1–16 characters) or lemma (1–80 characters) is required. Unknown/duplicate query parameters are rejected.
+- `quran-lane`: GET `/functions/v1/quran-reader/v2/dictionary?root=سمو&lemma=ٱسْم` returns `{ entries: [{ id, entry }] }`. At least one exact root (1–16 characters) or lemma (1–80 characters) is required. Unknown/duplicate query parameters are rejected.
 
 `LaneRequestSchema` and `LaneResponseSchema` own the dictionary contract.
 A lookup returns at most 12 distinct entries. A successful `entry` contains its
@@ -87,7 +87,7 @@ The mapping/index representation remains private to the backend.
 Deploy and verify this new backend route before publishing its frontend consumer.
 
 `LanePageRequestSchema` and `LanePageResponseSchema` own the additive
-`GET /functions/v1/quran/v2/dictionary/entries` contract.
+`GET /functions/v1/quran-reader/v2/dictionary/entries` contract.
 It returns at most `LANE_PAGE_SIZE` (12) entries, the complete ordered `entryIds`,
 a catalogue `revision`, and nullable `nextCursor`.
 Continue with the same exact root/lemma and the returned cursor.
@@ -115,7 +115,7 @@ and meaning. See the [status definitions](../../supabase/functions/quran/README.
 Ordinary Zod objects accept and strip unknown response fields so additive server changes remain compatible. Do not use strict response objects. Removing fields, changing types, requiring new inputs, and expanding exhaustively handled enums require compatibility planning. Keep the legacy Quran routes available until their consumers have migrated; package versions alone do not protect existing browser builds.
 
 Mufradāt uses `MufradatRequestSchema` with the same bounded exact root/lemma
-query contract as Lane. `GET /functions/v1/quran/v2/mufradat` returns a
+query contract as Lane. `GET /functions/v1/quran-reader/v2/mufradat` returns a
 `MufradatResponseSchema`: `matched` with one original Arabic entry, `missing`, or
 `ambiguous` with candidate IDs. No candidate is silently selected.
 Entry data includes an ID, Arabic headword, full paragraphs, the original raw span,
@@ -128,7 +128,7 @@ root/lemma lookups from verified stems. The browser uses these lookups to reques
 articles, and the Quran function uses them to report index coverage.
 
 `MufradatCompleteResponseSchema` owns the additive
-`GET /functions/v1/quran/v2/mufradat/entries` response.
+`GET /functions/v1/quran-reader/v2/mufradat/entries` response.
 It accepts all original response shapes and adds `multiple` with distinct verified
 `entries`. Multiple source-backed results remain readable without selecting a
 contextual sense. The inspected catalogue currently has at most two entries per

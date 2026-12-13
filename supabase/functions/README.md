@@ -1,6 +1,6 @@
 # Edge Functions
 
-This workspace owns the `hello`, `quran`, `quran-mushaf` and `account-deletion` Edge Functions and their API-contract tests. Install dependencies from the repository root with `pnpm install`.
+This workspace owns the `hello`, `quran-reader`, `quran-mushaf` and `account-deletion` Edge Functions and their API-contract tests. Install dependencies from the repository root with `pnpm install`.
 
 ## Tests
 
@@ -240,7 +240,7 @@ For rollback, disable the app flags and remove the affected callback setting
 from the Edge Function. Keep the recovery migration and its job in place while
 any outstanding claims need reconciliation.
 
-The [Pages release workflow](../../.github/workflows/README.md#edge-function-releases) deploys `hello`, `quran-reader` and the compatibility endpoint `quran` from the repository root with pinned Supabase CLI 3.0.0. It checks the hosted API before Pages publication. Keep each function's `deno.json` and `deno.lock` with its entry point and retain the relative imports into `packages/api-contracts`.
+The [Pages release workflow](../../.github/workflows/README.md#edge-function-releases) deploys `hello` and `quran-reader` from the repository root with pinned Supabase CLI 3.0.0. It checks the hosted API before Pages publication. Keep each function's `deno.json` and `deno.lock` with its entry point and retain the relative imports into `packages/api-contracts`.
 
 For an approved manual recovery, check out the compatible revision and generate all four bundles from the repository root:
 

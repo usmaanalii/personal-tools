@@ -75,7 +75,7 @@ function runBackend(
   t,
   {
     deployScript = 'printf "%s\\n" "$3" >> "$DEPLOYED"',
-    quranJwtAfterDeploy = false,
+    readerJwtAfterDeploy = false,
   } = {},
 ) {
   const cwd = mkdtempSync(join(tmpdir(), 'pages-release-'))
@@ -106,7 +106,7 @@ function runBackend(
         const updated = readFileSync(process.env.DEPLOYED, "utf8").split("\\n").includes(slug);
         return HttpResponse.json({
           slug, status: updated || slug === "hello" ? "ACTIVE" : "THROTTLED",
-          verify_jwt: slug === "quran" && (!updated || ${quranJwtAfterDeploy}), version: updated ? 17 : 16,
+          verify_jwt: slug === "quran-reader" && (!updated || ${readerJwtAfterDeploy}), version: updated ? 17 : 16,
         });
       }),
       http.get("https://${project}.supabase.co/functions/v1/hello", () =>
@@ -140,16 +140,16 @@ function runBackend(
   return { result, deployed, summary }
 }
 
-test('records all three new versions before reporting a failed hosted greeting', (t) => {
+test('records both deployed versions before reporting a failed hosted greeting', (t) => {
   const { result, deployed, summary } = runBackend(t)
   assert.equal(
     readFileSync(deployed, 'utf8'),
-    'hello\nquran\nquran-reader\n',
+    'hello\nquran-reader\n',
     result.stderr,
   )
   assert.match(
     readFileSync(summary, 'utf8'),
-    /hello version 17\n- quran version 17\n- quran-reader version 17/,
+    /hello version 17\n- quran-reader version 17/,
   )
   assert.match(result.stderr, /Hosted smoke failed: Hello greeting/)
   assert.equal(result.status, 1)
@@ -160,14 +160,10 @@ test('records the existing hello version when the CLI confirms a bundle match', 
     deployScript:
       'if [ "$3" = hello ]; then printf "No change found in Function: hello\\n" >&2; else printf "%s\\n" "$3" >> "$DEPLOYED"; fi',
   })
-  assert.equal(
-    readFileSync(deployed, 'utf8'),
-    'quran\nquran-reader\n',
-    result.stderr,
-  )
+  assert.equal(readFileSync(deployed, 'utf8'), 'quran-reader\n', result.stderr)
   assert.match(
     readFileSync(summary, 'utf8'),
-    /hello version 16\n- quran version 17\n- quran-reader version 17/,
+    /hello version 16\n- quran-reader version 17/,
   )
   assert.match(result.stderr, /Hosted smoke failed: Hello greeting/)
   assert.equal(result.status, 1)
@@ -184,17 +180,17 @@ test('deployment failures report a safe category without echoing CLI credentials
   assert.equal(readFileSync(deployed, 'utf8'), '')
 })
 
-test('recovery fails when the new Quran version still requires JWT verification', (t) => {
+test('recovery fails when the new Quran reader version still requires JWT verification', (t) => {
   const { result, deployed, summary } = runBackend(t, {
-    quranJwtAfterDeploy: true,
+    readerJwtAfterDeploy: true,
   })
-  assert.equal(readFileSync(deployed, 'utf8'), 'hello\nquran\n')
+  assert.equal(readFileSync(deployed, 'utf8'), 'hello\nquran-reader\n')
   assert.match(readFileSync(summary, 'utf8'), /hello version 17/)
   assert.doesNotMatch(
     readFileSync(summary, 'utf8'),
-    /quran version|Hosted smoke passed/,
+    /quran-reader version|Hosted smoke passed/,
   )
-  assert.match(result.stderr, /Invalid hosted metadata for quran/)
+  assert.match(result.stderr, /Invalid hosted metadata for quran-reader/)
   assert.equal(result.status, 1)
 })
 
