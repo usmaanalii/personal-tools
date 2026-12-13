@@ -26,23 +26,19 @@ function releaseIo(overrides = {}) {
   return { calls, versionReads, io }
 }
 
-test('verifies and records the greeting and replacement reader versions before hosted smoke', async () => {
+test('verifies and records only the Quran reader deployment before hosted smoke', async () => {
   const { calls, versionReads, io } = releaseIo()
 
   await releaseBackend(config, io)
 
   assert.deepEqual(calls, [
     'current',
-    'hello',
-    'hello@2',
     'quran-reader',
     'quran-reader@2',
     'smoke',
   ])
   assert.deepEqual(versionReads, [
-    { slug: 'hello', options: undefined },
     { slug: 'quran-reader', options: undefined },
-    { slug: 'hello', options: { requirePublic: true } },
     { slug: 'quran-reader', options: { requirePublic: true } },
   ])
 })
@@ -51,18 +47,18 @@ test('stops when Supabase cannot verify a newly deployed function', async () => 
   const { calls, io } = releaseIo({ version: async () => undefined })
   await assert.rejects(
     releaseBackend(config, io),
-    /Unverified hello deployment version/,
+    /Unverified quran-reader deployment version/,
   )
-  assert.deepEqual(calls, ['current', 'hello'])
+  assert.deepEqual(calls, ['current', 'quran-reader'])
 })
 
 test('rejects the same version without explicit confirmation that the bundle matches', async () => {
   const { calls, io } = releaseIo({ version: async () => 1 })
   await assert.rejects(
     releaseBackend(config, io),
-    /Unverified hello deployment version/,
+    /Unverified quran-reader deployment version/,
   )
-  assert.deepEqual(calls, ['current', 'hello'])
+  assert.deepEqual(calls, ['current', 'quran-reader'])
 })
 
 test('rejects missing credentials or a mismatched project before accessing production', async () => {

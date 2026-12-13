@@ -1,6 +1,6 @@
 # Edge Functions
 
-This workspace owns the `hello`, `quran-reader`, `quran-com-mushaf` and `account-deletion` Edge Functions and their API-contract tests. Install dependencies from the repository root with `pnpm install`.
+This workspace owns the `quran-reader`, `quran-com-mushaf` and `account-deletion` Edge Functions and their API-contract tests. Install dependencies from the repository root with `pnpm install`.
 
 ## Tests
 
@@ -13,22 +13,17 @@ pnpm --filter edge-functions check:deno # requires Deno 2.9.6
 Vitest runs in Node with real Web Request/Response objects. Quran Foundation OAuth/content responses are intercepted by MSW at the HTTP boundary; application handlers remain real. Unexpected outbound requests fail the suite. No hosted credentials or running Supabase project are required.
 
 ```text
-hello/handler.ts                   # public greeting HTTP contract
-hello/index.ts                     # Deno server registration
 quran-reader/handler.ts            # composed reader HTTP contract
 quran-reader/index.ts              # Deno environment and server registration
-tests/hello/handler.test.ts        # GET, preflight, method rejection and response headers
 tests/quran-reader/handler.test.ts # validation, tokens, retries, pagination, limits and errors
 tests/setup.ts                     # shared MSW lifecycle and fake-timer reset
 ```
 
-Coverage includes the greeting and Quran handlers, Quran environment parsing, provider validation, bundled-file readers and the account-deletion handler and provider adapters. It excludes Deno entry points and does not verify platform authentication, deployed CORS or configured secrets. App deployment smoke tests exercise deployed assets and live service responses.
+Coverage includes the Quran reader handler, Quran environment parsing, provider validation, bundled-file readers and the account-deletion handler and provider adapters. It excludes Deno entry points and does not verify platform authentication, deployed CORS or configured secrets. App deployment smoke tests exercise deployed assets and live service responses.
 
 The existing Prototype E2E workflow runs these tests independently of the frontend tests and triggers on all `supabase/functions/**` changes. The Pages build also runs the backend suite. `pnpm test:all` includes this workspace.
 
 ## Development and deployment
-
-`hello` returns a public demo greeting for GET, answers OPTIONS, and rejects other methods. It needs no environment variables. Its browser CORS origin is `https://usmaanalii.github.io`.
 
 `quran-reader` requires server-only Quran Foundation credentials and an allowed browser origin list; see [Quran setup and deployment](quran-reader/README.md). Never put provider credentials in frontend configuration or test fixtures.
 
@@ -248,7 +243,7 @@ For rollback, disable the app flags and remove the affected callback setting
 from the Edge Function. Keep the recovery migration and its job in place while
 any outstanding claims need reconciliation.
 
-The [Pages release workflow](../../.github/workflows/README.md#edge-function-releases) deploys `hello` and `quran-reader` from the repository root with pinned Supabase CLI 3.0.0. It checks the hosted API before Pages publication. Keep each function's `deno.json` and `deno.lock` with its entry point and retain the relative imports into `packages/api-contracts`.
+The [Pages release workflow](../../.github/workflows/README.md#edge-function-releases) deploys `quran-reader` from the repository root with pinned Supabase CLI 3.0.0. It checks the hosted API before Pages publication. Keep each function's `deno.json` and `deno.lock` with its entry point and retain the relative imports into `packages/api-contracts`.
 
 For an approved manual recovery, check out the compatible revision and generate all four bundles from the repository root:
 
@@ -263,7 +258,7 @@ Use the Docker bundler and the explicit target with CLI 3.0.0. Deploy each named
 
 ## Shared contracts
 
-[`packages/api-contracts`](../../packages/api-contracts/README.md) owns public request/response schemas and inferred types. The frontend imports schemas through workspace subpaths. Handlers use relative `.ts` imports for Deno. `quran-reader/provider.ts` validates Quran Foundation tokens, chapters and verses before use by the handler. Content and Search share an authenticated request path with independent token caches and one retry after HTTP 401. The Next app and Prototype share the hello response schema.
+[`packages/api-contracts`](../../packages/api-contracts/README.md) owns public request/response schemas and inferred types. The frontend imports schemas through workspace subpaths. Handlers use relative `.ts` imports for Deno. `quran-reader/provider.ts` validates Quran Foundation tokens, chapters and verses before use by the handler. Content and Search share an authenticated request path with independent token caches and one retry after HTTP 401. The Next app and Prototype use the shared chapters response schema.
 
 Quran v2 responses are validated before transmission. Legacy routes retain the provider response format for existing clients. Client response validation remains necessary across independent deployments. JSON application errors use the shared response helper. Each endpoint supplies its own status and headers, including its CORS policy.
 
@@ -271,4 +266,4 @@ The E2E and Pages workflows run frozen Deno entry-point checks with Deno 2.9.6 a
 
 Release verification on 2026-10-30: Quran version 5 and hello version 3 were deployed with complete import graphs through the Supabase connector. Live checks passed for hello GET/OPTIONS/method rejection and Quran v2 content, pagination, attribution, legacy responses, CORS and invalid inputs. Provider access remains pre-live.
 
-For the demo migration, deploy and verify `quran-reader/v2/chapters` from both the Pages origin and a server request without an Origin header before publishing the two updated demos. Verify both live demos before retiring `hello` and its release checks.
+Prototype calls `quran-reader/v2/chapters` from the Pages origin. The Next.js lab calls the same route through its server without an Origin header. The release smoke checks exercise both callers. See [issue #137](https://github.com/usmaanalii/personal-tools/issues/137) for the greeting retirement.

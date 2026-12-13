@@ -71,7 +71,6 @@ function hostedFixtures(t, overrides = {}) {
     ],
   }
   const routes = {
-    '/hello': [200, { ok: true, message: 'Hello from Supabase!' }],
     '/quran-reader/v2/chapters': [
       200,
       {
@@ -138,20 +137,15 @@ function hostedFixtures(t, overrides = {}) {
     ...overrides,
   }
   const server = setupServer(
-    ...['/hello', '/quran-reader/v2/chapters'].map((path) =>
-      http.options(functionsUrl + path, ({ request }) => {
-        assert.equal(request.headers.get('origin'), origin)
-        assert.equal(
-          request.headers.get('access-control-request-method'),
-          'GET',
-        )
-        assert.equal(
-          request.headers.get('access-control-request-headers'),
-          'apikey',
-        )
-        return new HttpResponse(null, { status: 204, headers: cors })
-      }),
-    ),
+    http.options(`${functionsUrl}/quran-reader/v2/chapters`, ({ request }) => {
+      assert.equal(request.headers.get('origin'), origin)
+      assert.equal(request.headers.get('access-control-request-method'), 'GET')
+      assert.equal(
+        request.headers.get('access-control-request-headers'),
+        'apikey',
+      )
+      return new HttpResponse(null, { status: 204, headers: cors })
+    }),
     http.get(`${functionsUrl}/*`, ({ request }) => {
       const url = new URL(request.url)
       const route = decodeURI(url.href.slice(functionsUrl.length))
@@ -182,7 +176,7 @@ function hostedFixtures(t, overrides = {}) {
   return Object.keys(routes)
 }
 
-test('records all public release checks against the configured Supabase project', async (t) => {
+test('records and requests only the Quran reader checks against the configured Supabase project', async (t) => {
   const routes = hostedFixtures(t)
   const fetchProbe = t.mock.fn((url, options) => fetch(url, options))
 
@@ -201,11 +195,7 @@ test('records all public release checks against the configured Supabase project'
     'Quran invalid chapter',
     'Quran disallowed origin',
   ]
-  assert.deepEqual(checks, [
-    'Hello greeting',
-    'Hello preflight',
-    ...readerChecks,
-  ])
+  assert.deepEqual(checks, readerChecks)
   const requests = fetchProbe.mock.calls.map(
     ({ arguments: [url, options] }) => [
       options.method,
@@ -217,7 +207,6 @@ test('records all public release checks against the configured Supabase project'
     requests.sort(),
     [
       ...routes.map((route) => ['GET', route, origin]),
-      ['OPTIONS', '/hello', origin],
       ['OPTIONS', '/quran-reader/v2/chapters', origin],
       ['GET', '/quran-reader/v2/chapters', 'https://invalid.example'],
       ['GET', '/quran-reader/v2/chapters', undefined],

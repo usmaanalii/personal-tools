@@ -10,7 +10,6 @@ export default defineConfig({
       provider: 'v8',
       include: [
         'account-deletion/{authenticate,confirm,endpoint,handler}.ts',
-        'hello/handler.ts',
         '_shared/quran-foundation/*.ts',
         'quran-reader/environment.ts',
         'quran-reader/handler.ts',

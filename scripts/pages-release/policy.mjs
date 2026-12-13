@@ -10,7 +10,6 @@ const workspaceInputs = [
   '.github/actions/setup-release-node/action.yml',
 ]
 const backendInputs = [
-  'supabase/functions/hello/',
   'supabase/functions/quran-reader/',
   'supabase/functions/_shared/quran-foundation/',
   'packages/api-contracts/',

@@ -45,10 +45,6 @@ export async function verifyHostedBackend(publicUrl, fetchResponse = fetch) {
     passed.push(label)
   }
 
-  await check('Hello greeting', '/hello', {
-    body: (data) => data.ok === true && data.message === 'Hello from Supabase!',
-  })
-  await check('Hello preflight', '/hello', { method: 'OPTIONS', status: 204 })
   const checkReader = (label, path, options) =>
     check(label, `/quran-reader${path}`, options)
 

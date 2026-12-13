@@ -208,13 +208,19 @@ test('backend README and policy-test changes do not redeploy a verified bundle',
   )
 })
 
+test('changes confined to the retired greeting function do not select a backend release', () => {
+  assert.equal(
+    needsBackendRelease(['supabase/functions/hello/index.ts']),
+    false,
+  )
+})
+
 test('each shipped backend input selects a backend release', () => {
   for (const path of [
     'supabase/config.toml',
     'supabase/functions/quran-reader/deno.lock',
     'supabase/functions/_shared/quran-foundation/token.ts',
-    'supabase/functions/hello/index.ts',
-    'packages/api-contracts/src/hello.ts',
+    'packages/api-contracts/src/quran-reading.ts',
     'apps/prototype/data/quran/publication.json',
     'apps/prototype/data/lane/source.zip',
     'apps/prototype/data/mufradat/source.xml',

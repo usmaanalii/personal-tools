@@ -6,10 +6,6 @@ Install from the repository root with `pnpm install`. Import only the relevant s
 
 ```ts
 import {
-  HelloResponseSchema,
-  type HelloResponse,
-} from '@scratch-pages/api-contracts/hello'
-import {
   ChaptersResponseSchema,
   VersesRequestSchema,
   VersesResponseSchema,
@@ -69,7 +65,6 @@ ignore this additive field. Invalid optional word enrichment is discarded while
 the base verse remains validated; the reader also checks occurrence chapter and
 verse against the requested reading context. Provider models remain backend-only.
 
-- `hello`: GET `/functions/v1/hello` returns `{ ok: true, message: string }`.
 - `quran-reading`: GET `/functions/v1/quran-reader/v2/chapters` returns `{ chapters: Chapter[] }`. Chapter fields are `id`, `name`, `arabic`, `meaning`, `verses`, and `place` (`Meccan` or `Medinan`).
 - `quran-reading`: GET `/functions/v1/quran-reader/v2/verses?chapter=1&page=1` returns `{ verses: [{ number, arabic, translationHtml }], translationName, nextPage }`. Chapter is 1–114; page is 1–15 and defaults to 1. A page contains 1–20 verses. `nextPage` is the next sequential page or null.
 - `error`: `buildApiErrorResponse` writes the validated `{ error: string }` body using the status and headers supplied by the endpoint. Clients can validate incoming JSON with `ApiErrorSchema`. CORS rejection and preflight can have empty bodies. Platform-generated errors are outside this schema.
