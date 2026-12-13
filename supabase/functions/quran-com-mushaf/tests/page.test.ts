@@ -360,7 +360,7 @@ function mushafMutation(type: string, resourceId = 5) {
   return { type, resource_group: 'mushafs', resource_id: resourceId }
 }
 
-it('publishes all pages and the bootstrap checkpoint as one database operation', async () => {
+it('sends all pages and the bootstrap checkpoint in one publication request', async () => {
   const checkpoint = 'edition-bootstrap'
   const url = 'https://database.example'
   const publishes: unknown[] = []
@@ -469,7 +469,7 @@ it.each([
   ['invalidates a snapshot', ['RESOURCE_INVALIDATE']],
   ['adds or removes rows', ['ROW_CREATE', 'ROW_DELETE']],
 ])(
-  'rebuilds the retained page before advancing its checkpoint when the provider %s',
+  'returns an updated word and checkpoint when the provider %s',
   async (_, kinds) => {
     const fixture = retainedFixture()
     const { hafs } = pageSources()
@@ -783,7 +783,7 @@ it('keeps the last publication on a failed poll and advances it when a retry suc
   ])
 })
 
-it('rejects a publication that lost a race with another refresh', async () => {
+it('rejects publication when the database returns 406', async () => {
   const { previous } = retainedFixture()
   const database = {
     url: 'https://test.supabase.co',
