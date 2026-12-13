@@ -902,5 +902,3 @@ it('matches the reviewed name exception from real pinned Lane data and retains s
     ])
   })
 })
-
-// Hosted backend-only verification fixture for issue 140.
