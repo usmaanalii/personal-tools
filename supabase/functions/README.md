@@ -36,6 +36,10 @@ Docker. The local database applies the files in
 `supabase/tests` root for that command. A suite outside that root requires its
 own path argument, so keep feature grouping under the native root.
 
+The Mushaf edition suite reconnects as the local API's `authenticator` role,
+which preloads `safeupdate`. It runs the assertions as `service_role` and
+checks that the session rejects an UPDATE without a WHERE clause.
+
 - [Account deletion tests](../tests/database/account-deletion) cover the
   [intent](../migrations/20261116232437_account_deletion_intents.sql),
   [proof](../migrations/20261116234357_account_deletion_email_proof.sql) and

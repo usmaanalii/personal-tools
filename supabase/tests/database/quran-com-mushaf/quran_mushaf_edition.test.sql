@@ -1,9 +1,19 @@
-begin;
-create extension if not exists pgtap with schema extensions;
-select plan(5);
+-- The API connection role preloads safeupdate before switching to service_role.
+\connect - authenticator
 
-load 'safeupdate';
+begin;
 set local role service_role;
+set local search_path = public, extensions;
+select plan(6);
+
+create temporary table safeupdate_probe (id integer);
+
+select throws_ok(
+  'update safeupdate_probe set id = 1',
+  '21000',
+  'UPDATE requires a WHERE clause',
+  'The API connection rejects an update without a WHERE clause'
+);
 
 select public.quran_mushaf_publish_edition(
   0,
