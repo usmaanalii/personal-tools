@@ -40,3 +40,5 @@ export default async function Home({ searchParams }: PageProps<'/'>) {
     />
   )
 }
+
+// Disposable S3 Next-only verification fixture.
