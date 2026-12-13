@@ -23,7 +23,7 @@ test('fits dense Arabic and restores focus to the last selected word', async ({
     }),
   )
   await mockQuranContent(page)
-  await page.route('**/functions/v1/quran/v2/verses?*', (route) => {
+  await page.route('**/functions/v1/quran-reader/v2/verses?*', (route) => {
     if (new URL(route.request().url()).searchParams.get('chapter') !== '2')
       return route.fallback()
     return route.fulfill({

@@ -26,7 +26,7 @@ function releaseIo(overrides = {}) {
   return { calls, versionReads, io }
 }
 
-test('verifies and records both function versions before hosted smoke', async () => {
+test('verifies and records the greeting and both reader versions before hosted smoke', async () => {
   const { calls, versionReads, io } = releaseIo()
 
   await releaseBackend(config, io)
@@ -37,13 +37,17 @@ test('verifies and records both function versions before hosted smoke', async ()
     'hello@2',
     'quran',
     'quran@2',
+    'quran-reader',
+    'quran-reader@2',
     'smoke',
   ])
   assert.deepEqual(versionReads, [
     { slug: 'hello', options: undefined },
     { slug: 'quran', options: undefined },
+    { slug: 'quran-reader', options: undefined },
     { slug: 'hello', options: { requirePublic: true } },
     { slug: 'quran', options: { requirePublic: true } },
+    { slug: 'quran-reader', options: { requirePublic: true } },
   ])
 })
 

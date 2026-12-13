@@ -2,10 +2,9 @@
 
 See [Edge Function releases](../../../.github/workflows/README.md#edge-function-releases) for the current release procedure.
 
-Supabase also has a deployment target named `quran-reader`. It uses the same
-entry point, schemas and generated assets as `quran`. The Pages client and
-regular release workflow still target `quran`. Verify the replacement on the
-hosted project before changing callers. Keep both URLs available during the
+The Pages client uses `quran-reader`. The release workflow deploys and verifies
+both reader slugs from the same entry point, schemas and generated assets.
+Existing clients can continue to use `quran` during the
 [rollout and rollback window](https://github.com/usmaanalii/personal-tools/issues/137#issuecomment-7662136982).
 
 Read-only bridge between Prototype and the current Quran Foundation Content and Search APIs. It uses native fetch and the documented OAuth2 Client Credentials flow; no database, service-role client, or user login is needed. The official SDK 3.15.1 was evaluated: its token cache handles early renewal but its Content path lacks in-flight token coordination and a 401 retry. The Quran Foundation adapter implements the documented lifecycle directly.
@@ -56,11 +55,11 @@ If the production check fails, repeat steps 2–4 with `prelive`.
 - `503` with “Quran content is not configured yet” means an ID or secret is empty, or `QF_ENV` is not exactly `prelive` or `production`.
 - A generic `502` can follow a token, content request or response validation failure. If chapters load but verses fail, check that the selected translation is still listed in Quran Foundation's translation catalogue and appears in the verse response. For failures across routes, check the credential pair, Content API permission and provider availability.
 - A production response with only chapters 1 and 2 can indicate production permission has not been granted to the selected app, or the production credentials were not installed. Check access in the Quran Foundation Developer Console.
-- After changing secrets, deploy the function again so running instances reload configuration and discard cached tokens. Never diagnose by printing secret values or token responses.
+- After changing secrets, redeploy both reader slugs so running instances reload configuration and discard cached tokens. Never diagnose by printing secret values or token responses.
 
 ## API contract
 
-The entry point is `index.ts`. `handler.ts` owns HTTP policy and calls `quran-foundation.ts` for chapters, verse pages and search. The adapter owns provider hosts, OAuth token state, retries and response acquisition. Its private `provider.ts` and `search.ts` code maps provider responses to the owned schemas in `packages/api-contracts`. Deploy function `quran` to the existing `scratch-pages-hello-world` project from the complete repository root using the Supabase CLI so it bundles all relative imports. Keep the function-specific `deno.json` and `deno.lock`. This is a deliberately public reading endpoint; `verify_jwt=false` allows visitors without user sessions. Do not reuse that setting for private data endpoints. The browser sends its public `apikey` header, but the handler does not treat this public value as authentication.
+The entry point is `index.ts`. `handler.ts` owns HTTP policy and calls `quran-foundation.ts` for chapters, verse pages and search. The adapter owns provider hosts, OAuth token state, retries and response acquisition. Its private `provider.ts` and `search.ts` code maps provider responses to the owned schemas in `packages/api-contracts`. Deploy `quran-reader` and its compatibility slug `quran` to the existing `scratch-pages-hello-world` project from the complete repository root using the Supabase CLI so it bundles all relative imports. Keep the function-specific `deno.json` and `deno.lock`. This is a deliberately public reading endpoint; `verify_jwt=false` allows visitors without user sessions. Do not reuse that setting for private data endpoints. The browser sends its public `apikey` header, but the handler does not treat this public value as authentication.
 
 - `GET /functions/v1/quran/chapters`: chapter metadata, `language=en`.
 - `GET /functions/v1/quran/verses?chapter=<1–114>&page=<1–15>`: one page of up to 20 verses with Uthmani text and translation 85 (M.A.S. Abdel Haleem). Page defaults to 1.
@@ -165,7 +164,7 @@ No tables or database privileges are introduced. If private bookmarks or progres
 
 ## Owned v2 contract and migration
 
-The new frontend calls `GET /functions/v1/quran/v2/chapters` and `GET /functions/v1/quran/v2/verses?chapter=<1–114>&page=<1–15>`. Page defaults to 1. See the [shared contract package](../../../packages/api-contracts/README.md) for exact schemas. Responses expose application-owned chapter/verse fields, translation attribution, and pagination. Provider field names stay in the Edge Function adapters. `provider.ts` owns the translation resource selection. The explicit `translationHtml` field carries untrusted markup; the frontend extracts inert text.
+The current frontend calls `GET /functions/v1/quran-reader/v2/chapters` and `GET /functions/v1/quran-reader/v2/verses?chapter=<1–114>&page=<1–15>`. Page defaults to 1. See the [shared contract package](../../../packages/api-contracts/README.md) for exact schemas. Responses expose application-owned chapter/verse fields, translation attribution, and pagination. Provider field names stay in the Edge Function adapters. `provider.ts` owns the translation resource selection. The explicit `translationHtml` field carries untrusted markup; the frontend extracts inert text.
 
 The handler maps the v2 chapter catalogue directly. For v2 verse pages it validates and maps the upstream response, attaches grammar by word occurrence, and uses that analysis to resolve dictionary availability.
 

@@ -138,35 +138,37 @@ function hostedFixtures(t, overrides = {}) {
     ...overrides,
   }
   const server = setupServer(
-    ...['/hello', '/quran/v2/chapters'].map((path) =>
-      http.options(functionsUrl + path, ({ request }) => {
-        assert.equal(request.headers.get('origin'), origin)
-        assert.equal(
-          request.headers.get('access-control-request-method'),
-          'GET',
-        )
-        assert.equal(
-          request.headers.get('access-control-request-headers'),
-          'apikey',
-        )
-        return new HttpResponse(null, { status: 204, headers: cors })
-      }),
+    ...['/hello', '/quran/v2/chapters', '/quran-reader/v2/chapters'].map(
+      (path) =>
+        http.options(functionsUrl + path, ({ request }) => {
+          assert.equal(request.headers.get('origin'), origin)
+          assert.equal(
+            request.headers.get('access-control-request-method'),
+            'GET',
+          )
+          assert.equal(
+            request.headers.get('access-control-request-headers'),
+            'apikey',
+          )
+          return new HttpResponse(null, { status: 204, headers: cors })
+        }),
     ),
     http.get(`${functionsUrl}/*`, ({ request }) => {
       const url = new URL(request.url)
       const route = decodeURI(url.href.slice(functionsUrl.length))
+      const fixtureRoute = route.replace(/^\/quran-reader\//u, '/quran/')
       assert.ok(
-        Object.hasOwn(routes, route),
+        Object.hasOwn(routes, fixtureRoute),
         `Unexpected function request ${route}`,
       )
       if (
-        route === '/quran/v2/chapters' &&
+        fixtureRoute === '/quran/v2/chapters' &&
         request.headers.get('origin') === 'https://invalid.example'
       ) {
         return new HttpResponse(null, { status: 403 })
       }
       assert.equal(request.headers.get('origin'), origin)
-      const [status, body] = routes[route]
+      const [status, body] = routes[fixtureRoute]
       return HttpResponse.json(body, { status, headers: cors })
     }),
   )
@@ -182,9 +184,7 @@ test('records all public release checks against the configured Supabase project'
 
   const checks = await verifyHostedBackend(publicUrl, fetchProbe)
 
-  assert.deepEqual(checks, [
-    'Hello greeting',
-    'Hello preflight',
+  const readerChecks = [
     'Quran preflight',
     'Quran v2 chapters',
     'Quran v2 verses and morphology',
@@ -195,6 +195,12 @@ test('records all public release checks against the configured Supabase project'
     'Legacy Quran verses',
     'Quran invalid chapter',
     'Quran disallowed origin',
+  ]
+  assert.deepEqual(checks, [
+    'Hello greeting',
+    'Hello preflight',
+    ...readerChecks,
+    ...readerChecks.map((label) => `quran-reader: ${label}`),
   ])
   const requests = fetchProbe.mock.calls.map(
     ({ arguments: [url, options] }) => [
@@ -207,9 +213,18 @@ test('records all public release checks against the configured Supabase project'
     requests.sort(),
     [
       ...routes.map((route) => ['GET', route, origin]),
+      ...routes
+        .filter((route) => route.startsWith('/quran/'))
+        .map((route) => [
+          'GET',
+          route.replace('/quran/', '/quran-reader/'),
+          origin,
+        ]),
       ['OPTIONS', '/hello', origin],
       ['OPTIONS', '/quran/v2/chapters', origin],
       ['GET', '/quran/v2/chapters', 'https://invalid.example'],
+      ['OPTIONS', '/quran-reader/v2/chapters', origin],
+      ['GET', '/quran-reader/v2/chapters', 'https://invalid.example'],
     ].sort(),
   )
 })

@@ -7,7 +7,7 @@ test('keeps focused search results below the reader controls after advancing a l
 }) => {
   await page.setViewportSize({ width: 812, height: 375 })
   await mockQuranContent(page)
-  await page.route('**/functions/v1/quran/v2/search?*', (route) => {
+  await page.route('**/functions/v1/quran-reader/v2/search?*', (route) => {
     const params = new URL(route.request().url()).searchParams
     const secondPage = params.get('page') === '2'
     const results = Array.from({ length: secondPage ? 1 : 20 }, (_, index) => ({
@@ -107,7 +107,7 @@ test('positions a long unloaded verse below navigation', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await mockQuranContent(page)
-  await page.route('**/functions/v1/quran/v2/verses?*', (route) => {
+  await page.route('**/functions/v1/quran-reader/v2/verses?*', (route) => {
     const params = new URL(route.request().url()).searchParams
     if (params.get('chapter') !== '2') return route.fallback()
     return route.fulfill({

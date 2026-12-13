@@ -111,14 +111,14 @@ No source download, dictionary table, Storage bucket or additional npm package i
 
 Issue #20 originally proposed GitHub Pages entry assets.
 The owner's implementation instruction supersedes that delivery proposal: use the existing Supabase Quran function and its bundled-file pattern.
-`GET /functions/v1/quran/v2/dictionary?root=سمو&lemma=ٱسْم` performs the reviewed lookup and returns structured entries.
+`GET /functions/v1/quran-reader/v2/dictionary?root=سمو&lemma=ٱسْم` performs the reviewed lookup and returns structured entries.
 It makes no Quran Foundation request and leaves the existing verse response unchanged.
 The public request/response schemas live in `packages/api-contracts`.
 The function verifies checksums before parsing data and caches only successful reads for its instance lifetime.
 The browser caches successful results while the verse remains mounted, including closing/reopening word details.
 Failures remain retryable and do not replace successful entries or contextual word meaning.
 
-The additive `GET /functions/v1/quran/v2/dictionary/entries?root=كتب` route returns at most 12 entries per response.
+The additive `GET /functions/v1/quran-reader/v2/dictionary/entries?root=كتب` route returns at most 12 entries per response.
 It also returns the complete `entryIds`, a catalogue `revision` and nullable `nextCursor`.
 Send the cursor with the same root/lemma to continue.
 Continuations are bound to the lookup and catalogue checksum; invalid or stale continuations return 400.

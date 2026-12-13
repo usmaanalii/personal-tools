@@ -10,7 +10,7 @@ export async function releaseBackend(
     throw new Error('Invalid Supabase deployment credentials or target')
   }
 
-  const functions = ['hello', 'quran']
+  const functions = ['hello', 'quran', 'quran-reader']
   const previous = await Promise.all(functions.map((slug) => io.version(slug)))
   await io.assertCurrent()
   for (const [index, slug] of functions.entries()) {

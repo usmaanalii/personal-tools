@@ -6,7 +6,7 @@ import { expect, it } from 'vitest'
 import { server } from '../src/test-server'
 import QuranDataCoverage from './quran-data-coverage'
 
-const lookupUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/quran/v2/coverage/lookup`
+const lookupUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/quran-reader/v2/coverage/lookup`
 
 function serveLookup(
   mode: CoverageLookupResponse['mode'],

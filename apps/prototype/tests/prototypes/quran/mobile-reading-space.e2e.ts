@@ -131,7 +131,7 @@ test('shows the beginning of the next word after reading to the end of an analys
   const morphology = importCorpus(
     '(1:1:3:1)\t{l\tDET\tPREFIX|Al+\n(1:1:3:2)\tr~aHoma`ni\tADJ\tSTEM|POS:ADJ|LEM:r~aHoma`n|ROOT:rHm|MS|GEN\n(1:1:4:1)\t{l\tDET\tPREFIX|Al+\n(1:1:4:2)\tr~aHiymi\tADJ\tSTEM|POS:ADJ|LEM:raHiym|ROOT:rHm|MS|GEN',
   ).chapters['1']
-  await page.route('**/functions/v1/quran/v2/verses?*', (route) =>
+  await page.route('**/functions/v1/quran-reader/v2/verses?*', (route) =>
     route.fulfill({
       json: {
         ...response,

@@ -5,7 +5,7 @@ import { chapters, alFatihah } from '../quran/quran-fixtures.test-data'
 const config = getSupabaseConfig()
 if (!config) throw new Error('Supabase test configuration is missing.')
 
-export const quranEndpoint = `${config.supabaseUrl}/functions/v1/quran/v2`
+export const quranEndpoint = `${config.supabaseUrl}/functions/v1/quran-reader/v2`
 
 export const server = setupServer(
   http.get(`${quranEndpoint}/chapters`, () => HttpResponse.json({ chapters })),

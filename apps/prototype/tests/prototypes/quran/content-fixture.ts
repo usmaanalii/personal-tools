@@ -33,10 +33,10 @@ export async function mockQuranContent(
     new AbortController().signal,
     async () => source,
   )
-  await page.route('**/functions/v1/quran/v2/chapters', (route) =>
+  await page.route('**/functions/v1/quran-reader/v2/chapters', (route) =>
     route.fulfill({ json: { chapters } }),
   )
-  await page.route('**/functions/v1/quran/v2/verses?*', (route) => {
+  await page.route('**/functions/v1/quran-reader/v2/verses?*', (route) => {
     const params = new URL(route.request().url()).searchParams
     if (params.get('chapter') !== '1' || params.get('page') !== '1') {
       return route.fulfill({

@@ -49,7 +49,7 @@ async function getContent(
   if (!config) throw new Error('The Quran reader is not configured yet.')
 
   const response = await fetch(
-    `${config.supabaseUrl}/functions/v1/quran/v2/${path}`,
+    `${config.supabaseUrl}/functions/v1/quran-reader/v2/${path}`,
     {
       signal,
       headers: {

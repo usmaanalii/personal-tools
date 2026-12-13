@@ -14,10 +14,13 @@ test('stops loading animation when reduced motion is requested', async ({
 }) => {
   await mockQuranContent(page)
   const pending = Promise.withResolvers<void>()
-  await page.route('**/functions/v1/quran/v2/chapters', async (route) => {
-    await pending.promise
-    await route.fallback()
-  })
+  await page.route(
+    '**/functions/v1/quran-reader/v2/chapters',
+    async (route) => {
+      await pending.promise
+      await route.fallback()
+    },
+  )
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('./quran/')
   await expect(page.getByRole('status')).toHaveText('Loading chapters…')
@@ -46,10 +49,13 @@ test('keeps the verse region at the same document position when scripture loads'
 }) => {
   await mockQuranContent(page)
   const pending = Promise.withResolvers<void>()
-  await page.route('**/functions/v1/quran/v2/verses?*', async (route) => {
-    await pending.promise
-    await route.fallback()
-  })
+  await page.route(
+    '**/functions/v1/quran-reader/v2/verses?*',
+    async (route) => {
+      await pending.promise
+      await route.fallback()
+    },
+  )
   await page.goto('./quran/')
   await expect(page.getByRole('status')).toHaveText('Loading verses…')
   const verses = page.getByRole('region', { name: 'Verses' })

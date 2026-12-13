@@ -46,7 +46,7 @@ it.each([
   },
 ])('rejects the response when $reason', async ({ payload }) => {
   server.use(
-    http.get('*/functions/v1/quran/v2/chapters', () =>
+    http.get('*/functions/v1/quran-reader/v2/chapters', () =>
       HttpResponse.json(payload),
     ),
   )
@@ -57,7 +57,7 @@ it.each([
 
 it('returns the supplied translator attribution and inert translation text', async () => {
   server.use(
-    http.get('*/functions/v1/quran/v2/verses', () =>
+    http.get('*/functions/v1/quran-reader/v2/verses', () =>
       HttpResponse.json({
         verses: [
           {
@@ -101,7 +101,7 @@ it.each([
   },
 ])('rejects the response when $reason', async ({ payload }) => {
   server.use(
-    http.get('*/functions/v1/quran/v2/verses', () =>
+    http.get('*/functions/v1/quran-reader/v2/verses', () =>
       HttpResponse.json(payload),
     ),
   )
@@ -112,7 +112,7 @@ it.each([
 
 it('rejects nonsequential verse pagination', async () => {
   server.use(
-    http.get('*/functions/v1/quran/v2/verses', () =>
+    http.get('*/functions/v1/quran-reader/v2/verses', () =>
       HttpResponse.json({
         verses: [{ number: 1, arabic: 'نص', translationHtml: 'Text' }],
         translationName: 'Translator',
@@ -135,7 +135,7 @@ it('rejects a chapter request with an already aborted signal', async () => {
 
 it('preserves valid word meanings when only their grammar response is malformed', async () => {
   server.use(
-    http.get('*/functions/v1/quran/v2/verses', () =>
+    http.get('*/functions/v1/quran-reader/v2/verses', () =>
       HttpResponse.json({
         verses: [
           {
@@ -219,7 +219,7 @@ it.each([
   },
 ])('retains whole-verse reading when $reason', async ({ words }) => {
   server.use(
-    http.get('*/functions/v1/quran/v2/verses', () =>
+    http.get('*/functions/v1/quran-reader/v2/verses', () =>
       HttpResponse.json({
         verses: [{ number: 1, arabic: 'نص', translationHtml: 'Text', words }],
         translationName: 'Translator',

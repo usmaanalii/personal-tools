@@ -47,7 +47,7 @@ test('reads expanded Lane pages and original Mufradāt for an Al-Baqarah word', 
   )
   expect(verses.verses[0]?.words?.[1]?.grammar?.status).toBe('available')
   await mockQuranContent(page)
-  await page.route('**/functions/v1/quran/v2/verses?*', (route) =>
+  await page.route('**/functions/v1/quran-reader/v2/verses?*', (route) =>
     new URL(route.request().url()).searchParams.get('chapter') === '2'
       ? route.fulfill({ json: verses })
       : route.fallback(),

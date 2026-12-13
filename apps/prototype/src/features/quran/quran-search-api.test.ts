@@ -7,7 +7,7 @@ import {
   SearchResponseSchema,
 } from '@scratch-pages/api-contracts/quran-search'
 
-it('loads an attributed search page through the Quran function', async () => {
+it('loads an attributed search page through the quran-reader endpoint', async () => {
   vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co')
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'public-test-key')
   onTestFinished(() => {
@@ -16,7 +16,7 @@ it('loads an attributed search page through the Quran function', async () => {
 
   server.use(
     http.get(
-      'https://example.supabase.co/functions/v1/quran/v2/search',
+      'https://example.supabase.co/functions/v1/quran-reader/v2/search',
       ({ request }) => {
         expect(request.headers.get('apikey')).toBe('public-test-key')
         expect(Object.fromEntries(new URL(request.url).searchParams)).toEqual({

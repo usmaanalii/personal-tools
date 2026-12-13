@@ -140,12 +140,16 @@ function runBackend(
   return { result, deployed, summary }
 }
 
-test('records both new versions before reporting a failed hosted greeting', (t) => {
+test('records all three new versions before reporting a failed hosted greeting', (t) => {
   const { result, deployed, summary } = runBackend(t)
-  assert.equal(readFileSync(deployed, 'utf8'), 'hello\nquran\n', result.stderr)
+  assert.equal(
+    readFileSync(deployed, 'utf8'),
+    'hello\nquran\nquran-reader\n',
+    result.stderr,
+  )
   assert.match(
     readFileSync(summary, 'utf8'),
-    /hello version 17\n- quran version 17/,
+    /hello version 17\n- quran version 17\n- quran-reader version 17/,
   )
   assert.match(result.stderr, /Hosted smoke failed: Hello greeting/)
   assert.equal(result.status, 1)
@@ -156,10 +160,14 @@ test('records the existing hello version when the CLI confirms a bundle match', 
     deployScript:
       'if [ "$3" = hello ]; then printf "No change found in Function: hello\\n" >&2; else printf "%s\\n" "$3" >> "$DEPLOYED"; fi',
   })
-  assert.equal(readFileSync(deployed, 'utf8'), 'quran\n', result.stderr)
+  assert.equal(
+    readFileSync(deployed, 'utf8'),
+    'quran\nquran-reader\n',
+    result.stderr,
+  )
   assert.match(
     readFileSync(summary, 'utf8'),
-    /hello version 16\n- quran version 17/,
+    /hello version 16\n- quran version 17\n- quran-reader version 17/,
   )
   assert.match(result.stderr, /Hosted smoke failed: Hello greeting/)
   assert.equal(result.status, 1)
