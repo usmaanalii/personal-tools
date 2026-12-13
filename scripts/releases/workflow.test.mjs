@@ -7,19 +7,24 @@ import { load } from 'js-yaml'
 const caller = load(readFileSync('.github/workflows/next-app.yml', 'utf8'))
 const app = load(readFileSync('.github/workflows/vercel-app.yml', 'utf8'))
 
-for (const [selection, application, expected] of [
-  ['success', 'success', 0],
-  ['success', 'skipped', 0],
-  ['failure', 'skipped', 1],
-  ['success', 'failure', 1],
-  ['success', 'cancelled', 1],
+for (const [scenario, selection, selected, application, expected] of [
+  ['passes when selected app work succeeds', 'success', 'true', 'success', 0],
+  ['passes an unaffected skip', 'success', 'false', 'skipped', 0],
+  ['fails when selected app work is skipped', 'success', 'true', 'skipped', 1],
+  ['fails when detection fails', 'failure', 'false', 'skipped', 1],
+  ['fails when selected app work fails', 'success', 'true', 'failure', 1],
+  ['fails when app work is cancelled', 'success', 'true', 'cancelled', 1],
 ]) {
-  test(`reports exit ${expected} for Vercel selection ${selection} and app ${application}`, () => {
+  test(`the Next.js summary ${scenario}`, () => {
     const required = caller.jobs.required
     const [step] = required.steps
 
     const result = spawnSync('bash', ['-e', '-c', step.run], {
-      env: { SELECTION_RESULT: selection, APP_RESULT: application },
+      env: {
+        SELECTION_RESULT: selection,
+        APP_SELECTED: selected,
+        APP_RESULT: application,
+      },
     })
 
     assert.equal(result.status, expected)
