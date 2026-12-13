@@ -135,3 +135,5 @@ export default defineConfig({
     clearMocks: true,
   },
 })
+
+// Disposable queue rehearsal: Prototype change.
