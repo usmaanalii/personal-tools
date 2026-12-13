@@ -1,6 +1,6 @@
 # Edge Functions
 
-This workspace owns the `hello`, `quran-reader`, `quran-mushaf` and `account-deletion` Edge Functions and their API-contract tests. Install dependencies from the repository root with `pnpm install`.
+This workspace owns the `hello`, `quran-reader`, `quran-com-mushaf` and `account-deletion` Edge Functions, the `quran-mushaf` compatibility target, and their API-contract tests. Install dependencies from the repository root with `pnpm install`.
 
 ## Tests
 
@@ -88,9 +88,17 @@ caching. The function allows the Prototype browser origin by default. Set
 `MUSHAF_READ_ALLOWED_ORIGINS` to a comma-separated list for a preview
 environment. The origin check is browser policy.
 
-Deploy the `quran-mushaf` Edge Function separately from the existing Quran
-reader to verify the hosted read path. Verify the scheduled run, recovery and
-other [page 1 publication checks](https://github.com/usmaanalii/personal-tools/issues/115#page-1-public-checkpoint-approved-2026-12-07)
+The `quran-com-mushaf` deployment target shares the existing read entry point,
+server-side configuration and publication store. It serves `/page-1` and
+`/pages/<number>` under its own slug. After production approval, deploy that
+target separately from the Quran reader. Compare the retained page and numbered
+pages 1, 2, 3, 302 and 604 against `quran-mushaf`, including canonical page
+content, numbered page identity and font digests. Once those checks pass, update
+the Pages build URL and verify the published client. Keep `quran-mushaf` serving
+through the compatibility window. The [S7 rollout plan](https://github.com/usmaanalii/personal-tools/issues/137#issuecomment-7662136982)
+covers rollback, traffic and sync evidence required for retirement.
+
+Verify the scheduled run, recovery and other [page 1 publication checks](https://github.com/usmaanalii/personal-tools/issues/115#page-1-public-checkpoint-approved-2026-12-07)
 before enabling the Pages entry.
 
 Run the HTTP tests with `pnpm --filter edge-functions test tests/quran-mushaf`

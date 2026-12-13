@@ -10,6 +10,11 @@ verify_jwt = true
 verify_jwt = false
 import_map = "./functions/quran-mushaf/deno.json"
 
+[functions.quran-com-mushaf]
+verify_jwt = false
+entrypoint = "./functions/quran-mushaf/index.ts"
+import_map = "./functions/quran-mushaf/deno.json"
+
 [functions.quran]
 # The source directory is shared with quran-reader.
 enabled = false

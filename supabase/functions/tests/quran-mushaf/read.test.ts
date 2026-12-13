@@ -28,64 +28,76 @@ function setup() {
   return { handle, page }
 }
 
-it('returns only the retained page to the Prototype origin with caching disabled', async () => {
-  const { handle, page } = setup()
-  server.use(
-    http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
-      HttpResponse.json({
-        page,
-        last_synced_at: new Date().toISOString(),
-        checkpoint: 'private-checkpoint',
-      }),
-    ),
-  )
-
-  const response = await handle(
-    new Request(endpoint, { headers: { Origin: appOrigin } }),
-  )
-
-  expect(response.status).toBe(200)
-  expect(response.headers.get('Access-Control-Allow-Origin')).toBe(appOrigin)
-  expect(response.headers.get('Cache-Control')).toBe('no-store')
-  expect(await response.json()).toEqual(page)
-})
-
-it('returns the requested page of the retained edition without the sync checkpoint', async () => {
-  const { handle, page } = setup()
-  const number = 604
-  const requested = {
-    ...page,
-    number,
-    fontSha256: 'OXTiLz6xtzuffE4RjZqRvcPGtei7xMUBuytA1xf/XGo=',
-  }
-
-  server.use(
-    http.get(
-      `${databaseUrl}/rest/v1/rpc/quran_mushaf_read_page`,
-      ({ request }) => {
-        const requestedNumber = new URL(request.url).searchParams.get(
-          'page_number',
-        )
-
-        return HttpResponse.json({
-          page: { ...requested, number: Number(requestedNumber) },
+it.each([
+  endpoint,
+  'https://edge.example/functions/v1/quran-com-mushaf/page-1',
+])(
+  'returns only the retained page to the Prototype origin with caching disabled at %s',
+  async (url) => {
+    const { handle, page } = setup()
+    server.use(
+      http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
+        HttpResponse.json({
+          page,
           last_synced_at: new Date().toISOString(),
           checkpoint: 'private-checkpoint',
-        })
-      },
-    ),
-  )
+        }),
+      ),
+    )
 
-  const response = await handle(
-    new Request(endpoint.replace('page-1', `pages/${number}`), {
-      headers: { Origin: appOrigin },
-    }),
-  )
+    const response = await handle(
+      new Request(url, { headers: { Origin: appOrigin } }),
+    )
 
-  expect(response.status).toBe(200)
-  expect(response.headers.get('Cache-Control')).toBe('no-store')
-  expect(await response.json()).toEqual(requested)
-})
+    expect(response.status).toBe(200)
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe(appOrigin)
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    expect(await response.json()).toEqual(page)
+  },
+)
+
+it.each([
+  'https://edge.example/functions/v1/quran-mushaf',
+  'https://edge.example/quran-com-mushaf',
+])(
+  'returns the requested page of the retained edition without the sync checkpoint at %s',
+  async (baseUrl) => {
+    const { handle, page } = setup()
+    const number = 604
+    const requested = {
+      ...page,
+      number,
+      fontSha256: 'OXTiLz6xtzuffE4RjZqRvcPGtei7xMUBuytA1xf/XGo=',
+    }
+
+    server.use(
+      http.get(
+        `${databaseUrl}/rest/v1/rpc/quran_mushaf_read_page`,
+        ({ request }) => {
+          const requestedNumber = new URL(request.url).searchParams.get(
+            'page_number',
+          )
+
+          return HttpResponse.json({
+            page: { ...requested, number: Number(requestedNumber) },
+            last_synced_at: new Date().toISOString(),
+            checkpoint: 'private-checkpoint',
+          })
+        },
+      ),
+    )
+
+    const response = await handle(
+      new Request(`${baseUrl}/pages/${number}`, {
+        headers: { Origin: appOrigin },
+      }),
+    )
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    expect(await response.json()).toEqual(requested)
+  },
+)
 
 it('rejects a request outside the configured Prototype origins', async () => {
   const { handle } = setup()

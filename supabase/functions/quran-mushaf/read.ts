@@ -37,12 +37,13 @@ export function createMushafReadHandler(config: Config) {
       Vary: 'Origin',
     }
 
-    const path = new URL(request.url).pathname.replace(
-      /^\/functions\/v1\//,
-      '/',
-    )
-    const legacy = path === '/quran-mushaf/page-1'
-    const requestedPage = /^\/quran-mushaf\/pages\/([1-9]\d*)$/.exec(path)?.[1]
+    const { pathname } = new URL(request.url)
+    const route =
+      /^\/(?:functions\/v1\/)?(?:quran-mushaf|quran-com-mushaf)(\/.*)$/.exec(
+        pathname,
+      )?.[1]
+    const legacy = route === '/page-1'
+    const requestedPage = /^\/pages\/([1-9]\d*)$/.exec(route ?? '')?.[1]
     const number = legacy
       ? 1
       : mushafPageNumberSchema.safeParse(Number(requestedPage)).data
