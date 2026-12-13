@@ -64,7 +64,10 @@ jobs:
       - name: Require successful checks or an intentionally unaffected project set
         env:
           SELECTION_RESULT: ${{ needs.changes.result }}
+          APP_SELECTED: ${{ needs.changes.outputs.any }}
           APP_RESULT: ${{ needs.app.result }}
         run: |
           test "$SELECTION_RESULT" = success
-          test "$APP_RESULT" = success || test "$APP_RESULT" = skipped
+          test "$APP_RESULT" = success || {
+            test "$APP_RESULT" = skipped && test "$APP_SELECTED" = false
+          }

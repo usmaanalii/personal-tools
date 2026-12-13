@@ -30,7 +30,7 @@ Complete the setup in [the Vercel release runbook](VERCEL_RELEASES.md) before en
 
 The caller passes the two deployment secret names explicitly, and the reusable workflow requires them. Their values come from the release job's GitHub environment. Keep this forwarding when adding another caller; GitHub otherwise supplies empty values even when the environment secrets exist.
 
-Require **Next.js quality and E2E** and **Biome lint** in branch protection. The first check passes an intentional skip for unaffected apps and fails selection or app-job errors. Coverage keeps `NODE_ENV=test`. Production build output, environment files and browser login state are never cached or uploaded as artifacts.
+Require **Next.js quality and E2E** and **Biome lint** in branch protection. The first check accepts a skipped app job only when successful selection explicitly reports no affected apps. It fails when selection fails or when selected app work fails, is cancelled, or is skipped. Coverage keeps `NODE_ENV=test`. Production build output, environment files and browser login state are never cached or uploaded as artifacts.
 
 ## Repository lint
 
