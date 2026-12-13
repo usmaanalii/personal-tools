@@ -1,7 +1,6 @@
 name: Deploy to GitHub Pages
 
 on:
-  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
@@ -21,7 +20,7 @@ concurrency:
 
 jobs:
   selection:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -41,21 +40,14 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup-release-node
-        if: github.event_name != 'pull_request'
-        with:
-          node-version: "24"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        if: github.event_name == 'pull_request'
         with:
           node-version: "24"
       - run: pnpm install --frozen-lockfile --filter personal-tools
-        if: github.event_name != 'pull_request'
       - id: select
         run: node scripts/pages-release/ci.mjs select
         env:
-          GH_TOKEN: ${{ github.event_name != 'pull_request' && github.token || '' }}
+          GH_TOKEN: ${{ github.token }}
           FORCE_BACKEND: ${{ inputs.force_backend }}
-          PULL_REQUEST_BASE_SHA: ${{ github.event.pull_request.base.sha }}
 
   build:
     name: Build and verify the Pages artifact
@@ -115,7 +107,7 @@ jobs:
   quality:
     name: Pages quality and routing
     needs: [selection, build]
-    if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -48,37 +48,32 @@ function deployDiagnostic(error) {
 }
 
 async function select() {
-  const pullRequest = revision.event === 'pull_request'
-  if (!pullRequest) await assertCurrent()
+  await assertCurrent()
   const { base, paths } = await workflowComparison(
     env,
     github,
     'deploy-pages.yml',
-    env.PULL_REQUEST_BASE_SHA,
   )
   const { tasks, reason } = verificationPlan(paths)
-  const result = pullRequest
-    ? { backend: false, pages: false }
-    : await selectRelease(
-        {
-          manual: revision.event === 'workflow_dispatch',
-          forceBackend: env.FORCE_BACKEND === 'true',
-          revision: revision.sha,
-        },
-        {
-          latest: (environment) => latestAttempt(environment, github),
-          readAt: (sha, path) =>
-            execFileSync('git', ['show', `${sha}:${path}`], {
-              encoding: 'utf8',
-            }),
-          changedSince: (base) => {
-            const paths = changedPaths({ base, revision: revision.sha })
-            if (paths === null)
-              throw new Error('No comparable release baseline')
-            return paths
-          },
-        },
-      )
+  const result = await selectRelease(
+    {
+      manual: revision.event === 'workflow_dispatch',
+      forceBackend: env.FORCE_BACKEND === 'true',
+      revision: revision.sha,
+    },
+    {
+      latest: (environment) => latestAttempt(environment, github),
+      readAt: (sha, path) =>
+        execFileSync('git', ['show', `${sha}:${path}`], {
+          encoding: 'utf8',
+        }),
+      changedSince: (base) => {
+        const paths = changedPaths({ base, revision: revision.sha })
+        if (paths === null) throw new Error('No comparable release baseline')
+        return paths
+      },
+    },
+  )
   const release = result.backend || result.pages
   const quality = release || tasks.has('pages') || tasks.has('functions')
   appendFileSync(

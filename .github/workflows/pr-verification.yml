@@ -1,0 +1,208 @@
+name: Pages and Prototype PR verification
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  selection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      prototype: ${{ steps.select.outputs.prototype }}
+      functions: ${{ steps.select.outputs.functions }}
+      pages: ${{ steps.select.outputs.pages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24"
+      - name: Test verification selection
+        run: node --test scripts/prototype-e2e/*.test.mjs
+      - id: select
+        run: node scripts/prototype-e2e/pr-ci.mjs
+        env:
+          PULL_REQUEST_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+
+  suites:
+    name: Shared integration and Deno checks
+    needs: selection
+    if: needs.selection.outputs.prototype == 'true' || needs.selection.outputs.functions == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-release-node
+        with:
+          node-version: "24"
+      # The suites import each other's code and run Prototype data generators.
+      - run: pnpm install --frozen-lockfile --filter prototype... --filter edge-functions...
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Prototype integration tests
+        if: needs.selection.outputs.prototype == 'true'
+        run: pnpm test
+      - name: Edge Function API contract tests
+        if: needs.selection.outputs.functions == 'true'
+        run: pnpm test:functions
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        if: needs.selection.outputs.functions == 'true'
+        with:
+          deno-version: "2.9.6"
+      - name: Frozen Deno entry point checks
+        if: needs.selection.outputs.functions == 'true'
+        run: pnpm --filter edge-functions check:deno
+
+  browser:
+    name: Prototype browser journeys
+    needs: selection
+    if: needs.selection.outputs.prototype == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-release-node
+        with:
+          node-version: "24"
+      - run: pnpm install --frozen-lockfile --filter prototype... --filter edge-functions...
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: "2.9.6"
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6.1.0
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install Chromium system dependencies
+        run: pnpm --filter prototype exec playwright install-deps chromium
+      - name: Install Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm --filter prototype exec playwright install chromium
+      - name: Production frontend journeys (fixture verses, local Deno dictionary)
+        run: pnpm test:e2e
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: |
+            apps/prototype/playwright-report/
+            apps/prototype/test-results/
+          retention-days: 7
+
+  pages:
+    name: Pages artifact and release policy checks
+    needs: selection
+    if: needs.selection.outputs.pages == 'true' || needs.selection.outputs.functions == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-release-node
+        with:
+          node-version: "24"
+      - name: Install the required workspace packages
+        env:
+          BUILD_SELECTED: ${{ needs.selection.outputs.pages }}
+        run: |
+          filters=(--filter personal-tools)
+          if [ "$BUILD_SELECTED" = true ]; then
+            # The Quran generator imports Edge Function modules.
+            filters+=(--filter prototype... --filter edge-functions...)
+          fi
+          pnpm install --frozen-lockfile "${filters[@]}"
+      - run: pnpm test:release:pages
+      - uses: actions/setup-python@v6
+        if: needs.selection.outputs.pages == 'true'
+        with:
+          python-version: "3.12"
+      - name: Build the complete Pages artifact
+        if: needs.selection.outputs.pages == 'true'
+        run: pnpm build:pages
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_ACCOUNT_DELETION_ENABLED: "false"
+          VITE_QURAN_COM_MUSHAF_PREVIEW: "false"
+      - name: Install Chromium
+        if: needs.selection.outputs.pages == 'true'
+        run: pnpm --filter prototype exec playwright install --with-deps chromium
+      - name: Verify the complete artifact under the deployment prefix
+        if: needs.selection.outputs.pages == 'true'
+        run: pnpm test:pages
+        env:
+          VITE_QURAN_COM_MUSHAF_PREVIEW: "false"
+      - name: Build standalone Storybook
+        if: needs.selection.outputs.pages == 'true'
+        run: pnpm --filter @scratch-pages/ui build:storybook
+      - name: Verify catalogue component presentation
+        if: needs.selection.outputs.pages == 'true'
+        run: pnpm test:catalogue
+
+  prototype-required:
+    name: playwright
+    needs: [selection, suites, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require selected Prototype work to succeed
+        env:
+          SELECTION_RESULT: ${{ needs.selection.result }}
+          PROTOTYPE_SELECTED: ${{ needs.selection.outputs.prototype }}
+          FUNCTIONS_SELECTED: ${{ needs.selection.outputs.functions }}
+          SUITES_RESULT: ${{ needs.suites.result }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
+        run: |
+          if [ "$SELECTION_RESULT" != success ]; then
+            echo 'Prototype E2E selection failed.'
+            exit 1
+          fi
+
+          case "$PROTOTYPE_SELECTED:$FUNCTIONS_SELECTED:$SUITES_RESULT:$BROWSER_RESULT" in
+            true:*:success:success|false:true:success:skipped) echo 'Prototype verification passed.' ;;
+            false:false:skipped:skipped) echo 'Prototype E2E unaffected.' ;;
+            *) echo 'Prototype verification did not complete as selected.'; exit 1 ;;
+          esac
+
+  pages-required:
+    name: Pages quality and routing
+    needs: [selection, suites, pages]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require selected Pages work to succeed
+        env:
+          SELECTION_RESULT: ${{ needs.selection.result }}
+          PROTOTYPE_SELECTED: ${{ needs.selection.outputs.prototype }}
+          PAGES_SELECTED: ${{ needs.selection.outputs.pages }}
+          FUNCTIONS_SELECTED: ${{ needs.selection.outputs.functions }}
+          SUITES_RESULT: ${{ needs.suites.result }}
+          PAGES_RESULT: ${{ needs.pages.result }}
+        run: |
+          if [ "$SELECTION_RESULT" != success ]; then
+            echo 'Pages quality selection failed.'
+            exit 1
+          fi
+
+          case "$PAGES_SELECTED:$FUNCTIONS_SELECTED:$PROTOTYPE_SELECTED:$SUITES_RESULT:$PAGES_RESULT" in
+            true:true:*:success:success|false:true:*:success:success|true:false:true:success:success|true:false:false:skipped:success)
+              echo 'Pages quality passed.' ;;
+            false:false:*:*:skipped) echo 'Pages quality unaffected.' ;;
+            *) echo 'Pages quality did not complete as selected.'; exit 1 ;;
+          esac

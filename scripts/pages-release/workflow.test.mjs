@@ -237,7 +237,7 @@ for (const { scenario, selection, selected, browser, status } of [
   })
 }
 
-function getPullRequestSelection(t, command, paths, { baseOverride } = {}) {
+function getPullRequestSelection(t, paths, { baseOverride } = {}) {
   const cwd = mkdtempSync(join(tmpdir(), 'pr-selection-'))
   t.after(() => rmSync(cwd, { recursive: true, force: true }))
   const githubOutput = join(cwd, 'output')
@@ -269,79 +269,73 @@ function getPullRequestSelection(t, command, paths, { baseOverride } = {}) {
   git('merge', '--no-ff', '-m', 'Tested PR merge', 'feature')
   const sha = git('rev-parse', 'HEAD')
 
-  const result = spawnSync(command, {
-    shell: true,
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      GIT_DIR: join(cwd, '.git'),
-      GIT_WORK_TREE: cwd,
-      GITHUB_EVENT_NAME: 'pull_request',
-      GITHUB_REF: 'refs/pull/1/merge',
-      GITHUB_SHA: sha,
-      GITHUB_OUTPUT: githubOutput,
-      PULL_REQUEST_BASE_SHA: baseOverride ?? base,
+  const result = spawnSync(
+    process.execPath,
+    ['scripts/prototype-e2e/pr-ci.mjs'],
+    {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        GIT_DIR: join(cwd, '.git'),
+        GIT_WORK_TREE: cwd,
+        GITHUB_EVENT_NAME: 'pull_request',
+        GITHUB_REF: 'refs/pull/1/merge',
+        GITHUB_SHA: sha,
+        GITHUB_OUTPUT: githubOutput,
+        PULL_REQUEST_BASE_SHA: baseOverride ?? base,
+      },
     },
-  })
+  )
 
   assert.equal(result.status, 0, result.stderr)
 
   return readFileSync(githubOutput, 'utf8')
 }
 
-function getPagesPrSelection(t, paths, options) {
-  const selection = releaseWorkflow().jobs.selection.steps.find(
-    ({ id }) => id === 'select',
-  )
-
-  return (
-    getPullRequestSelection(t, selection.run, paths, options).split('\n')[0] +
-    '\n'
-  )
-}
-
-test('the Pages selector reports a Next-only pull request as unaffected', (t) => {
-  const output = getPagesPrSelection(t, [
+test('the PR selector reports a Next-only pull request as unaffected', (t) => {
+  const output = getPullRequestSelection(t, [
     'apps/next-vercel-supabase-app/src/app/page.tsx',
   ])
 
-  assert.equal(output, 'quality=false\n')
+  assert.equal(output, 'prototype=false\nfunctions=false\npages=false\n')
 })
 
-test('the Pages selector reports a Quran function README-only pull request as unaffected', (t) => {
-  const output = getPagesPrSelection(t, ['supabase/functions/quran/README.md'])
+test('the PR selector reports a Quran function README-only pull request as unaffected', (t) => {
+  const output = getPullRequestSelection(t, [
+    'supabase/functions/quran/README.md',
+  ])
 
-  assert.equal(output, 'quality=false\n')
+  assert.equal(output, 'prototype=false\nfunctions=false\npages=false\n')
 })
 
-test('the Pages selector reports a Prototype guide-only pull request as unaffected', (t) => {
-  const output = getPagesPrSelection(t, ['apps/prototype/AGENTS.md'])
+test('the PR selector reports a Prototype guide-only pull request as unaffected', (t) => {
+  const output = getPullRequestSelection(t, ['apps/prototype/AGENTS.md'])
 
-  assert.equal(output, 'quality=false\n')
+  assert.equal(output, 'prototype=false\nfunctions=false\npages=false\n')
 })
 
 for (const path of [
   'packages/ui/.storybook/prototypes/mushaf.mdx',
   'apps/prototype/public/qul/p1.json',
 ]) {
-  test(`the Pages selector selects quality when a README changes alongside ${path}`, (t) => {
-    const output = getPagesPrSelection(t, [
+  test(`the PR selector selects Pages when a README changes alongside ${path}`, (t) => {
+    const output = getPullRequestSelection(t, [
       'supabase/functions/quran/README.md',
       path,
     ])
 
-    assert.equal(output, 'quality=true\n')
+    assert.match(output, /^pages=true$/m)
   })
 }
 
-test('the Pages selector selects quality when it cannot read the pull request base', (t) => {
-  const output = getPagesPrSelection(
+test('the PR selector selects all three tasks when it cannot read the pull request base', (t) => {
+  const output = getPullRequestSelection(
     t,
     ['apps/next-vercel-supabase-app/src/app/page.tsx'],
     { baseOverride: '1'.repeat(40) },
   )
 
-  assert.equal(output, 'quality=true\n')
+  assert.equal(output, 'prototype=true\nfunctions=true\npages=true\n')
 })
 
 test('the Pages check distinguishes unaffected, completed and incomplete quality work', () => {

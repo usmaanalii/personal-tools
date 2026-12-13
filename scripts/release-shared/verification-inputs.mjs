@@ -22,6 +22,7 @@ const rootInputs = new Map([
   ['.github/workflows/lint.yml', ['biome', 'ruff']],
   ['.github/workflows/deploy-pages.yml', generators],
   ['.github/workflows/e2e.yml', generators],
+  ['.github/workflows/pr-verification.yml', generators],
   ['.github/workflows/next-app.yml', ['next']],
   ['.github/workflows/vercel-app.yml', ['next']],
   ['.github/workflows/account-deletion-production.yml', ['functions']],

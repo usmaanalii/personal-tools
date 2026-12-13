@@ -1,7 +1,6 @@
 name: Playwright E2E Tests
 
 on:
-  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
@@ -40,7 +39,6 @@ jobs:
         run: node scripts/prototype-e2e/ci.mjs
         env:
           GH_TOKEN: ${{ github.event_name == 'push' && github.token || '' }}
-          PULL_REQUEST_BASE_SHA: ${{ github.event.pull_request.base.sha }}
 
   browser:
     needs: changes

@@ -36,7 +36,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --filter personal-tools
         if: steps.select.outputs.biome == 'true'
       - run: pnpm exec biome lint . --error-on-warnings
         if: steps.select.outputs.biome == 'true'
