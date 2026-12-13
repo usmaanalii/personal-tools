@@ -87,3 +87,12 @@ test('skips Prototype E2E for a Prototype agent-guide-only pull request', async 
 
   assert.equal(selected, false)
 })
+
+test('selects Prototype verification when a new workspace package has no known consumers', async () => {
+  const selected = await selectPrototypeE2e(
+    { event: 'pull_request', pullRequestBase: 'a'.repeat(40) },
+    { changedSince: () => ['packages/new-package/package.json'] },
+  )
+
+  assert.equal(selected, true)
+})

@@ -60,14 +60,16 @@ export function reportComparison({
   paths,
   selected,
   summary,
+  reason,
 }) {
   const baseline = commitSha.test(base) ? base : 'no baseline'
   const outcome = selected ? 'selected' : 'unaffected'
-  const reason =
-    paths === null
+  const explanation =
+    reason ??
+    (paths === null
       ? 'Comparison unavailable; verifying conservatively.'
-      : `${paths.length} changed path(s). ${selected ? 'At least one task input changed.' : 'No task inputs changed.'}`
-  const message = `${task}: ${outcome}. Baseline ${baseline}; tested revision ${revision}. ${reason}`
+      : `${paths.length} changed path(s). ${selected ? 'At least one task input changed.' : 'No task inputs changed.'}`)
+  const message = `${task}: ${outcome}. Baseline ${baseline}; tested revision ${revision}. ${explanation}`
   console.log(message)
   if (summary) appendFileSync(summary, `${message}\n`)
 }

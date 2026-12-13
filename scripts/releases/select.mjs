@@ -5,6 +5,7 @@ import {
   reportComparison,
 } from '../release-shared/comparison.mjs'
 import { githubRepository } from '../release-shared/github.mjs'
+import { verificationPlan } from '../release-shared/verification-inputs.mjs'
 import { projects } from './config.mjs'
 import { selectProjects } from './selection.mjs'
 
@@ -58,13 +59,18 @@ for (const config of projects()) {
       )
     }
   }
-  const affected = selectProjects([config], paths).length > 0
+  const plan = isPullRequest ? verificationPlan(paths) : null
+  const affected =
+    isPullRequest && config.key === 'next'
+      ? plan.tasks.has('next')
+      : selectProjects([config], paths).length > 0
   if (isPullRequest) {
     reportComparison({
       task: `${config.key} quality`,
       base,
       revision: sha,
       paths,
+      reason: plan.reason,
       selected: affected,
       summary: process.env.GITHUB_STEP_SUMMARY,
     })

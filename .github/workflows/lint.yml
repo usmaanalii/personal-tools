@@ -13,19 +13,42 @@ jobs:
   lint:
     name: Biome lint
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - id: select
+        run: node scripts/release-shared/lint-ci.mjs
+        env:
+          GH_TOKEN: ${{ github.event_name == 'push' && github.token || '' }}
+          PULL_REQUEST_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      - uses: pnpm/action-setup@v6
+        if: steps.select.outputs.biome == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.select.outputs.biome == 'true'
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        if: steps.select.outputs.biome == 'true'
       - run: pnpm exec biome lint . --error-on-warnings
+        if: steps.select.outputs.biome == 'true'
       - run: pnpm format:check
+        if: steps.select.outputs.biome == 'true'
       - uses: actions/setup-python@v6
+        if: steps.select.outputs.ruff == 'true'
         with:
           python-version: "3.12"
       - run: python -m pip install -r requirements-lint.txt
+        if: steps.select.outputs.ruff == 'true'
       - run: python -m ruff check .
+        if: steps.select.outputs.ruff == 'true'
       - run: python -m ruff format --check .
+        if: steps.select.outputs.ruff == 'true'

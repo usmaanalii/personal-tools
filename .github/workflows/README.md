@@ -8,6 +8,10 @@ Let PR workflows start, then decide which jobs need to run. Prototype E2E uses t
 
 Pages, Prototype E2E and Next PR selectors compare the tested GitHub merge commit with its first parent and verify that the parent matches the event's base SHA. A missing or mismatched base selects verification conservatively. The comparison records both paths of a move and includes deleted files. The PR selection job summaries show the baseline, tested revision and whether missing comparison data forced verification. Prototype also reports its push comparison against successful verification history. Unexpected Git failures fail the selection job. Pages and Vercel keep their existing production release baselines and recovery decisions.
 
+[Verification input ownership](../../scripts/release-shared/verification-inputs.mjs) drives all four PR workflows, plus Prototype and lint push verification. It records the workspace consumers, the Prototype stories and QUL assets used by Storybook, and the Prototype generators and shared Quran sources used by the Edge Functions. Changes to workspace configuration or lockfiles select all application checks and Biome. Paths without a known owner select every verification task. Manual Prototype and lint runs verify their full scopes. Pages and Vercel still use their production comparisons on main.
+
+On PRs, Pages builds and installs Chromium only to verify artifact or catalogue inputs. Function-only changes can select the Pages and Prototype function checks without installing Chromium. Prototype frontend checks keep their local Deno dictionary server. Lint selects Biome and Ruff from their respective inputs and uses successful lint push history on main. All four workflows still report their named checks on an unaffected PR.
+
 The `playwright` check reports success when selected browser work passes or when successful selection explicitly reports an unaffected change. It fails if selection fails or if selected work fails or skips.
 
 The Vercel workflow uses a project list and an always-running summary check for the same reason.
@@ -76,7 +80,7 @@ Prototype E2E and the Pages quality job install Deno 2.9.6 and run `pnpm --filte
 
 ## Combined Pages artifact and Storybook
 
-`deploy-pages.yml` is the only Pages deployment owner. On PRs it compares the tested merge commit with the PR base. Changes limited to the Next app, the Prototype agent guide or the Quran function README skip the Pages build and quality work. Any other change or an unavailable comparison selects the frontend and function tests, `pnpm build:pages`, and the Pages and catalogue browser checks. Those jobs use Node 24 and a frozen workspace installation. PR jobs have read-only access and skip artifact upload and deployment.
+`deploy-pages.yml` is the only Pages deployment owner. On PRs it compares the tested merge commit with the PR base. The verification input policy selects Pages artifact and function checks independently. Changes limited to the Next app or confirmed documentation skip Pages work. An unavailable comparison selects all Pages checks. Those jobs use Node 24 and a frozen workspace installation. PR jobs have read-only access and skip artifact upload and deployment.
 
 The **Pages quality and routing** check passes when selected quality work succeeds or when successful selection confirms an unaffected change. It fails when selection fails or selected work fails or skips. This check can be required in branch protection.
 

@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import test from 'node:test'
+import { verificationPlan } from '../release-shared/verification-inputs.mjs'
+
+test('Pages and catalogue browser specs select their own workflow and Biome', () => {
+  for (const suite of ['pages', 'catalogue']) {
+    const { tasks } = verificationPlan([
+      `apps/prototype/tests/${suite}/routing.e2e.ts`,
+    ])
+
+    assert.deepEqual(tasks, new Set(['pages', 'biome']))
+  }
+})
+
+const all = ['next', 'prototype', 'functions', 'pages', 'biome', 'ruff']
+for (const [scenario, paths, expected] of [
+  [
+    'Next source',
+    ['apps/next-vercel-supabase-app/src/app/page.tsx'],
+    ['next', 'biome'],
+  ],
+  [
+    'shared auth',
+    ['packages/auth/src/index.ts'],
+    ['next', 'prototype', 'pages', 'biome'],
+  ],
+  [
+    'shared API contract',
+    ['packages/api-contracts/src/index.ts'],
+    ['next', 'prototype', 'pages', 'functions', 'biome'],
+  ],
+  [
+    'function tests',
+    ['supabase/functions/tests/quran/dictionary.test.ts'],
+    ['functions', 'biome'],
+  ],
+  [
+    'local dictionary server',
+    ['supabase/functions/quran/index.ts'],
+    ['prototype', 'pages', 'functions', 'biome'],
+  ],
+  [
+    'Python dictionary generator',
+    ['apps/prototype/scripts/lane-data/import.py'],
+    ['prototype', 'pages', 'functions', 'ruff'],
+  ],
+  [
+    'shipped Storybook MDX and a Next edit',
+    [
+      'packages/ui/.storybook/prototypes/mushaf.mdx',
+      'apps/next-vercel-supabase-app/src/app/page.tsx',
+    ],
+    ['pages', 'next', 'biome'],
+  ],
+  [
+    'Prototype QUL assets used by Storybook',
+    ['apps/prototype/public/qul/p1.json'],
+    ['prototype', 'pages', 'biome'],
+  ],
+  ['Next workflow', ['.github/workflows/next-app.yml'], ['next']],
+  ['Ruff configuration', ['pyproject.toml'], ['ruff']],
+  [
+    'workspace lockfile',
+    ['pnpm-lock.yaml'],
+    ['next', 'prototype', 'pages', 'functions', 'biome'],
+  ],
+  [
+    'documentation',
+    [
+      'AGENTS.md',
+      'supabase/functions/quran/README.md',
+      'docs/style-guide/README.md',
+    ],
+    [],
+  ],
+  ['unowned files', ['new-folder/tool.sh'], all],
+  ['unavailable comparison', null, all],
+]) {
+  test(`selects the expected verification for ${scenario}`, () => {
+    assert.deepEqual(verificationPlan(paths).tasks, new Set(expected))
+  })
+}
+
+test('changes to each declared workspace dependency select its application consumers', () => {
+  const workspaceManifest = (directory) =>
+    JSON.parse(
+      readFileSync(
+        new URL(`../../${directory}/package.json`, import.meta.url),
+        'utf8',
+      ),
+    )
+  const packages = new Map(
+    readdirSync(new URL('../../packages/', import.meta.url)).map((entry) => {
+      const directory = `packages/${entry}`
+      return [workspaceManifest(directory).name, directory]
+    }),
+  )
+  const consumers = [
+    ['apps/next-vercel-supabase-app', ['next']],
+    ['apps/prototype', ['prototype', 'pages']],
+    ['supabase/functions', ['functions']],
+  ]
+  for (const [directory, required] of consumers) {
+    const manifest = workspaceManifest(directory)
+    const dependencies = {
+      ...manifest.dependencies,
+      ...manifest.devDependencies,
+    }
+    const externalWorkspacePackages = Object.entries(dependencies).filter(
+      ([, version]) => version.startsWith('workspace:'),
+    )
+    for (const [name] of externalWorkspacePackages) {
+      const dependency = packages.get(name)
+      assert.ok(
+        dependency,
+        `Unmapped workspace dependency ${name} of ${directory}`,
+      )
+      const { tasks } = verificationPlan([`${dependency}/src/index.ts`])
+      for (const task of required) {
+        assert.ok(tasks.has(task), `${name} changes must select ${task}`)
+      }
+    }
+  }
+})

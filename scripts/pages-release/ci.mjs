@@ -5,6 +5,7 @@ import {
   reportComparison,
 } from '../release-shared/comparison.mjs'
 import { githubRepository } from '../release-shared/github.mjs'
+import { verificationPlan } from '../release-shared/verification-inputs.mjs'
 import { releaseBackend } from './backend.mjs'
 import { latestAttempt, verifyCurrentMain } from './github.mjs'
 import { canPublish, selectRelease } from './policy.mjs'
@@ -18,11 +19,6 @@ const revision = {
   event: env.GITHUB_EVENT_NAME,
 }
 const github = githubRepository(env.GITHUB_REPOSITORY, env.GH_TOKEN)
-const documentationOnlyFiles = [
-  'apps/prototype/AGENTS.md',
-  'supabase/functions/quran/README.md',
-]
-
 async function supabaseMetadata(url, token) {
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
@@ -58,22 +54,23 @@ async function select() {
       revision: revision.sha,
       pullRequest: true,
     })
-    const selected =
-      paths === null ||
-      paths.some(
-        (path) =>
-          !documentationOnlyFiles.includes(path) &&
-          !path.startsWith('apps/next-vercel-supabase-app/'),
-      )
-    appendFileSync(env.GITHUB_OUTPUT, `quality=${selected}\n`)
-    reportComparison({
-      task: 'Pages quality',
-      base,
-      revision: revision.sha,
-      paths,
-      selected,
-      summary: env.GITHUB_STEP_SUMMARY,
-    })
+    const { tasks, reason } = verificationPlan(paths)
+    const quality = tasks.has('pages') || tasks.has('functions')
+    appendFileSync(env.GITHUB_OUTPUT, `quality=${quality}\n`)
+    for (const task of ['pages', 'prototype', 'functions']) {
+      const selected =
+        task === 'prototype' ? quality && tasks.has(task) : tasks.has(task)
+      appendFileSync(env.GITHUB_OUTPUT, `verify_${task}=${selected}\n`)
+      reportComparison({
+        task: `Pages verification / ${task}`,
+        base,
+        revision: revision.sha,
+        paths,
+        reason,
+        selected,
+        summary: env.GITHUB_STEP_SUMMARY,
+      })
+    }
     return
   }
 

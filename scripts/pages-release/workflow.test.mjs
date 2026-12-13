@@ -294,7 +294,10 @@ function getPagesPrSelection(t, paths, options) {
     ({ id }) => id === 'select',
   )
 
-  return getPullRequestSelection(t, selection.run, paths, options)
+  return (
+    getPullRequestSelection(t, selection.run, paths, options).split('\n')[0] +
+    '\n'
+  )
 }
 
 test('the Pages selector reports a Next-only pull request as unaffected', (t) => {
