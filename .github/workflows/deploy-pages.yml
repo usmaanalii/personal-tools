@@ -1,31 +1,27 @@
-name: Deploy to GitHub Pages
-
-on:
+name: S3 candidate rehearsal (writes disabled)
+"on":
   push:
-    branches: [main]
+    branches:
+      - test/140-s3-cutover-verify
   workflow_dispatch:
     inputs:
       force_backend:
         description: Redeploy and verify both Edge Functions even when the backend inputs match the last verified release
         type: boolean
         default: false
-
 permissions:
   contents: read
-
 concurrency:
-  group: pages-${{ github.ref }}
+  group: pages-cutover-test-${{ github.ref }}
   queue: max
   cancel-in-progress: false
-
 jobs:
   selection:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/test/140-s3-cutover-verify'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
-      deployments: read
       actions: read
     outputs:
       quality: ${{ steps.select.outputs.quality }}
@@ -38,7 +34,7 @@ jobs:
       backend: ${{ steps.select.outputs.backend }}
       pages: ${{ steps.select.outputs.pages }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -51,7 +47,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE_BACKEND: ${{ inputs.force_backend }}
-
   suites:
     name: Shared integration and Deno checks
     needs: selection
@@ -65,7 +60,6 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
-      # The suites import each other's code and run Prototype data generators.
       - run: pnpm install --frozen-lockfile --filter prototype... --filter edge-functions...
       - uses: actions/setup-python@v6
         with:
@@ -79,11 +73,10 @@ jobs:
       - uses: denoland/setup-deno@v2
         if: needs.selection.outputs.verify_functions == 'true'
         with:
-          deno-version: "2.9.6"
+          deno-version: 2.9.6
       - name: Frozen Deno entry point checks
         if: needs.selection.outputs.verify_functions == 'true'
         run: pnpm --filter edge-functions check:deno
-
   browser:
     name: Prototype browser journeys
     needs: selection
@@ -103,7 +96,7 @@ jobs:
           python-version: "3.12"
       - uses: denoland/setup-deno@v2
         with:
-          deno-version: "2.9.6"
+          deno-version: 2.9.6
       - name: Cache Playwright browsers
         uses: actions/cache@v6.1.0
         id: playwright-cache
@@ -125,14 +118,13 @@ jobs:
             apps/prototype/playwright-report/
             apps/prototype/test-results/
           retention-days: 7
-
   build:
     name: Build and verify the Pages artifact
     needs: selection
     if: needs.selection.outputs.quality == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-release-node
@@ -151,18 +143,15 @@ jobs:
         if: needs.selection.outputs.verify_pages == 'true'
         with:
           python-version: "3.12"
-      - run: pnpm test:release:pages
+      - run: node --test scripts/pages-release/{backend,github,policy,smoke}.test.mjs
       - name: Build the complete Pages artifact
         if: needs.selection.outputs.verify_pages == 'true'
         run: pnpm build:pages
         env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-          VITE_ACCOUNT_DELETION_ENABLED: ${{ github.ref == 'refs/heads/main' && 'true' || 'false' }}
-          VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE: ${{ github.ref == 'refs/heads/main' && (vars.PROTOTYPE_POLICY_EFFECTIVE_DATE || vars.PLAYGROUND_POLICY_EFFECTIVE_DATE) || '' }}
-          PROTOTYPE_POLICY_CONTACT: ${{ github.ref == 'refs/heads/main' && (secrets.PROTOTYPE_POLICY_CONTACT || secrets.PLAYGROUND_POLICY_CONTACT) || '' }}
-          VITE_QURAN_COM_MUSHAF_HOSTED_URL: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL || '' }}
-          VITE_QURAN_COM_MUSHAF_PREVIEW: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL != '' && 'true' || 'false' }}
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_test_only
+          VITE_ACCOUNT_DELETION_ENABLED: "false"
+          VITE_QURAN_COM_MUSHAF_PREVIEW: "false"
       - name: Install Chromium
         if: needs.selection.outputs.verify_pages == 'true'
         run: pnpm --filter prototype exec playwright install --with-deps chromium
@@ -170,23 +159,34 @@ jobs:
         if: needs.selection.outputs.verify_pages == 'true'
         run: pnpm test:pages
         env:
-          VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE: ${{ github.ref == 'refs/heads/main' && (vars.PROTOTYPE_POLICY_EFFECTIVE_DATE || vars.PLAYGROUND_POLICY_EFFECTIVE_DATE) || '' }}
-          VITE_QURAN_COM_MUSHAF_PREVIEW: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL != '' && 'true' || 'false' }}
+          VITE_QURAN_COM_MUSHAF_PREVIEW: "false"
       - name: Build standalone Storybook
         if: needs.selection.outputs.verify_pages == 'true'
         run: pnpm --filter @scratch-pages/ui build:storybook
       - name: Verify catalogue component presentation
         if: needs.selection.outputs.verify_pages == 'true'
         run: pnpm test:catalogue
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+      - name: Package exact verified Pages artifact
+        if: needs.selection.outputs.pages == 'true'
+        run: |-
+          tar -cf pages.tar -C apps/prototype/dist .
+          sha256sum pages.tar > pages.sha256
+      - uses: actions/upload-artifact@v7
         if: needs.selection.outputs.pages == 'true'
         with:
-          path: apps/prototype/dist
-
+          name: s3-verified-pages
+          path: |-
+            pages.tar
+            pages.sha256
+          if-no-files-found: error
+          retention-days: 1
   quality:
     name: Pages quality and routing
-    needs: [selection, suites, build]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    needs:
+      - selection
+      - suites
+      - build
+    if: ${{ !cancelled() && github.ref == 'refs/heads/test/140-s3-cutover-verify' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -211,10 +211,12 @@ jobs:
             false:skipped) echo 'Pages quality unaffected.' ;;
             *) echo 'Pages quality did not complete as selected.'; exit 1 ;;
           esac
-
   prototype-required:
     name: playwright
-    needs: [selection, suites, browser]
+    needs:
+      - selection
+      - suites
+      - browser
     if: ${{ always() && github.event_name == 'push' }}
     runs-on: ubuntu-latest
     steps:
@@ -235,51 +237,38 @@ jobs:
             false:false:skipped:*) echo 'Prototype E2E unaffected.' ;;
             *) echo 'Prototype verification did not complete as selected.'; exit 1 ;;
           esac
-
   backend:
     name: Deploy and verify Supabase Edge Functions
-    needs: [selection, suites, build]
-    if: >-
-      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
-      needs.selection.outputs.backend == 'true'
+    needs:
+      - selection
+      - suites
+      - build
+    if: github.ref == 'refs/heads/test/140-s3-cutover-verify' && github.run_attempt == 1 && needs.selection.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    environment: supabase-production
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-release-node
+      - uses: actions/setup-node@v7
         with:
           node-version: "24"
-      - run: pnpm install --frozen-lockfile
-      - name: Generate licensed release assets
-        run: |
-          pnpm --filter prototype quran:backend
-          pnpm --filter prototype lane:data
-          pnpm --filter prototype mufradat:data
-          pnpm --filter prototype exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran-reader/coverage-data
-      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
-        with:
-          version: "3.0.0"
-      - name: Deploy and verify the greeting and Quran reader
-        run: node scripts/pages-release/ci.mjs backend
+      - run: node scripts/pages-release/ci.mjs current
         env:
           GH_TOKEN: ${{ github.token }}
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-
+      - run: echo 'Backend gate passed. Deployment writes disabled.'
   gate:
     name: Require a verified backend before publishing Pages
-    needs: [selection, suites, build, backend]
-    if: >-
-      !cancelled() && github.ref == 'refs/heads/main' &&
-      needs.selection.outputs.pages == 'true'
+    needs:
+      - selection
+      - suites
+      - build
+      - backend
+    if: "!cancelled() && github.ref == 'refs/heads/test/140-s3-cutover-verify' && needs.selection.outputs.pages == 'true'"
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - run: |
@@ -291,41 +280,32 @@ jobs:
           SUITES_RESULT: ${{ needs.suites.result }}
           BACKEND_REQUIRED: ${{ needs.selection.outputs.backend }}
           BACKEND_RESULT: ${{ needs.backend.result }}
-      - name: Verify the production deletion function before publication
-        run: node scripts/releases/account-deletion-production.mjs supabase
-        env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-
   deploy:
     needs: gate
     if: ${{ !cancelled() && needs.gate.result == 'success' }}
-    outputs:
-      page_url: ${{ steps.deployment.outputs.page_url }}
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Require a fresh run at the current main revision
-        run: node scripts/pages-release/ci.mjs current
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: node scripts/pages-release/ci.mjs current
         env:
           GH_TOKEN: ${{ github.token }}
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
-
+      - uses: actions/download-artifact@v8
+        with:
+          name: s3-verified-pages
+      - run: |-
+          sha256sum -c pages.sha256
+          echo 'Verified the exact Pages artifact from this run. Publication writes disabled.'
   verify:
     name: Verify the published Pages site
-    needs: [selection, deploy]
-    if: >-
-      !cancelled() && needs.selection.result == 'success' &&
-      needs.selection.outputs.pages == 'true'
+    needs:
+      - selection
+      - deploy
+    if: "!cancelled() && needs.selection.result == 'success' && needs.selection.outputs.pages == 'true'"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -337,19 +317,3 @@ jobs:
           fi
         env:
           DEPLOY_RESULT: ${{ needs.deploy.result }}
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup-release-node
-        with:
-          node-version: "24"
-      - run: pnpm install --frozen-lockfile --filter prototype...
-      - name: Install Chromium
-        run: pnpm --filter prototype exec playwright install --with-deps chromium
-      - name: Verify the public Pages routes
-        run: PLAYWRIGHT_BASE_URL="${PLAYWRIGHT_BASE_URL%/}/" pnpm test:pages
-        env:
-          PLAYWRIGHT_BASE_URL: ${{ needs.deploy.outputs.page_url }}
-          VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE: ${{ (vars.PROTOTYPE_POLICY_EFFECTIVE_DATE || vars.PLAYGROUND_POLICY_EFFECTIVE_DATE) }}
-          VITE_QURAN_COM_MUSHAF_HOSTED_URL: ${{ vars.QURAN_COM_MUSHAF_HOSTED_URL }}
-          VITE_QURAN_COM_MUSHAF_PREVIEW: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL != '' && 'true' || 'false' }}

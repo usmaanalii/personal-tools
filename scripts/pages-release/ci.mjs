@@ -8,18 +8,28 @@ import { githubRepository } from '../release-shared/github.mjs'
 import { verifiedBase } from '../release-shared/verification-history.mjs'
 import { verificationPlan } from '../release-shared/verification-inputs.mjs'
 import { releaseBackend } from './backend.mjs'
-import { latestAttempt, verifyCurrentMain } from './github.mjs'
+import { verifyCurrentMain } from './github.mjs'
 import { canPublish, selectRelease } from './policy.mjs'
 import { verifyHostedBackend } from './smoke.mjs'
 
 const env = process.env
+const fixture = 'test/140-s3-cutover-verify'
+if (env.GITHUB_REF !== `refs/heads/${fixture}`) {
+  throw new Error('This rehearsal only runs on its disposable branch.')
+}
 const revision = {
-  ref: env.GITHUB_REF,
+  ref: 'refs/heads/main',
   attempt: env.GITHUB_RUN_ATTEMPT,
   sha: env.GITHUB_SHA,
   event: env.GITHUB_EVENT_NAME,
 }
-const github = githubRepository(env.GITHUB_REPOSITORY, env.GH_TOKEN)
+const repository = githubRepository(env.GITHUB_REPOSITORY, env.GH_TOKEN)
+const github = (path) =>
+  repository(
+    path
+      .replace('git/ref/heads/main', `git/ref/heads/${fixture}`)
+      .replace('branch=main', `branch=${encodeURIComponent(fixture)}`),
+  )
 async function supabaseMetadata(url, token) {
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
@@ -67,7 +77,10 @@ async function select() {
       revision: revision.sha,
     },
     {
-      latest: (environment) => latestAttempt(environment, github),
+      latest: () => ({
+        sha: '222dfc57469cf3f86121d42e75f6bba4748d9526',
+        state: 'success',
+      }),
       readAt: (sha, path) =>
         execFileSync('git', ['show', `${sha}:${path}`], {
           encoding: 'utf8',
