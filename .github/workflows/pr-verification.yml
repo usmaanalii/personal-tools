@@ -44,7 +44,7 @@ jobs:
         with:
           node-version: "24"
           install-scope: prototype-functions
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Prototype integration tests
@@ -75,7 +75,7 @@ jobs:
         with:
           node-version: "24"
           install-scope: prototype-functions
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - uses: denoland/setup-deno@v2
@@ -108,7 +108,7 @@ jobs:
           node-version: "24"
           install-scope: ${{ needs.selection.outputs.pages == 'true' && 'pages' || 'root' }}
       - run: pnpm test:release:pages
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         if: needs.selection.outputs.pages == 'true'
         with:
           python-version: "3.12"
