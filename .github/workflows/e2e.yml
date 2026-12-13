@@ -45,6 +45,10 @@ jobs:
     if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     steps:
+      - name: Hold selected Prototype browser work for the cancellation trial
+        if: github.event_name == 'pull_request' && github.head_ref == 'test/140-pages-prototype-cancel'
+        timeout-minutes: 6
+        run: sleep 300
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7

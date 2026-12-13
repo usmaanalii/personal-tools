@@ -59,6 +59,10 @@ jobs:
     if: needs.selection.outputs.quality == 'true'
     runs-on: ubuntu-latest
     steps:
+      - name: Hold selected Pages quality work for the cancellation trial
+        if: github.event_name == 'pull_request' && github.head_ref == 'test/140-pages-prototype-cancel'
+        timeout-minutes: 6
+        run: sleep 300
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
