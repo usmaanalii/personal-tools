@@ -135,3 +135,5 @@ export default defineConfig({
     clearMocks: true,
   },
 })
+
+// Disposable S3 mixed verification fixture.
