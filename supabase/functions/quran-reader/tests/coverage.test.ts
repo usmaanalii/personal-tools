@@ -18,7 +18,7 @@ function requestCoverage(
   )
 }
 
-it('binds ordered word pages to the comparison key and corpus revision', async () => {
+it('returns ordered word pages and rejects cursors for a different word or corpus revision', async () => {
   const words = Array.from({ length: 26 }, (_, index) => ({
     chapter: 2,
     verse: index + 1,
@@ -81,7 +81,7 @@ it('binds ordered word pages to the comparison key and corpus revision', async (
   })
 })
 
-it('looks up exact dictionary evidence for a word without Foundation configuration', async () => {
+it('returns word-level dictionary coverage without Quran Foundation credentials', async () => {
   const lookupCoverage = createCoverageLookup(
     async () => ({
       revision: 'fixture',
@@ -140,7 +140,7 @@ it('looks up exact dictionary evidence for a word without Foundation configurati
   })
 })
 
-it('keeps exact root spelling and uses direct dictionary root indexes', async () => {
+it('returns dictionary coverage for the exact root spelling using root matches', async () => {
   const lookup = createCoverageLookup(
     async () => ({ revision: 'fixture', words: {}, roots: { ظلم: 4 } }),
     {

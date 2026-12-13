@@ -53,7 +53,7 @@ function handler(directory: string) {
   })
 }
 
-it('makes both verified source entries readable while preserving legacy ambiguity responses', async () => {
+it('returns both Mufradat entries in v2 and their IDs as ambiguous in the legacy response', async () => {
   await withData(async (directory) => {
     const read = handler(directory)
     const response = await read(
@@ -77,7 +77,7 @@ it('makes both verified source entries readable while preserving legacy ambiguit
   }, true)
 })
 
-it('serves reviewed Mufradāt entries through the registered function endpoint', async () => {
+it('returns both reviewed Mufradat matches for بعد through the registered function', async () => {
   await withData(async (directory) => {
     const registered =
       Promise.withResolvers<(request: Request) => Promise<Response>>()
@@ -117,7 +117,7 @@ it('serves reviewed Mufradāt entries through the registered function endpoint',
   }, true)
 })
 
-it('serves newly reviewed Al-Baqarah entries from the normal release import', async () => {
+it('returns four reviewed Al-Baqarah matches from release data', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'mufradat-release-'))
   try {
     execFileSync(
@@ -304,7 +304,7 @@ it('returns no match when the lemma mapping is explicitly empty', async () => {
   })
 })
 
-it('rejects changed entry text and succeeds after the original file is restored', async () => {
+it('returns 503 for altered entry text and returns the match after the file is restored', async () => {
   await withData(async (directory) => {
     const path = join(directory, 'entries/jk-l5840.json')
     const original = await readFile(path)
@@ -328,7 +328,7 @@ it('rejects changed entry text and succeeds after the original file is restored'
   })
 })
 
-it('rejects an entry whose identity differs from the reviewed mapping', async () => {
+it('returns 503 when an entry ID differs from the reviewed mapping', async () => {
   await withData(async (directory) => {
     const path = 'entries/jk-l5840.json'
     const original = MufradatEntrySchema.parse(
@@ -343,7 +343,7 @@ it('rejects an entry whose identity differs from the reviewed mapping', async ()
   })
 })
 
-it('reuses loaded data for later lookups in the same function instance', async () => {
+it('returns the same match on a repeat lookup after the bundled files change', async () => {
   await withData(async (directory) => {
     const { legacy: read } = createBundledMufradatReader(
       readFile,

@@ -29,7 +29,7 @@ it('defaults to the Pages origin only when the allowed origins are unset', async
   expect(denied.headers.get('Access-Control-Allow-Origin')).toBeNull()
 })
 
-it('selects credentials for the requested environment and keeps legacy pre-live configuration working', () => {
+it('returns the production credential pair or defaults legacy credentials to pre-live', () => {
   expect(
     resolveQuranCredentials({
       QF_ENV: 'production',
@@ -163,7 +163,7 @@ it.each([
     page: '1000',
   },
 ])(
-  'rejects search without contacting Quran Foundation when $reason',
+  'returns 400 without requesting a token when $reason',
   async ({ query, language, page }) => {
     const params = new URLSearchParams({ query, language, page })
     let tokenRequests = 0
@@ -183,7 +183,7 @@ it.each([
   },
 )
 
-it('rejects duplicate search parameters before reading their values', async () => {
+it('returns 400 for repeated search page parameters', async () => {
   const response = await setup()(
     request('v2/search?query=mercy&language=english&page=1&page=2'),
   )
@@ -632,7 +632,7 @@ it('returns no results for a reversed Arabic phrase', async () => {
   })
 })
 
-it('returns an empty English search when the provider omits navigation', async () => {
+it('returns no English search results when the provider omits navigation', async () => {
   server.use(
     http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
       HttpResponse.json({ access_token: 'token', expires_in: 3600 }),
@@ -1114,7 +1114,7 @@ describe('Quran content proxy', () => {
       error: 'Invalid content request.',
     },
   ])(
-    'rejects a request when $reason',
+    'returns HTTP $status when $reason',
     async ({ path, method, status, error }) => {
       const response = await setup()(request(path, method))
 
@@ -1245,7 +1245,7 @@ describe('Quran content proxy', () => {
     })
     expect(contentRequests).toBe(0)
   })
-  it('returns 502 while a shared token is pending and the other reader still receives content', async () => {
+  it('returns 502 for a cancelled request and 200 for the other request sharing its token', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
     const tokenStarted = Promise.withResolvers<void>()
     const releaseToken = Promise.withResolvers<void>()
@@ -1327,7 +1327,7 @@ describe('Quran content proxy', () => {
     expect(response.status).toBe(502)
   })
 
-  it('requests the English translation available in pre-live', async () => {
+  it('requests English translation 85 in pre-live', async () => {
     upstream()
     let translationId = ''
     server.use(
@@ -1430,7 +1430,7 @@ describe('Quran API recovery and request contracts', () => {
       payload: { access_token: 'private-token', expires_in: '3600' },
     },
   ])(
-    'returns a safe error without requesting content when $reason',
+    'returns 502 without requesting content when $reason',
     async ({ payload }) => {
       let contentRequests = 0
       server.use(
@@ -1454,7 +1454,7 @@ describe('Quran API recovery and request contracts', () => {
     },
   )
 
-  it('rejects a token-shaped error response without contacting the Content API', async () => {
+  it('returns 502 without requesting content when a token-shaped response has status 503', async () => {
     let contentRequests = 0
 
     server.use(
@@ -1483,7 +1483,7 @@ describe('Quran API recovery and request contracts', () => {
     expect(contentRequests).toBe(0)
   })
 
-  it('recovers on a later request after token acquisition fails', async () => {
+  it('returns chapters on a later request after token acquisition fails', async () => {
     upstream()
     server.use(
       http.post(
@@ -1558,7 +1558,7 @@ describe('Quran API recovery and request contracts', () => {
     })
   })
 
-  it('rejects requests after the budget is exhausted and resets exactly at the next minute', async () => {
+  it('returns 429 after 60 requests and accepts a new request at the next minute', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(0)
     upstream()
@@ -1577,7 +1577,7 @@ describe('Quran API recovery and request contracts', () => {
 
 describe('Quran upstream response contracts', () => {
   it.each([429, 503])(
-    'returns a safe response for upstream HTTP %i',
+    'returns a generic content error for upstream HTTP %i',
     async (status) => {
       upstream()
       server.use(
@@ -1594,7 +1594,7 @@ describe('Quran upstream response contracts', () => {
     },
   )
 
-  it('returns a safe error when upstream content is not JSON', async () => {
+  it('returns 502 with a generic error for non-JSON upstream content', async () => {
     upstream()
     server.use(
       http.get(
@@ -1609,7 +1609,7 @@ describe('Quran upstream response contracts', () => {
     })
   })
 
-  it('rejects a request with no Origin header', async () => {
+  it('returns 403 for a legacy request with no Origin header', async () => {
     const response = await setup()(
       new Request('https://example.com/functions/v1/quran-reader/chapters'),
     )
@@ -1766,7 +1766,7 @@ it('returns owned verse content and attribution without provider translation IDs
   })
 })
 
-it('rejects an upstream pagination jump before publishing the owned response', async () => {
+it('returns 502 when upstream verse pagination skips a page', async () => {
   upstream()
   server.use(
     http.get(
@@ -1812,7 +1812,7 @@ it.each([
       ],
     },
   },
-])('returns a safe error when $reason', async ({ payload }) => {
+])('returns 502 when $reason', async ({ payload }) => {
   upstream()
   server.use(
     http.get(
@@ -1852,6 +1852,6 @@ it.each([
     reason: 'a chapter query parameter is unsupported',
     path: 'chapters?extra=1',
   },
-])('rejects a v2 request when $reason', async ({ path }) => {
+])('returns 400 for a v2 request when $reason', async ({ path }) => {
   expect((await setup()(request(`v2/${path}`))).status).toBe(400)
 })

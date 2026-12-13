@@ -182,7 +182,7 @@ it('reports dictionary index matches without loading articles', async () => {
   ).toEqual(['manifest.json', 'index.json'])
 })
 
-it('uses the same Lane catalogue for verse availability and the article route', async () => {
+it('returns Lane availability and matching entry IDs with one catalogue read', async () => {
   providerRequests(provider())
   const assets = indexAssets('catalogue.json', {
     roots: {},
@@ -219,7 +219,7 @@ it('uses the same Lane catalogue for verse availability and the article route', 
   ).toEqual(['manifest.json', 'catalogue.json'])
 })
 
-it('reports multiple root entries and honors an empty lemma override', async () => {
+it('reports multiple Lane matches and missing Mufradat coverage for an empty lemma mapping', async () => {
   const lane = createBundledLaneReader(
     indexAssets('catalogue.json', {
       roots: { سمو: ['n1', 'n2'] },
@@ -266,7 +266,7 @@ it('reports one indexed entry when repeated stems select the same article', asyn
   ).toBe('indexed')
 })
 
-it('isolates a dictionary index failure and keeps the other source and verses available', async () => {
+it('returns verses with Lane temporarily unavailable and restores Lane coverage on retry', async () => {
   const laneAssets = indexAssets('catalogue.json', {
     roots: { سمو: ['n1'] },
     lemmas: {},
@@ -476,7 +476,7 @@ it('returns 502 for a cancelled verses request while another reader can finish l
   }
 })
 
-it('retries a stalled dictionary index on the next verses request', async () => {
+it('restores Lane coverage on the next verse request after a stalled catalogue read', async () => {
   const laneAssets = indexAssets('catalogue.json', {
     roots: { سمو: ['n1'] },
     lemmas: {},
@@ -520,7 +520,7 @@ it('retries a stalled dictionary index on the next verses request', async () => 
   ).toBe('indexed')
 })
 
-it('ends a cancelled dictionary request while the shared catalogue is still loading', async () => {
+it('returns 503 for the cancelled lookup and an empty page for the other lookup', async () => {
   const laneAssets = indexAssets('catalogue.json', {
     roots: {},
     lemmas: {},
@@ -637,7 +637,7 @@ it('shares dictionary index loads between concurrent verse requests and reuses t
   expect(mufradatAssets).toHaveBeenCalledTimes(2)
 })
 
-it('publishes all three source statuses from the Edge Function entry point', async () => {
+it('returns corpus, Lane and Mufradat availability through the registered function', async () => {
   await withChapterAssets(async (directory) => {
     providerRequests(provider())
     const laneAssets = indexAssets('catalogue.json', {
@@ -814,7 +814,7 @@ it('marks a missing occurrence unavailable without borrowing a repeated word’s
   ])
 })
 
-it('identifies grammar-only occurrences without claiming dictionary coverage', async () => {
+it('reports corpus grammar and missing dictionary coverage for a grammar-only occurrence', async () => {
   const chapter = importCorpus('(1:1:1:1)\tbi\tP\tPREFIX|bi+').chapters['1']
   const response = await read(
     provider([{ ...word(), text_uthmani: 'بِ' }]),
@@ -994,7 +994,7 @@ it('returns meanings at the 200 ms grammar deadline when data never arrives', as
   }
 })
 
-it('withholds analysis that reaches its deadline before the timer can run', async () => {
+it('marks grammar temporarily unavailable when the clock reaches the deadline before the timer fires', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   try {
     const response = await read(provider(), false, async () => {
@@ -1018,7 +1018,7 @@ it('withholds analysis that reaches its deadline before the timer can run', asyn
   }
 })
 
-it('keeps meanings when synchronous grammar validation runs past its budget', async () => {
+it('returns word meanings with grammar temporarily unavailable when validation exceeds its budget', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   try {
     const chapter = bismiChapter()
@@ -1072,7 +1072,7 @@ it('retains available analysis completed just before the grammar deadline', asyn
   }
 })
 
-it('represents a real rootless particle as available analysis without inventing a root', async () => {
+it('returns available grammar with null roots for the particle and its prefix', async () => {
   const chapter = importCorpus(
     '(1:7:8:1)\twa\tCONJ\tPREFIX|w:CONJ+\n(1:7:8:2)\tlaA\tNEG\tSTEM|POS:NEG|LEM:laA',
   ).chapters['1']
@@ -1104,7 +1104,7 @@ it('withholds grammar when the authoritative word spelling differs from the corp
   })
 })
 
-it('reads source analysis from an actual compressed chapter asset', async () => {
+it('returns available grammar from the compressed chapter asset', async () => {
   await withChapterAssets(async (directory) => {
     const response = await read(
       provider(),
@@ -1123,7 +1123,7 @@ it('reads source analysis from an actual compressed chapter asset', async () => 
   })
 })
 
-it('preserves meanings instead of publishing analysis from an altered compressed asset', async () => {
+it('returns word meanings with grammar temporarily unavailable for an altered compressed asset', async () => {
   await withChapterAssets(async (directory, assets) => {
     const compressed = gzipSync(
       Buffer.from(assets.raw.toString().replace('سمو', 'جعل')),
@@ -1159,7 +1159,7 @@ it('preserves meanings instead of publishing analysis from an altered compressed
   })
 })
 
-it('withholds a decoded chapter that does not match its pinned content checksum', async () => {
+it('reports grammar temporarily unavailable when the decoded chapter checksum differs', async () => {
   await withChapterAssets(async (directory, assets) => {
     await writeFile(
       join(directory, 'manifest.json'),
@@ -1232,7 +1232,7 @@ it('keeps meanings when decoded chapter content exceeds its declared size', asyn
   })
 })
 
-it('rejects chapter metadata that advertises more decoded bytes than are present', async () => {
+it('reports grammar temporarily unavailable when the declared decoded size is too large', async () => {
   await withChapterAssets(async (directory, assets) => {
     await writeFile(
       join(directory, 'manifest.json'),
@@ -1264,7 +1264,7 @@ it('rejects chapter metadata that advertises more decoded bytes than are present
   })
 })
 
-it('rejects chapter metadata that disagrees with the compressed file size', async () => {
+it('reports grammar temporarily unavailable when the declared compressed size differs', async () => {
   await withChapterAssets(async (directory, assets) => {
     await writeFile(
       join(directory, 'manifest.json'),
@@ -1296,7 +1296,7 @@ it('rejects chapter metadata that disagrees with the compressed file size', asyn
   })
 })
 
-it('refuses a manifest that permits a decoded chapter larger than 3 MB', async () => {
+it('rejects manifest metadata for a decoded chapter larger than 3 MB', async () => {
   await withChapterAssets(async (directory, assets) => {
     const raw = Buffer.concat([
       assets.raw,
@@ -1338,7 +1338,7 @@ it('refuses a manifest that permits a decoded chapter larger than 3 MB', async (
   })
 })
 
-it('stops reading chapter files when cancellation arrives with the manifest', async () => {
+it('rejects the grammar read after cancellation during the manifest read', async () => {
   await withChapterAssets(async (directory) => {
     const controller = new AbortController()
     const files = vi.fn(async (path: URL) => {
@@ -1357,7 +1357,7 @@ it('stops reading chapter files when cancellation arrives with the manifest', as
   })
 })
 
-it('does no asset work for a grammar request that is already cancelled', async () => {
+it('rejects an already cancelled grammar request before reading assets', async () => {
   await withChapterAssets(async (directory) => {
     const controller = new AbortController()
     controller.abort()
@@ -1373,7 +1373,7 @@ it('does no asset work for a grammar request that is already cancelled', async (
   })
 })
 
-it('registers a function entry point that serves grammar from its bundled data', async () => {
+it('returns available bundled grammar through the registered function', async () => {
   await withChapterAssets(async (directory) => {
     const registered =
       Promise.withResolvers<(request: Request) => Promise<Response>>()
@@ -1425,7 +1425,7 @@ it('registers a function entry point that serves grammar from its bundled data',
 })
 
 it.each(['identity', 'segments', 'spelling'])(
-  'keeps meanings when corpus %s validation fails',
+  'returns word meanings with grammar temporarily unavailable for invalid corpus %s',
   async (corruption) => {
     const chapter = bismiChapter()
     const analysis = chapter.words['1:1:1']

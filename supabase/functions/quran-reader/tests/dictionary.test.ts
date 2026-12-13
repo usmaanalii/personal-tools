@@ -129,7 +129,7 @@ itWithExpandedLane.for([
   { root: 'سمو', lemma: 'ٱسْم', id: 'n20831' },
   { root: 'اله', lemma: 'ٱللَّه', id: 'n1123' },
 ])(
-  'identifies the reviewed $lemma selection on the complete HTTP route before considering roots',
+  'returns the reviewed Lane entry for $lemma as a lemma match',
   async ({ root, lemma, id }, { laneReader }) => {
     const handler = createHandler({ lane: laneReader })
     const response = await handler(
@@ -147,7 +147,7 @@ itWithExpandedLane.for([
   30_000,
 )
 
-it('withholds unresolved roots and explicitly empty lemma overrides without falling back to a mapped root', async () => {
+it('returns empty entry pages for unreviewed roots and explicitly empty lemma mappings', async () => {
   await withLaneData(
     async (reader) => {
       const handler = createHandler({ lane: reader })
@@ -180,7 +180,7 @@ it('withholds unresolved roots and explicitly empty lemma overrides without fall
 }, 30_000)
 
 itWithExpandedLane(
-  'registers the deployed entry point with expanded dictionary delivery',
+  'returns the expanded Lane entry for نفق through the registered function',
   async ({ expandedLaneDirectory }) => {
     const registered =
       Promise.withResolvers<(request: Request) => Promise<Response>>()
@@ -281,7 +281,7 @@ itWithExpandedLane(
 )
 
 itWithExpandedLane(
-  'rejects dictionary continuations belonging to another lookup or dataset revision',
+  'returns 400 for malformed cursors and cursors from another lookup or dataset revision',
   async ({ laneReader }) => {
     const handler = createHandler({ lane: laneReader })
     const response = await handler(
@@ -316,7 +316,7 @@ itWithExpandedLane(
   30_000,
 )
 
-it('serves owned Lane entries on demand without requesting Quran Foundation content', async () => {
+it('returns the matching Lane entry with CORS and no-store headers', async () => {
   const handler = createHandler({
     lane: laneWithLegacy(async (query) => {
       expect(query).toEqual({ root: 'سمو', lemma: 'ٱسْم' })
@@ -433,7 +433,7 @@ it.each([
     status: 405,
   },
 ])(
-  'rejects a dictionary request when $reason',
+  'returns HTTP $status for a dictionary request when $reason',
   async ({ method, requestOrigin, status }) => {
     const response = await createHandler()(
       new Request(request().url, {
@@ -461,7 +461,7 @@ it('allows a dictionary preflight from a trusted origin', async () => {
   )
 })
 
-it('returns a safe error when reading dictionary data fails', async () => {
+it('returns 503 with a generic error when Lane data cannot be read', async () => {
   const handler = createHandler({
     lane: createBundledLaneReader(async () => {
       throw new Error('Private server filename')
@@ -617,7 +617,7 @@ it('returns both cold legacy Lane lookups with one index and article read', asyn
   ])
 })
 
-it('cancels one legacy Lane lookup while another waits for the shared article', async () => {
+it('rejects the cancelled legacy Lane lookup and returns the article to the other lookup', async () => {
   const { readAsset, directory, entryPath, legacyId } = createLaneFixture()
   const started = Promise.withResolvers<void>()
   const release = Promise.withResolvers<void>()
@@ -735,7 +735,7 @@ itWithExpandedLane(
   30_000,
 )
 
-it('cancels one Lane lookup while another finishes using the same manifest read', async () => {
+it('rejects the cancelled Lane lookup and returns a match to the other lookup', async () => {
   await withLaneData(async (_reader, directory) => {
     const manifestReady = Promise.withResolvers<void>()
     const manifestPath = join(directory, 'manifest.json')
@@ -816,7 +816,7 @@ it('reuses validated bundled data within a function instance and returns no matc
   })
 })
 
-it('withholds a changed bundled entry while keeping the other relevant entries distinguishable', async () => {
+it('returns a null article for the altered Lane match and headwords for the other matches', async () => {
   await withLaneData(async (reader, directory) => {
     const path = join(directory, 'lane/n15091.json')
     const source: unknown = JSON.parse(await readFile(path, 'utf8'))
@@ -841,7 +841,7 @@ it('withholds a changed bundled entry while keeping the other relevant entries d
   })
 })
 
-it('matches the reviewed name exception from real pinned Lane data and retains source structure', async () => {
+it('returns the reviewed Lane name entry in source reading order', async () => {
   await withLaneData(async (reader) => {
     const result = LaneResponseSchema.parse(
       await reader.legacy(
