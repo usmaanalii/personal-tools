@@ -5,15 +5,14 @@ verify_jwt = false
 [functions.account-deletion]
 verify_jwt = true
 
-[functions.quran-mushaf]
-# A fixed read-only Prototype page. The handler enforces its browser origins.
-verify_jwt = false
-import_map = "./functions/quran-mushaf/deno.json"
-
 [functions.quran-com-mushaf]
+# Public read-only content. The handler enforces its browser origins.
 verify_jwt = false
-entrypoint = "./functions/quran-mushaf/index.ts"
-import_map = "./functions/quran-mushaf/deno.json"
+import_map = "./functions/quran-com-mushaf/deno.json"
+
+[functions.quran-mushaf]
+# Retired after the Pages cutover.
+enabled = false
 
 [functions.quran]
 # The source directory is shared with quran-reader.

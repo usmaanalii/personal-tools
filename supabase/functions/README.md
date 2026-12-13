@@ -1,6 +1,6 @@
 # Edge Functions
 
-This workspace owns the `hello`, `quran-reader`, `quran-com-mushaf` and `account-deletion` Edge Functions, the `quran-mushaf` compatibility target, and their API-contract tests. Install dependencies from the repository root with `pnpm install`.
+This workspace owns the `hello`, `quran-reader`, `quran-com-mushaf` and `account-deletion` Edge Functions and their API-contract tests. Install dependencies from the repository root with `pnpm install`.
 
 ## Tests
 
@@ -35,11 +35,11 @@ The existing Prototype E2E workflow runs these tests independently of the fronte
 ### Quran.com Mushaf page 1 refresh
 
 The Mushaf read endpoint and scheduled refresh use the import map and lockfile
-in `quran-mushaf/`. Both Edge Functions use the Quran Foundation
+in `quran-com-mushaf/`. Both Edge Functions use the Quran Foundation
 token-response and browser-origin configuration parsers in
 `_shared/quran-foundation/`.
 
-The server-side `quran-mushaf/refresh.ts` module builds the page-1 projection
+The server-side `quran-com-mushaf/refresh.ts` module builds the page-1 projection
 and its checkpoint together. It uses Quran Foundation Content Sync with the
 production `content.quran.read` and `content.sync.read` scopes. QCF V2 layout
 comes from Mushaf 1, QPC Hafs Arabic from Mushaf 5, and canonical word
@@ -79,7 +79,7 @@ evidence of freshness.
 Disable the workflow to pause it and manually refresh to recover after correcting
 the cause.
 
-The Prototype reads its retained page through `GET /functions/v1/quran-mushaf/page-1`.
+The Prototype reads its retained page through `GET /functions/v1/quran-com-mushaf/page-1`.
 The Edge Function reads the `quran_mushaf_sync` key from Supabase's server-side
 `SUPABASE_SECRET_KEYS`. It serves the page projection without the sync
 checkpoint and returns 503 for missing, withdrawn or invalid publications and
@@ -88,20 +88,19 @@ caching. The function allows the Prototype browser origin by default. Set
 `MUSHAF_READ_ALLOWED_ORIGINS` to a comma-separated list for a preview
 environment. The origin check is browser policy.
 
-The `quran-com-mushaf` deployment target shares the existing read entry point,
-server-side configuration and publication store. It serves `/page-1` and
-`/pages/<number>` under its own slug. After production approval, deploy that
-target separately from the Quran reader. Compare the retained page and numbered
-pages 1, 2, 3, 302 and 604 against `quran-mushaf`, including canonical page
-content, numbered page identity and font digests. Once those checks pass, update
-the Pages build URL and verify the published client. Keep `quran-mushaf` serving
-through the compatibility window. The [S7 rollout plan](https://github.com/usmaanalii/personal-tools/issues/137#issuecomment-7662136982)
-covers rollback, traffic and sync evidence required for retirement.
+The `quran-com-mushaf` directory owns the read entry point, Deno configuration
+and scheduled refresh. It serves `/page-1` and `/pages/<number>` from the shared
+publication store. Deploy `quran-com-mushaf` separately from the Quran reader
+after production approval. Verify the retained page and numbered pages 1, 2,
+3, 302 and 604, including canonical content, page identity and font digests.
+The previous `quran-mushaf` slug was retired after the Pages cutover. If a
+rollback needs that URL, restore a known-good compatible deployment before
+changing the Pages setting. [Retirement record](https://github.com/usmaanalii/personal-tools/issues/137#issuecomment-7669537122)
 
 Verify the scheduled run, recovery and other [page 1 publication checks](https://github.com/usmaanalii/personal-tools/issues/115#page-1-public-checkpoint-approved-2026-12-07)
 before enabling the Pages entry.
 
-Run the HTTP tests with `pnpm --filter edge-functions test tests/quran-mushaf`
+Run the HTTP tests with `pnpm --filter edge-functions test tests/quran-com-mushaf`
 under Node 24. Run the database tests with `supabase test db` after applying
 the migration in local Supabase. Keep the page data, raw snapshots, credentials
 and checkpoint out of build artefacts and logs.
@@ -121,7 +120,7 @@ navigation after that check. Verification of the scheduled refresh is pending.
 · [Pages verification](https://github.com/usmaanalii/personal-tools/actions/runs/48741163777/job/149836214614)
 · [Production Edge Functions](https://supabase.com/dashboard/project/igcpdfceijwqescflyub/functions)
 
-Apply the full-edition migration and deploy the `quran-mushaf` Edge Function
+Apply the full-edition migration and deploy the `quran-com-mushaf` Edge Function
 before switching the `quran-mushaf-sync-production` environment variable
 `MUSHAF_SYNC_EDITION` to `full`. The worker uses the same three Quran Foundation
 resources and server credentials. It validates all 604 pages and their canonical
@@ -140,7 +139,7 @@ running to keep the retained data current.
 [Prototype deployment settings](../../apps/prototype/README.md#qurancom-mushaf-lab)
 
 The full-edition endpoint returns the projection for one requested page under
-`/functions/v1/quran-mushaf/pages/<number>`. Its expected font digest comes from
+`/functions/v1/quran-com-mushaf/pages/<number>`. Its expected font digest comes from
 `qcf-v2-font-sha256.json` in page order. The digests were verified against the
 documented Quran Foundation WOFF2 files and the corresponding Content Sync glyphs.
 If a CDN font changes, verify the new font's glyph mappings against the current

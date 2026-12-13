@@ -50,6 +50,20 @@ test('builds and verifies the hosted Mushaf only when main has a hosted URL', ()
   assert.equal(hosted.env.VITE_QURAN_COM_MUSHAF_PREVIEW, enabled)
 })
 
+test('disables the retired Mushaf deployment target in Supabase configuration', () => {
+  const configuration = readFileSync('supabase/config.toml', 'utf8')
+
+  const retiredTarget = configuration
+    .split(/^\[/m)
+    .find((section) => section.startsWith('functions.quran-mushaf]'))
+
+  assert.ok(
+    retiredTarget,
+    'The retired Mushaf slug needs an explicit disabled target',
+  )
+  assert.match(retiredTarget, /^enabled\s*=\s*false\s*$/m)
+})
+
 test('the production command cannot succeed without Supabase credentials', () => {
   const result = spawnSync(
     process.execPath,
