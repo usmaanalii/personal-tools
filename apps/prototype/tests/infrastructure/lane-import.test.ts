@@ -8,7 +8,7 @@ import { LaneEntrySchema } from '@scratch-pages/api-contracts/quran'
 import {
   LaneIndexSchema,
   LaneCatalogueSchema,
-} from '../../../../supabase/functions/quran/bundled-lane'
+} from '../../../../supabase/functions/quran-reader/bundled-lane'
 
 const importer = new URL('../../scripts/lane-data/import.py', import.meta.url)
   .pathname

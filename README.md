@@ -60,7 +60,7 @@ See [edition review, licence and mappings](apps/prototype/data/mufradat/README.m
 - Bookmark an ayah and find it again in My bookmarks.
 - Switch between Read, Chapters and Bookmarks in the reader navigation.
 
-The reader loads Quran Foundation content through a Supabase Edge Function. It loads verses in pages, credits the translation source, and lets you retry failed requests. Production access provides a catalogue of 114 chapters. The pre-live environment provides Al-Fatihah and Al-Baqarah. Frontend changes are published by the Pages workflow after a push to `main`. Audio playback and reading progress are not connected yet. See the [Prototype setup](apps/prototype/README.md#quran-api-setup) and [function setup](supabase/functions/quran/README.md).
+The reader loads Quran Foundation content through a Supabase Edge Function. It loads verses in pages, credits the translation source, and lets you retry failed requests. Production access provides a catalogue of 114 chapters. The pre-live environment provides Al-Fatihah and Al-Baqarah. Frontend changes are published by the Pages workflow after a push to `main`. Audio playback and reading progress are not connected yet. See the [Prototype setup](apps/prototype/README.md#quran-api-setup) and [function setup](supabase/functions/quran-reader/README.md).
 
 ## Shared API contracts
 
@@ -68,7 +68,7 @@ The reader loads Quran Foundation content through a Supabase Edge Function. It l
 
 [`packages/auth`](packages/auth/src/index.ts) owns the shared identity and session contract. Prototype manages its browser session through its Supabase adapter. The Next.js server verifies sessions and manages credential cookies before passing the shared identity to its account controls.
 
-Our Quran `/v2/` routes were deployed and checked on 2026-10-30 as backend version 5. The Pages workflow publishes the corresponding frontend after push; legacy routes remain available during migration. See [release order](supabase/functions/quran/README.md#owned-v2-contract-and-migration).
+Quran `/v2/` routes were first deployed and checked on 2026-10-30 as backend version 5. The Pages workflow verifies the `quran-reader` backend before publishing the frontend. The current slug also serves the original unversioned `/chapters` and `/verses` routes. See [release order](supabase/functions/quran-reader/README.md#owned-v2-contract-and-migration).
 
 ## Test strategy
 

@@ -159,7 +159,7 @@ if __name__ == '__main__':
     default_output = (
         APP / 'public/quran-mufradat'
         if args.notices_only
-        else APP.parents[1] / 'supabase/functions/quran/mufradat-data'
+        else APP.parents[1] / 'supabase/functions/quran-reader/mufradat-data'
     )
     output = args.output or default_output
     if args.notices_only:

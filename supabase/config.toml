@@ -15,29 +15,29 @@ import_map = "./functions/quran-com-mushaf/deno.json"
 enabled = false
 
 [functions.quran]
-# The source directory is shared with quran-reader.
+# Retired after the Pages cutover.
 enabled = false
 
 [functions.quran-reader]
 # Public read-only content. The handler bounds upstream work.
 verify_jwt = false
-entrypoint = "./functions/quran/index.ts"
-import_map = "./functions/quran/deno.json"
+entrypoint = "./functions/quran-reader/index.ts"
+import_map = "./functions/quran-reader/deno.json"
 static_files = [
-  "./functions/quran/data/morphology/*.json.gz",
-  "./functions/quran/data/*.json",
-  "./functions/quran/data/NOTICE.txt",
-  "./functions/quran/lane-data/lane/*.json",
-  "./functions/quran/lane-data/packs/*.json.gz",
-  "./functions/quran/lane-data/index.json",
-  "./functions/quran/lane-data/catalogue.json",
-  "./functions/quran/lane-data/manifest.json",
-  "./functions/quran/lane-data/NOTICE.txt",
-  "./functions/quran/mufradat-data/entries/*.json",
-  "./functions/quran/mufradat-data/index.json",
-  "./functions/quran/mufradat-data/manifest.json",
-  "./functions/quran/mufradat-data/NOTICE.txt",
-  "./functions/quran/coverage-data/index.json.gz",
-  "./functions/quran/coverage-data/manifest.json",
-  "./functions/quran/coverage-data/NOTICE.txt",
+  "./functions/quran-reader/data/morphology/*.json.gz",
+  "./functions/quran-reader/data/*.json",
+  "./functions/quran-reader/data/NOTICE.txt",
+  "./functions/quran-reader/lane-data/lane/*.json",
+  "./functions/quran-reader/lane-data/packs/*.json.gz",
+  "./functions/quran-reader/lane-data/index.json",
+  "./functions/quran-reader/lane-data/catalogue.json",
+  "./functions/quran-reader/lane-data/manifest.json",
+  "./functions/quran-reader/lane-data/NOTICE.txt",
+  "./functions/quran-reader/mufradat-data/entries/*.json",
+  "./functions/quran-reader/mufradat-data/index.json",
+  "./functions/quran-reader/mufradat-data/manifest.json",
+  "./functions/quran-reader/mufradat-data/NOTICE.txt",
+  "./functions/quran-reader/coverage-data/index.json.gz",
+  "./functions/quran-reader/coverage-data/manifest.json",
+  "./functions/quran-reader/coverage-data/NOTICE.txt",
 ]

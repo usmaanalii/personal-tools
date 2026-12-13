@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { readProviderToken } from '../_shared/quran-foundation/token.ts'
-import { pageOneSchema } from '../../../packages/api-contracts/src/quran-mushaf.ts'
+import { pageOneSchema } from '../../../packages/api-contracts/src/quran-com-mushaf.ts'
 import { buildPageOne } from './page.ts'
 
 const contentBase = 'https://apis.quran.foundation/content/api/v4'

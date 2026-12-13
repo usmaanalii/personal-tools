@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { delay, http, HttpResponse } from 'msw'
 import { server } from '../server'
-import { createQuranHandler } from '../../quran/handler'
-import { resolveQuranCredentials } from '../../quran/environment.ts'
+import { createQuranHandler } from '../../quran-reader/handler'
+import { resolveQuranCredentials } from '../../quran-reader/environment.ts'
 import { resolveQuranOrigins } from '../../_shared/quran-foundation/origins.ts'
 import { SearchResponseSchema } from '../../../../packages/api-contracts/src/quran-search.ts'
 
@@ -77,7 +77,7 @@ function setup() {
   })
 }
 function request(path = 'chapters', method = 'GET', requestOrigin = origin) {
-  return new Request(`https://example.com/functions/v1/quran/${path}`, {
+  return new Request(`https://example.com/functions/v1/quran-reader/${path}`, {
     method,
     headers: { Origin: requestOrigin },
   })
@@ -1611,7 +1611,7 @@ describe('Quran upstream response contracts', () => {
 
   it('rejects a request with no Origin header', async () => {
     const response = await setup()(
-      new Request('https://example.com/functions/v1/quran/chapters'),
+      new Request('https://example.com/functions/v1/quran-reader/chapters'),
     )
     expect(response.status).toBe(403)
     expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull()
@@ -1619,36 +1619,39 @@ describe('Quran upstream response contracts', () => {
 })
 
 describe('Quran v2 owned contract', () => {
-  it('returns owned chapter metadata at the quran-reader URL', async () => {
-    upstream()
-    const chapter = buildProviderChapter(1, 'Al-Fatihah', 7)
-    server.use(
-      http.get(
-        'https://apis-prelive.quran.foundation/content/api/v4/chapters',
-        () => HttpResponse.json({ chapters: [chapter] }),
-      ),
-    )
+  it.each(['quran-reader', 'quran'])(
+    'returns owned chapter metadata for the %s path',
+    async (slug) => {
+      upstream()
+      const chapter = buildProviderChapter(1, 'Al-Fatihah', 7)
+      server.use(
+        http.get(
+          'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+          () => HttpResponse.json({ chapters: [chapter] }),
+        ),
+      )
 
-    const response = await setup()(
-      new Request('https://example.com/functions/v1/quran-reader/v2/chapters', {
-        headers: { Origin: origin },
-      }),
-    )
+      const response = await setup()(
+        new Request(`https://example.com/functions/v1/${slug}/v2/chapters`, {
+          headers: { Origin: origin },
+        }),
+      )
 
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({
-      chapters: [
-        {
-          id: chapter.id,
-          name: chapter.name_simple,
-          arabic: chapter.name_arabic,
-          meaning: chapter.translated_name.name,
-          verses: chapter.verses_count,
-          place: 'Meccan',
-        },
-      ],
-    })
-  })
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual({
+        chapters: [
+          {
+            id: chapter.id,
+            name: chapter.name_simple,
+            arabic: chapter.name_arabic,
+            meaning: chapter.translated_name.name,
+            verses: chapter.verses_count,
+            place: 'Meccan',
+          },
+        ],
+      })
+    },
+  )
 
   it('returns owned chapter fields while preserving the legacy response', async () => {
     upstream()

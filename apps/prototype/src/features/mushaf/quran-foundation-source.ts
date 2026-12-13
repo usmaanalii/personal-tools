@@ -2,7 +2,7 @@ import {
   mushafPageNumberSchema,
   mushafPageSchema,
   qcfV2PageCount,
-} from '@scratch-pages/api-contracts/quran-mushaf'
+} from '@scratch-pages/api-contracts/quran-com-mushaf'
 import {
   loadVerifiedFont,
   type MushafLine,

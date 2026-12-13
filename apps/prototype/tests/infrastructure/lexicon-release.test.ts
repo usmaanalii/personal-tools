@@ -130,8 +130,8 @@ it('reports dictionary overlap for every source word separately from occurrence-
 it('bundles expanded dictionary assets for quran-reader without offline occurrence audit reports', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'lexicon-release-'))
   try {
-    const lane = join(directory, 'functions/quran/lane-data')
-    const mufradat = join(directory, 'functions/quran/mufradat-data')
+    const lane = join(directory, 'functions/quran-reader/lane-data')
+    const mufradat = join(directory, 'functions/quran-reader/mufradat-data')
     execFileSync('pnpm', ['lane:data', '--output', lane], { stdio: 'pipe' })
     execFileSync('pnpm', ['mufradat:data', '--output', mufradat], {
       stdio: 'pipe',
@@ -153,14 +153,14 @@ it('bundles expanded dictionary assets for quran-reader without offline occurren
       .array(z.string())
       .parse(JSON.parse(staticFiles.replace(/,\s*\]$/u, ']')))
     const bundled = globSync(patterns, { cwd: directory })
-    expect(bundled).toContain('functions/quran/lane-data/catalogue.json')
+    expect(bundled).toContain('functions/quran-reader/lane-data/catalogue.json')
     expect(
       bundled.some((path) =>
-        path.startsWith('functions/quran/lane-data/packs/'),
+        path.startsWith('functions/quran-reader/lane-data/packs/'),
       ),
     ).toBe(true)
     expect(bundled).toContain(
-      'functions/quran/mufradat-data/entries/jk-l13005.json',
+      'functions/quran-reader/mufradat-data/entries/jk-l13005.json',
     )
     expect(bundled.some((path) => path.endsWith('coverage.json'))).toBe(false)
     const bytes = await Promise.all(

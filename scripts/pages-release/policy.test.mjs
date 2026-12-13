@@ -200,7 +200,7 @@ test('frontend and unrelated changes reuse the verified backend', () => {
 test('backend README and policy-test changes do not redeploy a verified bundle', () => {
   assert.equal(
     needsBackendRelease([
-      'supabase/functions/quran/README.md',
+      'supabase/functions/quran-reader/README.md',
       'scripts/pages-release/policy.test.mjs',
       'scripts/release-shared/github.test.mjs',
     ]),
@@ -211,7 +211,7 @@ test('backend README and policy-test changes do not redeploy a verified bundle',
 test('each shipped backend input selects a backend release', () => {
   for (const path of [
     'supabase/config.toml',
-    'supabase/functions/quran/deno.lock',
+    'supabase/functions/quran-reader/deno.lock',
     'supabase/functions/_shared/quran-foundation/token.ts',
     'supabase/functions/hello/index.ts',
     'packages/api-contracts/src/hello.ts',

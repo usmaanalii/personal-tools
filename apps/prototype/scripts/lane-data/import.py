@@ -299,7 +299,7 @@ if __name__ == '__main__':
     default_output = (
         APP / 'public/quran-lexicons'
         if args.notices_only
-        else APP.parents[1] / 'supabase/functions/quran/lane-data'
+        else APP.parents[1] / 'supabase/functions/quran-reader/lane-data'
     )
     generate(
         args.output or default_output,

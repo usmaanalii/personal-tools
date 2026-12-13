@@ -47,7 +47,7 @@ const prefixes = [
   ['packages/ui/.storybook/', ['pages']],
   ['packages/ui/', apps],
   ['supabase/functions/tests/', ['functions']],
-  ['supabase/functions/quran/', generators],
+  ['supabase/functions/quran-reader/', generators],
   ['supabase/functions/_shared/quran-foundation/', generators],
   ['supabase/functions/', ['functions']],
   ['supabase/migrations/', ['functions']],
@@ -76,7 +76,7 @@ const documentation = new Set([
   'packages/api-contracts/README.md',
   'packages/ui/README.md',
   'supabase/functions/README.md',
-  'supabase/functions/quran/README.md',
+  'supabase/functions/quran-reader/README.md',
 ])
 
 export function isVerificationDocumentation(path) {

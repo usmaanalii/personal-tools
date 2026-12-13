@@ -10,7 +10,8 @@
     "./quran-coverage": "./src/quran-coverage.ts",
     "./quran-lane": "./src/quran-lane.ts",
     "./quran-mufradat": "./src/quran-mufradat.ts",
-    "./quran-mushaf": "./src/quran-mushaf.ts",
+    "./quran-com-mushaf": "./src/quran-com-mushaf.ts",
+    "./quran-mushaf": "./src/quran-com-mushaf.ts",
     "./dictionary-lookups": "./src/dictionary-lookups.ts",
     "./hello": "./src/hello.ts",
     "./error": "./src/error.ts"

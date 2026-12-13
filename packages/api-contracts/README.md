@@ -110,7 +110,7 @@ Older v2 responses without grammar remain valid. `VERSES_PER_PAGE` owns the
 Verses can also include an optional `availability` object on each word, with
 `corpus`, `lane`, and `mufradat` statuses. Older responses remain valid.
 Malformed availability is discarded at the word boundary, preserving grammar
-and meaning. See the [status definitions](../../supabase/functions/quran/README.md#word-source-availability-46).
+and meaning. See the [status definitions](../../supabase/functions/quran-reader/README.md#word-source-availability-46).
 
 Ordinary Zod objects accept and strip unknown response fields so additive server changes remain compatible. Do not use strict response objects. Removing fields, changing types, requiring new inputs, and expanding exhaustively handled enums require compatibility planning. Keep the legacy Quran routes available until their consumers have migrated; package versions alone do not protect existing browser builds.
 
@@ -135,6 +135,8 @@ contextual sense. The inspected catalogue currently has at most two entries per
 lookup, so it requires no pagination. The legacy route retains its original
 matched/missing/ambiguous contract.
 
+Import Quran.com publication response schemas from `@scratch-pages/api-contracts/quran-com-mushaf`. The previous `quran-mushaf` package subpath is a compatibility alias for the same schemas.
+
 ## Verification and deployment
 
 From the repository root:
@@ -151,4 +153,4 @@ Handler tests validate real HTTP responses with MSW upstream fixtures. Frontend 
 
 Node consumers resolve the workspace package via pnpm. Edge handlers use explicit relative `.ts` imports into this package, with `zod` mapped to the same pinned npm version in each function's `deno.json`. Deploy from the complete repository root with the Supabase CLI so the local import graph is bundled; uploading only `index.ts` and `handler.ts` is insufficient.
 
-Quran v2 was deployed as function version 5 on 2026-10-30, with hello version 3. Live HTTP checks verified the shared-schema deployment, chapters, verse pages, attribution, legacy routes, and request restrictions. The corresponding frontend is published separately through Pages after this change is pushed. See [function release instructions](../../supabase/functions/quran/README.md). No new frontend environment variables are required.
+Quran v2 was deployed as function version 5 on 2026-10-30, with hello version 3. Live HTTP checks verified the shared-schema deployment, chapters, verse pages, attribution, legacy routes, and request restrictions. The corresponding frontend is published separately through Pages after this change is pushed. See [function release instructions](../../supabase/functions/quran-reader/README.md). No new frontend environment variables are required.

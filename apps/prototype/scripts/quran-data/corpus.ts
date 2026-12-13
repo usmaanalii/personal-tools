@@ -3,11 +3,11 @@ import { occurrenceKey } from '../../../../packages/api-contracts/src/quran-read
 import type {
   MorphologyChapter,
   MorphologySegment,
-} from '../../../../supabase/functions/quran/morphology-data.ts'
+} from '../../../../supabase/functions/quran-reader/morphology-data.ts'
 import {
   lookupMorphology,
   type WordOccurrence,
-} from '../../../../supabase/functions/quran/morphology-data.ts'
+} from '../../../../supabase/functions/quran-reader/morphology-data.ts'
 
 // https://corpus.quran.com/java/buckwalter.jsp (extended mapping, not ASCII punctuation).
 const letters: Readonly<Record<string, string>> = {

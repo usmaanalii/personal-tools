@@ -3,7 +3,7 @@ import {
   type mushafPageSchema,
   type pageOneSchema,
   qcfV2PageCount,
-} from '../../../packages/api-contracts/src/quran-mushaf.ts'
+} from '../../../packages/api-contracts/src/quran-com-mushaf.ts'
 
 const id = z.number().int().positive()
 const source = z.object({

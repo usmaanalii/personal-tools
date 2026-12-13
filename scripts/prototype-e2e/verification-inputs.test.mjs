@@ -32,12 +32,12 @@ for (const [scenario, paths, expected] of [
   ],
   [
     'function tests',
-    ['supabase/functions/tests/quran/dictionary.test.ts'],
+    ['supabase/functions/tests/quran-reader/dictionary.test.ts'],
     ['functions', 'biome'],
   ],
   [
     'local dictionary server',
-    ['supabase/functions/quran/index.ts'],
+    ['supabase/functions/quran-reader/index.ts'],
     ['prototype', 'pages', 'functions', 'biome'],
   ],
   [
@@ -69,7 +69,7 @@ for (const [scenario, paths, expected] of [
     'documentation',
     [
       'AGENTS.md',
-      'supabase/functions/quran/README.md',
+      'supabase/functions/quran-reader/README.md',
       'docs/style-guide/README.md',
     ],
     [],
