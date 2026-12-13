@@ -201,3 +201,5 @@ for (const [route, heading] of [
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
   })
 }
+
+// Disposable S3 Pages-only verification fixture.
