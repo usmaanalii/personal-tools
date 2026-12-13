@@ -5,6 +5,8 @@ import {
   reportComparison,
 } from '../release-shared/comparison.mjs'
 import { githubRepository } from '../release-shared/github.mjs'
+import { verifiedBase } from '../release-shared/verification-history.mjs'
+import { verificationPlan } from '../release-shared/verification-inputs.mjs'
 import { releaseBackend } from './backend.mjs'
 import { latestAttempt, verifyCurrentMain } from './github.mjs'
 import { canPublish, selectRelease } from './policy.mjs'
@@ -18,11 +20,6 @@ const revision = {
   event: env.GITHUB_EVENT_NAME,
 }
 const github = githubRepository(env.GITHUB_REPOSITORY, env.GH_TOKEN)
-const documentationOnlyFiles = [
-  'apps/prototype/AGENTS.md',
-  'supabase/functions/quran-reader/README.md',
-]
-
 async function supabaseMetadata(url, token) {
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
@@ -51,33 +48,18 @@ function deployDiagnostic(error) {
 }
 
 async function select() {
-  if (revision.event === 'pull_request') {
-    const base = env.PULL_REQUEST_BASE_SHA
-    const paths = changedPaths({
-      base,
-      revision: revision.sha,
-      pullRequest: true,
-    })
-    const selected =
-      paths === null ||
-      paths.some(
-        (path) =>
-          !documentationOnlyFiles.includes(path) &&
-          !path.startsWith('apps/next-vercel-supabase-app/'),
-      )
-    appendFileSync(env.GITHUB_OUTPUT, `quality=${selected}\n`)
-    reportComparison({
-      task: 'Pages quality',
-      base,
-      revision: revision.sha,
-      paths,
-      selected,
-      summary: env.GITHUB_STEP_SUMMARY,
-    })
-    return
-  }
-
   await assertCurrent()
+  const push = revision.event === 'push'
+  const base = push
+    ? ((await verifiedBase(
+        github,
+        env.GITHUB_RUN_ID,
+        'deploy-pages.yml',
+        'playwright',
+      )) ?? (await verifiedBase(github, env.GITHUB_RUN_ID, 'e2e.yml')))
+    : null
+  const paths = push ? changedPaths({ base, revision: revision.sha }) : null
+  const { tasks, reason } = verificationPlan(paths)
   const result = await selectRelease(
     {
       manual: revision.event === 'workflow_dispatch',
@@ -87,7 +69,9 @@ async function select() {
     {
       latest: (environment) => latestAttempt(environment, github),
       readAt: (sha, path) =>
-        execFileSync('git', ['show', `${sha}:${path}`], { encoding: 'utf8' }),
+        execFileSync('git', ['show', `${sha}:${path}`], {
+          encoding: 'utf8',
+        }),
       changedSince: (base) => {
         const paths = changedPaths({ base, revision: revision.sha })
         if (paths === null) throw new Error('No comparable release baseline')
@@ -95,10 +79,29 @@ async function select() {
       },
     },
   )
+  const release = result.backend || result.pages
+  const quality = release || tasks.has('pages') || tasks.has('functions')
+  const browser = push && tasks.has('prototype')
+  const e2e = push && (browser || tasks.has('functions'))
+  const qualitySuites =
+    quality && (release || browser || tasks.has('functions'))
   appendFileSync(
     env.GITHUB_OUTPUT,
-    `backend=${result.backend}\npages=${result.pages}\nquality=${result.backend || result.pages}\n`,
+    `quality=${quality}\nquality_suites=${qualitySuites}\nbrowser=${browser}\ne2e=${e2e}\nbackend=${result.backend}\npages=${result.pages}\n`,
   )
+  for (const task of ['pages', 'prototype', 'functions']) {
+    const selected = release || tasks.has(task)
+    appendFileSync(env.GITHUB_OUTPUT, `verify_${task}=${selected}\n`)
+    reportComparison({
+      task: `Main verification / ${task}`,
+      base,
+      revision: revision.sha,
+      paths,
+      reason: release ? 'Required by the selected production release.' : reason,
+      selected,
+      summary: env.GITHUB_STEP_SUMMARY,
+    })
+  }
   console.log(
     `Release selection: backend=${result.backend}, pages=${result.pages}`,
   )

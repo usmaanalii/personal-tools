@@ -1,0 +1,108 @@
+const all = ['next', 'prototype', 'functions', 'pages', 'biome', 'ruff']
+const frontend = ['prototype', 'pages']
+const apps = ['next', ...frontend]
+const generators = [...frontend, 'functions']
+const applicationTasks = [...apps, 'functions']
+
+const rootInputs = new Map([
+  ...[
+    'package.json',
+    'pnpm-lock.yaml',
+    'pnpm-workspace.yaml',
+    '.nvmrc',
+    '.npmrc',
+  ].map((path) => [path, [...applicationTasks, 'biome']]),
+  ['biome.json', ['biome', 'next']],
+  ['pyproject.toml', ['ruff']],
+  ['requirements-lint.txt', ['ruff']],
+  ['.gitignore', ['biome', 'ruff']],
+  ['.vercelignore', ['next']],
+  ['skills-lock.json', ['biome']],
+  ['.github/dependabot.yml', []],
+  ['.github/workflows/lint.yml', ['biome', 'ruff']],
+  ['.github/workflows/deploy-pages.yml', generators],
+  ['.github/workflows/e2e.yml', generators],
+  ['.github/workflows/pr-verification.yml', generators],
+  ['.github/workflows/next-app.yml', ['next']],
+  ['.github/workflows/vercel-app.yml', ['next']],
+  ['.github/workflows/account-deletion-production.yml', ['functions']],
+  ['.github/workflows/quran-mushaf-sync.yml', ['functions']],
+  ['.github/actions/setup-release-node/action.yml', applicationTasks],
+  ['supabase/config.toml', ['functions']],
+  ['supabase/functions/package.json', generators],
+])
+
+const prefixes = [
+  ['apps/next-vercel-supabase-app/', ['next']],
+  // Storybook includes Prototype stories and serves its QUL assets.
+  ['apps/prototype/tests/pages/', ['pages']],
+  ['apps/prototype/tests/catalogue/', ['pages']],
+  ['apps/prototype/tests/', ['prototype']],
+  ['apps/prototype/data/', generators],
+  ['apps/prototype/scripts/', generators],
+  ['apps/prototype/', frontend],
+  ['packages/api-contracts/', [...apps, 'functions']],
+  ['packages/auth/', apps],
+  ['packages/design-tokens/', apps],
+  ['packages/ui/.storybook/', ['pages']],
+  ['packages/ui/', apps],
+  ['supabase/functions/tests/', ['functions']],
+  ['supabase/functions/quran-reader/', generators],
+  ['supabase/functions/_shared/quran-foundation/', generators],
+  ['supabase/functions/', ['functions']],
+  ['supabase/migrations/', ['functions']],
+  ['supabase/templates/', ['functions']],
+  ['supabase/tests/', ['functions']],
+  ['scripts/prototype-e2e/', generators],
+  ['scripts/pages-release/', ['pages', 'functions']],
+  ['scripts/releases/', ['next']],
+  ['scripts/release-shared/', all],
+  ['.githooks/', ['biome', 'ruff']],
+]
+
+const documentation = new Set([
+  'README.md',
+  'AGENTS.md',
+  'GLOSSARY.md',
+  '.github/workflows/README.md',
+  '.github/workflows/VERCEL_RELEASES.md',
+  'apps/next-vercel-supabase-app/README.md',
+  'apps/next-vercel-supabase-app/AGENTS.md',
+  'apps/prototype/README.md',
+  'apps/prototype/AGENTS.md',
+  'apps/prototype/data/lane/README.md',
+  'apps/prototype/data/mufradat/README.md',
+  'apps/prototype/data/quran/README.md',
+  'packages/api-contracts/README.md',
+  'packages/ui/README.md',
+  'supabase/functions/README.md',
+  'supabase/functions/quran-reader/README.md',
+])
+
+export function isVerificationDocumentation(path) {
+  return documentation.has(path) || /^docs\/.*\.md$/.test(path)
+}
+
+export function verificationPlan(paths) {
+  if (paths === null) return { tasks: new Set(all) }
+  const tasks = new Set()
+  for (const path of paths) {
+    if (isVerificationDocumentation(path)) continue
+
+    const owners =
+      rootInputs.get(path) ??
+      prefixes.find(([prefix]) => path.startsWith(prefix))?.[1]
+    if (!owners) {
+      return {
+        tasks: new Set(all),
+        reason:
+          'At least one changed path has no recorded owner; verifying conservatively.',
+      }
+    }
+    for (const task of owners) tasks.add(task)
+    if (/\.(?:[cm]?[jt]sx?|jsonc?|css|graphql|gql|html)$/.test(path))
+      tasks.add('biome')
+    if (path.endsWith('.py')) tasks.add('ruff')
+  }
+  return { tasks }
+}

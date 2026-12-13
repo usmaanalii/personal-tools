@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { selectProjects } from './selection.mjs'
+import { selectProjects, selectProjectWork } from './selection.mjs'
 
 // These two pretend apps share a UI package. They let us check which apps need
 // work without adding an unused app or provisioning another Vercel project.
@@ -57,4 +57,23 @@ test('selects the Next app when the shared auth contract changes', () => {
   test(name, () => {
     assert.deepEqual(selectProjects(projects, changed), expected)
   })
+})
+
+test('a workflow guide edit does not publish an unchanged Next app', () => {
+  assert.deepEqual(
+    selectProjects(projects, ['.github/workflows/README.md']),
+    [],
+  )
+})
+
+test('rechecks a Next input pending verification without scheduling another production release', () => {
+  const [project] = JSON.parse(
+    readFileSync(new URL('./projects.json', import.meta.url), 'utf8'),
+  )
+  const work = selectProjectWork(project, {
+    verification: ['apps/next-vercel-supabase-app/src/app/page.tsx'],
+    production: [],
+  })
+
+  assert.deepEqual(work, { quality: true, release: false })
 })

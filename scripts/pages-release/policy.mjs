@@ -1,3 +1,5 @@
+import { isVerificationDocumentation } from '../release-shared/verification-inputs.mjs'
+
 const workspaceInputs = [
   'package.json',
   'pnpm-lock.yaml',
@@ -87,7 +89,7 @@ export async function selectRelease({ manual, forceBackend, revision }, io) {
       Boolean(manual) ||
       pages === null ||
       pages.paths
-        .filter((path) => path !== 'apps/prototype/AGENTS.md')
+        .filter((path) => !isVerificationDocumentation(path))
         .some(
           (path) =>
             workspaceInputs.includes(path) ||

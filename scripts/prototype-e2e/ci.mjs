@@ -27,13 +27,21 @@ const selected = await selectPrototypeE2e(
         revision: sha,
         pullRequest: env.GITHUB_EVENT_NAME === 'pull_request',
       }),
-    report: (comparison) =>
-      reportComparison({
-        task: 'Prototype E2E',
-        revision: sha,
-        ...comparison,
-        summary: env.GITHUB_STEP_SUMMARY,
-      }),
+    report: ({ base, paths, tasks, reason }) => {
+      for (const task of ['prototype', 'functions']) {
+        const selected = tasks.has(task)
+        appendFileSync(env.GITHUB_OUTPUT, `verify_${task}=${selected}\n`)
+        reportComparison({
+          task: `Prototype verification / ${task}`,
+          revision: sha,
+          base,
+          paths,
+          reason,
+          selected,
+          summary: env.GITHUB_STEP_SUMMARY,
+        })
+      }
+    },
   },
 )
 

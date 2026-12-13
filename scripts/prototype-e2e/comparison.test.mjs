@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { changedPaths } from '../release-shared/comparison.mjs'
+import { verifiedBase } from '../release-shared/verification-history.mjs'
 import { selectPrototypeE2e } from './selection.mjs'
 
 function repository(t) {
@@ -27,6 +28,35 @@ function repository(t) {
   }
   return { cwd, git, write, commit }
 }
+
+test('uses combined-workflow history only when the Prototype summary passed', async (t) => {
+  const { commit, write } = repository(t)
+  write('README.md')
+  const verified = commit()
+  const run = { id: 17, conclusion: 'success', head_sha: verified }
+  const history = (jobs) => async (path) => {
+    if (path.startsWith('actions/workflows/')) return { workflow_runs: [run] }
+    assert.equal(path, 'actions/runs/17/jobs?filter=latest')
+    return { jobs }
+  }
+  const combinedBase = (jobs) =>
+    verifiedBase(history(jobs), '18', 'deploy-pages.yml', 'playwright')
+
+  assert.equal(
+    await combinedBase([{ name: 'playwright', conclusion: 'success' }]),
+    verified,
+  )
+  assert.equal(
+    await combinedBase([{ name: 'playwright', conclusion: 'skipped' }]),
+    null,
+  )
+  assert.equal(
+    await combinedBase([
+      { name: 'Pages quality and routing', conclusion: 'success' },
+    ]),
+    null,
+  )
+})
 
 test('compares the tested PR merge against its event base and includes deletions and both sides of a move', (t) => {
   const { cwd, git, write, commit } = repository(t)

@@ -1,4 +1,11 @@
+import {
+  isVerificationDocumentation,
+  verificationPlan,
+} from '../release-shared/verification-inputs.mjs'
+
 export function selectProjects(projects, paths) {
+  if (!paths) return projects
+  const inputs = paths.filter((path) => !isVerificationDocumentation(path))
   const global = [
     'package.json',
     'pnpm-lock.yaml',
@@ -9,8 +16,7 @@ export function selectProjects(projects, paths) {
     '.vercelignore',
   ]
   if (
-    !paths ||
-    paths.some(
+    inputs.some(
       (path) =>
         global.includes(path) ||
         path.startsWith('.github/') ||
@@ -20,8 +26,19 @@ export function selectProjects(projects, paths) {
   )
     return projects
   return projects.filter((project) =>
-    paths.some((path) =>
+    inputs.some((path) =>
       project.affected.some((prefix) => path.startsWith(prefix)),
     ),
   )
+}
+
+export function selectProjectWork(project, { verification, production }) {
+  const release =
+    production !== undefined && selectProjects([project], production).length > 0
+  const plan = verificationPlan(verification)
+  const affected =
+    project.key === 'next'
+      ? plan.tasks.has('next')
+      : selectProjects([project], verification).length > 0
+  return { quality: release || affected, release }
 }

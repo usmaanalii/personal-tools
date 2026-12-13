@@ -1,9 +1,6 @@
 name: Playwright E2E Tests
 
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       deployment_url:
@@ -18,11 +15,10 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: read
     outputs:
       e2e: ${{ steps.filter.outputs.e2e }}
+      verify_prototype: ${{ steps.filter.outputs.verify_prototype }}
+      verify_functions: ${{ steps.filter.outputs.verify_functions }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -36,9 +32,6 @@ jobs:
       - id: filter
         name: Select Prototype E2E
         run: node scripts/prototype-e2e/ci.mjs
-        env:
-          GH_TOKEN: ${{ github.event_name == 'push' && github.token || '' }}
-          PULL_REQUEST_BASE_SHA: ${{ github.event.pull_request.base.sha }}
 
   browser:
     needs: changes
@@ -51,28 +44,37 @@ jobs:
         with:
           node-version: "24"
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --filter prototype... --filter edge-functions...
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
       - name: Cache Playwright browsers
+        if: needs.changes.outputs.verify_prototype == 'true'
         uses: actions/cache@v6.1.0
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium system dependencies
+        if: needs.changes.outputs.verify_prototype == 'true'
         run: pnpm --filter prototype exec playwright install-deps chromium
       - name: Install Chromium
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        if: needs.changes.outputs.verify_prototype == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
         run: pnpm --filter prototype exec playwright install chromium
       - name: Page integration tests (Vitest)
+        if: needs.changes.outputs.verify_prototype == 'true'
         run: pnpm test
       - uses: denoland/setup-deno@v2
         with:
           deno-version: "2.9.6"
       - name: Deno entry points and shared contract imports
+        if: needs.changes.outputs.verify_functions == 'true'
         run: pnpm --filter edge-functions check:deno
       - name: Edge Function API contract tests (Vitest)
+        if: needs.changes.outputs.verify_functions == 'true'
         run: pnpm test:functions
       - name: Production frontend journeys (fixture verses, local Deno dictionary)
+        if: needs.changes.outputs.verify_prototype == 'true'
         run: pnpm test:e2e
       - name: Deployment browser smoke (no asset or backend mocks)
         if: github.event_name == 'workflow_dispatch' && inputs.deployment_url != ''
