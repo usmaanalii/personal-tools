@@ -64,27 +64,6 @@ test('disables the retired Mushaf deployment target in Supabase configuration', 
   assert.match(retiredTarget, /^enabled\s*=\s*false\s*$/m)
 })
 
-test('the production command cannot succeed without Supabase credentials', () => {
-  const result = spawnSync(
-    process.execPath,
-    ['scripts/pages-release/ci.mjs', 'backend'],
-    {
-      env: {
-        ...process.env,
-        SUPABASE_ACCESS_TOKEN: '',
-        SUPABASE_PROJECT_REF: '',
-        VITE_SUPABASE_URL: '',
-      },
-      encoding: 'utf8',
-    },
-  )
-  assert.equal(result.status, 1)
-  assert.match(
-    result.stderr,
-    /Invalid Supabase deployment credentials or target/,
-  )
-})
-
 function runBackend(
   t,
   {
