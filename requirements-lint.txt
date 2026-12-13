@@ -1,1 +1,3 @@
 ruff==0.15.7
+
+# Disposable S3 Ruff-only verification fixture.
