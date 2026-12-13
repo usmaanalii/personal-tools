@@ -176,7 +176,7 @@ it('returns an unavailable response when a saved page reaches its sync deadline'
   expect(response.status).toBe(503)
 })
 
-it('returns not found for a request for another Mushaf page', async () => {
+it('returns 404 for the /page-2 route', async () => {
   const { handle, page } = setup()
   server.use(
     http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>

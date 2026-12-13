@@ -467,7 +467,7 @@ it.each([
 it.each([
   ['updates a word', ['ROW_UPDATE']],
   ['invalidates a snapshot', ['RESOURCE_INVALIDATE']],
-  ['adds or removes rows', ['ROW_CREATE', 'ROW_DELETE']],
+  ['reports a row creation and deletion', ['ROW_CREATE', 'ROW_DELETE']],
 ])(
   'returns an updated word and checkpoint when the provider %s',
   async (_, kinds) => {
@@ -524,7 +524,7 @@ it('withdraws the retained page when a required provider resource is deleted', a
   })
 })
 
-it('rebuilds the publication through Content Sync when its checkpoint expires', async () => {
+it('returns the page and a new bootstrap checkpoint when the previous checkpoint expires', async () => {
   const fixture = retainedFixture()
   const checkpoint = 'bootstrap-after-expiration'
 
@@ -593,7 +593,7 @@ it('follows the provider cursor before accepting a completed refresh checkpoint'
   })
 })
 
-it('publishes the bootstrap projection and checkpoint together from the scheduled worker', async () => {
+it('sends the bootstrap page and checkpoint in one write from the scheduled worker', async () => {
   const fixture = retainedFixture()
   const checkpoint = 'first-checkpoint'
   const environment = new Map([
@@ -640,7 +640,7 @@ it('publishes the bootstrap projection and checkpoint together from the schedule
   ])
 })
 
-it('advances the edition checkpoint from the scheduled worker after an unchanged sync', async () => {
+it('sends an edition checkpoint update with no replacement pages after an unchanged sync', async () => {
   const project = 'abcdefghijklmnopqrst'
   const rest = `https://${project}.supabase.co/rest/v1`
   const checkpoint = 'next-edition-checkpoint'
@@ -737,7 +737,7 @@ it('requests a fresh bootstrap for an operator-initiated edition rebuild', async
   await runMushafRefresh((name) => environment.get(name))
 })
 
-it('keeps the last publication on a failed poll and advances it when a retry succeeds', async () => {
+it('writes the previous page with a new checkpoint only when the retry succeeds', async () => {
   const { previous } = retainedFixture()
   const checkpoint = 'recovered-checkpoint'
   const database = {
