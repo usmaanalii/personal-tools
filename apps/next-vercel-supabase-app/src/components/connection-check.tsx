@@ -87,13 +87,20 @@ export function ConnectionCheck() {
         {copy.status}
       </p>
       {state.status === 'success' && (
-        <ol className="max-h-56 overflow-auto">
-          {state.chapters.map((chapter) => (
-            <li key={chapter.id} value={chapter.id}>
-              {chapter.name} · {chapter.meaning} · {chapter.verses} verses
-            </li>
-          ))}
-        </ol>
+        <section
+          aria-label="Chapter catalogue"
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to focus this scrollable list.
+          tabIndex={0}
+          className="max-h-56 overflow-auto focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus"
+        >
+          <ol>
+            {state.chapters.map((chapter) => (
+              <li key={chapter.id} value={chapter.id}>
+                {chapter.name} · {chapter.meaning} · {chapter.verses} verses
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
     </section>
   )

@@ -25,6 +25,10 @@ test('shows Quran chapters through the Next.js server route', async ({
   await expect(
     catalogue.getByRole('listitem').filter({ hasText: 'Al-Fatihah' }),
   ).toContainText('7 verses')
+  await catalogue.getByRole('button', { name: 'Check again' }).press('Tab')
+  await expect(
+    catalogue.getByRole('region', { name: 'Chapter catalogue' }),
+  ).toBeFocused()
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,

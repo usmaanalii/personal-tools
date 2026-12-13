@@ -162,6 +162,14 @@ const server = createServer((request, response) => {
           verses: 7,
           place: 'Meccan',
         },
+        ...Array.from({ length: 113 }, (_, index) => ({
+          id: index + 2,
+          name: `Chapter ${index + 2}`,
+          arabic: 'البقرة',
+          meaning: 'Fixture chapter',
+          verses: 20,
+          place: 'Meccan',
+        })),
       ],
     }),
   )
