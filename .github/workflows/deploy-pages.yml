@@ -45,7 +45,7 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
-      - run: pnpm install --frozen-lockfile --filter personal-tools
+          install-scope: root
       - id: select
         run: node scripts/pages-release/ci.mjs select
         env:
@@ -65,12 +65,7 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            apps/prototype/package.json
-            supabase/functions/package.json
-      # The suites import each other's code and run Prototype data generators.
-      - run: pnpm install --frozen-lockfile --filter prototype... --filter edge-functions...
+          install-scope: prototype-functions
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -101,11 +96,7 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            apps/prototype/package.json
-            supabase/functions/package.json
-      - run: pnpm install --frozen-lockfile --filter prototype... --filter edge-functions...
+          install-scope: prototype-functions
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -136,20 +127,7 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            ${{ needs.selection.outputs.verify_pages == 'true' && 'apps/prototype/package.json' || '' }}
-            ${{ needs.selection.outputs.verify_pages == 'true' && 'supabase/functions/package.json' || '' }}
-            ${{ needs.selection.outputs.verify_pages == 'true' && 'package.json' || '' }}
-      - name: Install the required workspace packages
-        env:
-          BUILD_SELECTED: ${{ needs.selection.outputs.verify_pages }}
-        run: |
-          filters=(--filter personal-tools)
-          if [ "$BUILD_SELECTED" = true ]; then
-            filters+=(--filter prototype... --filter edge-functions...)
-          fi
-          pnpm install --frozen-lockfile "${filters[@]}"
+          install-scope: ${{ needs.selection.outputs.verify_pages == 'true' && 'pages' || 'root' }}
       - uses: actions/setup-python@v6
         if: needs.selection.outputs.verify_pages == 'true'
         with:
@@ -255,10 +233,7 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            pnpm-workspace.yaml
-      - run: pnpm install --frozen-lockfile
+          install-scope: workspace
       - name: Generate licensed release assets
         run: |
           pnpm --filter prototype quran:backend
@@ -349,10 +324,7 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            apps/prototype/package.json
-      - run: pnpm install --frozen-lockfile --filter prototype...
+          install-scope: prototype
       - name: Install Chromium
         run: pnpm --filter prototype exec playwright install --with-deps chromium
       - name: Verify the public Pages routes

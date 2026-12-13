@@ -46,10 +46,7 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: ${{ inputs.node }}
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            pnpm-workspace.yaml
-      - run: pnpm install --frozen-lockfile
+          install-scope: workspace
       - name: Lint, formatting, strict types and integration coverage
         run: node scripts/releases/commands.mjs "$PROJECT" quality
         env:
@@ -100,10 +97,7 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: ${{ inputs.node }}
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            pnpm-workspace.yaml
-      - run: pnpm install --frozen-lockfile
+          install-scope: workspace
       - name: Install reviewed deployment CLI
         run: npm install --global vercel@65.8.0
       - name: Install Chromium
