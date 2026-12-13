@@ -36,7 +36,7 @@ function signedInAccount() {
 }
 
 it.each(['playground', 'prototype'])(
-  'sends a PKCE link to the confirmed email and returns its intent ID for %s',
+  'returns 201 with the intent from the emailed proof link for the %s app identifier',
   async (app) => {
     const { account, session, settings, supabaseUrl, request } =
       signedInAccount()
@@ -97,7 +97,7 @@ it.each(['playground', 'prototype'])(
   },
 )
 
-it('records identity proof only after revoking the separate proof session', async () => {
+it('returns verified after revoking the proof session and recording identity proof', async () => {
   const { account, session, settings, supabaseUrl, request } = signedInAccount()
   const intent = crypto.randomUUID()
   const code = crypto.randomUUID()
@@ -168,7 +168,7 @@ it('records identity proof only after revoking the separate proof session', asyn
   expect(verified.has(intent)).toBe(true)
 })
 
-it('cancels the initiating session’s unclaimed intent', async () => {
+it("returns cancelled and removes the initiating session's unclaimed intent", async () => {
   const { account, session, settings, supabaseUrl, request } = signedInAccount()
   const intent = crypto.randomUUID()
   const activeIntents = new Set([intent])
@@ -199,7 +199,7 @@ it('cancels the initiating session’s unclaimed intent', async () => {
   expect(activeIntents.has(intent)).toBe(false)
 })
 
-it('tells the caller to wait when the account has reached its email send limit', async () => {
+it('returns 429 with rate_limited when the email send limit is reached', async () => {
   const { settings, supabaseUrl, request } = signedInAccount()
   server.use(
     http.post(`${supabaseUrl}/rest/v1/rpc/account_deletion_proof`, () =>
@@ -231,7 +231,7 @@ it('returns 202 when cancellation reports a pending deletion', async () => {
   expect(await response.json()).toEqual({ status: 'pending' })
 })
 
-it('allows the configured reader origin to send the bearer on browser requests', async () => {
+it('returns preflight headers allowing Authorization from the configured reader origin', async () => {
   const { settings, supabaseUrl } = signedInAccount()
   const endpoint = createAccountDeletionEndpoint(settings)
   const response = await endpoint(
@@ -254,7 +254,7 @@ it('allows the configured reader origin to send the bearer on browser requests',
   )
 })
 
-it('rejects a callback whose exchange returns a different account', async () => {
+it('returns 409 and revokes the proof session when the callback belongs to another account', async () => {
   const { settings, supabaseUrl, request } = signedInAccount()
   const other = crypto.randomUUID()
   const claims = Buffer.from(
@@ -305,7 +305,7 @@ it.each([
   },
   { claim: 'pending', status: 202, body: { status: 'pending' } },
 ])(
-  'leaves the account intact when the claim returns $claim',
+  'returns $status when the claim reports $claim and skips the deletion request',
   async ({ claim, status, body }) => {
     const { account, session, settings, supabaseUrl, request } =
       signedInAccount()
@@ -341,7 +341,7 @@ it.each([
   },
 )
 
-it('deletes through the provider only after the verified session claims its stored intent', async () => {
+it('returns 204 and deletes the signed-in account after claiming its intent', async () => {
   const account = crypto.randomUUID()
   const session = crypto.randomUUID()
   const intent = crypto.randomUUID()
@@ -420,12 +420,36 @@ it('deletes through the provider only after the verified session claims its stor
 })
 
 it.each([
-  { provider: 503, rejected: false, outcome: 'pending', status: 202 },
-  { provider: 503, rejected: false, outcome: 'deleted', status: 204 },
-  { provider: 403, rejected: true, outcome: 'invalid_intent', status: 409 },
-  { provider: 0, rejected: false, outcome: 'pending', status: 202 },
+  {
+    failure: 'HTTP 503',
+    provider: 503,
+    rejected: false,
+    outcome: 'pending',
+    status: 202,
+  },
+  {
+    failure: 'HTTP 503',
+    provider: 503,
+    rejected: false,
+    outcome: 'deleted',
+    status: 204,
+  },
+  {
+    failure: 'HTTP 403',
+    provider: 403,
+    rejected: true,
+    outcome: 'invalid_intent',
+    status: 409,
+  },
+  {
+    failure: 'a network error',
+    provider: 0,
+    rejected: false,
+    outcome: 'pending',
+    status: 202,
+  },
 ])(
-  'reconciles provider result $provider as $outcome without repeating deletion',
+  'returns $status for a reconciliation of $outcome after $failure and requests deletion once',
   async ({ provider, rejected, outcome, status }) => {
     const { account, session, settings, supabaseUrl, request } =
       signedInAccount()

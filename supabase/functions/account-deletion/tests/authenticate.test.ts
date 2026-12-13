@@ -36,7 +36,7 @@ function requestForAccount({ anonymous = false } = {}) {
   }
 }
 
-it('denies an otherwise valid bearer after its provider session is revoked', async () => {
+it('returns 401 for a recognised token with an inactive session', async () => {
   const { request } = requestForAccount()
 
   const response = await accountDeletionHandler(request, {
@@ -51,7 +51,7 @@ it('denies an otherwise valid bearer after its provider session is revoked', asy
   expect(response.status).toBe(401)
 })
 
-it('requires a registered account even when an anonymous session is live', async () => {
+it('returns 401 for an anonymous account with an active session', async () => {
   const { request } = requestForAccount({ anonymous: true })
 
   const response = await accountDeletionHandler(request, {
@@ -66,7 +66,7 @@ it('requires a registered account even when an anonymous session is live', async
   expect(response.status).toBe(401)
 })
 
-it('reports an unavailable provider separately from an invalid session', async () => {
+it('returns 503 with verification_unavailable when the auth provider is unavailable', async () => {
   const { request } = requestForAccount()
   server.use(
     http.get('https://supabase.example/auth/v1/user', () =>

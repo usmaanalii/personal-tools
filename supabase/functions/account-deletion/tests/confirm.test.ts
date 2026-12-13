@@ -19,7 +19,7 @@ function confirmation() {
   return { actor, intent, request }
 }
 
-it('hard-deletes the confirmed account and preserves other accounts', async () => {
+it('hard-deletes only the confirmed account', async () => {
   const { actor, intent, request } = confirmation()
   const accounts = new Set([actor.accountId, crypto.randomUUID()])
   server.use(
@@ -59,7 +59,7 @@ it('hard-deletes the confirmed account and preserves other accounts', async () =
   expect(accounts.size).toBe(1)
 })
 
-it('keeps an ambiguous provider outcome pending across repeated confirmation', async () => {
+it('returns 202 on both confirmations after a single deletion request fails with a network error', async () => {
   const { actor, request } = confirmation()
   const providerRequests: string[] = []
   server.use(

@@ -16,7 +16,7 @@ function session() {
   return { accountId: crypto.randomUUID(), sessionId: crypto.randomUUID() }
 }
 
-it('requires a POST to confirm deletion', async () => {
+it('returns 405 with Allow: POST for GET', async () => {
   const response = await accountDeletionHandler(
     new Request('https://example.com/functions/v1/account-deletion'),
     {
@@ -29,7 +29,7 @@ it('requires a POST to confirm deletion', async () => {
   expect(response.headers.get('allow')).toBe('POST')
 })
 
-it('requires sign-in to confirm account deletion', async () => {
+it('returns 401 with authentication_required for an unauthenticated confirmation', async () => {
   const confirm = vi.fn(async () => 'deleted' as const)
 
   const response = await accountDeletionHandler(
@@ -45,7 +45,7 @@ it('requires sign-in to confirm account deletion', async () => {
   expect(confirm).not.toHaveBeenCalled()
 })
 
-it('rejects a browser-supplied deletion target even from a signed-in session', async () => {
+it('returns 400 with invalid_request when a signed-in caller supplies a deletion target', async () => {
   const confirm = vi.fn(async () => 'deleted' as const)
 
   const response = await accountDeletionHandler(
@@ -68,7 +68,7 @@ it('rejects a browser-supplied deletion target even from a signed-in session', a
   expect(confirm).not.toHaveBeenCalled()
 })
 
-it('rejects confirmation when the intent cannot be claimed by the current session', async () => {
+it('returns 409 with invalid_intent when confirmation reports an invalid intent', async () => {
   const response = await accountDeletionHandler(
     request(
       {
@@ -87,7 +87,7 @@ it('rejects confirmation when the intent cannot be claimed by the current sessio
   expect(await response.json()).toEqual({ error: 'invalid_intent' })
 })
 
-it('returns an empty 204 for successful deletion of the authenticated account', async () => {
+it('returns an empty 204 when the signed-in session confirms its intent', async () => {
   const signedIn = session()
   const intent = crypto.randomUUID()
   const response = await accountDeletionHandler(
@@ -107,7 +107,7 @@ it('returns an empty 204 for successful deletion of the authenticated account', 
   expect(await response.text()).toBe('')
 })
 
-it('reports a pending result when deletion outcome still needs reconciliation', async () => {
+it('returns 202 with pending status when confirmation reports a pending deletion', async () => {
   const response = await accountDeletionHandler(
     request(
       {
@@ -126,7 +126,7 @@ it('reports a pending result when deletion outcome still needs reconciliation', 
   expect(await response.json()).toEqual({ status: 'pending' })
 })
 
-it('returns a safe 503 when session verification fails', async () => {
+it('returns 503 with verification_unavailable when session verification throws', async () => {
   const response = await accountDeletionHandler(
     request(
       {
@@ -147,7 +147,7 @@ it('returns a safe 503 when session verification fails', async () => {
   expect(await response.json()).toEqual({ error: 'verification_unavailable' })
 })
 
-it('returns a safe 503 when confirmation storage fails', async () => {
+it('returns 503 with confirmation_unavailable when confirmation throws', async () => {
   const response = await accountDeletionHandler(
     request(
       {
