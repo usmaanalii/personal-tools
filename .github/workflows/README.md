@@ -16,6 +16,8 @@ Each PR summary requires successful selection and successful completion of the j
 
 The Vercel workflow uses a project list and an always-running summary check for the same reason.
 
+To verify a change to PR cancellation, open two draft PRs that exercise the changed workflow. Wait until both have selected jobs running, then push a new commit to one PR. Confirm that its older run is cancelled and that its newest run and the unrelated PR both pass their required checks.
+
 ## Shared release setup
 
 Pages, Supabase, Vercel, lint and standalone Prototype E2E jobs use the [release Node setup action](../actions/setup-release-node/action.yml) for frozen workspace installs. Each job selects its Node version and install scope. The action reads the pnpm version from `packageManager` in the root `package.json` and uses the same scope for the install filters and the cache key.
