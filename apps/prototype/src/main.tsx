@@ -48,3 +48,5 @@ root.render(
 // Fixture for the first PR supersession check.
 
 // Supersede the active baseline run.
+
+// Supersede the active candidate run.
