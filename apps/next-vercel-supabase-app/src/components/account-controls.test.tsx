@@ -4,7 +4,7 @@ import { expect, it, onTestFinished, vi } from 'vitest'
 import { AccountControls } from './account-controls'
 import type { EmailLinkAuth } from '@scratch-pages/auth'
 
-it('lets a guest request email sign-in from the account section', async () => {
+it('shows a confirmation after a guest selects Send sign-in link', async () => {
   const actions = {
     signIn: vi.fn(async () => {}),
     signOut: vi.fn(async () => {}),
@@ -112,7 +112,7 @@ it('keeps the email address and offers a retry after throttling', async () => {
   ).toBeEnabled()
 })
 
-it('shows an error and sends a new request when email sign-in is retried', async () => {
+it('clears the email sign-in error and shows a confirmation after retrying', async () => {
   const email = 'reader@example.test'
   const actions = {
     signIn: vi.fn(async () => {}),
@@ -143,7 +143,7 @@ it('shows an error and sends a new request when email sign-in is retried', async
   expect(actions.requestEmailLink).toHaveBeenLastCalledWith(email)
 })
 
-it('keeps an offline guest in the form so they can retry when connected', async () => {
+it('shows an offline message and confirms the sign-in link request after an online retry', async () => {
   const online = vi
     .spyOn(window.navigator, 'onLine', 'get')
     .mockReturnValue(false)
@@ -175,7 +175,7 @@ it('keeps an offline guest in the form so they can retry when connected', async 
   expect(await screen.findByText(/if a link can be sent/i)).toBeVisible()
 })
 
-it('starts Google sign-in once and announces progress while it waits', async () => {
+it('shows Opening Google… and disables sign-in after pressing Enter', async () => {
   const pending = Promise.withResolvers<void>()
   const actions = {
     signIn: vi.fn(() => pending.promise),
@@ -216,7 +216,7 @@ it('offers a retry when starting Google sign-in fails', async () => {
   expect(actions.signIn).toHaveBeenCalledTimes(2)
 })
 
-it('shows why Google sign-in stopped and lets the visitor try again', () => {
+it('shows the cancellation or denial message and enables Sign in with Google', () => {
   render(<AccountControls session={{ status: 'guest' }} callback="denied" />)
 
   expect(screen.getByRole('alert')).toHaveTextContent(

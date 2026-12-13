@@ -18,7 +18,7 @@ function configureAuth() {
   vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_fixture')
 }
 
-it('withholds identity when Supabase rejects a forged access cookie', async () => {
+it('returns a guest session when Supabase rejects the access cookie', async () => {
   configureAuth()
   const verifyUser = vi.fn()
   server.use(
@@ -38,7 +38,7 @@ it('withholds identity when Supabase rejects a forged access cookie', async () =
   expect(verifyUser).toHaveBeenCalledExactlyOnceWith('Bearer forged-token')
 })
 
-it('rejects cross-origin changes without setting cookies', async () => {
+it('returns 403 without setting cookies for cross-origin sign-in and sign-out', async () => {
   configureAuth()
   const [start, end] = await Promise.all([
     POST(
@@ -148,7 +148,7 @@ it('signs out only the current session and removes both cookies', async () => {
   )
 })
 
-it('revokes the current session even if its access cookie just expired', async () => {
+it('refreshes the session before signing out when only the refresh cookie remains', async () => {
   configureAuth()
   const requests: string[] = []
   server.use(
@@ -178,7 +178,7 @@ it('revokes the current session even if its access cookie just expired', async (
   expect(requests).toEqual(['refresh', 'logout'])
 })
 
-it('rotates the cookies when the access cookie expires and forwards the new session to the page', async () => {
+it('renews the auth cookies and forwards the session when only the refresh cookie remains', async () => {
   configureAuth()
   server.use(
     http.post(`${provider}/auth/v1/token`, async ({ request }) => {

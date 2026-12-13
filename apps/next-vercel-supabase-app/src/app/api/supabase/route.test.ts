@@ -4,7 +4,7 @@ import { opening } from '../../../test/chapters'
 import { server } from '../../../test/server'
 import { GET } from './route'
 
-it('returns a configuration error when Supabase is not configured', async () => {
+it('returns 503 when both Supabase settings are missing', async () => {
   vi.stubEnv('SUPABASE_URL', '')
   vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', '')
 
@@ -16,7 +16,7 @@ it('returns a configuration error when Supabase is not configured', async () => 
   })
 })
 
-it('returns validated chapters from the Supabase server request', async () => {
+it('returns 200 with the Supabase chapter catalogue', async () => {
   vi.stubEnv('SUPABASE_URL', 'https://demo.supabase.co')
   vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test')
   server.use(
@@ -40,22 +40,22 @@ it('returns validated chapters from the Supabase server request', async () => {
 
 it.each([
   [
-    'an HTTP failure with a valid chapter catalogue',
+    'a 500 response with a valid chapter catalogue',
     () => HttpResponse.json({ chapters: [opening] }, { status: 500 }),
   ],
   [
-    'an upstream outage',
+    'a 500 response with a plain-text body',
     () => new HttpResponse('internal details', { status: 500 }),
   ],
   [
-    'an invalid chapter',
+    'a chapter with zero verses',
     () => HttpResponse.json({ chapters: [{ ...opening, verses: 0 }] }),
   ],
   ['an empty chapter catalogue', () => HttpResponse.json({ chapters: [] })],
-  ['a malformed payload', () => HttpResponse.json({ message: 42 })],
+  ['JSON without chapters', () => HttpResponse.json({ message: 42 })],
   ['non-JSON content', () => new HttpResponse('not JSON')],
   ['a network failure', () => HttpResponse.error()],
-])('returns a safe error for %s', async (_scenario, upstreamResponse) => {
+])('returns a generic 502 for %s', async (_scenario, upstreamResponse) => {
   vi.stubEnv('SUPABASE_URL', 'https://demo.supabase.co')
   vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test')
   server.use(
@@ -77,7 +77,7 @@ it.each([
   ['the public key is missing', 'https://demo.supabase.co', ''],
   ['the URL is missing', '', 'sb_publishable_test'],
   ['the URL is invalid', 'invalid-url', 'sb_publishable_test'],
-])('returns a configuration error when %s', async (_scenario, url, key) => {
+])('returns 503 when %s', async (_scenario, url, key) => {
   vi.stubEnv('SUPABASE_URL', url)
   vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', key)
 

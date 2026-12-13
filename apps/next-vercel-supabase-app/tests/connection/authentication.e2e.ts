@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-test('keeps Google sign-in across direct loads and signs out', async ({
+test('stays signed in after reload and returns to the guest view after Sign out', async ({
   page,
   browser,
 }) => {
@@ -34,7 +34,7 @@ test('keeps Google sign-in across direct loads and signs out', async ({
   ).toBeVisible()
 })
 
-test('opens the email link through the production callback and restores the session', async ({
+test('signs in from the email link and stays signed in after reload', async ({
   page,
   request,
 }, testInfo) => {
@@ -61,7 +61,7 @@ test('opens the email link through the production callback and restores the sess
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
 })
 
-test('returns from deletion proof and supports keyboard cancellation and guest recovery', async ({
+test('returns focus after Escape and shows the guest view after confirmed account deletion', async ({
   page,
 }) => {
   await page.goto('/')

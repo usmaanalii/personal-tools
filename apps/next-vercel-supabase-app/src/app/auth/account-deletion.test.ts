@@ -43,7 +43,7 @@ function followProof(cookie = session) {
   )
 }
 
-it('rejects guest, cross-origin and malformed deletion requests', async () => {
+it('returns 401 for guests, 403 for cross-origin requests and 400 for an unexpected account ID', async () => {
   const begin = { action: 'begin' }
 
   expect((await submit(begin, '')).status).toBe(401)
@@ -79,7 +79,7 @@ it('preserves the initiating session and removes proof parameters from the retur
 })
 
 it.each(['different-session', 'replayed'])(
-  'returns an invalid-link message without opening confirmation for %s',
+  'redirects to the invalid-link account state when the service rejects proof (%s bearer)',
   async (token) => {
     server.use(
       http.post(endpoint, () =>

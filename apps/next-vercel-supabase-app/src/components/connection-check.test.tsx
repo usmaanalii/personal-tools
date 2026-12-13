@@ -19,7 +19,7 @@ it('shows the ready message before checking the connection', () => {
   expect(screen.getByRole('status')).toBeVisible()
 })
 
-it('shows the chapter catalogue after checking the connection', async () => {
+it('lists the returned chapter after Check connection', async () => {
   server.use(
     http.get('/api/supabase', () => HttpResponse.json({ chapters: [opening] })),
   )
@@ -35,7 +35,7 @@ it('shows the chapter catalogue after checking the connection', async () => {
   expect(screen.getByRole('status')).toBeVisible()
 })
 
-it('recovers when Try again is selected after a failed connection check', async () => {
+it('lists the chapter and clears the connection error after Try again', async () => {
   server.use(
     http.get('/api/supabase', () =>
       HttpResponse.json({ error: 'Backend unavailable' }, { status: 502 }),
@@ -115,7 +115,7 @@ it('offers Try again when Check connection cannot read the chapter catalogue', a
   expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
 })
 
-it('shows when Supabase is not configured', async () => {
+it('shows the Supabase configuration error after Check connection', async () => {
   server.use(
     http.get('/api/supabase', () => new HttpResponse(null, { status: 503 })),
   )

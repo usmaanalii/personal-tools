@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 import AxeBuilder from '@axe-core/playwright'
 
-test('shows Quran chapters through the Next.js server route', async ({
+test('shows the chapter catalogue after reload and Check connection', async ({
   page,
 }) => {
   const errors: Error[] = []
