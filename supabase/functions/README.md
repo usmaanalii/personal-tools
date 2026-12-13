@@ -137,7 +137,7 @@ changing the Pages hosted URL. On the deployed reader, open page 302 directly,
 select a word, then navigate to page 604 and reload it. If the rollout needs to
 return to page-one coverage, restore the previous hosted URL and keep the worker
 running to keep the retained data current.
-[Prototype deployment settings](../../apps/prototype/README.md#qurancom-mushaf-lab)
+[Prototype deployment settings](../../apps/prototype/README.md#qurancom-source)
 
 The full-edition endpoint returns the projection for one requested page under
 `/functions/v1/quran-com-mushaf/pages/<number>`. Its expected font digest comes from

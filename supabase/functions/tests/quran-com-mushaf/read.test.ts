@@ -6,7 +6,7 @@ import { server } from '../server'
 
 const databaseUrl = 'https://db.example'
 const appOrigin = 'https://prototype.example'
-const endpoint = 'https://edge.example/functions/v1/quran-mushaf/page-1'
+const endpoint = 'https://edge.example/functions/v1/quran-com-mushaf/page-1'
 
 function setup() {
   const page = pageOneSchema.parse({
@@ -28,10 +28,7 @@ function setup() {
   return { handle, page }
 }
 
-it.each([
-  endpoint,
-  'https://edge.example/functions/v1/quran-com-mushaf/page-1',
-])(
+it.each([endpoint, 'https://edge.example/functions/v1/quran-mushaf/page-1'])(
   'returns only the retained page to the Prototype origin with caching disabled at %s',
   async (url) => {
     const { handle, page } = setup()
@@ -57,8 +54,9 @@ it.each([
 )
 
 it.each([
-  'https://edge.example/functions/v1/quran-mushaf',
+  'https://edge.example/functions/v1/quran-com-mushaf',
   'https://edge.example/quran-com-mushaf',
+  'https://edge.example/functions/v1/quran-mushaf',
 ])(
   'returns the requested page of the retained edition without the sync checkpoint at %s',
   async (baseUrl) => {
