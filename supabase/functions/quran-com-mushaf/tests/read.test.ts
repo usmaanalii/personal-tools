@@ -1,8 +1,8 @@
 import { http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
 import { pageOneSchema } from '../../../../packages/api-contracts/src/quran-com-mushaf.ts'
-import { createMushafReadHandler } from '../../quran-com-mushaf/read.ts'
-import { server } from '../server'
+import { createMushafReadHandler } from '../read.ts'
+import { server } from '../../tests/server'
 
 const databaseUrl = 'https://db.example'
 const appOrigin = 'https://prototype.example'

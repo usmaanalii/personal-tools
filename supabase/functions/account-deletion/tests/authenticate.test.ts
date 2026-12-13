@@ -1,8 +1,8 @@
 import { HttpResponse, http } from 'msw'
 import { expect, it } from 'vitest'
-import { authenticateAccountDeletion } from '../../account-deletion/authenticate'
-import { accountDeletionHandler } from '../../account-deletion/handler'
-import { server } from '../server'
+import { authenticateAccountDeletion } from '../authenticate'
+import { accountDeletionHandler } from '../handler'
+import { server } from '../../tests/server'
 
 function requestForAccount({ anonymous = false } = {}) {
   const accountId = crypto.randomUUID()

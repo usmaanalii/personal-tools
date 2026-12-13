@@ -577,7 +577,7 @@ Run `pnpm lint` from the repository root for shared Biome recommended lint rules
 
 UI test descriptions use the visible interaction and outcome: **shows** for displayed results, **opens** for navigation, and **marks** for pressed bookmark states.
 
-Vitest with React Testing Library in jsdom covers component routing, chapter catalogue loading and retry, request errors, chapter search and navigation, bookmark state, pagination, loading recovery, and safe translation text. Backend API-contract tests belong to the independent `edge-functions` workspace under `supabase/functions/tests/`; run `pnpm test:functions` from the repository root. They exercise real handlers against mocked upstream token/content endpoints, including token reuse, expiry, bounded retry, input restrictions, request budgets, and timeouts. These checks do not verify hosted credentials. The UI suite does not prove browser layout or deployed routing.
+Vitest with React Testing Library in jsdom covers component routing, chapter catalogue loading and retry, request errors, chapter search and navigation, bookmark state, pagination, loading recovery, and safe translation text. Backend API-contract tests belong to the independent `edge-functions` workspace in `supabase/functions/<function>/tests/`. Run `pnpm test:functions` from the repository root. They exercise real handlers against mocked upstream token/content endpoints, including token reuse, expiry, bounded retry, input restrictions, request budgets, and timeouts. These checks do not verify hosted credentials. The UI suite does not prove browser layout or deployed routing.
 
 Vitest search tests render the panel and reader against MSW responses to exercise loading, cancellation, pagination, retry and result navigation. Playwright checks focus, scroll and narrow layouts against the built reader. The service calls the Quran function when browser configuration is present. With no browser configuration, it reports search as unavailable. Direct references use the existing Content API. In pre-live, the function returns only results from the two readable chapters. An empty results page can still offer a next page.
 
@@ -624,7 +624,7 @@ supabase/*.test.tsx                          # demo page integration
 tests/prototypes/quran/                      # reader E2E, deployment smoke and content fixture
 tests/prototypes/supabase/                   # demo E2E and deployment smoke
 tests/infrastructure/                       # static server, launcher and HTTP integration check
-../../supabase/functions/tests/             # backend-owned API contracts
+../../supabase/functions/<function>/tests/  # backend-owned API contracts
 ```
 
 Quran content is supplied at the HTTP boundary solely to make these static-site/layout checks independent of hosted services. They prove production assets, the deployment prefix, navigation and layout; they do not prove the Edge Function or Quran Foundation connectivity. The build uses explicit test-only public configuration; it must not be published as the deployed build.

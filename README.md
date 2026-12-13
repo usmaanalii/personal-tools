@@ -74,7 +74,7 @@ Quran `/v2/` routes were first deployed and checked on 2026-10-30 as backend ver
 
 Use Vitest to test detailed page and handler behaviour. Run the real application code and supply fake HTTP responses only where needed. Use Playwright for short journeys through a production build and for browser behaviour such as direct routing, refresh and layout. Repeat an assertion across the suites only when the browser test catches a separate integration risk.
 
-The Edge Function API-contract tests have their own workspace under `supabase/functions/tests/`. Run `pnpm test:functions` or `pnpm --filter edge-functions test:coverage`; see [backend test ownership and setup](supabase/functions/README.md).
+Edge Function tests run in the `edge-functions` workspace and live in each function’s `tests/` directory. Run `pnpm test:functions` or `pnpm --filter edge-functions test:coverage`; see [backend test ownership and setup](supabase/functions/README.md).
 
 Both apps have a `test:smoke` command that opens an existing deployment using `PLAYWRIGHT_BASE_URL` and calls its real backend. Local checks use HTTP fixtures; the Prototype dictionary journey also runs the real local Deno entry point with pinned data. These checks cannot confirm the hosted service works. Each app README explains the commands and what they check.
 

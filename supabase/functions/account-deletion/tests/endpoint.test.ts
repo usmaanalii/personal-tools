@@ -1,7 +1,7 @@
 import { HttpResponse, http } from 'msw'
 import { expect, it, vi } from 'vitest'
-import { createAccountDeletionEndpoint } from '../../account-deletion/endpoint'
-import { server } from '../server'
+import { createAccountDeletionEndpoint } from '../endpoint'
+import { server } from '../../tests/server'
 
 function signedInAccount() {
   const account = crypto.randomUUID()

@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { accountDeletionHandler } from '../../account-deletion/handler'
+import { accountDeletionHandler } from '../handler'
 
 function request(body: unknown, token?: string) {
   return new Request('https://example.com/functions/v1/account-deletion', {

@@ -31,8 +31,8 @@ for (const [scenario, paths, expected] of [
     ['next', 'prototype', 'pages', 'functions', 'biome'],
   ],
   [
-    'function tests',
-    ['supabase/functions/tests/quran-reader/dictionary.test.ts'],
+    'colocated Quran reader tests',
+    ['supabase/functions/quran-reader/tests/dictionary.test.ts'],
     ['functions', 'biome'],
   ],
   [

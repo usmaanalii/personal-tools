@@ -1,8 +1,8 @@
 import { HttpResponse, http } from 'msw'
 import { expect, it } from 'vitest'
-import { confirmAccountDeletion } from '../../account-deletion/confirm'
-import { accountDeletionHandler } from '../../account-deletion/handler'
-import { server } from '../server'
+import { confirmAccountDeletion } from '../confirm'
+import { accountDeletionHandler } from '../handler'
+import { server } from '../../tests/server'
 
 function confirmation() {
   const actor = {

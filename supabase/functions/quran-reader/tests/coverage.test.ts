@@ -1,9 +1,6 @@
 import { expect, it } from 'vitest'
-import { createQuranHandler } from '../../quran-reader/handler'
-import {
-  createCoverageLookup,
-  type CoverageIndex,
-} from '../../quran-reader/coverage'
+import { createQuranHandler } from '../handler'
+import { createCoverageLookup, type CoverageIndex } from '../coverage'
 import { CoverageLookupResponseSchema } from '../../../../packages/api-contracts/src/quran-coverage'
 
 const origin = 'https://usmaanalii.github.io'

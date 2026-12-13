@@ -208,6 +208,15 @@ test('backend README and policy-test changes do not redeploy a verified bundle',
   )
 })
 
+test('colocated Quran reader tests reuse the verified backend', () => {
+  assert.equal(
+    needsBackendRelease([
+      'supabase/functions/quran-reader/tests/dictionary.test.ts',
+    ]),
+    false,
+  )
+})
+
 test('changes confined to the retired greeting function do not select a backend release', () => {
   assert.equal(
     needsBackendRelease(['supabase/functions/hello/index.ts']),

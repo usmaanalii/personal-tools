@@ -1,4 +1,7 @@
-import { isVerificationDocumentation } from '../release-shared/verification-inputs.mjs'
+import {
+  isColocatedFunctionTest,
+  isVerificationDocumentation,
+} from '../release-shared/verification-inputs.mjs'
 
 const workspaceInputs = [
   'package.json',
@@ -38,6 +41,7 @@ export function needsBackendRelease(paths) {
       path === 'supabase/config.toml' ||
       (workspaceInputs.includes(path) && path !== 'pnpm-lock.yaml') ||
       (backendInputs.some((prefix) => path.startsWith(prefix)) &&
+        !isColocatedFunctionTest(path) &&
         !path.endsWith('/README.md') &&
         !path.endsWith('.test.mjs')),
   )

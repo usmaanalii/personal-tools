@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
-import { createQuranHandler } from '../../quran-reader/handler.ts'
-import { createBundledMufradatReader } from '../../quran-reader/bundled-mufradat.ts'
+import { createQuranHandler } from '../handler.ts'
+import { createBundledMufradatReader } from '../bundled-mufradat.ts'
 import {
   MufradatEntrySchema,
   MufradatResponseSchema,
@@ -81,10 +81,7 @@ it('serves reviewed Mufradāt entries through the registered function endpoint',
   await withData(async (directory) => {
     const registered =
       Promise.withResolvers<(request: Request) => Promise<Response>>()
-    const packaged = new URL(
-      '../../quran-reader/mufradat-data/',
-      import.meta.url,
-    )
+    const packaged = new URL('../mufradat-data/', import.meta.url)
     vi.stubGlobal('Deno', {
       env: { get: () => undefined },
       serve: (read: (request: Request) => Promise<Response>) =>
@@ -102,7 +99,7 @@ it('serves reviewed Mufradāt entries through the registered function endpoint',
     })
     try {
       vi.resetModules()
-      await import('../../quran-reader/index.ts')
+      await import('../index.ts')
       const response = await (await registered.promise)(
         new Request(
           'https://example.com/functions/v1/quran-reader/v2/mufradat/entries?root=بعد',

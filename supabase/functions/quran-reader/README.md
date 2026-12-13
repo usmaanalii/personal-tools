@@ -195,7 +195,7 @@ verse. End markers are excluded; absent annotations produce null. English glosse
 are accepted only when their language is English. Source credit is Quran
 Foundation word data, independent of full-verse translation attribution.
 
-Backend fixtures in `../tests/quran-reader/words.test.ts` cover request selectors,
+Backend fixtures in `tests/words.test.ts` cover request selectors,
 mapping, invalid/missing enrichment and legacy compatibility. Frontend fixtures
 prove display behaviour separately. Live HTTP checks on 2026-11-01 using current
 credentials verified 29 words across all 7 Al-Fatihah verses, 230 words on
@@ -602,6 +602,6 @@ pnpm --filter prototype test:e2e
 pnpm lint
 ```
 
-The backend-owned tests in `../tests/quran-reader/handler.test.ts` exercise this handler through its Request/Response interface with MSW upstream responses. Coverage measures the handler, not the Deno environment/server entry point. Production static-site/layout browser checks use fixture content; neither proves real provider credentials. The separate deployment smoke uses the deployed website and real service responses. After credentials are saved and the function deployed, separately verify live chapters and verses, preflight, invalid-input rejection, and generic error responses. Never print token responses or request auth headers. Verify the frontend build contains no QF credentials before publishing. Commit/push and GitHub Pages release require the repository owner's approval.
+The backend-owned tests in `tests/handler.test.ts` exercise this handler through its Request/Response interface with MSW upstream responses. Coverage measures the handler, not the Deno environment/server entry point. Production static-site/layout browser checks use fixture content; neither proves real provider credentials. The separate deployment smoke uses the deployed website and real service responses. After credentials are saved and the function deployed, separately verify live chapters and verses, preflight, invalid-input rejection, and generic error responses. Never print token responses or request auth headers. Verify the frontend build contains no QF credentials before publishing. Commit/push and GitHub Pages release require the repository owner's approval.
 
 Official references: [Content quickstart](https://api-docs.quran.foundation/docs/quickstart/), [token lifecycle](https://api-docs.quran.foundation/docs/quickstart/token-management/), [Supabase secrets](https://supabase.com/docs/guides/functions/secrets), [public function authentication](https://supabase.com/docs/guides/functions/auth).

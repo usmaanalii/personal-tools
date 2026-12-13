@@ -1,14 +1,11 @@
 import { expect, it, vi } from 'vitest'
-import { createQuranHandler } from '../../quran-reader/handler.ts'
+import { createQuranHandler } from '../handler.ts'
 import {
   type LaneEntry,
   LaneResponseSchema,
   LanePageResponseSchema,
 } from '../../../../packages/api-contracts/src/quran.ts'
-import {
-  createBundledLaneReader,
-  LaneIndexSchema,
-} from '../../quran-reader/bundled-lane.ts'
+import { createBundledLaneReader, LaneIndexSchema } from '../bundled-lane.ts'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -187,7 +184,7 @@ itWithExpandedLane(
   async ({ expandedLaneDirectory }) => {
     const registered =
       Promise.withResolvers<(request: Request) => Promise<Response>>()
-    const packaged = new URL('../../quran-reader/lane-data/', import.meta.url)
+    const packaged = new URL('../lane-data/', import.meta.url)
     vi.stubGlobal('Deno', {
       env: { get: () => undefined },
       serve: (handler: (request: Request) => Promise<Response>) =>
@@ -205,7 +202,7 @@ itWithExpandedLane(
     })
     try {
       vi.resetModules()
-      await import('../../quran-reader/index.ts')
+      await import('../index.ts')
       const response = await (await registered.promise)(
         new Request(
           'https://example.com/functions/v1/quran-reader/v2/dictionary/entries?root=نفق',

@@ -15,13 +15,37 @@ Vitest runs in Node with real Web Request/Response objects. Quran Foundation OAu
 ```text
 quran-reader/handler.ts            # composed reader HTTP contract
 quran-reader/index.ts              # Deno environment and server registration
-tests/quran-reader/handler.test.ts # validation, tokens, retries, pagination, limits and errors
+quran-reader/tests/handler.test.ts  # validation, tokens, retries, pagination, limits and errors
 tests/setup.ts                     # shared MSW lifecycle and fake-timer reset
+tests/server.ts                    # shared MSW server
 ```
 
 Coverage includes the Quran reader handler, Quran environment parsing, provider validation, bundled-file readers and the account-deletion handler and provider adapters. It excludes Deno entry points and does not verify platform authentication, deployed CORS or configured secrets. App deployment smoke tests exercise deployed assets and live service responses.
 
-The existing Prototype E2E workflow runs these tests independently of the frontend tests and triggers on all `supabase/functions/**` changes. The Pages build also runs the backend suite. `pnpm test:all` includes this workspace.
+The shared CI integration job selects these tests independently of the
+frontend suites. `pnpm test:all` includes this workspace. The function entry
+points and their release assets define the deployment import graphs.
+
+### Database tests
+
+Run `supabase db start` from the repository root with Supabase CLI 3.0.0 and
+Docker. The local database applies the files in
+[`supabase/migrations`](../migrations) in timestamp order. Run
+`supabase test db` to discover both capability groups under
+[`supabase/tests/database`](../tests/database). Supabase mounts its native
+`supabase/tests` root for that command. A suite outside that root requires its
+own path argument, so keep feature grouping under the native root.
+
+- [Account deletion tests](../tests/database/account-deletion) cover the
+  [intent](../migrations/20261116232437_account_deletion_intents.sql),
+  [proof](../migrations/20261116234357_account_deletion_email_proof.sql) and
+  [recovery](../migrations/20261206180000_account_deletion_recovery.sql)
+  migrations.
+- [Quran.com Mushaf tests](../tests/database/quran-com-mushaf) cover the
+  [page-one](../migrations/20261207203900_quran_mushaf_page_one.sql),
+  [edition](../migrations/20261209171451_quran_mushaf_edition.sql) and
+  [safe publication](../migrations/20261210233958_quran_mushaf_safe_publication.sql)
+  migrations.
 
 ## Development and deployment
 
@@ -96,7 +120,7 @@ Pages setting. [Retirement record](https://github.com/usmaanalii/personal-tools/
 Verify the scheduled run, recovery and other [page 1 publication checks](https://github.com/usmaanalii/personal-tools/issues/115#page-1-public-checkpoint-approved-2026-12-07)
 before enabling the Pages entry.
 
-Run the HTTP tests with `pnpm --filter edge-functions test tests/quran-com-mushaf`
+Run the HTTP tests with `pnpm --filter edge-functions test quran-com-mushaf/tests`
 under Node 24. Run the database tests with `supabase test db` after applying
 the migration in local Supabase. Keep the page data, raw snapshots, credentials
 and checkpoint out of build artefacts and logs.
@@ -194,8 +218,8 @@ Route deletion links to the deletion verifier before handling ordinary sign-in. 
 
 #### Verification email copy
 
-Supabase uses its Magic Link template for both email sign-in and account
-deletion verification. In the hosted project's **Authentication → Emails →
+The shared templates in `supabase/templates/` serve email sign-in and
+account-deletion verification in both apps. In the hosted project's **Authentication → Emails →
 Magic Link** editor, use the [subject template](../templates/magic-link-subject.txt)
 and the [message template](../templates/magic-link.html) together. The templates
 select deletion wording for the two production deletion callbacks and preserve
@@ -225,7 +249,7 @@ provider's audit destinations and redaction with disposable accounts. Supabase
 Auth's hard-delete handler can include email and phone fields in its own audit
 event. [Supabase Auth handler](https://github.com/supabase/auth/blob/master/internal/api/admin.go)
 
-Run the HTTP tests with `pnpm --filter edge-functions test tests/account-deletion`.
+Run the HTTP tests with `pnpm --filter edge-functions test account-deletion/tests`.
 Run `supabase test db` against a local Supabase stack after applying the
 account-deletion migrations. The database tests cover intent ownership, proof
 expiry and replay, browser-role grants, sequential claims, recovery and audit.

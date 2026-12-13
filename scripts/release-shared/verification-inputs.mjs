@@ -46,7 +46,6 @@ const prefixes = [
   ['packages/design-tokens/', apps],
   ['packages/ui/.storybook/', ['pages']],
   ['packages/ui/', apps],
-  ['supabase/functions/tests/', ['functions']],
   ['supabase/functions/quran-reader/', generators],
   ['supabase/functions/_shared/quran-foundation/', generators],
   ['supabase/functions/', ['functions']],
@@ -79,6 +78,10 @@ const documentation = new Set([
   'supabase/functions/quran-reader/README.md',
 ])
 
+export function isColocatedFunctionTest(path) {
+  return /^supabase\/functions\/[^/]+\/tests\//.test(path)
+}
+
 export function isVerificationDocumentation(path) {
   return documentation.has(path) || /^docs\/.*\.md$/.test(path)
 }
@@ -89,9 +92,10 @@ export function verificationPlan(paths) {
   for (const path of paths) {
     if (isVerificationDocumentation(path)) continue
 
-    const owners =
-      rootInputs.get(path) ??
-      prefixes.find(([prefix]) => path.startsWith(prefix))?.[1]
+    const owners = isColocatedFunctionTest(path)
+      ? ['functions']
+      : (rootInputs.get(path) ??
+        prefixes.find(([prefix]) => path.startsWith(prefix))?.[1])
     if (!owners) {
       return {
         tasks: new Set(all),

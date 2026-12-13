@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { delay, http, HttpResponse } from 'msw'
-import { server } from '../server'
-import { createQuranHandler } from '../../quran-reader/handler'
-import { resolveQuranCredentials } from '../../quran-reader/environment.ts'
+import { server } from '../../tests/server'
+import { createQuranHandler } from '../handler'
+import { resolveQuranCredentials } from '../environment.ts'
 import { resolveQuranOrigins } from '../../_shared/quran-foundation/origins.ts'
 import { SearchResponseSchema } from '../../../../packages/api-contracts/src/quran-search.ts'
 

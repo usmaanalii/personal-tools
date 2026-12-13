@@ -1,17 +1,10 @@
 import { expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
-import { server } from '../server'
-import { runMushafRefresh } from '../../quran-com-mushaf/run.ts'
-import {
-  publishMushafEdition,
-  publishPageOne,
-} from '../../quran-com-mushaf/publish.ts'
-import { refreshPageOne } from '../../quran-com-mushaf/refresh.ts'
-import {
-  buildMushafEdition,
-  buildMushafPages,
-  buildPageOne,
-} from '../../quran-com-mushaf/page.ts'
+import { server } from '../../tests/server'
+import { runMushafRefresh } from '../run.ts'
+import { publishMushafEdition, publishPageOne } from '../publish.ts'
+import { refreshPageOne } from '../refresh.ts'
+import { buildMushafEdition, buildMushafPages, buildPageOne } from '../page.ts'
 
 function snapshot(
   resourceGroup: string,

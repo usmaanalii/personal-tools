@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
-import { server } from '../server'
-import { createQuranHandler } from '../../quran-reader/handler'
+import { server } from '../../tests/server'
+import { createQuranHandler } from '../handler'
 import { importCorpus } from '../../../../apps/prototype/scripts/quran-data/corpus.ts'
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -9,13 +9,13 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { createHash } from 'node:crypto'
-import { createBundledMorphologyReader } from '../../quran-reader/bundled-morphology.ts'
+import { createBundledMorphologyReader } from '../bundled-morphology.ts'
 import {
   LanePageResponseSchema,
   VersesResponseSchema,
 } from '../../../../packages/api-contracts/src/quran.ts'
-import { createBundledLaneReader } from '../../quran-reader/bundled-lane.ts'
-import { createBundledMufradatReader } from '../../quran-reader/bundled-mufradat.ts'
+import { createBundledLaneReader } from '../bundled-lane.ts'
+import { createBundledMufradatReader } from '../bundled-mufradat.ts'
 
 const origin = 'https://usmaanalii.github.io'
 function bismiChapter() {
@@ -668,7 +668,7 @@ it('publishes all three source statuses from the Edge Function entry point', asy
     })
     try {
       vi.resetModules()
-      await import('../../quran-reader/index.ts')
+      await import('../index.ts')
       const response = await (await registered.promise)(
         new Request(
           'https://example.com/functions/v1/quran-reader/v2/verses?chapter=1',
@@ -1383,7 +1383,7 @@ it('registers a function entry point that serves grammar from its bundled data',
       QF_ENV: 'prelive',
       QF_ALLOWED_ORIGINS: origin,
     }
-    const packagedRoot = new URL('../../quran-reader/data/', import.meta.url)
+    const packagedRoot = new URL('../data/', import.meta.url)
     const fixtureRoot = pathToFileURL(`${directory}/`)
     providerRequests(provider())
     vi.stubGlobal('Deno', {
@@ -1401,7 +1401,7 @@ it('registers a function entry point that serves grammar from its bundled data',
     try {
       // The entry point reads its environment once during module evaluation.
       vi.resetModules()
-      await import('../../quran-reader/index.ts')
+      await import('../index.ts')
       const handler = await registered.promise
       const response = await handler(
         new Request(
