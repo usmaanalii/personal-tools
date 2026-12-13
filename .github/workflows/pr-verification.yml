@@ -3,6 +3,10 @@ name: Pages and Prototype PR verification
 on:
   pull_request:
 
+concurrency:
+  group: pages-prototype-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

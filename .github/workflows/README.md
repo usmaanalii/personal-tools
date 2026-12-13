@@ -86,6 +86,8 @@ The shared integration job and the independent Prototype dispatch install Deno 2
 
 `deploy-pages.yml` is the only Pages deployment owner. The read-only `pr-verification.yml` compares the tested merge commit with the PR base and uses the verification input policy to select Pages artifact and function checks independently. Changes limited to the Next app or confirmed documentation skip Pages work. An unavailable comparison selects all Pages checks. These jobs use Node 24 and frozen workspace installations.
 
+A new commit cancels the previous Pages and Prototype verification run for the same pull request. Other pull requests keep running in their own groups.
+
 The **Pages quality and routing** check passes when selected quality work succeeds or when successful selection confirms an unaffected change. It fails when selection fails or selected work fails or skips. This check can be required in branch protection.
 
 Every push to `main` enters verification and release selection. The workflow compares backend and Pages inputs with the newest verified deployment of each. Include both Pages and Supabase releases in the rollout plan for edits to `deploy-pages.yml`, even when the edit only changes a pull request trigger, because the release selector treats the entire file as an input to both releases. Missing or uncertain history selects work. If a newer backend attempt failed, the workflow redeploys the Quran reader even when a later commit restores the earlier source. This repairs partial releases after a revert. Frontend-only changes reuse the verified backend. A no-op skips the build and release jobs. The Prototype agent guide (`apps/prototype/AGENTS.md`) is excluded from the Pages input comparison.
