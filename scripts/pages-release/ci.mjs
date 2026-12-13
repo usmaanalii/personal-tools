@@ -6,6 +6,7 @@ import {
 } from '../release-shared/comparison.mjs'
 import { githubRepository } from '../release-shared/github.mjs'
 import { verificationPlan } from '../release-shared/verification-inputs.mjs'
+import { workflowComparison } from '../release-shared/workflow-comparison.mjs'
 import { releaseBackend } from './backend.mjs'
 import { latestAttempt, verifyCurrentMain } from './github.mjs'
 import { canPublish, selectRelease } from './policy.mjs'
@@ -47,55 +48,56 @@ function deployDiagnostic(error) {
 }
 
 async function select() {
-  if (revision.event === 'pull_request') {
-    const base = env.PULL_REQUEST_BASE_SHA
-    const paths = changedPaths({
-      base,
-      revision: revision.sha,
-      pullRequest: true,
-    })
-    const { tasks, reason } = verificationPlan(paths)
-    const quality = tasks.has('pages') || tasks.has('functions')
-    appendFileSync(env.GITHUB_OUTPUT, `quality=${quality}\n`)
-    for (const task of ['pages', 'prototype', 'functions']) {
-      const selected =
-        task === 'prototype' ? quality && tasks.has(task) : tasks.has(task)
-      appendFileSync(env.GITHUB_OUTPUT, `verify_${task}=${selected}\n`)
-      reportComparison({
-        task: `Pages verification / ${task}`,
-        base,
-        revision: revision.sha,
-        paths,
-        reason,
-        selected,
-        summary: env.GITHUB_STEP_SUMMARY,
-      })
-    }
-    return
-  }
-
-  await assertCurrent()
-  const result = await selectRelease(
-    {
-      manual: revision.event === 'workflow_dispatch',
-      forceBackend: env.FORCE_BACKEND === 'true',
-      revision: revision.sha,
-    },
-    {
-      latest: (environment) => latestAttempt(environment, github),
-      readAt: (sha, path) =>
-        execFileSync('git', ['show', `${sha}:${path}`], { encoding: 'utf8' }),
-      changedSince: (base) => {
-        const paths = changedPaths({ base, revision: revision.sha })
-        if (paths === null) throw new Error('No comparable release baseline')
-        return paths
-      },
-    },
+  const pullRequest = revision.event === 'pull_request'
+  if (!pullRequest) await assertCurrent()
+  const { base, paths } = await workflowComparison(
+    env,
+    github,
+    'deploy-pages.yml',
+    env.PULL_REQUEST_BASE_SHA,
   )
+  const { tasks, reason } = verificationPlan(paths)
+  const result = pullRequest
+    ? { backend: false, pages: false }
+    : await selectRelease(
+        {
+          manual: revision.event === 'workflow_dispatch',
+          forceBackend: env.FORCE_BACKEND === 'true',
+          revision: revision.sha,
+        },
+        {
+          latest: (environment) => latestAttempt(environment, github),
+          readAt: (sha, path) =>
+            execFileSync('git', ['show', `${sha}:${path}`], {
+              encoding: 'utf8',
+            }),
+          changedSince: (base) => {
+            const paths = changedPaths({ base, revision: revision.sha })
+            if (paths === null)
+              throw new Error('No comparable release baseline')
+            return paths
+          },
+        },
+      )
+  const release = result.backend || result.pages
+  const quality = release || tasks.has('pages') || tasks.has('functions')
   appendFileSync(
     env.GITHUB_OUTPUT,
-    `backend=${result.backend}\npages=${result.pages}\nquality=${result.backend || result.pages}\n`,
+    `quality=${quality}\nbackend=${result.backend}\npages=${result.pages}\n`,
   )
+  for (const task of ['pages', 'prototype', 'functions']) {
+    const selected = release || (quality && tasks.has(task))
+    appendFileSync(env.GITHUB_OUTPUT, `verify_${task}=${selected}\n`)
+    reportComparison({
+      task: `Pages verification / ${task}`,
+      base,
+      revision: revision.sha,
+      paths,
+      reason: release ? 'Required by the selected production release.' : reason,
+      selected,
+      summary: env.GITHUB_STEP_SUMMARY,
+    })
+  }
   console.log(
     `Release selection: backend=${result.backend}, pages=${result.pages}`,
   )

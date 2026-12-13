@@ -16,6 +16,7 @@ jobs:
     permissions:
       contents: read
       deployments: read
+      actions: read
     outputs:
       matrix: ${{ steps.select.outputs.matrix }}
       any: ${{ steps.select.outputs.any }}
@@ -54,6 +55,7 @@ jobs:
       project: ${{ matrix.key }}
       environment: ${{ matrix.environment }}
       node: ${{ matrix.node }}
+      release: ${{ matrix.release }}
 
   required:
     name: Next.js quality and E2E

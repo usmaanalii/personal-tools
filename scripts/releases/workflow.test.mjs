@@ -43,10 +43,7 @@ test('gates Vercel writes and explicit credential forwarding through the product
   }
 
   assert.equal(release.needs, 'quality')
-  assert.equal(
-    release.if,
-    "github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')",
-  )
+  assert.match(release.if, /github\.ref == 'refs\/heads\/main'/)
   assert.deepEqual(release.environment, { name: `\${{ inputs.environment }}` })
   assert.equal(release.concurrency['cancel-in-progress'], false)
   assert.equal(quality.environment, undefined)

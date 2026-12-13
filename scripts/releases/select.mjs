@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync } from 'node:fs'
 import {
   changedPaths,
@@ -6,8 +5,9 @@ import {
 } from '../release-shared/comparison.mjs'
 import { githubRepository } from '../release-shared/github.mjs'
 import { verificationPlan } from '../release-shared/verification-inputs.mjs'
+import { workflowComparison } from '../release-shared/workflow-comparison.mjs'
 import { projects } from './config.mjs'
-import { selectProjects } from './selection.mjs'
+import { selectProjectWork } from './selection.mjs'
 
 const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'))
 const sha = process.env.GITHUB_SHA
@@ -34,54 +34,50 @@ async function baseline(config) {
   return null
 }
 
+const env = process.env
+const isPullRequest = env.GITHUB_EVENT_NAME === 'pull_request'
+const verification = await workflowComparison(
+  env,
+  github,
+  'next-app.yml',
+  event.pull_request?.base?.sha,
+)
+const { reason } = verificationPlan(verification.paths)
 const selected = []
 for (const config of projects()) {
-  let paths = null
-  const isPullRequest = process.env.GITHUB_EVENT_NAME === 'pull_request'
-  let base
-  if (isPullRequest) {
-    base = event.pull_request?.base?.sha
-    paths = changedPaths({ base, revision: sha, pullRequest: true })
-  } else {
+  let production
+  if (!isPullRequest) {
     try {
-      base = await baseline(config)
-      if (base && /^[a-f0-9]{40}$/.test(base)) {
-        const output = execFileSync(
-          'git',
-          ['diff', '--name-only', '-z', base, sha],
-          { encoding: 'utf8' },
-        )
-        paths = output.split('\0').filter(Boolean)
-      }
+      const base = await baseline(config)
+      production = changedPaths({ base, revision: sha })
     } catch {
+      production = null
       console.error(
-        `Change detection unavailable for ${config.key}; running all its checks and release gates.`,
+        `Release comparison unavailable for ${config.key}; running its checks and release gates.`,
       )
     }
   }
-  const plan = isPullRequest ? verificationPlan(paths) : null
-  const affected =
-    isPullRequest && config.key === 'next'
-      ? plan.tasks.has('next')
-      : selectProjects([config], paths).length > 0
-  if (isPullRequest) {
-    reportComparison({
-      task: `${config.key} quality`,
-      base,
-      revision: sha,
-      paths,
-      reason: plan.reason,
-      selected: affected,
-      summary: process.env.GITHUB_STEP_SUMMARY,
-    })
-  }
-  if (affected)
+  const { quality, release } = selectProjectWork(config, {
+    verification: verification.paths,
+    production,
+  })
+  reportComparison({
+    task: `${config.key} quality`,
+    revision: sha,
+    ...verification,
+    reason: release ? 'Required by the selected production release.' : reason,
+    selected: quality,
+    summary: env.GITHUB_STEP_SUMMARY,
+  })
+  if (quality)
     selected.push({
       key: config.key,
       environment: config.environment,
       node: config.node,
+      release,
     })
 }
+
 appendFileSync(
   process.env.GITHUB_OUTPUT,
   `matrix=${JSON.stringify({ include: selected })}\nany=${selected.length > 0}\n`,

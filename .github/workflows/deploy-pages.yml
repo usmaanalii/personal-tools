@@ -27,6 +27,7 @@ jobs:
     permissions:
       contents: read
       deployments: read
+      actions: read
     outputs:
       quality: ${{ steps.select.outputs.quality }}
       verify_pages: ${{ steps.select.outputs.verify_pages }}
@@ -70,18 +71,18 @@ jobs:
           node-version: "24"
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
-        if: github.event_name != 'pull_request' || needs.selection.outputs.verify_prototype == 'true'
+        if: needs.selection.outputs.verify_prototype == 'true'
       - run: pnpm test:functions
-        if: github.event_name != 'pull_request' || needs.selection.outputs.verify_functions == 'true'
+        if: needs.selection.outputs.verify_functions == 'true'
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
-        if: github.event_name != 'pull_request' || needs.selection.outputs.verify_functions == 'true'
+        if: needs.selection.outputs.verify_functions == 'true'
         with:
           deno-version: "2.9.6"
       - run: pnpm --filter edge-functions check:deno
-        if: github.event_name != 'pull_request' || needs.selection.outputs.verify_functions == 'true'
+        if: needs.selection.outputs.verify_functions == 'true'
       - run: pnpm test:release:pages
       - name: Build the complete Pages artifact
-        if: github.event_name != 'pull_request' || needs.selection.outputs.verify_pages == 'true'
+        if: needs.selection.outputs.verify_pages == 'true'
         run: pnpm build:pages
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
@@ -92,19 +93,19 @@ jobs:
           VITE_QURAN_COM_MUSHAF_HOSTED_URL: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL || '' }}
           VITE_QURAN_COM_MUSHAF_PREVIEW: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL != '' && 'true' || 'false' }}
       - name: Install Chromium
-        if: github.event_name != 'pull_request' || needs.selection.outputs.verify_pages == 'true'
+        if: needs.selection.outputs.verify_pages == 'true'
         run: pnpm --filter prototype exec playwright install --with-deps chromium
       - name: Verify the complete artifact under the deployment prefix
-        if: github.event_name != 'pull_request' || needs.selection.outputs.verify_pages == 'true'
+        if: needs.selection.outputs.verify_pages == 'true'
         run: pnpm test:pages
         env:
           VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE: ${{ github.ref == 'refs/heads/main' && (vars.PROTOTYPE_POLICY_EFFECTIVE_DATE || vars.PLAYGROUND_POLICY_EFFECTIVE_DATE) || '' }}
           VITE_QURAN_COM_MUSHAF_PREVIEW: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL != '' && 'true' || 'false' }}
       - name: Build standalone Storybook
-        if: github.event_name != 'pull_request' || needs.selection.outputs.verify_pages == 'true'
+        if: needs.selection.outputs.verify_pages == 'true'
         run: pnpm --filter @scratch-pages/ui build:storybook
       - name: Verify catalogue component presentation
-        if: github.event_name != 'pull_request' || needs.selection.outputs.verify_pages == 'true'
+        if: needs.selection.outputs.verify_pages == 'true'
         run: pnpm test:catalogue
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         if: needs.selection.outputs.pages == 'true'
