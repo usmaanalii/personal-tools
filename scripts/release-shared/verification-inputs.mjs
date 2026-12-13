@@ -78,11 +78,15 @@ const documentation = new Set([
   'supabase/functions/quran/README.md',
 ])
 
+export function isVerificationDocumentation(path) {
+  return documentation.has(path) || /^docs\/.*\.md$/.test(path)
+}
+
 export function verificationPlan(paths) {
   if (paths === null) return { tasks: new Set(all) }
   const tasks = new Set()
   for (const path of paths) {
-    if (documentation.has(path) || /^docs\/.*\.md$/.test(path)) continue
+    if (isVerificationDocumentation(path)) continue
 
     const owners =
       rootInputs.get(path) ??
