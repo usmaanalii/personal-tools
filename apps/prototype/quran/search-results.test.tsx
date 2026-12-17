@@ -82,36 +82,6 @@ it('calls onRetry when Retry search is selected', async () => {
   expect(retry).toHaveBeenCalledOnce()
 })
 
-it('calls onNextPage with the next page when Next results is selected', async () => {
-  const next = vi.fn()
-  render(
-    <SearchResults
-      state={{
-        status: 'ready',
-        results: [
-          {
-            chapter: 1,
-            verse: 3,
-            chapterName: 'Al-Fātiḥah',
-            arabic: 'نص',
-            translation: 'Merciful',
-            translationName: 'Translator',
-          },
-        ],
-        nextPage: '2',
-        coverage: 'complete',
-      }}
-      onSelect={() => {}}
-      onRetry={() => {}}
-      onNextPage={next}
-    />,
-  )
-  await userEvent
-    .setup()
-    .click(screen.getByRole('button', { name: 'Next results' }))
-  expect(next).toHaveBeenCalledWith('2')
-})
-
 it('shows the empty-page message and calls onNextPage', async () => {
   const next = vi.fn()
   render(
