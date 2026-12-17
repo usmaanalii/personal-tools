@@ -166,3 +166,5 @@ pnpm --filter next-vercel-supabase-app test:e2e
 Root commands such as `pnpm dev`, `pnpm test`, and `pnpm build` run Prototype. Use `pnpm test:all`, `pnpm typecheck:all`, `pnpm build:all`, or `pnpm test:e2e:all` to run the corresponding scripts across the workspace; `test:all` also includes the Edge Function tests.
 
 See the app README for server-only environment variables and browser checks. After the one-time environment and credential setup, the [shared Vercel release workflow](.github/workflows/VERCEL_RELEASES.md) tests each new production build at its own URL before pointing the public domain at it. The live URLs above stay the same.
+
+<!-- S8 documentation-only selector fixture -->
