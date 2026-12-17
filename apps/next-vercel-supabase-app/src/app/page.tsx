@@ -40,3 +40,5 @@ export default async function Home({ searchParams }: PageProps<'/'>) {
     />
   )
 }
+
+// S8 frontend-only selector fixture.
