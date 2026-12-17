@@ -113,6 +113,20 @@ async function withLaneData(
   }
 }
 
+const itWithLane = it
+  .extend<{ laneDirectory: string }>({
+    laneDirectory: [
+      // biome-ignore lint/correctness/noEmptyPattern: Vitest requires fixture dependencies to be destructured.
+      async ({}, use) => {
+        await withLaneData((_reader, directory) => use(directory))
+      },
+      { scope: 'file' },
+    ],
+  })
+  .extend('laneReader', ({ laneDirectory }) =>
+    createBundledLaneReader(readFile, pathToFileURL(`${laneDirectory}/`)),
+  )
+
 const itWithExpandedLane = it
   .extend<{ expandedLaneDirectory: string }>({
     expandedLaneDirectory: [
@@ -741,8 +755,9 @@ itWithExpandedLane(
   30_000,
 )
 
-it('rejects the cancelled Lane lookup and returns a match to the other lookup', async () => {
-  await withLaneData(async (_reader, directory) => {
+itWithLane(
+  'rejects the cancelled Lane lookup and returns a match to the other lookup',
+  async ({ laneDirectory: directory }) => {
     const manifestReady = Promise.withResolvers<void>()
     const manifestPath = join(directory, 'manifest.json')
     const readManifest = vi.fn(async () => {
@@ -776,11 +791,12 @@ it('rejects the cancelled Lane lookup and returns a match to the other lookup', 
       'n20831',
     ])
     expect(readManifest).toHaveBeenCalledOnce()
-  })
-})
+  },
+)
 
-it('returns a Lane match on the next lookup after a failed manifest read', async () => {
-  await withLaneData(async (_reader, directory) => {
+itWithLane(
+  'returns a Lane match on the next lookup after a failed manifest read',
+  async ({ laneDirectory: directory }) => {
     const readAsset = vi
       .fn((path: URL) => readFile(path))
       .mockRejectedValueOnce(new Error('Manifest unavailable'))
@@ -797,8 +813,8 @@ it('returns a Lane match on the next lookup after a failed manifest read', async
     const recovered = await reader.legacy(query, new AbortController().signal)
 
     expect(recovered.entries.map(({ entry }) => entry?.id)).toEqual(['n20831'])
-  })
-})
+  },
+)
 
 it('reuses validated bundled data within a function instance and returns no match for unreviewed roots', async () => {
   await withLaneData(async (reader, directory) => {
@@ -847,8 +863,9 @@ it('returns a null article for the altered Lane match and headwords for the othe
   })
 })
 
-it('returns the reviewed Lane name entry in source reading order', async () => {
-  await withLaneData(async (reader) => {
+itWithLane(
+  'returns the reviewed Lane name entry in source reading order',
+  async ({ laneReader: reader }) => {
     const result = LaneResponseSchema.parse(
       await reader.legacy(
         { root: 'سمو', lemma: 'ٱسْم' },
@@ -903,5 +920,5 @@ it('returns the reviewed Lane name entry in source reading order', async () => {
       { kind: 'text', label: '' },
       { kind: 'sense', label: '2' },
     ])
-  })
-})
+  },
+)
