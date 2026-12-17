@@ -66,7 +66,7 @@ it('shows translation text without provider markup', () => {
   ).not.toBeInTheDocument()
 })
 
-it('offers a retry when search fails', async () => {
+it('calls onRetry when Retry search is selected', async () => {
   const retry = vi.fn()
   render(
     <SearchResults
@@ -82,7 +82,7 @@ it('offers a retry when search fails', async () => {
   expect(retry).toHaveBeenCalledOnce()
 })
 
-it('requests the next result page', async () => {
+it('calls onNextPage with the next page when Next results is selected', async () => {
   const next = vi.fn()
   render(
     <SearchResults
@@ -112,7 +112,7 @@ it('requests the next result page', async () => {
   expect(next).toHaveBeenCalledWith('2')
 })
 
-it('offers the next page when the current page is empty', async () => {
+it('shows the empty-page message and calls onNextPage', async () => {
   const next = vi.fn()
   render(
     <SearchResults

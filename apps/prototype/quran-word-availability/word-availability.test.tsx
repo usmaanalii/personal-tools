@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 import WordAvailabilityPreview from './word-availability-preview'
 
-it('shows three binary source circles for each word and explains them in text', async () => {
+it('shows source availability for sample words and explains the circles', async () => {
   const user = userEvent.setup()
   render(<WordAvailabilityPreview />)
 

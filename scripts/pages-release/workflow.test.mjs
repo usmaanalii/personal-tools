@@ -16,7 +16,7 @@ function releaseWorkflow() {
   return load(readFileSync('.github/workflows/deploy-pages.yml', 'utf8'))
 }
 
-test('only provides approved policy contact details to the main-branch Pages build', () => {
+test('configures policy contact details for the main-branch Pages build', () => {
   const { jobs } = releaseWorkflow()
   const policySteps = Object.values(jobs).flatMap(({ steps }) =>
     steps.filter(({ env }) => env?.PROTOTYPE_POLICY_CONTACT),
@@ -32,7 +32,7 @@ test('only provides approved policy contact details to the main-branch Pages bui
   )
 })
 
-test('builds and verifies the hosted Mushaf only when main has a hosted URL', () => {
+test('enables hosted Mushaf build and checks only when main has a hosted URL', () => {
   const { jobs } = releaseWorkflow()
   const build = jobs.build.steps.find(({ run }) => run === 'pnpm build:pages')
   const local = jobs.build.steps.find(({ run }) => run === 'pnpm test:pages')

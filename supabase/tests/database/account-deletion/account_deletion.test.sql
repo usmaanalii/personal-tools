@@ -61,7 +61,7 @@ select is(
     '10900000-0000-4000-8000-000000000007', '10900000-0000-4000-8000-000000000001',
     '10900000-0000-4000-8000-000000000002'
   ), 'invalid_intent',
-  'An expired verification cannot authorize deletion'
+  'Claiming an expired intent returns invalid_intent'
 );
 
 reset role;
@@ -94,7 +94,7 @@ select is(
     '10900000-0000-4000-8000-000000000004', '10900000-0000-4000-8000-000000000001',
     '10900000-0000-4000-8000-000000000002'
   ), 'pending',
-  'Another verified intent cannot start another deletion for the same account'
+  'Another verified intent returns pending for the same account'
 );
 
 reset role;

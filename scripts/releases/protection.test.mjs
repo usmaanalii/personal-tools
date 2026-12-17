@@ -69,7 +69,7 @@ function setupProtection({
   })
 })
 
-test('establishes deployment access with one secret-bearing request and redirects disabled', async () => {
+test('requests a bypass cookie with redirects disabled', async () => {
   const { context, calls } = setupProtection()
 
   await establishBypass(

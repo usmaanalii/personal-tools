@@ -20,7 +20,7 @@ insert into account_deletion.intents (id, account_id, session_id, expires_at, ve
 select is(public.claim_account_deletion(
   '40700000-0000-4000-8000-000000000005', '40700000-0000-4000-8000-000000000001',
   '40700000-0000-4000-8000-000000000003'
-), 'claimed', 'A valid confirmation creates the single active claim');
+), 'claimed', 'A valid confirmation returns claimed');
 
 set local role service_role;
 select is(public.reconcile_account_deletion(
@@ -95,7 +95,7 @@ select ok(
   exists (select 1 from auth.users where id = '40700000-0000-4000-8000-000000000002')
     and not exists (select 1 from account_deletion.intents
       where account_id = '40700000-0000-4000-8000-000000000002' and claimed_at is not null),
-  'The control account remains intact and can start with fresh verification'
+  'The control account remains and has no active claim'
 );
 select * from finish();
 rollback;

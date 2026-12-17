@@ -43,7 +43,7 @@ test('verifies and records only the Quran reader deployment before hosted smoke'
   ])
 })
 
-test('stops when Supabase cannot verify a newly deployed function', async () => {
+test('rejects an unavailable function version after deployment', async () => {
   const { calls, io } = releaseIo({ version: async () => undefined })
   await assert.rejects(
     releaseBackend(config, io),
@@ -61,7 +61,7 @@ test('rejects the same version without explicit confirmation that the bundle mat
   assert.deepEqual(calls, ['current', 'quran-reader'])
 })
 
-test('rejects missing credentials or a mismatched project before accessing production', async () => {
+test('rejects missing credentials or a mismatched project', async () => {
   for (const change of [
     { accessToken: '' },
     { projectRef: '' },

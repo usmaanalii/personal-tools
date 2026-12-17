@@ -24,7 +24,7 @@ select is(
     '11000000-0000-4000-8000-000000000002', repeat('b', 64)
   ),
   '{"status":"rate_limited"}'::jsonb,
-  'A repeat send within the account cooldown cannot issue another email'
+  'A second begin during the account cooldown returns rate_limited'
 );
 select is(
   public.account_deletion_proof(
@@ -48,7 +48,7 @@ select is(
     '11000000-0000-4000-8000-000000000002'
   ),
   '{"status":"verified"}'::jsonb,
-  'The service can record successful verification after starting the exchange'
+  'Verification returns verified after the exchange'
 );
 select is(
   public.account_deletion_proof(
@@ -56,7 +56,7 @@ select is(
     '11000000-0000-4000-8000-000000000002'
   ),
   '{"status":"invalid_intent"}'::jsonb,
-  'Recording a verification again cannot renew the proof'
+  'A repeated verification returns invalid_intent'
 );
 select is(
   public.account_deletion_proof(
@@ -85,14 +85,14 @@ select is(
     '11000000-0000-4000-8000-000000000002', repeat('b', 64)
   ),
   '{"status":"started","email":"proof@example.test"}'::jsonb,
-  'The original session can request a new link after the cooldown'
+  'A new begin returns started after the cooldown'
 );
 select is(
   public.claim_account_deletion(
     '11000000-0000-4000-8000-000000000003', '11000000-0000-4000-8000-000000000001',
     '11000000-0000-4000-8000-000000000002'
   ), 'invalid_intent',
-  'Requesting a new email invalidates the prior unused verification'
+  'Claiming the prior verification returns invalid_intent after a new begin'
 );
 reset role;
 update account_deletion.intents set claimed_at = now(), verified_at = now()

@@ -33,7 +33,7 @@ test('Pages requires successful checks and a verified or explicitly unaffected b
 
 const verified = { sha: 'a'.repeat(40), state: 'success' }
 
-test('a no-op revision schedules neither production job', async () => {
+test('selects neither release for a documentation-only revision', async () => {
   const result = await selectRelease(
     {},
     {
@@ -71,7 +71,7 @@ test('controlled manual recovery can redeploy the backend at the current revisio
   })
 })
 
-test('unusable deployment history cannot suppress required work', async () => {
+test('selects both releases when deployment history and change detection are unavailable', async () => {
   const result = await selectRelease(
     {},
     {
@@ -85,7 +85,7 @@ test('unusable deployment history cannot suppress required work', async () => {
   assert.deepEqual(result, { backend: true, pages: true })
 })
 
-test('a newer failed backend attempt forces reconciliation even after a source revert', async () => {
+test('selects the backend after a failed attempt with no changed files', async () => {
   const result = await selectRelease(
     {},
     {
@@ -122,7 +122,7 @@ test('selects only Pages when the shared auth package changes', async () => {
   assert.deepEqual(result, { backend: false, pages: true })
 })
 
-test('a frontend dependency bump leaves the verified Edge Functions in place', async () => {
+test('selects only Pages for a frontend dependency bump', async () => {
   const revision = 'b'.repeat(40)
   const manifest = 'apps/prototype/package.json'
   const lock = 'pnpm-lock.yaml'

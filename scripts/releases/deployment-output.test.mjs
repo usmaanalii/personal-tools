@@ -4,7 +4,7 @@ import { deploymentOutput } from './deployment-output.mjs'
 
 // --non-interactive returns an envelope, including when --no-wait leaves the
 // deployment queued. Only its identity may reach the metadata verification step.
-test("reads the pinned CLI's non-interactive deployment result", () => {
+test('returns the ID and URL from a queued production deployment result', () => {
   assert.deepEqual(
     deploymentOutput(
       JSON.stringify({

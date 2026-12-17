@@ -217,7 +217,7 @@ it.each([
       },
     ],
   },
-])('retains whole-verse reading when $reason', async ({ words }) => {
+])('returns verse text without words when $reason', async ({ words }) => {
   server.use(
     http.get('*/functions/v1/quran-reader/v2/verses', () =>
       HttpResponse.json({

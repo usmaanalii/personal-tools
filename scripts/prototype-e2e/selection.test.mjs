@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { selectPrototypeE2e } from './selection.mjs'
 
-test('skips Prototype E2E for a Quran README-only pull request', async () => {
+test('does not select Prototype E2E for a Quran README-only pull request', async () => {
   const selected = await selectPrototypeE2e(
     { event: 'pull_request', pullRequestBase: 'a'.repeat(40) },
     { changedSince: () => ['supabase/functions/quran-reader/README.md'] },
@@ -11,7 +11,7 @@ test('skips Prototype E2E for a Quran README-only pull request', async () => {
   assert.equal(selected, false)
 })
 
-test('skips Prototype E2E for a Quran README-only push after successful verification', async () => {
+test('does not select Prototype E2E for a Quran README-only push after successful verification', async () => {
   const verified = 'a'.repeat(40)
 
   const selected = await selectPrototypeE2e(
@@ -30,7 +30,7 @@ test('skips Prototype E2E for a Quran README-only push after successful verifica
   assert.equal(selected, false)
 })
 
-test('runs Prototype E2E when GitHub cannot supply main verification history', async () => {
+test('selects Prototype E2E when GitHub cannot supply main verification history', async () => {
   const selected = await selectPrototypeE2e(
     { event: 'push' },
     {
@@ -44,7 +44,7 @@ test('runs Prototype E2E when GitHub cannot supply main verification history', a
   assert.equal(selected, true)
 })
 
-test('runs Prototype E2E for a pull request that changes shared auth and the Quran README', async () => {
+test('selects Prototype E2E for a pull request that changes shared auth and the Quran README', async () => {
   const selected = await selectPrototypeE2e(
     { event: 'pull_request', pullRequestBase: 'a'.repeat(40) },
     {
@@ -58,7 +58,7 @@ test('runs Prototype E2E for a pull request that changes shared auth and the Qur
   assert.equal(selected, true)
 })
 
-test('runs Prototype E2E on a documentation push with shared auth awaiting verification', async () => {
+test('selects Prototype E2E on a documentation push with shared auth awaiting verification', async () => {
   const unverified = 'a'.repeat(40)
   const verified = 'b'.repeat(40)
 
@@ -81,7 +81,7 @@ test('runs Prototype E2E on a documentation push with shared auth awaiting verif
   assert.equal(selected, true)
 })
 
-test('skips Prototype E2E for a Prototype agent-guide-only pull request', async () => {
+test('does not select Prototype E2E for a Prototype agent-guide-only pull request', async () => {
   const selected = await selectPrototypeE2e(
     { event: 'pull_request', pullRequestBase: 'a'.repeat(40) },
     { changedSince: () => ['apps/prototype/AGENTS.md'] },

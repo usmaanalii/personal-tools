@@ -59,14 +59,14 @@ test('selects the Next app when the shared auth contract changes', () => {
   })
 })
 
-test('a workflow guide edit does not publish an unchanged Next app', () => {
+test('selects no apps for a workflow guide edit', () => {
   assert.deepEqual(
     selectProjects(projects, ['.github/workflows/README.md']),
     [],
   )
 })
 
-test('rechecks a Next input pending verification without scheduling another production release', () => {
+test('selects quality checks but not release for a Next input pending verification', () => {
   const [project] = JSON.parse(
     readFileSync(new URL('./projects.json', import.meta.url), 'utf8'),
   )
