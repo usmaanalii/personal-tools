@@ -188,6 +188,27 @@ it('offers a retry when the response contains an invalid verse number', async ()
   ).toBeVisible()
 })
 
+it('continues from an empty search page to results on the next page', async () => {
+  mockSearch((_request, params) => {
+    const page = params.get('page')
+    if (page === null) return HttpResponse.json({ ...ready, nextPage: '2' })
+    if (page === '2') return HttpResponse.json(buildSearchPage(2))
+    return new HttpResponse(null, { status: 400 })
+  })
+  const { user, input, submit } = renderSearchPanel()
+  await user.type(input, 'mercy')
+  await submit()
+  expect(
+    await screen.findByText(
+      'No matches on this page. Continue to the next page.',
+    ),
+  ).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Next results' }))
+  expect(
+    await screen.findByRole('button', { name: /Al-Fātiḥah 1:3/ }),
+  ).toBeVisible()
+})
+
 it('replaces the current results after loading the next page', async () => {
   mockSearch((_request, params) => {
     const page = params.get('page')

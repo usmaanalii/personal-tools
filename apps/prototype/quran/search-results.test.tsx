@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 import { SearchResults } from './search-results'
 
 it('shows translation text without provider markup', () => {
@@ -32,28 +31,4 @@ it('shows translation text without provider markup', () => {
   expect(
     screen.queryByRole('img', { name: 'Unexpected translation image' }),
   ).not.toBeInTheDocument()
-})
-
-it('shows the empty-page message and calls onNextPage', async () => {
-  const next = vi.fn()
-  render(
-    <SearchResults
-      state={{
-        status: 'ready',
-        results: [],
-        nextPage: '2',
-        coverage: 'complete',
-      }}
-      onSelect={() => {}}
-      onRetry={() => {}}
-      onNextPage={next}
-    />,
-  )
-  await userEvent
-    .setup()
-    .click(screen.getByRole('button', { name: 'Next results' }))
-  expect(next).toHaveBeenCalledWith('2')
-  expect(screen.getByRole('status')).toHaveTextContent(
-    'No matches on this page. Continue to the next page.',
-  )
 })
