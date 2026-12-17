@@ -91,8 +91,11 @@ it('identifies limited search coverage', async () => {
   ).toBeVisible()
 })
 
-it('announces a pending search', async () => {
+it('announces a pending search', async ({ onTestFinished }) => {
   const response = Promise.withResolvers<Response>()
+  onTestFinished(() =>
+    response.resolve(new HttpResponse(null, { status: 503 })),
+  )
   mockSearch(() => response.promise)
   const { user, input, submit } = renderSearchPanel()
 
@@ -232,9 +235,14 @@ it('displays the failed result page when a retry succeeds', async () => {
   ).toBeVisible()
 })
 
-it('keeps the newer results when an earlier reply is released', async () => {
+it('keeps the newer results when an earlier reply is released', async ({
+  onTestFinished,
+}) => {
   const earlierRequest = Promise.withResolvers<AbortSignal>()
   const earlierResponse = Promise.withResolvers<Response>()
+  onTestFinished(() =>
+    earlierResponse.resolve(new HttpResponse(null, { status: 503 })),
+  )
   mockSearch((request, params) => {
     if (params.get('query') === 'mercy') {
       earlierRequest.resolve(request.signal)
@@ -266,9 +274,14 @@ it('keeps the newer results when an earlier reply is released', async () => {
   ).not.toBeInTheDocument()
 })
 
-it('clears the loading state and cancels the request when the query changes', async () => {
+it('clears the loading state and cancels the request when the query changes', async ({
+  onTestFinished,
+}) => {
   const pendingRequest = Promise.withResolvers<AbortSignal>()
   const pendingResponse = Promise.withResolvers<Response>()
+  onTestFinished(() =>
+    pendingResponse.resolve(new HttpResponse(null, { status: 503 })),
+  )
   mockSearch((request) => {
     pendingRequest.resolve(request.signal)
 

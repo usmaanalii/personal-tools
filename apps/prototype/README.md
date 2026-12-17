@@ -49,7 +49,11 @@ The app moved from `apps/playground` to `apps/prototype`. Use
 `/personal-tools/`. The reader keeps its existing `playground-auth:` storage
 key so returning readers can use their saved session. It continues to send
 `app: 'playground'` for account deletion until the hosted `prototype` callback
-flow is verified.
+flow is verified. Retire that request value only after supported clients have
+migrated and the hosted flow has been verified. The existing session key and
+Storybook story IDs containing `playground` are compatibility identifiers for
+saved sessions and published links; retain them unless a migration preserves
+those consumers.
 
 ## Privacy Policy and Terms of Use
 

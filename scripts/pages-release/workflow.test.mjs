@@ -335,7 +335,7 @@ for (const path of [
   })
 }
 
-test('the PR selector selects all three tasks when it cannot read the pull request base', (t) => {
+test('the PR selector selects all four tasks when it cannot read the pull request base', (t) => {
   const output = getPullRequestSelection(
     t,
     ['apps/next-vercel-supabase-app/src/app/page.tsx'],

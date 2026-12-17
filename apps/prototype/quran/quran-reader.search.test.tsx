@@ -181,6 +181,8 @@ it('shows attributed, limited results without displaying the broader provider to
   expect(
     await screen.findByRole('button', { name: /Al-Fatihah 1:3/ }),
   ).toBeVisible()
+  expect(screen.getByText('الرَّحْمَٰنِ الرَّحِيمِ')).toBeVisible()
+  expect(screen.getByText('the Lord of Mercy')).toBeVisible()
   expect(screen.getByText('M.A.S. Abdel Haleem')).toBeVisible()
   expect(
     screen.getByText('Search is limited to chapters available in the reader.'),
@@ -712,8 +714,11 @@ it('reports when a requested verse is missing from the loaded page', async () =>
   )
 })
 
-it('cancels the earlier request and focuses the latest verse selection', async () => {
+it('cancels the earlier request and focuses the latest verse selection', async ({
+  onTestFinished,
+}) => {
   const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   const started = Promise.withResolvers<Request>()
   server.use(
     http.get(`${quranEndpoint}/verses`, ({ request }) => {
@@ -759,8 +764,11 @@ it('cancels the earlier request and focuses the latest verse selection', async (
   expect(screen.queryByText('Older.')).not.toBeInTheDocument()
 })
 
-it('cancels a pending verse jump when a chapter is selected', async () => {
+it('cancels a pending verse jump when a chapter is selected', async ({
+  onTestFinished,
+}) => {
   const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   const started = Promise.withResolvers<Request>()
   server.use(
     http.get(`${quranEndpoint}/verses`, ({ request }) => {
@@ -802,8 +810,11 @@ it('cancels a pending verse jump when a chapter is selected', async () => {
   expect(screen.queryByText('Older.')).not.toBeInTheDocument()
 })
 
-it('does not highlight a verse from a cancelled jump in another chapter', async () => {
+it('does not highlight a verse from a cancelled jump in another chapter', async ({
+  onTestFinished,
+}) => {
   const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   const started = Promise.withResolvers<Request>()
   server.use(
     http.get(`${quranEndpoint}/verses`, ({ request }) => {
@@ -847,8 +858,11 @@ it('does not highlight a verse from a cancelled jump in another chapter', async 
   expect(screen.queryByText('Older.')).not.toBeInTheDocument()
 })
 
-it('cancels a pending verse jump when the reader changes page', async () => {
+it('cancels a pending verse jump when the reader changes page', async ({
+  onTestFinished,
+}) => {
   const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   const started = Promise.withResolvers<Request>()
   server.use(
     http.get(`${quranEndpoint}/verses`, ({ request }) => {
@@ -895,8 +909,11 @@ it('cancels a pending verse jump when the reader changes page', async () => {
   })
 })
 
-it('does not restore a cancelled highlight when the reader later opens that page', async () => {
+it('does not restore a cancelled highlight when the reader later opens that page', async ({
+  onTestFinished,
+}) => {
   const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   const secondPage = vi
     .fn()
     .mockReturnValueOnce(pending.promise)
@@ -944,8 +961,11 @@ it('does not restore a cancelled highlight when the reader later opens that page
   })
 })
 
-it('cancels a pending search jump when a bookmark is opened', async () => {
+it('cancels a pending search jump when a bookmark is opened', async ({
+  onTestFinished,
+}) => {
   const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   const started = Promise.withResolvers<Request>()
   server.use(
     http.get(`${quranEndpoint}/verses`, ({ request }) => {

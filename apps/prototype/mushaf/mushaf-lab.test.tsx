@@ -254,10 +254,13 @@ it.each([
   expect(await screen.findByRole('button', { name: 'بِسۡمِ' })).toBeVisible()
 })
 
-it('ignores a delayed page after returning to page 1 and reuses the pending page on the next visit', async () => {
+it('ignores a delayed page after returning to page 1 and reuses the pending page on the next visit', async ({
+  onTestFinished,
+}) => {
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
   const dense = Promise.withResolvers<void>()
+  onTestFinished(() => dense.resolve())
   const requested = vi.fn()
   server.use(
     http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),

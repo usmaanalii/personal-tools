@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { getFittedFontSize } from './mushaf-fit'
 
-it('returns a fitted font size for two measured lines', () => {
+it('limits the font size to fit the widest measured line with word spacing', () => {
   expect(
     getFittedFontSize([
       [800, 800],

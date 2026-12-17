@@ -194,8 +194,11 @@ it('turns the reader page and keeps the dialog open across the boundary in both 
   expect(screen.getByRole('button', { name: 'بِسْمِ · 2:21:1' })).toHaveFocus()
 })
 
-it('shows a loading message and keeps the current word and page during a transition', async () => {
+it('shows a loading message and keeps the current word and page during a transition', async ({
+  onTestFinished,
+}) => {
   const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   const requests: number[] = []
   mockNavigationPages(() => {
     requests.push(2)
@@ -218,7 +221,9 @@ it('shows a loading message and keeps the current word and page during a transit
   expect(await dialog.findByText('First word on page two')).toBeVisible()
 })
 
-it('keeps the current page on failure and retries the same word transition', async () => {
+it('keeps the current page on failure and retries the same word transition', async ({
+  onTestFinished,
+}) => {
   mockNavigationPages(() => new HttpResponse(null, { status: 503 }))
   const { user, dialog } = await openPageBoundary()
   const next = dialog.getByRole('button', { name: 'Next word' })
@@ -231,6 +236,7 @@ it('keeps the current page on failure and retries the same word transition', asy
 
   const retry = dialog.getByRole('button', { name: 'Retry word navigation' })
   const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   mockNavigationPages(() => pending.promise)
   await user.click(retry)
   expect(retry).toHaveFocus()
@@ -264,8 +270,11 @@ it('stays on the current occurrence when the next āyah has no validated word po
   expect(screen.queryByText('Translation 2:21')).not.toBeInTheDocument()
 })
 
-it('discards a pending transition after Escape and a chapter change', async () => {
+it('discards a pending transition after Escape and a chapter change', async ({
+  onTestFinished,
+}) => {
   const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   const requested = Promise.withResolvers<AbortSignal>()
   mockNavigationPages((signal) => {
     requested.resolve(signal)
@@ -810,7 +819,9 @@ it('shows Retry grammar and the word meaning when analysis is temporarily unavai
   expect(details.getByRole('button', { name: 'Retry grammar' })).toBeVisible()
 })
 
-it('retries grammar on the current verse page and keeps the verse, meaning and keyboard focus in the dialog', async () => {
+it('retries grammar on the current verse page and keeps the verse, meaning and keyboard focus in the dialog', async ({
+  onTestFinished,
+}) => {
   const { user } = await renderWords({
     chapter: 2,
     verseWords: [buildWord({ grammar: { status: 'temporarily_unavailable' } })],
@@ -819,6 +830,7 @@ it('retries grammar on the current verse page and keeps the verse, meaning and k
   await user.click(await screen.findByRole('button', { name: 'بِسْمِ · 2:21:1' }))
   const details = within(screen.getByRole('dialog'))
   const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   const requests: string[] = []
   server.use(
     http.get(`${quranEndpoint}/verses`, ({ request }) => {
@@ -963,8 +975,11 @@ it('clears the old source outage when grammar recovers without availability meta
   expect(word).toHaveAccessibleDescription('Source availability not reported.')
 })
 
-it('keeps the meaning visible when a verse-based grammar retry fails and can recover on another retry', async () => {
+it('keeps the meaning visible when a verse-based grammar retry fails and can recover on another retry', async ({
+  onTestFinished,
+}) => {
   const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   const { user, word } = await renderWords({
     verseWords: [buildWord({ grammar: { status: 'temporarily_unavailable' } })],
   })
@@ -1069,8 +1084,11 @@ it('shows the first word’s grammar when its dialog is reopened', async () => {
   ).toBeVisible()
 })
 
-it('cancels the grammar retry when the next word is selected', async () => {
+it('cancels the grammar retry when the next word is selected', async ({
+  onTestFinished,
+}) => {
   const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   const started = Promise.withResolvers<Request>()
   const { user, word } = await renderWords({
     verseWords: [

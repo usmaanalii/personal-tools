@@ -474,8 +474,11 @@ it('returns to guest reading after sign-out', async () => {
   expect(await screen.findByRole('region', { name: 'Verses' })).toBeVisible()
 })
 
-it('offers a retry when sign-in fails without showing provider details', async () => {
+it('offers a retry when sign-in fails without showing provider details', async ({
+  onTestFinished,
+}) => {
   const pending = Promise.withResolvers<void>()
+  onTestFinished(() => pending.resolve(undefined))
   const signIn = vi.fn(() => pending.promise)
   const { user } = renderWithSession({ status: 'guest' }, { signIn })
   const signInButton = await screen.findByRole('button', {
@@ -496,8 +499,11 @@ it('offers a retry when sign-in fails without showing provider details', async (
   expect(signInButton).toBeEnabled()
 })
 
-it('lets a reader continue after cancelling Google sign-in', async () => {
+it('lets a reader continue after cancelling Google sign-in', async ({
+  onTestFinished,
+}) => {
   const incoming = Promise.withResolvers<CallbackResult>()
+  onTestFinished(() => incoming.resolve('cancelled'))
   renderWithSession({ status: 'guest' }, { callback: incoming.promise })
   expect(await screen.findByText('Finishing sign-in…')).toBeVisible()
 
@@ -510,8 +516,11 @@ it('lets a reader continue after cancelling Google sign-in', async () => {
   expect(await screen.findByRole('region', { name: 'Verses' })).toBeVisible()
 })
 
-it('keeps the current account and offers retry when sign-out fails', async () => {
+it('keeps the current account and offers retry when sign-out fails', async ({
+  onTestFinished,
+}) => {
   const pending = Promise.withResolvers<void>()
+  onTestFinished(() => pending.resolve(undefined))
   const { user } = renderWithSession(
     {
       status: 'authenticated',

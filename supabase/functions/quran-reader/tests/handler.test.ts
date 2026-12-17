@@ -307,7 +307,7 @@ it.each([
   { query: 'ضيزى', providerQuery: 'ضيزى' },
   { query: 'ضِيزَىٰ', providerQuery: 'ضِيزَىٰ' },
 ])(
-  'returns the attributed verse without a corpus total for a supported spelling under limited coverage',
+  'returns the attributed verse without a corpus total for $query under limited coverage',
   async ({ query, providerQuery }) => {
     const verse = {
       chapter: 53,

@@ -44,8 +44,12 @@ it('shows the saved verse and focuses Bookmarks when Bookmarks is selected', asy
   expect(screen.getByRole('button', { name: /Al-Fātiḥah 1:1/ })).toBeVisible()
 })
 
-it('keeps the reader shell visible and shows chapter loading', async () => {
-  server.use(http.get(`${quranEndpoint}/chapters`, () => new Promise(() => {})))
+it('keeps the reader shell visible and shows chapter loading', async ({
+  onTestFinished,
+}) => {
+  const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
+  server.use(http.get(`${quranEndpoint}/chapters`, () => pending.promise))
   window.history.pushState({}, '', '/quran/')
   render(<App />)
 
@@ -105,9 +109,12 @@ it('shows the Bismillah before chapter 2 only on its first page and omits it for
   expect(screen.queryByText(bismillah)).not.toBeInTheDocument()
 })
 
-it('shows verse loading when changing chapters and the new translation when ready', async () => {
+it('shows verse loading when changing chapters and the new translation when ready', async ({
+  onTestFinished,
+}) => {
   const { user } = await renderReader()
   const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   server.use(http.get(`${quranEndpoint}/verses`, () => pending.promise))
   await user.click(screen.getByRole('button', { name: /^NEXT/ }))
 

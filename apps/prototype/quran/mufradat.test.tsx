@@ -179,8 +179,13 @@ it('hides the previous entry and resets its expansion after changing words', asy
   ).toHaveAttribute('aria-expanded', 'false')
 })
 
-it('cancels Mufradāt for the previous occurrence even when both words share a stem', async () => {
+it('cancels Mufradāt for the previous occurrence even when both words share a stem', async ({
+  onTestFinished,
+}) => {
   const pending = Promise.withResolvers<Response>()
+  onTestFinished(() =>
+    pending.resolve(HttpResponse.json({ status: 'missing' })),
+  )
   const started = Promise.withResolvers<Request>()
   server.use(
     http.get(endpoint, ({ request }) => {

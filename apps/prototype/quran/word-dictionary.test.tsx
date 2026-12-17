@@ -345,7 +345,9 @@ it('reuses the dictionary entry when its word is selected again', async () => {
   expect(requests).toHaveLength(1)
 })
 
-it('retries a dictionary request failure without losing focus or sending duplicate requests', async () => {
+it('retries a dictionary request failure without losing focus or sending duplicate requests', async ({
+  onTestFinished,
+}) => {
   server.use(http.get(endpoint, () => new HttpResponse(null, { status: 503 })))
   const user = userEvent.setup()
   render(<WordDictionary word={buildDictionaryWord()} />)
@@ -353,6 +355,9 @@ it('retries a dictionary request failure without losing focus or sending duplica
     await screen.findByText('Dictionary temporarily unavailable.'),
   ).toBeVisible()
   const response = Promise.withResolvers<Response>()
+  onTestFinished(() =>
+    response.resolve(new HttpResponse(null, { status: 503 })),
+  )
   const requests: string[] = []
   server.use(
     http.get(endpoint, ({ request }) => {
@@ -379,7 +384,9 @@ it('retries a dictionary request failure without losing focus or sending duplica
   ).not.toBeInTheDocument()
 })
 
-it('retains distinct successful entries while a failed entry offers retry and announces loading', async () => {
+it('retains distinct successful entries while a failed entry offers retry and announces loading', async ({
+  onTestFinished,
+}) => {
   server.use(
     http.get(endpoint, () =>
       HttpResponse.json(
@@ -417,6 +424,9 @@ it('retains distinct successful entries while a failed entry offers retry and an
     ),
   ).toBeVisible()
   const response = Promise.withResolvers<Response>()
+  onTestFinished(() =>
+    response.resolve(new HttpResponse(null, { status: 503 })),
+  )
   server.use(http.get(endpoint, () => response.promise))
   await user.click(screen.getByRole('button', { name: 'Retry dictionary' }))
   expect(screen.getByText('Loading dictionary…')).toHaveAttribute(
@@ -514,8 +524,11 @@ it('requests each distinct stem lookup once and ignores affix roots', async () =
   ])
 })
 
-it('discards an in-flight dictionary request when another word is selected', async () => {
+it('discards an in-flight dictionary request when another word is selected', async ({
+  onTestFinished,
+}) => {
   const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   const started = Promise.withResolvers<Request>()
   server.use(
     http.get(endpoint, ({ request }) => {
