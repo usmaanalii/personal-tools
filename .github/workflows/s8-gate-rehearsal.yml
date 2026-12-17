@@ -1,0 +1,163 @@
+name: S8 release gate rehearsal (no production writes)
+"on":
+  push:
+    branches:
+      - scratch/140-s8-gates-pass
+      - scratch/140-s8-gates-fail
+permissions:
+  contents: read
+jobs:
+  selection:
+    runs-on: ubuntu-latest
+    outputs:
+      verify_database: ${{ steps.fixture.outputs.verify_database }}
+      quality: ${{ steps.fixture.outputs.quality }}
+      quality_suites: ${{ steps.fixture.outputs.quality_suites }}
+      e2e: ${{ steps.fixture.outputs.e2e }}
+      browser: ${{ steps.fixture.outputs.browser }}
+      backend: ${{ steps.fixture.outputs.backend }}
+      pages: ${{ steps.fixture.outputs.pages }}
+    steps:
+      - id: fixture
+        run: |-
+          cat >> "$GITHUB_OUTPUT" <<'EOF'
+          verify_database=true
+          quality=true
+          quality_suites=true
+          e2e=true
+          browser=false
+          backend=true
+          pages=true
+          EOF
+  database:
+    needs: selection
+    if: needs.selection.outputs.verify_database == 'true'
+    uses: ./.github/workflows/database-tests.yml
+  suites:
+    runs-on: ubuntu-latest
+    steps:
+      - run: "echo 'Fixture: suites ready'"
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: "echo 'Fixture: artifact verified'"
+  browser:
+    needs: selection
+    if: needs.selection.outputs.browser == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
+  quality:
+    name: Pages quality and routing
+    needs:
+      - selection
+      - database
+      - suites
+      - build
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/scratch/140-s8-gates-') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require quality success or confirm Pages was unaffected
+        env:
+          DATABASE_SELECTED: ${{ needs.selection.outputs.verify_database }}
+          DATABASE_RESULT: ${{ needs.database.result }}
+          SELECTION_RESULT: ${{ needs.selection.result }}
+          QUALITY_SELECTED: ${{ needs.selection.outputs.quality }}
+          QUALITY_RESULT: ${{ needs.build.result }}
+          SUITES_SELECTED: ${{ needs.selection.outputs.quality_suites }}
+          SUITES_RESULT: ${{ needs.suites.result }}
+        run: |
+          if [ "$SELECTION_RESULT" != success ]; then
+            echo 'Pages quality selection failed.'
+            exit 1
+          fi
+          case "$DATABASE_SELECTED:$DATABASE_RESULT" in
+            true:success|false:skipped) ;;
+            *) echo 'Database verification did not complete as selected.'; exit 1 ;;
+          esac
+
+          case "$QUALITY_SELECTED:$QUALITY_RESULT" in
+            true:success)
+              case "$SUITES_SELECTED:$SUITES_RESULT" in
+                true:success|false:skipped) echo 'Pages quality passed.' ;;
+                *) echo 'Pages verification suites did not complete as selected.'; exit 1 ;;
+              esac ;;
+            false:skipped) echo 'Pages quality unaffected.' ;;
+            *) echo 'Pages quality did not complete as selected.'; exit 1 ;;
+          esac
+  prototype-required:
+    name: playwright
+    needs:
+      - selection
+      - database
+      - suites
+      - browser
+    if: ${{ always() && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require selected Prototype work to succeed
+        env:
+          DATABASE_SELECTED: ${{ needs.selection.outputs.verify_database }}
+          DATABASE_RESULT: ${{ needs.database.result }}
+          SELECTION_RESULT: ${{ needs.selection.result }}
+          E2E_SELECTED: ${{ needs.selection.outputs.e2e }}
+          BROWSER_SELECTED: ${{ needs.selection.outputs.browser }}
+          SUITES_RESULT: ${{ needs.suites.result }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
+        run: |
+          if [ "$SELECTION_RESULT" != success ]; then
+            echo 'Prototype E2E selection failed.'
+            exit 1
+          fi
+          case "$DATABASE_SELECTED:$DATABASE_RESULT" in
+            true:success|false:skipped) ;;
+            *) echo 'Database verification did not complete as selected.'; exit 1 ;;
+          esac
+
+          case "$E2E_SELECTED:$BROWSER_SELECTED:$BROWSER_RESULT:$SUITES_RESULT" in
+            true:true:success:success|true:false:skipped:success) echo 'Prototype verification passed.' ;;
+            false:false:skipped:*) echo 'Prototype E2E unaffected.' ;;
+            *) echo 'Prototype verification did not complete as selected.'; exit 1 ;;
+          esac
+  backend:
+    name: Deploy and verify Supabase Edge Functions
+    needs:
+      - selection
+      - quality
+    if: startsWith(github.ref, 'refs/heads/scratch/140-s8-gates-') && github.run_attempt == 1 && needs.selection.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: "echo 'Fixture: backend deployment would be eligible'"
+  gate:
+    name: Require a verified backend before publishing Pages
+    needs:
+      - selection
+      - quality
+      - suites
+      - build
+      - backend
+    if: "!cancelled() && startsWith(github.ref, 'refs/heads/scratch/140-s8-gates-') && needs.selection.outputs.pages == 'true'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          test "$QUALITY_RESULT" = success
+          test "$SUITES_RESULT" = success
+          node scripts/pages-release/ci.mjs gate
+        env:
+          SELECTION_RESULT: ${{ needs.selection.result }}
+          QUALITY_RESULT: ${{ needs.quality.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          SUITES_RESULT: ${{ needs.suites.result }}
+          BACKEND_REQUIRED: ${{ needs.selection.outputs.backend }}
+          BACKEND_RESULT: ${{ needs.backend.result }}
+  deploy:
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: "echo 'Fixture: Pages publication would be eligible'"
