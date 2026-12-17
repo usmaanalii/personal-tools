@@ -10,7 +10,7 @@
   "devDependencies": {
     "vitest": "5.1.0",
     "@vitest/coverage-v8": "5.1.0",
-    "msw": "3.0.3"
+    "msw": "3.0.10"
   },
   "dependencies": {
     "@scratch-pages/api-contracts": "workspace:*",

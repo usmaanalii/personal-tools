@@ -38,7 +38,7 @@ jobs:
         if: steps.select.outputs.biome == 'true'
       - run: pnpm format:check
         if: steps.select.outputs.biome == 'true'
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         if: steps.select.outputs.ruff == 'true'
         with:
           python-version: "3.12"
