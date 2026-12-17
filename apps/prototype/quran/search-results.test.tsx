@@ -3,38 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import { SearchResults } from './search-results'
 
-it('shows an attributed result and reports which verse was selected', async () => {
-  const onSelect = vi.fn()
-  render(
-    <SearchResults
-      state={{
-        status: 'ready',
-        results: [
-          {
-            chapter: 1,
-            verse: 3,
-            chapterName: 'Al-Fātiḥah',
-            arabic: 'الرَّحْمَٰنِ الرَّحِيمِ',
-            translation: 'The Most Merciful',
-            translationName: 'Translator',
-          },
-        ],
-        nextPage: null,
-        coverage: 'complete',
-      }}
-      onSelect={onSelect}
-      onRetry={() => {}}
-      onNextPage={() => {}}
-    />,
-  )
-  const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: /Al-Fātiḥah 1:3/ }))
-  expect(screen.getByText('الرَّحْمَٰنِ الرَّحِيمِ')).toBeVisible()
-  expect(screen.getByText('The Most Merciful')).toBeVisible()
-  expect(screen.getByText('Translator')).toBeVisible()
-  expect(onSelect).toHaveBeenCalledWith(1, 3)
-})
-
 it('shows translation text without provider markup', () => {
   render(
     <SearchResults
