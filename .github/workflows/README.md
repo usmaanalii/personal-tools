@@ -62,6 +62,43 @@ To check an existing deployment against real services, run the workflow manually
 
 The Pages workflow deploys and verifies required Supabase changes before publishing the site. Quran Foundation credentials belong in Supabase function secrets. The Pages build uses the existing public Supabase variables. See [Edge Function releases](#edge-function-releases) and the [Quran function README](../../supabase/functions/quran-reader/README.md).
 
+### Database verification
+
+PR verification, the main Pages workflow, and a manual **Playwright E2E Tests**
+run each call the same database workflow once when selected. A manual Pages
+dispatch runs the full verification as well and can publish to production.
+For a read-only database verification, use the manual Playwright workflow.
+
+The job uses the pinned Supabase CLI and a disposable runner-local Docker
+database. `supabase db start` applies repository migrations and
+`supabase test db` discovers the pgTAP suites under
+`supabase/tests/database/`. CLI 3.0.0 defaults to the local database. The job
+has no production credentials and stops the local instance after testing.
+
+Database inputs include migrations, pgTAP files, Supabase configuration,
+declarative schema and seed paths, and the workflows that run the suite.
+There is no pnpm dependency on this path. Known frontend-only and documentation
+changes skip the database, while an unavailable comparison or an unowned path
+selects it conservatively. On main, the `playwright` check includes the database
+result so a failed suite cannot advance the verified comparison baseline.
+The Pages quality check also requires the selected database job to succeed.
+Supabase Edge Function deployment and Pages publication require that quality check.
+
+| Existing suite or command                                              | CI coverage                                                                 |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Prototype Vitest, Edge Function Vitest, frozen Deno                    | Selected shared checks on PR and main, and standalone manual verification   |
+| Next Vitest and local production build E2E                             | Selected Vercel quality, with Vitest run in coverage mode                   |
+| Prototype production build E2E, Pages artifact and Storybook catalogue | Selected Prototype and Pages browser jobs                                   |
+| Prototype and Next hosted checks                                       | Deployment workflows or the manual Prototype workflow with a deployment URL |
+| Pages and Vercel release policy tests                                  | Pages quality and Vercel selection respectively                             |
+| Prototype selector tests                                               | PR and main selection and the manual Prototype workflow                     |
+| Supabase pgTAP                                                         | Selected database verification and manual full verification                 |
+
+Watch, coverage and workspace-wide commands wrap the same cases. CI runs the
+underlying suites once per verification path. The database job runs in parallel
+with app checks. Compare its setup, test and total job times on an affected
+hosted run, and confirm the job is skipped on unaffected runs.
+
 ## Shared style guide
 
 Changes in `packages/design-tokens/**` or `packages/ui/**` cause Pages, Prototype E2E and Next checks to run, including the PR change-detection steps. Pages builds and checks the shared UI Storybook catalogue as part of its combined artifact. Next independently builds and checks its consumer; it does not repeat the catalogue build.

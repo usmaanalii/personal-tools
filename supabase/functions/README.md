@@ -34,7 +34,9 @@ Docker. The local database applies the files in
 `supabase test db` to discover both capability groups under
 [`supabase/tests/database`](../tests/database). Supabase mounts its native
 `supabase/tests` root for that command. A suite outside that root requires its
-own path argument, so keep feature grouping under the native root.
+own path argument, so keep feature grouping under the native root. See
+[database verification](../../.github/workflows/README.md#database-verification)
+for the affected CI and manual paths.
 
 The Mushaf edition suite reconnects as the local API's `authenticator` role,
 which preloads `safeupdate`. It runs the assertions as `service_role` and

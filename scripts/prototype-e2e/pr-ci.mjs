@@ -11,7 +11,7 @@ const revision = env.GITHUB_SHA
 const paths = changedPaths({ base, revision, pullRequest: true })
 const { tasks, reason } = verificationPlan(paths)
 
-for (const task of ['prototype', 'functions', 'pages']) {
+for (const task of ['prototype', 'functions', 'pages', 'database']) {
   const selected = tasks.has(task)
   appendFileSync(env.GITHUB_OUTPUT, `${task}=${selected}\n`)
   reportComparison({

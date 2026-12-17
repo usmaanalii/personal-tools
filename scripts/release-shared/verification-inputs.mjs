@@ -1,4 +1,12 @@
-const all = ['next', 'prototype', 'functions', 'pages', 'biome', 'ruff']
+const all = [
+  'next',
+  'prototype',
+  'functions',
+  'pages',
+  'database',
+  'biome',
+  'ruff',
+]
 const frontend = ['prototype', 'pages']
 const apps = ['next', ...frontend]
 const generators = [...frontend, 'functions']
@@ -20,15 +28,17 @@ const rootInputs = new Map([
   ['skills-lock.json', ['biome']],
   ['.github/dependabot.yml', []],
   ['.github/workflows/lint.yml', ['biome', 'ruff']],
-  ['.github/workflows/deploy-pages.yml', generators],
-  ['.github/workflows/e2e.yml', generators],
-  ['.github/workflows/pr-verification.yml', generators],
+  ['.github/workflows/deploy-pages.yml', [...generators, 'database']],
+  ['.github/workflows/e2e.yml', [...generators, 'database']],
+  ['.github/workflows/pr-verification.yml', [...generators, 'database']],
   ['.github/workflows/next-app.yml', ['next']],
   ['.github/workflows/vercel-app.yml', ['next']],
   ['.github/workflows/account-deletion-production.yml', ['functions']],
   ['.github/workflows/quran-mushaf-sync.yml', ['functions']],
   ['.github/actions/setup-release-node/action.yml', applicationTasks],
-  ['supabase/config.toml', ['functions']],
+  ['.github/workflows/database-tests.yml', ['database']],
+  ['supabase/config.toml', ['functions', 'database']],
+  ['supabase/seed.sql', ['database']],
   ['supabase/functions/package.json', generators],
 ])
 
@@ -49,9 +59,11 @@ const prefixes = [
   ['supabase/functions/quran-reader/', generators],
   ['supabase/functions/_shared/quran-foundation/', generators],
   ['supabase/functions/', ['functions']],
-  ['supabase/migrations/', ['functions']],
+  ['supabase/migrations/', ['functions', 'database']],
+  ['supabase/schemas/', ['database']],
+  ['supabase/seeds/', ['database']],
   ['supabase/templates/', ['functions']],
-  ['supabase/tests/', ['functions']],
+  ['supabase/tests/', ['database']],
   ['scripts/prototype-e2e/', generators],
   ['scripts/pages-release/', ['pages', 'functions']],
   ['scripts/releases/', ['next']],

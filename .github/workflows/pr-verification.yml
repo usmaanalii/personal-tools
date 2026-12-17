@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      database: ${{ steps.select.outputs.database }}
       prototype: ${{ steps.select.outputs.prototype }}
       functions: ${{ steps.select.outputs.functions }}
       pages: ${{ steps.select.outputs.pages }}
@@ -33,6 +34,11 @@ jobs:
         run: node scripts/prototype-e2e/pr-ci.mjs
         env:
           PULL_REQUEST_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+
+  database:
+    needs: selection
+    if: needs.selection.outputs.database == 'true'
+    uses: ./.github/workflows/database-tests.yml
 
   suites:
     name: Shared integration and Deno checks
@@ -141,12 +147,14 @@ jobs:
 
   prototype-required:
     name: playwright
-    needs: [selection, suites, browser]
+    needs: [selection, database, suites, browser]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Require selected Prototype work to succeed
         env:
+          DATABASE_SELECTED: ${{ needs.selection.outputs.database }}
+          DATABASE_RESULT: ${{ needs.database.result }}
           SELECTION_RESULT: ${{ needs.selection.result }}
           PROTOTYPE_SELECTED: ${{ needs.selection.outputs.prototype }}
           FUNCTIONS_SELECTED: ${{ needs.selection.outputs.functions }}
@@ -158,6 +166,11 @@ jobs:
             exit 1
           fi
 
+          case "$DATABASE_SELECTED:$DATABASE_RESULT" in
+            true:success|false:skipped) ;;
+            *) echo 'Database verification did not complete as selected.'; exit 1 ;;
+          esac
+
           case "$PROTOTYPE_SELECTED:$FUNCTIONS_SELECTED:$SUITES_RESULT:$BROWSER_RESULT" in
             true:*:success:success|false:true:success:skipped) echo 'Prototype verification passed.' ;;
             false:false:skipped:skipped) echo 'Prototype E2E unaffected.' ;;
@@ -166,12 +179,14 @@ jobs:
 
   pages-required:
     name: Pages quality and routing
-    needs: [selection, suites, pages]
+    needs: [selection, database, suites, pages]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Require selected Pages work to succeed
         env:
+          DATABASE_SELECTED: ${{ needs.selection.outputs.database }}
+          DATABASE_RESULT: ${{ needs.database.result }}
           SELECTION_RESULT: ${{ needs.selection.result }}
           PROTOTYPE_SELECTED: ${{ needs.selection.outputs.prototype }}
           PAGES_SELECTED: ${{ needs.selection.outputs.pages }}
@@ -183,6 +198,11 @@ jobs:
             echo 'Pages quality selection failed.'
             exit 1
           fi
+
+          case "$DATABASE_SELECTED:$DATABASE_RESULT" in
+            true:success|false:skipped) ;;
+            *) echo 'Database verification did not complete as selected.'; exit 1 ;;
+          esac
 
           case "$PAGES_SELECTED:$FUNCTIONS_SELECTED:$PROTOTYPE_SELECTED:$SUITES_RESULT:$PAGES_RESULT" in
             true:true:*:success:success|false:true:*:success:success|true:false:true:success:success|true:false:false:skipped:success)

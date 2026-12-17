@@ -1,0 +1,27 @@
+name: Supabase database verification
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  pgtap:
+    name: Local Supabase pgTAP
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: "3.0.0"
+      - name: Start local database and apply migrations
+        run: supabase db start
+      - name: Run pgTAP against the local database
+        run: supabase test db
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup
