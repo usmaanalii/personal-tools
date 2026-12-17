@@ -349,8 +349,7 @@ jobs:
         with:
           node-version: "24"
           install-scope: prototype
-      - name: Install Chromium
-        run: pnpm --filter prototype exec playwright install --with-deps chromium
+      - uses: ./.github/actions/setup-prototype-chromium
       - name: Verify the public Pages routes
         run: PLAYWRIGHT_BASE_URL="${PLAYWRIGHT_BASE_URL%/}/" pnpm test:pages
         env:
