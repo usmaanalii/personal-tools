@@ -140,3 +140,5 @@ select is(
 );
 select * from finish();
 rollback;
+
+-- S8 passing database-only selector fixture.
