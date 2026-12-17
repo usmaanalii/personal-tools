@@ -16,6 +16,8 @@ Each PR summary requires successful selection and successful completion of the j
 
 The Vercel workflow uses a project list and an always-running summary check for the same reason.
 
+A job-level `if` without a status function implicitly requires `success()`. A skipped upstream job can therefore skip a downstream release job even when an intervening summary succeeds. When a release must proceed after intentionally skipped checks, use an explicit status function such as `!cancelled()` and explicitly require successful selection and quality results. Verify the selected, skipped, failed and cancelled paths; never use the status function alone to bypass release gates.
+
 To verify a change to PR cancellation, open two draft PRs that exercise the changed workflow. Wait until both have selected jobs running, then push a new commit to one PR. Confirm that its older run is cancelled and that its newest run and the unrelated PR both pass their required checks.
 
 ## Shared release setup
