@@ -106,7 +106,7 @@ it('requests a magic link with PKCE for the configured reader destination', asyn
   )
 })
 
-it('reports throttling without exposing the email provider response', async () => {
+it('returns rate-limited when the email provider throttles requests', async () => {
   server.use(
     http.post(`${config.supabaseUrl}/auth/v1/otp`, () =>
       HttpResponse.json(
@@ -322,7 +322,7 @@ it('clears the browser session after revoking the current session', async () => 
   unsubscribe()
 })
 
-it('stops displaying an expired identity if no refreshed session arrives', async () => {
+it('reports a guest session when the identity expires without a refresh', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
   vi.setSystemTime(new Date('2026-11-15T12:00:00Z'))
   server.use(http.post(`${config.supabaseUrl}/auth/v1/token`, tokenResponse))

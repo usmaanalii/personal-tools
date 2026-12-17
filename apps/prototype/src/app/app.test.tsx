@@ -10,7 +10,7 @@ function renderAtPath(path: string) {
 afterEach(() => window.history.pushState({}, '', '/'))
 
 describe('Prototype navigation', () => {
-  it('links to the published privacy policy and terms of use', () => {
+  it('links to the privacy policy and terms of use', () => {
     vi.stubEnv('VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE', '2026-12-09')
     onTestFinished(() => {
       vi.unstubAllEnvs()
