@@ -84,6 +84,12 @@ result so a failed suite cannot advance the verified comparison baseline.
 The Pages quality check also requires the selected database job to succeed.
 Supabase Edge Function deployment and Pages publication require that quality check.
 
+When changing a database release gate, rehearse it on a scratch branch with a
+passing run and a deliberately failing pgTAP test. Keep the release job
+dependencies and gate conditions, and replace deployment steps with success
+markers. Confirm the passing run reaches both markers and the failing run fails
+both required checks and skips both markers.
+
 | Existing suite or command                                              | CI coverage                                                                 |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | Prototype Vitest, Edge Function Vitest, frozen Deno                    | Selected shared checks on PR and main, and standalone manual verification   |
