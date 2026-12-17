@@ -28,7 +28,7 @@ const selected = await selectPrototypeE2e(
         pullRequest: env.GITHUB_EVENT_NAME === 'pull_request',
       }),
     report: ({ base, paths, tasks, reason }) => {
-      for (const task of ['prototype', 'functions']) {
+      for (const task of ['prototype', 'functions', 'database']) {
         const selected = tasks.has(task)
         appendFileSync(env.GITHUB_OUTPUT, `verify_${task}=${selected}\n`)
         reportComparison({

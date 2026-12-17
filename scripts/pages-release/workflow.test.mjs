@@ -18,7 +18,7 @@ function readReleaseWorkflow() {
 
 test('configures policy contact details for the main-branch Pages build', () => {
   const { jobs } = readReleaseWorkflow()
-  const policySteps = Object.values(jobs).flatMap(({ steps }) =>
+  const policySteps = Object.values(jobs).flatMap(({ steps = [] }) =>
     steps.filter(({ env }) => env?.PROTOTYPE_POLICY_CONTACT),
   )
 
@@ -226,6 +226,8 @@ for (const { scenario, selection, selected, browser, status } of [
         SELECTION_RESULT: selection,
         E2E_SELECTED: selected,
         E2E_RESULT: browser,
+        DATABASE_SELECTED: 'false',
+        DATABASE_RESULT: 'skipped',
       },
     })
 
@@ -293,7 +295,10 @@ test('the PR selector reports a Next-only pull request as unaffected', (t) => {
     'apps/next-vercel-supabase-app/src/app/page.tsx',
   ])
 
-  assert.equal(output, 'prototype=false\nfunctions=false\npages=false\n')
+  assert.equal(
+    output,
+    'prototype=false\nfunctions=false\npages=false\ndatabase=false\n',
+  )
 })
 
 test('the PR selector reports a Quran function README-only pull request as unaffected', (t) => {
@@ -301,13 +306,19 @@ test('the PR selector reports a Quran function README-only pull request as unaff
     'supabase/functions/quran-reader/README.md',
   ])
 
-  assert.equal(output, 'prototype=false\nfunctions=false\npages=false\n')
+  assert.equal(
+    output,
+    'prototype=false\nfunctions=false\npages=false\ndatabase=false\n',
+  )
 })
 
 test('the PR selector reports a Prototype guide-only pull request as unaffected', (t) => {
   const output = getPullRequestSelection(t, ['apps/prototype/AGENTS.md'])
 
-  assert.equal(output, 'prototype=false\nfunctions=false\npages=false\n')
+  assert.equal(
+    output,
+    'prototype=false\nfunctions=false\npages=false\ndatabase=false\n',
+  )
 })
 
 for (const path of [
@@ -331,7 +342,10 @@ test('the PR selector selects all three tasks when it cannot read the pull reque
     { baseOverride: '1'.repeat(40) },
   )
 
-  assert.equal(output, 'prototype=true\nfunctions=true\npages=true\n')
+  assert.equal(
+    output,
+    'prototype=true\nfunctions=true\npages=true\ndatabase=true\n',
+  )
 })
 
 test('the Pages check distinguishes unaffected, completed and incomplete quality work', () => {
@@ -353,6 +367,8 @@ test('the Pages check distinguishes unaffected, completed and incomplete quality
       env: {
         ...process.env,
         SELECTION_RESULT: selection,
+        DATABASE_SELECTED: 'false',
+        DATABASE_RESULT: 'skipped',
         QUALITY_SELECTED: selected,
         QUALITY_RESULT: quality,
         SUITES_SELECTED: 'true',
@@ -365,5 +381,87 @@ test('the Pages check distinguishes unaffected, completed and incomplete quality
       result.stdout.includes('Pages quality unaffected.'),
       selected === 'false' && status === 0,
     )
+  }
+})
+
+test('the PR selector selects only database verification for pgTAP changes', (t) => {
+  const output = getPullRequestSelection(t, [
+    'supabase/tests/database/account-deletion/account_deletion.test.sql',
+  ])
+
+  assert.equal(
+    output,
+    'prototype=false\nfunctions=false\npages=false\ndatabase=true\n',
+  )
+})
+
+test('required checks reject failed or missing selected database verification', () => {
+  const workflows = [
+    ['deploy-pages.yml', ['quality', 'prototype-required']],
+    ['pr-verification.yml', ['pages-required', 'prototype-required']],
+    ['e2e.yml', ['required']],
+  ]
+  for (const [file, checks] of workflows) {
+    const { jobs } = load(readFileSync(`.github/workflows/${file}`, 'utf8'))
+    for (const check of checks) {
+      for (const [selected, result, status] of [
+        ['true', 'success', 0],
+        ['true', 'failure', 1],
+        ['true', 'skipped', 1],
+        ['false', 'skipped', 0],
+      ]) {
+        const run = spawnSync(jobs[check].steps[0].run, {
+          shell: true,
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            SELECTION_RESULT: 'success',
+            DATABASE_SELECTED: selected,
+            DATABASE_RESULT: result,
+            QUALITY_SELECTED: 'false',
+            QUALITY_RESULT: 'skipped',
+            E2E_SELECTED: 'false',
+            E2E_RESULT: 'skipped',
+            PROTOTYPE_SELECTED: 'false',
+            PAGES_SELECTED: 'false',
+            FUNCTIONS_SELECTED: 'false',
+            BROWSER_SELECTED: 'false',
+            SUITES_RESULT: 'skipped',
+            BROWSER_RESULT: 'skipped',
+            PAGES_RESULT: 'skipped',
+          },
+        })
+
+        assert.equal(
+          run.status,
+          status,
+          `${file}/${check}: ${selected}:${result}`,
+        )
+      }
+    }
+  }
+})
+
+test('Pages publication rejects failed database verification before calling the release gate', () => {
+  const { jobs } = readReleaseWorkflow()
+  const command = jobs.gate.steps.find(({ run }) => run).run
+  for (const [quality, status] of [
+    ['success', 0],
+    ['failure', 1],
+  ]) {
+    const run = spawnSync('bash', ['-ec', command], {
+      env: {
+        ...process.env,
+        QUALITY_RESULT: quality,
+        SUITES_RESULT: 'success',
+        SELECTION_RESULT: 'success',
+        BUILD_RESULT: 'success',
+        BACKEND_REQUIRED: 'false',
+        BACKEND_RESULT: 'skipped',
+      },
+      encoding: 'utf8',
+    })
+
+    assert.equal(run.status, status, run.stderr)
   }
 })

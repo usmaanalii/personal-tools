@@ -13,7 +13,15 @@ test('Pages and catalogue browser specs select their own workflow and Biome', ()
   }
 })
 
-const all = ['next', 'prototype', 'functions', 'pages', 'biome', 'ruff']
+const all = [
+  'next',
+  'prototype',
+  'functions',
+  'pages',
+  'database',
+  'biome',
+  'ruff',
+]
 for (const [scenario, paths, expected] of [
   [
     'Next source',
@@ -58,6 +66,20 @@ for (const [scenario, paths, expected] of [
     ['apps/prototype/public/qul/p1.json'],
     ['prototype', 'pages', 'biome'],
   ],
+  ['database tests', ['supabase/tests/database/schema.test.sql'], ['database']],
+  [
+    'database migrations',
+    ['supabase/migrations/20261201000000_schema.sql'],
+    ['functions', 'database'],
+  ],
+  [
+    'Supabase configuration',
+    ['supabase/config.toml'],
+    ['functions', 'database'],
+  ],
+  ['declarative schemas', ['supabase/schemas/public.sql'], ['database']],
+  ['seed data', ['supabase/seed.sql'], ['database']],
+  ['database workflow', ['.github/workflows/database-tests.yml'], ['database']],
   ['Next workflow', ['.github/workflows/next-app.yml'], ['next']],
   ['Ruff configuration', ['pyproject.toml'], ['ruff']],
   [

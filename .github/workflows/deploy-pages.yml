@@ -28,6 +28,7 @@ jobs:
       deployments: read
       actions: read
     outputs:
+      verify_database: ${{ steps.select.outputs.verify_database }}
       quality: ${{ steps.select.outputs.quality }}
       quality_suites: ${{ steps.select.outputs.quality_suites }}
       e2e: ${{ steps.select.outputs.e2e }}
@@ -46,11 +47,18 @@ jobs:
         with:
           node-version: "24"
           install-scope: root
+      - name: Test verification selection
+        run: node --test scripts/prototype-e2e/*.test.mjs
       - id: select
         run: node scripts/pages-release/ci.mjs select
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE_BACKEND: ${{ inputs.force_backend }}
+
+  database:
+    needs: selection
+    if: needs.selection.outputs.verify_database == 'true'
+    uses: ./.github/workflows/database-tests.yml
 
   suites:
     name: Shared integration and Deno checks
@@ -166,13 +174,15 @@ jobs:
 
   quality:
     name: Pages quality and routing
-    needs: [selection, suites, build]
+    needs: [selection, database, suites, build]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Require quality success or confirm Pages was unaffected
         env:
+          DATABASE_SELECTED: ${{ needs.selection.outputs.verify_database }}
+          DATABASE_RESULT: ${{ needs.database.result }}
           SELECTION_RESULT: ${{ needs.selection.result }}
           QUALITY_SELECTED: ${{ needs.selection.outputs.quality }}
           QUALITY_RESULT: ${{ needs.build.result }}
@@ -183,6 +193,11 @@ jobs:
             echo 'Pages quality selection failed.'
             exit 1
           fi
+          case "$DATABASE_SELECTED:$DATABASE_RESULT" in
+            true:success|false:skipped) ;;
+            *) echo 'Database verification did not complete as selected.'; exit 1 ;;
+          esac
+
           case "$QUALITY_SELECTED:$QUALITY_RESULT" in
             true:success)
               case "$SUITES_SELECTED:$SUITES_RESULT" in
@@ -195,12 +210,14 @@ jobs:
 
   prototype-required:
     name: playwright
-    needs: [selection, suites, browser]
+    needs: [selection, database, suites, browser]
     if: ${{ always() && github.event_name == 'push' }}
     runs-on: ubuntu-latest
     steps:
       - name: Require selected Prototype work to succeed
         env:
+          DATABASE_SELECTED: ${{ needs.selection.outputs.verify_database }}
+          DATABASE_RESULT: ${{ needs.database.result }}
           SELECTION_RESULT: ${{ needs.selection.result }}
           E2E_SELECTED: ${{ needs.selection.outputs.e2e }}
           BROWSER_SELECTED: ${{ needs.selection.outputs.browser }}
@@ -211,6 +228,11 @@ jobs:
             echo 'Prototype E2E selection failed.'
             exit 1
           fi
+          case "$DATABASE_SELECTED:$DATABASE_RESULT" in
+            true:success|false:skipped) ;;
+            *) echo 'Database verification did not complete as selected.'; exit 1 ;;
+          esac
+
           case "$E2E_SELECTED:$BROWSER_SELECTED:$BROWSER_RESULT:$SUITES_RESULT" in
             true:true:success:success|true:false:skipped:success) echo 'Prototype verification passed.' ;;
             false:false:skipped:*) echo 'Prototype E2E unaffected.' ;;
@@ -219,7 +241,7 @@ jobs:
 
   backend:
     name: Deploy and verify Supabase Edge Functions
-    needs: [selection, suites, build]
+    needs: [selection, quality]
     if: >-
       github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
       needs.selection.outputs.backend == 'true'
@@ -253,7 +275,7 @@ jobs:
 
   gate:
     name: Require a verified backend before publishing Pages
-    needs: [selection, suites, build, backend]
+    needs: [selection, quality, suites, build, backend]
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' &&
       needs.selection.outputs.pages == 'true'
@@ -264,10 +286,12 @@ jobs:
         with:
           persist-credentials: false
       - run: |
+          test "$QUALITY_RESULT" = success
           test "$SUITES_RESULT" = success
           node scripts/pages-release/ci.mjs gate
         env:
           SELECTION_RESULT: ${{ needs.selection.result }}
+          QUALITY_RESULT: ${{ needs.quality.result }}
           BUILD_RESULT: ${{ needs.build.result }}
           SUITES_RESULT: ${{ needs.suites.result }}
           BACKEND_REQUIRED: ${{ needs.selection.outputs.backend }}
