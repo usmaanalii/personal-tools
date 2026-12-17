@@ -19,11 +19,13 @@ test('selects only the app whose source changed', () => {
 })
 
 test('selects the Next app when the shared auth contract changes', () => {
-  const configured = JSON.parse(
+  const configuredProjects = JSON.parse(
     readFileSync(new URL('./projects.json', import.meta.url), 'utf8'),
   )
-  const selected = selectProjects(configured, ['packages/auth/src/index.ts'])
-  assert.ok(selected.some(({ key }) => key === 'next'))
+  const selectedProjects = selectProjects(configuredProjects, [
+    'packages/auth/src/index.ts',
+  ])
+  assert.ok(selectedProjects.some(({ key }) => key === 'next'))
 })
 
 ;[

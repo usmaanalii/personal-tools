@@ -83,7 +83,7 @@ for (const [scenario, paths, expected] of [
 }
 
 test('changes to each declared workspace dependency select its application consumers', () => {
-  const workspaceManifest = (directory) =>
+  const readWorkspaceManifest = (directory) =>
     JSON.parse(
       readFileSync(
         new URL(`../../${directory}/package.json`, import.meta.url),
@@ -93,7 +93,7 @@ test('changes to each declared workspace dependency select its application consu
   const packages = new Map(
     readdirSync(new URL('../../packages/', import.meta.url)).map((entry) => {
       const directory = `packages/${entry}`
-      return [workspaceManifest(directory).name, directory]
+      return [readWorkspaceManifest(directory).name, directory]
     }),
   )
   const consumers = [
@@ -102,7 +102,7 @@ test('changes to each declared workspace dependency select its application consu
     ['supabase/functions', ['functions']],
   ]
   for (const [directory, required] of consumers) {
-    const manifest = workspaceManifest(directory)
+    const manifest = readWorkspaceManifest(directory)
     const dependencies = {
       ...manifest.dependencies,
       ...manifest.devDependencies,

@@ -4,7 +4,7 @@ import { confirmAccountDeletion } from '../confirm'
 import { accountDeletionHandler } from '../handler'
 import { server } from '../../tests/server'
 
-function confirmation() {
+function buildConfirmationFixture() {
   const actor = {
     accountId: crypto.randomUUID(),
     sessionId: crypto.randomUUID(),
@@ -20,7 +20,7 @@ function confirmation() {
 }
 
 it('hard-deletes only the confirmed account', async () => {
-  const { actor, intent, request } = confirmation()
+  const { actor, intent, request } = buildConfirmationFixture()
   const accounts = new Set([actor.accountId, crypto.randomUUID()])
   server.use(
     http.delete(
@@ -60,7 +60,7 @@ it('hard-deletes only the confirmed account', async () => {
 })
 
 it('returns 202 on both confirmations after a single deletion request fails with a network error', async () => {
-  const { actor, request } = confirmation()
+  const { actor, request } = buildConfirmationFixture()
   const providerRequests: string[] = []
   server.use(
     http.delete(

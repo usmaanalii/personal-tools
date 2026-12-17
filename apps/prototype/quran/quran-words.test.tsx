@@ -14,21 +14,21 @@ import { buildLanePage, buildWord, chapters } from './quran-fixtures.test-data'
 import { importCorpus } from '../scripts/quran-data/corpus'
 import { buildMufradatEntry } from './mufradat-fixtures.test-data'
 
-function grammarChapter() {
+function buildGrammarChapter() {
   const chapter = importCorpus(
     '(1:1:1:1)\tbi\tP\tPREFIX|bi+\n(1:1:1:2)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw|M|GEN',
   ).chapters['1']
   if (!chapter) throw new Error('Expected Al-Fatihah morphology fixture')
   return chapter
 }
-function grammarFixture() {
+function buildGrammarFixture() {
   return WordGrammarSchema.parse({
     status: 'available',
-    segments: grammarChapter().words['1:1:1']?.segments,
+    segments: buildGrammarChapter().words['1:1:1']?.segments,
   })
 }
 
-function words() {
+function buildSelectableWords() {
   return [
     buildWord(),
     buildWord({
@@ -41,7 +41,7 @@ function words() {
 }
 
 async function renderWords({
-  verseWords = words(),
+  verseWords = buildSelectableWords(),
   chapter = 1,
   verseNumber = 1,
 }: {
@@ -108,7 +108,7 @@ async function renderWords({
 }
 afterEach(() => window.history.pushState({}, '', '/'))
 
-function navigationVerse(chapter: number, verse: number, meaning: string) {
+function buildNavigationVerse(chapter: number, verse: number, meaning: string) {
   const word = buildWord({ chapter, verse, meaning })
   return {
     number: verse,
@@ -118,8 +118,8 @@ function navigationVerse(chapter: number, verse: number, meaning: string) {
   }
 }
 
-function navigationPage(page: number): VersesResponse {
-  const beforeBoundary = navigationVerse(
+function buildNavigationPage(page: number): VersesResponse {
+  const beforeBoundary = buildNavigationVerse(
     2,
     20,
     'First word before the page break',
@@ -141,7 +141,7 @@ function navigationPage(page: number): VersesResponse {
               ],
             },
           ]
-        : [navigationVerse(2, 21, 'First word on page two')],
+        : [buildNavigationVerse(2, 21, 'First word on page two')],
     translationName: 'Verse translator',
     nextPage: page === 1 ? 2 : null,
   }
@@ -154,7 +154,8 @@ function mockNavigationPages(
     http.get(`${quranEndpoint}/verses`, ({ request }) => {
       const query = new URL(request.url).searchParams
       if (query.get('chapter') !== '2') return
-      if (query.get('page') === '1') return HttpResponse.json(navigationPage(1))
+      if (query.get('page') === '1')
+        return HttpResponse.json(buildNavigationPage(1))
       return loadNextPage(request.signal)
     }),
   )
@@ -172,7 +173,7 @@ async function openPageBoundary() {
 }
 
 it('turns the reader page and keeps the dialog open across the boundary in both directions', async () => {
-  mockNavigationPages(() => HttpResponse.json(navigationPage(2)))
+  mockNavigationPages(() => HttpResponse.json(buildNavigationPage(2)))
   const { user, dialog } = await openPageBoundary()
   await user.click(dialog.getByRole('tab', { name: 'Mufradāt' }))
   await user.click(dialog.getByRole('button', { name: 'Next word' }))
@@ -213,7 +214,7 @@ it('shows a loading message and keeps the current word and page during a transit
   expect(screen.getByText('Page 1')).toBeVisible()
   await user.keyboard('{Enter}{Enter}')
   expect(requests).toEqual([2])
-  pending.resolve(HttpResponse.json(navigationPage(2)))
+  pending.resolve(HttpResponse.json(buildNavigationPage(2)))
   expect(await dialog.findByText('First word on page two')).toBeVisible()
 })
 
@@ -234,17 +235,17 @@ it('keeps the current page on failure and retries the same word transition', asy
   await user.click(retry)
   expect(retry).toHaveFocus()
   expect(retry).toHaveAttribute('aria-disabled', 'true')
-  pending.resolve(HttpResponse.json(navigationPage(2)))
+  pending.resolve(HttpResponse.json(buildNavigationPage(2)))
   expect(await dialog.findByText('First word on page two')).toBeVisible()
   expect(screen.getByText('Page 2')).toBeVisible()
   expect(next).toHaveFocus()
 })
 
 it('stays on the current occurrence when the next āyah has no validated word positions', async () => {
-  const verse = navigationVerse(2, 21, 'Unverified word')
+  const verse = buildNavigationVerse(2, 21, 'Unverified word')
   mockNavigationPages(() =>
     HttpResponse.json({
-      ...navigationPage(2),
+      ...buildNavigationPage(2),
       verses: [
         {
           ...verse,
@@ -280,7 +281,7 @@ it('discards a pending transition after Escape and a chapter change', async () =
   await user.click(screen.getByRole('button', { name: /^1\s*Al-Fātiḥah/ }))
   await screen.findByRole('button', { name: 'Bookmark verse 1' })
   await act(async () => {
-    pending.resolve(HttpResponse.json(navigationPage(2)))
+    pending.resolve(HttpResponse.json(buildNavigationPage(2)))
   })
   expect(screen.getByRole('heading', { name: 'Al-Fātiḥah' })).toBeVisible()
   expect(screen.getByText('Page 1')).toBeVisible()
@@ -293,8 +294,8 @@ it('keeps the selected tab open when Next moves to the following āyah', async (
     http.get(`${quranEndpoint}/verses`, () =>
       HttpResponse.json({
         verses: [
-          navigationVerse(1, 1, 'Opening word'),
-          navigationVerse(1, 2, 'Following word'),
+          buildNavigationVerse(1, 1, 'Opening word'),
+          buildNavigationVerse(1, 2, 'Following word'),
         ],
         translationName: 'Verse translator',
         nextPage: null,
@@ -415,7 +416,7 @@ it('reuses a no-match result when word details are reopened', async () => {
     }),
   )
   const { user, word } = await renderWords({
-    verseWords: [buildWord({ grammar: grammarFixture() })],
+    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
   })
   await user.click(word)
   await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
@@ -475,7 +476,7 @@ it('reuses a loaded entry when word details are reopened', async () => {
     }),
   )
   const { user, word } = await renderWords({
-    verseWords: [buildWord({ grammar: grammarFixture() })],
+    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
   })
   await user.click(word)
   await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
@@ -506,7 +507,7 @@ it('loads Mufradāt only when opened and leaves grammar and contextual meaning u
   const { user, word } = await renderWords({
     verseWords: [
       buildWord({
-        grammar: grammarFixture(),
+        grammar: buildGrammarFixture(),
         availability: {
           corpus: 'lexical',
           lane: 'missing',
@@ -541,7 +542,7 @@ it('shows Grammar initially and retains Dictionary when the next word is selecte
   const { user, word } = await renderWords({
     verseWords: [
       buildWord({
-        grammar: grammarFixture(),
+        grammar: buildGrammarFixture(),
         availability: {
           corpus: 'lexical',
           lane: 'indexed',
@@ -651,7 +652,7 @@ it('reuses dictionary results when word details are closed and reopened', async 
     }),
   )
   const { user, word } = await renderWords({
-    verseWords: [buildWord({ grammar: grammarFixture() })],
+    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
   })
   await user.click(word)
   await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
@@ -767,7 +768,7 @@ it("shows when a word's meaning or pronunciation is unavailable", async () => {
 
 it('keeps source links in one reader section while showing word grammar', async () => {
   const { user, word } = await renderWords({
-    verseWords: [buildWord({ grammar: grammarFixture() })],
+    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
   })
   const sources = within(screen.getByRole('region', { name: 'Sources' }))
   expect(
@@ -845,7 +846,11 @@ it('retries grammar on the current verse page and keeps the verse, meaning and k
           arabic: 'بِسْمِ',
           translationHtml: 'Verse translation',
           words: [
-            buildWord({ chapter: 2, verse: 21, grammar: grammarFixture() }),
+            buildWord({
+              chapter: 2,
+              verse: 21,
+              grammar: buildGrammarFixture(),
+            }),
           ],
         },
       ],
@@ -891,7 +896,7 @@ it('updates the selected word indicators when grammar retry returns fresh availa
             translationHtml: 'Verse translation',
             words: [
               buildWord({
-                grammar: grammarFixture(),
+                grammar: buildGrammarFixture(),
                 availability: {
                   corpus: 'lexical',
                   lane: 'indexed',
@@ -943,7 +948,7 @@ it('clears the old source outage when grammar recovers without availability meta
             number: 1,
             arabic: 'بِسْمِ',
             translationHtml: 'Verse translation',
-            words: [buildWord({ grammar: grammarFixture() })],
+            words: [buildWord({ grammar: buildGrammarFixture() })],
           },
         ],
         translationName: 'Verse translator',
@@ -982,7 +987,7 @@ it('keeps the meaning visible when a verse-based grammar retry fails and can rec
             number: 1,
             arabic: 'بِسْمِ',
             translationHtml: 'Translation',
-            words: [buildWord({ grammar: grammarFixture() })],
+            words: [buildWord({ grammar: buildGrammarFixture() })],
           },
         ],
         translationName: 'Translator',
@@ -1040,7 +1045,7 @@ it('shows the word meaning when grammar is missing', async () => {
 it('shows the first word’s grammar when its dialog is reopened', async () => {
   const { user, word } = await renderWords({
     verseWords: [
-      buildWord({ grammar: grammarFixture() }),
+      buildWord({ grammar: buildGrammarFixture() }),
       buildWord({
         position: 2,
         arabic: 'ٱللَّهِ',
@@ -1098,7 +1103,7 @@ it('cancels the grammar retry when the next word is selected', async () => {
           number: 1,
           arabic: 'بِسْمِ',
           translationHtml: 'Translation',
-          words: [buildWord({ grammar: grammarFixture() })],
+          words: [buildWord({ grammar: buildGrammarFixture() })],
         },
       ],
       translationName: 'Translator',
@@ -1130,7 +1135,7 @@ it('retains recovered grammar when the same word is reopened', async () => {
             number: 1,
             arabic: 'بِسْمِ',
             translationHtml: 'Translation',
-            words: [buildWord({ grammar: grammarFixture() })],
+            words: [buildWord({ grammar: buildGrammarFixture() })],
           },
         ],
         translationName: 'Translator',
@@ -1161,7 +1166,9 @@ it('shows unavailable analysis and the original meaning when a retry changes the
             number: 1,
             arabic: 'ٱللَّهِ',
             translationHtml: 'Translation',
-            words: [buildWord({ arabic: 'ٱللَّهِ', grammar: grammarFixture() })],
+            words: [
+              buildWord({ arabic: 'ٱللَّهِ', grammar: buildGrammarFixture() }),
+            ],
           },
         ],
         translationName: 'Translator',

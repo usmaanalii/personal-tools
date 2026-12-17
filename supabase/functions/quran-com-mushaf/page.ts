@@ -81,8 +81,8 @@ function projectPages(
       )
     })
     .map((row) => layoutRow.parse(row))
-  const selectable = layout.filter((row) => row.char_type_name === 'word')
-  const wordIds = new Set(selectable.map((row) => row.word_id))
+  const selectableRows = layout.filter((row) => row.char_type_name === 'word')
+  const wordIds = new Set(selectableRows.map((row) => row.word_id))
   const hafs = records(hafsSnapshot, 'mushafs', 5)
     .filter((record) => {
       const row = rowIdentity.parse(record)
@@ -111,7 +111,7 @@ function projectPages(
   const coreById = new Map(core.map((row) => [row.id, row]))
 
   if (
-    selectable.length !== wordIds.size ||
+    selectableRows.length !== wordIds.size ||
     hafs.length !== wordIds.size ||
     core.length !== wordIds.size
   ) {
@@ -124,15 +124,17 @@ function projectPages(
     .sort((a, b) => a - b)
     .map((number) => {
       const rows = pages.get(number) ?? []
-      const ordered = rows.toSorted(
+      const orderedRows = rows.toSorted(
         (a, b) => a.position_in_page - b.position_in_page,
       )
 
-      if (!ordered.every((row, index) => row.position_in_page === index + 1)) {
+      if (
+        !orderedRows.every((row, index) => row.position_in_page === index + 1)
+      ) {
         throw new Error('Incomplete Quran Foundation page positions')
       }
 
-      const lines = Map.groupBy(ordered, (row) => row.line_number)
+      const lines = Map.groupBy(orderedRows, (row) => row.line_number)
 
       return {
         number,
@@ -218,7 +220,7 @@ export function buildMushafEdition(
       tokens: lines.get(index + 1),
     }))
   })
-  const occupied = new Map<number, Decoration>()
+  const decorationsByRowIndex = new Map<number, Decoration>()
 
   function place(
     index: number,
@@ -226,13 +228,13 @@ export function buildMushafEdition(
   ) {
     const row = rows[index]
 
-    if (!row || row.tokens || occupied.has(index)) {
+    if (!row || row.tokens || decorationsByRowIndex.has(index)) {
       throw new Error('Unexpected Quran Foundation chapter heading slot')
     }
 
     const { number } = row
 
-    occupied.set(
+    decorationsByRowIndex.set(
       index,
       decoration.kind === 'heading' && decoration.arabic
         ? { kind: 'heading', number, arabic: decoration.arabic }
@@ -265,12 +267,12 @@ export function buildMushafEdition(
 
   const emptyRows = rows.filter(({ tokens }) => tokens === undefined)
 
-  if (emptyRows.length !== occupied.size) {
+  if (emptyRows.length !== decorationsByRowIndex.size) {
     throw new Error('Quran Foundation Mushaf contains unverified line gaps')
   }
 
   const decorations = Map.groupBy(
-    Array.from(occupied).sort(([a], [b]) => a - b),
+    Array.from(decorationsByRowIndex).sort(([a], [b]) => a - b),
     ([index]) => rows[index]?.page,
   )
 

@@ -11,11 +11,11 @@ import { http, HttpResponse } from 'msw'
 import { afterEach, expect, it, vi } from 'vitest'
 import { server } from '../src/test-server'
 import {
-  asset,
+  getQulAssetUrl,
   fontIntegrity,
-  fontResponse,
-  pageResponse,
-  supportPageFont,
+  buildFontResponse,
+  buildQulPageResponse,
+  mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
 import MushafLab from './mushaf-lab'
 
@@ -40,15 +40,18 @@ afterEach(() => {
 it('returns to page one and explains the coverage when switching to a one-page source', async () => {
   const user = userEvent.setup()
   window.history.replaceState(null, '', '?page=2')
-  supportPageFont()
+  mockPageFontAndGetRegistry()
   server.use(
-    http.get(asset('p2.json'), () => new HttpResponse(null, { status: 503 })),
-    http.get(asset('p2.woff2'), fontResponse),
+    http.get(
+      getQulAssetUrl('p2.json'),
+      () => new HttpResponse(null, { status: 503 }),
+    ),
+    http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
     http.get(
       '*/quran-com-mushaf/page-1.json',
       () => new HttpResponse(null, { status: 503 }),
     ),
-    http.get('*/quran-com-mushaf/page-1.woff2', fontResponse),
+    http.get('*/quran-com-mushaf/page-1.woff2', buildFontResponse),
   )
   render(<MushafLab />)
 
@@ -64,8 +67,8 @@ it('normalises an unknown source and an invalid page without adding history', as
   const user = userEvent.setup()
   window.history.replaceState(null, '', '?source=unknown&page=2.5&keep=1')
   const historyLength = window.history.length
-  supportPageFont()
-  server.use(http.get(asset('p1.json'), pageResponse))
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   render(<MushafLab />)
 
   expect(
@@ -82,11 +85,11 @@ it('normalises an unknown source and an invalid page without adding history', as
 })
 
 it('turns pages with horizontal swipes and stays on the first page at the boundary', async () => {
-  supportPageFont()
+  mockPageFontAndGetRegistry()
   server.use(
-    http.get(asset('p1.json'), pageResponse),
-    http.get(asset('p2.woff2'), fontResponse),
-    http.get(asset('p2.json'), () =>
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
+    http.get(getQulAssetUrl('p2.json'), () =>
       HttpResponse.json({
         page: 2,
         fontIntegrity,
@@ -130,8 +133,8 @@ it('turns pages with horizontal swipes and stays on the first page at the bounda
 })
 
 it('keeps the current page for vertical and multi-touch gestures', async () => {
-  supportPageFont()
-  server.use(http.get(asset('p1.json'), pageResponse))
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   render(<MushafLab />)
   const first = await screen.findByRole('region', { name: 'Mushaf page 1' })
 
@@ -157,8 +160,8 @@ it('keeps the current page for vertical and multi-touch gestures', async () => {
 
 it('reveals and hides navigation after selecting a word', async () => {
   const user = userEvent.setup()
-  supportPageFont()
-  server.use(http.get(asset('p1.json'), pageResponse))
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   render(<MushafLab />)
 
   const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
@@ -182,8 +185,8 @@ it('reveals and hides navigation after selecting a word', async () => {
 
 it('closes word details when the selected word is activated again', async () => {
   const user = userEvent.setup()
-  supportPageFont()
-  server.use(http.get(asset('p1.json'), pageResponse))
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   render(<MushafLab />)
 
   const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
@@ -198,8 +201,8 @@ it('closes word details when the selected word is activated again', async () => 
 
 it('shows the selected Arabic word and reference and restores focus on dismissal', async () => {
   const user = userEvent.setup()
-  supportPageFont()
-  server.use(http.get(asset('p1.json'), pageResponse))
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   render(<MushafLab />)
 
   const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
@@ -233,10 +236,10 @@ it.each([
   ],
 ])('keeps words hidden with %s and lets the reader retry', async (_, fail) => {
   const user = userEvent.setup()
-  supportPageFont()
+  mockPageFontAndGetRegistry()
   server.use(
-    http.get(asset('p1.json'), pageResponse),
-    http.get(asset('p1.woff2'), fail, { once: true }),
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(getQulAssetUrl('p1.woff2'), fail, { once: true }),
   )
   render(<MushafLab />)
 
@@ -253,13 +256,13 @@ it.each([
 
 it('ignores a delayed page after returning to page 1 and reuses the pending page on the next visit', async () => {
   const user = userEvent.setup()
-  supportPageFont()
+  mockPageFontAndGetRegistry()
   const dense = Promise.withResolvers<void>()
   const requested = vi.fn()
   server.use(
-    http.get(asset('p1.json'), pageResponse),
-    http.get(asset('p302.woff2'), fontResponse),
-    http.get(asset('p302.json'), async () => {
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(getQulAssetUrl('p302.woff2'), buildFontResponse),
+    http.get(getQulAssetUrl('p302.json'), async () => {
       requested()
       await dense.promise
 
@@ -300,8 +303,8 @@ it('ignores a delayed page after returning to page 1 and reuses the pending page
 })
 
 it('releases the displayed page font when the reader unmounts', async () => {
-  const fonts = supportPageFont()
-  server.use(http.get(asset('p1.json'), pageResponse))
+  const fonts = mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   const { unmount } = render(<MushafLab />)
   await screen.findByRole('region', { name: 'Mushaf page 1' })
   expect(fonts.size).toBe(1)
@@ -313,11 +316,11 @@ it('releases the displayed page font when the reader unmounts', async () => {
 
 it('keeps headings and basmallah outside the selectable words on the last page', async () => {
   const user = userEvent.setup()
-  supportPageFont()
+  mockPageFontAndGetRegistry()
   server.use(
-    http.get(asset('p1.json'), pageResponse),
-    http.get(asset('p604.woff2'), fontResponse),
-    http.get(asset('p604.json'), () =>
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(getQulAssetUrl('p604.woff2'), buildFontResponse),
+    http.get(getQulAssetUrl('p604.json'), () =>
       HttpResponse.json({
         page: 604,
         fontIntegrity,
@@ -352,11 +355,11 @@ it('keeps headings and basmallah outside the selectable words on the last page',
 
 it('opens a directly linked non-sample page with the At-Tawbah heading', async () => {
   const user = userEvent.setup()
-  supportPageFont()
-  const requestedFirstPage = vi.fn(pageResponse)
+  mockPageFontAndGetRegistry()
+  const requestedFirstPage = vi.fn(buildQulPageResponse)
   server.use(
-    http.get(asset('p1.json'), requestedFirstPage),
-    http.get(asset('p187.json'), () =>
+    http.get(getQulAssetUrl('p1.json'), requestedFirstPage),
+    http.get(getQulAssetUrl('p187.json'), () =>
       HttpResponse.json({
         page: 187,
         fontIntegrity,
@@ -370,7 +373,7 @@ it('opens a directly linked non-sample page with the At-Tawbah heading', async (
         ],
       }),
     ),
-    http.get(asset('p187.woff2'), fontResponse),
+    http.get(getQulAssetUrl('p187.woff2'), buildFontResponse),
   )
   window.history.replaceState(null, '', '?page=187')
   render(<MushafLab />)
@@ -390,15 +393,15 @@ it('opens a directly linked non-sample page with the At-Tawbah heading', async (
 })
 
 it('starts the matched font request while page data is still loading', async () => {
-  supportPageFont()
+  mockPageFontAndGetRegistry()
   const data = Promise.withResolvers<void>()
-  const requestedFont = vi.fn(fontResponse)
+  const requestedFont = vi.fn(buildFontResponse)
   server.use(
-    http.get(asset('p1.json'), async () => {
+    http.get(getQulAssetUrl('p1.json'), async () => {
       await data.promise
-      return pageResponse()
+      return buildQulPageResponse()
     }),
-    http.get(asset('p1.woff2'), requestedFont),
+    http.get(getQulAssetUrl('p1.woff2'), requestedFont),
   )
   render(<MushafLab />)
 
@@ -418,12 +421,12 @@ it('starts the matched font request while page data is still loading', async () 
 
 it('reloads page one after visiting five other pages', async () => {
   const user = userEvent.setup()
-  supportPageFont()
-  const firstPageRequest = vi.fn(pageResponse)
+  mockPageFontAndGetRegistry()
+  const firstPageRequest = vi.fn(buildQulPageResponse)
   server.use(
-    http.get(asset('p1.json'), firstPageRequest),
+    http.get(getQulAssetUrl('p1.json'), firstPageRequest),
     ...[2, 3, 4, 5, 6].flatMap((page) => [
-      http.get(asset(`p${page}.json`), () =>
+      http.get(getQulAssetUrl(`p${page}.json`), () =>
         HttpResponse.json({
           page,
           fontIntegrity,
@@ -436,7 +439,7 @@ it('reloads page one after visiting five other pages', async () => {
           ],
         }),
       ),
-      http.get(asset(`p${page}.woff2`), fontResponse),
+      http.get(getQulAssetUrl(`p${page}.woff2`), buildFontResponse),
     ]),
   )
   render(<MushafLab />)

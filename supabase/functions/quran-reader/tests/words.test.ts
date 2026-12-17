@@ -18,15 +18,15 @@ import { createBundledLaneReader } from '../bundled-lane.ts'
 import { createBundledMufradatReader } from '../bundled-mufradat.ts'
 
 const origin = 'https://usmaanalii.github.io'
-function bismiChapter() {
+function buildBismiChapter() {
   const chapter = importCorpus(
     '(1:1:1:1)\tbi\tP\tPREFIX|bi+\n(1:1:1:2)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw|M|GEN',
   ).chapters['1']
   if (!chapter) throw new Error('Expected the source example to import')
   return chapter
 }
-function chapterAssets() {
-  const raw = Buffer.from(JSON.stringify(bismiChapter()))
+function buildChapterAssets() {
+  const raw = Buffer.from(JSON.stringify(buildBismiChapter()))
   const compressed = gzipSync(raw)
   return {
     raw,
@@ -51,12 +51,12 @@ function chapterAssets() {
 async function withChapterAssets(
   run: (
     directory: string,
-    assets: ReturnType<typeof chapterAssets>,
+    assets: ReturnType<typeof buildChapterAssets>,
   ) => Promise<void>,
 ) {
   const directory = await mkdtemp(join(tmpdir(), 'quran-grammar-'))
   try {
-    const assets = chapterAssets()
+    const assets = buildChapterAssets()
     await mkdir(join(directory, 'morphology'))
     await writeFile(join(directory, 'morphology/1.json.gz'), assets.compressed)
     await writeFile(
@@ -68,7 +68,7 @@ async function withChapterAssets(
     await rm(directory, { recursive: true, force: true })
   }
 }
-function word(position = 1) {
+function buildProviderWord({ position = 1 }: { position?: number } = {}) {
   return {
     position,
     text_uthmani: 'بِسْمِ',
@@ -77,12 +77,12 @@ function word(position = 1) {
     transliteration: { text: "bis'mi", language_name: 'english' },
   }
 }
-function provider(
+function buildProviderVerseResponse(
   words: unknown = [
-    word(),
+    buildProviderWord(),
     { position: 2, text_uthmani: '١', char_type_name: 'end' },
   ],
-  verse = 1,
+  { verse = 1 }: { verse?: number } = {},
 ) {
   return {
     verses: [
@@ -96,7 +96,7 @@ function provider(
     pagination: { next_page: null },
   }
 }
-function providerRequests(payload: unknown, legacy = false) {
+function mockProviderRequests(payload: unknown, legacy = false) {
   server.use(
     http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
       HttpResponse.json({ access_token: 'test-token', expires_in: 3600 }),
@@ -116,13 +116,19 @@ function providerRequests(payload: unknown, legacy = false) {
     ),
   )
 }
-async function read(
+async function mockProviderAndRequestVerses(
   payload: unknown,
-  legacy = false,
-  readMorphology?: (chapter: number, signal: AbortSignal) => Promise<unknown>,
-  overrides: Partial<Parameters<typeof createQuranHandler>[0]> = {},
+  {
+    legacy = false,
+    readMorphology,
+    overrides = {},
+  }: {
+    legacy?: boolean
+    readMorphology?: (chapter: number, signal: AbortSignal) => Promise<unknown>
+    overrides?: Partial<Parameters<typeof createQuranHandler>[0]>
+  } = {},
 ) {
-  providerRequests(payload, legacy)
+  mockProviderRequests(payload, legacy)
   const handler = createQuranHandler({
     clientId: 'test-client',
     clientSecret: 'test-secret',
@@ -139,7 +145,7 @@ async function read(
   )
 }
 
-function indexAssets<T>(filename: string, data: T) {
+function buildIndexAssetReader<T>(filename: string, data: T) {
   const index = Buffer.from(JSON.stringify(data))
   const manifest = Buffer.from(
     JSON.stringify({
@@ -154,21 +160,27 @@ function indexAssets<T>(filename: string, data: T) {
 }
 
 it('reports dictionary index matches without loading articles', async () => {
-  const laneAssets = indexAssets('catalogue.json', {
+  const laneAssets = buildIndexAssetReader('catalogue.json', {
     roots: { سمو: ['n1', 'n2'] },
     lemmas: { ٱسْم: ['n3'] },
     entryFiles: {},
   })
-  const mufradatAssets = indexAssets('index.json', {
+  const mufradatAssets = buildIndexAssetReader('index.json', {
     roots: { سمو: ['jk-l1', 'jk-l2'] },
     lemmas: { ٱسْم: ['jk-l3'] },
   })
   const lane = createBundledLaneReader(laneAssets)
   const mufradat = createBundledMufradatReader(mufradatAssets)
-  const response = await read(provider(), false, async () => bismiChapter(), {
-    lane,
-    mufradat,
-  })
+  const response = await mockProviderAndRequestVerses(
+    buildProviderVerseResponse(),
+    {
+      readMorphology: async () => buildBismiChapter(),
+      overrides: {
+        lane,
+        mufradat,
+      },
+    },
+  )
   expect(response.status).toBe(200)
   expect(
     VersesResponseSchema.parse(await response.json()).verses[0]?.words?.[0]
@@ -183,8 +195,8 @@ it('reports dictionary index matches without loading articles', async () => {
 })
 
 it('returns Lane availability and matching entry IDs with one catalogue read', async () => {
-  providerRequests(provider())
-  const assets = indexAssets('catalogue.json', {
+  mockProviderRequests(buildProviderVerseResponse())
+  const assets = buildIndexAssetReader('catalogue.json', {
     roots: {},
     lemmas: { ٱسْم: ['n1'] },
     entryFiles: {},
@@ -195,7 +207,7 @@ it('returns Lane availability and matching entry IDs with one catalogue read', a
     clientSecret: 'test-secret',
     environment: 'prelive',
     origins: [origin],
-    readMorphology: async () => bismiChapter(),
+    readMorphology: async () => buildBismiChapter(),
     lane,
   })
   const request = (path: string) =>
@@ -221,22 +233,28 @@ it('returns Lane availability and matching entry IDs with one catalogue read', a
 
 it('reports multiple Lane matches and missing Mufradat coverage for an empty lemma mapping', async () => {
   const lane = createBundledLaneReader(
-    indexAssets('catalogue.json', {
+    buildIndexAssetReader('catalogue.json', {
       roots: { سمو: ['n1', 'n2'] },
       lemmas: {},
       entryFiles: {},
     }),
   )
   const mufradat = createBundledMufradatReader(
-    indexAssets('index.json', {
+    buildIndexAssetReader('index.json', {
       roots: { سمو: ['jk-l1'] },
       lemmas: { ٱسْم: [] },
     }),
   )
-  const response = await read(provider(), false, async () => bismiChapter(), {
-    lane,
-    mufradat,
-  })
+  const response = await mockProviderAndRequestVerses(
+    buildProviderVerseResponse(),
+    {
+      readMorphology: async () => buildBismiChapter(),
+      overrides: {
+        lane,
+        mufradat,
+      },
+    },
+  )
   expect(
     VersesResponseSchema.parse(await response.json()).verses[0]?.words?.[0]
       ?.availability,
@@ -248,17 +266,17 @@ it('reports one indexed entry when repeated stems select the same article', asyn
     '(1:1:1:1)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw\n(1:1:1:2)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw',
   ).chapters['1']
   const lane = createBundledLaneReader(
-    indexAssets('catalogue.json', {
+    buildIndexAssetReader('catalogue.json', {
       roots: { سمو: ['n1'] },
       lemmas: {},
       entryFiles: {},
     }),
   )
-  const response = await read(
-    provider([{ ...word(), text_uthmani: 'سْمِسْمِ' }]),
-    false,
-    async () => chapter,
-    { lane },
+  const response = await mockProviderAndRequestVerses(
+    buildProviderVerseResponse([
+      { ...buildProviderWord(), text_uthmani: 'سْمِسْمِ' },
+    ]),
+    { readMorphology: async () => chapter, overrides: { lane } },
   )
   expect(
     VersesResponseSchema.parse(await response.json()).verses[0]?.words?.[0]
@@ -267,7 +285,7 @@ it('reports one indexed entry when repeated stems select the same article', asyn
 })
 
 it('returns verses with Lane temporarily unavailable and restores Lane coverage on retry', async () => {
-  const laneAssets = indexAssets('catalogue.json', {
+  const laneAssets = buildIndexAssetReader('catalogue.json', {
     roots: { سمو: ['n1'] },
     lemmas: {},
     entryFiles: {},
@@ -278,12 +296,21 @@ it('returns verses with Lane temporarily unavailable and restores Lane coverage 
     .mockResolvedValueOnce(Buffer.from('{}'))
   const lane = createBundledLaneReader(readLane)
   const mufradat = createBundledMufradatReader(
-    indexAssets('index.json', { roots: { سمو: ['jk-l1'] }, lemmas: {} }),
+    buildIndexAssetReader('index.json', {
+      roots: { سمو: ['jk-l1'] },
+      lemmas: {},
+    }),
   )
-  const response = await read(provider(), false, async () => bismiChapter(), {
-    lane,
-    mufradat,
-  })
+  const response = await mockProviderAndRequestVerses(
+    buildProviderVerseResponse(),
+    {
+      readMorphology: async () => buildBismiChapter(),
+      overrides: {
+        lane,
+        mufradat,
+      },
+    },
+  )
   expect(response.status).toBe(200)
   expect(
     VersesResponseSchema.parse(await response.json()).verses[0]?.words?.[0],
@@ -296,10 +323,16 @@ it('returns verses with Lane temporarily unavailable and restores Lane coverage 
       mufradat: 'indexed',
     },
   })
-  const retry = await read(provider(), false, async () => bismiChapter(), {
-    lane,
-    mufradat,
-  })
+  const retry = await mockProviderAndRequestVerses(
+    buildProviderVerseResponse(),
+    {
+      readMorphology: async () => buildBismiChapter(),
+      overrides: {
+        lane,
+        mufradat,
+      },
+    },
+  )
   expect(
     VersesResponseSchema.parse(await retry.json()).verses[0]?.words?.[0]
       ?.availability?.lane,
@@ -310,7 +343,7 @@ it('returns a verses page at the dictionary deadline even if an index read stall
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
   try {
     const started = Promise.withResolvers<void>()
-    const laneAssets = indexAssets('catalogue.json', {
+    const laneAssets = buildIndexAssetReader('catalogue.json', {
       roots: {},
       lemmas: {},
       entryFiles: {},
@@ -325,11 +358,17 @@ it('returns a verses page at the dictionary deadline even if an index read stall
         : laneAssets(path),
     )
     const mufradat = createBundledMufradatReader(
-      indexAssets('index.json', { roots: { سمو: ['jk-l1'] }, lemmas: {} }),
+      buildIndexAssetReader('index.json', {
+        roots: { سمو: ['jk-l1'] },
+        lemmas: {},
+      }),
     )
-    const pending = read(provider(), false, async () => bismiChapter(), {
-      lane,
-      mufradat,
+    const pending = mockProviderAndRequestVerses(buildProviderVerseResponse(), {
+      readMorphology: async () => buildBismiChapter(),
+      overrides: {
+        lane,
+        mufradat,
+      },
     })
     await started.promise
     // Let the independent index finish its checksum before advancing the stalled read's deadline.
@@ -357,26 +396,24 @@ it('returns verses with available grammar and Lane temporarily unavailable at th
     const grammarElapsedMs = 80
     const grammarStarted = Promise.withResolvers<void>()
     const grammarChapter =
-      Promise.withResolvers<ReturnType<typeof bismiChapter>>()
+      Promise.withResolvers<ReturnType<typeof buildBismiChapter>>()
     const laneStarted = Promise.withResolvers<void>()
     const lane = createBundledLaneReader(() => {
       laneStarted.resolve()
       return new Promise<Uint8Array>(() => {})
     })
 
-    const pending = read(
-      provider(),
-      false,
-      () => {
+    const pending = mockProviderAndRequestVerses(buildProviderVerseResponse(), {
+      readMorphology: () => {
         grammarStarted.resolve()
         return grammarChapter.promise
       },
-      { lane, timeoutMs: totalBudgetMs },
-    )
+      overrides: { lane, timeoutMs: totalBudgetMs },
+    })
 
     await grammarStarted.promise
     await vi.advanceTimersByTimeAsync(grammarElapsedMs)
-    grammarChapter.resolve(bismiChapter())
+    grammarChapter.resolve(buildBismiChapter())
     await laneStarted.promise
     await vi.advanceTimersByTimeAsync(totalBudgetMs - grammarElapsedMs - 1)
 
@@ -405,14 +442,14 @@ it('returns 502 for a cancelled verses request while another reader can finish l
     const laneStarted = Promise.withResolvers<void>()
     const mufradatStarted = Promise.withResolvers<void>()
     const catalogue = Promise.withResolvers<Uint8Array>()
-    const laneAssets = indexAssets('catalogue.json', {
+    const laneAssets = buildIndexAssetReader('catalogue.json', {
       roots: { سمو: ['n1'] },
       lemmas: {},
       entryFiles: {},
     })
 
     const index = Promise.withResolvers<Uint8Array>()
-    const mufradatAssets = indexAssets('index.json', {
+    const mufradatAssets = buildIndexAssetReader('index.json', {
       roots: { سمو: ['jk-l1'] },
       lemmas: {},
     })
@@ -431,13 +468,13 @@ it('returns 502 for a cancelled verses request while another reader can finish l
       return index.promise
     })
 
-    providerRequests(provider())
+    mockProviderRequests(buildProviderVerseResponse())
     const handler = createQuranHandler({
       clientId: 'test-client',
       clientSecret: 'test-secret',
       environment: 'prelive',
       origins: [origin],
-      readMorphology: async () => bismiChapter(),
+      readMorphology: async () => buildBismiChapter(),
       lane,
       mufradat,
     })
@@ -477,7 +514,7 @@ it('returns 502 for a cancelled verses request while another reader can finish l
 })
 
 it('restores Lane coverage on the next verse request after a stalled catalogue read', async () => {
-  const laneAssets = indexAssets('catalogue.json', {
+  const laneAssets = buildIndexAssetReader('catalogue.json', {
     roots: { سمو: ['n1'] },
     lemmas: {},
     entryFiles: {},
@@ -490,13 +527,13 @@ it('restores Lane coverage on the next verse request after a stalled catalogue r
       ? readCatalogue(path)
       : laneAssets(path),
   )
-  providerRequests(provider())
+  mockProviderRequests(buildProviderVerseResponse())
   const handler = createQuranHandler({
     clientId: 'test-client',
     clientSecret: 'test-secret',
     environment: 'prelive',
     origins: [origin],
-    readMorphology: async () => bismiChapter(),
+    readMorphology: async () => buildBismiChapter(),
     lane,
   })
   const requestPage = () =>
@@ -521,7 +558,7 @@ it('restores Lane coverage on the next verse request after a stalled catalogue r
 })
 
 it('returns 503 for the cancelled lookup and an empty page for the other lookup', async () => {
-  const laneAssets = indexAssets('catalogue.json', {
+  const laneAssets = buildIndexAssetReader('catalogue.json', {
     roots: {},
     lemmas: {},
     entryFiles: {},
@@ -573,12 +610,12 @@ it('returns 503 for the cancelled lookup and an empty page for the other lookup'
 })
 
 it('shares dictionary index loads between concurrent verse requests and reuses them for later requests', async () => {
-  const laneAssets = indexAssets('catalogue.json', {
+  const laneAssets = buildIndexAssetReader('catalogue.json', {
     roots: { سمو: ['n1'] },
     lemmas: {},
     entryFiles: {},
   })
-  const mufradatAssets = indexAssets('index.json', {
+  const mufradatAssets = buildIndexAssetReader('index.json', {
     roots: { سمو: ['jk-l1'] },
     lemmas: {},
   })
@@ -606,9 +643,12 @@ it('shares dictionary index loads between concurrent verse requests and reuses t
   const laneRequests = trackIndexRequests(lane.loadIndex)
   const mufradatRequests = trackIndexRequests(mufradat.loadIndex)
   const requestPage = () =>
-    read(provider(), false, async () => bismiChapter(), {
-      lane: laneRequests,
-      mufradat: mufradatRequests,
+    mockProviderAndRequestVerses(buildProviderVerseResponse(), {
+      readMorphology: async () => buildBismiChapter(),
+      overrides: {
+        lane: laneRequests,
+        mufradat: mufradatRequests,
+      },
     })
   const concurrent = Promise.all([requestPage(), requestPage()])
   await Promise.all([
@@ -639,13 +679,13 @@ it('shares dictionary index loads between concurrent verse requests and reuses t
 
 it('returns corpus, Lane and Mufradat availability through the registered function', async () => {
   await withChapterAssets(async (directory) => {
-    providerRequests(provider())
-    const laneAssets = indexAssets('catalogue.json', {
+    mockProviderRequests(buildProviderVerseResponse())
+    const laneAssets = buildIndexAssetReader('catalogue.json', {
       roots: {},
       lemmas: { ٱسْم: ['n1'] },
       entryFiles: {},
     })
-    const mufradatAssets = indexAssets('index.json', {
+    const mufradatAssets = buildIndexAssetReader('index.json', {
       roots: {},
       lemmas: { ٱسْم: ['jk-l1'] },
     })
@@ -687,7 +727,9 @@ it('returns corpus, Lane and Mufradat availability through the registered functi
 })
 
 it('publishes validated words with occurrence identity and excludes verse-end markers', async () => {
-  const response = await read(provider())
+  const response = await mockProviderAndRequestVerses(
+    buildProviderVerseResponse(),
+  )
   expect(response.status).toBe(200)
   const body = await response.json()
   expect(body).toMatchObject({
@@ -713,21 +755,32 @@ it('publishes validated words with occurrence identity and excludes verse-end ma
 it.each([
   { reason: 'word data is null', words: null },
   { reason: 'the word list is empty', words: [] },
-  { reason: 'a word position is zero', words: [{ ...word(), position: 0 }] },
-  { reason: 'word positions are duplicated', words: [word(), word()] },
-  { reason: 'word positions do not start at one', words: [word(2)] },
+  {
+    reason: 'a word position is zero',
+    words: [{ ...buildProviderWord(), position: 0 }],
+  },
+  {
+    reason: 'word positions are duplicated',
+    words: [buildProviderWord(), buildProviderWord()],
+  },
+  {
+    reason: 'word positions do not start at one',
+    words: [buildProviderWord({ position: 2 })],
+  },
   {
     reason: 'the Arabic word is empty',
-    words: [{ ...word(), text_uthmani: '' }],
+    words: [{ ...buildProviderWord(), text_uthmani: '' }],
   },
   {
     reason: 'the word has an unknown character type',
-    words: [{ ...word(), char_type_name: 'unknown' }],
+    words: [{ ...buildProviderWord(), char_type_name: 'unknown' }],
   },
 ])(
   'returns the verse without selectable words when $reason',
   async ({ words }) => {
-    const response = await read(provider(words))
+    const response = await mockProviderAndRequestVerses(
+      buildProviderVerseResponse(words),
+    )
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({
       verses: [{ number: 1, arabic: 'بِسْمِ', translationHtml: 'In the name' }],
@@ -738,10 +791,10 @@ it.each([
 )
 
 it('retains a word with a non-English gloss and returns null for meaning and transliteration', async () => {
-  const response = await read(
-    provider([
+  const response = await mockProviderAndRequestVerses(
+    buildProviderVerseResponse([
       {
-        ...word(),
+        ...buildProviderWord(),
         translation: { text: 'اسم', language_name: 'arabic' },
         transliteration: null,
       },
@@ -753,19 +806,33 @@ it('retains a word with a non-English gloss and returns null for meaning and tra
 })
 
 it('preserves the legacy provider response including its original word fields', async () => {
-  const payload = provider()
-  expect(await (await read(payload, true)).json()).toEqual(payload)
+  const payload = buildProviderVerseResponse()
+  expect(
+    await (
+      await mockProviderAndRequestVerses(payload, { legacy: true })
+    ).json(),
+  ).toEqual(payload)
 })
 
 it('keeps repeated words as distinct occurrences ordered by provider position', async () => {
-  const body = await (await read(provider([word(2), word(1)]))).json()
+  const body = await (
+    await mockProviderAndRequestVerses(
+      buildProviderVerseResponse([
+        buildProviderWord({ position: 2 }),
+        buildProviderWord({ position: 1 }),
+      ]),
+    )
+  ).json()
   expect(
     body.verses[0].words.map((item: { position: number }) => item.position),
   ).toEqual([1, 2])
 })
 
 it('attaches source grammar to a validated occurrence while retaining its meaning', async () => {
-  const response = await read(provider(), false, async () => bismiChapter())
+  const response = await mockProviderAndRequestVerses(
+    buildProviderVerseResponse(),
+    { readMorphology: async () => buildBismiChapter() },
+  )
   expect(response.status).toBe(200)
   const body = VersesResponseSchema.parse(await response.json())
   expect(body.verses[0]?.words?.[0]).toEqual({
@@ -801,8 +868,12 @@ it('attaches source grammar to a validated occurrence while retaining its meanin
 })
 
 it('marks a missing occurrence unavailable without borrowing a repeated word’s analysis', async () => {
-  const response = await read(provider([word(1), word(2)]), false, async () =>
-    bismiChapter(),
+  const response = await mockProviderAndRequestVerses(
+    buildProviderVerseResponse([
+      buildProviderWord({ position: 1 }),
+      buildProviderWord({ position: 2 }),
+    ]),
+    { readMorphology: async () => buildBismiChapter() },
   )
   const body = VersesResponseSchema.parse(await response.json())
   expect(body.verses[0]?.words).toMatchObject([
@@ -816,10 +887,9 @@ it('marks a missing occurrence unavailable without borrowing a repeated word’s
 
 it('reports corpus grammar and missing dictionary coverage for a grammar-only occurrence', async () => {
   const chapter = importCorpus('(1:1:1:1)\tbi\tP\tPREFIX|bi+').chapters['1']
-  const response = await read(
-    provider([{ ...word(), text_uthmani: 'بِ' }]),
-    false,
-    async () => chapter,
+  const response = await mockProviderAndRequestVerses(
+    buildProviderVerseResponse([{ ...buildProviderWord(), text_uthmani: 'بِ' }]),
+    { readMorphology: async () => chapter },
   )
   expect(
     VersesResponseSchema.parse(await response.json()).verses[0]?.words,
@@ -836,9 +906,14 @@ it('reports corpus grammar and missing dictionary coverage for a grammar-only oc
 })
 
 it('preserves verses and meanings when grammar data cannot be read', async () => {
-  const response = await read(provider(), false, async () => {
-    throw new Error('Missing packaged chapter')
-  })
+  const response = await mockProviderAndRequestVerses(
+    buildProviderVerseResponse(),
+    {
+      readMorphology: async () => {
+        throw new Error('Missing packaged chapter')
+      },
+    },
+  )
   expect(response.status).toBe(200)
   expect(await response.json()).toMatchObject({
     verses: [
@@ -866,7 +941,7 @@ it('returns 502 without waiting for a morphology read that starts as the reader 
   try {
     const controller = new AbortController()
     const started = Promise.withResolvers<void>()
-    providerRequests(provider())
+    mockProviderRequests(buildProviderVerseResponse())
     const handler = createQuranHandler({
       clientId: 'test-client',
       clientSecret: 'test-secret',
@@ -902,20 +977,20 @@ it('returns 502 without waiting for a morphology read that starts as the reader 
 it('returns the required verses with grammar temporarily unavailable when the total deadline expires', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
   try {
-    const totalBudget = 120
-    const providerElapsed = 80
+    const totalBudgetMs = 120
+    const providerElapsedMs = 80
     const providerStarted = Promise.withResolvers<void>()
     const releaseProvider = Promise.withResolvers<void>()
     const grammarStarted = Promise.withResolvers<void>()
 
-    providerRequests(provider())
+    mockProviderRequests(buildProviderVerseResponse())
     server.use(
       http.get(
         'https://apis-prelive.quran.foundation/content/api/v4/verses/by_chapter/1',
         async () => {
           providerStarted.resolve()
           await releaseProvider.promise
-          return HttpResponse.json(provider())
+          return HttpResponse.json(buildProviderVerseResponse())
         },
       ),
     )
@@ -924,7 +999,7 @@ it('returns the required verses with grammar temporarily unavailable when the to
       clientSecret: 'test-secret',
       environment: 'prelive',
       origins: [origin],
-      timeoutMs: totalBudget,
+      timeoutMs: totalBudgetMs,
       readMorphology: () => {
         grammarStarted.resolve()
         return new Promise<unknown>(() => {})
@@ -940,10 +1015,10 @@ it('returns the required verses with grammar temporarily unavailable when the to
       ),
     )
     await providerStarted.promise
-    await vi.advanceTimersByTimeAsync(providerElapsed)
+    await vi.advanceTimersByTimeAsync(providerElapsedMs)
     releaseProvider.resolve()
     await grammarStarted.promise
-    await vi.advanceTimersByTimeAsync(totalBudget - providerElapsed)
+    await vi.advanceTimersByTimeAsync(totalBudgetMs - providerElapsedMs)
     const response = await Promise.race([pending, Promise.resolve(null)])
 
     expect(response?.status).toBe(200)
@@ -962,9 +1037,11 @@ it('returns meanings at the 200 ms grammar deadline when data never arrives', as
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
   try {
     const started = Promise.withResolvers<void>()
-    const pending = read(provider(), false, async () => {
-      started.resolve()
-      return new Promise<unknown>(() => {})
+    const pending = mockProviderAndRequestVerses(buildProviderVerseResponse(), {
+      readMorphology: async () => {
+        started.resolve()
+        return new Promise<unknown>(() => {})
+      },
     })
     await started.promise
     await vi.advanceTimersByTimeAsync(199)
@@ -997,10 +1074,15 @@ it('returns meanings at the 200 ms grammar deadline when data never arrives', as
 it('marks grammar temporarily unavailable when the clock reaches the deadline before the timer fires', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   try {
-    const response = await read(provider(), false, async () => {
-      vi.setSystemTime(Date.now() + 200)
-      return bismiChapter()
-    })
+    const response = await mockProviderAndRequestVerses(
+      buildProviderVerseResponse(),
+      {
+        readMorphology: async () => {
+          vi.setSystemTime(Date.now() + 200)
+          return buildBismiChapter()
+        },
+      },
+    )
     expect(await response.json()).toMatchObject({
       verses: [
         {
@@ -1021,14 +1103,19 @@ it('marks grammar temporarily unavailable when the clock reaches the deadline be
 it('returns word meanings with grammar temporarily unavailable when validation exceeds its budget', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   try {
-    const chapter = bismiChapter()
-    const response = await read(provider(), false, async () => ({
-      ...chapter,
-      get words() {
-        vi.setSystemTime(Date.now() + 201)
-        return chapter.words
+    const chapter = buildBismiChapter()
+    const response = await mockProviderAndRequestVerses(
+      buildProviderVerseResponse(),
+      {
+        readMorphology: async () => ({
+          ...chapter,
+          get words() {
+            vi.setSystemTime(Date.now() + 201)
+            return chapter.words
+          },
+        }),
       },
-    }))
+    )
     expect(await response.json()).toMatchObject({
       verses: [
         {
@@ -1047,8 +1134,11 @@ it('returns word meanings with grammar temporarily unavailable when validation e
 })
 
 it('does not read grammar when a verse page has no selectable words', async () => {
-  const readMorphology = vi.fn(async () => bismiChapter())
-  const response = await read(provider(null), false, readMorphology)
+  const readMorphology = vi.fn(async () => buildBismiChapter())
+  const response = await mockProviderAndRequestVerses(
+    buildProviderVerseResponse(null),
+    { readMorphology: readMorphology },
+  )
   expect(await response.json()).toEqual({
     verses: [{ number: 1, arabic: 'بِسْمِ', translationHtml: 'In the name' }],
     translationName: 'M.A.S. Abdel Haleem',
@@ -1060,10 +1150,15 @@ it('does not read grammar when a verse page has no selectable words', async () =
 it('retains available analysis completed just before the grammar deadline', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   try {
-    const response = await read(provider(), false, async () => {
-      vi.setSystemTime(Date.now() + 199)
-      return bismiChapter()
-    })
+    const response = await mockProviderAndRequestVerses(
+      buildProviderVerseResponse(),
+      {
+        readMorphology: async () => {
+          vi.setSystemTime(Date.now() + 199)
+          return buildBismiChapter()
+        },
+      },
+    )
     expect(await response.json()).toMatchObject({
       verses: [{ words: [{ grammar: { status: 'available' } }] }],
     })
@@ -1077,10 +1172,15 @@ it('returns available grammar with null roots for the particle and its prefix', 
     '(1:7:8:1)\twa\tCONJ\tPREFIX|w:CONJ+\n(1:7:8:2)\tlaA\tNEG\tSTEM|POS:NEG|LEM:laA',
   ).chapters['1']
   const words = [
-    ...Array.from({ length: 7 }, (_, index) => word(index + 1)),
-    { ...word(8), text_uthmani: 'وَلَا' },
+    ...Array.from({ length: 7 }, (_, index) =>
+      buildProviderWord({ position: index + 1 }),
+    ),
+    { ...buildProviderWord({ position: 8 }), text_uthmani: 'وَلَا' },
   ]
-  const response = await read(provider(words, 7), false, async () => chapter)
+  const response = await mockProviderAndRequestVerses(
+    buildProviderVerseResponse(words, { verse: 7 }),
+    { readMorphology: async () => chapter },
+  )
   const body = await response.json()
   expect(body.verses[0].words[7].grammar).toMatchObject({
     status: 'available',
@@ -1092,10 +1192,11 @@ it('returns available grammar with null roots for the particle and its prefix', 
 })
 
 it('withholds grammar when the authoritative word spelling differs from the corpus', async () => {
-  const response = await read(
-    provider([{ ...word(), text_uthmani: 'بسم' }]),
-    false,
-    async () => bismiChapter(),
+  const response = await mockProviderAndRequestVerses(
+    buildProviderVerseResponse([
+      { ...buildProviderWord(), text_uthmani: 'بسم' },
+    ]),
+    { readMorphology: async () => buildBismiChapter() },
   )
   expect(await response.json()).toMatchObject({
     verses: [
@@ -1106,10 +1207,14 @@ it('withholds grammar when the authoritative word spelling differs from the corp
 
 it('returns available grammar from the compressed chapter asset', async () => {
   await withChapterAssets(async (directory) => {
-    const response = await read(
-      provider(),
-      false,
-      createBundledMorphologyReader(readFile, pathToFileURL(`${directory}/`)),
+    const response = await mockProviderAndRequestVerses(
+      buildProviderVerseResponse(),
+      {
+        readMorphology: createBundledMorphologyReader(
+          readFile,
+          pathToFileURL(`${directory}/`),
+        ),
+      },
     )
     expect(await response.json()).toMatchObject({
       verses: [
@@ -1139,10 +1244,14 @@ it('returns word meanings with grammar temporarily unavailable for an altered co
         })),
       }),
     )
-    const response = await read(
-      provider(),
-      false,
-      createBundledMorphologyReader(readFile, pathToFileURL(`${directory}/`)),
+    const response = await mockProviderAndRequestVerses(
+      buildProviderVerseResponse(),
+      {
+        readMorphology: createBundledMorphologyReader(
+          readFile,
+          pathToFileURL(`${directory}/`),
+        ),
+      },
     )
     expect(await response.json()).toMatchObject({
       verses: [
@@ -1171,10 +1280,14 @@ it('reports grammar temporarily unavailable when the decoded chapter checksum di
         })),
       }),
     )
-    const response = await read(
-      provider(),
-      false,
-      createBundledMorphologyReader(readFile, pathToFileURL(`${directory}/`)),
+    const response = await mockProviderAndRequestVerses(
+      buildProviderVerseResponse(),
+      {
+        readMorphology: createBundledMorphologyReader(
+          readFile,
+          pathToFileURL(`${directory}/`),
+        ),
+      },
     )
     expect(await response.json()).toMatchObject({
       verses: [
@@ -1194,7 +1307,7 @@ it('reports grammar temporarily unavailable when the decoded chapter checksum di
 it('keeps meanings when decoded chapter content exceeds its declared size', async () => {
   await withChapterAssets(async (directory, assets) => {
     const raw = Buffer.from(
-      JSON.stringify({ ...bismiChapter(), padding: 'x'.repeat(1000) }),
+      JSON.stringify({ ...buildBismiChapter(), padding: 'x'.repeat(1000) }),
     )
     const compressed = gzipSync(raw)
     await writeFile(join(directory, 'morphology/1.json.gz'), compressed)
@@ -1212,10 +1325,14 @@ it('keeps meanings when decoded chapter content exceeds its declared size', asyn
         })),
       }),
     )
-    const response = await read(
-      provider(),
-      false,
-      createBundledMorphologyReader(readFile, pathToFileURL(`${directory}/`)),
+    const response = await mockProviderAndRequestVerses(
+      buildProviderVerseResponse(),
+      {
+        readMorphology: createBundledMorphologyReader(
+          readFile,
+          pathToFileURL(`${directory}/`),
+        ),
+      },
     )
     expect(await response.json()).toMatchObject({
       verses: [
@@ -1244,10 +1361,14 @@ it('reports grammar temporarily unavailable when the declared decoded size is to
         })),
       }),
     )
-    const response = await read(
-      provider(),
-      false,
-      createBundledMorphologyReader(readFile, pathToFileURL(`${directory}/`)),
+    const response = await mockProviderAndRequestVerses(
+      buildProviderVerseResponse(),
+      {
+        readMorphology: createBundledMorphologyReader(
+          readFile,
+          pathToFileURL(`${directory}/`),
+        ),
+      },
     )
     expect(await response.json()).toMatchObject({
       verses: [
@@ -1276,10 +1397,14 @@ it('reports grammar temporarily unavailable when the declared compressed size di
         })),
       }),
     )
-    const response = await read(
-      provider(),
-      false,
-      createBundledMorphologyReader(readFile, pathToFileURL(`${directory}/`)),
+    const response = await mockProviderAndRequestVerses(
+      buildProviderVerseResponse(),
+      {
+        readMorphology: createBundledMorphologyReader(
+          readFile,
+          pathToFileURL(`${directory}/`),
+        ),
+      },
     )
     expect(await response.json()).toMatchObject({
       verses: [
@@ -1385,7 +1510,7 @@ it('returns available bundled grammar through the registered function', async ()
     }
     const packagedRoot = new URL('../data/', import.meta.url)
     const fixtureRoot = pathToFileURL(`${directory}/`)
-    providerRequests(provider())
+    mockProviderRequests(buildProviderVerseResponse())
     vi.stubGlobal('Deno', {
       env: { get: (name: string) => environment[name] },
       serve: (handler: (request: Request) => Promise<Response>) =>
@@ -1427,7 +1552,7 @@ it('returns available bundled grammar through the registered function', async ()
 it.each(['identity', 'segments', 'spelling'])(
   'returns word meanings with grammar temporarily unavailable for invalid corpus %s',
   async (corruption) => {
-    const chapter = bismiChapter()
+    const chapter = buildBismiChapter()
     const analysis = chapter.words['1:1:1']
     if (!analysis) throw new Error('Expected the imported occurrence')
     const altered = {
@@ -1446,7 +1571,10 @@ it.each(['identity', 'segments', 'spelling'])(
         },
       },
     }
-    const response = await read(provider(), false, async () => altered)
+    const response = await mockProviderAndRequestVerses(
+      buildProviderVerseResponse(),
+      { readMorphology: async () => altered },
+    )
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({
       verses: [

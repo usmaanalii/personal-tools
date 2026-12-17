@@ -169,13 +169,16 @@ export async function readMushafRefresh(
     }
   }
 
-  const advertised = new Set(
+  const advertisedResources = new Set(
     mutations.map(
       (mutation) => `${mutation.resource_group}/${mutation.resource_id}`,
     ),
   )
 
-  if (bootstrap && !resources.every((resource) => advertised.has(resource))) {
+  if (
+    bootstrap &&
+    !resources.every((resource) => advertisedResources.has(resource))
+  ) {
     throw new Error('Quran Foundation Content Sync bootstrap is incomplete')
   }
 

@@ -1,26 +1,26 @@
 import type { MushafPageAssets } from './mushaf-source'
 
-export const linePadding = 1.5
-export const wordGap = 0.2
-const readingWidth = 100 - 2 * linePadding
-const maximumSize = 7
-const defaultSize = 5.6
+export const linePaddingCqi = 1.5
+export const wordGapCqi = 0.2
+const readingWidthCqi = 100 - 2 * linePaddingCqi
+const maximumSizeCqi = 7
+const defaultSizeCqi = 5.6
 
 export function getFittedFontSize(lines: readonly (readonly number[])[]) {
   return lines.reduce((size, widths) => {
-    const totalWidth = widths.reduce((sum, width) => sum + width, 0)
-    if (totalWidth === 0) return size
+    const totalWidthPx = widths.reduce((sum, width) => sum + width, 0)
+    if (totalWidthPx === 0) return size
 
-    const availableWidth = readingWidth - wordGap * (widths.length - 1)
-    return Math.min(size, (availableWidth * 100) / totalWidth)
-  }, maximumSize)
+    const availableWidthCqi = readingWidthCqi - wordGapCqi * (widths.length - 1)
+    return Math.min(size, (availableWidthCqi * 100) / totalWidthPx)
+  }, maximumSizeCqi)
 }
 
 export function measurePageFontSize({ number, lines, font }: MushafPageAssets) {
-  if (number <= 2) return defaultSize
+  if (number <= 2) return defaultSizeCqi
 
   const context = document.createElement('canvas').getContext('2d')
-  if (!context) return defaultSize
+  if (!context) return defaultSizeCqi
 
   context.font = `100px "${font.family}"`
   const widths = lines.flatMap((line) =>

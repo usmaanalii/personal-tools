@@ -8,7 +8,7 @@ const databaseUrl = 'https://db.example'
 const appOrigin = 'https://prototype.example'
 const endpoint = 'https://edge.example/functions/v1/quran-com-mushaf/page-1'
 
-function setup() {
+function buildReadFixture() {
   const page = pageOneSchema.parse({
     lines: [
       {
@@ -31,7 +31,7 @@ function setup() {
 it.each([endpoint, 'https://edge.example/functions/v1/quran-mushaf/page-1'])(
   'returns only the retained page to the Prototype origin with caching disabled at %s',
   async (url) => {
-    const { handle, page } = setup()
+    const { handle, page } = buildReadFixture()
     server.use(
       http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
         HttpResponse.json({
@@ -60,7 +60,7 @@ it.each([
 ])(
   'returns the requested page of the retained edition without the sync checkpoint at %s',
   async (baseUrl) => {
-    const { handle, page } = setup()
+    const { handle, page } = buildReadFixture()
     const number = 604
     const requested = {
       ...page,
@@ -98,7 +98,7 @@ it.each([
 )
 
 it('rejects a request outside the configured Prototype origins', async () => {
-  const { handle } = setup()
+  const { handle } = buildReadFixture()
 
   const response = await handle(
     new Request(endpoint, { headers: { Origin: 'https://other.example' } }),
@@ -109,7 +109,7 @@ it('rejects a request outside the configured Prototype origins', async () => {
 })
 
 it('returns unavailable when storage supplies a different numbered page', async () => {
-  const { handle, page } = setup()
+  const { handle, page } = buildReadFixture()
 
   server.use(
     http.get(`${databaseUrl}/rest/v1/rpc/quran_mushaf_read_page`, () =>
@@ -137,7 +137,7 @@ it('returns unavailable when storage supplies a different numbered page', async 
 })
 
 it('returns an unavailable response when the retained page has been withdrawn', async () => {
-  const { handle } = setup()
+  const { handle } = buildReadFixture()
   server.use(
     http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
       HttpResponse.json({
@@ -158,13 +158,13 @@ it('returns an unavailable response when the retained page has been withdrawn', 
 })
 
 it('returns an unavailable response when a saved page reaches its sync deadline', async () => {
-  const { handle, page } = setup()
-  const sevenDays = 7 * 24 * 60 * 60 * 1000
+  const { handle, page } = buildReadFixture()
+  const sevenDaysMs = 7 * 24 * 60 * 60 * 1000
   server.use(
     http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
       HttpResponse.json({
         page,
-        last_synced_at: new Date(Date.now() - sevenDays).toISOString(),
+        last_synced_at: new Date(Date.now() - sevenDaysMs).toISOString(),
       }),
     ),
   )
@@ -177,7 +177,7 @@ it('returns an unavailable response when a saved page reaches its sync deadline'
 })
 
 it('returns 404 for the /page-2 route', async () => {
-  const { handle, page } = setup()
+  const { handle, page } = buildReadFixture()
   server.use(
     http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
       HttpResponse.json({ page, last_synced_at: new Date().toISOString() }),
@@ -194,7 +194,7 @@ it('returns 404 for the /page-2 route', async () => {
 })
 
 it('rejects POST even when a page is available', async () => {
-  const { handle, page } = setup()
+  const { handle, page } = buildReadFixture()
   server.use(
     http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
       HttpResponse.json({ page, last_synced_at: new Date().toISOString() }),
@@ -210,7 +210,7 @@ it('rejects POST even when a page is available', async () => {
 })
 
 it('returns an unavailable response when the data store rejects the read', async () => {
-  const { handle, page } = setup()
+  const { handle, page } = buildReadFixture()
   server.use(
     http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
       HttpResponse.json(

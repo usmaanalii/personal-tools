@@ -24,7 +24,13 @@ beforeEach(() => {
   )
 })
 
-function submit(body: unknown, cookie = session, origin = site) {
+function submit(
+  body: unknown,
+  {
+    cookie = session,
+    origin = site,
+  }: { cookie?: string; origin?: string } = {},
+) {
   return POST(
     new NextRequest(`${site}${path}`, {
       method: 'POST',
@@ -46,10 +52,10 @@ function followProof(cookie = session) {
 it('returns 401 for guests, 403 for cross-origin requests and 400 for an unexpected account ID', async () => {
   const begin = { action: 'begin' }
 
-  expect((await submit(begin, '')).status).toBe(401)
-  expect((await submit(begin, session, 'https://outside.example')).status).toBe(
-    403,
-  )
+  expect((await submit(begin, { cookie: '' })).status).toBe(401)
+  expect(
+    (await submit(begin, { origin: 'https://outside.example' })).status,
+  ).toBe(403)
   expect(
     (await submit({ action: 'confirm', intent, accountId: 'other' })).status,
   ).toBe(400)

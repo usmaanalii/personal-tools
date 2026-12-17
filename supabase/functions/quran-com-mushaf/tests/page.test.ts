@@ -6,9 +6,8 @@ import { publishMushafEdition, publishPageOne } from '../publish.ts'
 import { refreshPageOne } from '../refresh.ts'
 import { buildMushafEdition, buildMushafPages, buildPageOne } from '../page.ts'
 
-function snapshot(
-  resourceGroup: string,
-  resourceId: number,
+function buildSnapshot(
+  { resourceGroup, resourceId }: { resourceGroup: string; resourceId: number },
   records: unknown[],
 ) {
   return {
@@ -19,7 +18,7 @@ function snapshot(
   }
 }
 
-function pageSources() {
+function buildPageSources() {
   const counts = [4, 4, 2, 3, 4, 3, 9]
   const arabic = 'كَلِمَةٌ'
   const layout = counts.flatMap((count, row) => {
@@ -57,12 +56,15 @@ function pageSources() {
 }
 
 it('joins all 29 selectable words in page order and retains seven non-selectable verse ends', () => {
-  const { arabic, layout, words, hafs, core } = pageSources()
+  const { arabic, layout, words, hafs, core } = buildPageSources()
 
   const page = buildPageOne(
-    snapshot('mushafs', 1, [...layout].reverse()),
-    snapshot('mushafs', 5, hafs),
-    snapshot('quran_core', 1, core),
+    buildSnapshot(
+      { resourceGroup: 'mushafs', resourceId: 1 },
+      [...layout].reverse(),
+    ),
+    buildSnapshot({ resourceGroup: 'mushafs', resourceId: 5 }, hafs),
+    buildSnapshot({ resourceGroup: 'quran_core', resourceId: 1 }, core),
   )
 
   const tokens = page.lines.flatMap((line) => line.tokens)
@@ -87,22 +89,25 @@ it('joins all 29 selectable words in page order and retains seven non-selectable
 })
 
 it('rejects a page with two records claiming the same physical position', () => {
-  const { layout, hafs, core } = pageSources()
+  const { layout, hafs, core } = buildPageSources()
   const duplicatePosition = layout.map((row) =>
     row.position_in_page === 2 ? { ...row, position_in_page: 1 } : row,
   )
 
   expect(() =>
     buildPageOne(
-      snapshot('mushafs', 1, duplicatePosition),
-      snapshot('mushafs', 5, hafs),
-      snapshot('quran_core', 1, core),
+      buildSnapshot(
+        { resourceGroup: 'mushafs', resourceId: 1 },
+        duplicatePosition,
+      ),
+      buildSnapshot({ resourceGroup: 'mushafs', resourceId: 5 }, hafs),
+      buildSnapshot({ resourceGroup: 'quran_core', resourceId: 1 }, core),
     ),
   ).toThrow()
 })
 
 it('rejects a page whose verse end was replaced by a duplicate selectable word', () => {
-  const { layout, words, hafs, core } = pageSources()
+  const { layout, words, hafs, core } = buildPageSources()
   const first = words[0]
   if (!first) throw new Error('Missing first fixture word')
   const replacedEnd = layout.map((row) =>
@@ -113,9 +118,9 @@ it('rejects a page whose verse end was replaced by a duplicate selectable word',
 
   expect(() =>
     buildPageOne(
-      snapshot('mushafs', 1, replacedEnd),
-      snapshot('mushafs', 5, hafs),
-      snapshot('quran_core', 1, core),
+      buildSnapshot({ resourceGroup: 'mushafs', resourceId: 1 }, replacedEnd),
+      buildSnapshot({ resourceGroup: 'mushafs', resourceId: 5 }, hafs),
+      buildSnapshot({ resourceGroup: 'quran_core', resourceId: 1 }, core),
     ),
   ).toThrow()
 })
@@ -147,9 +152,11 @@ it('keeps a dense page word and its verse-end marker on their source lines', () 
   }
 
   const pages = buildMushafPages(
-    snapshot('mushafs', 1, [end, word]),
-    snapshot('mushafs', 5, [{ ...word, text: arabic }]),
-    snapshot('quran_core', 1, [
+    buildSnapshot({ resourceGroup: 'mushafs', resourceId: 1 }, [end, word]),
+    buildSnapshot({ resourceGroup: 'mushafs', resourceId: 5 }, [
+      { ...word, text: arabic },
+    ]),
+    buildSnapshot({ resourceGroup: 'quran_core', resourceId: 1 }, [
       {
         record_type: 'word',
         char_type_name: 'word',
@@ -182,11 +189,20 @@ it('keeps a dense page word and its verse-end marker on their source lines', () 
 const contentBase = 'https://apis.quran.foundation/content/api/v4'
 const credentials = { clientId: 'test-client', clientSecret: 'test-secret' }
 
-function retainedFixture() {
-  const { layout, hafs, core } = pageSources()
-  const layoutSnapshot = snapshot('mushafs', 1, layout)
-  const hafsSnapshot = snapshot('mushafs', 5, hafs)
-  const coreSnapshot = snapshot('quran_core', 1, core)
+function buildRetainedFixture() {
+  const { layout, hafs, core } = buildPageSources()
+  const layoutSnapshot = buildSnapshot(
+    { resourceGroup: 'mushafs', resourceId: 1 },
+    layout,
+  )
+  const hafsSnapshot = buildSnapshot(
+    { resourceGroup: 'mushafs', resourceId: 5 },
+    hafs,
+  )
+  const coreSnapshot = buildSnapshot(
+    { resourceGroup: 'quran_core', resourceId: 1 },
+    core,
+  )
 
   return {
     layoutSnapshot,
@@ -199,8 +215,8 @@ function retainedFixture() {
   }
 }
 
-function editionFixture() {
-  const opening = pageSources()
+function buildEditionFixture() {
+  const opening = buildPageSources()
   const arabicName = 'النساء'
   const other = Array.from({ length: 603 }, (_, index) => {
     const page = index + 2
@@ -240,38 +256,44 @@ function editionFixture() {
 
   return {
     arabicName,
-    layoutSnapshot: snapshot('mushafs', 1, [...opening.layout, ...layout]),
-    hafsSnapshot: snapshot('mushafs', 5, [
+    layoutSnapshot: buildSnapshot({ resourceGroup: 'mushafs', resourceId: 1 }, [
+      ...opening.layout,
+      ...layout,
+    ]),
+    hafsSnapshot: buildSnapshot({ resourceGroup: 'mushafs', resourceId: 5 }, [
       ...opening.hafs,
       ...layout.map((row) => ({ ...row, text: opening.arabic })),
     ]),
-    coreSnapshot: snapshot('quran_core', 1, [
-      ...opening.core,
-      ...core,
-      {
-        record_type: 'chapter',
-        chapter_number: 1,
-        name_arabic: 'الفاتحة',
-        bismillah_pre: false,
-      },
-      {
-        record_type: 'chapter',
-        chapter_number: 2,
-        name_arabic: 'البقرة',
-        bismillah_pre: true,
-      },
-      {
-        record_type: 'chapter',
-        chapter_number: 4,
-        name_arabic: arabicName,
-        bismillah_pre: true,
-      },
-    ]),
+    coreSnapshot: buildSnapshot(
+      { resourceGroup: 'quran_core', resourceId: 1 },
+      [
+        ...opening.core,
+        ...core,
+        {
+          record_type: 'chapter',
+          chapter_number: 1,
+          name_arabic: 'الفاتحة',
+          bismillah_pre: false,
+        },
+        {
+          record_type: 'chapter',
+          chapter_number: 2,
+          name_arabic: 'البقرة',
+          bismillah_pre: true,
+        },
+        {
+          record_type: 'chapter',
+          chapter_number: 4,
+          name_arabic: arabicName,
+          bismillah_pre: true,
+        },
+      ],
+    ),
   }
 }
 
 it('rejects an incomplete set of pages as a full Mushaf edition', () => {
-  const { layoutSnapshot, hafsSnapshot, coreSnapshot } = retainedFixture()
+  const { layoutSnapshot, hafsSnapshot, coreSnapshot } = buildRetainedFixture()
 
   expect(() =>
     buildMushafEdition(layoutSnapshot, hafsSnapshot, coreSnapshot),
@@ -279,7 +301,7 @@ it('rejects an incomplete set of pages as a full Mushaf edition', () => {
 })
 
 it('rejects 604 populated pages when a canonical word is missing from the layout', () => {
-  const { layoutSnapshot, hafsSnapshot, coreSnapshot } = editionFixture()
+  const { layoutSnapshot, hafsSnapshot, coreSnapshot } = buildEditionFixture()
   const omitted = {
     record_type: 'word',
     char_type_name: 'word',
@@ -300,7 +322,7 @@ it('rejects 604 populated pages when a canonical word is missing from the layout
 
 it('keeps a chapter heading and basmallah in their source slots across a page break', () => {
   const { layoutSnapshot, hafsSnapshot, coreSnapshot, arabicName } =
-    editionFixture()
+    buildEditionFixture()
 
   const edition = buildMushafEdition(layoutSnapshot, hafsSnapshot, coreSnapshot)
   const [before, after] = edition.slice(75, 77)
@@ -334,7 +356,7 @@ function mockSnapshots({
   hafsSnapshot,
   coreSnapshot,
 }: Pick<
-  ReturnType<typeof retainedFixture>,
+  ReturnType<typeof buildRetainedFixture>,
   'layoutSnapshot' | 'hafsSnapshot' | 'coreSnapshot'
 >) {
   server.use(
@@ -350,13 +372,13 @@ function mockSnapshots({
   )
 }
 
-function completedFeed(checkpoint: string, mutations: unknown[]) {
+function buildCompletedFeedResponse(checkpoint: string, mutations: unknown[]) {
   return HttpResponse.json({
     sync: { has_more: false, next_sync_token: checkpoint, mutations },
   })
 }
 
-function mushafMutation(type: string, resourceId = 5) {
+function buildMushafMutation(type: string, resourceId = 5) {
   return { type, resource_group: 'mushafs', resource_id: resourceId }
 }
 
@@ -366,12 +388,12 @@ it('sends all pages and the bootstrap checkpoint in one publication request', as
   const publishes: unknown[] = []
 
   mockAuth()
-  mockSnapshots(editionFixture())
+  mockSnapshots(buildEditionFixture())
   server.use(
     http.get(`${contentBase}/resources/sync`, () =>
-      completedFeed(checkpoint, [
-        mushafMutation('RESOURCE_CREATE', 1),
-        mushafMutation('RESOURCE_CREATE'),
+      buildCompletedFeedResponse(checkpoint, [
+        buildMushafMutation('RESOURCE_CREATE', 1),
+        buildMushafMutation('RESOURCE_CREATE'),
         {
           type: 'RESOURCE_CREATE',
           resource_group: 'quran_core',
@@ -407,7 +429,7 @@ it('sends all pages and the bootstrap checkpoint in one publication request', as
 })
 
 it('builds a retained page and checkpoint from an authorised Content Sync bootstrap', async () => {
-  const fixture = retainedFixture()
+  const fixture = buildRetainedFixture()
   const checkpoint = 'bootstrap-checkpoint'
 
   mockAuth()
@@ -420,9 +442,9 @@ it('builds a retained page and checkpoint from an authorised Content Sync bootst
       expect(params.get('bootstrap')).toBe('true')
       expect(request.headers.get('x-auth-token')).toBe('provider-token')
 
-      return completedFeed(checkpoint, [
-        mushafMutation('RESOURCE_CREATE', 1),
-        mushafMutation('RESOURCE_CREATE'),
+      return buildCompletedFeedResponse(checkpoint, [
+        buildMushafMutation('RESOURCE_CREATE', 1),
+        buildMushafMutation('RESOURCE_CREATE'),
         {
           type: 'RESOURCE_CREATE',
           resource_group: 'quran_core',
@@ -439,11 +461,14 @@ it('builds a retained page and checkpoint from an authorised Content Sync bootst
 
 it.each([
   ['has no changes', []],
-  ['reports only a freshness marker', [mushafMutation('RESOURCE_UPDATE', 1)]],
+  [
+    'reports only a freshness marker',
+    [buildMushafMutation('RESOURCE_UPDATE', 1)],
+  ],
 ])(
   'retains the page and advances its checkpoint when the provider %s',
   async (_, mutations) => {
-    const { previous } = retainedFixture()
+    const { previous } = buildRetainedFixture()
     const checkpoint = 'new-checkpoint'
 
     mockAuth()
@@ -454,7 +479,7 @@ it.each([
         expect(params.get('sync_token')).toBe(previous.checkpoint)
         expect(params.get('bootstrap')).toBeNull()
 
-        return completedFeed(checkpoint, mutations)
+        return buildCompletedFeedResponse(checkpoint, mutations)
       }),
     )
 
@@ -471,8 +496,8 @@ it.each([
 ])(
   'returns an updated word and checkpoint when the provider %s',
   async (_, kinds) => {
-    const fixture = retainedFixture()
-    const { hafs } = pageSources()
+    const fixture = buildRetainedFixture()
+    const { hafs } = buildPageSources()
     const checkpoint = 'updated-checkpoint'
     const updatedArabic = 'كَلِمَةً'
     const updatedHafs = hafs.map((row) =>
@@ -482,13 +507,16 @@ it.each([
     mockAuth()
     mockSnapshots({
       ...fixture,
-      hafsSnapshot: snapshot('mushafs', 5, updatedHafs),
+      hafsSnapshot: buildSnapshot(
+        { resourceGroup: 'mushafs', resourceId: 5 },
+        updatedHafs,
+      ),
     })
     server.use(
       http.get(`${contentBase}/resources/sync`, () =>
-        completedFeed(
+        buildCompletedFeedResponse(
           checkpoint,
-          kinds.map((kind) => mushafMutation(kind)),
+          kinds.map((kind) => buildMushafMutation(kind)),
         ),
       ),
     )
@@ -505,13 +533,15 @@ it.each([
 )
 
 it('withdraws the retained page when a required provider resource is deleted', async () => {
-  const { previous } = retainedFixture()
+  const { previous } = buildRetainedFixture()
   const checkpoint = 'withdrawn-checkpoint'
 
   mockAuth()
   server.use(
     http.get(`${contentBase}/resources/sync`, () =>
-      completedFeed(checkpoint, [mushafMutation('RESOURCE_DELETE')]),
+      buildCompletedFeedResponse(checkpoint, [
+        buildMushafMutation('RESOURCE_DELETE'),
+      ]),
     ),
   )
 
@@ -525,7 +555,7 @@ it('withdraws the retained page when a required provider resource is deleted', a
 })
 
 it('returns the page and a new bootstrap checkpoint when the previous checkpoint expires', async () => {
-  const fixture = retainedFixture()
+  const fixture = buildRetainedFixture()
   const checkpoint = 'bootstrap-after-expiration'
 
   mockAuth()
@@ -540,9 +570,9 @@ it('returns the page and a new bootstrap checkpoint when the previous checkpoint
 
       expect(params.get('bootstrap')).toBe('true')
 
-      return completedFeed(checkpoint, [
-        mushafMutation('RESOURCE_CREATE', 1),
-        mushafMutation('RESOURCE_CREATE'),
+      return buildCompletedFeedResponse(checkpoint, [
+        buildMushafMutation('RESOURCE_CREATE', 1),
+        buildMushafMutation('RESOURCE_CREATE'),
         {
           type: 'RESOURCE_CREATE',
           resource_group: 'quran_core',
@@ -558,7 +588,7 @@ it('returns the page and a new bootstrap checkpoint when the previous checkpoint
 })
 
 it('follows the provider cursor before accepting a completed refresh checkpoint', async () => {
-  const { previous } = retainedFixture()
+  const { previous } = buildRetainedFixture()
   const checkpoint = 'final-checkpoint'
   const cursor = 'provider-cursor'
 
@@ -580,7 +610,9 @@ it('follows the provider cursor before accepting a completed refresh checkpoint'
 
       expect(params.get('cursor')).toBe(cursor)
 
-      return completedFeed(checkpoint, [mushafMutation('RESOURCE_DELETE')])
+      return buildCompletedFeedResponse(checkpoint, [
+        buildMushafMutation('RESOURCE_DELETE'),
+      ])
     }),
   )
 
@@ -594,7 +626,7 @@ it('follows the provider cursor before accepting a completed refresh checkpoint'
 })
 
 it('sends the bootstrap page and checkpoint in one write from the scheduled worker', async () => {
-  const fixture = retainedFixture()
+  const fixture = buildRetainedFixture()
   const checkpoint = 'first-checkpoint'
   const environment = new Map([
     ['SUPABASE_PROJECT_REF', 'abcdefghijklmnopqrst'],
@@ -609,9 +641,9 @@ it('sends the bootstrap page and checkpoint in one write from the scheduled work
   mockSnapshots(fixture)
   server.use(
     http.get(`${contentBase}/resources/sync`, () =>
-      completedFeed(checkpoint, [
-        mushafMutation('RESOURCE_CREATE', 1),
-        mushafMutation('RESOURCE_CREATE'),
+      buildCompletedFeedResponse(checkpoint, [
+        buildMushafMutation('RESOURCE_CREATE', 1),
+        buildMushafMutation('RESOURCE_CREATE'),
         {
           type: 'RESOURCE_CREATE',
           resource_group: 'quran_core',
@@ -662,7 +694,7 @@ it('sends an edition checkpoint update with no replacement pages after an unchan
     http.get(`${contentBase}/resources/sync`, ({ request }) => {
       expect(new URL(request.url).searchParams.get('sync_token')).toBe(previous)
 
-      return completedFeed(checkpoint, [])
+      return buildCompletedFeedResponse(checkpoint, [])
     }),
     http.post(
       `${rest}/rpc/quran_mushaf_publish_edition`,
@@ -699,7 +731,7 @@ it('requests a fresh bootstrap for an operator-initiated edition rebuild', async
   ])
 
   mockAuth()
-  mockSnapshots(editionFixture())
+  mockSnapshots(buildEditionFixture())
   server.use(
     http.get(`${rest}/quran_mushaf_edition`, () =>
       HttpResponse.json({
@@ -711,9 +743,9 @@ it('requests a fresh bootstrap for an operator-initiated edition rebuild', async
     http.get(`${contentBase}/resources/sync`, ({ request }) => {
       expect(new URL(request.url).searchParams.get('bootstrap')).toBe('true')
 
-      return completedFeed('rebuilt-edition', [
-        mushafMutation('RESOURCE_CREATE', 1),
-        mushafMutation('RESOURCE_CREATE'),
+      return buildCompletedFeedResponse('rebuilt-edition', [
+        buildMushafMutation('RESOURCE_CREATE', 1),
+        buildMushafMutation('RESOURCE_CREATE'),
         {
           type: 'RESOURCE_CREATE',
           resource_group: 'quran_core',
@@ -738,7 +770,7 @@ it('requests a fresh bootstrap for an operator-initiated edition rebuild', async
 })
 
 it('writes the previous page with a new checkpoint only when the retry succeeds', async () => {
-  const { previous } = retainedFixture()
+  const { previous } = buildRetainedFixture()
   const checkpoint = 'recovered-checkpoint'
   const database = {
     url: 'https://test.supabase.co',
@@ -767,7 +799,7 @@ it('writes the previous page with a new checkpoint only when the retry succeeds'
 
       expect(params.get('sync_token')).toBe(previous.checkpoint)
 
-      return completedFeed(checkpoint, [])
+      return buildCompletedFeedResponse(checkpoint, [])
     }),
   )
 
@@ -784,7 +816,7 @@ it('writes the previous page with a new checkpoint only when the retry succeeds'
 })
 
 it('rejects publication when the database returns 406', async () => {
-  const { previous } = retainedFixture()
+  const { previous } = buildRetainedFixture()
   const database = {
     url: 'https://test.supabase.co',
     serviceKey: 'server-only-key',
@@ -797,7 +829,7 @@ it('rejects publication when the database returns 406', async () => {
       HttpResponse.json({ revision: 4, retained: previous }),
     ),
     http.get(`${contentBase}/resources/sync`, () =>
-      completedFeed('racing-checkpoint', []),
+      buildCompletedFeedResponse('racing-checkpoint', []),
     ),
     http.patch(rowUrl, ({ request }) => {
       const revision = new URL(request.url).searchParams.get('revision')

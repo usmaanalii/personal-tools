@@ -34,7 +34,7 @@ export const SearchResultSchema = z
   .transform((result) => {
     const { arabic, arabicMatches } = result
     // Keep connected letters and combining marks in the same text run.
-    const valid = arabicMatches?.every(
+    const areArabicMatchesValid = arabicMatches?.every(
       ({ start, end }, index, ranges) =>
         start >= (ranges[index - 1]?.end ?? 0) &&
         start < end &&
@@ -44,7 +44,9 @@ export const SearchResultSchema = z
         /\S/u.test(arabic.slice(start, end)),
     )
 
-    return valid === false ? { ...result, arabicMatches: undefined } : result
+    return areArabicMatchesValid === false
+      ? { ...result, arabicMatches: undefined }
+      : result
   })
 export type SearchResult = z.infer<typeof SearchResultSchema>
 export const SearchResponseSchema = z.discriminatedUnion('status', [

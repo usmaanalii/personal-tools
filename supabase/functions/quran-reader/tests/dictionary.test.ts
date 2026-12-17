@@ -15,7 +15,7 @@ import { pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
 const origin = 'https://usmaanalii.github.io'
-function laneWithLegacy(
+function buildLaneReaderWithLegacy(
   legacy: ReturnType<typeof createBundledLaneReader>['legacy'],
 ) {
   return {
@@ -37,7 +37,7 @@ function createHandler(
     ...overrides,
   })
 }
-function request(
+function buildLaneRequest(
   query = 'root=%D8%B3%D9%85%D9%88&lemma=%D9%B1%D8%B3%D9%92%D9%85',
 ) {
   return new Request(
@@ -51,8 +51,13 @@ async function withLaneData(
     reader: ReturnType<typeof createBundledLaneReader>,
     directory: string,
   ) => Promise<void>,
-  expanded = false,
-  lemmas?: Record<string, string[]>,
+  {
+    expanded = false,
+    lemmas,
+  }: {
+    expanded?: boolean
+    lemmas?: Record<string, string[]>
+  } = {},
 ) {
   const directory = await mkdtemp(join(tmpdir(), 'lane-backend-'))
   try {
@@ -113,7 +118,9 @@ const itWithExpandedLane = it
     expandedLaneDirectory: [
       // biome-ignore lint/correctness/noEmptyPattern: Vitest requires fixture dependencies to be destructured.
       async ({}, use) => {
-        await withLaneData((_reader, directory) => use(directory), true)
+        await withLaneData((_reader, directory) => use(directory), {
+          expanded: true,
+        })
       },
       { scope: 'file' },
     ],
@@ -174,8 +181,7 @@ it('returns empty entry pages for unreviewed roots and explicitly empty lemma ma
         { entries: [], entryIds: [], nextCursor: null },
       ])
     },
-    true,
-    { ٱسْم: [] },
+    { expanded: true, lemmas: { ٱسْم: [] } },
   )
 }, 30_000)
 
@@ -270,7 +276,7 @@ itWithExpandedLane(
       ...(await remaining(first.nextCursor)),
     ]).toEqual(first.entryIds)
     expect(first.entries.every((item) => item.entry?.root === 'كتب')).toBe(true)
-    const legacy = await handler(request('root=رحم'))
+    const legacy = await handler(buildLaneRequest('root=رحم'))
     expect(
       LaneResponseSchema.parse(await legacy.json()).entries.map(
         (item) => item.id,
@@ -318,7 +324,7 @@ itWithExpandedLane(
 
 it('returns the matching Lane entry with CORS and no-store headers', async () => {
   const handler = createHandler({
-    lane: laneWithLegacy(async (query) => {
+    lane: buildLaneReaderWithLegacy(async (query) => {
       expect(query).toEqual({ root: 'سمو', lemma: 'ٱسْم' })
       return {
         entries: [
@@ -350,7 +356,7 @@ it('returns the matching Lane entry with CORS and no-store headers', async () =>
       }
     }),
   })
-  const response = await handler(request())
+  const response = await handler(buildLaneRequest())
   expect(response.status).toBe(200)
   expect(response.headers.get('Access-Control-Allow-Origin')).toBe(origin)
   expect(response.headers.get('Cache-Control')).toBe('no-store')
@@ -410,9 +416,9 @@ it.each([
   },
 ])('returns HTTP $status when $reason', async ({ query, status }) => {
   const handler = createHandler({
-    lane: laneWithLegacy(async () => ({ entries: [] })),
+    lane: buildLaneReaderWithLegacy(async () => ({ entries: [] })),
   })
-  const response = await handler(request(query))
+  const response = await handler(buildLaneRequest(query))
   expect(response.status).toBe(status)
   expect(await response.json()).toEqual(
     status === 200 ? { entries: [] } : { error: expect.any(String) },
@@ -436,7 +442,7 @@ it.each([
   'returns HTTP $status for a dictionary request when $reason',
   async ({ method, requestOrigin, status }) => {
     const response = await createHandler()(
-      new Request(request().url, {
+      new Request(buildLaneRequest().url, {
         method,
         headers: { Origin: requestOrigin },
       }),
@@ -448,7 +454,7 @@ it.each([
 
 it('allows a dictionary preflight from a trusted origin', async () => {
   const response = await createHandler()(
-    new Request(request().url, {
+    new Request(buildLaneRequest().url, {
       method: 'OPTIONS',
       headers: { Origin: origin },
     }),
@@ -467,7 +473,7 @@ it('returns 503 with a generic error when Lane data cannot be read', async () =>
       throw new Error('Private server filename')
     }),
   })
-  const response = await handler(request())
+  const response = await handler(buildLaneRequest())
   expect(response.status).toBe(503)
   expect(await response.json()).toEqual({
     error: 'Dictionary temporarily unavailable.',

@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest'
 import { createAccountDeletionEndpoint } from '../endpoint'
 import { server } from '../../tests/server'
 
-function signedInAccount() {
+function mockSignedInAccountAndBuildRequest() {
   const account = crypto.randomUUID()
   const session = crypto.randomUUID()
   const supabaseUrl = 'https://supabase.example'
@@ -39,7 +39,7 @@ it.each(['playground', 'prototype'])(
   'returns 201 with the intent from the emailed proof link for the %s app identifier',
   async (app) => {
     const { account, session, settings, supabaseUrl, request } =
-      signedInAccount()
+      mockSignedInAccountAndBuildRequest()
     const email = 'verified@example.test'
     const reserved = new Map<string, string>()
     const delivered: string[] = []
@@ -98,7 +98,8 @@ it.each(['playground', 'prototype'])(
 )
 
 it('returns verified after revoking the proof session and recording identity proof', async () => {
-  const { account, session, settings, supabaseUrl, request } = signedInAccount()
+  const { account, session, settings, supabaseUrl, request } =
+    mockSignedInAccountAndBuildRequest()
   const intent = crypto.randomUUID()
   const code = crypto.randomUUID()
   const verifier = 'a'.repeat(64)
@@ -169,7 +170,8 @@ it('returns verified after revoking the proof session and recording identity pro
 })
 
 it("returns cancelled and removes the initiating session's unclaimed intent", async () => {
-  const { account, session, settings, supabaseUrl, request } = signedInAccount()
+  const { account, session, settings, supabaseUrl, request } =
+    mockSignedInAccountAndBuildRequest()
   const intent = crypto.randomUUID()
   const activeIntents = new Set([intent])
   server.use(
@@ -200,7 +202,8 @@ it("returns cancelled and removes the initiating session's unclaimed intent", as
 })
 
 it('returns 429 with rate_limited when the email send limit is reached', async () => {
-  const { settings, supabaseUrl, request } = signedInAccount()
+  const { settings, supabaseUrl, request } =
+    mockSignedInAccountAndBuildRequest()
   server.use(
     http.post(`${supabaseUrl}/rest/v1/rpc/account_deletion_proof`, () =>
       HttpResponse.json({ status: 'rate_limited' }),
@@ -216,7 +219,8 @@ it('returns 429 with rate_limited when the email send limit is reached', async (
 })
 
 it('returns 202 when cancellation reports a pending deletion', async () => {
-  const { settings, supabaseUrl, request } = signedInAccount()
+  const { settings, supabaseUrl, request } =
+    mockSignedInAccountAndBuildRequest()
   server.use(
     http.post(`${supabaseUrl}/rest/v1/rpc/account_deletion_proof`, () =>
       HttpResponse.json({ status: 'pending' }),
@@ -232,7 +236,7 @@ it('returns 202 when cancellation reports a pending deletion', async () => {
 })
 
 it('returns preflight headers allowing Authorization from the configured reader origin', async () => {
-  const { settings, supabaseUrl } = signedInAccount()
+  const { settings, supabaseUrl } = mockSignedInAccountAndBuildRequest()
   const endpoint = createAccountDeletionEndpoint(settings)
   const response = await endpoint(
     new Request(`${supabaseUrl}/functions/v1/account-deletion`, {
@@ -255,7 +259,8 @@ it('returns preflight headers allowing Authorization from the configured reader 
 })
 
 it('returns 409 and revokes the proof session when the callback belongs to another account', async () => {
-  const { settings, supabaseUrl, request } = signedInAccount()
+  const { settings, supabaseUrl, request } =
+    mockSignedInAccountAndBuildRequest()
   const other = crypto.randomUUID()
   const claims = Buffer.from(
     JSON.stringify({ sub: other, session_id: crypto.randomUUID() }),
@@ -308,7 +313,7 @@ it.each([
   'returns $status when the claim reports $claim and skips the deletion request',
   async ({ claim, status, body }) => {
     const { account, session, settings, supabaseUrl, request } =
-      signedInAccount()
+      mockSignedInAccountAndBuildRequest()
     const intent = crypto.randomUUID()
     const claimRequest = vi.fn()
     const deleteAccount = vi.fn()
@@ -452,7 +457,7 @@ it.each([
   'returns $status for a reconciliation of $outcome after $failure and requests deletion once',
   async ({ provider, rejected, outcome, status }) => {
     const { account, session, settings, supabaseUrl, request } =
-      signedInAccount()
+      mockSignedInAccountAndBuildRequest()
     const intent = crypto.randomUUID()
     const reconcile = vi.fn()
     const remove = vi.fn()

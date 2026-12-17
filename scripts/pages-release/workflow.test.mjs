@@ -12,12 +12,12 @@ import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { load } from 'js-yaml'
 
-function releaseWorkflow() {
+function readReleaseWorkflow() {
   return load(readFileSync('.github/workflows/deploy-pages.yml', 'utf8'))
 }
 
 test('configures policy contact details for the main-branch Pages build', () => {
-  const { jobs } = releaseWorkflow()
+  const { jobs } = readReleaseWorkflow()
   const policySteps = Object.values(jobs).flatMap(({ steps }) =>
     steps.filter(({ env }) => env?.PROTOTYPE_POLICY_CONTACT),
   )
@@ -33,7 +33,7 @@ test('configures policy contact details for the main-branch Pages build', () => 
 })
 
 test('enables hosted Mushaf build and checks only when main has a hosted URL', () => {
-  const { jobs } = releaseWorkflow()
+  const { jobs } = readReleaseWorkflow()
   const build = jobs.build.steps.find(({ run }) => run === 'pnpm build:pages')
   const local = jobs.build.steps.find(({ run }) => run === 'pnpm test:pages')
   const hosted = jobs.verify.steps.find(({ run }) =>
@@ -335,7 +335,7 @@ test('the PR selector selects all three tasks when it cannot read the pull reque
 })
 
 test('the Pages check distinguishes unaffected, completed and incomplete quality work', () => {
-  const { jobs } = releaseWorkflow()
+  const { jobs } = readReleaseWorkflow()
   const check = Object.values(jobs).find(
     ({ name }) => name === 'Pages quality and routing',
   )

@@ -4,7 +4,7 @@ import { z } from 'zod'
 export const accessCookie = 'next-lab-access'
 export const refreshCookie = 'next-lab-refresh'
 
-const refreshMaxAge = 30 * 24 * 60 * 60
+const refreshMaxAgeSeconds = 30 * 24 * 60 * 60
 const sessionTokens = z.object({
   access_token: z.string().regex(/^[\w.~-]{1,3800}$/),
   refresh_token: z.string().regex(/^[\w.~-]{1,3800}$/),
@@ -35,7 +35,7 @@ export function writeSessionCookies(
   })
   response.cookies.set(refreshCookie, result.data.refresh_token, {
     ...options,
-    maxAge: refreshMaxAge,
+    maxAge: refreshMaxAgeSeconds,
   })
 
   return true

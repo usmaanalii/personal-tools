@@ -13,7 +13,7 @@ const cors = {
   'Access-Control-Allow-Headers': 'apikey, content-type',
 }
 
-function verses(status = 'available') {
+function buildVersesResponse(status = 'available') {
   return {
     verses: Array.from({ length: 7 }, (_, index) => {
       const number = index + 1
@@ -54,7 +54,7 @@ function verses(status = 'available') {
   }
 }
 
-function hostedFixtures(t, overrides = {}) {
+function mockHostedResponsesAndGetRoutes(t, overrides = {}) {
   const coverage = { status: 'indexed', count: 1, basis: 'root' }
   const entry = {
     id: 'n1',
@@ -86,7 +86,7 @@ function hostedFixtures(t, overrides = {}) {
         ],
       },
     ],
-    '/quran-reader/v2/verses?chapter=1': [200, verses()],
+    '/quran-reader/v2/verses?chapter=1': [200, buildVersesResponse()],
     '/quran-reader/v2/dictionary/entries?root=كتب': [
       200,
       {
@@ -177,7 +177,7 @@ function hostedFixtures(t, overrides = {}) {
 }
 
 test('records and requests only the Quran reader checks against the configured Supabase project', async (t) => {
-  const routes = hostedFixtures(t)
+  const routes = mockHostedResponsesAndGetRoutes(t)
   const fetchProbe = t.mock.fn((url, options) => fetch(url, options))
 
   const checks = await verifyHostedBackend(publicUrl, fetchProbe)
@@ -218,7 +218,7 @@ for (const [label, route, response] of [
   [
     'Quran v2 verses and morphology',
     '/quran-reader/v2/verses?chapter=1',
-    [200, verses('temporarily_unavailable')],
+    [200, buildVersesResponse('temporarily_unavailable')],
   ],
   [
     'Lane dictionary entries',
@@ -237,7 +237,7 @@ for (const [label, route, response] of [
   ],
 ]) {
   test(`fails hosted smoke when the ${label} probe fails`, async (t) => {
-    hostedFixtures(t, { [route]: response })
+    mockHostedResponsesAndGetRoutes(t, { [route]: response })
     await assert.rejects(verifyHostedBackend(publicUrl), {
       message: `Hosted smoke failed: ${label}`,
     })

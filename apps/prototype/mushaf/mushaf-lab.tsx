@@ -258,15 +258,15 @@ export default function MushafLab({
           const touch = event.changedTouches[0]
           if (!start || !touch || event.touches.length !== 0) return
 
-          const horizontal = touch.clientX - start.x
-          const vertical = touch.clientY - start.y
+          const horizontalDeltaPx = touch.clientX - start.x
+          const verticalDeltaPx = touch.clientY - start.y
           if (
-            Math.abs(horizontal) < 60 ||
-            Math.abs(horizontal) <= Math.abs(vertical) * 1.5
+            Math.abs(horizontalDeltaPx) < 60 ||
+            Math.abs(horizontalDeltaPx) <= Math.abs(verticalDeltaPx) * 1.5
           )
             return
 
-          const nextPage = number + (horizontal > 0 ? 1 : -1)
+          const nextPage = number + (horizontalDeltaPx > 0 ? 1 : -1)
           if (validPage(nextPage) && nextPage <= lastPage) changePage(nextPage)
         }}
       >

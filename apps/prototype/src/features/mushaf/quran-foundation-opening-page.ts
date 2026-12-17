@@ -59,7 +59,7 @@ export function parseRetainedPageOne(response: unknown) {
     const offset = lineTokenCounts
       .slice(0, lineIndex)
       .reduce((sum, count) => sum + count, 0)
-    const mapped = tokens.map((token, tokenIndex): Token => {
+    const mappedTokens = tokens.map((token, tokenIndex): Token => {
       const index = offset + tokenIndex
       const glyph = String.fromCodePoint(firstOpeningGlyph + index)
       const position = openingPositions[index]
@@ -97,7 +97,7 @@ export function parseRetainedPageOne(response: unknown) {
       }
     })
 
-    return { number, tokens: mapped }
+    return { number, tokens: mappedTokens }
   })
 }
 

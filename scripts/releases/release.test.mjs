@@ -14,7 +14,7 @@ const project = {
   root: 'apps/next',
   productionUrl: 'https://next.vercel.app',
 }
-function platform(overrides = {}, configured = project) {
+function buildPlatform(overrides = {}, configured = project) {
   // Keep a short record of uploads, browser checks and promotions. That lets us
   // check whether the public site would have changed, and in what order.
   const evidence = []
@@ -71,7 +71,7 @@ function platform(overrides = {}, configured = project) {
 test('verifies a staged production build before promotion and verifies the public alias afterwards', async () => {
   // Visitors should see the new build only after its own URL passes the tests.
   // We then check the public URL too, and keep the old ID for possible recovery.
-  const io = platform()
+  const io = buildPlatform()
   const readAlias = io.alias
   io.alias = async () => {
     io.evidence.push('confirmed alias')
@@ -106,7 +106,7 @@ test('rejects foreign, untested, preview, or malformed deployments before browse
     { url: 'next.vercel.app/path' },
     { id: 'dpl_other' },
   ]) {
-    const io = platform()
+    const io = buildPlatform()
     const original = await io.deployment()
     io.deployment = async () => ({ ...original, ...patch })
     await assert.rejects(release(project, sha, io), /deployment/i)
@@ -117,7 +117,7 @@ test('rejects foreign, untested, preview, or malformed deployments before browse
 test('refuses a changed project, competing deployment owner, or stale commit before staging', async () => {
   // Catch setup mistakes and outdated runs before paying for a build or upload.
   // An active Git integration could publish independently, bypassing our tests.
-  const settings = await platform().project()
+  const settings = await buildPlatform().project()
   for (const [changes, error] of [
     [{ head: async () => 'b'.repeat(40) }, /Stale release/],
     [
@@ -141,7 +141,7 @@ test('refuses a changed project, competing deployment owner, or stale commit bef
       /Project settings or deployment owner mismatch/,
     ],
   ]) {
-    const io = platform(changes)
+    const io = buildPlatform(changes)
     await assert.rejects(release(project, sha, io), error)
     assert.deepEqual(io.evidence, [])
   }
@@ -161,7 +161,7 @@ for (const [name, state, error] of [
   ],
 ]) {
   test(name, async () => {
-    const io = platform()
+    const io = buildPlatform()
     const original = await io.deployment()
     io.deployment = async () => ({ ...original, readyState: state })
 
@@ -172,7 +172,7 @@ for (const [name, state, error] of [
 }
 
 test('promotes after a building deployment becomes ready', async () => {
-  const io = platform()
+  const io = buildPlatform()
   const original = await io.deployment()
   let calls = 0
   // Also allow the ordinary case: the build needs another poll, then is ready.
@@ -193,7 +193,7 @@ test('a failed live check, advanced main, or changed production target cannot pr
   // Things can change while browser tests run. Recheck the commit and public
   // deployment afterwards so an older run cannot overwrite newer work.
   for (const failure of ['smoke', 'head', 'current']) {
-    const io = platform()
+    const io = buildPlatform()
     const originalSmoke = io.smoke
     io.smoke = async (url) => {
       await originalSmoke(url)
@@ -212,7 +212,7 @@ test('a failed live check, advanced main, or changed production target cannot pr
 test('a production alias mismatch fails verification after publication', async () => {
   // A successful promote command does not prove the public domain switched.
   // This failure happens after publication, so recovery needs the release record.
-  const io = platform({ alias: async () => 'dpl_other' })
+  const io = buildPlatform({ alias: async () => 'dpl_other' })
 
   await assert.rejects(release(project, sha, io), /alias/i)
 
@@ -235,7 +235,7 @@ test('a second project uses identical release logic with independent identity, r
     node: '24.0.0',
     productionUrl: 'https://second.vercel.app',
   }
-  const io = platform({}, second)
+  const io = buildPlatform({}, second)
   const result = await release(second, sha, io)
   assert.equal(result.project, 'second')
   assert.equal(result.status, 'verified')
@@ -244,7 +244,7 @@ test('a second project uses identical release logic with independent identity, r
 
 test('a deployment losing readiness after live verification cannot be promoted', async () => {
   // Do not rely on the readiness result from before the browser tests started.
-  const io = platform()
+  const io = buildPlatform()
   const original = await io.deployment()
   io.smoke = async () => {
     io.deployment = async () => ({ ...original, readyState: 'ERROR' })
@@ -257,7 +257,7 @@ test('a deployment losing readiness after live verification cannot be promoted',
 })
 
 test('does not promote when staging fails', async () => {
-  const staging = platform({
+  const staging = buildPlatform({
     stage: async () => {
       throw new Error('Staging failed')
     },
@@ -267,7 +267,7 @@ test('does not promote when staging fails', async () => {
 })
 
 test('reports a failed public check after one promotion', async () => {
-  const io = platform()
+  const io = buildPlatform()
   const original = io.smoke
   io.smoke = async (url) => {
     await original(url)

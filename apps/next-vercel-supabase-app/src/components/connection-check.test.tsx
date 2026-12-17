@@ -6,14 +6,14 @@ import { opening } from '../test/chapters'
 import { server } from '../test/server'
 import { ConnectionLab } from './connection-lab'
 
-function renderPage() {
+function renderPageWithUser() {
   const user = userEvent.setup()
   render(<ConnectionLab />)
   return user
 }
 
 it('shows the ready message before checking the connection', () => {
-  renderPage()
+  renderPageWithUser()
 
   expect(screen.getByRole('status')).toHaveTextContent('Ready when you are.')
   expect(screen.getByRole('status')).toBeVisible()
@@ -24,7 +24,7 @@ it('lists the returned chapter after Check connection', async () => {
     http.get('/api/supabase', () => HttpResponse.json({ chapters: [opening] })),
   )
 
-  const user = renderPage()
+  const user = renderPageWithUser()
 
   await user.click(screen.getByRole('button', { name: 'Check connection' }))
 
@@ -42,7 +42,7 @@ it('lists the chapter and clears the connection error after Try again', async ()
     ),
   )
 
-  const user = renderPage()
+  const user = renderPageWithUser()
 
   await user.click(screen.getByRole('button', { name: 'Check connection' }))
 
@@ -72,7 +72,7 @@ it('shows progress and disables repeated submission when Enter activates Check c
     }),
   )
 
-  const user = renderPage()
+  const user = renderPageWithUser()
 
   await user.tab()
 
@@ -104,7 +104,7 @@ it('offers Try again when Check connection cannot read the chapter catalogue', a
     http.get('/api/supabase', () => HttpResponse.json({ chapters: [] })),
   )
 
-  const user = renderPage()
+  const user = renderPageWithUser()
 
   await user.click(screen.getByRole('button', { name: 'Check connection' }))
 
@@ -120,7 +120,7 @@ it('shows the Supabase configuration error after Check connection', async () => 
     http.get('/api/supabase', () => new HttpResponse(null, { status: 503 })),
   )
 
-  const user = renderPage()
+  const user = renderPageWithUser()
   await user.click(screen.getByRole('button', { name: 'Check connection' }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent(

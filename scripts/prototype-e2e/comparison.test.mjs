@@ -8,7 +8,7 @@ import { changedPaths } from '../release-shared/comparison.mjs'
 import { verifiedBase } from '../release-shared/verification-history.mjs'
 import { selectPrototypeE2e } from './selection.mjs'
 
-function repository(t) {
+function buildTestRepository(t) {
   const cwd = mkdtempSync(join(tmpdir(), 'ci-comparison-'))
   t.after(() => rmSync(cwd, { recursive: true, force: true }))
   const git = (...args) =>
@@ -30,7 +30,7 @@ function repository(t) {
 }
 
 test('uses combined-workflow history only when the Prototype summary passed', async (t) => {
-  const { commit, write } = repository(t)
+  const { commit, write } = buildTestRepository(t)
   write('README.md')
   const verified = commit()
   const run = { id: 17, conclusion: 'success', head_sha: verified }
@@ -59,7 +59,7 @@ test('uses combined-workflow history only when the Prototype summary passed', as
 })
 
 test('compares the tested PR merge against its event base and includes deletions and both sides of a move', (t) => {
-  const { cwd, git, write, commit } = repository(t)
+  const { cwd, git, write, commit } = buildTestRepository(t)
   write('old.ts')
   write('removed.ts')
   const fork = commit()
@@ -91,7 +91,7 @@ test('compares the tested PR merge against its event base and includes deletions
 })
 
 test('includes unresolved frontend input from a failed push before a documentation-only push', async (t) => {
-  const { cwd, write, commit } = repository(t)
+  const { cwd, write, commit } = buildTestRepository(t)
   write('README.md')
   const verified = commit()
   write('package.json')

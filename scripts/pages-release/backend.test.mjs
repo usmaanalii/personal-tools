@@ -9,7 +9,7 @@ const config = {
   accessToken: 'test-token',
 }
 
-function releaseIo(overrides = {}) {
+function buildReleaseIo(overrides = {}) {
   const calls = []
   const versionReads = []
   const io = {
@@ -27,7 +27,7 @@ function releaseIo(overrides = {}) {
 }
 
 test('verifies and records only the Quran reader deployment before hosted smoke', async () => {
-  const { calls, versionReads, io } = releaseIo()
+  const { calls, versionReads, io } = buildReleaseIo()
 
   await releaseBackend(config, io)
 
@@ -44,7 +44,7 @@ test('verifies and records only the Quran reader deployment before hosted smoke'
 })
 
 test('rejects an unavailable function version after deployment', async () => {
-  const { calls, io } = releaseIo({ version: async () => undefined })
+  const { calls, io } = buildReleaseIo({ version: async () => undefined })
   await assert.rejects(
     releaseBackend(config, io),
     /Unverified quran-reader deployment version/,
@@ -53,7 +53,7 @@ test('rejects an unavailable function version after deployment', async () => {
 })
 
 test('rejects the same version without explicit confirmation that the bundle matches', async () => {
-  const { calls, io } = releaseIo({ version: async () => 1 })
+  const { calls, io } = buildReleaseIo({ version: async () => 1 })
   await assert.rejects(
     releaseBackend(config, io),
     /Unverified quran-reader deployment version/,

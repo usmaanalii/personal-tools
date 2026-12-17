@@ -13,15 +13,15 @@ import {
 } from '../../../../packages/api-contracts/src/quran.ts'
 
 const origin = 'https://usmaanalii.github.io'
-function request(query = 'root=رحم') {
+function buildMufradatRequest(query = 'root=رحم') {
   return new Request(
     `https://example.com/functions/v1/quran-reader/v2/mufradat?${query}`,
     { headers: { Origin: origin } },
   )
 }
-async function withData(
+async function withMufradatData(
   run: (directory: string) => Promise<void>,
-  expanded = false,
+  { expanded = false }: { expanded?: boolean } = {},
 ) {
   const directory = await mkdtemp(join(tmpdir(), 'mufradat-backend-'))
   try {
@@ -39,7 +39,7 @@ async function withData(
     await rm(directory, { recursive: true, force: true })
   }
 }
-function handler(directory: string) {
+function buildMufradatHandler(directory: string) {
   const mufradat = createBundledMufradatReader(
     readFile,
     pathToFileURL(`${directory}/`),
@@ -54,53 +54,10 @@ function handler(directory: string) {
 }
 
 it('returns both Mufradat entries in v2 and their IDs as ambiguous in the legacy response', async () => {
-  await withData(async (directory) => {
-    const read = handler(directory)
-    const response = await read(
-      new Request(
-        'https://example.com/functions/v1/quran-reader/v2/mufradat/entries?root=بعد',
-        { headers: { Origin: origin } },
-      ),
-    )
-    expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({
-      status: 'multiple',
-      entries: [
-        { id: 'jk-l1592', headword: 'بعد' },
-        { id: 'jk-l1605', headword: 'بعد' },
-      ],
-    })
-    expect(await (await read(request('root=بعد'))).json()).toEqual({
-      status: 'ambiguous',
-      ids: ['jk-l1592', 'jk-l1605'],
-    })
-  }, true)
-})
-
-it('returns both reviewed Mufradat matches for بعد through the registered function', async () => {
-  await withData(async (directory) => {
-    const registered =
-      Promise.withResolvers<(request: Request) => Promise<Response>>()
-    const packaged = new URL('../mufradat-data/', import.meta.url)
-    vi.stubGlobal('Deno', {
-      env: { get: () => undefined },
-      serve: (read: (request: Request) => Promise<Response>) =>
-        registered.resolve(read),
-      readFile: (path: URL) => {
-        if (!path.href.startsWith(packaged.href))
-          throw new Error('Unexpected asset path')
-        return readFile(
-          new URL(
-            path.href.slice(packaged.href.length),
-            pathToFileURL(`${directory}/`),
-          ),
-        )
-      },
-    })
-    try {
-      vi.resetModules()
-      await import('../index.ts')
-      const response = await (await registered.promise)(
+  await withMufradatData(
+    async (directory) => {
+      const read = buildMufradatHandler(directory)
+      const response = await read(
         new Request(
           'https://example.com/functions/v1/quran-reader/v2/mufradat/entries?root=بعد',
           { headers: { Origin: origin } },
@@ -109,12 +66,63 @@ it('returns both reviewed Mufradat matches for بعد through the registered fun
       expect(response.status).toBe(200)
       expect(await response.json()).toMatchObject({
         status: 'multiple',
-        entries: [{ id: 'jk-l1592' }, { id: 'jk-l1605' }],
+        entries: [
+          { id: 'jk-l1592', headword: 'بعد' },
+          { id: 'jk-l1605', headword: 'بعد' },
+        ],
       })
-    } finally {
-      vi.unstubAllGlobals()
-    }
-  }, true)
+      expect(
+        await (await read(buildMufradatRequest('root=بعد'))).json(),
+      ).toEqual({
+        status: 'ambiguous',
+        ids: ['jk-l1592', 'jk-l1605'],
+      })
+    },
+    { expanded: true },
+  )
+})
+
+it('returns both reviewed Mufradat matches for بعد through the registered function', async () => {
+  await withMufradatData(
+    async (directory) => {
+      const registered =
+        Promise.withResolvers<(request: Request) => Promise<Response>>()
+      const packaged = new URL('../mufradat-data/', import.meta.url)
+      vi.stubGlobal('Deno', {
+        env: { get: () => undefined },
+        serve: (read: (request: Request) => Promise<Response>) =>
+          registered.resolve(read),
+        readFile: (path: URL) => {
+          if (!path.href.startsWith(packaged.href))
+            throw new Error('Unexpected asset path')
+          return readFile(
+            new URL(
+              path.href.slice(packaged.href.length),
+              pathToFileURL(`${directory}/`),
+            ),
+          )
+        },
+      })
+      try {
+        vi.resetModules()
+        await import('../index.ts')
+        const response = await (await registered.promise)(
+          new Request(
+            'https://example.com/functions/v1/quran-reader/v2/mufradat/entries?root=بعد',
+            { headers: { Origin: origin } },
+          ),
+        )
+        expect(response.status).toBe(200)
+        expect(await response.json()).toMatchObject({
+          status: 'multiple',
+          entries: [{ id: 'jk-l1592' }, { id: 'jk-l1605' }],
+        })
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    },
+    { expanded: true },
+  )
 })
 
 it('returns four reviewed Al-Baqarah matches from release data', async () => {
@@ -125,11 +133,11 @@ it('returns four reviewed Al-Baqarah matches from release data', async () => {
       ['--filter', 'prototype', 'mufradat:data', '--output', directory],
       { stdio: 'pipe' },
     )
-    const read = handler(directory)
+    const read = buildMufradatHandler(directory)
     const results = await Promise.all(
       ['كتب', 'رزق', 'نفق', 'علم'].map(async (root) => {
         const response = await read(
-          request(new URLSearchParams({ root }).toString()),
+          buildMufradatRequest(new URLSearchParams({ root }).toString()),
         )
         expect(response.status).toBe(200)
         return MufradatResponseSchema.parse(await response.json())
@@ -165,8 +173,10 @@ async function replaceAsset(directory: string, path: string, value: unknown) {
 }
 
 it('returns the Arabic entry without Quran Foundation credentials', async () => {
-  await withData(async (directory) => {
-    const response = await handler(directory)(request())
+  await withMufradatData(async (directory) => {
+    const response = await buildMufradatHandler(directory)(
+      buildMufradatRequest(),
+    )
     expect(response.status).toBe(200)
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe(origin)
     const result = MufradatResponseSchema.parse(await response.json())
@@ -188,7 +198,7 @@ it('returns 503 when the source reader is not configured', async () => {
     environment: 'prelive',
     origins: [origin],
   })
-  const response = await read(request())
+  const response = await read(buildMufradatRequest())
   expect(response.status).toBe(503)
   expect(await response.json()).toEqual({
     error: 'Mufradat temporarily unavailable.',
@@ -196,7 +206,7 @@ it('returns 503 when the source reader is not configured', async () => {
 })
 
 it('returns 503 when a Mufradat request is cancelled during a stalled article read', async () => {
-  await withData(async (directory) => {
+  await withMufradatData(async (directory) => {
     const started = Promise.withResolvers<void>()
     const stalledArticle = Promise.withResolvers<Uint8Array>()
     const mufradat = createBundledMufradatReader(
@@ -219,7 +229,9 @@ it('returns 503 when a Mufradat request is cancelled during a stalled article re
     })
     const controller = new AbortController()
 
-    const response = read(new Request(request(), { signal: controller.signal }))
+    const response = read(
+      new Request(buildMufradatRequest(), { signal: controller.signal }),
+    )
     const first = await Promise.race([
       started.promise.then(() => 'started'),
       response,
@@ -278,14 +290,19 @@ it.each([
     status: 200,
   },
 ])('$description', async ({ query, status }) => {
-  await withData(async (directory) => {
-    expect((await handler(directory)(request(query))).status).toBe(status)
+  await withMufradatData(async (directory) => {
+    expect(
+      (await buildMufradatHandler(directory)(buildMufradatRequest(query)))
+        .status,
+    ).toBe(status)
   })
 })
 
 it('returns the Allah entry when its lemma overrides the root', async () => {
-  await withData(async (directory) => {
-    const response = await handler(directory)(request('root=رحم&lemma=ٱللَّه'))
+  await withMufradatData(async (directory) => {
+    const response = await buildMufradatHandler(directory)(
+      buildMufradatRequest('root=رحم&lemma=ٱللَّه'),
+    )
     expect(MufradatResponseSchema.parse(await response.json())).toMatchObject({
       status: 'matched',
       entry: { id: 'jk-l575', headword: 'اله' },
@@ -294,18 +311,20 @@ it('returns the Allah entry when its lemma overrides the root', async () => {
 })
 
 it('returns no match when the lemma mapping is explicitly empty', async () => {
-  await withData(async (directory) => {
+  await withMufradatData(async (directory) => {
     await replaceAsset(directory, 'index.json', {
       roots: { رحم: ['jk-l5840'] },
       lemmas: { رَحِيم: [] },
     })
-    const response = await handler(directory)(request('root=رحم&lemma=رَحِيم'))
+    const response = await buildMufradatHandler(directory)(
+      buildMufradatRequest('root=رحم&lemma=رَحِيم'),
+    )
     expect(await response.json()).toEqual({ status: 'missing' })
   })
 })
 
 it('returns 503 for altered entry text and returns the match after the file is restored', async () => {
-  await withData(async (directory) => {
+  await withMufradatData(async (directory) => {
     const path = join(directory, 'entries/jk-l5840.json')
     const original = await readFile(path)
     const entry = MufradatEntrySchema.parse(
@@ -315,27 +334,31 @@ it('returns 503 for altered entry text and returns the match after the file is r
       path,
       JSON.stringify({ ...entry, paragraphs: ['Changed source wording'] }),
     )
-    const read = handler(directory)
-    const failed = await read(request())
+    const read = buildMufradatHandler(directory)
+    const failed = await read(buildMufradatRequest())
     expect(failed.status).toBe(503)
     expect(await failed.json()).toEqual({
       error: 'Mufradat temporarily unavailable.',
     })
     await writeFile(path, original)
     expect(
-      MufradatResponseSchema.parse(await (await read(request())).json()),
+      MufradatResponseSchema.parse(
+        await (await read(buildMufradatRequest())).json(),
+      ),
     ).toMatchObject({ status: 'matched', entry: { id: 'jk-l5840' } })
   })
 })
 
 it('returns 503 when an entry ID differs from the reviewed mapping', async () => {
-  await withData(async (directory) => {
+  await withMufradatData(async (directory) => {
     const path = 'entries/jk-l5840.json'
     const original = MufradatEntrySchema.parse(
       JSON.parse(await readFile(join(directory, path), 'utf8')),
     )
     await replaceAsset(directory, path, { ...original, id: 'jk-l3990' })
-    const response = await handler(directory)(request())
+    const response = await buildMufradatHandler(directory)(
+      buildMufradatRequest(),
+    )
     expect(response.status).toBe(503)
     expect(await response.json()).toEqual({
       error: 'Mufradat temporarily unavailable.',
@@ -344,7 +367,7 @@ it('returns 503 when an entry ID differs from the reviewed mapping', async () =>
 })
 
 it('returns the same match on a repeat lookup after the bundled files change', async () => {
-  await withData(async (directory) => {
+  await withMufradatData(async (directory) => {
     const { legacy: read } = createBundledMufradatReader(
       readFile,
       pathToFileURL(`${directory}/`),
@@ -420,12 +443,14 @@ it('reloads the oldest Mufradat article after the cache reaches capacity', async
 })
 
 it('returns ambiguous candidates when a key maps to several entries', async () => {
-  await withData(async (directory) => {
+  await withMufradatData(async (directory) => {
     await replaceAsset(directory, 'index.json', {
       roots: { رحم: ['jk-l5840', 'jk-l3990'] },
       lemmas: {},
     })
-    const response = await handler(directory)(request())
+    const response = await buildMufradatHandler(directory)(
+      buildMufradatRequest(),
+    )
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({
       status: 'ambiguous',
@@ -435,8 +460,10 @@ it('returns ambiguous candidates when a key maps to several entries', async () =
 })
 
 it('returns no match for an unreviewed root', async () => {
-  await withData(async (directory) => {
-    const response = await handler(directory)(request('root=بسم'))
+  await withMufradatData(async (directory) => {
+    const response = await buildMufradatHandler(directory)(
+      buildMufradatRequest('root=بسم'),
+    )
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ status: 'missing' })
   })

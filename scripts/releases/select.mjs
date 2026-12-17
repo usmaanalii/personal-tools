@@ -43,7 +43,7 @@ const verification = await workflowComparison(
   event.pull_request?.base?.sha,
 )
 const { reason } = verificationPlan(verification.paths)
-const selected = []
+const selectedProjects = []
 for (const config of projects()) {
   let production
   if (!isPullRequest) {
@@ -70,7 +70,7 @@ for (const config of projects()) {
     summary: env.GITHUB_STEP_SUMMARY,
   })
   if (quality)
-    selected.push({
+    selectedProjects.push({
       key: config.key,
       environment: config.environment,
       node: config.node,
@@ -81,5 +81,5 @@ for (const config of projects()) {
 
 appendFileSync(
   process.env.GITHUB_OUTPUT,
-  `matrix=${JSON.stringify({ include: selected })}\nany=${selected.length > 0}\n`,
+  `matrix=${JSON.stringify({ include: selectedProjects })}\nany=${selectedProjects.length > 0}\n`,
 )

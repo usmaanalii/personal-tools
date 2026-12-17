@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
-  asset,
+  getQulAssetUrl,
   fontIntegrity,
-  supportPageFont,
+  mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
 import { server } from '../src/test-server'
 import MushafInteractionLab from './mushaf-interaction-lab'
@@ -18,7 +18,7 @@ afterEach(() => {
 
 it('independently toggles two Arabic words and clears the remaining highlight', async () => {
   const user = userEvent.setup()
-  supportPageFont()
+  mockPageFontAndGetRegistry()
   const firstWord = { glyph: '', ref: '1:1:1', text: 'بِسۡمِ' }
   const secondWord = { glyph: '', ref: '1:1:2', text: 'ٱللَّهِ' }
   const request = vi.fn(() =>
@@ -30,7 +30,7 @@ it('independently toggles two Arabic words and clears the remaining highlight', 
       ],
     }),
   )
-  server.use(http.get(asset('p1.json'), request))
+  server.use(http.get(getQulAssetUrl('p1.json'), request))
   render(<MushafInteractionLab />)
 
   const first = await screen.findByRole('button', { name: firstWord.text })

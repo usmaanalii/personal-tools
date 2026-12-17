@@ -5,9 +5,9 @@ import { http, HttpResponse } from 'msw'
 import { expect, it, vi } from 'vitest'
 import { server } from '../src/test-server'
 import {
-  asset,
+  getQulAssetUrl,
   fontIntegrity,
-  fontResponse,
+  buildFontResponse,
 } from '../src/features/mushaf/mushaf.test-data'
 import {
   makePageOneResponse,
@@ -15,7 +15,7 @@ import {
 } from '../src/features/mushaf/quran-foundation.test-data'
 import MushafLab from './mushaf-lab'
 
-const pathname = (file: string) =>
+const getQuranComAssetUrl = (file: string) =>
   new URL(
     `${import.meta.env.BASE_URL}quran-com-mushaf/${file}`,
     window.location.origin,
@@ -25,10 +25,10 @@ const fixtureFontDigest = 'OXTiLz6xtzuffE4RjZqRvcPGtei7xMUBuytA1xf/XGo='
 
 function servePageOne(onTestFinished: (callback: () => void) => void) {
   server.use(
-    http.get(pathname('page-1.json'), () =>
+    http.get(getQuranComAssetUrl('page-1.json'), () =>
       HttpResponse.json(makePageOneResponse()),
     ),
-    http.get(pathname('page-1.woff2'), () =>
+    http.get(getQuranComAssetUrl('page-1.woff2'), () =>
       HttpResponse.arrayBuffer(pageFont),
     ),
   )
@@ -56,9 +56,9 @@ function servePageOne(onTestFinished: (callback: () => void) => void) {
 const editionApi = 'https://edge.example/functions/v1/quran-com-mushaf/pages'
 const editionFonts = 'https://verses.quran.foundation/fonts/quran/hafs/v2/woff2'
 
-function serveEdition(
+function mockEditionAndSetLocation(
   onTestFinished: (callback: () => void) => void,
-  initialPage: number,
+  { initialPage }: { initialPage: number },
 ) {
   const original = window.location.href
   const direct = new URL(original)
@@ -164,7 +164,7 @@ it('opens the requested page from its link and exposes that page’s word refere
   const reference = '18:75:1'
   const arabic = 'قَالَ'
 
-  serveEdition(onTestFinished, number)
+  mockEditionAndSetLocation(onTestFinished, { initialPage: number })
   server.use(
     http.get(`${editionApi}/${number}`, () =>
       HttpResponse.json({
@@ -201,7 +201,7 @@ it('keeps words hidden behind a load error for a mismatched font and displays th
   servePageOne(onTestFinished)
   server.use(
     http.get(
-      pathname('page-1.woff2'),
+      getQuranComAssetUrl('page-1.woff2'),
       () => HttpResponse.arrayBuffer(new ArrayBuffer(4)),
       { once: true },
     ),
@@ -232,7 +232,7 @@ it('keeps an edition page hidden when the font bytes do not match the page', asy
 }) => {
   const page = 302
 
-  serveEdition(onTestFinished, page)
+  mockEditionAndSetLocation(onTestFinished, { initialPage: page })
   server.use(
     http.get(`${editionFonts}/p${page}.woff2`, () =>
       HttpResponse.arrayBuffer(new ArrayBuffer(4)),
@@ -253,7 +253,7 @@ it('moves from the penultimate page to the last page and updates the shareable U
 }) => {
   const last = 604
 
-  serveEdition(onTestFinished, last - 1)
+  mockEditionAndSetLocation(onTestFinished, { initialPage: last - 1 })
   const user = userEvent.setup()
   render(<MushafLab defaultSource="quran-com" />)
   const page = await screen.findByRole('region', {
@@ -285,7 +285,7 @@ it('shows the surah heading and basmallah before the first selectable word', asy
   const number = 2
   const arabic = 'ذَٰلِكَ'
 
-  serveEdition(onTestFinished, number)
+  mockEditionAndSetLocation(onTestFinished, { initialPage: number })
   server.use(
     http.get(`${editionApi}/${number}`, () =>
       HttpResponse.json({
@@ -328,7 +328,7 @@ it('jumps directly to the page number entered by the reader', async ({
   const target = 302
   const user = userEvent.setup()
 
-  serveEdition(onTestFinished, 1)
+  mockEditionAndSetLocation(onTestFinished, { initialPage: 1 })
   render(<MushafLab defaultSource="quran-com" />)
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
   const input = screen.getByRole('spinbutton', { name: 'Page number' })
@@ -355,7 +355,7 @@ it('shows a retryable error when a word has no readable Arabic', async ({
     throw new Error('The fixture requires a first word')
   servePageOne(onTestFinished)
   server.use(
-    http.get(pathname('page-1.json'), () =>
+    http.get(getQuranComAssetUrl('page-1.json'), () =>
       HttpResponse.json({
         ...response,
         verses: [
@@ -386,7 +386,7 @@ it('rejects a numbered page with a noncanonical word reference', async ({
   onTestFinished,
 }) => {
   const number = 302
-  serveEdition(onTestFinished, number)
+  mockEditionAndSetLocation(onTestFinished, { initialPage: number })
   server.use(
     http.get(`${editionApi}/${number}`, () =>
       HttpResponse.json({
@@ -425,9 +425,9 @@ it('preserves a supported page and keeps a delayed Quran.com response out of Tar
   const tarteelWord = 'بِسۡمِ'
   const pending = Promise.withResolvers<void>()
   const requested = Promise.withResolvers<void>()
-  serveEdition(onTestFinished, number)
+  mockEditionAndSetLocation(onTestFinished, { initialPage: number })
   server.use(
-    http.get(asset(`p${number}.json`), () =>
+    http.get(getQulAssetUrl(`p${number}.json`), () =>
       HttpResponse.json({
         page: number,
         fontIntegrity,
@@ -440,7 +440,7 @@ it('preserves a supported page and keeps a delayed Quran.com response out of Tar
         ],
       }),
     ),
-    http.get(asset(`p${number}.woff2`), fontResponse),
+    http.get(getQulAssetUrl(`p${number}.woff2`), buildFontResponse),
     http.get(`${editionApi}/${number}`, async () => {
       requested.resolve()
       await pending.promise

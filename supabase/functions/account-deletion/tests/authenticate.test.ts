@@ -4,7 +4,7 @@ import { authenticateAccountDeletion } from '../authenticate'
 import { accountDeletionHandler } from '../handler'
 import { server } from '../../tests/server'
 
-function requestForAccount({ anonymous = false } = {}) {
+function mockAccountAndBuildRequest({ anonymous = false } = {}) {
   const accountId = crypto.randomUUID()
   const sessionId = crypto.randomUUID()
   const claims = Buffer.from(
@@ -37,7 +37,7 @@ function requestForAccount({ anonymous = false } = {}) {
 }
 
 it('returns 401 for a recognised token with an inactive session', async () => {
-  const { request } = requestForAccount()
+  const { request } = mockAccountAndBuildRequest()
 
   const response = await accountDeletionHandler(request, {
     authenticate: authenticateAccountDeletion({
@@ -52,7 +52,7 @@ it('returns 401 for a recognised token with an inactive session', async () => {
 })
 
 it('returns 401 for an anonymous account with an active session', async () => {
-  const { request } = requestForAccount({ anonymous: true })
+  const { request } = mockAccountAndBuildRequest({ anonymous: true })
 
   const response = await accountDeletionHandler(request, {
     authenticate: authenticateAccountDeletion({
@@ -67,7 +67,7 @@ it('returns 401 for an anonymous account with an active session', async () => {
 })
 
 it('returns 503 with verification_unavailable when the auth provider is unavailable', async () => {
-  const { request } = requestForAccount()
+  const { request } = mockAccountAndBuildRequest()
   server.use(
     http.get('https://supabase.example/auth/v1/user', () =>
       HttpResponse.json(

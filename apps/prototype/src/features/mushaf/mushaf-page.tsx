@@ -6,7 +6,7 @@ import {
   useMemo,
   useState,
 } from 'react'
-import { linePadding, wordGap } from './mushaf-fit'
+import { linePaddingCqi, wordGapCqi } from './mushaf-fit'
 import { createQulSource } from './mushaf-pages'
 import { acquirePage, type FittedPage } from './mushaf-resources'
 import type { MushafLine, MushafSource, WordReference } from './mushaf-source'
@@ -80,8 +80,8 @@ export function MushafPage({
       data-opening={number <= 2}
       style={
         {
-          '--mushaf-line-padding': `${linePadding}cqi`,
-          '--mushaf-word-gap': `${wordGap}cqi`,
+          '--mushaf-line-padding': `${linePaddingCqi}cqi`,
+          '--mushaf-word-gap': `${wordGapCqi}cqi`,
         } as CSSProperties
       }
     >

@@ -7,11 +7,11 @@ import { makeRetainedPageOne } from './quran-foundation.test-data'
 import { createQuranFoundationSource } from './quran-foundation-source'
 import { MushafPage } from './mushaf-page'
 import {
-  asset,
+  getQulAssetUrl,
   fontIntegrity,
-  fontResponse,
-  pageResponse,
-  supportPageFont,
+  buildFontResponse,
+  buildQulPageResponse,
+  mockPageFontAndGetRegistry,
 } from './mushaf.test-data'
 
 const fixtureIntegrity = fontIntegrity.slice('sha256-'.length)
@@ -25,8 +25,8 @@ afterEach(() => {
 })
 
 it('renders readable Arabic in an embedded, read-only page', async () => {
-  supportPageFont()
-  server.use(http.get(asset('p1.json'), pageResponse))
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   render(<MushafPage number={1} />)
 
   const reading = await screen.findByRole('region', { name: 'Mushaf page 1' })
@@ -38,9 +38,9 @@ it('renders readable Arabic in an embedded, read-only page', async () => {
 })
 
 it('shares concurrent page requests and keeps the font until both readers leave', async () => {
-  const fonts = supportPageFont()
-  const requested = vi.fn(pageResponse)
-  server.use(http.get(asset('p1.json'), requested))
+  const fonts = mockPageFontAndGetRegistry()
+  const requested = vi.fn(buildQulPageResponse)
+  server.use(http.get(getQulAssetUrl('p1.json'), requested))
   const first = render(<MushafPage number={1} />)
   const second = render(<MushafPage number={1} />)
 
@@ -60,12 +60,15 @@ it('shares concurrent page requests and keeps the font until both readers leave'
 })
 
 it('loads both assets from a supplied directory', async () => {
-  supportPageFont()
+  mockPageFontAndGetRegistry()
   const directory = new URL('/catalogue/qul/', window.location.origin)
   server.use(
-    http.get(new URL('p1.json', directory).href, pageResponse),
-    http.get(new URL('p1.woff2', directory).href, fontResponse),
-    http.get(asset('p1.json'), () => new HttpResponse(null, { status: 404 })),
+    http.get(new URL('p1.json', directory).href, buildQulPageResponse),
+    http.get(new URL('p1.woff2', directory).href, buildFontResponse),
+    http.get(
+      getQulAssetUrl('p1.json'),
+      () => new HttpResponse(null, { status: 404 }),
+    ),
   )
   render(<MushafPage number={1} assetBaseUrl={directory.href} />)
 
@@ -75,7 +78,7 @@ it('loads both assets from a supplied directory', async () => {
 })
 
 it('renders a Foundation page with externally controlled highlights and canonical word activation', async () => {
-  supportPageFont()
+  mockPageFontAndGetRegistry()
   const pageUrl = 'https://example.test/quran/pages/1'
   const source = createQuranFoundationSource(pageUrl)
   const activate = vi.fn()
@@ -88,7 +91,7 @@ it('renders a Foundation page with externally controlled highlights and canonica
   )
   server.use(
     http.get(pageUrl, requestPage),
-    http.get(foundationFont(1), fontResponse),
+    http.get(foundationFont(1), buildFontResponse),
   )
   const reader = render(
     <MushafPage number={1} source={source} onWordActivate={activate} />,
@@ -124,11 +127,11 @@ it('renders a Foundation page with externally controlled highlights and canonica
 })
 
 it('keeps same-number QUL and Foundation readers on independent fonts', async () => {
-  const fonts = supportPageFont()
+  const fonts = mockPageFontAndGetRegistry()
   const url = 'https://example.test/quran/pages/1'
   const source = createQuranFoundationSource(url)
   server.use(
-    http.get(asset('p1.json'), pageResponse),
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
     http.get(url, () =>
       HttpResponse.json({
         ...makeRetainedPageOne('كَلِمَةٌ'),
@@ -136,7 +139,7 @@ it('keeps same-number QUL and Foundation readers on independent fonts', async ()
         fontSha256: fixtureIntegrity,
       }),
     ),
-    http.get(foundationFont(1), fontResponse),
+    http.get(foundationFont(1), buildFontResponse),
   )
 
   const qul = render(<MushafPage number={1} />)
@@ -154,7 +157,7 @@ it('keeps same-number QUL and Foundation readers on independent fonts', async ()
 })
 
 it('shares concurrent Foundation reads and revalidates a later visit even with an active reader', async () => {
-  const fonts = supportPageFont()
+  const fonts = mockPageFontAndGetRegistry()
   const url = 'https://example.test/quran/pages/1'
   const fetchPage = vi.fn(globalThis.fetch)
   const source = createQuranFoundationSource(url, fetchPage)
@@ -167,7 +170,10 @@ it('shares concurrent Foundation reads and revalidates a later visit even with a
     })
   })
   let requestCount = 0
-  server.use(http.get(url, request), http.get(foundationFont(1), fontResponse))
+  server.use(
+    http.get(url, request),
+    http.get(foundationFont(1), buildFontResponse),
+  )
 
   const first = render(<MushafPage number={1} source={source} />)
   const second = render(<MushafPage number={1} source={source} />)
@@ -191,14 +197,14 @@ it('shares concurrent Foundation reads and revalidates a later visit even with a
 })
 
 it('discards a delayed Foundation page when switched to QUL at the same number', async () => {
-  const fonts = supportPageFont()
+  const fonts = mockPageFontAndGetRegistry()
   const url = 'https://example.test/quran/pages/1'
   const source = createQuranFoundationSource(url)
   const started = Promise.withResolvers<void>()
   const response = Promise.withResolvers<Response>()
   const canceled = Promise.withResolvers<void>()
   server.use(
-    http.get(asset('p1.json'), pageResponse),
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
     http.get(url, ({ request }) => {
       request.signal.addEventListener('abort', () => canceled.resolve(), {
         once: true,
@@ -206,7 +212,7 @@ it('discards a delayed Foundation page when switched to QUL at the same number',
       started.resolve()
       return response.promise
     }),
-    http.get(foundationFont(1), fontResponse),
+    http.get(foundationFont(1), buildFontResponse),
   )
   const reader = render(<MushafPage number={1} source={source} />)
   await started.promise

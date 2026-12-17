@@ -23,12 +23,12 @@ export async function proxy(request: NextRequest) {
   if (error || !writeSessionCookies(response, origin, data.session))
     return response
 
-  const rotated = response.cookies.getAll()
-  rotated.forEach((cookie) => {
+  const rotatedCookies = response.cookies.getAll()
+  rotatedCookies.forEach((cookie) => {
     request.cookies.set(cookie.name, cookie.value)
   })
   const forwarded = NextResponse.next({ request: { headers: request.headers } })
-  rotated.forEach((cookie) => {
+  rotatedCookies.forEach((cookie) => {
     forwarded.cookies.set(cookie)
   })
   forwarded.headers.set('cache-control', 'private, no-store')

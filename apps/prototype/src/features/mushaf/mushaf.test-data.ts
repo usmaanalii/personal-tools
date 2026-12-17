@@ -5,10 +5,10 @@ import { server } from '../../test-server'
 export const fontIntegrity =
   'sha256-3z9hmASpL9tAVxktxD3XSOp3itxSvEmM6AUkwBS4ERk='
 
-export const asset = (file: string) =>
+export const getQulAssetUrl = (file: string) =>
   new URL(`${import.meta.env.BASE_URL}qul/${file}`, window.location.origin).href
 
-export function pageResponse() {
+export function buildQulPageResponse() {
   return HttpResponse.json({
     page: 1,
     fontIntegrity,
@@ -26,12 +26,12 @@ export function pageResponse() {
   })
 }
 
-export function fontResponse() {
+export function buildFontResponse() {
   return HttpResponse.arrayBuffer(new ArrayBuffer(4))
 }
 
-export function supportPageFont() {
-  server.use(http.get(asset('p1.woff2'), fontResponse))
+export function mockPageFontAndGetRegistry() {
+  server.use(http.get(getQulAssetUrl('p1.woff2'), buildFontResponse))
   vi.stubGlobal(
     'FontFace',
     class {

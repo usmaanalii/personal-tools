@@ -180,18 +180,18 @@ export function createSupabaseAuth({
       } = client.onAuthStateChange((_event, session) => {
         window.clearTimeout(expiryTimer)
         const current = sessionSchema.safeParse(session)
-        const remaining = current.success
+        const remainingMs = current.success
           ? current.data.expires_at * 1000 - Date.now()
           : 0
 
-        if (!current.success || remaining <= 0) {
+        if (!current.success || remainingMs <= 0) {
           listener({ status: 'guest' })
           return
         }
 
         expiryTimer = window.setTimeout(
           () => listener({ status: 'guest' }),
-          remaining,
+          remainingMs,
         )
         listener(createAuthenticatedSession(current.data.user))
       })

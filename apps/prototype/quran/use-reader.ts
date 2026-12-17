@@ -131,9 +131,9 @@ export function useReader(chapters: readonly [Chapter, ...Chapter[]]) {
     const occurrence = refreshed.verses
       .find((verse) => verse.number === word.verse)
       ?.words?.find((item) => sameOccurrence(word, item))
-    const compatible =
+    const compatibleOccurrence =
       occurrence?.arabic === word.arabic ? occurrence : undefined
-    const grammar: WordGrammar = compatible?.grammar ?? {
+    const grammar: WordGrammar = compatibleOccurrence?.grammar ?? {
       status: 'unavailable',
     }
     if (grammar.status === 'temporarily_unavailable') return 'failed'
@@ -156,7 +156,11 @@ export function useReader(chapters: readonly [Chapter, ...Chapter[]]) {
               ...verse,
               words: verse.words.map((item) =>
                 sameOccurrence(word, item)
-                  ? { ...item, grammar, availability: compatible?.availability }
+                  ? {
+                      ...item,
+                      grammar,
+                      availability: compatibleOccurrence?.availability,
+                    }
                   : item,
               ),
             }

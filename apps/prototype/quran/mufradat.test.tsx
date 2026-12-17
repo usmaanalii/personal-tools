@@ -8,7 +8,7 @@ import { buildMufradatEntry } from './mufradat-fixtures.test-data'
 import userEvent from '@testing-library/user-event'
 
 const endpoint = `${quranEndpoint}/mufradat/entries`
-function word() {
+function buildMufradatWord() {
   return buildWord({
     position: 4,
     arabic: 'ٱلرَّحِيمِ',
@@ -29,7 +29,7 @@ function word() {
     },
   })
 }
-function serve() {
+function mockMufradatEntry() {
   server.use(
     http.get(endpoint, ({ request }) => {
       const query = new URL(request.url).searchParams
@@ -48,8 +48,8 @@ function serve() {
 }
 
 it('shows the Arabic entry and its source', async () => {
-  serve()
-  render(<WordMufradat word={word()} />)
+  mockMufradatEntry()
+  render(<WordMufradat word={buildMufradatWord()} />)
   const article = within(await screen.findByRole('article', { name: 'رحم' }))
   expect(article.getByText(/^رحم : الرحم رحم المرأة/)).toHaveAttribute(
     'dir',
@@ -79,7 +79,7 @@ it('renders every verified entry returned by the complete-result API', async () 
       }),
     ),
   )
-  render(<WordMufradat word={word()} />)
+  render(<WordMufradat word={buildMufradatWord()} />)
   expect(await screen.findByRole('article', { name: 'رحم' })).toBeVisible()
   expect(screen.getByRole('article', { name: 'حمد' })).toBeVisible()
   expect(
@@ -107,7 +107,7 @@ it('shows distinct verified entries when a word has different stem matches', asy
       return new HttpResponse(null, { status: 400 })
     }),
   )
-  const selected = word()
+  const selected = buildMufradatWord()
   if (selected.grammar?.status !== 'available')
     throw new Error('Expected available grammar fixture')
   render(
@@ -140,9 +140,9 @@ it('shows distinct verified entries when a word has different stem matches', asy
 })
 
 it('hides the previous entry and resets its expansion after changing words', async () => {
-  serve()
+  mockMufradatEntry()
   const user = userEvent.setup()
-  const view = render(<WordMufradat word={word()} />)
+  const view = render(<WordMufradat word={buildMufradatWord()} />)
 
   await screen.findByRole('article', { name: 'رحم' })
   await user.click(
@@ -168,7 +168,7 @@ it('hides the previous entry and resets its expansion after changing words', asy
     'No verified Mufradāt entry is available for this word.',
   )
 
-  view.rerender(<WordMufradat word={word()} />)
+  view.rerender(<WordMufradat word={buildMufradatWord()} />)
   await screen.findByRole('article', { name: 'رحم' })
 
   expect(
@@ -188,13 +188,13 @@ it('cancels Mufradāt for the previous occurrence even when both words share a s
       return pending.promise
     }),
   )
-  const selected = word()
+  const selected = buildMufradatWord()
 
   const view = render(<WordMufradat word={selected} />)
   const previousRequest = await started.promise
 
   try {
-    serve()
+    mockMufradatEntry()
     view.rerender(
       <WordMufradat word={{ ...selected, verse: 3, position: 2 }} />,
     )
@@ -209,13 +209,13 @@ it('cancels Mufradāt for the previous occurrence even when both words share a s
 it('shows the load error and focuses the dictionary after retry', async () => {
   server.use(http.get(endpoint, () => new HttpResponse(null, { status: 503 })))
   const user = userEvent.setup()
-  render(<WordMufradat word={word()} />)
+  render(<WordMufradat word={buildMufradatWord()} />)
   await waitFor(() =>
     expect(screen.getByRole('status')).toHaveTextContent(
       'Mufradāt temporarily unavailable.',
     ),
   )
-  serve()
+  mockMufradatEntry()
   const retry = screen.getByRole('button', { name: 'Retry Mufradāt' })
   await user.click(retry)
   expect(await screen.findByRole('article', { name: 'رحم' })).toBeVisible()
@@ -233,7 +233,7 @@ it('shows an ambiguous match message without displaying an Arabic entry', async 
       HttpResponse.json({ status: 'ambiguous', ids: ['jk-l5840', 'jk-l3990'] }),
     ),
   )
-  render(<WordMufradat word={word()} />)
+  render(<WordMufradat word={buildMufradatWord()} />)
   await waitFor(() =>
     expect(screen.getByRole('status')).toHaveTextContent(
       'More than one Mufradāt entry may match. No entry has been selected.',
@@ -263,7 +263,7 @@ it('shows no verified entry without making a request when grammar is unavailable
 
 it('shows that no verified entry is available', async () => {
   server.use(http.get(endpoint, () => HttpResponse.json({ status: 'missing' })))
-  render(<WordMufradat word={word()} />)
+  render(<WordMufradat word={buildMufradatWord()} />)
   expect(
     await screen.findByText(
       'No verified Mufradāt entry is available for this word.',
@@ -273,10 +273,10 @@ it('shows that no verified entry is available', async () => {
 })
 
 it('expands and collapses the Arabic excerpt without moving keyboard focus', async () => {
-  serve()
+  mockMufradatEntry()
   const fullParagraph = buildMufradatEntry().paragraphs.join(' ')
   const user = userEvent.setup()
-  render(<WordMufradat word={word()} />)
+  render(<WordMufradat word={buildMufradatWord()} />)
   await screen.findByRole('article', { name: 'رحم' })
   expect(screen.queryByText(fullParagraph)).not.toBeInTheDocument()
   expect(screen.getByText(/^رحم : الرحم رحم المرأة/)).toBeVisible()

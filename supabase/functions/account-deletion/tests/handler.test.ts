@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { accountDeletionHandler } from '../handler'
 
-function request(body: unknown, token?: string) {
+function buildDeletionRequest(body: unknown, token?: string) {
   return new Request('https://example.com/functions/v1/account-deletion', {
     method: 'POST',
     headers: {
@@ -12,7 +12,7 @@ function request(body: unknown, token?: string) {
   })
 }
 
-function session() {
+function buildSession() {
   return { accountId: crypto.randomUUID(), sessionId: crypto.randomUUID() }
 }
 
@@ -20,7 +20,7 @@ it('returns 405 with Allow: POST for GET', async () => {
   const response = await accountDeletionHandler(
     new Request('https://example.com/functions/v1/account-deletion'),
     {
-      authenticate: async () => session(),
+      authenticate: async () => buildSession(),
       confirm: async () => 'deleted',
     },
   )
@@ -33,7 +33,7 @@ it('returns 401 with authentication_required for an unauthenticated confirmation
   const confirm = vi.fn(async () => 'deleted' as const)
 
   const response = await accountDeletionHandler(
-    request({ action: 'confirm', intent: crypto.randomUUID() }),
+    buildDeletionRequest({ action: 'confirm', intent: crypto.randomUUID() }),
     {
       authenticate: async () => undefined,
       confirm,
@@ -49,7 +49,7 @@ it('returns 400 with invalid_request when a signed-in caller supplies a deletion
   const confirm = vi.fn(async () => 'deleted' as const)
 
   const response = await accountDeletionHandler(
-    request(
+    buildDeletionRequest(
       {
         action: 'confirm',
         intent: crypto.randomUUID(),
@@ -58,7 +58,7 @@ it('returns 400 with invalid_request when a signed-in caller supplies a deletion
       'test-session',
     ),
     {
-      authenticate: async () => session(),
+      authenticate: async () => buildSession(),
       confirm,
     },
   )
@@ -70,7 +70,7 @@ it('returns 400 with invalid_request when a signed-in caller supplies a deletion
 
 it('returns 409 with invalid_intent when confirmation reports an invalid intent', async () => {
   const response = await accountDeletionHandler(
-    request(
+    buildDeletionRequest(
       {
         action: 'confirm',
         intent: crypto.randomUUID(),
@@ -78,7 +78,7 @@ it('returns 409 with invalid_intent when confirmation reports an invalid intent'
       'test-session',
     ),
     {
-      authenticate: async () => session(),
+      authenticate: async () => buildSession(),
       confirm: async () => 'invalid_intent',
     },
   )
@@ -88,10 +88,10 @@ it('returns 409 with invalid_intent when confirmation reports an invalid intent'
 })
 
 it('returns an empty 204 when the signed-in session confirms its intent', async () => {
-  const signedIn = session()
+  const signedIn = buildSession()
   const intent = crypto.randomUUID()
   const response = await accountDeletionHandler(
-    request({ action: 'confirm', intent }, 'test-session'),
+    buildDeletionRequest({ action: 'confirm', intent }, 'test-session'),
     {
       authenticate: async () => signedIn,
       confirm: async (actor, candidate) =>
@@ -109,7 +109,7 @@ it('returns an empty 204 when the signed-in session confirms its intent', async 
 
 it('returns 202 with pending status when confirmation reports a pending deletion', async () => {
   const response = await accountDeletionHandler(
-    request(
+    buildDeletionRequest(
       {
         action: 'confirm',
         intent: crypto.randomUUID(),
@@ -117,7 +117,7 @@ it('returns 202 with pending status when confirmation reports a pending deletion
       'test-session',
     ),
     {
-      authenticate: async () => session(),
+      authenticate: async () => buildSession(),
       confirm: async () => 'pending',
     },
   )
@@ -128,7 +128,7 @@ it('returns 202 with pending status when confirmation reports a pending deletion
 
 it('returns 503 with verification_unavailable when session verification throws', async () => {
   const response = await accountDeletionHandler(
-    request(
+    buildDeletionRequest(
       {
         action: 'confirm',
         intent: crypto.randomUUID(),
@@ -149,7 +149,7 @@ it('returns 503 with verification_unavailable when session verification throws',
 
 it('returns 503 with confirmation_unavailable when confirmation throws', async () => {
   const response = await accountDeletionHandler(
-    request(
+    buildDeletionRequest(
       {
         action: 'confirm',
         intent: crypto.randomUUID(),
@@ -157,7 +157,7 @@ it('returns 503 with confirmation_unavailable when confirmation throws', async (
       'test-session',
     ),
     {
-      authenticate: async () => session(),
+      authenticate: async () => buildSession(),
       confirm: async () => {
         throw new Error('Private database details')
       },

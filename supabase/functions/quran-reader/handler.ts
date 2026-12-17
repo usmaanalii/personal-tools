@@ -55,8 +55,8 @@ export function createQuranHandler(config: Config) {
     mufradat,
     timeoutMs,
   })
-  let windowStart = Date.now()
-  let requests = 0
+  let windowStartMs = Date.now()
+  let requestCount = 0
 
   return async (request: Request): Promise<Response> => {
     const origin = request.headers.get('origin')
@@ -125,12 +125,12 @@ export function createQuranHandler(config: Config) {
       return error('Invalid chapter or page.', 400)
     if (!coverage && !dictionary && !foundation.isConfigured)
       return error('Quran content is not configured yet.', 503)
-    if (Date.now() - windowStart >= 60_000) {
-      windowStart = Date.now()
-      requests = 0
+    if (Date.now() - windowStartMs >= 60_000) {
+      windowStartMs = Date.now()
+      requestCount = 0
     }
     // A bounded per-isolate budget, not a global or per-user rate limiter.
-    if (++requests > 60)
+    if (++requestCount > 60)
       return buildApiErrorResponse(
         'Too many requests. Please try again shortly.',
         {

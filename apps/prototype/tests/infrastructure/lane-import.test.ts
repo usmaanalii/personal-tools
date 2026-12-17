@@ -13,7 +13,7 @@ import {
 const importer = new URL('../../scripts/lane-data/import.py', import.meta.url)
   .pathname
 
-async function expandedEntry(output: string, id: string) {
+async function readExpandedEntry(output: string, id: string) {
   const catalogue = LaneCatalogueSchema.parse(
     JSON.parse(await readFile(join(output, 'catalogue.json'), 'utf8')),
   )
@@ -41,7 +41,7 @@ it('generates source-derived entries for the previously unsupported Quranic root
       'n44085',
       'n44086',
     ])
-    const entry = await expandedEntry(output, 'n44080')
+    const entry = await readExpandedEntry(output, 'n44080')
     expect(entry).toMatchObject({ id: 'n44080', root: 'نفق', file: 'un1.xml' })
     expect(entry.blocks.length).toBeGreaterThan(0)
   } finally {
@@ -58,7 +58,7 @@ it('uses indexed headwords to keep a colliding source ID under its correct root'
     )
     expect(index.roots['يسر']).toContain('n42477')
     expect(index.roots['قبس']).not.toContain('n42477')
-    const entry = await expandedEntry(output, 'n42477')
+    const entry = await readExpandedEntry(output, 'n42477')
     expect(entry).toMatchObject({
       root: 'يسر',
       headword: 'مَيْسِرَةٌ',

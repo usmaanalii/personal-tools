@@ -10,14 +10,14 @@ function writeVerifier(
   response: NextResponse,
   origin: string,
   value: string,
-  maxAge: number,
+  maxAgeSeconds: number,
 ) {
   response.cookies.set(verifierCookie, value, {
     httpOnly: true,
     secure: new URL(origin).protocol === 'https:',
     sameSite: 'lax',
     path: '/auth',
-    maxAge,
+    maxAge: maxAgeSeconds,
   })
 }
 

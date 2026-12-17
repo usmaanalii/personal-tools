@@ -16,7 +16,7 @@ import {
 import { WordDictionary } from './word-dictionary'
 
 const endpoint = `${quranEndpoint}/dictionary/entries`
-function word() {
+function buildDictionaryWord() {
   const segments = importCorpus(
     '(1:1:1:1)\tbi\tP\tPREFIX|bi+\n(1:1:1:2)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw|M|GEN',
   ).chapters['1']?.words['1:1:1']?.segments
@@ -24,7 +24,7 @@ function word() {
     grammar: WordGrammarSchema.parse({ status: 'available', segments }),
   })
 }
-function entry(id = 'n20831', overrides: Partial<LaneEntry> = {}) {
+function buildLaneEntry(id = 'n20831', overrides: Partial<LaneEntry> = {}) {
   return LaneEntrySchema.parse({
     id,
     headword: id === 'n20831' ? 'اِسْمٌ' : 'اسم آخر',
@@ -66,7 +66,10 @@ function entry(id = 'n20831', overrides: Partial<LaneEntry> = {}) {
   })
 }
 
-function serveSelectedEntry(selectedEntry = entry(), match?: LaneMatch) {
+function serveSelectedEntry(
+  selectedEntry = buildLaneEntry(),
+  match?: LaneMatch,
+) {
   server.use(
     http.get(endpoint, ({ request }) => {
       const query = new URL(request.url).searchParams
@@ -89,7 +92,7 @@ function serveSelectedEntry(selectedEntry = entry(), match?: LaneMatch) {
 it('shows every Lane entry by following the supplied continuation', async () => {
   const entries = Array.from({ length: 13 }, (_, index) => ({
     id: `n${100 + index}`,
-    entry: entry(`n${100 + index}`),
+    entry: buildLaneEntry(`n${100 + index}`),
   }))
   const revision = 'a'.repeat(64)
   const cursor = `${revision}.12.${'b'.repeat(64)}`
@@ -117,7 +120,7 @@ it('shows every Lane entry by following the supplied continuation', async () => 
     }),
   )
 
-  render(<WordDictionary word={word()} />)
+  render(<WordDictionary word={buildDictionaryWord()} />)
 
   expect(await screen.findAllByRole('article')).toHaveLength(13)
   expect(screen.getAllByRole('article')[12]).toHaveAccessibleDescription(
@@ -133,7 +136,7 @@ it('shows every Lane entry by following the supplied continuation', async () => 
 it('retains loaded entries and retries when a continuation fails', async () => {
   const results = Array.from({ length: 13 }, (_, index) => ({
     id: `n${100 + index}`,
-    entry: entry(`n${100 + index}`),
+    entry: buildLaneEntry(`n${100 + index}`),
   }))
   const cursor = `${'a'.repeat(64)}.12.${'b'.repeat(64)}`
   server.use(
@@ -150,7 +153,7 @@ it('retains loaded entries and retries when a continuation fails', async () => {
     ),
   )
   const user = userEvent.setup()
-  render(<WordDictionary word={word()} />)
+  render(<WordDictionary word={buildDictionaryWord()} />)
   expect(await screen.findAllByRole('article')).toHaveLength(12)
   expect(
     await screen.findByText('Entry n112 is temporarily unavailable.'),
@@ -186,7 +189,7 @@ it('retains loaded entries and retries when a continuation fails', async () => {
 it('rejects continuation results from a changed catalogue without discarding the loaded page', async () => {
   const results = Array.from({ length: 13 }, (_, index) => ({
     id: `n${100 + index}`,
-    entry: entry(`n${100 + index}`),
+    entry: buildLaneEntry(`n${100 + index}`),
   }))
   const cursor = `${'a'.repeat(64)}.12.${'b'.repeat(64)}`
   server.use(
@@ -202,7 +205,7 @@ it('rejects continuation results from a changed catalogue without discarding the
       )
     }),
   )
-  render(<WordDictionary word={word()} />)
+  render(<WordDictionary word={buildDictionaryWord()} />)
   expect(
     await screen.findByText('Entry n112 is temporarily unavailable.'),
   ).toBeVisible()
@@ -212,7 +215,7 @@ it('rejects continuation results from a changed catalogue without discarding the
 it('stops a repeated continuation instead of requesting it indefinitely', async () => {
   const results = Array.from({ length: 13 }, (_, index) => ({
     id: `n${100 + index}`,
-    entry: entry(`n${100 + index}`),
+    entry: buildLaneEntry(`n${100 + index}`),
   }))
   const requests: string[] = []
   server.use(
@@ -228,7 +231,7 @@ it('stops a repeated continuation instead of requesting it indefinitely', async 
       )
     }),
   )
-  render(<WordDictionary word={word()} />)
+  render(<WordDictionary word={buildDictionaryWord()} />)
   expect(
     await screen.findByText('Entry n112 is temporarily unavailable.'),
   ).toBeVisible()
@@ -237,9 +240,9 @@ it('stops a repeated continuation instead of requesting it indefinitely', async 
 })
 
 it('groups dictionary attribution and entry links in Dictionary sources', async () => {
-  const selectedEntry = entry()
+  const selectedEntry = buildLaneEntry()
   serveSelectedEntry(selectedEntry)
-  render(<WordDictionary word={word()} />)
+  render(<WordDictionary word={buildDictionaryWord()} />)
   const article = within(await screen.findByRole('article', { name: 'اِسْمٌ' }))
   expect(article.getByText('Match basis unavailable.')).toBeVisible()
   expect(
@@ -265,8 +268,8 @@ it('groups dictionary attribution and entry links in Dictionary sources', async 
 })
 
 it('shows the dictionary entry for the selected word', async () => {
-  serveSelectedEntry(entry(), { kind: 'lemma', key: 'ٱسْم' })
-  render(<WordDictionary word={word()} />)
+  serveSelectedEntry(buildLaneEntry(), { kind: 'lemma', key: 'ٱسْم' })
+  render(<WordDictionary word={buildDictionaryWord()} />)
 
   expect(
     await screen.findByText('The name of a thing. (S, M, Msb, K.)'),
@@ -293,7 +296,7 @@ it('shows the dictionary entry for the selected word', async () => {
 it('shows the remaining senses as safe text when Read full entry is selected', async () => {
   serveSelectedEntry()
   const user = userEvent.setup()
-  render(<WordDictionary word={word()} />)
+  render(<WordDictionary word={buildDictionaryWord()} />)
   const article = within(await screen.findByRole('article', { name: 'اِسْمٌ' }))
 
   await user.click(article.getByRole('button', { name: 'Read full entry' }))
@@ -315,7 +318,7 @@ it('reuses the dictionary entry when its word is selected again', async () => {
           entries: [
             {
               id: 'n20831',
-              entry: entry(),
+              entry: buildLaneEntry(),
               match: { kind: 'lemma', key: 'ٱسْم' },
             },
           ],
@@ -323,7 +326,7 @@ it('reuses the dictionary entry when its word is selected again', async () => {
       )
     }),
   )
-  const view = render(<WordDictionary word={word()} />)
+  const view = render(<WordDictionary word={buildDictionaryWord()} />)
   expect(await screen.findByRole('article', { name: 'اِسْمٌ' })).toBeVisible()
   view.rerender(
     <WordDictionary
@@ -336,7 +339,7 @@ it('reuses the dictionary entry when its word is selected again', async () => {
     ),
   ).toBeVisible()
   expect(screen.queryByRole('article')).not.toBeInTheDocument()
-  view.rerender(<WordDictionary word={word()} />)
+  view.rerender(<WordDictionary word={buildDictionaryWord()} />)
   expect(await screen.findByRole('article', { name: 'اِسْمٌ' })).toBeVisible()
   expect(screen.getByText(/Lemma match/)).toHaveTextContent('Lemma match · ٱسْم')
   expect(requests).toHaveLength(1)
@@ -345,7 +348,7 @@ it('reuses the dictionary entry when its word is selected again', async () => {
 it('retries a dictionary request failure without losing focus or sending duplicate requests', async () => {
   server.use(http.get(endpoint, () => new HttpResponse(null, { status: 503 })))
   const user = userEvent.setup()
-  render(<WordDictionary word={word()} />)
+  render(<WordDictionary word={buildDictionaryWord()} />)
   expect(
     await screen.findByText('Dictionary temporarily unavailable.'),
   ).toBeVisible()
@@ -384,7 +387,7 @@ it('retains distinct successful entries while a failed entry offers retry and an
           entries: [
             {
               id: 'n20811',
-              entry: entry('n20811'),
+              entry: buildLaneEntry('n20811'),
               match: { kind: 'root', key: 'سمو' },
             },
             { id: 'n20831', entry: null },
@@ -394,7 +397,7 @@ it('retains distinct successful entries while a failed entry offers retry and an
     ),
   )
   const user = userEvent.setup()
-  render(<WordDictionary word={word()} />)
+  render(<WordDictionary word={buildDictionaryWord()} />)
   expect(await screen.findByRole('article', { name: 'اسم آخر' })).toBeVisible()
   expect(
     within(screen.getByRole('article', { name: 'اسم آخر' })).getByText(
@@ -430,10 +433,14 @@ it('retains distinct successful entries while a failed entry offers retry and an
         entries: [
           {
             id: 'n20811',
-            entry: entry('n20811'),
+            entry: buildLaneEntry('n20811'),
             match: { kind: 'root', key: 'سمو' },
           },
-          { id: 'n20831', entry: entry(), match: { kind: 'root', key: 'سمو' } },
+          {
+            id: 'n20831',
+            entry: buildLaneEntry(),
+            match: { kind: 'root', key: 'سمو' },
+          },
         ],
       }),
     ),
@@ -468,7 +475,7 @@ it('shows unavailable without requests when grammar is unverified', async () => 
 })
 
 it('requests each distinct stem lookup once and ignores affix roots', async () => {
-  const selected = word()
+  const selected = buildDictionaryWord()
   if (selected.grammar?.status !== 'available')
     throw new Error('Expected verified grammar')
   const stem = selected.grammar.segments.find(
@@ -481,7 +488,7 @@ it('requests each distinct stem lookup once and ignores affix roots', async () =
       const query = new URL(request.url).searchParams
       requests.push(query.toString())
       return HttpResponse.json(
-        buildLanePage({ entries: [{ id: 'n20831', entry: entry() }] }),
+        buildLanePage({ entries: [{ id: 'n20831', entry: buildLaneEntry() }] }),
       )
     }),
   )
@@ -518,7 +525,10 @@ it('discards an in-flight dictionary request when another word is selected', asy
             entries: [
               {
                 id: 'n1123',
-                entry: entry('n1123', { headword: 'اللّٰهُ', root: 'اله' }),
+                entry: buildLaneEntry('n1123', {
+                  headword: 'اللّٰهُ',
+                  root: 'اله',
+                }),
                 match: { kind: 'lemma', key: 'ٱللَّه' },
               },
             ],
@@ -528,7 +538,7 @@ it('discards an in-flight dictionary request when another word is selected', asy
       return pending.promise
     }),
   )
-  const view = render(<WordDictionary word={word()} />)
+  const view = render(<WordDictionary word={buildDictionaryWord()} />)
   const request = await started.promise
   const segments = importCorpus(
     '(1:1:2:1)\t{ll~ahi\tPN\tSTEM|POS:PN|LEM:{ll~ah|ROOT:Alh|GEN',
@@ -546,7 +556,7 @@ it('discards an in-flight dictionary request when another word is selected', asy
   expect(request.signal.aborted).toBe(true)
   pending.resolve(
     HttpResponse.json(
-      buildLanePage({ entries: [{ id: 'n20831', entry: entry() }] }),
+      buildLanePage({ entries: [{ id: 'n20831', entry: buildLaneEntry() }] }),
     ),
   )
   expect(screen.getByText(/Lemma match/)).toHaveTextContent(

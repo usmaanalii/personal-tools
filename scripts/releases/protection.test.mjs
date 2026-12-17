@@ -4,7 +4,7 @@ import { establishBypass } from '../../apps/next-vercel-supabase-app/tests/conne
 
 // These request/cookie contracts do not prove Vercel issues a cookie that a
 // real browser can use; deployment smoke owns that integration.
-function scopedCookie(overrides = {}) {
+function buildBypassCookie(overrides = {}) {
   return {
     name: '_vercel_jwt',
     secure: true,
@@ -13,8 +13,8 @@ function scopedCookie(overrides = {}) {
   }
 }
 
-function setupProtection({
-  cookies = [scopedCookie()],
+function buildProtectionFixture({
+  cookies = [buildBypassCookie()],
   status = 302,
   location = '/',
 } = {}) {
@@ -58,7 +58,7 @@ function setupProtection({
   },
 ].forEach(({ reason, target, verified }) => {
   test(`rejects the bypass before sending its secret when ${reason}`, async () => {
-    const { context, calls } = setupProtection()
+    const { context, calls } = buildProtectionFixture()
 
     await assert.rejects(
       establishBypass(context, target, 'secret', verified),
@@ -70,7 +70,7 @@ function setupProtection({
 })
 
 test('requests a bypass cookie with redirects disabled', async () => {
-  const { context, calls } = setupProtection()
+  const { context, calls } = buildProtectionFixture()
 
   await establishBypass(
     context,
@@ -94,8 +94,8 @@ test('requests a bypass cookie with redirects disabled', async () => {
 })
 
 test('rejects a bypass cookie for another deployment', async () => {
-  const { context } = setupProtection({
-    cookies: [scopedCookie({ domain: 'other.vercel.app' })],
+  const { context } = buildProtectionFixture({
+    cookies: [buildBypassCookie({ domain: 'other.vercel.app' })],
   })
 
   await assert.rejects(
@@ -110,8 +110,8 @@ test('rejects a bypass cookie for another deployment', async () => {
 })
 
 test('rejects an insecure bypass cookie', async () => {
-  const { context } = setupProtection({
-    cookies: [scopedCookie({ secure: false })],
+  const { context } = buildProtectionFixture({
+    cookies: [buildBypassCookie({ secure: false })],
   })
 
   await assert.rejects(
@@ -126,8 +126,8 @@ test('rejects an insecure bypass cookie', async () => {
 })
 
 test('rejects a cookie with a different name from the deployment bypass cookie', async () => {
-  const { context } = setupProtection({
-    cookies: [scopedCookie({ name: 'another_cookie' })],
+  const { context } = buildProtectionFixture({
+    cookies: [buildBypassCookie({ name: 'another_cookie' })],
   })
 
   await assert.rejects(
@@ -142,7 +142,7 @@ test('rejects a cookie with a different name from the deployment bypass cookie',
 })
 
 test('rejects deployment access when setup establishes no cookies', async () => {
-  const { context } = setupProtection({ cookies: [] })
+  const { context } = buildProtectionFixture({ cookies: [] })
 
   await assert.rejects(
     establishBypass(
@@ -156,7 +156,7 @@ test('rejects deployment access when setup establishes no cookies', async () => 
 })
 
 test('rejects an unsuccessful setup response even when a valid bypass cookie exists', async () => {
-  const { context } = setupProtection({ status: 400 })
+  const { context } = buildProtectionFixture({ status: 400 })
 
   await assert.rejects(
     establishBypass(
@@ -170,7 +170,9 @@ test('rejects an unsuccessful setup response even when a valid bypass cookie exi
 })
 
 test('rejects a bypass redirect outside the verified deployment', async () => {
-  const { context } = setupProtection({ location: 'https://evil.example' })
+  const { context } = buildProtectionFixture({
+    location: 'https://evil.example',
+  })
 
   await assert.rejects(
     establishBypass(

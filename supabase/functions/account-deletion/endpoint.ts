@@ -177,7 +177,7 @@ export function createAccountDeletionEndpoint({
         const claims = readAccountDeletionClaims(proof.access_token)
         if (!claims || claims.session_id === sessionId) return 'invalid_intent'
 
-        const revoked = await fetch(
+        const revokeResponse = await fetch(
           new URL('/auth/v1/logout?scope=local', supabaseUrl),
           {
             method: 'POST',
@@ -188,7 +188,7 @@ export function createAccountDeletionEndpoint({
             redirect: 'error',
           },
         )
-        if (!revoked.ok)
+        if (!revokeResponse.ok)
           throw new Error('Deletion proof session could not be revoked')
         if (proof.user.id !== accountId || claims.sub !== accountId)
           return 'invalid_intent'

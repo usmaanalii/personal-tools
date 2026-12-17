@@ -35,7 +35,7 @@ export function makePageOneResponse() {
 
 export function makeRetainedPageOne(arabic: string) {
   const { verses } = makePageOneResponse()
-  const positioned = verses.flatMap(({ verse_key, words }, verseIndex) =>
+  const positionedTokens = verses.flatMap(({ verse_key, words }, verseIndex) =>
     words.map((word) => ({
       line: word.line_number,
       token:
@@ -49,10 +49,10 @@ export function makeRetainedPageOne(arabic: string) {
             },
     })),
   )
-  const numbers = new Set(positioned.map(({ line }) => line))
-  const lines = Array.from(numbers, (number) => ({
+  const lineNumbers = new Set(positionedTokens.map(({ line }) => line))
+  const lines = Array.from(lineNumbers, (number) => ({
     number,
-    tokens: positioned
+    tokens: positionedTokens
       .filter(({ line }) => line === number)
       .map(({ token }) => token),
   }))

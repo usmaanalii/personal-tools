@@ -89,8 +89,8 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
   const [searchOpen, setSearchOpen] = useState(false)
   const [view, setView] = useState<'read' | 'search' | ChapterView>('read')
   const viewChanged = useRef(false)
-  const readingPosition = useRef(0)
-  const searchPosition = useRef(0)
+  const readingPositionPx = useRef(0)
+  const searchPositionPx = useRef(0)
   const searchFocus = useRef<HTMLElement | null>(null)
   const searchContainer = useRef<HTMLDivElement>(null)
   const savedVerseJump = useRef<number | null>(null)
@@ -106,12 +106,12 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
     if (destination === view) return
     if (view === 'read') {
       wordSelection.clear()
-      readingPosition.current = window.scrollY
+      readingPositionPx.current = window.scrollY
       pendingSearchVerse.current = null
       setHighlightedVerse(null)
     }
     if (view === 'search') {
-      searchPosition.current = window.scrollY
+      searchPositionPx.current = window.scrollY
       const focused = document.activeElement
       searchFocus.current =
         focused instanceof HTMLElement &&
@@ -131,22 +131,22 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
         : view === 'search'
           ? searchHeading.current
           : browsingHeading.current
-    const position =
+    const positionPx =
       view === 'read'
-        ? readingPosition.current
+        ? readingPositionPx.current
         : view === 'search'
-          ? searchPosition.current
+          ? searchPositionPx.current
           : 0
     if (view === 'search' && searchFocus.current?.isConnected)
       searchFocus.current.focus({ preventScroll: true })
-    else if (position === 0) heading?.focus({ preventScroll: true })
+    else if (positionPx === 0) heading?.focus({ preventScroll: true })
     if (document.scrollingElement)
-      document.scrollingElement.scrollTop = position
-    if (view === 'read' && position > 0) {
-      const top = navigation.current?.getBoundingClientRect().bottom ?? 0
+      document.scrollingElement.scrollTop = positionPx
+    if (view === 'read' && positionPx > 0) {
+      const topPx = navigation.current?.getBoundingClientRect().bottom ?? 0
       const verse = Array.from(
         document.querySelectorAll<HTMLElement>('.verse-list article'),
-      ).find((item) => item.getBoundingClientRect().bottom > top)
+      ).find((item) => item.getBoundingClientRect().bottom > topPx)
       verse?.focus({ preventScroll: true })
     }
   }, [view])
@@ -180,10 +180,10 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
     verse.focus({ preventScroll: true })
     verse.scrollIntoView({ block: 'start' })
 
-    const navigationBottom =
+    const navigationBottomPx =
       navigation.current?.getBoundingClientRect().bottom ?? 0
-    const overlap = navigationBottom - verse.getBoundingClientRect().top
-    if (overlap > 0) window.scrollBy({ top: -overlap, behavior: 'instant' })
+    const overlapPx = navigationBottomPx - verse.getBoundingClientRect().top
+    if (overlapPx > 0) window.scrollBy({ top: -overlapPx, behavior: 'instant' })
     const timer = window.setTimeout(() => setHighlightedVerse(null), 2000)
     return () => {
       window.clearTimeout(timer)
@@ -194,7 +194,7 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
     savedVerseJump.current = null
     pendingSearchVerse.current = null
     setNavigationError('')
-    readingPosition.current = 0
+    readingPositionPx.current = 0
     openChapter(id)
     changeView('read')
   }
@@ -230,7 +230,7 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
     setReferenceError('')
     pendingSearchVerse.current = verseNumber
     setHighlightedVerse(verseNumber)
-    readingPosition.current = 0
+    readingPositionPx.current = 0
     openChapter(chapterId, verseNumber)
     changeView('read')
   }
@@ -315,7 +315,7 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
               onOpenVerse={(chapterId, verseNumber) => {
                 pendingSearchVerse.current = null
                 setNavigationError('')
-                readingPosition.current = 0
+                readingPositionPx.current = 0
                 savedVerseJump.current = verseNumber
                 openSavedVerse(chapterId, verseNumber)
                 changeView('read')

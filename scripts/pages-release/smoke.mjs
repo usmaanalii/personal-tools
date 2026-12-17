@@ -1,11 +1,11 @@
 const origin = 'https://usmaanalii.github.io'
 
 export async function verifyHostedBackend(publicUrl, fetchResponse = fetch) {
-  const passed = []
+  const passedChecks = []
   async function check(
     label,
     path,
-    { status = 200, method = 'GET', body, requestOrigin = origin } = {},
+    { status = 200, method = 'GET', checkBody, requestOrigin = origin } = {},
   ) {
     try {
       const response = await fetchResponse(
@@ -35,14 +35,14 @@ export async function verifyHostedBackend(publicUrl, fetchResponse = fetch) {
               .get('Access-Control-Allow-Headers')
               ?.toLowerCase()
               .includes('apikey'))) ||
-        (body && !body(await response.json()))
+        (checkBody && !checkBody(await response.json()))
       ) {
         throw new Error('Unexpected hosted response')
       }
     } catch {
       throw new Error(`Hosted smoke failed: ${label}`)
     }
-    passed.push(label)
+    passedChecks.push(label)
   }
 
   const checkReader = (label, path, options) =>
@@ -55,14 +55,14 @@ export async function verifyHostedBackend(publicUrl, fetchResponse = fetch) {
   const hasOpeningChapter = (data) =>
     data.chapters?.some((chapter) => chapter.id === 1 && chapter.verses === 7)
   await checkReader('Quran v2 chapters', '/v2/chapters', {
-    body: hasOpeningChapter,
+    checkBody: hasOpeningChapter,
   })
   await checkReader('Quran v2 chapters from server', '/v2/chapters', {
     requestOrigin: null,
-    body: hasOpeningChapter,
+    checkBody: hasOpeningChapter,
   })
   await checkReader('Quran v2 verses and morphology', '/v2/verses?chapter=1', {
-    body: (data) =>
+    checkBody: (data) =>
       Boolean(data.translationName) &&
       data.nextPage === null &&
       data.verses?.length === 7 &&
@@ -81,7 +81,7 @@ export async function verifyHostedBackend(publicUrl, fetchResponse = fetch) {
     'Lane dictionary entries',
     '/v2/dictionary/entries?root=كتب',
     {
-      body: (data) =>
+      checkBody: (data) =>
         data.entries?.some(({ entry }) => entry?.blocks?.length > 0),
     },
   )
@@ -89,7 +89,7 @@ export async function verifyHostedBackend(publicUrl, fetchResponse = fetch) {
     'Mufradat dictionary entries',
     '/v2/mufradat/entries?root=رحم',
     {
-      body: (data) =>
+      checkBody: (data) =>
         (data.status === 'matched' && Boolean(data.entry?.raw)) ||
         (data.status === 'multiple' &&
           data.entries?.some((entry) => Boolean(entry.raw))),
@@ -99,16 +99,16 @@ export async function verifyHostedBackend(publicUrl, fetchResponse = fetch) {
     'Quran coverage index',
     '/v2/coverage/lookup?mode=root&query=كتب',
     {
-      body: (data) =>
+      checkBody: (data) =>
         data.mode === 'root' && data.root === 'كتب' && data.total > 0,
     },
   )
   await checkReader('Legacy Quran chapters', '/chapters', {
-    body: (data) =>
+    checkBody: (data) =>
       data.chapters?.some((chapter) => chapter.id === 1 && chapter.name_simple),
   })
   await checkReader('Legacy Quran verses', '/verses?chapter=1', {
-    body: (data) =>
+    checkBody: (data) =>
       Boolean(data.pagination) &&
       data.verses?.some(
         (verse) => verse.verse_number === 1 && verse.text_uthmani,
@@ -116,11 +116,11 @@ export async function verifyHostedBackend(publicUrl, fetchResponse = fetch) {
   })
   await checkReader('Quran invalid chapter', '/v2/verses?chapter=115', {
     status: 400,
-    body: (data) => typeof data.error === 'string',
+    checkBody: (data) => typeof data.error === 'string',
   })
   await checkReader('Quran disallowed origin', '/v2/chapters', {
     status: 403,
     requestOrigin: 'https://invalid.example',
   })
-  return passed
+  return passedChecks
 }

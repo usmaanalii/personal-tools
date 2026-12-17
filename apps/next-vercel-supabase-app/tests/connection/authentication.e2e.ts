@@ -71,7 +71,7 @@ test('returns focus after Escape and shows the guest view after confirmed accoun
 
   const dialog = page.getByRole('dialog', { name: 'Delete account' })
 
-  async function openVerifiedDialog() {
+  async function verifyDeletionAndOpenDialog() {
     await open.click()
     const begin = page.waitForResponse(
       (response) =>
@@ -89,7 +89,7 @@ test('returns focus after Escape and shows the guest view after confirmed accoun
     ).toBeVisible()
   }
 
-  await openVerifiedDialog()
+  await verifyDeletionAndOpenDialog()
   expect(
     (await new AxeBuilder({ page }).include('[role="dialog"]').analyze())
       .violations,
@@ -98,7 +98,7 @@ test('returns focus after Escape and shows the guest view after confirmed accoun
   await expect(dialog).toBeHidden()
   await expect(open).toBeFocused()
 
-  await openVerifiedDialog()
+  await verifyDeletionAndOpenDialog()
   await dialog
     .getByRole('button', { name: 'Permanently delete account' })
     .click()
