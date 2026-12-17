@@ -2,7 +2,7 @@
 
 This file owns rules shared by the personal-tools workspace. App-specific additions live in `apps/<name>/AGENTS.md`. Shared personal workflow and skill guidance belongs in the global agent instructions; host-specific workflows belong in that agent's local configuration.
 
-- This repository is a pnpm workspace. Install dependencies from the repository root with `pnpm install`.
+- This repository is a pnpm workspace. Install dependencies from the repository root with the pnpm version specified by `packageManager` in `package.json`, and check for unintended manifest or workspace configuration changes after installation.
 - Keep each app independently buildable, testable, and documented in its own `apps/<name>` directory.
 - Run an app with `pnpm --filter <app-name> dev`; use the root scripts for the current default app.
 - Keep app-specific code in its app directory. Add shared packages only when multiple apps need the same code.
