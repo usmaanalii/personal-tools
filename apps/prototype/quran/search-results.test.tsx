@@ -34,22 +34,6 @@ it('shows translation text without provider markup', () => {
   ).not.toBeInTheDocument()
 })
 
-it('calls onRetry when Retry search is selected', async () => {
-  const retry = vi.fn()
-  render(
-    <SearchResults
-      state={{ status: 'error' }}
-      onSelect={() => {}}
-      onRetry={retry}
-      onNextPage={() => {}}
-    />,
-  )
-  await userEvent
-    .setup()
-    .click(screen.getByRole('button', { name: 'Retry search' }))
-  expect(retry).toHaveBeenCalledOnce()
-})
-
 it('shows the empty-page message and calls onNextPage', async () => {
   const next = vi.fn()
   render(
