@@ -3,6 +3,7 @@
 import json
 import subprocess
 import sys
+from argparse import ArgumentParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -89,7 +90,14 @@ def summary(directory):
     }
 
 
-if __name__ == '__main__':
+def main():
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument('output', type=Path, help='path to the aggregate JSON file')
+    args = parser.parse_args()
     with TemporaryDirectory(prefix='quran-coverage-imports-') as directory:
         data = summary(Path(directory))
-    Path(sys.argv[1]).write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
+    args.output.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
+
+
+if __name__ == '__main__':
+    main()
