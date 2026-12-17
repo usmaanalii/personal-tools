@@ -241,7 +241,7 @@ it('keeps results after a failed continuation and retries the submitted word', a
   ).not.toBeInTheDocument()
 })
 
-it('keeps the lookup editable after invalid input and announces a valid miss', async () => {
+it('shows a validation message for an empty query and no occurrences for a valid miss', async () => {
   serveLookup(
     'word',
     'أبجدهوز',
@@ -267,7 +267,7 @@ it('keeps the lookup editable after invalid input and announces a valid miss', a
   expect(query).toHaveAttribute('aria-invalid', 'false')
 })
 
-it('distinguishes historical joins from documented and measured provider coverage', () => {
+it('shows historical, documented and unknown source coverage', () => {
   render(<QuranDataCoverage />)
 
   const coverage = screen.getByRole('table', { name: 'Source coverage' })

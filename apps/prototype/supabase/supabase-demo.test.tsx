@@ -27,7 +27,7 @@ afterEach(() => {
 })
 
 describe('Supabase demo', () => {
-  it('shows when Supabase configuration is missing', async () => {
+  it('shows an error when Supabase configuration is missing', async () => {
     vi.stubEnv('VITE_SUPABASE_URL', '')
     renderAtPath('/supabase/')
 
