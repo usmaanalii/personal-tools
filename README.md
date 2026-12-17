@@ -82,14 +82,14 @@ Run `pnpm test:release` from the repository root to check both release policies 
 
 ## Local setup
 
-Use Node 24 for Prototype tests and the Pages build; the separate Next.js app uses Node 22. Install dependencies with pnpm:
+Use Node 24 LTS for Prototype tests and the Pages build; the separate Next.js app uses Node 22 LTS (see `.nvmrc`). Node 22 support ends on 30 April 2027; plan its replacement with the Vercel project setting and release guard together. See the [Node.js release schedule](https://github.com/nodejs/Release#release-schedule). Use Corepack to select the pnpm version pinned in `package.json`, then install dependencies:
 
 ```sh
 corepack pnpm install
-pnpm hooks:install
+corepack pnpm hooks:install
 ```
 
-Run `pnpm hooks:install` once per checkout. The pre-commit hook checks staged Python files with Ruff and formats staged files supported by Biome. It stages Biome's edits before Git creates the commit. The hook rejects partially staged files so its checks and formatting use the same content as the commit.
+Run `corepack pnpm hooks:install` once per checkout. The commands below use `pnpm`; enable Corepack's shims or prefix them with `corepack` to ensure they use the pinned version. The pre-commit hook checks staged Python files with Ruff and formats staged files supported by Biome. It stages Biome's edits before Git creates the commit. The hook rejects partially staged files so its checks and formatting use the same content as the commit.
 
 For Python changes, install the pinned Ruff version in a virtual environment. The hook can find `.venv` at the repository root.
 
