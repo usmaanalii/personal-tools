@@ -243,6 +243,7 @@ jobs:
     name: Deploy and verify Supabase Edge Functions
     needs: [selection, quality]
     if: >-
+      !cancelled() && needs.selection.result == 'success' && needs.quality.result == 'success' &&
       github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
       needs.selection.outputs.backend == 'true'
     runs-on: ubuntu-latest
