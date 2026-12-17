@@ -193,7 +193,7 @@ it('turns the reader page and keeps the dialog open across the boundary in both 
   expect(screen.getByRole('button', { name: 'بِسْمِ · 2:21:1' })).toHaveFocus()
 })
 
-it('announces a page transition and keeps the current word and page while it loads', async () => {
+it('shows a loading message and keeps the current word and page during a transition', async () => {
   const pending = Promise.withResolvers<Response>()
   const requests: number[] = []
   mockNavigationPages(() => {
@@ -1147,7 +1147,7 @@ it('retains recovered grammar when the same word is reopened', async () => {
   expect(reopened.getByText('In (the) name')).toBeVisible()
 })
 
-it('keeps the original word when a grammar retry returns a different spelling at its position', async () => {
+it('shows unavailable analysis and the original meaning when a retry changes the spelling', async () => {
   const { user, word } = await renderWords({
     verseWords: [buildWord({ grammar: { status: 'temporarily_unavailable' } })],
   })

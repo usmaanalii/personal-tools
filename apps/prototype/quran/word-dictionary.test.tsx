@@ -446,7 +446,7 @@ it('retains distinct successful entries while a failed entry offers retry and an
   ).not.toBeInTheDocument()
 })
 
-it('shows unavailable without surface matching or requests when grammar is unverified', async () => {
+it('shows unavailable without requests when grammar is unverified', async () => {
   const requests: string[] = []
   server.use(
     http.get(endpoint, ({ request }) => {

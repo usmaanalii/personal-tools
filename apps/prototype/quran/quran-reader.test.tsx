@@ -44,7 +44,7 @@ it('shows the saved verse and focuses Bookmarks when Bookmarks is selected', asy
   expect(screen.getByRole('button', { name: /Al-Fātiḥah 1:1/ })).toBeVisible()
 })
 
-it('keeps the reader shell visible and announces chapter loading', async () => {
+it('keeps the reader shell visible and shows chapter loading', async () => {
   server.use(http.get(`${quranEndpoint}/chapters`, () => new Promise(() => {})))
   window.history.pushState({}, '', '/quran/')
   render(<App />)
@@ -105,7 +105,7 @@ it('shows the Bismillah before chapter 2 only on its first page and omits it for
   expect(screen.queryByText(bismillah)).not.toBeInTheDocument()
 })
 
-it('announces verse loading when changing chapters and shows the new translation when ready', async () => {
+it('shows verse loading when changing chapters and the new translation when ready', async () => {
   const { user } = await renderReader()
   const pending = Promise.withResolvers<Response>()
   server.use(http.get(`${quranEndpoint}/verses`, () => pending.promise))
@@ -202,7 +202,7 @@ describe('Quran reader chapter search', () => {
     expect(screen.getByRole('button', { name: /Al-Fātiḥah/ })).toBeVisible()
   })
 
-  it('announces no matching chapters and retains the query when changing views', async () => {
+  it('shows no matching chapters and retains the query when changing views', async () => {
     const { user } = await renderReader()
     const url = window.location.href
     await user.click(screen.getByRole('button', { name: 'Chapters' }))

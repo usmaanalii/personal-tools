@@ -244,7 +244,7 @@ it('reports no matching ayat without a limited-coverage notice for a complete se
   ).not.toBeInTheDocument()
 })
 
-it('announces the matching ayah total and restores the Arabic query and result focus on return', async () => {
+it('shows the matching ayah total and restores the Arabic query and result focus on return', async () => {
   const query = 'العالمين'
   server.use(
     http.get(`${quranEndpoint}/search`, ({ request }) => {

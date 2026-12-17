@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
-test('links from standalone Storybook to the published Mushaf layout lab', async ({
+test('links from standalone Storybook to the Mushaf layout URL', async ({
   page,
 }) => {
   await page.goto('?path=/docs/prototypes-mushaf-layout-lab--docs')

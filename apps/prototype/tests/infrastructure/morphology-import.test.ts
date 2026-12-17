@@ -291,7 +291,7 @@ it('does not count ambiguous or mismatched references as aligned', () => {
   })
 })
 
-it('keeps repeated particles separate and never invents a root', () => {
+it('keeps repeated particle occurrences separate and leaves the root unset', () => {
   const result = importCorpus(
     '(112:4:1:1)\twa\tCONJ\tPREFIX|w:CONJ+\n(112:4:1:2)\tlamo\tNEG\tSTEM|POS:NEG|LEM:lam\n(112:3:1:1)\tlamo\tNEG\tSTEM|POS:NEG|LEM:lam',
   )
@@ -339,7 +339,7 @@ it('keeps repeated particles separate and never invents a root', () => {
   ).toBeNull()
 })
 
-it('reproducibly generates separate chapter assets with pinned provenance and both source notices', async () => {
+it('reproduces the first chapter and manifest with pinned provenance and source notices', async () => {
   const outputDirectory = await mkdtemp(join(tmpdir(), 'morphology-import-'))
   try {
     const publicationFile = await writePublication(outputDirectory, null)
@@ -395,7 +395,7 @@ it('reproducibly generates separate chapter assets with pinned provenance and bo
   }
 }, 15_000)
 
-it('refuses an altered source archive before writing generated data', async () => {
+it('rejects an altered source archive without writing a manifest', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'morphology-corrupt-'))
   try {
     const archive = join(directory, 'source.zip')
@@ -596,7 +596,7 @@ it('blocks release generation when recorded permission evidence is absent', asyn
   }
 })
 
-it('blocks backend data packaging before writing files when publication permission is unconfirmed', async () => {
+it('rejects backend packaging without a manifest when permission is unconfirmed', async () => {
   const directory = await mkdtemp(
     join(tmpdir(), 'morphology-backend-permission-'),
   )

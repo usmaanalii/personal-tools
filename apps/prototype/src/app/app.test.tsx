@@ -30,7 +30,7 @@ describe('Prototype navigation', () => {
   it.each([
     ['quran', 'Quran reader', 'Loading Quran reader…'],
     ['supabase', 'Supabase API demo', 'Loading Supabase demo…'],
-  ])('offers a way home while %s loads', async (route, title, message) => {
+  ])('loads %s with a way home', async (route, title, message) => {
     renderAtPath(`/personal-tools/${route}/`)
 
     expect(screen.getByRole('status')).toHaveTextContent(message)
@@ -70,7 +70,7 @@ describe('Prototype navigation', () => {
     ).toMatch(/supabase\/$/)
   })
 
-  it('offers one Mushaf layout destination on the homepage', () => {
+  it('links to the Mushaf layout without a separate Quran.com lab link', () => {
     renderAtPath(import.meta.env.BASE_URL)
 
     expect(

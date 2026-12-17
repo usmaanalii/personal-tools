@@ -155,7 +155,7 @@ it('keeps the current page for vertical and multi-touch gestures', async () => {
   expect(window.location.search).toBe('')
 })
 
-it('reveals and hides navigation while preserving word selection', async () => {
+it('reveals and hides navigation after selecting a word', async () => {
   const user = userEvent.setup()
   supportPageFont()
   server.use(http.get(asset('p1.json'), pageResponse))
@@ -196,7 +196,7 @@ it('closes word details when the selected word is activated again', async () => 
   expect(word).toHaveAttribute('aria-pressed', 'false')
 })
 
-it('shows verified Arabic and the canonical reference and restores focus on dismissal', async () => {
+it('shows the selected Arabic word and reference and restores focus on dismissal', async () => {
   const user = userEvent.setup()
   supportPageFont()
   server.use(http.get(asset('p1.json'), pageResponse))
@@ -416,7 +416,7 @@ it('starts the matched font request while page data is still loading', async () 
   ).toBeVisible()
 })
 
-it('retains only five recently read pages and reloads the oldest after eviction', async () => {
+it('reloads page one after visiting five other pages', async () => {
   const user = userEvent.setup()
   supportPageFont()
   const firstPageRequest = vi.fn(pageResponse)

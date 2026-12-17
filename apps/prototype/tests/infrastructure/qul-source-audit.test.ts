@@ -183,7 +183,7 @@ it.each([
   },
 )
 
-it('prepares only page 1 with its source order, spoken word and unselectable verse marker', async () => {
+it('prepares page 1 with its source order, spoken word and unselectable verse marker', async () => {
   await withExports(async (layout, glyphs) => {
     const { '1:1:1': first, '1:1:2': second } = JSON.parse(
       await readFile(glyphs, 'utf8'),
@@ -319,7 +319,7 @@ it('leaves an existing publication intact when a later selected page has no font
   })
 })
 
-it('uses the same cross-page range checks when preparing assets', async () => {
+it('rejects an out-of-order glyph range when preparing assets', async () => {
   await withExports((layout, glyphs) => {
     const db = new DatabaseSync(layout)
     db.exec(

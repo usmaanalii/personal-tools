@@ -178,7 +178,7 @@ describe('expanded Mufradat import', () => {
     expect(entry.raw).not.toContain('# نفل :')
   })
 
-  it('provides reviewed entries for exact rootless particle lemmas without inventing roots', async () => {
+  it('indexes reviewed entries for exact rootless particle lemmas', async () => {
     const index: unknown = JSON.parse(
       await readFile(join(output, 'index.json'), 'utf8'),
     )
@@ -194,7 +194,7 @@ describe('expanded Mufradat import', () => {
     })
   })
 
-  it('maps reviewed weak and hamza root spellings to their complete source entries', async () => {
+  it('indexes weak and hamza roots and imports the reviewed صلا entry', async () => {
     const index: unknown = JSON.parse(
       await readFile(join(output, 'index.json'), 'utf8'),
     )
@@ -217,7 +217,7 @@ describe('expanded Mufradat import', () => {
     expect(entry.raw).toContain('الصلاة')
   })
 
-  it('audits every source word and leaves unreviewed Mufradat associations unresolved', async () => {
+  it('reports coverage totals, sampled associations and unresolved roots', async () => {
     const report: unknown = JSON.parse(
       await readFile(join(output, 'coverage.json'), 'utf8'),
     )

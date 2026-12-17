@@ -21,7 +21,7 @@ test('opens a shared button through Storybook and refreshes its direct link', as
   ).toBeVisible()
 })
 
-test('lists exactly one catalogue entry per published prototype route', async ({
+test('lists catalogue entries for the configured prototype routes', async ({
   page,
 }) => {
   const destinations = [

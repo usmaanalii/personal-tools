@@ -105,7 +105,7 @@ it('explains when the reader can request another deletion link after throttling'
   )
 })
 
-it('returns as a guest only after confirming permanent deletion from a verified link', async () => {
+it('returns as a guest after confirming deletion from a verified link', async () => {
   const config = await signInForAccountDeletion()
   const commands = vi.fn()
   server.use(
@@ -155,7 +155,7 @@ it('returns as a guest only after confirming permanent deletion from a verified 
   expect(commands).toHaveBeenCalledTimes(2)
 })
 
-it('invalidates a sent deletion link when the reader cancels', async () => {
+it('requests cancellation of a sent deletion link', async () => {
   const config = await signInForAccountDeletion()
   const commands = vi.fn()
   server.use(

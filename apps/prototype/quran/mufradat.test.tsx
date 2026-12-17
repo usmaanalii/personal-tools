@@ -227,7 +227,7 @@ it('shows the load error and focuses the dictionary after retry', async () => {
   ).not.toBeInTheDocument()
 })
 
-it('announces an ambiguous match without displaying an arbitrary Arabic entry', async () => {
+it('shows an ambiguous match message without displaying an Arabic entry', async () => {
   server.use(
     http.get(endpoint, () =>
       HttpResponse.json({ status: 'ambiguous', ids: ['jk-l5840', 'jk-l3990'] }),
