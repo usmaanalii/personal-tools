@@ -37,6 +37,11 @@ Private data must be isolated by authenticated identity and relevant tenant or s
 
 This is a source-level map at the revision being reviewed, not a claim about the current state of hosted services. Deployment and configuration details are in the [root README](../README.md) and the app and function READMEs.
 
+![Architecture diagram showing current apps, shared packages, Supabase and external providers, with possible future choices separated.](images/application-architecture.png)
+
+<details>
+<summary>Editable Mermaid source</summary>
+
 ```mermaid
 flowchart LR
   subgraph Current[Current repository]
@@ -57,6 +62,10 @@ flowchart LR
     T[TanStack Router or Start] -. possible choice .-> A
   end
 ```
+
+</details>
+
+Keep the Mermaid and [Graphviz source](images/application-architecture.dot) in sync when changing this diagram. Regenerate the image with `dot -Tpng -Gdpi=140 docs/images/application-architecture.dot -o docs/images/application-architecture.png` from the repository root.
 
 The diagram groups services for readability; it does not imply every function accesses the database or every app calls every function. Prototype is built for GitHub Pages and the Next.js app for Vercel. See [function setup](../supabase/functions/README.md) for service details and [UI documentation](../packages/ui/README.md) for shared components.
 

@@ -1,0 +1,20 @@
+digraph Architecture {
+  graph [rankdir=TB, bgcolor="white", fontname="Arial", pad="0.25", nodesep="0.35", ranksep="0.55"];
+  node [shape=box, style="rounded,filled", fillcolor="#edf4fb", color="#526c85", fontname="Arial", fontsize=14, margin="0.15,0.10"];
+  edge [color="#526c85", arrowsize=0.7];
+  subgraph cluster_current {
+    label="Current repository"; fontname="Arial"; fontsize=18; color="#8197aa"; style="rounded";
+    P [label="Prototype: Vite"]; N [label="Next.js connection lab"];
+    UI [label="Shared UI and\ndesign tokens"]; C [label="API contracts and\nauth contract"];
+    S [label="Supabase Auth and\nEdge Functions"]; F [label="Supabase Edge Functions"];
+    D [label="Supabase database", shape=cylinder]; Q [label="Quran Foundation API"]; G [label="Google sign-in provider"];
+    {rank=same; P; N} {rank=same; UI; C; S} {rank=same; D; Q; G}
+    P -> UI; N -> UI; P -> C; N -> C; F -> C; P -> S; N -> S; S -> F; F -> D; F -> Q; S -> G;
+  }
+  subgraph cluster_planned {
+    label="Possible future architecture"; fontname="Arial"; fontsize=18; color="#a28565"; style="rounded,dashed";
+    A [label="Standalone product app",fillcolor="#fff5e9"]; T [label="TanStack Router or Start",fillcolor="#fff5e9"];
+    T -> A [style=dashed,label="possible choice",fontname="Arial",fontsize=11];
+  }
+  A -> S [style=dashed,label="if justified",fontname="Arial",fontsize=11];
+}
