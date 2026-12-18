@@ -9,3 +9,5 @@ Follow the root test-allocation and commit/push approval rules, with these app-s
 - Keep Supabase credentials in server-only environment variables. Never add secret or service-role keys, or prefix server credentials with `NEXT_PUBLIC_`.
 - Validate external JSON at the HTTP boundary with the shared chapter catalogue schema. Return safe errors to the browser.
 - Preserve strict TypeScript flags, zero-warning lint, coverage gates, and both desktop/mobile E2E projects.
+
+For app boundaries and promotion, see the [application architecture guide](../../docs/application-architecture.md).
