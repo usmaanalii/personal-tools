@@ -20,6 +20,8 @@ jobs:
           version: "3.0.0"
       - name: Start local database and apply migrations
         run: supabase db start
+      - name: Check generated schema reference
+        run: python3 scripts/database-docs/generate.py --check
       - name: Run pgTAP against the local database
         run: supabase test db
       - name: Stop local Supabase

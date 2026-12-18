@@ -13,7 +13,8 @@
     "includes": [
       "**",
       "!apps/prototype/data/quran/foundation-chapters-1-2.json",
-      "!apps/prototype/public/qul/*.json"
+      "!apps/prototype/public/qul/*.json",
+      "!docs/database/schema.md"
     ],
     "indentStyle": "space",
     "indentWidth": 2

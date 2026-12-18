@@ -75,10 +75,13 @@ The job uses the pinned Supabase CLI and a disposable runner-local Docker
 database. `supabase db start` applies repository migrations and
 `supabase test db` discovers the pgTAP suites under
 `supabase/tests/database/`. CLI 3.0.0 defaults to the local database. The job
-has no production credentials and stops the local instance after testing.
+has no production credentials and stops the local instance after testing. It
+checks the [generated database reference](../../docs/database/schema.md) against
+the same migrated instance before running pgTAP.
 
 Database inputs include migrations, pgTAP files, Supabase configuration,
-declarative schema and seed paths, and the workflows that run the suite.
+declarative schema and seed paths, the schema reference and its generator, and
+the workflows that run the suite.
 There is no pnpm dependency on this path. Known frontend-only and documentation
 changes skip the database, while an unavailable comparison or an unowned path
 selects it conservatively. On main, the `playwright` check includes the database

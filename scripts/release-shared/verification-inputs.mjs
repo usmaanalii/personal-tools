@@ -37,6 +37,7 @@ const rootInputs = new Map([
   ['.github/workflows/quran-mushaf-sync.yml', ['functions']],
   ['.github/actions/setup-release-node/action.yml', applicationTasks],
   ['.github/workflows/database-tests.yml', ['database']],
+  ['docs/database/schema.md', ['database']],
   ['supabase/config.toml', ['functions', 'database']],
   ['supabase/seed.sql', ['database']],
   ['supabase/functions/package.json', generators],
@@ -59,6 +60,7 @@ const prefixes = [
   ['supabase/functions/quran-reader/', generators],
   ['supabase/functions/_shared/quran-foundation/', generators],
   ['supabase/functions/', ['functions']],
+  ['scripts/database-docs/', ['database']],
   ['supabase/migrations/', ['functions', 'database']],
   ['supabase/schemas/', ['database']],
   ['supabase/seeds/', ['database']],
@@ -102,7 +104,7 @@ export function verificationPlan(paths) {
   if (paths === null) return { tasks: new Set(all) }
   const tasks = new Set()
   for (const path of paths) {
-    if (isVerificationDocumentation(path)) continue
+    if (!rootInputs.has(path) && isVerificationDocumentation(path)) continue
 
     const owners = isColocatedFunctionTest(path)
       ? ['functions']
