@@ -24,6 +24,7 @@ This file owns rules shared by the personal-tools workspace. App-specific additi
 
 ## Documentation
 
+- Follow the [component and Storybook guidance](docs/component-development.md) when building or documenting components.
 - Use the [application architecture and promotion guide](docs/application-architecture.md) when choosing app boundaries or promoting an experiment.
 
 - Preserve implementation plans and review records on their issue by default. Label historical snapshots, record superseding decisions, and link verification to exact commits. Keep maintained architecture and usage documentation in the repository. Extract reusable lessons into project guidance or the owning skill. Follow an explicitly requested storage location across related issues. Creating local planning files does not imply permission to commit them.
