@@ -30,6 +30,7 @@ This file owns rules shared by the personal-tools workspace. App-specific additi
 - Update the relevant documentation in the same change when adding or changing a feature or app. Keep the app's README current with its behavior, setup, environment variables, development commands, checks, and deployment instructions; update the root README overview when affected.
 - Keep the root README's **Quick access** section at the top as the directory of live websites. Include every deployed app and separately addressable user-facing page, and update links when routes or domains change or pages are removed. Do not present an undeployed URL as live.
 - Before handing back a change, check that its documentation and Quick access links match the implemented behavior and deployment status.
+- For diagrams in repository documentation, check the rendered result in the intended viewing surface, including mobile when relevant. Mermaid syntax validation alone does not prove rendering: the GitHub mobile app can show the source as a code block. If the intended view does not render it, include a readable image fallback, retain editable source, and document how to keep the image in sync. State when a viewing surface was not verified.
 
 ## Dependabot workflow
 
