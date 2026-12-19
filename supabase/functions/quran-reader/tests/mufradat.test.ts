@@ -512,29 +512,37 @@ function setupMufradatPaging() {
 
 it('returns successive Mufradat entries for a root', async () => {
   const { ids, root, readFile, reader, signal } = setupMufradatPaging()
+
   const firstPage = await reader.page({ root }, undefined, signal)
+
   expect(firstPage.total).toBe(9)
   expect(firstPage.entries.map((entry) => entry.id)).toEqual(ids.slice(0, 4))
   expect(firstPage.nextCursor).not.toBeNull()
   expect(readFile).toHaveBeenCalledTimes(6)
+
   const secondPage = await reader.page(
     { root },
     firstPage.nextCursor ?? undefined,
     signal,
   )
+
   expect(secondPage.entries.map((entry) => entry.id)).toEqual(ids.slice(4, 8))
+
   const finalPage = await reader.page(
     { root },
     secondPage.nextCursor ?? undefined,
     signal,
   )
+
   expect(finalPage.entries.map((entry) => entry.id)).toEqual(ids.slice(8))
   expect(finalPage.nextCursor).toBeNull()
 })
 
 it('rejects a Mufradat cursor for a different root', async () => {
   const { root, reader, signal } = setupMufradatPaging()
+
   const firstPage = await reader.page({ root }, undefined, signal)
+
   await expect(
     reader.page({ root: 'بعد' }, firstPage.nextCursor ?? undefined, signal),
   ).rejects.toThrow(InvalidMufradatCursor)
@@ -542,7 +550,9 @@ it('rejects a Mufradat cursor for a different root', async () => {
 
 it('rejects a Mufradat cursor with an invalid offset', async () => {
   const { root, reader, signal } = setupMufradatPaging()
+
   const firstPage = await reader.page({ root }, undefined, signal)
+
   await expect(
     reader.page(
       { root },
@@ -554,8 +564,11 @@ it('rejects a Mufradat cursor with an invalid offset', async () => {
 
 it('rejects a Mufradat cursor from another revision', async () => {
   const { root, reader, signal } = setupMufradatPaging()
+
   const firstPage = await reader.page({ root }, undefined, signal)
+
   const staleCursor = `${'b'.repeat(64)}${firstPage.nextCursor?.slice(64)}`
+
   await expect(reader.page({ root }, staleCursor, signal)).rejects.toThrow(
     InvalidMufradatCursor,
   )

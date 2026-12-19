@@ -66,7 +66,9 @@ it('returns the requested word and translation', async () => {
   const { requestQuranReader } = setupWordDetailsHandler({
     overrides: { readMorphology },
   })
+
   const response = await requestQuranReader(wordDetailsPath)
+
   expect(response.status).toBe(200)
   expect(WordDetailsResponseSchema.parse(await response.json())).toEqual({
     word: {
@@ -89,10 +91,12 @@ it('returns the requested word and translation', async () => {
 it('reuses the token for concurrent word requests', async () => {
   const { requestQuranReader, tokenHandler, wordHandler } =
     setupWordDetailsHandler()
+
   const responses = await Promise.all([
     requestQuranReader(wordDetailsPath),
     requestQuranReader(wordDetailsPath),
   ])
+
   expect(responses.map((response) => response.status)).toEqual([200, 200])
   expect(tokenHandler).toHaveBeenCalledTimes(1)
   expect(wordHandler).toHaveBeenCalledTimes(2)
@@ -100,7 +104,9 @@ it('reuses the token for concurrent word requests', async () => {
 
 it('returns no-store for word details', async () => {
   const { requestQuranReader } = setupWordDetailsHandler()
+
   const response = await requestQuranReader(wordDetailsPath)
+
   expect(response.headers.get('cache-control')).toBe('no-store')
 })
 
@@ -138,7 +144,9 @@ it.each([
   const { requestQuranReader } = setupWordDetailsHandler({
     upstreamVerse: verse,
   })
+
   const response = await requestQuranReader(wordDetailsPath)
+
   expect(response.status).toBe(status)
   if (status === 200)
     expect(
@@ -148,6 +156,7 @@ it.each([
 
 it('returns 400 for invalid query parameters', async () => {
   const { requestQuranReader, wordHandler } = setupWordDetailsHandler()
+
   for (const path of [
     `${wordDetailsPath}&wordFields=grammar,grammar`,
     `${wordDetailsPath}&wordFields=unknown`,
@@ -159,11 +168,13 @@ it('returns 400 for invalid query parameters', async () => {
     'verses?chapter=1&wordFields=words',
   ])
     expect((await requestQuranReader(path)).status).toBe(400)
+
   expect(wordHandler).not.toHaveBeenCalled()
 })
 
 it('returns 404 for an end marker', async () => {
   const { requestQuranReader } = setupWordDetailsHandler()
+
   expect(
     (
       await requestQuranReader(
@@ -175,6 +186,7 @@ it('returns 404 for an end marker', async () => {
 
 it('returns 404 when expected Arabic differs', async () => {
   const { requestQuranReader } = setupWordDetailsHandler()
+
   expect(
     (
       await requestQuranReader(
@@ -186,9 +198,11 @@ it('returns 404 when expected Arabic differs', async () => {
 
 it('continues to accept the include parameter', async () => {
   const { requestQuranReader } = setupWordDetailsHandler()
+
   const response = await requestQuranReader(
     `${wordDetailsPath}&include=grammar`,
   )
+
   expect(response.status).toBe(200)
   expect(
     WordDetailsResponseSchema.parse(await response.json()).grammar?.result
@@ -203,9 +217,11 @@ it('reports dictionary availability as unknown when morphology has no matching w
   const { requestQuranReader } = setupWordDetailsHandler({
     overrides: { readMorphology: async () => morphology },
   })
+
   const response = await requestQuranReader(
     `${wordDetailsPath}&wordFields=grammar,lane,mufradat`,
   )
+
   expect(response.status).toBe(200)
   expect(WordDetailsResponseSchema.parse(await response.json())).toMatchObject({
     grammar: { result: { status: 'unavailable' } },
@@ -233,9 +249,11 @@ it('returns words without morphology for a words-only verse request', async () =
       }),
     ),
   )
+
   const response = await requestQuranReader(
     'v2/verses?chapter=1&wordFields=words',
   )
+
   expect(response.status).toBe(200)
   expect((await response.json()).verses[0].words[0]).toMatchObject({
     meaning: 'In the name',
@@ -282,9 +300,11 @@ function setupDictionarySources() {
 it('returns other source results when Lane fails', async () => {
   const { requestQuranReader, lanePage, mufradatPage } =
     setupDictionarySources()
+
   const response = await requestQuranReader(
     `${wordDetailsPath}&wordFields=grammar,lane,mufradat`,
   )
+
   expect(response.status).toBe(200)
   expect(WordDetailsResponseSchema.parse(await response.json())).toMatchObject({
     translation: { status: 'available' },
@@ -298,9 +318,11 @@ it('returns other source results when Lane fails', async () => {
 
 it('reads morphology once for multiple requested sources', async () => {
   const { requestQuranReader, readMorphology } = setupDictionarySources()
+
   const response = await requestQuranReader(
     `${wordDetailsPath}&wordFields=grammar,lane,mufradat`,
   )
+
   expect(response.status).toBe(200)
   expect(readMorphology).toHaveBeenCalledTimes(1)
 })
@@ -321,9 +343,11 @@ it.each([1, 64, 128])(
         }),
       ),
     )
+
     const response = await requestQuranReader(
       `v2/word-details?chapter=2&verse=282&position=${position}`,
     )
+
     expect(response.status).toBe(200)
     expect(
       WordDetailsResponseSchema.parse(await response.json()),
@@ -350,6 +374,7 @@ it('returns 502 and cancels the provider when required content times out', async
       return HttpResponse.json({ verse: providerVerse })
     }),
   )
+
   expect((await requestQuranReader(wordDetailsPath)).status).toBe(502)
   await cancelled
 })
@@ -374,9 +399,11 @@ it('returns the translation and a temporary Lane failure when Lane stalls', asyn
       },
     },
   })
+
   const response = await requestQuranReader(
     `${wordDetailsPath}&wordFields=lane`,
   )
+
   expect(response.status).toBe(200)
   expect(dictionarySignal?.aborted).toBe(true)
   expect(WordDetailsResponseSchema.parse(await response.json())).toMatchObject({
@@ -423,27 +450,34 @@ it('returns successive Mufradat entries and rejects a stale cursor', async () =>
   const { requestQuranReader } = setupWordDetailsHandler({
     overrides: { readMorphology: async () => morphology, mufradat },
   })
+
   const firstResponse = await requestQuranReader(
     `${wordDetailsPath}&wordFields=mufradat`,
   )
   const firstPage = WordDetailsResponseSchema.parse(
     await firstResponse.json(),
   ).mufradat
+
   expect(firstPage).toMatchObject({ status: 'ambiguous', total: 5 })
+
   if (!firstPage || !('nextCursor' in firstPage) || !firstPage.nextCursor)
     throw new Error('Expected a Mufradat continuation')
+
   const secondResponse = await requestQuranReader(
     `${wordDetailsPath}&wordFields=mufradat&mufradatCursor=${firstPage.nextCursor}`,
   )
   const secondPage = WordDetailsResponseSchema.parse(
     await secondResponse.json(),
   ).mufradat
+
   expect(secondPage).toMatchObject({
     status: 'ambiguous',
     entries: [{ id: ids[4] }],
     nextCursor: null,
   })
+
   const staleCursor = `${'b'.repeat(64)}${firstPage.nextCursor.slice(64)}`
+
   expect(
     (
       await requestQuranReader(
