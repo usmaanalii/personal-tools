@@ -41,3 +41,16 @@ changes against the contract. Choose latency limits only after establishing a
 stable environment and an acceptable user-facing target. A limit based on a
 small uncontrolled sample or on these fixture timings would not establish a
 production service objective.
+
+For required-only word details, run:
+
+```sh
+node --experimental-transform-types scripts/quran/measure-word-details.mts
+```
+
+This uses synthetic four- and 128-word provider responses and a fresh handler
+per case. It measures one initial and 40 warm requests per case, their response
+sizes, and provider call counts. Optional sources are configured to count and
+reject reads. The command fails unless each case makes one token call, one
+content call per request and zero optional reads. Repeat it in separate processes
+and treat its timings as fixture evidence, with the same limits described above.
