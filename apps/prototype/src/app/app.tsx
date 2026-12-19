@@ -6,6 +6,9 @@ import { ReaderLoading } from '../../quran/reader-loading'
 import { ReaderAccount, type ReaderAuth } from './reader-account'
 
 const QuranReader = lazy(() => import('../../quran/quran-reader'))
+const VocabularyReader = lazy(
+  () => import('../../quran-vocabulary/vocabulary-reader'),
+)
 const MushafLab = lazy(() => import('../../mushaf/mushaf-lab'))
 const MushafInteractionLab = lazy(
   () => import('../../mushaf-interaction/mushaf-interaction-lab'),
@@ -23,6 +26,20 @@ export function getPrototypeRoute() {
 
 export default function App({ auth }: { readonly auth?: ReaderAuth }) {
   const route = getPrototypeRoute()
+  if (route === 'quran-vocabulary') {
+    return (
+      <Suspense
+        fallback={
+          <RouteLoading
+            title="Quran vocabulary reader"
+            message="Loading reader…"
+          />
+        }
+      >
+        <VocabularyReader />
+      </Suspense>
+    )
+  }
   const foundationAlias =
     showQuranComMushafPreview && route === 'quran-com-mushaf'
   if (route === 'mushaf' || foundationAlias) {

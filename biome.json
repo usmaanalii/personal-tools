@@ -6,7 +6,12 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!!**/next-env.d.ts", "!!**/pnpm-lock.yaml"]
+    "includes": [
+      "**",
+      "!!**/next-env.d.ts",
+      "!!**/pnpm-lock.yaml",
+      "!!apps/prototype/public/qul/english-wbw-translation.json"
+    ]
   },
   "formatter": {
     "enabled": true,

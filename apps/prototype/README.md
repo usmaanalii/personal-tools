@@ -1,5 +1,17 @@
 # Prototype
 
+## Quran vocabulary reader (work in progress)
+
+Open `/quran-vocabulary/` under the Prototype base path to inspect the current
+reader. It uses the QUL Mushaf and the supplied QUL English word-by-word export;
+select a word to see its meaning and reference. The selected page is saved in
+local browser storage. The export's redistribution rights were confirmed by
+the project owner; its translator credit still needs verification.
+
+This is a QA preview for issue #182. Word-to-word navigation, fullscreen detail,
+complete URL state and the remaining accessibility and responsive checks are
+not yet implemented or verified.
+
 The Supabase connection page adopts the workspace's shared light tokens and owned Button. Its direct public Edge Function call, JSON response, local loading/error states and retry action remain app-owned. The shared guide is in [`docs/style-guide`](../../docs/style-guide/README.md). The Vite integration scans shared UI sources; `pnpm --filter prototype build` verifies its production CSS. No private credentials belong in `VITE_*` variables.
 
 A React and Vite app with separately addressable pages: the homepage (`/`), Quran reader (`/quran/`), word availability (`/quran-word-availability/`), Qur’an data coverage (`/quran-data-coverage/`), and Supabase demo (`/supabase/`). The reader loads chapters and paginated Arabic verses with the English translation by M.A.S. Abdel Haleem through the Supabase `quran` Edge Function. Bookmarks last for the current session; audio and reading progress are not connected. The Pages workflow publishes frontend changes from `main`.

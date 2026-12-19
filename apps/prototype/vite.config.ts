@@ -95,6 +95,7 @@ export default defineConfig({
           quranComMushaf: resolve(appRoot, 'quran-com-mushaf/index.html'),
         }),
         quran: resolve(appRoot, 'quran/index.html'),
+        quranVocabulary: resolve(appRoot, 'quran-vocabulary/index.html'),
         quranWordAvailability: resolve(
           appRoot,
           'quran-word-availability/index.html',
@@ -119,6 +120,7 @@ export default defineConfig({
             'quran-word-availability/**/*.test.{ts,tsx}',
             'quran-data-coverage/**/*.test.{ts,tsx}',
             'quran/**/*.test.{ts,tsx}',
+            'quran-vocabulary/**/*.test.{ts,tsx}',
           ],
           setupFiles: ['./src/test-setup.ts'],
         },

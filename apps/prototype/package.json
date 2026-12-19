@@ -44,6 +44,7 @@
     "zod": "4.6.7",
     "@scratch-pages/ui": "workspace:*",
     "@scratch-pages/design-tokens": "workspace:*",
+    "@tanstack/react-router": "1.171.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "@scratch-pages/api-contracts": "workspace:*",
