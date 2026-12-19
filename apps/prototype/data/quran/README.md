@@ -138,3 +138,9 @@ checks own notices URLs, request-free expansion, native focus, axe and fit.
 Acceptance requires the live backend and website checks as well as local tests.
 Physical-device and assistive-technology
 checks are not established by Chromium/jsdom results.
+
+## Vocabulary identities
+
+The private vocabulary generator reuses the pinned Corpus archive and aligns
+against the canonical QUL Mushaf assets. See the [identity rules, batch lookup,
+and migration guide](../../../../docs/architecture/quran-vocabulary-identities.md).

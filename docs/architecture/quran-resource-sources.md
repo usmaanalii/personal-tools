@@ -46,6 +46,8 @@ Keep three choices separate: **original format** is the downloaded source and it
 
 Local development and validation may proceed while licensing is unconfirmed. Public redistribution of source data or derived assets requires evidence of permission for that specific use before publication. Do not infer permission from download access. #180 should record the licence, attribution, caching and redistribution evidence, along with format and alignment results.
 
+The [vocabulary identities guide](quran-vocabulary-identities.md) describes private generation, lookup, and learning-record migration.
+
 ## Source-selection flow
 
 Apply the rights gate for the intended use: unconfirmed licensing may proceed for local development and validation, while public redistribution requires permission evidence.

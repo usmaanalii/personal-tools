@@ -1,0 +1,47 @@
+# Qur’an vocabulary identities
+
+A **word occurrence** names one canonical Mushaf position as `chapter:verse:position`. A **learning identity** is normalized Arabic under a numbered rule set. Different occurrences can share a learning identity. Keep the version, key, and original occurrence with a learning record so later migrations can recover its provenance.
+
+## Private generation
+
+Run `pnpm --filter prototype quran:vocabulary` from the repository root with Node 24 and `unzip`. The command writes to `apps/prototype/data/quran/vocabulary-private/v1/`. Move an existing output directory aside before regenerating. Generation refuses to overwrite an existing output file. The repeatability regression compares all five artifacts byte for byte.
+
+The generator checks the exact 604 QUL QCF V2 1421H page JSON files by hashing their ordered page digests. It reads the pinned Quranic Arabic Corpus 0.4 archive through the existing morphology importer. `manifest.json` records the source revisions, checksums, identity version, and index checksum. `NOTICE.txt` preserves the Corpus and embedded Tanzil notices. `trace.json` retains the original QUL spelling, Corpus spelling and raw segment evidence along with each decision. `report.json` lists actual merges, unresolved references, and potential collisions. Only the index and manifest are needed for lookup.
+
+Keep these artifacts in private storage, outside Pages and deployable function bundles, pending confirmation of the specific Arabic source and derived identity distribution rights. The release decision also needs the required source notices and credits. [#180](https://github.com/usmaanalii/personal-tools/issues/180) · [Qur’an resource sources](quran-resource-sources.md)
+
+## Version 1 rules
+
+- Verify the occurrence and compare full spelling after NFC, removal of presentation tatweel, removal of explicit layout and pause marks, and conversion of the QUL dotless-head-of-khah sukun mark to sukun. Leave recitation marks, hamzah and its written seat, dagger alif, internal vowels, and shaddah in the spelling. A verse with different token counts in the two sources receives baseline identities throughout.
+- With verified morphology, remove the Corpus `Al+` segment from a noun or adjective. For sun letters, require the written article and the matching initial assimilation pattern before removing the shaddah. Other prefixes and suffixes stay part of the key.
+- Remove a short vowel or tanwin at the end of a verified noun or adjective stem when it matches the annotated grammatical case. The verified indefinite accusative tanwin carrier can go with its ending. Dual and sound masculine plural endings stay intact. Forms whose case requires a different or uncertain orthographic rule retain that spelling.
+- Use the normalized Mushaf spelling when morphology is missing, does not align, or a proposed rewrite is contested. A proposal that converges with a different annotated analysis or an unverified spelling keeps its baseline. Report potential homographs in the trace for review. Root and lemma cannot create an equivalence. The Corpus analysis can veto a rewrite when evidence conflicts.
+
+## Batch lookup
+
+For a local lookup, run the standalone backend from the repo root:
+
+```sh
+vocabulary_index=apps/prototype/data/quran/vocabulary-private/v1
+deno run --frozen --config supabase/functions/quran-reader/deno.json \
+  --allow-read="$vocabulary_index" --allow-net=127.0.0.1:8787 \
+  supabase/functions/prototype-vocabulary-identities/preview.ts
+
+curl http://127.0.0.1:8787/identities \
+  -H 'content-type: application/json' \
+  --data '{"occurrences":["1:6:2","1:7:1","1:1:999"]}'
+```
+
+Use `@scratch-pages/api-contracts/quran-vocabulary` for the browser-safe schemas. Send one JSON POST per page with up to 200 references and 4,096 request bytes. Results preserve input order, including duplicates. A resolved result returns the Arabic key and the batch identifies its version. An unresolved result means the verified index has no identity for that reference. Retry an HTTP 503 as an index failure. A 503 supplies no per-word results and must never be interpreted as an empty vocabulary. The local listener loads and verifies the file once, then applies the batch in memory with zero upstream calls.
+
+## Migrating learning records
+
+Build a reviewable mapping from the old index to the new index using canonical occurrences. Keep the original ownership, timestamp and origin on the source records until the new mapping has been validated. Apply the accepted mapping transactionally per owner and retain the old version for rollback. Record the source and destination versions and index checksums so a retry can detect an already applied migration.
+
+- **Unchanged key.** Keep the learning record and its metadata. Advance the recorded version when the mapping is verified.
+- **Rename.** Move to the single verified destination. If that destination already exists for the owner, apply the merge rule.
+- **Merge.** Keep one destination record with the earliest learning timestamp and its associated origin. Use a stable record ID to break timestamp ties and retain source references in the migration audit.
+- **Split.** Move an individual record only to the new key supported by its recorded original occurrence. A split alone never grants additional known words. If one old record has only ambiguous provenance, hold it for reconciliation.
+- **Unresolved.** Keep the original record, version and provenance for reconciliation. Do not count a guessed replacement as known. Treat an unavailable index as a failed migration attempt and retry after recovery.
+
+Review renamed, merged, split, and unresolved counts before applying the mapping. Verify that each destination learning record has proven source evidence and that no owner gained known vocabulary through a rule change alone.

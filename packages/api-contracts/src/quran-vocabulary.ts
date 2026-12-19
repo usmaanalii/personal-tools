@@ -1,0 +1,50 @@
+import { z } from 'zod'
+
+export const vocabularyIdentityVersion = 1
+export const vocabularyBatchLimit = 200
+export const VocabularyOccurrenceSchema = z
+  .string()
+  .regex(/^[1-9]\d{0,2}:[1-9]\d{0,2}:[1-9]\d{0,2}$/)
+  .refine((ref) => {
+    const [chapter = 0, verse = 0] = ref.split(':').map(Number)
+    return chapter <= 114 && verse <= 286
+  })
+export const VocabularyBatchRequestSchema = z.strictObject({
+  occurrences: z
+    .array(VocabularyOccurrenceSchema)
+    .min(1)
+    .max(vocabularyBatchLimit),
+})
+export const VocabularyArabicKeySchema = z
+  .string()
+  .regex(
+    /^[ء-غف-يٱ][ء-ي\u064b-\u065f\u0670\u0671\u06df-\u06ed]*(?: [ء-غف-يٱ][ء-ي\u064b-\u065f\u0670\u0671\u06df-\u06ed]*)*$/u,
+  )
+export const VocabularyBatchResponseSchema = z.object({
+  identityVersion: z.literal(vocabularyIdentityVersion),
+  results: z
+    .array(
+      z.discriminatedUnion('status', [
+        z.object({
+          occurrence: VocabularyOccurrenceSchema,
+          status: z.literal('resolved'),
+          key: VocabularyArabicKeySchema,
+        }),
+        z.object({
+          occurrence: VocabularyOccurrenceSchema,
+          status: z.literal('unresolved'),
+        }),
+      ]),
+    )
+    .max(vocabularyBatchLimit),
+})
+export const VocabularyBatchErrorSchema = z.object({
+  error: z.enum([
+    'invalid_request',
+    'method_not_allowed',
+    'temporarily_unavailable',
+  ]),
+})
+export type VocabularyBatchResponse = z.infer<
+  typeof VocabularyBatchResponseSchema
+>

@@ -40,3 +40,6 @@ apps/prototype/public/quran-mufradat/
 
 # Original QUL downloads for local Mushaf development.
 /apps/prototype/data/qul/downloads/
+
+# Private generated vocabulary identities and source trace (issue #181).
+/apps/prototype/data/quran/vocabulary-private/

@@ -13,7 +13,8 @@
     "./quran-com-mushaf": "./src/quran-com-mushaf.ts",
     "./quran-mushaf": "./src/quran-com-mushaf.ts",
     "./dictionary-lookups": "./src/dictionary-lookups.ts",
-    "./error": "./src/error.ts"
+    "./error": "./src/error.ts",
+    "./quran-vocabulary": "./src/quran-vocabulary.ts"
   },
   "dependencies": {
     "zod": "4.6.7"
