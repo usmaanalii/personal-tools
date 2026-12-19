@@ -3,7 +3,8 @@
 ## Quick access
 
 - [Prototype index](https://usmaanalii.github.io/personal-tools/)
-- [Prototype sign-in and account](https://usmaanalii.github.io/personal-tools/sign-in/)
+- [Prototype sign-in](https://usmaanalii.github.io/personal-tools/sign-in/)
+- [Prototype profile](https://usmaanalii.github.io/personal-tools/profile/)
 - [Prototype Privacy Policy](https://usmaanalii.github.io/personal-tools/privacy/)
 - [Prototype Terms of Use](https://usmaanalii.github.io/personal-tools/terms/)
 - [Quran reader](https://usmaanalii.github.io/personal-tools/quran/)

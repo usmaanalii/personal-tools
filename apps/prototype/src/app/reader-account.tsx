@@ -7,7 +7,7 @@ import {
   EmailLinkForm,
 } from '@scratch-pages/ui'
 import type { CallbackResult } from './auth-callback'
-import googleSignInArtwork from './google-sign-in.png'
+import googleSignInArtwork from '@scratch-pages/ui/google-sign-in.png'
 
 export type DeletionCallbackResult =
   | {
@@ -33,13 +33,14 @@ export type ReaderAuth = Auth & {
 export function ReaderAccount({
   auth,
   session,
-  profile = false,
+  presentation = 'callback',
 }: {
   readonly auth: ReaderAuth
   readonly session: Session | undefined
-  readonly profile?: boolean
+  readonly presentation?: 'callback' | 'sign-in' | 'profile'
 }) {
   const { callback, deletionCallback } = auth
+  const profile = presentation === 'profile'
   const [deletionReturn, setDeletionReturn] = useState<
     DeletionCallbackResult | 'pending' | undefined
   >(deletionCallback ? 'pending' : undefined)
@@ -210,6 +211,9 @@ export function ReaderAccount({
               <EmailLinkForm
                 requestLink={auth.requestEmailLink}
                 disabled={signInState === 'pending'}
+                presentation={
+                  presentation === 'sign-in' ? 'inline' : 'disclosure'
+                }
               />
             )}
           </>

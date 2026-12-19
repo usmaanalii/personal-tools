@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { EmailLinkForm } from '@scratch-pages/ui'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { AccountControls } from './account-controls'
@@ -16,7 +17,6 @@ it('shows a confirmation after a guest selects Send sign-in link', async () => {
   const user = userEvent.setup()
   render(<AccountControls session={{ status: 'guest' }} actions={actions} />)
 
-  await user.click(screen.getByRole('button', { name: 'Sign in with email' }))
   const email = screen.getByRole('textbox', { name: 'Email address' })
   expect(email).toHaveAccessibleDescription(/same account/i)
   await user.type(email, 'reader@example.test')
@@ -28,15 +28,10 @@ it('shows a confirmation after a guest selects Send sign-in link', async () => {
   expect(await screen.findByText(/if a link can be sent/i)).toBeVisible()
 })
 
-it('moves keyboard focus into the email form and restores it on cancellation', async () => {
-  const actions = {
-    signIn: vi.fn(async () => {}),
-    signOut: vi.fn(async () => {}),
-    requestEmailLink: vi.fn<EmailLinkAuth['requestEmailLink']>(),
-  }
-
+it('moves focus into the disclosed email form and restores it on cancellation', async () => {
+  const requestEmailLink = vi.fn<EmailLinkAuth['requestEmailLink']>()
   const user = userEvent.setup()
-  render(<AccountControls session={{ status: 'guest' }} actions={actions} />)
+  render(<EmailLinkForm requestLink={requestEmailLink} />)
   const open = screen.getByRole('button', { name: 'Sign in with email' })
 
   await user.click(open)
@@ -47,10 +42,10 @@ it('moves keyboard focus into the email form and restores it on cancellation', a
 
   expect(open).toHaveFocus()
   expect(screen.queryByRole('textbox', { name: 'Email address' })).toBeNull()
-  expect(actions.requestEmailLink).not.toHaveBeenCalled()
+  expect(requestEmailLink).not.toHaveBeenCalled()
 })
 
-it('disables sending and cancellation while requesting an email link', async () => {
+it('announces that the email request is pending and disables sending again', async () => {
   const pending =
     Promise.withResolvers<
       Awaited<ReturnType<EmailLinkAuth['requestEmailLink']>>
@@ -65,7 +60,6 @@ it('disables sending and cancellation while requesting an email link', async () 
   const user = userEvent.setup()
   render(<AccountControls session={{ status: 'guest' }} actions={actions} />)
 
-  await user.click(screen.getByRole('button', { name: 'Sign in with email' }))
   await user.type(
     screen.getByRole('textbox', { name: 'Email address' }),
     'reader@example.test',
@@ -76,7 +70,6 @@ it('disables sending and cancellation while requesting an email link', async () 
   expect(
     screen.getByRole('button', { name: 'Send sign-in link' }),
   ).toBeDisabled()
-  expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
   expect(actions.requestEmailLink).toHaveBeenCalledTimes(1)
 
   pending.resolve('accepted')
@@ -96,7 +89,6 @@ it('keeps the email address and offers a retry after throttling', async () => {
   const user = userEvent.setup()
   render(<AccountControls session={{ status: 'guest' }} actions={actions} />)
 
-  await user.click(screen.getByRole('button', { name: 'Sign in with email' }))
   const email = screen.getByRole('textbox', { name: 'Email address' })
   await user.type(email, 'reader@example.test')
   const send = screen.getByRole('button', { name: 'Send sign-in link' })
@@ -126,7 +118,6 @@ it('clears the email sign-in error and shows a confirmation after retrying', asy
   const user = userEvent.setup()
   render(<AccountControls session={{ status: 'guest' }} actions={actions} />)
 
-  await user.click(screen.getByRole('button', { name: 'Sign in with email' }))
   await user.type(screen.getByRole('textbox', { name: 'Email address' }), email)
   await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
 
@@ -161,7 +152,6 @@ it('shows an offline message and confirms the sign-in link request after an onli
   const user = userEvent.setup()
   render(<AccountControls session={{ status: 'guest' }} actions={actions} />)
 
-  await user.click(screen.getByRole('button', { name: 'Sign in with email' }))
   await user.type(screen.getByRole('textbox', { name: 'Email address' }), email)
   await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
 
@@ -195,6 +185,16 @@ it('shows Opening Google… and disables sign-in after pressing Enter', async ()
   expect(screen.getByRole('status')).toHaveTextContent('Opening Google…')
   expect(actions.signIn).toHaveBeenCalledTimes(1)
   pending.resolve()
+})
+
+it('renders the Google sign-in artwork inside the labelled button', () => {
+  render(<AccountControls session={{ status: 'guest' }} />)
+
+  const button = screen.getByRole('button', { name: 'Sign in with Google' })
+
+  expect(
+    within(button).getByRole('img', { name: 'Sign in with Google' }),
+  ).toBeVisible()
 })
 
 it('offers a retry when starting Google sign-in fails', async () => {
@@ -236,6 +236,6 @@ it('offers a new link when an email sign-in link has expired', () => {
     'This sign-in link is invalid or expired. Request a new link.',
   )
   expect(
-    screen.getByRole('button', { name: 'Sign in with email' }),
+    screen.getByRole('button', { name: 'Send sign-in link' }),
   ).toBeEnabled()
 })

@@ -1,46 +1,78 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-test('stays signed in after reload and returns to the guest view after Sign out', async ({
+test('opens and refreshes Sign in from the toolbar without an inline Google button at home', async ({
+  page,
+}) => {
+  await page.goto('/')
+
+  await expect(
+    page.getByRole('button', { name: 'Sign in with Google' }),
+  ).toHaveCount(0)
+  await page.getByRole('banner').getByRole('link', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL('/sign-in')
+  await page.reload()
+
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Sign in with Google' }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: 'Back to connection lab' }),
+  ).toHaveAttribute('href', '/')
+})
+
+test('renews the Profile session on reload and restores the guest toolbar on sign-out', async ({
   page,
   browser,
 }) => {
   await page.goto('/')
+  await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
-  await expect(page.getByText('Signed in as reader@example.test')).toBeVisible()
+  await page.getByRole('link', { name: 'Profile' }).click()
+  await expect(page).toHaveURL('/profile')
   const origin = new URL(page.url()).origin
-  expect(page.url()).toBe(`${origin}/#account`)
+  await page.context().clearCookies({ name: 'next-lab-access' })
   await page.reload()
+  await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible()
+  await expect(page.getByText('Signed in as reader@example.test')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
 
   const guest = await browser.newPage({ baseURL: origin })
   try {
     await guest.goto('/')
-    await expect(
-      guest.getByRole('button', { name: 'Sign in with Google' }),
-    ).toBeVisible()
+    await expect(guest.getByRole('link', { name: 'Sign in' })).toBeVisible()
   } finally {
     await guest.close()
   }
 
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   await page.getByRole('button', { name: 'Sign out' }).click()
-  await expect(
-    page.getByRole('button', { name: 'Sign in with Google' }),
-  ).toBeVisible()
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
   await page.reload()
-  await expect(
-    page.getByRole('button', { name: 'Sign in with Google' }),
-  ).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
 })
 
-test('signs in from the email link and stays signed in after reload', async ({
+test('takes a guest to Sign in and returns to Profile after Google authentication', async ({
+  page,
+}) => {
+  await page.goto('/profile')
+
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  await page.getByRole('button', { name: 'Sign in with Google' }).click()
+
+  await expect(page).toHaveURL('/profile')
+  await expect(page.getByText('Signed in as reader@example.test')).toBeVisible()
+})
+
+test('returns from the email link to Profile and stays signed in after reload', async ({
   page,
   request,
 }, testInfo) => {
   const address = `reader-${testInfo.project.name}@example.test`
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Sign in with email' }).click()
+  await page.goto('/profile')
+  await page.getByRole('button', { name: 'Sign in with Google' }).press('Tab')
   const email = page.getByRole('textbox', { name: 'Email address' })
   await expect(email).toBeFocused()
   expect(
@@ -56,16 +88,19 @@ test('signs in from the email link and stays signed in after reload', async ({
   expect(message.ok()).toBe(true)
   const { link } = await message.json()
   await page.goto(link)
+  await expect(page).toHaveURL('/profile')
   await expect(page.getByText('Signed in as reader@example.test')).toBeVisible()
   await page.reload()
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
 })
 
-test('returns focus after Escape and shows the guest view after confirmed account deletion', async ({
+test('returns deletion verification to Profile, restores focus on Escape and confirms deletion', async ({
   page,
 }) => {
   await page.goto('/')
+  await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
+  await page.getByRole('link', { name: 'Profile' }).click()
   const open = page.getByRole('button', { name: 'Delete account' })
   await expect(open).toBeVisible()
 
@@ -83,7 +118,7 @@ test('returns focus after Escape and shows the guest view after confirmed accoun
     await page.goto(
       `/auth/account-deletion/callback?deletion_intent=${intent}&code=fixture-proof`,
     )
-    await expect(page).toHaveURL(/\/#account$/)
+    await expect(page).toHaveURL('/profile')
     await expect(
       dialog.getByRole('button', { name: 'Permanently delete account' }),
     ).toBeVisible()
@@ -106,7 +141,5 @@ test('returns focus after Escape and shows the guest view after confirmed accoun
     page.getByRole('status').filter({ hasText: 'Account deleted.' }),
   ).toBeFocused()
   await page.reload()
-  await expect(
-    page.getByRole('button', { name: 'Sign in with Google' }),
-  ).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
 })

@@ -1,4 +1,6 @@
 import { createAuthenticatedSession, type Session } from '@scratch-pages/auth'
+import { cookies } from 'next/headers'
+import { cache } from 'react'
 import { z } from 'zod'
 import { type AuthCookies, createProvider } from './provider'
 import { accessCookie } from './session-cookies'
@@ -22,3 +24,5 @@ export async function readSession(cookies: AuthCookies): Promise<Session> {
 
   return createAuthenticatedSession(verified.data)
 }
+
+export const getPageSession = cache(async () => readSession(await cookies()))

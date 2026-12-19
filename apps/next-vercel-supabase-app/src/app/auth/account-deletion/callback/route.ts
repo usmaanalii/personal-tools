@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
     if (upstream.status !== 200) return failed
     if (!verified.safeParse(await upstream.json()).success) return failed
 
-    const response = NextResponse.redirect(new URL('/#account', origin), {
+    const response = NextResponse.redirect(new URL('/profile', origin), {
       status: 303,
       headers,
     })

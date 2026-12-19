@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { rememberSignInReturn } from '../account-location'
 import { createProvider, getAuthOrigin } from '../provider'
 
 const linkRequest = z.object({ email: z.email() })
@@ -30,5 +31,6 @@ export async function POST(request: NextRequest) {
       headers,
     })
   }
+  rememberSignInReturn(request, response, origin)
   return response
 }

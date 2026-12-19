@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server'
+import { rememberSignInReturn } from '../account-location'
 import { createProvider, getAuthOrigin } from '../provider'
 
 export async function POST(request: NextRequest) {
@@ -20,5 +21,6 @@ export async function POST(request: NextRequest) {
 
   const response = NextResponse.json({ url: data.url }, { headers })
   for (const cookie of cookies.cookies.getAll()) response.cookies.set(cookie)
+  rememberSignInReturn(request, response, origin)
   return response
 }

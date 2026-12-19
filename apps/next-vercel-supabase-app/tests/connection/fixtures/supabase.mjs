@@ -29,6 +29,18 @@ async function exchange(request, response) {
   response.end(JSON.stringify(fixtureTokens))
 }
 
+async function refresh(request, response) {
+  const { refresh_token: token } = await readJson(request)
+  if (token !== fixtureTokens.refresh_token) {
+    response
+      .writeHead(400)
+      .end(JSON.stringify({ code: 'refresh_token_not_found' }))
+    return
+  }
+
+  response.end(JSON.stringify(fixtureTokens))
+}
+
 const testMail = new Map()
 
 async function deliverLink(request, response, redirect) {
@@ -93,7 +105,11 @@ const server = createServer((request, response) => {
     return
   }
   if (url.pathname === '/auth/v1/token') {
-    void exchange(request, response).catch(() => response.writeHead(400).end())
+    const respond =
+      url.searchParams.get('grant_type') === 'refresh_token'
+        ? refresh
+        : exchange
+    void respond(request, response).catch(() => response.writeHead(400).end())
     return
   }
   if (url.pathname === '/auth/v1/otp' && request.method === 'POST') {

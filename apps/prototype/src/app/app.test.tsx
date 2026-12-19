@@ -1,5 +1,4 @@
 import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import App from './app'
 
@@ -46,8 +45,7 @@ describe('Prototype navigation', () => {
     ).toBeVisible()
   })
 
-  it('opens the dedicated sign-in screen with Google, email and a way home', async () => {
-    const user = userEvent.setup()
+  it('shows Google, a visible email field and a way home on the dedicated sign-in screen', () => {
     window.history.pushState({}, '', `${import.meta.env.BASE_URL}sign-in/`)
     render(
       <App
@@ -62,8 +60,6 @@ describe('Prototype navigation', () => {
         }}
       />,
     )
-
-    await user.click(screen.getByRole('button', { name: 'Sign in with email' }))
 
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeVisible()
     expect(

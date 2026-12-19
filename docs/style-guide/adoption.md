@@ -4,16 +4,17 @@ Maintained with issue [#28](https://github.com/usmaanalii/personal-tools/issues/
 
 ## Surface register
 
-The route entries in [Vite configuration](../../apps/prototype/vite.config.ts) are Prototype home, Quran and Supabase. The independent Next app has its connection page at `/`. The shared Storybook is a separately deployed catalogue under `/storybook/`. No QUL prototype route exists in this checkout; #22 remains separate work.
+Prototype route entries are maintained in [Vite configuration](../../apps/prototype/vite.config.ts). The independent Next app has its connection page at `/`. Storybook runs separately under `/storybook/`.
 
-| Surface                   | Entry and user journey                                                                                  | Adoption                                                                         |
-| ------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Prototype home            | `/personal-tools/`; select Quran or Supabase, then use each page's return link where available          | Shared tokens; native destination links; app-owned composition                   |
-| Route-loading shells      | Enter `/quran/` or `/supabase/`; a labelled loading status offers a home link until the module resolves | Shared tokens; the destination shell owns copy and navigation                    |
-| Quran reader              | `/personal-tools/quran/`; load chapters, search/select, read/paginate, bookmark, inspect words          | Shared controls and semantic mappings; content exceptions below                  |
-| Prototype connection demo | `/personal-tools/supabase/`; call the API, read the response or repeat after an error                   | Shared Button and token-based layout/feedback                                    |
-| Next connection lab       | `/`; check the connection, read the chapter catalogue or select Try again                               | Shared Button and semantic tokens; server page/client interaction split retained |
-| Storybook                 | `/personal-tools/storybook/`; browse shared controls and app-owned visual examples                      | Shared generated utilities; default/alternate mapping and composition examples   |
+| Surface                   | Entry and user journey                                                                                       | Adoption                                                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Prototype home            | `/personal-tools/`; select Quran or Supabase, then use each page's return link where available               | Shared tokens; native destination links; app-owned composition                                                        |
+| Route-loading shells      | Enter `/quran/` or `/supabase/`; a labelled loading status offers a home link until the module resolves      | Shared tokens; the destination shell owns copy and navigation                                                         |
+| Quran reader              | `/personal-tools/quran/`; load chapters, search/select, read/paginate, bookmark, inspect words               | Shared controls and semantic mappings; content exceptions below                                                       |
+| Prototype connection demo | `/personal-tools/supabase/`; call the API, read the response or repeat after an error                        | Shared Button and token-based layout/feedback                                                                         |
+| Next connection lab       | `/`; check the connection, read the chapter catalogue or select Try again                                    | Shared Button and semantic tokens; server page/client interaction split retained                                      |
+| Sign in and Profile       | `/personal-tools/sign-in/` and `/personal-tools/profile/` on Prototype, `/sign-in` and `/profile` in Next.js | Shared toolbar, email-link form, Google artwork and token-based controls. Apps own their routes and session handling. |
+| Storybook                 | `/personal-tools/storybook/`; browse shared controls and app-owned visual examples                           | Shared generated utilities; default/alternate mapping and composition examples                                        |
 
 ## States and evidence
 

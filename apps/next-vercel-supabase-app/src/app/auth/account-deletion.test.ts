@@ -77,7 +77,7 @@ it('preserves the initiating session and removes proof parameters from the retur
     'Bearer original',
   )
   expect(response.status).toBe(303)
-  expect(response.headers.get('location')).toBe(`${site}/#account`)
+  expect(response.headers.get('location')).toBe(`${site}/profile`)
   expect(response.headers.get('referrer-policy')).toBe('no-referrer')
   expect(response.cookies.get('next-lab-deletion')?.httpOnly).toBe(true)
   expect(response.cookies.has('next-lab-access')).toBe(false)

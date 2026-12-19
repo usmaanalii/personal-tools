@@ -26,7 +26,7 @@ The server calls `/functions/v1/quran-reader/v2/chapters` with the configured pu
 
 Set `AUTH_ORIGIN` to the exact origin visitors use, such as `http://localhost:3000` for local development. In the existing Supabase project, enable Google and add that origin's `/auth/callback` to the redirect allowlist. Google must continue to redirect to the Supabase project's OAuth callback. Keep the existing Prototype allowlist entries.
 
-The home page displays the account controls when auth is configured. Users can sign in, reload the page, and sign out from the current Next.js session. The public connection check remains available to guests.
+When auth is configured, the shared toolbar links to **Sign in** at `/sign-in` for guests and **Profile** at `/profile` for signed-in users. Profile shows the verified identity and includes sign-out. Guests who open Profile can sign in and return there. The public connection check remains available to guests.
 
 Next.js exchanges the PKCE code and keeps the access and refresh tokens in host-only, HttpOnly cookies. Hosted cookies require HTTPS. The callback, refresh proxy and sign-out route share the session cookie policy in `src/app/auth/session-cookies.ts`. The Supabase adapter owns the separate, short-lived PKCE verifier cookie. The server refreshes the access token when its cookie expires and verifies the current identity with Supabase before rendering. The refresh cookie lasts at most 30 days from its last rotation, subject to Supabase's session limits. The browser sees the shared app session and calls same-origin Next.js routes for sign-in and sign-out.
 
@@ -34,7 +34,7 @@ Next.js exchanges the PKCE code and keeps the access and refresh tokens in host-
 
 Email sign-in uses the same exact `/auth/callback` allowlist entry. The browser sends the request to the same-origin `/auth/email-link` route. Open the email link in the requesting browser within 10 minutes, while its proof cookie is available. A later sign-in request can replace that proof.
 
-Use the shared Supabase project's Email provider, `ConfirmationURL` template and SMTP setup. On the authorised Vercel deployment, request a link, confirm the return to the account section, reload, then sign out. Repeat the expired-link, replay and identity checks for this app. Do not record the browser during the real account checks. [Shared email configuration and hosted checks](../prototype/README.md#email-sign-in-links)
+Use the shared Supabase project's Email provider, `ConfirmationURL` template and SMTP setup. On the authorised Vercel deployment, open Profile as a guest and request a link. Confirm the return to Profile, reload, then sign out. Repeat the expired-link, replay and identity checks for this app. Do not record the browser during the real account checks. [Shared email configuration and hosted checks](../prototype/README.md#email-sign-in-links)
 
 ## Quality checks
 
@@ -137,11 +137,11 @@ Shared UI/token edits continue to select this app's quality and production-brows
 
 ### Account deletion
 
-In **Account**, signed-in users can choose **Delete account** and request a
+In **Profile**, signed-in users can choose **Delete account** and request a
 verification email. Open the link in the browser that requested it. Verification
 keeps the app session and opens the final confirmation. Cancelling invalidates
 the request. Confirmed deletion clears both app session cookies and returns the
-user to the guest account view. An unresolved result appears as pending.
+user to the connection lab with guest navigation. An unresolved result appears as pending.
 
 Enable the feature on the Next.js server with `ACCOUNT_DELETION_ENABLED=true`.
 Set the Edge Function's `ACCOUNT_DELETION_NEXT_CALLBACK` to

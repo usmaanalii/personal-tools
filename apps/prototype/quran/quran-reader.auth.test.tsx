@@ -402,9 +402,6 @@ it('confirms an email link request without disclosing whether the account exists
     .fn<EmailLinkAuth['requestEmailLink']>()
     .mockResolvedValue('accepted')
   const { user } = renderWithSession({ status: 'guest' }, { requestEmailLink })
-  await user.click(
-    await screen.findByRole('button', { name: 'Sign in with email' }),
-  )
   await user.type(
     screen.getByRole('textbox', { name: 'Email address' }),
     'reader@example.test',

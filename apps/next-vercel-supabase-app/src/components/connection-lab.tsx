@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { ConnectionCheck } from './connection-check'
 
-export function ConnectionLab({ account }: { readonly account?: ReactNode }) {
+export function ConnectionLab({ notice }: { readonly notice?: ReactNode }) {
   return (
     <main id="main-content" className="mx-auto w-[min(100%_-_3rem,64rem)]">
       <header className="flex flex-wrap justify-between gap-4 border-0 border-b border-solid border-ui-border py-8">
@@ -25,7 +25,7 @@ export function ConnectionLab({ account }: { readonly account?: ReactNode }) {
         </p>
       </div>
       <ConnectionCheck />
-      {account}
+      {notice}
       <footer className="pt-8 pb-12 text-[.85rem] text-ui-muted">
         Built independently. Part of the Personal Tools workspace.
       </footer>

@@ -131,11 +131,7 @@ function PrototypeRoute({
             {route === 'profile' ? 'Loading profile…' : 'Loading sign-in…'}
           </p>
         ) : auth ? (
-          <ReaderAccount
-            auth={auth}
-            session={session}
-            profile={route === 'profile'}
-          />
+          <ReaderAccount auth={auth} session={session} presentation={route} />
         ) : (
           <p role="status">Sign-in is currently unavailable.</p>
         )}

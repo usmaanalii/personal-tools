@@ -208,7 +208,7 @@ test('returns from an email link to the static reader in the browser that reques
 
   await page.goto(reader)
   await page.getByRole('link', { name: 'Sign in' }).click()
-  await page.getByRole('button', { name: 'Sign in with email' }).press('Enter')
+  await page.getByRole('button', { name: 'Sign in with Google' }).press('Tab')
   const email = page.getByRole('textbox', { name: 'Email address' })
   await expect(email).toBeFocused()
   expect(

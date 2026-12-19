@@ -35,4 +35,6 @@ export async function proxy(request: NextRequest) {
   return forwarded
 }
 
-export const config = { matcher: ['/', '/auth/account-deletion/callback'] }
+export const config = {
+  matcher: ['/', '/profile', '/sign-in', '/auth/account-deletion/callback'],
+}
