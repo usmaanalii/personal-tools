@@ -21,6 +21,7 @@ function readLocation(foundationPageCount: number, defaultSource: SourceName) {
         ? 'quran-com'
         : 'tarteel'
   const notices: string[] = []
+
   if (requestedSource !== null && requestedSource !== source) {
     url.searchParams.set('source', source)
     notices.push('Unknown Mushaf source. Showing Tarteel / QUL.')
@@ -29,6 +30,7 @@ function readLocation(foundationPageCount: number, defaultSource: SourceName) {
   const requestedPage = url.searchParams.get('page')
   const lastPage = source === 'quran-com' ? foundationPageCount : pageCount
   const number = requestedPage === null ? 1 : Number(requestedPage)
+
   if (!validPage(number) || number > lastPage) {
     url.searchParams.set('page', '1')
     notices.push(
@@ -36,8 +38,10 @@ function readLocation(foundationPageCount: number, defaultSource: SourceName) {
         ? 'Quran.com only supports page 1 in this preview.'
         : `Invalid page number. Showing page 1 of ${lastPage}.`,
     )
+
     return { url, source, number: 1, notices } as const
   }
+
   return { url, source, number, notices } as const
 }
 
@@ -54,7 +58,6 @@ export default function MushafLab({
   const lastPage = source === 'quran-com' ? foundation.pageCount : pageCount
   const [entered, setEntered] = useState(String(number))
   const [selection, setSelection] = useState<MushafWordActivation | null>(null)
-  const touchStart = useRef<{ x: number; y: number } | null>(null)
   const [controlsOpen, setControlsOpen] = useState(false)
   const controlsToggle = useRef<HTMLButtonElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -62,13 +65,15 @@ export default function MushafLab({
   useEffect(() => {
     function restoreLocation() {
       const restored = readLocation(foundation.pageCount, defaultSource)
+
       window.history.replaceState(window.history.state, '', restored.url)
       setLocation(restored)
       setEntered(String(restored.number))
       setSelection(null)
-      touchStart.current = null
     }
+
     window.addEventListener('popstate', restoreLocation)
+
     return () => window.removeEventListener('popstate', restoreLocation)
   }, [defaultSource, foundation.pageCount])
 
@@ -84,14 +89,19 @@ export default function MushafLab({
     nextNotices: string[] = [],
   ) {
     const url = new URL(window.location.href)
+
     url.searchParams.set('page', String(page))
+
     if (nextSource !== source) url.searchParams.set('source', nextSource)
+
     if (url.href !== window.location.href)
       window.history.pushState(null, '', url)
+
     if (page !== number || nextSource !== source) setSelection(null)
-    touchStart.current = null
+
     setLocation({ url, source: nextSource, number: page, notices: nextNotices })
     setEntered(String(page))
+
     if (
       source === 'quran-com' &&
       nextSource === source &&
@@ -167,6 +177,7 @@ export default function MushafLab({
                     : 'tarteel'
                 const fallback =
                   next === 'quran-com' && number > foundation.pageCount
+
                 changePage(
                   fallback ? 1 : number,
                   next,
@@ -196,7 +207,9 @@ export default function MushafLab({
                 className="flex items-end gap-2"
                 onSubmit={(event) => {
                   event.preventDefault()
+
                   const page = Number(entered)
+
                   if (validPage(page) && page <= lastPage) changePage(page)
                 }}
               >
@@ -240,39 +253,11 @@ export default function MushafLab({
           )}
         </div>
       )}
-      <div
-        className="flex w-full justify-center [--mushaf-available-height:100dvh] [touch-action:pan-y_pinch-zoom]"
-        onTouchStart={(event) => {
-          const touch =
-            event.touches.length === 1 ? event.touches[0] : undefined
-          touchStart.current = touch
-            ? { x: touch.clientX, y: touch.clientY }
-            : null
-        }}
-        onTouchCancel={() => {
-          touchStart.current = null
-        }}
-        onTouchEnd={(event) => {
-          const start = touchStart.current
-          touchStart.current = null
-          const touch = event.changedTouches[0]
-          if (!start || !touch || event.touches.length !== 0) return
-
-          const horizontalDeltaPx = touch.clientX - start.x
-          const verticalDeltaPx = touch.clientY - start.y
-          if (
-            Math.abs(horizontalDeltaPx) < 60 ||
-            Math.abs(horizontalDeltaPx) <= Math.abs(verticalDeltaPx) * 1.5
-          )
-            return
-
-          const nextPage = number + (horizontalDeltaPx > 0 ? 1 : -1)
-          if (validPage(nextPage) && nextPage <= lastPage) changePage(nextPage)
-        }}
-      >
+      <div className="flex w-full justify-center [--mushaf-available-height:100dvh]">
         <MushafPage
           number={number}
           source={source === 'quran-com' ? foundation : undefined}
+          onPageChange={changePage}
           onRetry={() =>
             (heading.current ?? controlsToggle.current)?.focus({
               preventScroll: true,
@@ -283,6 +268,7 @@ export default function MushafLab({
             if (notices.length > 0) {
               setLocation({ ...location, notices: [] })
             }
+
             setSelection((previous) =>
               previous?.ref === next.ref ? null : next,
             )

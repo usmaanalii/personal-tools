@@ -5,7 +5,8 @@
 Open `/quran-vocabulary/` under the Prototype base path to inspect the current
 reader. It uses the QUL Mushaf and the supplied QUL English word-by-word export;
 select a word to see its meaning and reference. The selected page is saved in
-local browser storage. The export's redistribution rights were confirmed by
+local browser storage. Swipe right for the next page or left for the previous
+page; page buttons remain available. The export's redistribution rights were confirmed by
 the project owner; its translator credit still needs verification.
 
 This is a QA preview for issue #182. Word-to-word navigation, fullscreen detail,
@@ -264,6 +265,10 @@ tracks printed-reference comparisons and device verification.
 
 Import the app-owned renderer directly. It fills the available container width
 and preserves the source line layout as the container resizes.
+
+Pass `onPageChange` to enable horizontal swipe navigation. The callback receives
+the requested page; the caller owns navigation state and should provide page
+buttons as an alternative to swiping.
 
 ```tsx
 import { MushafPage } from './features/mushaf/mushaf-page'

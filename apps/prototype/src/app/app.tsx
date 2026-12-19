@@ -20,12 +20,14 @@ const QuranDataCoverage = lazy(
   () => import('../../quran-data-coverage/quran-data-coverage'),
 )
 const SupabaseDemo = lazy(() => import('../../supabase/supabase-demo'))
+
 export function getPrototypeRoute() {
   return window.location.pathname.split('/').filter(Boolean).at(-1)
 }
 
 export default function App({ auth }: { readonly auth?: ReaderAuth }) {
   const route = getPrototypeRoute()
+
   if (route === 'quran-vocabulary') {
     return (
       <Suspense
@@ -40,8 +42,10 @@ export default function App({ auth }: { readonly auth?: ReaderAuth }) {
       </Suspense>
     )
   }
+
   const foundationAlias =
     showQuranComMushafPreview && route === 'quran-com-mushaf'
+
   if (route === 'mushaf' || foundationAlias) {
     return (
       <Suspense
@@ -56,6 +60,7 @@ export default function App({ auth }: { readonly auth?: ReaderAuth }) {
       </Suspense>
     )
   }
+
   if (route === 'mushaf-interaction') {
     return (
       <Suspense
@@ -70,6 +75,7 @@ export default function App({ auth }: { readonly auth?: ReaderAuth }) {
       </Suspense>
     )
   }
+
   if (route === 'quran') {
     return (
       <Suspense fallback={<ReaderLoading message="Loading Quran reader…" />}>
@@ -78,6 +84,7 @@ export default function App({ auth }: { readonly auth?: ReaderAuth }) {
       </Suspense>
     )
   }
+
   if (route === 'quran-word-availability') {
     return (
       <Suspense
@@ -92,6 +99,7 @@ export default function App({ auth }: { readonly auth?: ReaderAuth }) {
       </Suspense>
     )
   }
+
   if (route === 'quran-data-coverage') {
     return (
       <Suspense
@@ -106,6 +114,7 @@ export default function App({ auth }: { readonly auth?: ReaderAuth }) {
       </Suspense>
     )
   }
+
   if (route === 'supabase') {
     return (
       <Suspense
@@ -120,5 +129,6 @@ export default function App({ auth }: { readonly auth?: ReaderAuth }) {
       </Suspense>
     )
   }
+
   return <PrototypeHome />
 }

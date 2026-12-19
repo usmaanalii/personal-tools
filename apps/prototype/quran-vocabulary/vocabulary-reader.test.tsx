@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import App from '../src/app/app'
 import { http, HttpResponse } from 'msw'
@@ -23,6 +23,45 @@ afterEach(() => {
 })
 
 describe('Vocabulary reader', () => {
+  it('turns to the next page when swiping right across the Mushaf', async () => {
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(
+      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+      http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
+      http.get(getQulAssetUrl('p2.json'), () =>
+        HttpResponse.json({
+          page: 2,
+          fontIntegrity,
+          lines: [
+            {
+              type: 'ayah',
+              centered: true,
+              tokens: [{ glyph: '', ref: '2:1:1', text: 'الم' }],
+            },
+          ],
+        }),
+      ),
+    )
+
+    renderAtPath('/personal-tools/quran-vocabulary/?page=1')
+    const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
+
+    fireEvent.touchStart(page, { touches: [{ clientX: 100, clientY: 100 }] })
+    fireEvent.touchEnd(page, {
+      touches: [],
+      changedTouches: [{ clientX: 200, clientY: 105 }],
+    })
+
+    expect(
+      await screen.findByRole('region', { name: 'Mushaf page 2' }),
+    ).toBeVisible()
+  })
+
   it('reuses the loaded translation when reopening a word', async () => {
     const user = userEvent.setup()
     const requests = vi.fn(() => HttpResponse.json({ '1:1:1': 'In the name' }))
@@ -31,10 +70,12 @@ describe('Vocabulary reader', () => {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(document, 'fonts')
     })
+
     server.use(
       http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
       http.get('*/qul/english-wbw-translation.json', requests),
     )
+
     renderAtPath('/personal-tools/quran-vocabulary/')
     const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
     await user.click(word)
@@ -46,6 +87,7 @@ describe('Vocabulary reader', () => {
     expect(await screen.findByText('In the name')).toBeVisible()
     expect(requests).toHaveBeenCalledTimes(1)
   })
+
   it('reports a translation request failure', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
@@ -53,6 +95,7 @@ describe('Vocabulary reader', () => {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(document, 'fonts')
     })
+
     server.use(
       http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
       http.get(
@@ -60,12 +103,14 @@ describe('Vocabulary reader', () => {
         () => new HttpResponse(null, { status: 503 }),
       ),
     )
+
     renderAtPath('/personal-tools/quran-vocabulary/')
 
     await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
 
     expect(await screen.findByText('Unable to load meaning')).toBeVisible()
   })
+
   it('retries loading a meaning after a request failure', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
@@ -73,6 +118,7 @@ describe('Vocabulary reader', () => {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(document, 'fonts')
     })
+
     server.use(
       http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
       http.get(
@@ -84,6 +130,7 @@ describe('Vocabulary reader', () => {
         HttpResponse.json({ '1:1:1': 'In the name' }),
       ),
     )
+
     renderAtPath('/personal-tools/quran-vocabulary/')
     await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
     await screen.findByText('Unable to load meaning')
@@ -92,6 +139,7 @@ describe('Vocabulary reader', () => {
 
     expect(await screen.findByText('In the name')).toBeVisible()
   })
+
   it('shows the contextual English meaning for the selected word', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
@@ -99,18 +147,21 @@ describe('Vocabulary reader', () => {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(document, 'fonts')
     })
+
     server.use(
       http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
       http.get('*/qul/english-wbw-translation.json', () =>
         HttpResponse.json({ '1:1:1': 'In the name' }),
       ),
     )
+
     renderAtPath('/personal-tools/quran-vocabulary/')
 
     await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
 
     expect(await screen.findByText('In the name')).toBeVisible()
   })
+
   it('hides page navigation until the reader reveals it again', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
@@ -118,6 +169,7 @@ describe('Vocabulary reader', () => {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(document, 'fonts')
     })
+
     server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
     renderAtPath('/personal-tools/quran-vocabulary/')
     await screen.findByLabelText('Mushaf page 1')
@@ -127,7 +179,9 @@ describe('Vocabulary reader', () => {
     expect(
       screen.queryByRole('button', { name: 'Next page' }),
     ).not.toBeInTheDocument()
+
     await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+
     expect(screen.getByRole('button', { name: 'Next page' })).toBeVisible()
   })
 
@@ -138,6 +192,7 @@ describe('Vocabulary reader', () => {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(document, 'fonts')
     })
+
     server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
     renderAtPath('/personal-tools/quran-vocabulary/')
     const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
@@ -157,6 +212,7 @@ describe('Vocabulary reader', () => {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(document, 'fonts')
     })
+
     server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
 
     renderAtPath('/personal-tools/quran-vocabulary/?page=1')
@@ -176,6 +232,7 @@ describe('Vocabulary reader', () => {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(document, 'fonts')
     })
+
     server.use(
       http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
       http.get(getQulAssetUrl('p2.json'), () =>
@@ -204,6 +261,7 @@ describe('Vocabulary reader', () => {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(document, 'fonts')
     })
+
     server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
 
     renderAtPath('/personal-tools/quran-vocabulary/')
@@ -220,6 +278,7 @@ describe('Vocabulary reader', () => {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(document, 'fonts')
     })
+
     server.use(
       http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
       http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
@@ -237,6 +296,7 @@ describe('Vocabulary reader', () => {
         }),
       ),
     )
+
     renderAtPath('/personal-tools/quran-vocabulary/?page=2')
     await screen.findByLabelText('Mushaf page 2')
 
@@ -252,6 +312,7 @@ describe('Vocabulary reader', () => {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(document, 'fonts')
     })
+
     server.use(
       http.get(getQulAssetUrl('p604.woff2'), buildFontResponse),
       http.get(getQulAssetUrl('p604.json'), () =>
@@ -283,6 +344,7 @@ describe('Vocabulary reader', () => {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(document, 'fonts')
     })
+
     server.use(
       http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
       http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
@@ -300,6 +362,7 @@ describe('Vocabulary reader', () => {
         }),
       ),
     )
+
     renderAtPath('/personal-tools/quran-vocabulary/')
     await screen.findByLabelText('Mushaf page 1')
 
@@ -317,6 +380,7 @@ describe('Vocabulary reader', () => {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(document, 'fonts')
     })
+
     server.use(
       http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
       http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
@@ -334,6 +398,7 @@ describe('Vocabulary reader', () => {
         }),
       ),
     )
+
     renderAtPath('/personal-tools/quran-vocabulary/?page=1')
     await screen.findByLabelText('Mushaf page 1')
 
@@ -349,6 +414,7 @@ describe('Vocabulary reader', () => {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(document, 'fonts')
     })
+
     server.use(
       http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
       http.get(getQulAssetUrl('p2.json'), () =>
@@ -378,6 +444,7 @@ describe('Vocabulary reader', () => {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(document, 'fonts')
     })
+
     server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
     renderAtPath('/personal-tools/quran-vocabulary/')
 
@@ -395,6 +462,7 @@ describe('Vocabulary reader', () => {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(document, 'fonts')
     })
+
     server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
     renderAtPath('/personal-tools/quran-vocabulary/')
 
@@ -412,12 +480,14 @@ describe('Vocabulary reader', () => {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(document, 'fonts')
     })
+
     server.use(
       http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
       http.get('*/qul/english-wbw-translation.json', () =>
         HttpResponse.json({}),
       ),
     )
+
     renderAtPath('/personal-tools/quran-vocabulary/')
 
     await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
@@ -431,6 +501,7 @@ describe('Vocabulary reader', () => {
       vi.unstubAllGlobals()
       Reflect.deleteProperty(document, 'fonts')
     })
+
     server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
 
     renderAtPath('/personal-tools/quran-vocabulary/')

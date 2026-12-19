@@ -4,6 +4,7 @@ import {
   type ReactNode,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { linePaddingCqi, wordGapCqi } from './mushaf-fit'
@@ -45,6 +46,8 @@ export type MushafPageProps = {
   readonly highlightedWords?: readonly WordReference[] | undefined
   /** Enables word activation and receives readable Arabic and the canonical reference. */
   readonly onWordActivate?: ((word: MushafWordActivation) => void) | undefined
+  /** Enables swipe navigation and reports the requested page. */
+  readonly onPageChange?: ((page: number) => void) | undefined
   /** Optional content layered under the canonical lines, such as a background control. */
   readonly children?: ReactNode
   /** Optional focus restoration for a consumer that owns a stable heading. */
@@ -64,20 +67,70 @@ export function MushafPage({
   children,
   highlightedWords,
   onWordActivate,
+  onPageChange,
 }: MushafPageProps) {
   const selected = useMemo(
     () => source ?? createQulSource(assetBaseUrl),
     [source, assetBaseUrl],
   )
   const layout = layouts[selected.edition]
+  const touchStart = useRef<{ x: number; y: number; page: number } | null>(null)
 
   return (
     <div
-      className={`mushaf-sheet relative bg-ui-surface text-ui-foreground ${layout.sheet}`}
+      className={`mushaf-sheet relative bg-ui-surface text-ui-foreground ${layout.sheet} ${onPageChange ? '[touch-action:pan-y_pinch-zoom]' : ''}`}
       data-layout={
         number > 2 ? 'ordinary' : number === 2 ? 'second' : 'opening'
       }
       data-opening={number <= 2}
+      onTouchStart={
+        onPageChange
+          ? (event) => {
+              const touch =
+                event.touches.length === 1 ? event.touches[0] : undefined
+
+              touchStart.current = touch
+                ? { x: touch.clientX, y: touch.clientY, page: number }
+                : null
+            }
+          : undefined
+      }
+      onTouchCancel={() => {
+        touchStart.current = null
+      }}
+      onTouchEnd={
+        onPageChange
+          ? (event) => {
+              const start = touchStart.current
+
+              touchStart.current = null
+
+              const touch = event.changedTouches[0]
+
+              if (
+                !start ||
+                start.page !== number ||
+                !touch ||
+                event.touches.length !== 0
+              )
+                return
+
+              const horizontal = touch.clientX - start.x
+              const vertical = touch.clientY - start.y
+
+              if (
+                Math.abs(horizontal) < 60 ||
+                Math.abs(horizontal) <= Math.abs(vertical) * 1.5
+              )
+                return
+
+              const nextPage = number + (horizontal > 0 ? 1 : -1)
+
+              if (nextPage >= 1 && nextPage <= selected.pageCount)
+                onPageChange(nextPage)
+            }
+          : undefined
+      }
       style={
         {
           '--mushaf-line-padding': `${linePaddingCqi}cqi`,

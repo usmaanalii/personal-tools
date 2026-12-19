@@ -65,20 +65,25 @@ function Reader() {
       setMeaning(
         translations.current[selected.ref]?.trim() || 'Meaning unavailable',
       )
+
       return
     }
 
     const controller = new AbortController()
+
     setMeaning('Loading meaning…')
+
     void fetch(`${import.meta.env.BASE_URL}qul/english-wbw-translation.json`, {
       signal: controller.signal,
     })
       .then((response) => {
         if (!response.ok) throw new Error('Translation unavailable')
+
         return response.json()
       })
       .then((data: unknown) => {
         const parsed = z.record(z.string(), z.string()).parse(data)
+
         translations.current = parsed
         setMeaning(parsed[selected.ref]?.trim() || 'Meaning unavailable')
       })
@@ -131,6 +136,9 @@ function Reader() {
       <main className="flex justify-center bg-ui-background">
         <MushafPage
           number={page}
+          onPageChange={(nextPage) =>
+            void navigate({ search: { page: nextPage } })
+          }
           onWordActivate={(word) => {
             trigger.current = word.trigger
             setSelected(word)
