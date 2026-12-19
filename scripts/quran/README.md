@@ -54,3 +54,18 @@ sizes, and provider call counts. Optional sources are configured to count and
 reject reads. The command fails unless each case makes one token call, one
 content call per request and zero optional reads. Repeat it in separate processes
 and treat its timings as fixture evidence, with the same limits described above.
+
+To measure a word with all three optional sources, generate the expanded pinned
+assets and pass their absolute directories:
+
+```sh
+python3 apps/prototype/scripts/lane-data/import.py --expanded --output "$PWD/lane-benchmark-data"
+python3 apps/prototype/scripts/mufradat-data/import.py --expanded --output "$PWD/mufradat-benchmark-data"
+node --experimental-transform-types scripts/quran/measure-enriched-word.mts "$PWD/lane-benchmark-data" "$PWD/mufradat-benchmark-data"
+```
+
+This uses a synthetic Foundation response and a small Corpus occurrence with
+real generated dictionary assets. It checks source outcomes, provider and
+morphology call counts, and asset reads over one initial and 40 warm requests.
+It reports body bytes and latency but does not establish a production budget.
+Delete both generated asset directories when finished.
