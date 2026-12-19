@@ -1128,6 +1128,20 @@ describe('Vocabulary reader', () => {
     expect(await screen.findByLabelText('Mushaf page 2')).toBeVisible()
   })
 
+  it('opens page 1 when the URL page is out of range', async () => {
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+
+    renderAtPath('/personal-tools/quran-vocabulary/?page=605')
+
+    expect(await screen.findByLabelText('Mushaf page 1')).toBeVisible()
+  })
+
   it('opens the selected Arabic word in a details dialog', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()

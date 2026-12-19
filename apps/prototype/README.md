@@ -12,8 +12,9 @@ right for the next page or left for the previous page; page buttons remain
 available. The export's redistribution rights were confirmed by
 the project owner; its translator credit still needs verification.
 
-This is a QA preview for issue #182. Complete URL state and the remaining
-accessibility and responsive checks are not yet implemented or verified.
+This is a QA preview for issue #182. Direct page and word links, refresh, and
+Back and Forward work in the local static preview. Remaining accessibility and
+responsive checks are not yet complete.
 Storybook's **Prototypes / Quran vocabulary / Word details** includes loading,
 missing-meaning, failure and long-meaning examples.
 
