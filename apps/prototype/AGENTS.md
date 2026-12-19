@@ -17,6 +17,7 @@
 Follow the root test-allocation policy, with these Prototype-specific requirements:
 
 - jsdom does not prove native dialog focus containment, browser Escape dispatch or rendered geometry. When those details need verification, use a separately justified browser component check or record a scoped manual check; do not claim the smoke suite proves them.
+- When adding, removing, or reordering focusable controls in a shared header, check the existing keyboard journeys on affected Prototype pages and run them in Playwright before pushing.
 - Colocate Vitest page tests with their owning prototype. Keep the page and its integration tests beside the route’s HTML entry. Shared routing tests belong in `src/app/`. Group browser journeys and domain fixtures under `tests/prototypes/<domain>/`. Keep domain-neutral harness code and HTTP checks under `tests/infrastructure/`.
 - Test the static-server HTTP contract once in Vitest’s Node project. If the runner reports `listen EPERM` when binding to loopback, rerun that suite in an environment that permits loopback and report both results.
 - Use `.e2e.ts` consistently for browser tests; deployment-only cases use `*-deployment.e2e.ts` and are selected by configuration.
