@@ -8,17 +8,19 @@ import {
 import { MufradatEntrySchema } from './quran-mufradat.ts'
 import { WordGrammarSchema, WordSchema } from './quran-reading.ts'
 
-export const VerseIncludeSchema = z.enum([
+export const VerseWordFieldSchema = z.enum([
   'words',
   'grammar',
   'lane',
   'mufradat',
 ])
-export type VerseInclude = z.infer<typeof VerseIncludeSchema>
-const WordIncludeSchema = z.enum(['grammar', 'lane', 'mufradat'])
-export type WordInclude = z.infer<typeof WordIncludeSchema>
+export type VerseWordField = z.infer<typeof VerseWordFieldSchema>
+const WordDetailsFieldSchema = z.enum(['grammar', 'lane', 'mufradat'])
+export type WordDetailsField = z.infer<typeof WordDetailsFieldSchema>
 
-function selectors<T extends z.ZodType<string, string>>(selector: T) {
+function buildWordFieldsQuerySchema<T extends z.ZodType<string, string>>(
+  selector: T,
+) {
   return z
     .string()
     .transform((value) => value.split(','))
@@ -34,64 +36,67 @@ function selectors<T extends z.ZodType<string, string>>(selector: T) {
     )
     .optional()
 }
-export const VerseIncludesQuerySchema = selectors(VerseIncludeSchema)
+export const VerseWordFieldsQuerySchema =
+  buildWordFieldsQuerySchema(VerseWordFieldSchema)
 
 export const DictionaryContinuationSchema = z
   .string()
   .max(200)
   .regex(/^[a-f0-9]{64}\.[1-9]\d*\.[a-f0-9]{64}$/)
-const index = z
+const lookupIndexSchema = z
   .string()
   .regex(/^(?:0|[1-9]\d{0,2})$/)
   .transform(Number)
-const coordinate = z
+const coordinateSchema = z
   .string()
   .regex(/^[1-9]\d{0,2}$/)
   .transform(Number)
-const reference = WordSchema.pick({
+const wordReferenceSchema = WordSchema.pick({
   chapter: true,
   verse: true,
   position: true,
 })
-export type WordReference = z.infer<typeof reference>
+export type WordReference = z.infer<typeof wordReferenceSchema>
 
 export const WordDetailsQuerySchema = z
   .strictObject({
-    chapter: coordinate.pipe(reference.shape.chapter),
-    verse: coordinate.pipe(reference.shape.verse),
-    position: coordinate.pipe(reference.shape.position),
+    chapter: coordinateSchema.pipe(wordReferenceSchema.shape.chapter),
+    verse: coordinateSchema.pipe(wordReferenceSchema.shape.verse),
+    position: coordinateSchema.pipe(wordReferenceSchema.shape.position),
     arabic: z.string().trim().min(1).max(256).optional(),
-    include: selectors(WordIncludeSchema),
-    laneLookup: index.optional(),
+    wordFields: buildWordFieldsQuerySchema(WordDetailsFieldSchema),
+    include: buildWordFieldsQuerySchema(WordDetailsFieldSchema),
+    laneLookup: lookupIndexSchema.optional(),
     laneCursor: LanePageRequestSchema.shape.cursor,
-    mufradatLookup: index.optional(),
+    mufradatLookup: lookupIndexSchema.optional(),
     mufradatCursor: DictionaryContinuationSchema.optional(),
   })
   .refine(
     (query) =>
-      (query.include?.includes('lane') ||
+      !(query.include && query.wordFields) &&
+      ((query.wordFields ?? query.include)?.includes('lane') ||
         (query.laneLookup === undefined && !query.laneCursor)) &&
-      (query.include?.includes('mufradat') ||
+      ((query.wordFields ?? query.include)?.includes('mufradat') ||
         (query.mufradatLookup === undefined && !query.mufradatCursor)),
   )
 export type WordDetailsQuery = z.infer<typeof WordDetailsQuerySchema>
 
-const revision = z.string().regex(/^[a-f0-9]{64}$/)
+const revisionSchema = z.string().regex(/^[a-f0-9]{64}$/)
 const dictionaryBase = {
   lookups: z.array(ExactDictionaryRequestSchema).max(12),
 }
-const dictionaryPage = z.object({
+const dictionaryPageSchema = z.object({
   ...dictionaryBase,
   status: z.enum(['available', 'ambiguous', 'temporarily_unavailable']),
   lookup: z.number().int().nonnegative(),
-  revision,
+  revision: revisionSchema,
   match: LaneMatchSchema,
   total: z.number().int().positive(),
   nextCursor: DictionaryContinuationSchema.nullable(),
 })
-const dictionaryEmpty = z.object({
+const dictionaryEmptySchema = z.object({
   ...dictionaryBase,
-  status: z.enum(['missing', 'temporarily_unavailable']),
+  status: z.enum(['missing', 'unknown', 'temporarily_unavailable']),
   lookup: z.number().int().nonnegative().optional(),
 })
 export const MUFRADAT_WORD_PAGE_SIZE = 4
@@ -127,8 +132,10 @@ export const WordDetailsResponseSchema = z.object({
     .object({ source: z.literal('Lane’s Arabic-English Lexicon') })
     .and(
       z.union([
-        dictionaryPage.extend({ entries: LaneResponseSchema.shape.entries }),
-        dictionaryEmpty,
+        dictionaryPageSchema.extend({
+          entries: LaneResponseSchema.shape.entries,
+        }),
+        dictionaryEmptySchema,
       ]),
     )
     .optional(),
@@ -136,12 +143,21 @@ export const WordDetailsResponseSchema = z.object({
     .object({ source: z.literal('Al-Mufradāt (OpenITI)') })
     .and(
       z.union([
-        dictionaryPage.extend({
+        dictionaryPageSchema.extend({
           entries: z.array(MufradatEntrySchema).max(MUFRADAT_WORD_PAGE_SIZE),
         }),
-        dictionaryEmpty,
+        dictionaryEmptySchema,
       ]),
     )
     .optional(),
 })
 export type WordDetailsResponse = z.infer<typeof WordDetailsResponseSchema>
+
+/** @deprecated Use VerseWordFieldSchema. */
+export const VerseIncludeSchema = VerseWordFieldSchema
+/** @deprecated Use VerseWordField. */
+export type VerseInclude = VerseWordField
+/** @deprecated Use VerseWordFieldsQuerySchema. */
+export const VerseIncludesQuerySchema = VerseWordFieldsQuerySchema
+/** @deprecated Use WordDetailsField. */
+export type WordInclude = WordDetailsField

@@ -472,16 +472,16 @@ it('returns no match for an unreviewed root', async () => {
   })
 })
 
-it('pages Mufradat occurrences by revision and exact query in the composed reader', async () => {
+function setupMufradatPaging() {
   const ids = Array.from({ length: 9 }, (_, index) => `jk-l${index + 1}`)
   const root = 'رحم'
   const files = new Map<string, Uint8Array>()
-  const add = (name: string, value: unknown) => {
+  const addJsonFile = (name: string, value: unknown) => {
     files.set(name, Buffer.from(JSON.stringify(value)))
   }
-  add('index.json', { roots: { [root]: ids, بعد: ids }, lemmas: {} })
+  addJsonFile('index.json', { roots: { [root]: ids, بعد: ids }, lemmas: {} })
   for (const [index, id] of ids.entries()) {
-    add(`entries/${id}.json`, {
+    addJsonFile(`entries/${id}.json`, {
       id,
       headword: root,
       startLine: index + 1,
@@ -492,7 +492,7 @@ it('pages Mufradat occurrences by revision and exact query in the composed reade
       paragraphs: [root],
     })
   }
-  add('manifest.json', {
+  addJsonFile('manifest.json', {
     files: Object.fromEntries(
       Array.from(files, ([name, bytes]) => [
         name,
@@ -507,21 +507,56 @@ it('pages Mufradat occurrences by revision and exact query in the composed reade
   })
   const reader = createBundledMufradatReader(readFile, new URL('file:///'))
   const signal = new AbortController().signal
-  const first = await reader.page({ root }, undefined, signal)
-  expect(first.total).toBe(9)
-  expect(first.entries.map((entry) => entry.id)).toEqual(ids.slice(0, 4))
-  expect(first.nextCursor).not.toBeNull()
+  return { ids, root, readFile, reader, signal }
+}
+
+it('returns successive Mufradat entries for a root', async () => {
+  const { ids, root, readFile, reader, signal } = setupMufradatPaging()
+  const firstPage = await reader.page({ root }, undefined, signal)
+  expect(firstPage.total).toBe(9)
+  expect(firstPage.entries.map((entry) => entry.id)).toEqual(ids.slice(0, 4))
+  expect(firstPage.nextCursor).not.toBeNull()
   expect(readFile).toHaveBeenCalledTimes(6)
-  const second = await reader.page(
+  const secondPage = await reader.page(
     { root },
-    first.nextCursor ?? undefined,
+    firstPage.nextCursor ?? undefined,
     signal,
   )
-  expect(second.entries.map((entry) => entry.id)).toEqual(ids.slice(4, 8))
+  expect(secondPage.entries.map((entry) => entry.id)).toEqual(ids.slice(4, 8))
+  const finalPage = await reader.page(
+    { root },
+    secondPage.nextCursor ?? undefined,
+    signal,
+  )
+  expect(finalPage.entries.map((entry) => entry.id)).toEqual(ids.slice(8))
+  expect(finalPage.nextCursor).toBeNull()
+})
+
+it('rejects a Mufradat cursor for a different root', async () => {
+  const { root, reader, signal } = setupMufradatPaging()
+  const firstPage = await reader.page({ root }, undefined, signal)
   await expect(
-    reader.page({ root: 'بعد' }, first.nextCursor ?? undefined, signal),
+    reader.page({ root: 'بعد' }, firstPage.nextCursor ?? undefined, signal),
   ).rejects.toThrow(InvalidMufradatCursor)
+})
+
+it('rejects a Mufradat cursor with an invalid offset', async () => {
+  const { root, reader, signal } = setupMufradatPaging()
+  const firstPage = await reader.page({ root }, undefined, signal)
   await expect(
-    reader.page({ root }, first.nextCursor?.replace(/\.4\./, '.5.'), signal),
+    reader.page(
+      { root },
+      firstPage.nextCursor?.replace(/\.4\./, '.5.'),
+      signal,
+    ),
   ).rejects.toThrow(InvalidMufradatCursor)
+})
+
+it('rejects a Mufradat cursor from another revision', async () => {
+  const { root, reader, signal } = setupMufradatPaging()
+  const firstPage = await reader.page({ root }, undefined, signal)
+  const staleCursor = `${'b'.repeat(64)}${firstPage.nextCursor?.slice(64)}`
+  await expect(reader.page({ root }, staleCursor, signal)).rejects.toThrow(
+    InvalidMufradatCursor,
+  )
 })

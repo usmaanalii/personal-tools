@@ -32,8 +32,8 @@ export function createWordReader({
     ])
     signal.throwIfAborted()
     const word = await waitForSource(readWord(input, signal), signal)
-    const includes = input.include ?? []
-    const grammar = includes.length
+    const requestedWordFields = input.wordFields ?? input.include ?? []
+    const grammar = requestedWordFields.length
       ? await readWordGrammar(word, signal, readMorphology)
       : undefined
     const lookups = dictionaryLookups(grammar).filter(
@@ -41,8 +41,8 @@ export function createWordReader({
     )
     const lookupOverflow = lookups.length > 12
 
-    async function dictionary<T>(
-      selected: number | undefined,
+    async function readDictionary<T>(
+      selectedLookupIndex: number | undefined,
       cursor: string | undefined,
       read:
         | ((query: (typeof lookups)[number], signal: AbortSignal) => Promise<T>)
@@ -50,13 +50,19 @@ export function createWordReader({
     ) {
       if (lookupOverflow || grammar?.status === 'temporarily_unavailable')
         return { status: 'temporarily_unavailable' as const, lookups: [] }
-      const lookup = selected ?? 0
-      const query = lookups[lookup]
-      if (!query && (selected !== undefined || cursor))
+      if (grammar?.status === 'unavailable')
+        return { status: 'unknown' as const, lookups: [] }
+      const lookupIndex = selectedLookupIndex ?? 0
+      const query = lookups[lookupIndex]
+      if (!query && (selectedLookupIndex !== undefined || cursor))
         throw new InvalidWordContinuation()
       if (!query) return { status: 'missing' as const, lookups }
       if (!read)
-        return { status: 'temporarily_unavailable' as const, lookups, lookup }
+        return {
+          status: 'temporarily_unavailable' as const,
+          lookups,
+          lookup: lookupIndex,
+        }
       const sourceSignal = AbortSignal.any([
         signal,
         AbortSignal.timeout(dictionaryBudgetMs),
@@ -66,7 +72,7 @@ export function createWordReader({
         return {
           ...(await waitForSource(read(query, sourceSignal), sourceSignal)),
           lookups,
-          lookup,
+          lookup: lookupIndex,
         }
       } catch (cause) {
         if (
@@ -74,13 +80,17 @@ export function createWordReader({
           cause instanceof InvalidMufradatCursor
         )
           throw new InvalidWordContinuation()
-        return { status: 'temporarily_unavailable' as const, lookups, lookup }
+        return {
+          status: 'temporarily_unavailable' as const,
+          lookups,
+          lookup: lookupIndex,
+        }
       }
     }
 
     const [laneResult, mufradatResult] = await Promise.all([
-      includes.includes('lane')
-        ? dictionary(
+      requestedWordFields.includes('lane')
+        ? readDictionary(
             input.laneLookup,
             input.laneCursor,
             lane &&
@@ -108,8 +118,8 @@ export function createWordReader({
               }),
           )
         : undefined,
-      includes.includes('mufradat')
-        ? dictionary(
+      requestedWordFields.includes('mufradat')
+        ? readDictionary(
             input.mufradatLookup,
             input.mufradatCursor,
             mufradat &&
@@ -138,7 +148,7 @@ export function createWordReader({
           ? { status: 'missing' }
           : { status: 'available', meaning: word.meaning }),
       },
-      grammar: includes.includes('grammar')
+      grammar: requestedWordFields.includes('grammar')
         ? { source: 'Quranic Arabic Corpus 0.4', result: grammar }
         : undefined,
       lane: laneResult && {

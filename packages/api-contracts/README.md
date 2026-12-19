@@ -30,7 +30,7 @@ Prototype derives its display verse from the shared type and extracts inert
 translation text. The `quran` subpath re-exports the reading contracts for
 existing imports.
 
-The `quran-word-details` subpath owns the explicit verse include selectors and
+The `quran-word-details` subpath owns the explicit word-field selectors and
 the `/v2/word-details` request and response schemas. Use
 `WordDetailsResponseSchema` before rendering the returned word, attributed
 English gloss and any requested source sections. A missing gloss is a successful

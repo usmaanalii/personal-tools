@@ -1,5 +1,5 @@
 import {
-  VerseIncludesQuerySchema,
+  VerseWordFieldsQuerySchema,
   WordDetailsQuerySchema,
 } from '../../../packages/api-contracts/src/quran-word-details.ts'
 import { InvalidWordOccurrence } from './provider.ts'
@@ -111,24 +111,24 @@ export function createQuranHandler(config: Config) {
     const dictionary = getDictionaryRoute(pathRoute)
     const coverage = ownedContract && route === 'coverage/lookup'
     const search = ownedContract && route === 'search'
-    const wordDetails = ownedContract && route === 'word-details'
+    const isWordDetailsRoute = ownedContract && route === 'word-details'
     const allowed: readonly string[] = search
       ? Object.keys(SearchQuerySchema.shape)
       : coverage
         ? ['mode', 'query', 'cursor']
-        : wordDetails
+        : isWordDetailsRoute
           ? Object.keys(WordDetailsQuerySchema.shape)
           : (dictionary?.queryKeys ??
             (route === 'chapters'
               ? []
               : ownedContract
-                ? ['chapter', 'page', 'include']
+                ? ['chapter', 'page', 'wordFields', 'include']
                 : ['chapter', 'page']))
     if (
       (!search &&
         !coverage &&
         !dictionary &&
-        !wordDetails &&
+        !isWordDetailsRoute &&
         route !== 'chapters' &&
         route !== 'verses') ||
       [...url.searchParams.keys()].some(
@@ -147,12 +147,18 @@ export function createQuranHandler(config: Config) {
         }).success)
     )
       return error('Invalid chapter or page.', 400)
-    const includes = VerseIncludesQuerySchema.safeParse(
-      url.searchParams.get('include') ?? undefined,
+    const requestedWordFields = VerseWordFieldsQuerySchema.safeParse(
+      url.searchParams.get('wordFields') ??
+        url.searchParams.get('include') ??
+        undefined,
     )
-    if (route === 'verses' && !includes.success)
+    if (
+      route === 'verses' &&
+      (!requestedWordFields.success ||
+        (url.searchParams.has('wordFields') && url.searchParams.has('include')))
+    )
       return error('Invalid verse include.', 400)
-    const wordQuery = wordDetails
+    const wordQuery = isWordDetailsRoute
       ? WordDetailsQuerySchema.safeParse(Object.fromEntries(url.searchParams))
       : undefined
     if (wordQuery && !wordQuery.success)
@@ -244,7 +250,7 @@ export function createQuranHandler(config: Config) {
           chapterId,
           pageNumber,
           request.signal,
-          includes.data,
+          requestedWordFields.data,
         ),
         { headers },
       )
@@ -252,7 +258,7 @@ export function createQuranHandler(config: Config) {
       if (cause instanceof InvalidWordContinuation)
         return error('Invalid or expired word continuation.', 400)
       if (
-        wordDetails &&
+        isWordDetailsRoute &&
         (cause instanceof InvalidWordOccurrence ||
           (cause instanceof QuranFoundationRequestError &&
             cause.status === 404))

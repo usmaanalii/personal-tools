@@ -182,13 +182,14 @@ This release deployed the backend without changing credentials or upgrading prov
 ## Verse includes and word details (#72)
 
 `GET /v2/verses?chapter=1&page=1` keeps the default response. An optional
-comma-separated `include` accepts `words`, `grammar`, `lane`, and `mufradat`.
+comma-separated `wordFields` accepts `words`, `grammar`, `lane`, and `mufradat`.
 Duplicate parameters, repeated selectors, empty lists, and unknown selectors
 return 400. All selectors return words. `grammar` exposes Corpus segments.
 `lane` and `mufradat` request their respective availability indexes and
 use Corpus internally to find lookup keys. Unrequested dictionary availability
-can be unknown or already determined by the Corpus result. `include=words`
-skips all optional sources.
+can be unknown or already determined by the Corpus result. `wordFields=words`
+skips all optional sources. The previous `include` parameter remains supported as
+an alias. Supplying both parameters returns 400.
 
 `GET /v2/word-details?chapter=1&verse=1&position=1` resolves one word using
 Quran Foundation's verse-by-key operation. Supply optional `arabic` when
@@ -204,7 +205,7 @@ before displaying a Foundation gloss. This operation does not use the QUL
 translation export.
 
 Word details requests only required content by default. To opt in, use
-`include=grammar,lane,mufradat` or a subset. Grammar retains the Corpus status
+`wordFields=grammar,lane,mufradat` or a subset. Grammar retains the Corpus status
 and segments. Each dictionary returns its own outcome, provenance, and
 the ordered list of distinct lookup keys derived from the verified morphology.
 Each response shows one lookup per requested dictionary, defaulting to index
@@ -216,7 +217,8 @@ Use each section's `nextCursor` as `laneCursor` or `mufradatCursor` with
 the same source and lookup. The source validates the cursor against its
 revision and exact lookup. Stale, mismatched or invalid continuations
 return 400. If an optional source fails, its section reports
-`temporarily_unavailable` and the word and other sections remain usable.
+`temporarily_unavailable` and the word and other sections remain usable. When no verified Corpus analysis is available,
+dictionary sections report `unknown` because no lookup could be made.
 
 The handler owns route validation, CORS and the shared request budget.
 The Foundation adapter owns token acquisition, the 401 retry and the single

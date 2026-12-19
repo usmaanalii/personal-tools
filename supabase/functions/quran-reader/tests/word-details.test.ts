@@ -1,36 +1,48 @@
+import { createHash } from 'node:crypto'
 import { http, HttpResponse } from 'msw'
 import { expect, it, vi } from 'vitest'
 import { WordDetailsResponseSchema } from '../../../../packages/api-contracts/src/quran.ts'
 import { importCorpus } from '../../../../apps/prototype/scripts/quran-data/corpus.ts'
 import { server } from '../../tests/server'
 import { createQuranHandler } from '../handler'
+import { createBundledMufradatReader } from '../bundled-mufradat'
 
 const upstream = 'https://apis-prelive.quran.foundation/content/api/v4'
 const origin = 'https://reader.example'
-const first = {
+const firstProviderWord = {
   position: 1,
   char_type_name: 'word',
   text_uthmani: 'بِسْمِ',
   translation: { text: 'In the name', language_name: 'english' },
 }
-const end = { position: 2, char_type_name: 'end', text_uthmani: '١' }
-const direct = { verse_key: '1:1', verse_number: 1, words: [first, end] }
-function setup(
-  overrides: Partial<Parameters<typeof createQuranHandler>[0]> = {},
-  upstreamVerse: unknown = direct,
-) {
-  const token = vi.fn(() =>
+const endMarker = { position: 2, char_type_name: 'end', text_uthmani: '١' }
+const providerVerse = {
+  verse_key: '1:1',
+  verse_number: 1,
+  words: [firstProviderWord, endMarker],
+}
+function setupWordDetailsHandler({
+  overrides = {},
+  upstreamVerse = providerVerse,
+}: {
+  overrides?: Partial<Parameters<typeof createQuranHandler>[0]>
+  upstreamVerse?: unknown
+} = {}) {
+  const tokenHandler = vi.fn(() =>
     HttpResponse.json({ access_token: 'test-token', expires_in: 3600 }),
   )
-  const readWord = vi.fn(({ request }: { request: Request }) => {
+  const wordHandler = vi.fn(({ request }: { request: Request }) => {
     const url = new URL(request.url)
     expect(url.searchParams.get('words')).toBe('true')
     expect(url.searchParams.has('page')).toBe(false)
     return HttpResponse.json({ verse: upstreamVerse })
   })
   server.use(
-    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', token),
-    http.get(`${upstream}/verses/by_key/1:1`, readWord),
+    http.post(
+      'https://prelive-oauth2.quran.foundation/oauth2/token',
+      tokenHandler,
+    ),
+    http.get(`${upstream}/verses/by_key/1:1`, wordHandler),
   )
   const handle = createQuranHandler({
     clientId: 'test-client',
@@ -39,64 +51,94 @@ function setup(
     origins: [origin],
     ...overrides,
   })
-  const get = (path: string) =>
+  const requestQuranReader = (path: string) =>
     handle(
       new Request(`https://edge.example/quran-reader/${path}`, {
         headers: { Origin: origin },
       }),
     )
-  return { get, token, readWord }
+  return { requestQuranReader, tokenHandler, wordHandler }
 }
-const reference = 'v2/word-details?chapter=1&verse=1&position=1'
+const wordDetailsPath = 'v2/word-details?chapter=1&verse=1&position=1'
 
-it('serves just the requested word, shares token acquisition and keeps replies out of the cache', async () => {
-  const grammar = vi.fn()
-  const { get, token, readWord } = setup({ readMorphology: grammar })
-  const responses = await Promise.all([get(reference), get(reference)])
-  for (const response of responses) {
-    expect(response.status).toBe(200)
-    expect(response.headers.get('cache-control')).toBe('no-store')
-    expect(WordDetailsResponseSchema.parse(await response.json())).toEqual({
-      word: {
-        chapter: 1,
-        verse: 1,
-        position: 1,
-        arabic: 'بِسْمِ',
-        transliteration: null,
-      },
-      translation: {
-        source: 'Quran Foundation',
-        language: 'en',
-        status: 'available',
-        meaning: 'In the name',
-      },
-    })
-  }
-  expect(token).toHaveBeenCalledTimes(1)
-  expect(readWord).toHaveBeenCalledTimes(2)
-  expect(grammar).not.toHaveBeenCalled()
+it('returns the requested word and translation', async () => {
+  const readMorphology = vi.fn()
+  const { requestQuranReader } = setupWordDetailsHandler({
+    overrides: { readMorphology },
+  })
+  const response = await requestQuranReader(wordDetailsPath)
+  expect(response.status).toBe(200)
+  expect(WordDetailsResponseSchema.parse(await response.json())).toEqual({
+    word: {
+      chapter: 1,
+      verse: 1,
+      position: 1,
+      arabic: 'بِسْمِ',
+      transliteration: null,
+    },
+    translation: {
+      source: 'Quran Foundation',
+      language: 'en',
+      status: 'available',
+      meaning: 'In the name',
+    },
+  })
+  expect(readMorphology).not.toHaveBeenCalled()
+})
+
+it('reuses the token for concurrent word requests', async () => {
+  const { requestQuranReader, tokenHandler, wordHandler } =
+    setupWordDetailsHandler()
+  const responses = await Promise.all([
+    requestQuranReader(wordDetailsPath),
+    requestQuranReader(wordDetailsPath),
+  ])
+  expect(responses.map((response) => response.status)).toEqual([200, 200])
+  expect(tokenHandler).toHaveBeenCalledTimes(1)
+  expect(wordHandler).toHaveBeenCalledTimes(2)
+})
+
+it('returns no-store for word details', async () => {
+  const { requestQuranReader } = setupWordDetailsHandler()
+  const response = await requestQuranReader(wordDetailsPath)
+  expect(response.headers.get('cache-control')).toBe('no-store')
 })
 
 it.each([
   [
-    'missing annotation',
-    { ...direct, words: [{ ...first, translation: null }, end] },
+    'returns a missing translation when the annotation is absent',
+    {
+      ...providerVerse,
+      words: [{ ...firstProviderWord, translation: null }, endMarker],
+    },
     200,
   ],
   [
-    'malformed annotation',
-    { ...direct, words: [{ ...first, translation: { text: 4 } }, end] },
+    'returns 502 for a malformed annotation',
+    {
+      ...providerVerse,
+      words: [{ ...firstProviderWord, translation: { text: 4 } }, endMarker],
+    },
     502,
   ],
-  ['mismatched verse', { ...direct, verse_key: '2:1' }, 404],
   [
-    'invalid sequence',
-    { ...direct, words: [first, { ...end, position: 1 }] },
+    'returns 404 for a mismatched verse',
+    { ...providerVerse, verse_key: '2:1' },
+    404,
+  ],
+  [
+    'returns 502 for a nonsequential word list',
+    {
+      ...providerVerse,
+      words: [firstProviderWord, { ...endMarker, position: 1 }],
+    },
     502,
   ],
-])('distinguishes %s', async (_case, verse, status) => {
-  const { get } = setup({}, verse)
-  const response = await get(reference)
+])('%s', async (_case, verse, status) => {
+  const { requestQuranReader } = setupWordDetailsHandler({
+    upstreamVerse: verse,
+  })
+  const response = await requestQuranReader(wordDetailsPath)
   expect(response.status).toBe(status)
   if (status === 200)
     expect(
@@ -104,36 +146,86 @@ it.each([
     ).toBe('missing')
 })
 
-it('rejects end markers, mismatched expected Arabic and invalid query selectors', async () => {
-  const { get, readWord } = setup()
+it('returns 400 for invalid query parameters', async () => {
+  const { requestQuranReader, wordHandler } = setupWordDetailsHandler()
   for (const path of [
-    `${reference}&include=grammar,grammar`,
-    `${reference}&include=unknown`,
-    `${reference}&laneLookup=0`,
-    `${reference}&position=2`,
-    'v2/verses?chapter=1&include=words,words',
-    'verses?chapter=1&include=words',
+    `${wordDetailsPath}&wordFields=grammar,grammar`,
+    `${wordDetailsPath}&wordFields=unknown`,
+    `${wordDetailsPath}&laneLookup=0`,
+    `${wordDetailsPath}&position=2`,
+    `${wordDetailsPath}&wordFields=grammar&include=grammar`,
+    'v2/verses?chapter=1&wordFields=words,words',
+    'v2/verses?chapter=1&wordFields=words&include=words',
+    'verses?chapter=1&wordFields=words',
   ])
-    expect((await get(path)).status).toBe(400)
-  expect(readWord).not.toHaveBeenCalled()
+    expect((await requestQuranReader(path)).status).toBe(400)
+  expect(wordHandler).not.toHaveBeenCalled()
+})
+
+it('returns 404 for an end marker', async () => {
+  const { requestQuranReader } = setupWordDetailsHandler()
   expect(
-    (await get(reference.replace('position=1', 'position=2'))).status,
-  ).toBe(404)
-  expect(
-    (await get(`${reference}&arabic=${encodeURIComponent('رَحْمَة')}`)).status,
+    (
+      await requestQuranReader(
+        wordDetailsPath.replace('position=1', 'position=2'),
+      )
+    ).status,
   ).toBe(404)
 })
 
-it('skips morphology for a words-only verse page', async () => {
-  const grammar = vi.fn()
-  const { get } = setup({ readMorphology: grammar })
+it('returns 404 when expected Arabic differs', async () => {
+  const { requestQuranReader } = setupWordDetailsHandler()
+  expect(
+    (
+      await requestQuranReader(
+        `${wordDetailsPath}&arabic=${encodeURIComponent('رَحْمَة')}`,
+      )
+    ).status,
+  ).toBe(404)
+})
+
+it('continues to accept the include parameter', async () => {
+  const { requestQuranReader } = setupWordDetailsHandler()
+  const response = await requestQuranReader(
+    `${wordDetailsPath}&include=grammar`,
+  )
+  expect(response.status).toBe(200)
+  expect(
+    WordDetailsResponseSchema.parse(await response.json()).grammar?.result
+      .status,
+  ).toBe('temporarily_unavailable')
+})
+
+it('reports dictionary availability as unknown when morphology has no matching word', async () => {
+  const morphology = importCorpus(
+    '(1:1:2:1)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw|M|GEN',
+  ).chapters['1']
+  const { requestQuranReader } = setupWordDetailsHandler({
+    overrides: { readMorphology: async () => morphology },
+  })
+  const response = await requestQuranReader(
+    `${wordDetailsPath}&wordFields=grammar,lane,mufradat`,
+  )
+  expect(response.status).toBe(200)
+  expect(WordDetailsResponseSchema.parse(await response.json())).toMatchObject({
+    grammar: { result: { status: 'unavailable' } },
+    lane: { status: 'unknown' },
+    mufradat: { status: 'unknown' },
+  })
+})
+
+it('returns words without morphology for a words-only verse request', async () => {
+  const readMorphology = vi.fn()
+  const { requestQuranReader } = setupWordDetailsHandler({
+    overrides: { readMorphology },
+  })
   server.use(
     http.get(`${upstream}/verses/by_chapter/1`, () =>
       HttpResponse.json({
         verses: [
           {
-            ...direct,
-            text_uthmani: first.text_uthmani,
+            ...providerVerse,
+            text_uthmani: firstProviderWord.text_uthmani,
             translations: [{ resource_id: 85, text: 'In the name' }],
           },
         ],
@@ -141,15 +233,17 @@ it('skips morphology for a words-only verse page', async () => {
       }),
     ),
   )
-  const response = await get('v2/verses?chapter=1&include=words')
+  const response = await requestQuranReader(
+    'v2/verses?chapter=1&wordFields=words',
+  )
   expect(response.status).toBe(200)
   expect((await response.json()).verses[0].words[0]).toMatchObject({
     meaning: 'In the name',
   })
-  expect(grammar).not.toHaveBeenCalled()
+  expect(readMorphology).not.toHaveBeenCalled()
 })
 
-it('isolates dictionary failure and shares one verified morphology lookup', async () => {
+function setupDictionarySources() {
   const morphology = importCorpus(
     '(1:1:1:1)\tbi\tP\tPREFIX|bi+\n(1:1:1:2)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw|M|GEN',
   ).chapters['1']
@@ -164,23 +258,33 @@ it('isolates dictionary failure and shares one verified morphology lookup', asyn
     match: undefined,
     revision: 'a'.repeat(64),
   }))
-  const { get } = setup({
-    readMorphology,
-    lane: {
-      page: lanePage,
-      legacy: vi.fn(),
-      loadIndex: vi.fn(),
-      loadCoverageIndex: vi.fn(),
-    },
-    mufradat: {
-      page: mufradatPage,
-      all: vi.fn(),
-      legacy: vi.fn(),
-      loadIndex: vi.fn(),
-      loadCoverageIndex: vi.fn(),
+  const { requestQuranReader } = setupWordDetailsHandler({
+    overrides: {
+      readMorphology,
+      lane: {
+        page: lanePage,
+        legacy: vi.fn(),
+        loadIndex: vi.fn(),
+        loadCoverageIndex: vi.fn(),
+      },
+      mufradat: {
+        page: mufradatPage,
+        all: vi.fn(),
+        legacy: vi.fn(),
+        loadIndex: vi.fn(),
+        loadCoverageIndex: vi.fn(),
+      },
     },
   })
-  const response = await get(`${reference}&include=grammar,lane,mufradat`)
+  return { requestQuranReader, readMorphology, lanePage, mufradatPage }
+}
+
+it('returns other source results when Lane fails', async () => {
+  const { requestQuranReader, lanePage, mufradatPage } =
+    setupDictionarySources()
+  const response = await requestQuranReader(
+    `${wordDetailsPath}&wordFields=grammar,lane,mufradat`,
+  )
   expect(response.status).toBe(200)
   expect(WordDetailsResponseSchema.parse(await response.json())).toMatchObject({
     translation: { status: 'available' },
@@ -188,17 +292,25 @@ it('isolates dictionary failure and shares one verified morphology lookup', asyn
     lane: { status: 'temporarily_unavailable' },
     mufradat: { status: 'missing' },
   })
-  expect(readMorphology).toHaveBeenCalledTimes(1)
   expect(lanePage).toHaveBeenCalledTimes(1)
   expect(mufradatPage).toHaveBeenCalledTimes(1)
 })
 
+it('reads morphology once for multiple requested sources', async () => {
+  const { requestQuranReader, readMorphology } = setupDictionarySources()
+  const response = await requestQuranReader(
+    `${wordDetailsPath}&wordFields=grammar,lane,mufradat`,
+  )
+  expect(response.status).toBe(200)
+  expect(readMorphology).toHaveBeenCalledTimes(1)
+})
+
 it.each([1, 64, 128])(
-  'looks up position %i directly in a long verse',
+  'returns word %i and its translation from a long verse',
   async (position) => {
-    const { get } = setup()
+    const { requestQuranReader } = setupWordDetailsHandler()
     const words = Array.from({ length: 128 }, (_, index) => ({
-      ...first,
+      ...firstProviderWord,
       position: index + 1,
       translation: { text: `Gloss ${index + 1}`, language_name: 'english' },
     }))
@@ -209,7 +321,7 @@ it.each([1, 64, 128])(
         }),
       ),
     )
-    const response = await get(
+    const response = await requestQuranReader(
       `v2/word-details?chapter=2&verse=282&position=${position}`,
     )
     expect(response.status).toBe(200)
@@ -222,8 +334,10 @@ it.each([1, 64, 128])(
   },
 )
 
-it('propagates the required-content deadline to the provider', async () => {
-  const { get } = setup({ timeoutMs: 200 })
+it('returns 502 and cancels the provider when required content times out', async () => {
+  const { requestQuranReader } = setupWordDetailsHandler({
+    overrides: { timeoutMs: 200 },
+  })
   const { promise: cancelled, resolve } = Promise.withResolvers<void>()
   server.use(
     http.get(`${upstream}/verses/by_key/1:1`, async ({ request }) => {
@@ -233,36 +347,108 @@ it('propagates the required-content deadline to the provider', async () => {
           once: true,
         })
       await cancelled
-      return HttpResponse.json({ verse: direct })
+      return HttpResponse.json({ verse: providerVerse })
     }),
   )
-  expect((await get(reference)).status).toBe(502)
+  expect((await requestQuranReader(wordDetailsPath)).status).toBe(502)
   await cancelled
 })
 
-it('returns a valid word when an optional source stalls', async () => {
+it('returns the translation and a temporary Lane failure when Lane stalls', async () => {
   const morphology = importCorpus(
     '(1:1:1:1)\tbi\tP\tPREFIX|bi+\n(1:1:1:2)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw|M|GEN',
   ).chapters['1']
   let dictionarySignal: AbortSignal | undefined
-  const page = vi.fn((_query, signal: AbortSignal) => {
+  const readLanePage = vi.fn((_query, signal: AbortSignal) => {
     dictionarySignal = signal
     return new Promise<never>(() => {})
   })
-  const { get } = setup({
-    readMorphology: async () => morphology,
-    lane: {
-      page,
-      legacy: vi.fn(),
-      loadIndex: vi.fn(),
-      loadCoverageIndex: vi.fn(),
+  const { requestQuranReader } = setupWordDetailsHandler({
+    overrides: {
+      readMorphology: async () => morphology,
+      lane: {
+        page: readLanePage,
+        legacy: vi.fn(),
+        loadIndex: vi.fn(),
+        loadCoverageIndex: vi.fn(),
+      },
     },
   })
-  const response = await get(`${reference}&include=lane`)
+  const response = await requestQuranReader(
+    `${wordDetailsPath}&wordFields=lane`,
+  )
   expect(response.status).toBe(200)
   expect(dictionarySignal?.aborted).toBe(true)
   expect(WordDetailsResponseSchema.parse(await response.json())).toMatchObject({
     translation: { status: 'available' },
     lane: { status: 'temporarily_unavailable' },
   })
+})
+
+it('returns successive Mufradat entries and rejects a stale cursor', async () => {
+  const morphology = importCorpus(
+    '(1:1:1:1)\tbi\tP\tPREFIX|bi+\n(1:1:1:2)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw|M|GEN',
+  ).chapters['1']
+  const files = new Map<string, Uint8Array>()
+  const ids = Array.from({ length: 5 }, (_, index) => `jk-l${index + 1}`)
+  const addJsonFile = (path: string, value: unknown) => {
+    files.set(path, Buffer.from(JSON.stringify(value)))
+  }
+  addJsonFile('index.json', { roots: { سمو: ids }, lemmas: {} })
+  for (const [index, id] of ids.entries()) {
+    addJsonFile(`entries/${id}.json`, {
+      id,
+      headword: 'سمو',
+      startLine: index + 1,
+      endLine: index + 1,
+      sourceUrl: `https://github.com/OpenITI/0525AH/blob/${'a'.repeat(40)}/data/0502RaghibIsbahani/0502RaghibIsbahani.Mufradat/0502RaghibIsbahani.Mufradat.JK001150-ara1#L1-L1`,
+      raw: 'سمو',
+      pages: [],
+      paragraphs: ['سمو'],
+    })
+  }
+  addJsonFile('manifest.json', {
+    files: Object.fromEntries(
+      Array.from(files, ([path, bytes]) => [
+        path,
+        createHash('sha256').update(bytes).digest('hex'),
+      ]),
+    ),
+  })
+  const mufradat = createBundledMufradatReader(async (url) => {
+    const bytes = files.get(url.pathname.slice(1))
+    if (!bytes) throw new Error('Unexpected asset')
+    return bytes
+  }, new URL('file:///'))
+  const { requestQuranReader } = setupWordDetailsHandler({
+    overrides: { readMorphology: async () => morphology, mufradat },
+  })
+  const firstResponse = await requestQuranReader(
+    `${wordDetailsPath}&wordFields=mufradat`,
+  )
+  const firstPage = WordDetailsResponseSchema.parse(
+    await firstResponse.json(),
+  ).mufradat
+  expect(firstPage).toMatchObject({ status: 'ambiguous', total: 5 })
+  if (!firstPage || !('nextCursor' in firstPage) || !firstPage.nextCursor)
+    throw new Error('Expected a Mufradat continuation')
+  const secondResponse = await requestQuranReader(
+    `${wordDetailsPath}&wordFields=mufradat&mufradatCursor=${firstPage.nextCursor}`,
+  )
+  const secondPage = WordDetailsResponseSchema.parse(
+    await secondResponse.json(),
+  ).mufradat
+  expect(secondPage).toMatchObject({
+    status: 'ambiguous',
+    entries: [{ id: ids[4] }],
+    nextCursor: null,
+  })
+  const staleCursor = `${'b'.repeat(64)}${firstPage.nextCursor.slice(64)}`
+  expect(
+    (
+      await requestQuranReader(
+        `${wordDetailsPath}&wordFields=mufradat&mufradatCursor=${staleCursor}`,
+      )
+    ).status,
+  ).toBe(400)
 })

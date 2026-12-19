@@ -1,5 +1,5 @@
 import { waitForSource } from './wait-for-source.ts'
-import type { VerseInclude } from '../../../packages/api-contracts/src/quran-word-details.ts'
+import type { VerseWordField } from '../../../packages/api-contracts/src/quran-word-details.ts'
 import type { VersesResponse } from '../../../packages/api-contracts/src/quran-reading.ts'
 import { enrichGrammar, type MorphologyReader } from './morphology.ts'
 import {
@@ -30,15 +30,15 @@ export function createVerseReader({
     chapter: number,
     page: number,
     requestSignal: AbortSignal,
-    includes?: readonly VerseInclude[],
+    requestedWordFields?: readonly VerseWordField[],
   ) => {
     const deadline = new AbortController()
     const signal = AbortSignal.any([requestSignal, deadline.signal])
     const timer = setTimeout(() => deadline.abort(), timeoutMs)
 
     try {
-      const wants = (selector: VerseInclude) =>
-        !includes || includes.includes(selector)
+      const wants = (selector: VerseWordField) =>
+        !requestedWordFields || requestedWordFields.includes(selector)
       const verses = await waitForSource(
         readRequiredPage(chapter, page, signal),
         signal,
