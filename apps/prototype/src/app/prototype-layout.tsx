@@ -1,7 +1,7 @@
 import type { Session } from '@scratch-pages/auth'
 import { AccountLink, AccountToolbar } from '@scratch-pages/ui'
 import { createContext, type ReactNode, useContext } from 'react'
-import { getSignInHref } from './account-location'
+import { getProfileHref, getSignInHref } from './account-location'
 
 export const guestSession = { status: 'guest' } satisfies Session
 const AccountSession = createContext<Session | undefined>(guestSession)
@@ -40,10 +40,13 @@ export function PrototypeToolbarSlot({
 
   return (
     <AccountToolbar homeHref={import.meta.env.BASE_URL}>
-      {session && (
-        <AccountLink href={getSignInHref(location)}>
-          {session.status === 'authenticated' ? 'Account' : 'Sign in'}
+      {session?.status === 'authenticated' && (
+        <AccountLink href={getProfileHref(location)} variant="outline">
+          Profile
         </AccountLink>
+      )}
+      {session?.status === 'guest' && (
+        <AccountLink href={getSignInHref(location)}>Sign in</AccountLink>
       )}
     </AccountToolbar>
   )

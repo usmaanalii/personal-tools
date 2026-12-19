@@ -96,6 +96,7 @@ export default defineConfig({
         }),
         quran: resolve(appRoot, 'quran/index.html'),
         signIn: resolve(appRoot, 'sign-in/index.html'),
+        profile: resolve(appRoot, 'profile/index.html'),
         quranVocabulary: resolve(appRoot, 'quran-vocabulary/index.html'),
         quranWordAvailability: resolve(
           appRoot,

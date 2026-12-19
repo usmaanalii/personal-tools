@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import App from './app'
@@ -75,6 +75,53 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', import.meta.env.BASE_URL)
   })
 
+  it('offers sign-out and the enabled deletion action in Profile configuration', () => {
+    const label = 'reader@example.test'
+    window.history.pushState({}, '', `${import.meta.env.BASE_URL}profile/`)
+    render(
+      <App
+        auth={{
+          observeSession(listener) {
+            listener({
+              status: 'authenticated',
+              identity: { id: 'reader', label },
+            })
+            return () => {}
+          },
+          signIn: async () => {},
+          signOut: async () => {},
+          deletion: {
+            begin: async () => ({ status: 'sent', intent: 'intent' }),
+            confirm: async () => 'deleted',
+            cancel: async () => 'cancelled',
+          },
+        }}
+      />,
+    )
+
+    const configuration = screen.getByRole('region', {
+      name: 'Account configuration',
+    })
+
+    expect(screen.getByText(label)).toBeVisible()
+    expect(
+      within(configuration).getByRole('button', { name: 'Sign out' }),
+    ).toBeVisible()
+    expect(
+      within(configuration).getByRole('button', { name: 'Delete account' }),
+    ).toBeVisible()
+  })
+
+  it('announces that Profile is loading while the account session is unresolved', () => {
+    window.history.pushState({}, '', `${import.meta.env.BASE_URL}profile/`)
+    render(<App authLoading />)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading profile…')
+    expect(
+      screen.queryByRole('link', { name: 'Continue to sign in' }),
+    ).not.toBeInTheDocument()
+  })
+
   it('links to the privacy policy and terms of use', () => {
     vi.stubEnv('VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE', '2026-12-09')
     onTestFinished(() => {
@@ -114,6 +161,32 @@ describe('Prototype navigation', () => {
     expect(screen.queryByText('Loading Quran reader…')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Home' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  })
+
+  it('offers Profile from the Quran reader without inline account actions', async () => {
+    window.history.pushState({}, '', `${import.meta.env.BASE_URL}quran/`)
+    render(
+      <App
+        auth={{
+          observeSession(listener) {
+            listener({
+              status: 'authenticated',
+              identity: { id: 'reader', label: 'reader@example.test' },
+            })
+            return () => {}
+          },
+          signIn: async () => {},
+          signOut: async () => {},
+        }}
+      />,
+    )
+
+    await screen.findByRole('heading', { name: 'Al-Fātiḥah' })
+
+    expect(screen.getByRole('link', { name: 'Profile' })).toBeVisible()
+    expect(
+      screen.queryByRole('button', { name: 'Sign out' }),
+    ).not.toBeInTheDocument()
   })
 
   it('offers separate destinations for the Quran reader and Supabase demo', () => {

@@ -26,14 +26,21 @@ export function AccountToolbar({
 export function AccountLink({
   href,
   children,
+  variant = 'primary',
 }: {
   readonly href: string
   readonly children: ReactNode
+  readonly variant?: 'primary' | 'outline'
 }) {
+  const variantClasses =
+    variant === 'outline'
+      ? 'border border-ui-border text-ui-primary hover:bg-ui-background'
+      : 'bg-ui-primary text-ui-on-primary hover:bg-ui-primary-hover'
+
   return (
     <a
       href={href}
-      className={`inline-flex min-h-11 items-center rounded-ui-control bg-ui-primary px-3 text-sm font-bold text-ui-on-primary no-underline hover:bg-ui-primary-hover ${focusClasses}`}
+      className={`inline-flex min-h-11 items-center rounded-ui-control px-3 text-sm font-bold no-underline ${variantClasses} ${focusClasses}`}
     >
       {children}
     </a>

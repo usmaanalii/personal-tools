@@ -407,9 +407,9 @@ Keep the renderer and its shared data and font handling in
 
 ## Quran reader sign-in
 
-Reading is available to guests. The account controls below the reader let visitors sign in with Google or request a sign-in link by email. The browser restores a valid session on reload. Sign-out ends the current browser session. Bookmarks belong to the current reading visit. The Quran Edge Function accepts anonymous requests and receives no reader session token.
+Reading is available to guests. Open **Sign in** to use Google or request a sign-in link by email. The browser restores a valid session on reload. Bookmarks belong to the current reading visit. The Quran Edge Function accepts anonymous requests and receives no reader session token.
 
-The Prototype layout supplies the account toolbar to every Prototype page, including the public policies. Storybook runs separately. The toolbar shows **Sign in** for guests and **Account** for signed-in readers. The Quran reader places it above the reader controls. Full-page Mushaf readers show it when you reveal the page controls. The account screen shows the current identity and account actions, with a link back to the page that opened it.
+The Prototype layout supplies the account toolbar to every Prototype page, including the public policies. Storybook runs separately. The toolbar opens **Sign in** at `/sign-in/` for guests and **Profile** at `/profile/` for signed-in readers. The Quran reader places it above the reader controls. Full-page Mushaf readers show it when you reveal the page controls. Profile shows the current identity, sign-out and account deletion when enabled. A guest who opens Profile can sign in and return there. The return link on Profile opens the page that led there.
 
 The framework-neutral contract lives in `@scratch-pages/auth`. Prototype loads the Supabase Auth adapter on pages with account controls. The configured Vite base and Quran reader path determine the provider return URL. The Quran reader entry point removes auth parameters before loading the adapter, which owns PKCE, browser storage and token refresh. The shared session exposes only the account ID and display label. Browser storage is readable by scripts on the same origin, including other GitHub Pages projects there. Use a trusted origin for hosted testing and deployment.
 

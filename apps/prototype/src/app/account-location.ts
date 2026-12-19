@@ -27,15 +27,23 @@ export function getPrototypePathname(pathname: string) {
 }
 
 export function getSignInHref(location: URL) {
+  return getAccountHref('sign-in', location)
+}
+
+export function getProfileHref(location: URL) {
+  return getAccountHref('profile', location)
+}
+
+function getAccountHref(route: 'sign-in' | 'profile', location: URL) {
   const pathname = getPrototypePathname(location.pathname)
-  if (pathname === base) return `${base}sign-in/`
+  if (pathname === base) return `${base}${route}/`
 
   const params = new URLSearchParams({ returnTo: pathname + location.search })
 
-  return `${base}sign-in/?${params}`
+  return `${base}${route}/?${params}`
 }
 
-function getAccountDestination(target: string | null) {
+function getPublicDestination(target: string | null) {
   if (!target) return undefined
 
   const [path] = target.split(/[?#]/, 1)
@@ -60,7 +68,25 @@ function getAccountDestination(target: string | null) {
 }
 
 export function getAccountReturn(search: string) {
-  return getAccountDestination(new URLSearchParams(search).get('returnTo'))
+  return getPublicDestination(new URLSearchParams(search).get('returnTo'))
+}
+
+function getSignInDestination(target: string | null) {
+  const profilePath = `${base}profile/`
+  if (target?.split(/[?#]/, 1)[0] !== profilePath)
+    return getPublicDestination(target)?.href
+
+  const profileReturn = getAccountReturn(
+    new URL(target, window.location.origin).search,
+  )
+
+  return profileReturn
+    ? `${profilePath}?${new URLSearchParams({ returnTo: profileReturn.href })}`
+    : profilePath
+}
+
+export function getSignInReturn(search: string) {
+  return getSignInDestination(new URLSearchParams(search).get('returnTo'))
 }
 
 export function rememberSignInReturn(destination: string | undefined) {
@@ -77,9 +103,7 @@ export function takeSignInReturn() {
     const destination = sessionStorage.getItem(signInReturnKey)
     sessionStorage.removeItem(signInReturnKey)
 
-    return destination === base
-      ? base
-      : getAccountDestination(destination)?.href
+    return destination === base ? base : getSignInDestination(destination)
   } catch {
     return undefined
   }

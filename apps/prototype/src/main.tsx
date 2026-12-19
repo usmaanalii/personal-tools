@@ -4,7 +4,7 @@ import App, { getPrototypeRoute } from './app/app'
 import { takeAuthCallback } from './app/auth-callback'
 import { getSupabaseConfig } from './app/supabase-config'
 import {
-  getAccountReturn,
+  getSignInReturn,
   rememberSignInReturn,
   takeSignInReturn,
 } from './app/account-location'
@@ -24,8 +24,7 @@ if (config) {
     incoming && incoming.kind !== 'deletion' ? takeSignInReturn() : undefined
   const signInReturn =
     route === 'sign-in'
-      ? (getAccountReturn(window.location.search)?.href ??
-        import.meta.env.BASE_URL)
+      ? (getSignInReturn(window.location.search) ?? import.meta.env.BASE_URL)
       : undefined
   const redirectTo = new URL(
     `${import.meta.env.BASE_URL}quran/`,

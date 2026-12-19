@@ -1,7 +1,30 @@
 import { createHash } from 'node:crypto'
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 import { mockQuranContent } from './content-fixture'
+
+async function mockGoogleSignIn(page: Page, callback: string, code: string) {
+  const location = new URL(callback)
+  location.searchParams.set('code', code)
+
+  await page.route('**/auth/v1/authorize?**', (route) =>
+    route.fulfill({ status: 302, headers: { location: location.href } }),
+  )
+  await page.route('**/auth/v1/token?grant_type=pkce', (route) =>
+    route.fulfill({
+      headers: { 'access-control-allow-origin': '*' },
+      json: {
+        access_token: 'access-fixture',
+        refresh_token: 'refresh-fixture',
+        expires_in: 3600,
+        user: {
+          id: 'cde32903-8a24-4ade-9c2c-9c31cdee3a91',
+          email: 'reader@example.test',
+        },
+      },
+    }),
+  )
+}
 
 test('returns from Google sign-in to the static reader and restores the session on reload', async ({
   page,
@@ -44,18 +67,19 @@ test('returns from Google sign-in to the static reader and restores the session 
   })
 
   await page.goto(reader)
+  await page.getByRole('link', { name: 'Sign in' }).click()
   await page
     .getByRole('button', { name: 'Sign in with Google' })
     .press('Enter', { timeout: 5_000 })
 
-  await expect(page.getByText('reader@example.test')).toBeVisible()
   await expect(page).toHaveURL(reader)
+  await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Verses' })).toBeVisible()
 })
 
-test('shows Account across Prototype toolbars after signing in from vocabulary', async ({
+test('opens and refreshes Profile after signing in from the vocabulary reader', async ({
   page,
   baseURL,
 }) => {
@@ -63,26 +87,7 @@ test('shows Account across Prototype toolbars after signing in from vocabulary',
   const reader = new URL('quran/', baseURL).href
   const vocabulary = new URL('quran-vocabulary/?page=19', baseURL).href
 
-  await page.route('**/auth/v1/authorize?**', (route) =>
-    route.fulfill({
-      status: 302,
-      headers: { location: `${reader}?code=vocabulary-fixture` },
-    }),
-  )
-  await page.route('**/auth/v1/token?grant_type=pkce', (route) =>
-    route.fulfill({
-      headers: { 'access-control-allow-origin': '*' },
-      json: {
-        access_token: 'access-fixture',
-        refresh_token: 'refresh-fixture',
-        expires_in: 3600,
-        user: {
-          id: 'cde32903-8a24-4ade-9c2c-9c31cdee3a91',
-          email: 'reader@example.test',
-        },
-      },
-    }),
-  )
+  await mockGoogleSignIn(page, reader, 'vocabulary-fixture')
   await page.goto(vocabulary)
   await page.getByRole('button', { name: 'Show page controls' }).click()
   const readingLocation = page.url()
@@ -97,8 +102,10 @@ test('shows Account across Prototype toolbars after signing in from vocabulary',
 
   await page.getByRole('button', { name: 'Show page controls' }).click()
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
-  await page.getByRole('link', { name: 'Account' }).press('Enter')
-  await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible()
+  await page.getByRole('link', { name: 'Profile' }).press('Enter')
+  await expect(page).toHaveURL(/\/profile\//)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible()
   await expect(page.getByText('reader@example.test')).toBeVisible()
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
@@ -107,24 +114,58 @@ test('shows Account across Prototype toolbars after signing in from vocabulary',
   await page.getByRole('button', { name: 'Show page controls' }).click()
   await page.getByRole('link', { name: 'Home', exact: true }).click()
 
-  await expect(page.getByRole('link', { name: 'Account' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
   await page.getByRole('link', { name: /Mushaf layout lab/ }).click()
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
 
-  await expect(page.getByRole('link', { name: 'Account' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
 
   await page.goto(reader)
-  await expect(page.getByRole('link', { name: 'Account' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await expect(
     page.getByRole('navigation', { name: 'Reader controls' }),
   ).toBeVisible()
   await page.goto('./supabase/')
-  await expect(page.getByRole('link', { name: 'Account' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await expect(
     page.getByRole('heading', { name: 'Quran chapters from Supabase' }),
   ).toBeVisible()
+})
+
+test('returns to Profile after signing in and restores the guest toolbar after sign-out', async ({
+  page,
+  baseURL,
+}) => {
+  const profile = new URL('profile/', baseURL)
+  await mockGoogleSignIn(
+    page,
+    new URL('quran/', baseURL).href,
+    'profile-fixture',
+  )
+  await page.route('**/auth/v1/logout?scope=local', (route) =>
+    route.fulfill({
+      status: 204,
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  )
+
+  await page.goto(profile.href)
+
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  await expect(page).toHaveURL(/\/sign-in\//)
+  await page.getByRole('button', { name: 'Sign in with Google' }).click()
+
+  await expect(page).toHaveURL(profile.href)
+  await expect(page.getByText('reader@example.test')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  await page.getByRole('link', { name: 'Home' }).click()
+
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Profile' })).toHaveCount(0)
 })
 
 test('returns from an email link to the static reader in the browser that requested it', async ({
@@ -166,6 +207,7 @@ test('returns from an email link to the static reader in the browser that reques
   })
 
   await page.goto(reader)
+  await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with email' }).press('Enter')
   const email = page.getByRole('textbox', { name: 'Email address' })
   await expect(email).toBeFocused()
@@ -180,8 +222,8 @@ test('returns from an email link to the static reader in the browser that reques
   await page.getByRole('button', { name: 'Send sign-in link' }).click()
   await expect(page.getByText(/if a link can be sent/i)).toBeVisible()
   await page.goto(`${reader}?code=email-fixture`)
-  await expect(page.getByText('reader@example.test')).toBeVisible()
   await expect(page).toHaveURL(reader)
+  await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
 })
 
 test('opens the deletion dialog from a static callback and restores keyboard focus on Escape', async ({
@@ -190,26 +232,7 @@ test('opens the deletion dialog from a static callback and restores keyboard foc
 }) => {
   await mockQuranContent(page)
   const reader = new URL('quran/', baseURL).href
-  await page.route('**/auth/v1/authorize?**', (route) =>
-    route.fulfill({
-      status: 302,
-      headers: { location: `${reader}?code=sign-in-fixture` },
-    }),
-  )
-  await page.route('**/auth/v1/token?grant_type=pkce', (route) =>
-    route.fulfill({
-      headers: { 'access-control-allow-origin': '*' },
-      json: {
-        access_token: 'access-fixture',
-        refresh_token: 'refresh-fixture',
-        expires_in: 3600,
-        user: {
-          id: 'cde32903-8a24-4ade-9c2c-9c31cdee3a91',
-          email: 'reader@example.test',
-        },
-      },
-    }),
-  )
+  await mockGoogleSignIn(page, reader, 'sign-in-fixture')
   const actions: string[] = []
   await page.route('**/functions/v1/account-deletion', (route) => {
     const { action } = route.request().postDataJSON()
@@ -220,8 +243,9 @@ test('opens the deletion dialog from a static callback and restores keyboard foc
     })
   })
   await page.goto(reader)
+  await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).press('Enter')
-  await expect(page.getByText('reader@example.test')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
 
   await page.goto(
     `${reader}?deletion_intent=fd9f47dd-9ae2-4e04-afbb-f15b3465c24b&code=proof-fixture`,

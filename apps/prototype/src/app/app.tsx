@@ -1,6 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import type { Session } from '@scratch-pages/auth'
-import { getAccountReturn, getPrototypePathname } from './account-location'
+import {
+  getAccountReturn,
+  getPrototypePathname,
+  getSignInHref,
+} from './account-location'
 import {
   guestSession,
   PrototypeLayout,
@@ -37,7 +41,7 @@ export function getPrototypeRoute() {
 }
 
 function getToolbarPlacement(route: string | undefined) {
-  if (route === 'sign-in') return 'account'
+  if (route === 'sign-in' || route === 'profile') return 'account'
 
   if (
     route === 'quran' ||
@@ -63,17 +67,28 @@ export default function App({
 
   const session = auth || authLoading ? observedSession : guestSession
   const route = getPrototypeRoute()
+  const guestProfile = route === 'profile' && session?.status === 'guest'
+  const profileSignInHref = guestProfile
+    ? getSignInHref(new URL(window.location.href))
+    : undefined
+
+  useEffect(() => {
+    if (profileSignInHref) window.location.replace(profileSignInHref)
+  }, [profileSignInHref])
+
   return (
     <PrototypeLayout
       session={session}
       toolbarPlacement={getToolbarPlacement(route)}
     >
-      <PrototypeRoute
-        route={route}
-        auth={auth}
-        authLoading={authLoading}
-        session={session}
-      />
+      {profileSignInHref ? (
+        <main className="mx-auto max-w-md px-6 py-10">
+          <p role="status">Opening sign-in…</p>
+          <a href={profileSignInHref}>Continue to sign in</a>
+        </main>
+      ) : (
+        <PrototypeRoute route={route} auth={auth} session={session} />
+      )}
     </PrototypeLayout>
   )
 }
@@ -81,41 +96,48 @@ export default function App({
 function PrototypeRoute({
   route,
   auth,
-  authLoading,
   session,
 }: {
   readonly route: string | undefined
   readonly auth: ReaderAuth | undefined
-  readonly authLoading: boolean
   readonly session: Session | undefined
 }) {
   if (route === 'privacy' || route === 'terms') return null
 
-  if (route === 'sign-in') {
+  if (route === 'sign-in' || route === 'profile') {
     const returnTo = getAccountReturn(window.location.search)
     const signedIn = session?.status === 'authenticated'
+    const title =
+      route === 'profile' ? 'Profile' : signedIn ? 'Account' : 'Sign in'
 
     return (
       <main
         className={`${prototypeShellClassName} mx-auto max-w-md px-6 py-10 font-ui-body text-ui-foreground`}
       >
-        <h1 className="m-0 text-3xl font-bold">
-          {signedIn ? 'Account' : 'Sign in'}
-        </h1>
+        <h1 className="m-0 text-3xl font-bold">{title}</h1>
+        {route === 'profile' && signedIn && (
+          <p className="mt-2 mb-6 wrap-anywhere text-ui-muted">
+            {session.identity.label}
+          </p>
+        )}
         {session?.status === 'guest' && (
           <p className="mb-6 text-ui-muted">
             Use Google or request a sign-in link by email. If sign-ups are
             enabled, either option can create an account.
           </p>
         )}
-        {auth ? (
-          <ReaderAccount auth={auth} session={session} />
-        ) : (
+        {!session ? (
           <p role="status">
-            {authLoading
-              ? 'Loading sign-in…'
-              : 'Sign-in is currently unavailable.'}
+            {route === 'profile' ? 'Loading profile…' : 'Loading sign-in…'}
           </p>
+        ) : auth ? (
+          <ReaderAccount
+            auth={auth}
+            session={session}
+            profile={route === 'profile'}
+          />
+        ) : (
+          <p role="status">Sign-in is currently unavailable.</p>
         )}
         <a
           className="inline-flex min-h-11 items-center text-ui-primary underline focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-3 focus-visible:outline-ui-focus"
@@ -189,7 +211,9 @@ function PrototypeRoute({
         }
       >
         <QuranReader toolbar={toolbar} />
-        {auth && <ReaderAccount auth={auth} session={session} />}
+        {(auth?.callback || auth?.deletionCallback) && (
+          <ReaderAccount auth={auth} session={session} />
+        )}
       </Suspense>
     )
   }

@@ -38,6 +38,7 @@ async function signInForAccountDeletion() {
   await createSupabaseAuth({ ...config, navigate: () => {} }).signIn()
   window.history.replaceState({}, '', '/quran/?code=sign-in-fixture')
   expect(await createSupabaseAuth(config).callback).toBe('complete')
+  window.history.replaceState({}, '', '/profile/')
   return config
 }
 
@@ -352,11 +353,13 @@ function renderWithSession(
     callback,
     signOut,
     requestEmailLink,
+    path = '/sign-in/',
   }: {
     signIn?: Auth['signIn']
     callback?: Promise<CallbackResult>
     signOut?: Auth['signOut']
     requestEmailLink?: EmailLinkAuth['requestEmailLink']
+    path?: '/sign-in/' | '/profile/' | '/quran/'
   } = {},
 ) {
   const listeners = new Set<(session: Session) => void>()
@@ -365,7 +368,7 @@ function renderWithSession(
       listener(session)
     })
   const user = userEvent.setup()
-  window.history.pushState({}, '', '/quran/')
+  window.history.pushState({}, '', path)
   render(
     <App
       auth={{
@@ -386,19 +389,15 @@ function renderWithSession(
   return { user, signIn, publish }
 }
 
-it('lets a guest read the Quran and choose to sign in with Google', async () => {
+it('starts Google sign-in from the dedicated sign-in page', async () => {
   const signIn = vi.fn(async () => {})
   const { user } = renderWithSession({ status: 'guest' }, { signIn })
-  expect(
-    await screen.findByRole('heading', { name: 'Al-Fātiḥah' }),
-  ).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Sign in with Google' }))
 
   expect(signIn).toHaveBeenCalledOnce()
-  expect(screen.getByRole('region', { name: 'Verses' })).toBeVisible()
 })
 
-it('lets a guest request an email link while keeping the reader available', async () => {
+it('confirms an email link request without disclosing whether the account exists', async () => {
   const requestEmailLink = vi
     .fn<EmailLinkAuth['requestEmailLink']>()
     .mockResolvedValue('accepted')
@@ -416,7 +415,6 @@ it('lets a guest request an email link while keeping the reader available', asyn
     'reader@example.test',
   )
   expect(await screen.findByText(/if a link can be sent/i)).toBeVisible()
-  expect(screen.getByRole('region', { name: 'Verses' })).toBeVisible()
 })
 
 it('cleans an expired email link and offers a new request without interrupting reading', async () => {
@@ -443,10 +441,13 @@ it('cleans an expired email link and offers a new request without interrupting r
 })
 
 it('replaces the prior identity when the active account changes', async () => {
-  const { publish } = renderWithSession({
-    status: 'authenticated',
-    identity: { id: 'first', label: 'First reader' },
-  })
+  const { publish } = renderWithSession(
+    {
+      status: 'authenticated',
+      identity: { id: 'first', label: 'First reader' },
+    },
+    { path: '/profile/' },
+  )
   expect(await screen.findByText('First reader')).toBeVisible()
 
   act(() =>
@@ -460,18 +461,20 @@ it('replaces the prior identity when the active account changes', async () => {
   expect(screen.queryByText('First reader')).not.toBeInTheDocument()
 })
 
-it('returns to guest reading after sign-out', async () => {
-  const { user } = renderWithSession({
-    status: 'authenticated',
-    identity: { id: 'reader', label: 'Reader account' },
-  })
+it('clears the current identity after signing out from Profile', async () => {
+  const { user } = renderWithSession(
+    {
+      status: 'authenticated',
+      identity: { id: 'reader', label: 'Reader account' },
+    },
+    { path: '/profile/' },
+  )
   await user.click(await screen.findByRole('button', { name: 'Sign out' }))
 
   expect(
-    screen.getByRole('button', { name: 'Sign in with Google' }),
-  ).toBeEnabled()
+    screen.getByRole('link', { name: 'Continue to sign in' }),
+  ).toBeVisible()
   expect(screen.queryByText('Reader account')).not.toBeInTheDocument()
-  expect(await screen.findByRole('region', { name: 'Verses' })).toBeVisible()
 })
 
 it('offers a retry when sign-in fails without showing provider details', async ({
@@ -504,7 +507,10 @@ it('lets a reader continue after cancelling Google sign-in', async ({
 }) => {
   const incoming = Promise.withResolvers<CallbackResult>()
   onTestFinished(() => incoming.resolve('cancelled'))
-  renderWithSession({ status: 'guest' }, { callback: incoming.promise })
+  renderWithSession(
+    { status: 'guest' },
+    { callback: incoming.promise, path: '/quran/' },
+  )
   expect(await screen.findByText('Finishing sign-in…')).toBeVisible()
 
   await act(() => incoming.resolve('cancelled'))
@@ -526,7 +532,7 @@ it('keeps the current account and offers retry when sign-out fails', async ({
       status: 'authenticated',
       identity: { id: 'reader', label: 'Reader account' },
     },
-    { signOut: () => pending.promise },
+    { signOut: () => pending.promise, path: '/profile/' },
   )
   const signOut = await screen.findByRole('button', { name: 'Sign out' })
   await user.click(signOut)
@@ -551,7 +557,7 @@ it('offers a fresh sign-in when the callback fails even if chapters are unavaila
   )
   renderWithSession(
     { status: 'guest' },
-    { callback: Promise.resolve('failed') },
+    { callback: Promise.resolve('failed'), path: '/quran/' },
   )
 
   expect(

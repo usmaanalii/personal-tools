@@ -33,9 +33,11 @@ export type ReaderAuth = Auth & {
 export function ReaderAccount({
   auth,
   session,
+  profile = false,
 }: {
   readonly auth: ReaderAuth
   readonly session: Session | undefined
+  readonly profile?: boolean
 }) {
   const { callback, deletionCallback } = auth
   const [deletionReturn, setDeletionReturn] = useState<
@@ -102,13 +104,20 @@ export function ReaderAccount({
 
   return (
     <section
-      aria-label="Reader account"
+      aria-label={profile ? 'Account configuration' : 'Reader account'}
       className="bg-ui-surface text-ui-foreground"
     >
       <div className="mx-auto max-w-3xl px-3 py-3 sm:px-8">
         {session?.status === 'authenticated' && callbackState !== 'pending' && (
           <>
-            <p className="m-0 wrap-anywhere">{session.identity.label}</p>
+            {!profile && (
+              <p className="m-0 wrap-anywhere">{session.identity.label}</p>
+            )}
+            {profile && (
+              <h2 className="mt-0 mb-3 text-lg font-bold">
+                Account configuration
+              </h2>
+            )}
             <Button
               variant="outline"
               disabled={signOutState === 'pending'}
@@ -117,23 +126,29 @@ export function ReaderAccount({
               Sign out
             </Button>
             {auth.deletion && deletionReturn !== 'pending' && (
-              <AccountDeletionDialog
-                key={session.identity.id}
-                identity={session.identity}
-                deletion={auth.deletion}
-                verifiedIntent={
-                  deletionReturn?.status === 'verified' &&
-                  deletionReturn.accountId === session.identity.id
-                    ? deletionReturn.intent
-                    : undefined
+              <div
+                className={
+                  profile ? 'mt-4 border-t border-ui-border pt-3' : undefined
                 }
-                onDismiss={() => setDeletionReturn(undefined)}
-                onDeleted={() => {
-                  setDeletionReturn(undefined)
-                  setDeleted(true)
-                }}
-                disabled={signOutState === 'pending'}
-              />
+              >
+                <AccountDeletionDialog
+                  key={session.identity.id}
+                  identity={session.identity}
+                  deletion={auth.deletion}
+                  verifiedIntent={
+                    deletionReturn?.status === 'verified' &&
+                    deletionReturn.accountId === session.identity.id
+                      ? deletionReturn.intent
+                      : undefined
+                  }
+                  onDismiss={() => setDeletionReturn(undefined)}
+                  onDeleted={() => {
+                    setDeletionReturn(undefined)
+                    setDeleted(true)
+                  }}
+                  disabled={signOutState === 'pending'}
+                />
+              </div>
             )}
             {signOutState === 'pending' && <p role="status">Signing out…</p>}
             {signOutState === 'failed' && (
