@@ -46,6 +46,9 @@ export type MushafPageProps = {
   readonly highlightedWords?: readonly WordReference[] | undefined
   /** Enables word activation and receives readable Arabic and the canonical reference. */
   readonly onWordActivate?: ((word: MushafWordActivation) => void) | undefined
+  readonly onWordElement?:
+    | ((ref: WordReference, element: HTMLButtonElement | null) => void)
+    | undefined
   /** Enables swipe navigation and reports the requested page. */
   readonly onPageChange?: ((page: number) => void) | undefined
   /** Optional content layered under the canonical lines, such as a background control. */
@@ -67,6 +70,7 @@ export function MushafPage({
   children,
   highlightedWords,
   onWordActivate,
+  onWordElement,
   onPageChange,
 }: MushafPageProps) {
   const selected = useMemo(
@@ -146,6 +150,7 @@ export function MushafPage({
         onRetry={onRetry}
         highlightedWords={highlightedWords}
         onWordActivate={onWordActivate}
+        onWordElement={onWordElement}
       />
       {(number > 2 || layout.openingPageNumber) && (
         <span
@@ -165,9 +170,10 @@ function PageContent({
   onRetry,
   highlightedWords,
   onWordActivate,
+  onWordElement,
 }: Pick<
   MushafPageProps,
-  'number' | 'highlightedWords' | 'onWordActivate' | 'onRetry'
+  'number' | 'highlightedWords' | 'onWordActivate' | 'onWordElement' | 'onRetry'
 > & {
   readonly source: MushafSource
 }) {
@@ -250,6 +256,7 @@ function PageContent({
                 line={line}
                 highlightedWords={highlightedWords}
                 onWordActivate={onWordActivate}
+                onWordElement={onWordElement}
               />
             </div>
           ))}
@@ -263,10 +270,12 @@ function MushafLineContent({
   line,
   highlightedWords,
   onWordActivate,
+  onWordElement,
 }: {
   readonly line: MushafLine
   readonly highlightedWords: readonly WordReference[] | undefined
   readonly onWordActivate: MushafPageProps['onWordActivate']
+  readonly onWordElement: MushafPageProps['onWordElement']
 }) {
   if (line.type === 'surah_name') {
     return <h2 className="mushaf-heading m-0">{line.text}</h2>
@@ -317,6 +326,7 @@ function MushafLineContent({
     return (
       <button
         key={ref}
+        ref={(element) => onWordElement?.(ref, element)}
         type="button"
         className="mushaf-glyph flex-none pointer-events-auto cursor-pointer select-none border-0 bg-transparent p-0 text-inherit hover:bg-ui-border aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary aria-pressed:hover:bg-ui-primary-hover focus-visible:relative focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus"
         aria-pressed={highlighted}

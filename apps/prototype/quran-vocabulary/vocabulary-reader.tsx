@@ -1,11 +1,5 @@
-import {
-  Button,
-  DialogClose,
-  DialogContent,
-  DialogRoot,
-  DialogTitle,
-} from '@scratch-pages/ui'
-import { useEffect, useRef, useState } from 'react'
+import { Button } from '@scratch-pages/ui'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 import {
   createRootRoute,
@@ -15,9 +9,14 @@ import {
 import {
   MushafPage,
   type MushafWordActivation,
+  type WordReference,
   pageCount,
   validPage,
 } from '../src/features/mushaf/mushaf-page'
+import { createQulSource } from '../src/features/mushaf/mushaf-pages'
+import { acquirePage } from '../src/features/mushaf/mushaf-resources'
+import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
+import { WordDialog } from './word-dialog'
 
 const rootRoute = createRootRoute({
   validateSearch: (search: Record<string, unknown>) => {
@@ -26,7 +25,13 @@ const rootRoute = createRootRoute({
         ? Number(localStorage.getItem('quran-vocabulary-page'))
         : search.page
 
-    return { page: typeof value === 'number' && validPage(value) ? value : 1 }
+    const word = wordReferenceSchema.safeParse(search.word)
+
+    return {
+      page: typeof value === 'number' && validPage(value) ? value : 1,
+      view: search.view === 'word' && word.success ? 'word' : 'read',
+      word: word.success && search.view === 'word' ? word.data : undefined,
+    }
   },
   component: Reader,
 })
@@ -43,14 +48,138 @@ export default function VocabularyReader() {
 }
 
 function Reader() {
-  const [selected, setSelected] = useState<MushafWordActivation | null>(null)
+  const [selected, setSelected] = useState<Pick<
+    MushafWordActivation,
+    'ref' | 'text'
+  > | null>(null)
   const [controlsOpen, setControlsOpen] = useState(true)
   const [meaning, setMeaning] = useState('Meaning unavailable')
   const [attempt, setAttempt] = useState(0)
-  const trigger = useRef<HTMLButtonElement | null>(null)
+  const [pageAttempt, setPageAttempt] = useState(0)
+  const [navigationError, setNavigationError] = useState<string | null>(null)
+  const heading = useRef<HTMLHeadingElement | null>(null)
+  const wordElements = useRef(new Map<WordReference, HTMLButtonElement>())
+  const selectedReference = useRef<WordReference | null>(null)
+  const pendingFocus = useRef<WordReference | null>(null)
+  const navigationSequence = useRef(0)
   const translations = useRef<Record<string, string> | null>(null)
-  const { page } = rootRoute.useSearch()
+  const translationRequest = useRef<Promise<Record<string, string>> | null>(
+    null,
+  )
+  const source = useMemo(() => createQulSource(), [])
+  const { page, view, word } = rootRoute.useSearch()
   const navigate = rootRoute.useNavigate()
+
+  useEffect(
+    () => () => {
+      navigationSequence.current += 1
+    },
+    [],
+  )
+
+  async function getPageWords(number: number) {
+    const pageResource = acquirePage(number, source, false)
+    try {
+      const loaded = await pageResource.ready
+
+      return (
+        loaded?.lines.flatMap((line) =>
+          line.type === 'ayah'
+            ? line.tokens.filter((token) => token.ref !== null)
+            : [],
+        ) ?? []
+      )
+    } finally {
+      pageResource.release()
+    }
+  }
+
+  async function showWord(direction: -1 | 1) {
+    if (!selected) return
+
+    const sequence = ++navigationSequence.current
+    setNavigationError(null)
+
+    try {
+      const words = await getPageWords(page)
+      if (sequence !== navigationSequence.current) return
+      const index = words.findIndex((word) => word.ref === selected.ref)
+      if (index < 0) return
+
+      const next = words[index + direction]
+
+      if (next?.ref) {
+        selectedReference.current = next.ref
+        setSelected({ ...selected, ref: next.ref, text: next.text })
+        await navigate({ search: { page, view: 'word', word: next.ref } })
+        return
+      }
+
+      const destinationNumber = page + direction
+      if (!validPage(destinationNumber)) return
+
+      const destinationWords = await getPageWords(destinationNumber)
+      if (sequence !== navigationSequence.current) return
+      const word =
+        direction === 1 ? destinationWords[0] : destinationWords.at(-1)
+
+      if (!word?.ref) return
+
+      await navigate({
+        search: { page: destinationNumber, view: 'word', word: word.ref },
+      })
+      if (sequence !== navigationSequence.current) return
+      selectedReference.current = word.ref
+      setSelected({ ...selected, ref: word.ref, text: word.text })
+    } catch {
+      if (sequence === navigationSequence.current)
+        setNavigationError(
+          `Unable to load the ${direction === 1 ? 'next' : 'previous'} word`,
+        )
+    }
+  }
+
+  useEffect(() => {
+    navigationSequence.current += 1
+
+    if (view !== 'word' || !word) {
+      setSelected(null)
+      return
+    }
+
+    let current = true
+    const pageResource = acquirePage(page, source, pageAttempt > 0)
+
+    void pageResource.ready
+      .then((loaded) => {
+        if (!current || !loaded) return
+
+        const selectedWord = loaded.lines
+          .flatMap((line) => (line.type === 'ayah' ? line.tokens : []))
+          .find((token) => token.ref === word)
+
+        if (!selectedWord?.ref) {
+          setSelected(null)
+          return
+        }
+
+        const ref = selectedWord.ref
+        selectedReference.current = ref
+        setSelected((previous) =>
+          previous?.ref === ref && previous.text === selectedWord.text
+            ? previous
+            : { ref, text: selectedWord.text },
+        )
+      })
+      .catch(() => {
+        if (current) setSelected(null)
+      })
+
+    return () => {
+      current = false
+      pageResource.release()
+    }
+  }, [page, pageAttempt, source, view, word])
 
   useEffect(() => {
     localStorage.setItem('quran-vocabulary-page', String(page))
@@ -69,36 +198,53 @@ function Reader() {
       return
     }
 
-    const controller = new AbortController()
+    let current = true
 
     setMeaning('Loading meaning…')
 
-    void fetch(`${import.meta.env.BASE_URL}qul/english-wbw-translation.json`, {
-      signal: controller.signal,
-    })
-      .then((response) => {
-        if (!response.ok) throw new Error('Translation unavailable')
+    if (!translationRequest.current) {
+      translationRequest.current = fetch(
+        `${import.meta.env.BASE_URL}qul/english-wbw-translation.json`,
+      )
+        .then((response) => {
+          if (!response.ok) throw new Error('Translation unavailable')
 
-        return response.json()
-      })
-      .then((data: unknown) => {
-        const parsed = z.record(z.string(), z.string()).parse(data)
+          return response.json()
+        })
+        .then((data: unknown) => {
+          const parsed = z.record(z.string(), z.string()).parse(data)
 
-        translations.current = parsed
-        setMeaning(parsed[selected.ref]?.trim() || 'Meaning unavailable')
+          translations.current = parsed
+          return parsed
+        })
+        .finally(() => {
+          translationRequest.current = null
+        })
+    }
+
+    void translationRequest.current
+      .then((parsed) => {
+        if (current)
+          setMeaning(parsed[selected.ref]?.trim() || 'Meaning unavailable')
       })
       .catch(() => {
-        if (!controller.signal.aborted) setMeaning('Unable to load meaning')
+        if (current) setMeaning('Unable to load meaning')
       })
 
-    return () => controller.abort()
+    return () => {
+      current = false
+    }
   }, [selected, attempt])
 
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-2 bg-ui-surface px-4 py-2 text-ui-foreground">
         <div>
-          <h1 className="m-0 text-base font-semibold">
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="m-0 text-base font-semibold focus:outline-2 focus:outline-ui-focus focus:outline-offset-2"
+          >
             Quran vocabulary reader
           </h1>
           <span className="text-sm">
@@ -111,7 +257,11 @@ function Reader() {
               variant="outline"
               size="compact"
               disabled={page === 1}
-              onClick={() => void navigate({ search: { page: page - 1 } })}
+              onClick={() =>
+                void navigate({
+                  search: { page: page - 1, view: 'read', word: undefined },
+                })
+              }
             >
               Previous page
             </Button>
@@ -119,7 +269,11 @@ function Reader() {
               variant="outline"
               size="compact"
               disabled={page === pageCount}
-              onClick={() => void navigate({ search: { page: page + 1 } })}
+              onClick={() =>
+                void navigate({
+                  search: { page: page + 1, view: 'read', word: undefined },
+                })
+              }
             >
               Next page
             </Button>
@@ -136,46 +290,67 @@ function Reader() {
       <main className="flex justify-center bg-ui-background">
         <MushafPage
           number={page}
+          source={source}
+          onRetry={() => {
+            heading.current?.focus()
+            setPageAttempt((value) => value + 1)
+          }}
           onPageChange={(nextPage) =>
-            void navigate({ search: { page: nextPage } })
+            void navigate({
+              search: { page: nextPage, view: 'read', word: undefined },
+            })
           }
           onWordActivate={(word) => {
-            trigger.current = word.trigger
+            navigationSequence.current += 1
+            setNavigationError(null)
+            selectedReference.current = word.ref
             setSelected(word)
+            void navigate({ search: { page, view: 'word', word: word.ref } })
+          }}
+          onWordElement={(ref, element) => {
+            if (!element) {
+              wordElements.current.delete(ref)
+              return
+            }
+
+            wordElements.current.set(ref, element)
+            if (pendingFocus.current === ref) {
+              pendingFocus.current = null
+              if (document.activeElement === heading.current) element.focus()
+            }
           }}
         />
       </main>
-      <DialogRoot
-        open={selected !== null}
-        onOpenChange={(open) => !open && setSelected(null)}
-      >
-        <DialogContent
-          onCloseAutoFocus={(event) => {
-            event.preventDefault()
-            trigger.current?.focus()
-          }}
-        >
-          <DialogTitle>Word details</DialogTitle>
-          {selected && (
-            <p>
-              Surah {selected.ref.split(':')[0]}, ayah{' '}
-              {selected.ref.split(':')[1]}
-            </p>
-          )}
-          <p lang="ar" dir="rtl">
-            {selected?.text}
-          </p>
-          <p>{meaning}</p>
-          {meaning === 'Unable to load meaning' && (
-            <Button onClick={() => setAttempt((value) => value + 1)}>
-              Retry meaning
-            </Button>
-          )}
-          <DialogClose asChild>
-            <Button>Close word details</Button>
-          </DialogClose>
-        </DialogContent>
-      </DialogRoot>
+      <WordDialog
+        selected={selected}
+        loadingWord={
+          selected !== null && view === 'word' && word !== selected.ref
+        }
+        meaning={meaning}
+        navigationError={navigationError}
+        onOpenChange={(open) => {
+          if (open) return
+
+          navigationSequence.current += 1
+          if (view === 'word' && word) selectedReference.current = word
+          setSelected(null)
+          void navigate({ search: { page, view: 'read', word: undefined } })
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          const ref = selectedReference.current
+          const element = ref ? wordElements.current.get(ref) : undefined
+
+          if (element) element.focus()
+          else if (ref) {
+            pendingFocus.current = ref
+            heading.current?.focus()
+          }
+        }}
+        onPrevious={() => void showWord(-1)}
+        onNext={() => void showWord(1)}
+        onRetryMeaning={() => setAttempt((value) => value + 1)}
+      />
     </>
   )
 }

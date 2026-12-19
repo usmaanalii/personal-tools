@@ -1,4 +1,155 @@
 import { expect, test } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+
+test('moves focus to previous word when next reaches the end', async ({
+  page,
+}) => {
+  await page.goto('quran-vocabulary/?page=604&view=word&word=114%3A6%3A2')
+  const next = page.getByRole('button', { name: 'Next word' })
+  await next.focus()
+
+  await page.keyboard.press('Enter')
+
+  await expect(next).toBeDisabled()
+  await expect(
+    page.getByRole('button', { name: 'Previous word' }),
+  ).toBeFocused()
+})
+
+test('moves focus to next word when previous reaches the beginning', async ({
+  page,
+}) => {
+  await page.goto('quran-vocabulary/?page=1')
+  await page.getByRole('button', { name: 'بِسۡمِ' }).click()
+  await page.getByRole('button', { name: 'Next word' }).click()
+  const previous = page.getByRole('button', { name: 'Previous word' })
+  await previous.focus()
+
+  await page.keyboard.press('Enter')
+
+  await expect(previous).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Next word' })).toBeFocused()
+})
+
+test('opens and refreshes a direct word link', async ({ page }) => {
+  await page.goto('quran-vocabulary/?page=1&view=word&word=1%3A1%3A1')
+  const dialog = page.getByRole('dialog', { name: 'Word details' })
+  await expect(dialog).toContainText('In (the) name')
+
+  await page.reload()
+
+  await expect(dialog).toContainText('In (the) name')
+})
+
+test('restores selected words through history across pages', async ({
+  page,
+}) => {
+  await page.goto('quran-vocabulary/?page=1')
+  const word = page.getByRole('button', { name: 'ٱلضَّآلِّينَ' })
+  await word.click()
+  await page.getByRole('button', { name: 'Next word' }).click()
+  await expect(page.getByText('Surah 2, ayah 1')).toBeVisible()
+
+  await page.goBack()
+
+  await expect(page).toHaveURL(/page=1/)
+  await expect(
+    page.getByRole('dialog', { name: 'Word details' }),
+  ).toContainText('ٱلضَّآلِّينَ')
+
+  await page.goForward()
+
+  await expect(page).toHaveURL(/page=2/)
+  await expect(page.getByText('Surah 2, ayah 1')).toBeVisible()
+})
+
+test('contains keyboard focus and returns it to the selected word on Escape', async ({
+  page,
+}) => {
+  await page.goto('quran-vocabulary/?page=1')
+  const word = page.getByRole('button', { name: 'بِسۡمِ' })
+  await word.focus()
+  await page.keyboard.press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Word details' })
+  const next = dialog.getByRole('button', { name: 'Next word' })
+  const close = dialog.getByRole('button', { name: 'Close word details' })
+  const accessibility = await new AxeBuilder({ page })
+    .include('[role="dialog"]')
+    .analyze()
+
+  expect(accessibility.violations).toEqual([])
+
+  await next.focus()
+  await page.keyboard.press('Tab')
+  await expect(close).toBeFocused()
+  await page.keyboard.press('Escape')
+
+  await expect(dialog).toBeHidden()
+  await expect(word).toBeFocused()
+})
+
+test('keeps word navigation visible with a long meaning in landscape', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 240 })
+  await page.goto('quran-vocabulary/?page=19')
+  await page.getByRole('button', { name: 'وَٱلۡعَٰكِفِينَ' }).click()
+  await expect(
+    page.getByText('and those who seclude themselves for devotion and prayer'),
+  ).toBeVisible()
+
+  const bounds = await page
+    .getByRole('button', { name: 'Next word' })
+    .boundingBox()
+
+  expect(bounds).not.toBeNull()
+  expect((bounds?.y ?? 0) + (bounds?.height ?? 0)).toBeLessThanOrEqual(240)
+})
+
+test('gives the selected Arabic word more space than the reference', async ({
+  page,
+}) => {
+  await page.goto('quran-vocabulary/?page=1')
+  await page.getByRole('button', { name: 'بِسۡمِ' }).click()
+
+  const dialog = page.getByRole('dialog', { name: 'Word details' })
+  const word = await dialog.locator('[lang="ar"]').boundingBox()
+  const reference = await dialog.getByText('Surah 1, ayah 1').boundingBox()
+
+  expect(word?.height).toBeGreaterThan((reference?.height ?? 0) * 2)
+})
+
+test('word details fill the reading viewport', async ({ page }) => {
+  await page.goto('quran-vocabulary/?page=1')
+  await page.getByRole('button', { name: 'بِسۡمِ' }).click()
+
+  const bounds = await page
+    .getByRole('dialog', { name: 'Word details' })
+    .boundingBox()
+  const viewport = page.viewportSize()
+
+  expect(bounds).not.toBeNull()
+  expect(viewport).not.toBeNull()
+  expect(bounds?.x).toBe(0)
+  expect(bounds?.y).toBe(0)
+  expect(bounds?.width).toBe(viewport?.width)
+  expect(bounds?.height).toBe(viewport?.height)
+})
+
+test('restores focus to the next page word after closing details', async ({
+  page,
+}) => {
+  await page.goto('quran-vocabulary/?page=1')
+  const firstPage = page.getByRole('region', { name: 'Mushaf page 1' })
+  await firstPage.getByRole('button').last().click()
+
+  await page.getByRole('button', { name: 'Next word' }).click()
+  await expect(page).toHaveURL(/page=2/)
+  await page.getByRole('button', { name: 'Close word details' }).click()
+
+  const secondPage = page.getByRole('region', { name: 'Mushaf page 2' })
+  await expect(secondPage.getByRole('button').first()).toBeFocused()
+})
 
 test('opens and refreshes the vocabulary reader directly', async ({ page }) => {
   await page.goto('quran-vocabulary/?page=1')

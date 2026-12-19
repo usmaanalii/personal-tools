@@ -26,6 +26,7 @@
     "supabase",
     "quran-word-availability",
     "quran-data-coverage",
+    "quran-vocabulary",
     "quran",
     "vite.config.ts"
   ]

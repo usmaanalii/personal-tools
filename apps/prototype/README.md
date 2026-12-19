@@ -4,14 +4,18 @@
 
 Open `/quran-vocabulary/` under the Prototype base path to inspect the current
 reader. It uses the QUL Mushaf and the supplied QUL English word-by-word export;
-select a word to see its meaning and reference. The selected page is saved in
-local browser storage. Swipe right for the next page or left for the previous
-page; page buttons remain available. The export's redistribution rights were confirmed by
+select a word to see its meaning and reference in a full-screen dialog. Previous
+and next move between words, including across pages. Closing returns focus to
+the selected word. Word links include the page and selected reference; browser
+Back restores the previous selection. The selected page is saved in local browser storage. Swipe
+right for the next page or left for the previous page; page buttons remain
+available. The export's redistribution rights were confirmed by
 the project owner; its translator credit still needs verification.
 
-This is a QA preview for issue #182. Word-to-word navigation, fullscreen detail,
-complete URL state and the remaining accessibility and responsive checks are
-not yet implemented or verified.
+This is a QA preview for issue #182. Complete URL state and the remaining
+accessibility and responsive checks are not yet implemented or verified.
+Storybook's **Prototypes / Quran vocabulary / Word details** includes loading,
+missing-meaning, failure and long-meaning examples.
 
 The Supabase connection page adopts the workspace's shared light tokens and owned Button. Its direct public Edge Function call, JSON response, local loading/error states and retry action remain app-owned. The shared guide is in [`docs/style-guide`](../../docs/style-guide/README.md). The Vite integration scans shared UI sources; `pnpm --filter prototype build` verifies its production CSS. No private credentials belong in `VITE_*` variables.
 
@@ -333,6 +337,9 @@ basmallah and markers have no activation. Omit the callback for read-only
 presentation. Set `highlightedWords` from consumer state and clear it with
 an empty list. Highlights change colour without refitting lines or reloading
 assets. Reset selection when your own navigation changes page or source.
+Consumers that navigate between words can use `onWordElement` to track each
+mounted word button by reference for focus restoration; unmounting reports
+`null` for that reference.
 
 The optional `children` slot layers a background control beneath the lines.
 Set `onRetry` to move focus to a stable surrounding control when requested,
