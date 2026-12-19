@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { WordReference } from '../../../packages/api-contracts/src/quran-word-details.ts'
 import {
   ChaptersResponseSchema,
   isSequentialVersePagination,
@@ -51,23 +52,37 @@ const ProviderVersesSchema = z.object({
   pagination: z.object({ next_page: z.number().nullable() }),
 })
 
-const ProviderWordsSchema = z
+const ProviderWordTranslationSchema = z
+  .object({
+    text: z.string(),
+    language_name: z.string(),
+  })
+  .nullish()
+
+const ProviderWordSchema = z.object({
+  position: z.number().int().positive(),
+  text_uthmani: z.string().trim().min(1),
+  char_type_name: z.enum(['word', 'end']),
+  translation: ProviderWordTranslationSchema.catch(null),
+  transliteration: z.object({ text: z.string() }).nullish().catch(null),
+})
+const ProviderWordsSchema = z.array(ProviderWordSchema).min(1)
+const DirectProviderWordsSchema = z
   .array(
-    z.object({
-      position: z.number().int().positive(),
-      text_uthmani: z.string().trim().min(1),
-      char_type_name: z.enum(['word', 'end']),
-      translation: z
-        .object({ text: z.string(), language_name: z.string() })
-        .nullish()
-        .catch(null),
-      transliteration: z.object({ text: z.string() }).nullish().catch(null),
-    }),
+    ProviderWordSchema.extend({ translation: ProviderWordTranslationSchema }),
   )
   .min(1)
+  .max(999)
 
-function mapWords(payload: unknown, chapter: number, verse: number) {
-  const parsed = ProviderWordsSchema.safeParse(payload)
+function mapWords(
+  payload: unknown,
+  chapter: number,
+  verse: number,
+  direct = false,
+) {
+  const parsed = (
+    direct ? DirectProviderWordsSchema : ProviderWordsSchema
+  ).safeParse(payload)
   if (!parsed.success) return undefined
   const records = parsed.data.sort((a, b) => a.position - b.position)
   if (
@@ -110,4 +125,37 @@ export function mapVerses(payload: unknown, page: number, chapter: number) {
     translationName: englishTranslation.name,
     nextPage: provider.pagination.next_page,
   })
+}
+
+const ProviderWordVerseSchema = z.object({
+  verse: z.object({
+    verse_key: z.string(),
+    verse_number: z.number().int(),
+    words: z.unknown(),
+  }),
+})
+
+export class InvalidWordOccurrence extends Error {}
+
+export function mapWordDetails(
+  payload: unknown,
+  reference: WordReference & { arabic?: string },
+) {
+  const { chapter, verse, position, arabic } = reference
+  const record = ProviderWordVerseSchema.parse(payload).verse
+  if (
+    record.verse_key !== `${chapter}:${verse}` ||
+    record.verse_number !== verse
+  )
+    throw new InvalidWordOccurrence()
+  const words = mapWords(record.words, chapter, verse, true)
+  if (!words?.length) throw new Error('Invalid provider word sequence')
+  const word = words[position - 1]
+  if (
+    !word ||
+    (arabic !== undefined &&
+      arabic.normalize('NFC') !== word.arabic.normalize('NFC'))
+  )
+    throw new InvalidWordOccurrence()
+  return word
 }

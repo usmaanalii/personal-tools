@@ -51,3 +51,5 @@ export {
   type SearchResponse,
   type SearchResult,
 } from './quran-search.ts'
+
+export * from './quran-word-details.ts'

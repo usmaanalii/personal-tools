@@ -30,6 +30,15 @@ Prototype derives its display verse from the shared type and extracts inert
 translation text. The `quran` subpath re-exports the reading contracts for
 existing imports.
 
+The `quran-word-details` subpath owns the explicit verse include selectors and
+the `/v2/word-details` request and response schemas. Use
+`WordDetailsResponseSchema` before rendering the returned word, attributed
+English gloss and any requested source sections. A missing gloss is a successful
+word response with `translation.status: missing`. Each optional dictionary has
+its own lookup choices and continuation. Render provider strings as text.
+See the [reader API guide](../../supabase/functions/quran-reader/README.md#verse-includes-and-word-details-72)
+for selectors, errors and continuation parameters.
+
 The `quran-search` subpath owns the search schemas and inferred types. The
 `quran` subpath still re-exports them for existing consumers. A request carries
 a non-empty query, Arabic or English mode, and a nullable opaque page token. A

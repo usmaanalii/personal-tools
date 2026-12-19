@@ -1,6 +1,11 @@
 import { VERSES_PER_PAGE } from '../../../packages/api-contracts/src/quran-reading.ts'
 import { readProviderToken } from '../_shared/quran-foundation/token.ts'
-import { englishTranslation, mapChapters, mapVerses } from './provider.ts'
+import {
+  englishTranslation,
+  mapChapters,
+  mapVerses,
+  mapWordDetails,
+} from './provider.ts'
 import { searchVerses } from './search.ts'
 import { waitForSource } from './wait-for-source.ts'
 
@@ -150,6 +155,18 @@ export function createQuranFoundation({
         await readVerses(chapter, page, true, signal),
         page,
         chapter,
+      )
+    },
+    async readWord(
+      input: Parameters<typeof mapWordDetails>[1],
+      signal: AbortSignal,
+    ) {
+      return mapWordDetails(
+        await readContent(
+          `verses/by_key/${input.chapter}:${input.verse}?words=true&word_fields=text_uthmani&language=en`,
+          signal,
+        ),
+        input,
       )
     },
     search: (input: Parameters<typeof searchVerses>[0]) =>

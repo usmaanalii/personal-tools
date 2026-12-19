@@ -6,7 +6,10 @@ import { pathToFileURL } from 'node:url'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { createQuranHandler } from '../handler.ts'
-import { createBundledMufradatReader } from '../bundled-mufradat.ts'
+import {
+  createBundledMufradatReader,
+  InvalidMufradatCursor,
+} from '../bundled-mufradat.ts'
 import {
   MufradatEntrySchema,
   MufradatResponseSchema,
@@ -467,4 +470,58 @@ it('returns no match for an unreviewed root', async () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ status: 'missing' })
   })
+})
+
+it('pages Mufradat occurrences by revision and exact query in the composed reader', async () => {
+  const ids = Array.from({ length: 9 }, (_, index) => `jk-l${index + 1}`)
+  const root = 'رحم'
+  const files = new Map<string, Uint8Array>()
+  const add = (name: string, value: unknown) => {
+    files.set(name, Buffer.from(JSON.stringify(value)))
+  }
+  add('index.json', { roots: { [root]: ids, بعد: ids }, lemmas: {} })
+  for (const [index, id] of ids.entries()) {
+    add(`entries/${id}.json`, {
+      id,
+      headword: root,
+      startLine: index + 1,
+      endLine: index + 1,
+      sourceUrl: `https://github.com/OpenITI/0525AH/blob/${'a'.repeat(40)}/data/0502RaghibIsbahani/0502RaghibIsbahani.Mufradat/0502RaghibIsbahani.Mufradat.JK001150-ara1#L1-L1`,
+      raw: root,
+      pages: [],
+      paragraphs: [root],
+    })
+  }
+  add('manifest.json', {
+    files: Object.fromEntries(
+      Array.from(files, ([name, bytes]) => [
+        name,
+        createHash('sha256').update(bytes).digest('hex'),
+      ]),
+    ),
+  })
+  const readFile = vi.fn(async (url: URL) => {
+    const bytes = files.get(url.pathname.slice(1))
+    if (!bytes) throw new Error('Unexpected test asset')
+    return bytes
+  })
+  const reader = createBundledMufradatReader(readFile, new URL('file:///'))
+  const signal = new AbortController().signal
+  const first = await reader.page({ root }, undefined, signal)
+  expect(first.total).toBe(9)
+  expect(first.entries.map((entry) => entry.id)).toEqual(ids.slice(0, 4))
+  expect(first.nextCursor).not.toBeNull()
+  expect(readFile).toHaveBeenCalledTimes(6)
+  const second = await reader.page(
+    { root },
+    first.nextCursor ?? undefined,
+    signal,
+  )
+  expect(second.entries.map((entry) => entry.id)).toEqual(ids.slice(4, 8))
+  await expect(
+    reader.page({ root: 'بعد' }, first.nextCursor ?? undefined, signal),
+  ).rejects.toThrow(InvalidMufradatCursor)
+  await expect(
+    reader.page({ root }, first.nextCursor?.replace(/\.4\./, '.5.'), signal),
+  ).rejects.toThrow(InvalidMufradatCursor)
 })

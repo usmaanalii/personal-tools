@@ -1,3 +1,12 @@
+import {
+  VerseIncludesQuerySchema,
+  WordDetailsQuerySchema,
+} from '../../../packages/api-contracts/src/quran-word-details.ts'
+import { InvalidWordOccurrence } from './provider.ts'
+import {
+  createWordReader,
+  InvalidWordContinuation,
+} from './word-composition.ts'
 import { VersesRequestSchema } from '../../../packages/api-contracts/src/quran-reading.ts'
 import {
   CoverageLookupRequestSchema,
@@ -50,6 +59,13 @@ export function createQuranHandler(config: Config) {
     mufradat,
     timeoutMs,
   })
+  const readWord = createWordReader({
+    readWord: foundation.readWord,
+    readMorphology: config.readMorphology,
+    lane,
+    mufradat,
+    timeoutMs,
+  })
   const handleDictionary = createDictionaryHandler({
     lane,
     mufradat,
@@ -95,16 +111,24 @@ export function createQuranHandler(config: Config) {
     const dictionary = getDictionaryRoute(pathRoute)
     const coverage = ownedContract && route === 'coverage/lookup'
     const search = ownedContract && route === 'search'
+    const wordDetails = ownedContract && route === 'word-details'
     const allowed: readonly string[] = search
       ? Object.keys(SearchQuerySchema.shape)
       : coverage
         ? ['mode', 'query', 'cursor']
-        : (dictionary?.queryKeys ??
-          (route === 'chapters' ? [] : ['chapter', 'page']))
+        : wordDetails
+          ? Object.keys(WordDetailsQuerySchema.shape)
+          : (dictionary?.queryKeys ??
+            (route === 'chapters'
+              ? []
+              : ownedContract
+                ? ['chapter', 'page', 'include']
+                : ['chapter', 'page']))
     if (
       (!search &&
         !coverage &&
         !dictionary &&
+        !wordDetails &&
         route !== 'chapters' &&
         route !== 'verses') ||
       [...url.searchParams.keys()].some(
@@ -123,6 +147,16 @@ export function createQuranHandler(config: Config) {
         }).success)
     )
       return error('Invalid chapter or page.', 400)
+    const includes = VerseIncludesQuerySchema.safeParse(
+      url.searchParams.get('include') ?? undefined,
+    )
+    if (route === 'verses' && !includes.success)
+      return error('Invalid verse include.', 400)
+    const wordQuery = wordDetails
+      ? WordDetailsQuerySchema.safeParse(Object.fromEntries(url.searchParams))
+      : undefined
+    if (wordQuery && !wordQuery.success)
+      return error('Invalid word request.', 400)
     if (!coverage && !dictionary && !foundation.isConfigured)
       return error('Quran content is not configured yet.', 503)
     if (Date.now() - windowStartMs >= 60_000) {
@@ -185,6 +219,11 @@ export function createQuranHandler(config: Config) {
       )
 
     try {
+      if (wordQuery?.success)
+        return Response.json(await readWord(wordQuery.data, request.signal), {
+          headers,
+        })
+
       if (route === 'chapters') {
         const chapters = ownedContract
           ? await foundation.readChapters()
@@ -201,10 +240,24 @@ export function createQuranHandler(config: Config) {
         )
 
       return Response.json(
-        await readVersePage(chapterId, pageNumber, request.signal),
+        await readVersePage(
+          chapterId,
+          pageNumber,
+          request.signal,
+          includes.data,
+        ),
         { headers },
       )
     } catch (cause) {
+      if (cause instanceof InvalidWordContinuation)
+        return error('Invalid or expired word continuation.', 400)
+      if (
+        wordDetails &&
+        (cause instanceof InvalidWordOccurrence ||
+          (cause instanceof QuranFoundationRequestError &&
+            cause.status === 404))
+      )
+        return error('Word occurrence not found.', 404)
       return error(
         'Quran content is temporarily unavailable. Please try again.',
         providerStatus(cause),

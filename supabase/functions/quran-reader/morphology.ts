@@ -58,15 +58,12 @@ function withGrammar(
   }
 }
 
-export async function enrichGrammar(
-  page: VersesResponse,
+async function withMorphology<T>(
   chapter: number,
   requestSignal: AbortSignal,
-  readChapter?: MorphologyReader,
-): Promise<VersesResponse> {
-  if (!readChapter || !page.verses.some((verse) => verse.words?.length))
-    return page
-
+  readChapter: MorphologyReader,
+  apply: (grammarFor: (word: QuranWord) => WordGrammar) => T,
+): Promise<T> {
   const expiresAt = Date.now() + grammarBudgetMs
   const controller = new AbortController()
   const signal = AbortSignal.any([requestSignal, controller.signal])
@@ -78,7 +75,7 @@ export async function enrichGrammar(
 
     if (Date.now() >= expiresAt) throw new Error('Grammar budget exceeded')
     const morphology = MorphologyChapterSchema.parse(raw)
-    const enriched = withGrammar(page, (word) => {
+    const enriched = apply((word) => {
       const analysis = lookupMorphology(morphology, word)
       if (!analysis) return { status: 'unavailable' }
 
@@ -91,8 +88,33 @@ export async function enrichGrammar(
     if (Date.now() >= expiresAt) throw new Error('Grammar budget exceeded')
     return enriched
   } catch {
-    return withGrammar(page, () => ({ status: 'temporarily_unavailable' }))
+    return apply(() => ({ status: 'temporarily_unavailable' }))
   } finally {
     clearTimeout(timer)
   }
+}
+
+export async function enrichGrammar(
+  page: VersesResponse,
+  chapter: number,
+  requestSignal: AbortSignal,
+  readChapter?: MorphologyReader,
+) {
+  if (!readChapter || !page.verses.some((verse) => verse.words?.length))
+    return page
+  return withMorphology(chapter, requestSignal, readChapter, (grammarFor) =>
+    withGrammar(page, grammarFor),
+  )
+}
+
+export function readWordGrammar(
+  word: QuranWord,
+  signal: AbortSignal,
+  readChapter?: MorphologyReader,
+): Promise<WordGrammar> {
+  if (!readChapter)
+    return Promise.resolve({ status: 'temporarily_unavailable' })
+  return withMorphology(word.chapter, signal, readChapter, (grammarFor) =>
+    grammarFor(word),
+  )
 }

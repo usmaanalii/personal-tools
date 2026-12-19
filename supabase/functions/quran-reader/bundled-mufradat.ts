@@ -1,4 +1,8 @@
 import { z } from 'zod'
+import { MUFRADAT_WORD_PAGE_SIZE } from '../../../packages/api-contracts/src/quran-word-details.ts'
+
+export class InvalidMufradatCursor extends Error {}
+
 import {
   MufradatEntryIdSchema,
   MufradatEntrySchema,
@@ -25,8 +29,7 @@ export function createBundledMufradatReader(
 ) {
   let cachedManifest: z.infer<typeof ManifestSchema> | null = null
   const entries = new Map<string, MufradatEntry>()
-  async function read(path: string, signal?: AbortSignal): Promise<unknown> {
-    signal?.throwIfAborted()
+  async function loadManifest() {
     const manifest =
       cachedManifest ??
       ManifestSchema.parse(
@@ -37,6 +40,12 @@ export function createBundledMufradatReader(
         ),
       )
     cachedManifest = manifest
+    return manifest
+  }
+
+  async function read(path: string, signal?: AbortSignal): Promise<unknown> {
+    signal?.throwIfAborted()
+    const manifest = await loadManifest()
     const raw = await readFile(new URL(path, directory))
     const digest = await crypto.subtle.digest('SHA-256', Uint8Array.from(raw))
     const checksum = [...new Uint8Array(digest)]
@@ -50,20 +59,8 @@ export function createBundledMufradatReader(
   const loadIndex = cacheIndex(async () =>
     IndexSchema.parse(await read('index.json')),
   )
-  const load = async (
-    query: MufradatRequest,
-    signal: AbortSignal,
-    complete: boolean,
-  ) => {
-    signal.throwIfAborted()
-    const index = await loadIndex(signal)
-    signal.throwIfAborted()
-    const { ids } = selectEntries(query, index)
-    if (ids.length === 0)
-      return MufradatResponseSchema.parse({ status: 'missing' })
-    if (ids.length > 1 && !complete)
-      return MufradatResponseSchema.parse({ status: 'ambiguous', ids })
-    const matches = await Promise.all(
+  function readEntries(ids: string[], signal: AbortSignal) {
+    return Promise.all(
       ids.map(async (id) => {
         const entry =
           entries.get(id) ??
@@ -79,6 +76,21 @@ export function createBundledMufradatReader(
         return entry
       }),
     )
+  }
+  const load = async (
+    query: MufradatRequest,
+    signal: AbortSignal,
+    complete: boolean,
+  ) => {
+    signal.throwIfAborted()
+    const index = await loadIndex(signal)
+    signal.throwIfAborted()
+    const { ids } = selectEntries(query, index)
+    if (ids.length === 0)
+      return MufradatResponseSchema.parse({ status: 'missing' })
+    if (ids.length > 1 && !complete)
+      return MufradatResponseSchema.parse({ status: 'ambiguous', ids })
+    const matches = await readEntries(ids, signal)
     return MufradatCompleteResponseSchema.parse(
       matches.length === 1
         ? { status: 'matched', entry: matches[0] }
@@ -90,6 +102,40 @@ export function createBundledMufradatReader(
       MufradatResponseSchema.parse(await load(query, signal, false)),
     all: (query: MufradatRequest, signal: AbortSignal) =>
       load(query, signal, true),
+    async page(
+      query: MufradatRequest,
+      cursor: string | undefined,
+      signal: AbortSignal,
+    ) {
+      const { ids, match } = selectEntries(query, await loadIndex(signal))
+      const revision = (await loadManifest()).files['index.json']
+      if (!revision) throw new Error('Missing Mufradat index revision')
+      const bytes = new TextEncoder().encode(
+        JSON.stringify([query.root ?? null, query.lemma ?? null]),
+      )
+      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+      const binding = Array.from(hash, (byte) =>
+        byte.toString(16).padStart(2, '0'),
+      ).join('')
+      const offset = cursor ? Number(cursor.split('.')[1]) : 0
+      if (
+        cursor &&
+        (cursor !== `${revision}.${offset}.${binding}` ||
+          !Number.isSafeInteger(offset) ||
+          offset <= 0 ||
+          offset % MUFRADAT_WORD_PAGE_SIZE !== 0 ||
+          offset >= ids.length)
+      )
+        throw new InvalidMufradatCursor()
+      const next = offset + MUFRADAT_WORD_PAGE_SIZE
+      return {
+        revision,
+        match,
+        total: ids.length,
+        entries: await readEntries(ids.slice(offset, next), signal),
+        nextCursor: next < ids.length ? `${revision}.${next}.${binding}` : null,
+      }
+    },
     loadCoverageIndex: loadIndex,
     async loadIndex(signal?: AbortSignal) {
       const index = await loadIndex(signal)

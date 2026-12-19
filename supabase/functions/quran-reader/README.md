@@ -179,6 +179,71 @@ Quran v2 was deployed as function version 5 on 2026-10-30 using the Supabase con
 
 This release deployed the backend without changing credentials or upgrading provider access; the project remains in pre-live.
 
+## Verse includes and word details (#72)
+
+`GET /v2/verses?chapter=1&page=1` keeps the default response. An optional
+comma-separated `include` accepts `words`, `grammar`, `lane`, and `mufradat`.
+Duplicate parameters, repeated selectors, empty lists, and unknown selectors
+return 400. All selectors return words. `grammar` exposes Corpus segments.
+`lane` and `mufradat` request their respective availability indexes and
+use Corpus internally to find lookup keys. Unrequested dictionary availability
+can be unknown or already determined by the Corpus result. `include=words`
+skips all optional sources.
+
+`GET /v2/word-details?chapter=1&verse=1&position=1` resolves one word using
+Quran Foundation's verse-by-key operation. Supply optional `arabic` when
+checking an expected spelling. The API compares NFC spelling exactly when
+provided. The verse key, verse number and sequential one-based word positions
+are checked, and end markers are excluded. A nonexistent or mismatched
+occurrence returns 404. A malformed required provider response or timeout
+returns 502, and upstream throttling returns 429. A valid word with no English
+gloss returns 200 with `translation.status: missing`. Render provider strings
+as text. The Foundation gloss has separate attribution from the chapter
+translation. A different Mushaf edition needs its own alignment evidence
+before displaying a Foundation gloss. This operation does not use the QUL
+translation export.
+
+Word details requests only required content by default. To opt in, use
+`include=grammar,lane,mufradat` or a subset. Grammar retains the Corpus status
+and segments. Each dictionary returns its own outcome, provenance, and
+the ordered list of distinct lookup keys derived from the verified morphology.
+Each response shows one lookup per requested dictionary, defaulting to index
+zero. Use `laneLookup` or `mufradatLookup` to select another zero-based index.
+The selected lookup preserves source lemma-before-root precedence. Multiple
+matches are reported as ambiguous, with all candidates reachable through
+paging. Lane returns up to 12 entries per page and Mufradāt up to four.
+Use each section's `nextCursor` as `laneCursor` or `mufradatCursor` with
+the same source and lookup. The source validates the cursor against its
+revision and exact lookup. Stale, mismatched or invalid continuations
+return 400. If an optional source fails, its section reports
+`temporarily_unavailable` and the word and other sections remain usable.
+
+The handler owns route validation, CORS and the shared request budget.
+The Foundation adapter owns token acquisition, the 401 retry and the single
+direct content read. The word composer shares one morphology read per request
+and runs requested dictionaries in parallel, each with a 500 ms deadline inside
+the total request deadline. Existing source readers own their caches. Word
+details use `Cache-Control: no-store` and keep no gloss snapshots. Extend the
+allowlist and response schema deliberately for a new source, then add the
+source-specific operation, provenance and outcomes. Keep source logic out of
+HTTP routing and preserve omitted selector behavior.
+
+Run `pnpm test:functions` and the Deno checks before release. The fixture suite
+checks verse selection, short and long direct reads, missing and malformed
+glosses, stale or invalid continuation inputs, cancellation and optional source
+failures. The required-only request uses one content call, zero local optional
+reads and a shared OAuth cache. The chapter latency and payload baseline below
+applies to the existing verse route. Measure the new operation cold and warm
+in the deployed environment before setting its latency budget, with separate
+translation-only and dictionary cases.
+
+Deploy the backend first. Verify a short verse and first, middle and last
+words of a long verse against available provider content, omitted verse
+selectors and legacy requests, independent dictionary paging, CORS and
+`no-store` with the normal gateway. Publish a consumer only after verifying
+these calls. Roll back a consuming frontend before restoring the previous
+Edge Function version.
+
 ## Word data addition (#18)
 
 Version 6, deployed 2026-11-01: v2 verse requests add `words=true`,
