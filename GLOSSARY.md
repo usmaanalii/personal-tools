@@ -13,3 +13,6 @@ Vocabulary learning uses the positions in the canonical Mushaf.
 
 **Learning identity**:
 The normalized Arabic spelling that groups occurrences a learner studies as the same word. A version identifies the rules used to determine the spelling.
+
+**Tatweel**:
+The Arabic extension stroke `ـ` (Unicode U+0640), also called kashida. It lengthens the connection between letters, as in `كـتاب`. In some Qur’anic spellings it serves as the written seat for a hamzah, as in `ـٔ`.
