@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { mockQuranContent } from './content-fixture'
 
-test('opens the Quran reader when its homepage link is selected', async ({
+test('opens the Quran reader from the homepage by keyboard', async ({
   page,
 }) => {
   await mockQuranContent(page)
@@ -20,6 +20,15 @@ test('opens the Quran reader when its homepage link is selected', async ({
         document.documentElement.clientWidth,
     ),
   ).toBe(true)
+
+  await page.keyboard.press('Tab')
+  await expect(
+    page.getByRole('link', { name: 'Home', exact: true }),
+  ).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(
+    page.getByRole('link', { name: 'Sign in', exact: true }),
+  ).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(
     page.getByRole('link', { name: /Mushaf layout lab/i }),
