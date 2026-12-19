@@ -1,0 +1,20 @@
+digraph {
+  graph [rankdir=TB, bgcolor="white", pad=0.25, nodesep=0.35, ranksep=0.45];
+  node [shape=box, style="rounded,filled", fillcolor="#edf4f4", color="#346568", fontname="DejaVu Sans", fontsize=14, margin=0.16];
+  edge [fontname="DejaVu Sans", fontsize=11, color="#365458"];
+  A [label="Select Mushaf edition"];
+  B [label="Keep its layout, glyphs\nand font paired"];
+  C [label="Preferred resource ecosystem", shape=diamond, fillcolor="#fff5dc"];
+  D [label="QUL resources"];
+  E [label="Quran Foundation API"];
+  X [label="Explicit cross-provider\nenrichment"];
+  F [label="Select available compatible content"];
+  G [label="Validate occurrence, spelling\nand segmentation"];
+  H [label="Compatible and rights gate met?", shape=diamond, fillcolor="#fff5dc"];
+  I [label="Record provenance and choose delivery"];
+  J [label="Do not substitute; investigate\nor report unavailable"];
+  K [label="Report missing and temporary\nfailures distinctly"];
+  A -> B; A -> C; C -> D [label="QUL Mushaf"]; C -> E [label="Quran.com Mushaf"];
+  D -> F; E -> F; X -> F; F -> G; G -> H;
+  H -> I [label="Yes"]; H -> J [label="No or unresolved"]; I -> K;
+}

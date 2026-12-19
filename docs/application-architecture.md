@@ -2,6 +2,8 @@
 
 This guide describes current boundaries and choices for future work. It does not authorise a framework migration. See the [root guidance](../AGENTS.md), [Prototype guidance](../apps/prototype/AGENTS.md), and [Next.js guidance](../apps/next-vercel-supabase-app/AGENTS.md) for rules and checks.
 
+For Qur’an content, use the [resource-source guide](architecture/quran-resource-sources.md) to select editions, independent enrichment and delivery.
+
 ## Lifecycle and framework choice
 
 1. **Isolated experiment:** keep a narrow question and its code in the owning app. Use Prototype for a browser experiment that can live with its static deployment. Keep fixtures, dependencies and data scoped to the experiment.
