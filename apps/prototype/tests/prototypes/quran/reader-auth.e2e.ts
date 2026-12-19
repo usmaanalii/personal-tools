@@ -55,6 +55,47 @@ test('returns from Google sign-in to the static reader and restores the session 
   await expect(page.getByRole('region', { name: 'Verses' })).toBeVisible()
 })
 
+test('returns to the vocabulary page after signing in from its controls', async ({
+  page,
+  baseURL,
+}) => {
+  await mockQuranContent(page)
+  const reader = new URL('quran/', baseURL).href
+  const vocabulary = new URL('quran-vocabulary/?page=19', baseURL).href
+
+  await page.route('**/auth/v1/authorize?**', (route) =>
+    route.fulfill({
+      status: 302,
+      headers: { location: `${reader}?code=vocabulary-fixture` },
+    }),
+  )
+  await page.route('**/auth/v1/token?grant_type=pkce', (route) =>
+    route.fulfill({
+      headers: { 'access-control-allow-origin': '*' },
+      json: {
+        access_token: 'access-fixture',
+        refresh_token: 'refresh-fixture',
+        expires_in: 3600,
+        user: {
+          id: 'cde32903-8a24-4ade-9c2c-9c31cdee3a91',
+          email: 'reader@example.test',
+        },
+      },
+    }),
+  )
+  await page.goto(vocabulary)
+  await page.getByRole('button', { name: 'Show page controls' }).click()
+  const readingLocation = page.url()
+  await page.getByRole('link', { name: 'Sign in' }).click()
+
+  await page.getByRole('button', { name: 'Sign in with Google' }).click()
+
+  await expect(page).toHaveURL(readingLocation)
+  await expect(
+    page.getByRole('region', { name: 'Mushaf page 19' }),
+  ).toBeVisible()
+})
+
 test('returns from an email link to the static reader in the browser that requested it', async ({
   page,
   baseURL,

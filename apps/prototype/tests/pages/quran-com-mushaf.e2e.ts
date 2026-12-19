@@ -23,7 +23,7 @@ test('opens the legacy Quran.com link and restores the selected source on Back, 
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
   await expect(source).toHaveValue('tarteel')
 
-  await page.getByRole('link', { name: /All prototypes/ }).click()
+  await page.getByRole('link', { name: 'Home' }).click()
   await page.getByRole('link', { name: /Mushaf layout lab/ }).click()
   await expect(page).toHaveURL(/\/personal-tools\/mushaf\/$/)
 })

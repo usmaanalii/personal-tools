@@ -1,4 +1,5 @@
 export { Button } from './button'
+export { AccountToolbar, SignInLink } from './account-toolbar'
 export { Input } from './input'
 export { EmailLinkForm } from './email-link-form'
 export { Skeleton } from './skeleton'

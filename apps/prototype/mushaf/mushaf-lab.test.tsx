@@ -168,13 +168,20 @@ it('reveals and hides navigation after selecting a word', async () => {
   expect(
     screen.queryByRole('spinbutton', { name: 'Page number' }),
   ).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole('link', { name: 'Sign in' }),
+  ).not.toBeInTheDocument()
   await user.click(word)
   expect(screen.getByRole('region', { name: 'Selected word' })).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
   expect(screen.getByRole('spinbutton', { name: 'Page number' })).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Hide page controls' }))
   expect(
     screen.queryByRole('spinbutton', { name: 'Page number' }),
+  ).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole('link', { name: 'Sign in' }),
   ).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
   await user.click(screen.getByRole('button', { name: 'Close page controls' }))

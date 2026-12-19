@@ -95,6 +95,7 @@ export default defineConfig({
           quranComMushaf: resolve(appRoot, 'quran-com-mushaf/index.html'),
         }),
         quran: resolve(appRoot, 'quran/index.html'),
+        signIn: resolve(appRoot, 'sign-in/index.html'),
         quranVocabulary: resolve(appRoot, 'quran-vocabulary/index.html'),
         quranWordAvailability: resolve(
           appRoot,

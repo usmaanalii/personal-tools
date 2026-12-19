@@ -1,0 +1,33 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { AccountToolbar, SignInLink } from './account-toolbar'
+
+const meta = {
+  title: 'Themes/Components/AccountToolbar',
+  component: AccountToolbar,
+  tags: ['autodocs'],
+  argTypes: {
+    homeHref: { description: 'Destination for the application home link.' },
+    children: { description: 'Account action supplied by the application.' },
+  },
+} satisfies Meta<typeof AccountToolbar>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const Guest: Story = {
+  args: {
+    homeHref: '#home',
+    children: <SignInLink href="#sign-in" />,
+  },
+}
+
+export const GuestOnNarrowScreen: Story = {
+  ...Guest,
+  decorators: [
+    (Story) => (
+      <div className="w-full max-w-80">
+        <Story />
+      </div>
+    ),
+  ],
+}

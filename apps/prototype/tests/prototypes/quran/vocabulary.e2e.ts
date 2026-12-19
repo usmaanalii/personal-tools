@@ -41,6 +41,40 @@ test('opens and refreshes a direct word link', async ({ page }) => {
   await expect(dialog).toContainText('In (the) name')
 })
 
+test('returns to the same vocabulary page after visiting sign-in as a guest', async ({
+  page,
+}) => {
+  await page.goto('quran-vocabulary/?page=19')
+  await page.getByRole('button', { name: 'Show page controls' }).click()
+  await page.getByRole('link', { name: 'Sign in' }).click()
+  await page.reload()
+
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  await page.getByRole('link', { name: 'Return to reader' }).click()
+
+  await expect(
+    page.getByRole('region', { name: 'Mushaf page 19' }),
+  ).toBeVisible()
+})
+
+test('keeps the Mushaf page in place when revealing the controls', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 })
+  await page.goto('quran-vocabulary/?page=19')
+  const mushaf = page.getByRole('region', { name: 'Mushaf page 19' })
+  await expect(mushaf).toBeVisible()
+  const before = await mushaf.boundingBox()
+
+  expect(before).not.toBeNull()
+  expect((before?.y ?? 0) + (before?.height ?? 0)).toBeLessThanOrEqual(700)
+
+  await page.getByRole('button', { name: 'Show page controls' }).click()
+
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  expect(await mushaf.boundingBox()).toEqual(before)
+})
+
 test('restores selected words through history across pages', async ({
   page,
 }) => {

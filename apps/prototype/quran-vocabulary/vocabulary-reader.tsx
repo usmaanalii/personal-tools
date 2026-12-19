@@ -1,4 +1,4 @@
-import { Button } from '@scratch-pages/ui'
+import { AccountToolbar, Button, SignInLink } from '@scratch-pages/ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 import {
@@ -17,6 +17,8 @@ import { createQulSource } from '../src/features/mushaf/mushaf-pages'
 import { acquirePage } from '../src/features/mushaf/mushaf-resources'
 import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
 import { WordDialog } from './word-dialog'
+import { getSignInHref } from '../src/app/account-location'
+import { prototypeShellClassName } from '../src/app/prototype-shell'
 
 const rootRoute = createRootRoute({
   validateSearch: (search: Record<string, unknown>) => {
@@ -52,7 +54,7 @@ function Reader() {
     MushafWordActivation,
     'ref' | 'text'
   > | null>(null)
-  const [controlsOpen, setControlsOpen] = useState(true)
+  const [controlsOpen, setControlsOpen] = useState(false)
   const [meaning, setMeaning] = useState('Meaning unavailable')
   const [attempt, setAttempt] = useState(0)
   const [pageAttempt, setPageAttempt] = useState(0)
@@ -237,57 +239,67 @@ function Reader() {
   }, [selected, attempt])
 
   return (
-    <>
-      <header className="flex flex-wrap items-center justify-between gap-2 bg-ui-surface px-4 py-2 text-ui-foreground">
-        <div>
-          <h1
-            ref={heading}
-            tabIndex={-1}
-            className="m-0 text-base font-semibold focus:outline-2 focus:outline-ui-focus focus:outline-offset-2"
+    <div
+      className={`${prototypeShellClassName} grid h-dvh grid-rows-[auto_minmax(0,1fr)] bg-ui-background font-ui-body`}
+    >
+      <header className="relative z-10">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-ui-surface px-4 py-2 text-ui-foreground">
+          <div>
+            <h1
+              ref={heading}
+              tabIndex={-1}
+              className="m-0 text-base font-semibold focus:outline-2 focus:outline-ui-focus focus:outline-offset-2"
+            >
+              Quran vocabulary reader
+            </h1>
+            <span className="text-sm">
+              Page {page} of {pageCount}
+            </span>
+          </div>
+          <Button
+            variant="outline"
+            size="compact"
+            aria-expanded={controlsOpen}
+            onClick={() => setControlsOpen((open) => !open)}
           >
-            Quran vocabulary reader
-          </h1>
-          <span className="text-sm">
-            Page {page} of {pageCount}
-          </span>
+            {controlsOpen ? 'Hide page controls' : 'Show page controls'}
+          </Button>
         </div>
         {controlsOpen && (
-          <nav aria-label="Page navigation" className="flex gap-2">
-            <Button
-              variant="outline"
-              size="compact"
-              disabled={page === 1}
-              onClick={() =>
-                void navigate({
-                  search: { page: page - 1, view: 'read', word: undefined },
-                })
-              }
-            >
-              Previous page
-            </Button>
-            <Button
-              variant="outline"
-              size="compact"
-              disabled={page === pageCount}
-              onClick={() =>
-                void navigate({
-                  search: { page: page + 1, view: 'read', word: undefined },
-                })
-              }
-            >
-              Next page
-            </Button>
-          </nav>
+          <div className="absolute inset-x-0 top-full border-b border-ui-border bg-ui-surface">
+            <AccountToolbar homeHref={import.meta.env.BASE_URL}>
+              <SignInLink href={getSignInHref(new URL(window.location.href))} />
+            </AccountToolbar>
+            <nav aria-label="Page navigation" className="flex gap-2 px-4 py-2">
+              <Button
+                variant="outline"
+                size="compact"
+                disabled={page === 1}
+                onClick={() =>
+                  void navigate({
+                    search: { page: page - 1, view: 'read', word: undefined },
+                  })
+                }
+              >
+                Previous page
+              </Button>
+              <Button
+                variant="outline"
+                size="compact"
+                disabled={page === pageCount}
+                onClick={() =>
+                  void navigate({
+                    search: { page: page + 1, view: 'read', word: undefined },
+                  })
+                }
+              >
+                Next page
+              </Button>
+            </nav>
+          </div>
         )}
-        <Button
-          variant="outline"
-          size="compact"
-          onClick={() => setControlsOpen((open) => !open)}
-        >
-          {controlsOpen ? 'Hide page controls' : 'Show page controls'}
-        </Button>
       </header>
-      <main className="flex justify-center bg-ui-background">
+      <main className="flex items-center justify-center [container-type:size] [--mushaf-available-height:100cqh]">
         <MushafPage
           number={page}
           source={source}
@@ -351,6 +363,6 @@ function Reader() {
         onNext={() => void showWord(1)}
         onRetryMeaning={() => setAttempt((value) => value + 1)}
       />
-    </>
+    </div>
   )
 }

@@ -3,20 +3,26 @@
 ## Quran vocabulary reader (work in progress)
 
 Open `/quran-vocabulary/` under the Prototype base path to inspect the current
-reader. It uses the QUL Mushaf and the supplied QUL English word-by-word export;
+reader. It uses the QUL Mushaf and the supplied [English Word by Word Translation](https://qul.tarteel.ai/resources/translation/english-word-by-word-translation) via QUL;
 select a word to see its meaning and reference in a full-screen dialog. Previous
 and next move between words, including across pages. Closing returns focus to
 the selected word. Word links include the page and selected reference; browser
 Back restores the previous selection. The selected page is saved in local browser storage. Swipe
 right for the next page or left for the previous page; page buttons remain
 available. The export's redistribution rights were confirmed by
-the project owner; its translator credit still needs verification.
+the project owner; its translator credit and cache terms still need verification.
 
 This is a QA preview for issue #182. Direct page and word links, refresh, and
 Back and Forward work in the local static preview. Remaining accessibility and
 responsive checks are not yet complete.
 Storybook's **Prototypes / Quran vocabulary / Word details** includes loading,
 missing-meaning, failure and long-meaning examples.
+
+The Prototype home, Mushaf lab and vocabulary preview link to the dedicated
+`/sign-in/` entry. Reveal the reading controls to reach sign-in from either
+reader. Use **Return to reader** to go back without signing in. Google and
+email use the existing Quran callback. After a successful sign-in in the same
+tab, the reader opens at the previous page.
 
 The Supabase connection page adopts the workspace's shared light tokens and owned Button. Its direct public Edge Function call, JSON response, local loading/error states and retry action remain app-owned. The shared guide is in [`docs/style-guide`](../../docs/style-guide/README.md). The Vite integration scans shared UI sources; `pnpm --filter prototype build` verifies its production CSS. No private credentials belong in `VITE_*` variables.
 

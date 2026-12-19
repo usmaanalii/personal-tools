@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import App from './app'
 
@@ -10,6 +11,55 @@ function renderAtPath(path: string) {
 afterEach(() => window.history.pushState({}, '', '/'))
 
 describe('Prototype navigation', () => {
+  it('links guests from the prototype home to sign in', () => {
+    renderAtPath(import.meta.env.BASE_URL)
+
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+      'href',
+      `${import.meta.env.BASE_URL}sign-in/`,
+    )
+  })
+
+  it('explains when sign-in is unavailable and offers a way home', () => {
+    renderAtPath(`${import.meta.env.BASE_URL}sign-in/`)
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Sign-in is currently unavailable.',
+    )
+    expect(
+      screen.getByRole('link', { name: 'Back to prototypes' }),
+    ).toBeVisible()
+  })
+
+  it('opens the dedicated sign-in screen with Google, email and a way home', async () => {
+    const user = userEvent.setup()
+    window.history.pushState({}, '', `${import.meta.env.BASE_URL}sign-in/`)
+    render(
+      <App
+        auth={{
+          observeSession: (listener) => {
+            listener({ status: 'guest' })
+            return () => {}
+          },
+          signIn: async () => {},
+          signOut: async () => {},
+          requestEmailLink: async () => 'accepted',
+        }}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Sign in with email' }))
+
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: 'Sign in with Google' }),
+    ).toBeVisible()
+    expect(screen.getByRole('textbox', { name: /email/i })).toBeVisible()
+    expect(
+      screen.getByRole('link', { name: 'Back to prototypes' }),
+    ).toHaveAttribute('href', import.meta.env.BASE_URL)
+  })
+
   it('links to the privacy policy and terms of use', () => {
     vi.stubEnv('VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE', '2026-12-09')
     onTestFinished(() => {
@@ -68,6 +118,34 @@ describe('Prototype navigation', () => {
         .getByRole('link', { name: /Supabase API demo/i })
         .getAttribute('href'),
     ).toMatch(/supabase\/$/)
+  })
+
+  it.each([
+    ['quran-vocabulary/?page=42', 'Return to reader'],
+    ['https://elsewhere.example/', 'Back to prototypes'],
+  ])('offers the expected return link for %s', (target, name) => {
+    const base = import.meta.env.BASE_URL
+    const returnTo = target.startsWith('https:') ? target : `${base}${target}`
+    const params = new URLSearchParams({ returnTo })
+
+    renderAtPath(`${base}sign-in/?${params}`)
+
+    expect(screen.getByRole('link', { name })).toHaveAttribute(
+      'href',
+      name === 'Return to reader' ? returnTo : base,
+    )
+  })
+
+  it('links back to vocabulary page 42 with only the page parameter', () => {
+    const base = import.meta.env.BASE_URL
+    const target = `${base}quran-vocabulary/?page=42&extra=ignored`
+    const params = new URLSearchParams({ returnTo: target })
+
+    renderAtPath(`${base}sign-in/?${params}`)
+
+    expect(
+      screen.getByRole('link', { name: 'Return to reader' }),
+    ).toHaveAttribute('href', `${base}quran-vocabulary/?page=42`)
   })
 
   it('links to the Mushaf layout without a separate Quran.com lab link', () => {
