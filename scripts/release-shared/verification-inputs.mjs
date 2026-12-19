@@ -38,6 +38,7 @@ const rootInputs = new Map([
   ['.github/actions/setup-release-node/action.yml', applicationTasks],
   ['.github/workflows/database-tests.yml', ['database']],
   ['docs/database/schema.md', ['database']],
+  ['docs/database/relationships.png', ['database']],
   ['supabase/config.toml', ['functions', 'database']],
   ['supabase/seed.sql', ['database']],
   ['supabase/functions/package.json', generators],

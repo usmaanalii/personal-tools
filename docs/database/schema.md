@@ -6,6 +6,11 @@ Generated from local Supabase migrations. See the [database guide](README.md).
 
 Arrows point from the referencing relation to its target.
 
+![Foreign key diagram. The table below lists each relationship.](relationships.png)
+
+<details>
+<summary>Mermaid diagram source</summary>
+
 ```mermaid
 flowchart TB
   relation_0["account_deletion.audit"]
@@ -14,6 +19,8 @@ flowchart TB
   relation_1 -->|"intents_account_id_fkey"| relation_2
   relation_1 -->|"intents_audit_id_fkey"| relation_0
 ```
+
+</details>
 
 | Referencing relation | Target | Foreign key |
 | --- | --- | --- |

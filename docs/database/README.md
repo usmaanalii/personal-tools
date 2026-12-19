@@ -13,9 +13,15 @@ python3 scripts/database-docs/generate.py --check
 supabase stop --no-backup
 ```
 
-Start from a clean database so the CLI applies the current migrations. Review the diff in `schema.md` and include it with the migration. The [database CI workflow](../../.github/workflows/database-tests.yml) runs the same check against its disposable instance and fails if the file differs or is missing.
+Start from a clean database so the CLI applies the current migrations. Review the diff in `schema.md` and include it with the migration. The [database CI workflow](../../.github/workflows/database-tests.yml) runs the same check against its disposable instance and fails if the reference or its image needs regeneration.
 
-The Mermaid diagram is written into the reference. The foreign key table below it gives the same relationships in text for viewers that do not display Mermaid.
+The reference embeds a PNG image and keeps the Mermaid source below it. When a migration changes foreign keys, install [Mermaid CLI 11.12.0](https://github.com/mermaid-js/mermaid-cli/tree/11.12.0) and run the same generation command. Include both `schema.md` and `relationships.png` in the change.
+
+```sh
+npm install --global @mermaid-js/mermaid-cli@11.12.0
+```
+
+The generator renders the PNG from the same Mermaid source and records that source's hash in the image. CI checks the hash without installing Mermaid CLI or Chromium. The foreign key table lists the relationships in text.
 
 ## Domains
 
@@ -30,7 +36,7 @@ The Mermaid diagram is written into the reference. The foreign key table below i
 | [tbls](https://github.com/k1LoW/tbls/tree/v1.97.0)                       | v1.97.0, MIT                                                  | Generates GitHub Markdown, Mermaid and schema diffs. Its [PostgreSQL driver](https://github.com/k1LoW/tbls/blob/v1.97.0/drivers/postgres/postgres.go) does not collect RLS policies or grants. Adopting it would add an external binary and still require a catalogue query for access rules. |
 | [PostgreSQL pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html) | PostgreSQL 17, PostgreSQL License                             | Schema-only dumps include policies and grants. Producing Markdown and diagrams would require parsing SQL dumps or adding a second tool.                                                                                                                                                       |
 | [SchemaSpy](https://github.com/schemaspy/schemaspy/tree/v7.0.2)          | v7.0.2, LGPL-3.0                                              | Generates HTML and relationship diagrams using JDBC. The HTML output and Java toolchain add work for the checked-in Markdown and Mermaid format.                                                                                                                                              |
-| PostgreSQL catalogue query and Python standard library                   | PostgreSQL 17 from the pinned Supabase CLI 3.0.0, Python 3.9+ | Reuses the existing database image and reads the metadata needed for one Markdown file. No third-party renderer or database driver runs during generation.                                                                                                                                    |
+| PostgreSQL catalogue query and Python standard library                   | PostgreSQL 17 from the pinned Supabase CLI 3.0.0, Python 3.9+ | Reuses the existing database image and reads the metadata needed for one Markdown file. The catalogue query uses no third-party database driver.                                                                                                                                              |
 
 tbls accepts a database connection string and runs with the supplied role permissions. The workflow requires neither the tbls binary nor hosted database credentials.
 

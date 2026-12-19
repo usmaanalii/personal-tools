@@ -80,6 +80,11 @@ for (const [scenario, paths, expected] of [
   ['declarative schemas', ['supabase/schemas/public.sql'], ['database']],
   ['seed data', ['supabase/seed.sql'], ['database']],
   ['generated database reference', ['docs/database/schema.md'], ['database']],
+  [
+    'foreign key diagram image',
+    ['docs/database/relationships.png'],
+    ['database'],
+  ],
   ['catalogue query', ['scripts/database-docs/catalog.sql'], ['database']],
   [
     'database reference generator',
