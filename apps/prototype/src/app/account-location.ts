@@ -8,34 +8,59 @@ const readerParams = new Map<string, readonly string[]>([
   [`${base}quran-vocabulary/`, ['page', 'view', 'word']],
   [`${base}mushaf/`, mushafParams],
 ])
+const prototypePaths = new Set(
+  [
+    'mushaf-interaction',
+    'privacy',
+    'quran-data-coverage',
+    'quran-word-availability',
+    'supabase',
+    'terms',
+  ].map((route) => `${base}${route}/`),
+)
 
 if (showQuranComMushafPreview)
   readerParams.set(`${base}quran-com-mushaf/`, mushafParams)
 
-export function getSignInHref({ pathname, search }: URL) {
-  const params = new URLSearchParams({ returnTo: pathname + search })
+export function getPrototypePathname(pathname: string) {
+  return pathname.replace(/\/index\.html$/, '/')
+}
+
+export function getSignInHref(location: URL) {
+  const pathname = getPrototypePathname(location.pathname)
+  if (pathname === base) return `${base}sign-in/`
+
+  const params = new URLSearchParams({ returnTo: pathname + location.search })
 
   return `${base}sign-in/?${params}`
 }
 
-function getReaderDestination(target: string | null) {
+function getAccountDestination(target: string | null) {
   if (!target) return undefined
 
   const [path] = target.split(/[?#]/, 1)
-  const allowed = path && readerParams.get(path)
+  if (!path) return undefined
 
-  if (!allowed) return undefined
+  const allowed = readerParams.get(path)
+  if (!allowed) {
+    return prototypePaths.has(path)
+      ? { href: path, label: 'Return to page' }
+      : undefined
+  }
 
   const url = new URL(target, window.location.origin)
   const params = new URLSearchParams(
     [...url.searchParams].filter(([key]) => allowed.includes(key)),
   )
 
-  return params.size > 0 ? `${path}?${params}` : path
+  return {
+    href: params.size > 0 ? `${path}?${params}` : path,
+    label: 'Return to reader',
+  }
 }
 
-export function getReaderReturn(search: string) {
-  return getReaderDestination(new URLSearchParams(search).get('returnTo'))
+export function getAccountReturn(search: string) {
+  return getAccountDestination(new URLSearchParams(search).get('returnTo'))
 }
 
 export function rememberSignInReturn(destination: string | undefined) {
@@ -52,7 +77,9 @@ export function takeSignInReturn() {
     const destination = sessionStorage.getItem(signInReturnKey)
     sessionStorage.removeItem(signInReturnKey)
 
-    return destination === base ? base : getReaderDestination(destination)
+    return destination === base
+      ? base
+      : getAccountDestination(destination)?.href
   } catch {
     return undefined
   }

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { AccountToolbar, SignInLink } from './account-toolbar'
+import { AccountLink, AccountToolbar } from './account-toolbar'
 
 const meta = {
   title: 'Themes/Components/AccountToolbar',
@@ -17,7 +17,7 @@ type Story = StoryObj<typeof meta>
 export const Guest: Story = {
   args: {
     homeHref: '#home',
-    children: <SignInLink href="#sign-in" />,
+    children: <AccountLink href="#sign-in">Sign in</AccountLink>,
   },
 }
 

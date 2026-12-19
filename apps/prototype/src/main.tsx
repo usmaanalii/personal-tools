@@ -4,7 +4,7 @@ import App, { getPrototypeRoute } from './app/app'
 import { takeAuthCallback } from './app/auth-callback'
 import { getSupabaseConfig } from './app/supabase-config'
 import {
-  getReaderReturn,
+  getAccountReturn,
   rememberSignInReturn,
   takeSignInReturn,
 } from './app/account-location'
@@ -17,15 +17,15 @@ const root = createRoot(rootElement)
 
 const route = getPrototypeRoute()
 const incoming = route === 'quran' ? takeAuthCallback() : undefined
-const config =
-  route === 'quran' || route === 'sign-in' ? getSupabaseConfig() : undefined
+const config = getSupabaseConfig()
 
 if (config) {
   const pendingReturn =
     incoming && incoming.kind !== 'deletion' ? takeSignInReturn() : undefined
   const signInReturn =
     route === 'sign-in'
-      ? (getReaderReturn(window.location.search) ?? import.meta.env.BASE_URL)
+      ? (getAccountReturn(window.location.search)?.href ??
+        import.meta.env.BASE_URL)
       : undefined
   const redirectTo = new URL(
     `${import.meta.env.BASE_URL}quran/`,
@@ -35,7 +35,7 @@ if (config) {
     .then(async ({ createSupabaseAuth }) => {
       const auth = createSupabaseAuth({
         ...config,
-        incoming,
+        incoming: incoming ?? null,
         redirectTo,
         accountDeletionEnabled:
           import.meta.env.VITE_ACCOUNT_DELETION_ENABLED === 'true',

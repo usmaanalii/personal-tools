@@ -14,7 +14,7 @@ test('opens the homepage from the Supabase demo and returns through keyboard nav
     page.getByRole('heading', { name: 'Quran chapters from Supabase' }),
   ).toBeVisible()
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-  await page.getByRole('link', { name: /All prototypes/i }).click()
+  await page.getByRole('link', { name: 'Home', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Prototypes' })).toBeVisible()
   // Browser risk: the destination is reachable using native keyboard navigation.
   const navigation = page.getByRole('navigation', { name: 'Prototypes' })

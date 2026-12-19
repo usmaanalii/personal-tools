@@ -1,0 +1,50 @@
+import type { Session } from '@scratch-pages/auth'
+import { AccountLink, AccountToolbar } from '@scratch-pages/ui'
+import { createContext, type ReactNode, useContext } from 'react'
+import { getSignInHref } from './account-location'
+
+export const guestSession = { status: 'guest' } satisfies Session
+const AccountSession = createContext<Session | undefined>(guestSession)
+
+export function PrototypeLayout({
+  session,
+  toolbarPlacement = 'header',
+  children,
+}: {
+  readonly session: Session | undefined
+  readonly toolbarPlacement?: 'header' | 'reader' | 'account'
+  readonly children: ReactNode
+}) {
+  return (
+    <AccountSession value={session}>
+      {toolbarPlacement !== 'reader' && (
+        <header>
+          {toolbarPlacement === 'account' ? (
+            <AccountToolbar homeHref={import.meta.env.BASE_URL} />
+          ) : (
+            <PrototypeToolbarSlot />
+          )}
+        </header>
+      )}
+      {children}
+    </AccountSession>
+  )
+}
+
+export function PrototypeToolbarSlot({
+  location = new URL(window.location.href),
+}: {
+  readonly location?: URL
+}) {
+  const session = useContext(AccountSession)
+
+  return (
+    <AccountToolbar homeHref={import.meta.env.BASE_URL}>
+      {session && (
+        <AccountLink href={getSignInHref(location)}>
+          {session.status === 'authenticated' ? 'Account' : 'Sign in'}
+        </AccountLink>
+      )}
+    </AccountToolbar>
+  )
+}

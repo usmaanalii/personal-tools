@@ -7,8 +7,10 @@
     <link rel="stylesheet" href="/src/app/styles.css" />
   </head>
   <body class="bg-ui-background font-ui-body text-ui-foreground">
+    <div id="root">
+      <nav aria-label="Prototype"><a href="../">Home</a></nav>
+    </div>
     <main class="mx-auto max-w-[42rem] px-6 py-12 leading-relaxed [&_a]:underline [&_h1]:mt-4 [&_h1]:font-ui-heading [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:mt-6 [&_h2]:text-lg [&_h2]:font-bold [&_p]:mt-3">
-      <nav aria-label="Prototype"><a href="../">Prototype</a></nav>
       <h1>Terms of Use</h1>
       <p>Effective %VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE%. These terms apply to Prototype, operated by <!-- policy-operator -->.</p>
 
@@ -22,5 +24,6 @@
       <h2>Contact</h2>
       <p>Email <!-- policy-email --> with questions about these terms.</p>
     </main>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

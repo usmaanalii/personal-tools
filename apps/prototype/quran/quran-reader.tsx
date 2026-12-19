@@ -1,5 +1,5 @@
 import { arabicFontClassName } from '../src/features/quran/arabic-presentation'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@scratch-pages/ui'
 import { VerseView } from './verse-view'
 import { BookmarkList } from './bookmark-list'
@@ -29,18 +29,31 @@ const destinations = [
   { id: 'bookmarks', label: 'Bookmarks' },
 ] as const
 
-export default function App() {
+export default function QuranReader({
+  toolbar,
+}: {
+  readonly toolbar: ReactNode
+}) {
   const { state, retry } = useChapters()
-  if (state.status === 'loading') return <ReaderLoading />
+  if (state.status === 'loading') return <ReaderLoading toolbar={toolbar} />
   if (state.status === 'error')
     return (
-      <ReaderLoading failure={{ message: state.message, onRetry: retry }} />
+      <ReaderLoading
+        failure={{ message: state.message, onRetry: retry }}
+        toolbar={toolbar}
+      />
     )
-  return <Reader chapters={state.chapters} />
+  return <Reader chapters={state.chapters} toolbar={toolbar} />
 }
 
-function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
-  const navigation = useRef<HTMLElement>(null)
+function Reader({
+  chapters,
+  toolbar,
+}: {
+  readonly chapters: [Chapter, ...Chapter[]]
+  readonly toolbar: ReactNode
+}) {
+  const navigation = useRef<HTMLDivElement>(null)
   const chapterSearchToggle = useRef<HTMLButtonElement>(null)
   const readingHeading = useRef<HTMLHeadingElement>(null)
   const browsingHeading = useRef<HTMLHeadingElement>(null)
@@ -238,24 +251,29 @@ function Reader({ chapters }: { chapters: [Chapter, ...Chapter[]] }) {
   return (
     <ReaderLayout
       navigation={
-        <nav
+        <div
           ref={navigation}
-          aria-label="Reader controls"
-          className="reader-navigation sticky inset-x-0 top-0 z-10 grid min-h-(--reader-nav-space) grid-cols-4 gap-1 border-0 border-b border-solid border-ui-border bg-ui-surface pt-[calc(0.25rem+env(safe-area-inset-top))] pr-[max(0.5rem,env(safe-area-inset-right))] pb-1 pl-[max(0.5rem,env(safe-area-inset-left))] [html:has(&)]:[--reader-nav-space:calc(3.5rem+env(safe-area-inset-top))] [html:has(&)]:scroll-pt-(--reader-nav-space) min-[20rem]:fixed sm:flex sm:justify-center"
+          className="reader-navigation sticky inset-x-0 top-0 z-10 bg-ui-surface pt-[env(safe-area-inset-top)] [html:has(&)]:[--reader-nav-space:calc(7rem+env(safe-area-inset-top))] [html:has(&)]:scroll-pt-(--reader-nav-space) min-[20rem]:fixed"
         >
-          {destinations.map((destination) => (
-            <Button
-              key={destination.id}
-              variant="ghost"
-              size="compact"
-              className="min-w-0 wrap-anywhere transition-none max-sm:px-1 max-sm:text-[0.75rem]"
-              aria-pressed={view === destination.id}
-              onClick={() => changeView(destination.id)}
-            >
-              {destination.label}
-            </Button>
-          ))}
-        </nav>
+          {toolbar}
+          <nav
+            aria-label="Reader controls"
+            className="grid min-h-14 grid-cols-4 gap-1 border-0 border-b border-solid border-ui-border px-[max(0.5rem,env(safe-area-inset-left),env(safe-area-inset-right))] py-1 sm:flex sm:justify-center"
+          >
+            {destinations.map((destination) => (
+              <Button
+                key={destination.id}
+                variant="ghost"
+                size="compact"
+                className="min-w-0 wrap-anywhere transition-none max-sm:px-1 max-sm:text-[0.75rem]"
+                aria-pressed={view === destination.id}
+                onClick={() => changeView(destination.id)}
+              >
+                {destination.label}
+              </Button>
+            ))}
+          </nav>
+        </div>
       }
     >
       <div ref={searchContainer} hidden={view !== 'search'}>

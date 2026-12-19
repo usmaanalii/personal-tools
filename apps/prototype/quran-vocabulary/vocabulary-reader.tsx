@@ -1,4 +1,4 @@
-import { AccountToolbar, Button, SignInLink } from '@scratch-pages/ui'
+import { Button } from '@scratch-pages/ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 import {
@@ -17,7 +17,7 @@ import { createQulSource } from '../src/features/mushaf/mushaf-pages'
 import { acquirePage } from '../src/features/mushaf/mushaf-resources'
 import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
 import { WordDialog } from './word-dialog'
-import { getSignInHref } from '../src/app/account-location'
+import { PrototypeToolbarSlot } from '../src/app/prototype-layout'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 
 const rootRoute = createRootRoute({
@@ -267,9 +267,7 @@ function Reader() {
         </div>
         {controlsOpen && (
           <div className="absolute inset-x-0 top-full border-b border-ui-border bg-ui-surface">
-            <AccountToolbar homeHref={import.meta.env.BASE_URL}>
-              <SignInLink href={getSignInHref(new URL(window.location.href))} />
-            </AccountToolbar>
+            <PrototypeToolbarSlot />
             <nav aria-label="Page navigation" className="flex gap-2 px-4 py-2">
               <Button
                 variant="outline"

@@ -1,4 +1,4 @@
-import { AccountToolbar, Button, SignInLink } from '@scratch-pages/ui'
+import { Button } from '@scratch-pages/ui'
 import { useEffect, useRef, useState } from 'react'
 import {
   MushafPage,
@@ -8,7 +8,7 @@ import {
 } from '../src/features/mushaf/mushaf-page'
 import { createQuranFoundationSource } from '../src/features/mushaf/quran-foundation-source'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
-import { getSignInHref } from '../src/app/account-location'
+import { PrototypeToolbarSlot } from '../src/app/prototype-layout'
 
 type SourceName = 'tarteel' | 'quran-com'
 
@@ -134,9 +134,7 @@ export default function MushafLab({
       )}
       {controlsOpen && (
         <div className="fixed inset-x-0 top-0 z-20 mx-auto max-h-dvh max-w-[44rem] overflow-y-auto rounded-ui-card border border-ui-border bg-ui-surface p-4 shadow-ui-card">
-          <AccountToolbar homeHref={import.meta.env.BASE_URL}>
-            <SignInLink href={getSignInHref(location.url)} />
-          </AccountToolbar>
+          <PrototypeToolbarSlot location={location.url} />
           <h1
             ref={heading}
             tabIndex={-1}

@@ -55,7 +55,7 @@ test('returns from Google sign-in to the static reader and restores the session 
   await expect(page.getByRole('region', { name: 'Verses' })).toBeVisible()
 })
 
-test('returns to the vocabulary page after signing in from its controls', async ({
+test('shows Account across Prototype toolbars after signing in from vocabulary', async ({
   page,
   baseURL,
 }) => {
@@ -93,6 +93,37 @@ test('returns to the vocabulary page after signing in from its controls', async 
   await expect(page).toHaveURL(readingLocation)
   await expect(
     page.getByRole('region', { name: 'Mushaf page 19' }),
+  ).toBeVisible()
+
+  await page.getByRole('button', { name: 'Show page controls' }).click()
+  await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Account' }).press('Enter')
+  await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible()
+  await expect(page.getByText('reader@example.test')).toBeVisible()
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+
+  await page.getByRole('link', { name: 'Return to reader' }).click()
+  await expect(page).toHaveURL(readingLocation)
+  await page.getByRole('button', { name: 'Show page controls' }).click()
+  await page.getByRole('link', { name: 'Home', exact: true }).click()
+
+  await expect(page.getByRole('link', { name: 'Account' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
+  await page.getByRole('link', { name: /Mushaf layout lab/ }).click()
+  await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
+
+  await expect(page.getByRole('link', { name: 'Account' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
+
+  await page.goto(reader)
+  await expect(page.getByRole('link', { name: 'Account' })).toBeVisible()
+  await expect(
+    page.getByRole('navigation', { name: 'Reader controls' }),
+  ).toBeVisible()
+  await page.goto('./supabase/')
+  await expect(page.getByRole('link', { name: 'Account' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Quran chapters from Supabase' }),
   ).toBeVisible()
 })
 

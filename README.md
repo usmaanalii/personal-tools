@@ -3,6 +3,7 @@
 ## Quick access
 
 - [Prototype index](https://usmaanalii.github.io/personal-tools/)
+- [Prototype sign-in and account](https://usmaanalii.github.io/personal-tools/sign-in/)
 - [Prototype Privacy Policy](https://usmaanalii.github.io/personal-tools/privacy/)
 - [Prototype Terms of Use](https://usmaanalii.github.io/personal-tools/terms/)
 - [Quran reader](https://usmaanalii.github.io/personal-tools/quran/)
@@ -35,7 +36,7 @@ The Mushaf layout lab offers Tarteel / QUL and Quran.com as reading sources. The
 A reading prototype designed for phones, with a wider layout on desktop.
 The reader uses verse data to show source availability for Corpus, Lane and Mufradāt beneath selectable words. [Reader guide](apps/prototype/README.md#quran-api-setup)
 
-Optional Google and email-link sign-in use the existing Quran route. [Prototype sign-in setup](apps/prototype/README.md#quran-reader-sign-in)
+The Prototype toolbars share the Quran reader’s browser session. Google and email-link sign-in return through the Quran reader route. [Prototype sign-in setup](apps/prototype/README.md#quran-reader-sign-in)
 
 Issue #19 adds grammar analysis to word details through the existing verse API.
 Release packaging records the published website/application-use grant and

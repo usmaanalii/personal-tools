@@ -23,13 +23,19 @@ export function AccountToolbar({
   )
 }
 
-export function SignInLink({ href }: { readonly href: string }) {
+export function AccountLink({
+  href,
+  children,
+}: {
+  readonly href: string
+  readonly children: ReactNode
+}) {
   return (
     <a
       href={href}
       className={`inline-flex min-h-11 items-center rounded-ui-control bg-ui-primary px-3 text-sm font-bold text-ui-on-primary no-underline hover:bg-ui-primary-hover ${focusClasses}`}
     >
-      Sign in
+      {children}
     </a>
   )
 }

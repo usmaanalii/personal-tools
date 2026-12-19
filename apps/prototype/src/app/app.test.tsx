@@ -20,6 +20,21 @@ describe('Prototype navigation', () => {
     )
   })
 
+  it('shows the default account toolbar on a directly opened prototype page', async () => {
+    renderAtPath(`${import.meta.env.BASE_URL}supabase/`)
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Loading Supabase demo…',
+    )
+    await screen.findByRole('heading', { name: 'Quran chapters from Supabase' })
+
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute(
+      'href',
+      import.meta.env.BASE_URL,
+    )
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  })
+
   it('explains when sign-in is unavailable and offers a way home', () => {
     renderAtPath(`${import.meta.env.BASE_URL}sign-in/`)
 
@@ -77,33 +92,28 @@ describe('Prototype navigation', () => {
     )
   })
 
-  it.each([
-    ['quran', 'Quran reader', 'Loading Quran reader…'],
-    ['supabase', 'Supabase API demo', 'Loading Supabase demo…'],
-  ])('loads %s with a way home', async (route, title, message) => {
-    renderAtPath(`/personal-tools/${route}/`)
+  it('keeps Home and Sign in available as the Quran reader loads', async () => {
+    renderAtPath('/personal-tools/quran/')
 
-    expect(screen.getByRole('status')).toHaveTextContent(message)
-    expect(screen.getByRole('heading', { name: title })).toBeVisible()
-
-    if (route === 'quran') {
-      expect(
-        screen.getByRole('heading', { name: 'Quran reader' }),
-      ).toBeVisible()
-      expect(
-        screen.getByRole('region', { name: 'Current chapter' }),
-      ).toHaveAttribute('aria-busy', 'true')
-    }
-
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Loading Quran reader…',
+    )
+    expect(screen.getByRole('heading', { name: 'Quran reader' })).toBeVisible()
     expect(
-      screen.getByRole('link', { name: /All prototypes/i }),
-    ).toHaveAttribute('href', import.meta.env.BASE_URL)
+      screen.getByRole('region', { name: 'Current chapter' }),
+    ).toHaveAttribute('aria-busy', 'true')
+
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute(
+      'href',
+      import.meta.env.BASE_URL,
+    )
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
     expect(
-      await screen.findByRole('heading', {
-        name: route === 'quran' ? 'Al-Fātiḥah' : 'Quran chapters from Supabase',
-      }),
+      await screen.findByRole('heading', { name: 'Al-Fātiḥah' }),
     ).toBeVisible()
-    expect(screen.queryByText(message)).not.toBeInTheDocument()
+    expect(screen.queryByText('Loading Quran reader…')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Home' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
 
   it('offers separate destinations for the Quran reader and Supabase demo', () => {
@@ -146,6 +156,32 @@ describe('Prototype navigation', () => {
     expect(
       screen.getByRole('link', { name: 'Return to reader' }),
     ).toHaveAttribute('href', `${base}quran-vocabulary/?page=42`)
+  })
+
+  it('links back to Privacy Policy from the account screen', () => {
+    const base = import.meta.env.BASE_URL
+    const params = new URLSearchParams({
+      returnTo: `${base}privacy/?ignored=1`,
+    })
+
+    renderAtPath(`${base}sign-in/?${params}`)
+
+    expect(
+      screen.getByRole('link', { name: 'Return to page' }),
+    ).toHaveAttribute('href', `${base}privacy/`)
+  })
+
+  it('shows only the shared shell when the policy HTML is opened directly', () => {
+    const base = import.meta.env.BASE_URL
+    const params = new URLSearchParams({ returnTo: `${base}privacy/` })
+
+    renderAtPath(`${base}privacy/index.html`)
+
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+      'href',
+      `${base}sign-in/?${params}`,
+    )
+    expect(screen.queryByRole('main')).not.toBeInTheDocument()
   })
 
   it('links to the Mushaf layout without a separate Quran.com lab link', () => {

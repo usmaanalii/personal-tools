@@ -30,19 +30,23 @@ export type ReaderAuth = Auth & {
   readonly deletionCallback?: Promise<DeletionCallbackResult> | undefined
 }
 
-export function ReaderAccount({ auth }: { readonly auth: ReaderAuth }) {
+export function ReaderAccount({
+  auth,
+  session,
+}: {
+  readonly auth: ReaderAuth
+  readonly session: Session | undefined
+}) {
   const { callback, deletionCallback } = auth
   const [deletionReturn, setDeletionReturn] = useState<
     DeletionCallbackResult | 'pending' | undefined
   >(deletionCallback ? 'pending' : undefined)
   const [deleted, setDeleted] = useState(false)
   const deletedMessage = useRef<HTMLParagraphElement>(null)
-  const [session, setSession] = useState<Session>()
   const [action, setAction] = useState<AccountAction>()
   const [callbackState, setCallbackState] = useState<
     CallbackResult | 'pending' | undefined
   >(callback ? 'pending' : undefined)
-  useEffect(() => auth.observeSession(setSession), [auth])
   useEffect(() => {
     let active = true
     void deletionCallback?.then((result) => {

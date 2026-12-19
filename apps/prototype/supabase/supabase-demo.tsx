@@ -40,12 +40,6 @@ export default function SupabaseDemo() {
 
   return (
     <main className="[body:has(&)]:bg-ui-background mx-auto my-[12vh] max-w-[46rem] px-6 font-ui-body leading-[1.6] text-ui-foreground">
-      <a
-        className="mb-[18px] inline-block text-[.9rem] text-ui-primary"
-        href={import.meta.env.BASE_URL}
-      >
-        ← All prototypes
-      </a>
       <h1 className="leading-[1.15]">Quran chapters from Supabase</h1>
       <p>Load Quran chapters directly from the Supabase Edge Function.</p>
       <Button

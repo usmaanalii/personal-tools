@@ -14,6 +14,9 @@ test('opens both public policies and reloads them under the Pages prefix', async
   await expect(
     page.getByRole('heading', { name: 'Privacy Policy' }),
   ).toBeVisible()
+  await expect(
+    page.getByRole('banner').getByRole('link', { name: 'Home' }),
+  ).toBeVisible()
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
   await page.getByRole('link', { name: 'Terms of Use' }).click()
@@ -21,6 +24,9 @@ test('opens both public policies and reloads them under the Pages prefix', async
   await page.reload()
   await expect(
     page.getByRole('heading', { name: 'Terms of Use' }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('banner').getByRole('link', { name: 'Home' }),
   ).toBeVisible()
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })

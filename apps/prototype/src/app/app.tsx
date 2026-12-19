@@ -1,6 +1,11 @@
-import { lazy, Suspense } from 'react'
-import { AccountToolbar, SignInLink } from '@scratch-pages/ui'
-import { getReaderReturn } from './account-location'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import type { Session } from '@scratch-pages/auth'
+import { getAccountReturn, getPrototypePathname } from './account-location'
+import {
+  guestSession,
+  PrototypeLayout,
+  PrototypeToolbarSlot,
+} from './prototype-layout'
 import { PrototypeHome } from './prototype-home'
 import { showQuranComMushafPreview } from './quran-com-mushaf-preview'
 import { RouteLoading } from './route-loading'
@@ -25,7 +30,25 @@ const QuranDataCoverage = lazy(
 const SupabaseDemo = lazy(() => import('../../supabase/supabase-demo'))
 
 export function getPrototypeRoute() {
-  return window.location.pathname.split('/').filter(Boolean).at(-1)
+  return getPrototypePathname(window.location.pathname)
+    .split('/')
+    .filter(Boolean)
+    .at(-1)
+}
+
+function getToolbarPlacement(route: string | undefined) {
+  if (route === 'sign-in') return 'account'
+
+  if (
+    route === 'quran' ||
+    route === 'quran-vocabulary' ||
+    route === 'mushaf' ||
+    (showQuranComMushafPreview && route === 'quran-com-mushaf')
+  ) {
+    return 'reader'
+  }
+
+  return 'header'
 }
 
 export default function App({
@@ -35,41 +58,72 @@ export default function App({
   readonly auth?: ReaderAuth
   readonly authLoading?: boolean
 }) {
+  const [observedSession, setSession] = useState<Session>()
+  useEffect(() => auth?.observeSession(setSession), [auth])
+
+  const session = auth || authLoading ? observedSession : guestSession
   const route = getPrototypeRoute()
+  return (
+    <PrototypeLayout
+      session={session}
+      toolbarPlacement={getToolbarPlacement(route)}
+    >
+      <PrototypeRoute
+        route={route}
+        auth={auth}
+        authLoading={authLoading}
+        session={session}
+      />
+    </PrototypeLayout>
+  )
+}
+
+function PrototypeRoute({
+  route,
+  auth,
+  authLoading,
+  session,
+}: {
+  readonly route: string | undefined
+  readonly auth: ReaderAuth | undefined
+  readonly authLoading: boolean
+  readonly session: Session | undefined
+}) {
+  if (route === 'privacy' || route === 'terms') return null
 
   if (route === 'sign-in') {
-    const returnTo = getReaderReturn(window.location.search)
+    const returnTo = getAccountReturn(window.location.search)
+    const signedIn = session?.status === 'authenticated'
 
     return (
-      <>
-        <header>
-          <AccountToolbar homeHref={import.meta.env.BASE_URL} />
-        </header>
-        <main
-          className={`${prototypeShellClassName} mx-auto max-w-md px-6 py-10 font-ui-body text-ui-foreground`}
-        >
-          <h1 className="m-0 text-3xl font-bold">Sign in</h1>
+      <main
+        className={`${prototypeShellClassName} mx-auto max-w-md px-6 py-10 font-ui-body text-ui-foreground`}
+      >
+        <h1 className="m-0 text-3xl font-bold">
+          {signedIn ? 'Account' : 'Sign in'}
+        </h1>
+        {session?.status === 'guest' && (
           <p className="mb-6 text-ui-muted">
             Use Google or request a sign-in link by email. If sign-ups are
             enabled, either option can create an account.
           </p>
-          {auth ? (
-            <ReaderAccount auth={auth} />
-          ) : (
-            <p role="status">
-              {authLoading
-                ? 'Loading sign-in…'
-                : 'Sign-in is currently unavailable.'}
-            </p>
-          )}
-          <a
-            className="inline-flex min-h-11 items-center text-ui-primary underline focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-3 focus-visible:outline-ui-focus"
-            href={returnTo ?? import.meta.env.BASE_URL}
-          >
-            {returnTo ? 'Return to reader' : 'Back to prototypes'}
-          </a>
-        </main>
-      </>
+        )}
+        {auth ? (
+          <ReaderAccount auth={auth} session={session} />
+        ) : (
+          <p role="status">
+            {authLoading
+              ? 'Loading sign-in…'
+              : 'Sign-in is currently unavailable.'}
+          </p>
+        )}
+        <a
+          className="inline-flex min-h-11 items-center text-ui-primary underline focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-3 focus-visible:outline-ui-focus"
+          href={returnTo?.href ?? import.meta.env.BASE_URL}
+        >
+          {returnTo?.label ?? 'Back to prototypes'}
+        </a>
+      </main>
     )
   }
 
@@ -122,10 +176,20 @@ export default function App({
   }
 
   if (route === 'quran') {
+    const toolbar = (
+      <header>
+        <PrototypeToolbarSlot />
+      </header>
+    )
+
     return (
-      <Suspense fallback={<ReaderLoading message="Loading Quran reader…" />}>
-        <QuranReader />
-        {auth && <ReaderAccount auth={auth} />}
+      <Suspense
+        fallback={
+          <ReaderLoading message="Loading Quran reader…" toolbar={toolbar} />
+        }
+      >
+        <QuranReader toolbar={toolbar} />
+        {auth && <ReaderAccount auth={auth} session={session} />}
       </Suspense>
     )
   }
@@ -175,14 +239,5 @@ export default function App({
     )
   }
 
-  return (
-    <>
-      <header>
-        <AccountToolbar homeHref={import.meta.env.BASE_URL}>
-          <SignInLink href={`${import.meta.env.BASE_URL}sign-in/`} />
-        </AccountToolbar>
-      </header>
-      <PrototypeHome />
-    </>
-  )
+  return <PrototypeHome />
 }

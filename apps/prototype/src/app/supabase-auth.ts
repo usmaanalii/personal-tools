@@ -34,7 +34,7 @@ export function createSupabaseAuth({
   readonly supabasePublishableKey: string
   readonly redirectTo: string
   readonly navigate?: (url: string) => void
-  readonly incoming?: AuthCallback | undefined
+  readonly incoming?: AuthCallback | null | undefined
   readonly accountDeletionEnabled?: boolean
 }) {
   const endpoint = new URL('/auth/v1/', supabaseUrl)

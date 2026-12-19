@@ -1,4 +1,5 @@
 import { Skeleton } from '@scratch-pages/ui'
+import type { ReactNode } from 'react'
 import { ReaderLayout } from './reader-layout'
 import { ReadingPanel } from './reading-panel'
 import { ChapterRequestStatus } from './chapter-browser'
@@ -24,12 +25,14 @@ export function VerseSkeleton() {
 export function ReaderLoading({
   message = 'Loading chapters…',
   failure,
+  toolbar,
 }: {
   readonly message?: string
   readonly failure?: { readonly message: string; readonly onRetry: () => void }
+  readonly toolbar?: ReactNode
 }) {
   return (
-    <ReaderLayout>
+    <ReaderLayout navigation={toolbar}>
       {!failure && (
         <p role="status" className="sr-only">
           {message}

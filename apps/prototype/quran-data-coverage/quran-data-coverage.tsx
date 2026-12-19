@@ -78,12 +78,6 @@ export default function QuranDataCoverage() {
     <main
       className={`${prototypeShellClassName} mx-auto min-h-dvh max-w-[52rem] px-4 py-8 font-ui-body text-ui-foreground sm:px-8`}
     >
-      <a
-        className="inline-flex min-h-11 items-center text-ui-primary focus-visible:outline-3 focus-visible:outline-ui-focus"
-        href={import.meta.env.BASE_URL}
-      >
-        ← All prototypes
-      </a>
       <h1 className="mt-4 font-ui-heading text-3xl font-bold">
         Qur’an data coverage
       </h1>

@@ -44,12 +44,6 @@ export function ReaderLayout({
               .
             </p>
           </section>
-          <a
-            className="inline-flex min-h-11 items-center underline"
-            href={import.meta.env.BASE_URL}
-          >
-            All prototypes
-          </a>
         </footer>
       </main>
     </div>
