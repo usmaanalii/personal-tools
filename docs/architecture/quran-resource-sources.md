@@ -42,11 +42,13 @@ Resource **origin** is the publisher and version of the content; **delivery** is
 
 ## QUL word translation formats
 
-The [English word-by-word translation resource](https://qul.tarteel.ai/resources/translation/english-word-by-word-translation) is a concrete example of QUL JSON and SQLite downloads. Treat their exact schemas, coverage, compatibility and current availability as unverified until investigated in #180. The catalogue also lists other resources; a format available for one resource does not establish availability for another.
+The [English word-by-word translation resource](https://qul.tarteel.ai/resources/translation/english-word-by-word-translation) is available in JSON and SQLite. Check which formats each resource offers. A **gloss** is a short translation or explanation of a word in context. One gloss can cover two Arabic words. For example, this export stores “after what” for `بَعْدَ مَا` at the first word’s reference, leaving the second word without a separate gloss. [#180 verification](https://github.com/usmaanalii/personal-tools/issues/180#verification-report)
+
+Compare each word-by-word export release with the selected Mushaf’s canonical word references. Exclude verse-end markers from word coverage counts. When a gloss spans two Mushaf words, preserve both references and leave the uncovered position without a gloss. Record the source revisions, archive checksums, and a link to the runnable audit in the issue evidence.
 
 Keep three choices separate: **original format** is the downloaded source and its pinned version; **import format** is any validated intermediate representation and mapping; **runtime format** is what the application actually loads or queries. Preserve provenance through each conversion. Prefer JSON for a simple browser reference lookup when its size and rights are suitable. Evaluate SQLite for relational queries, search or offline use when those requirements justify its delivery and runtime costs; the original download does not dictate the runtime format.
 
-Local development and validation may proceed while licensing is unconfirmed. Public redistribution of source data or derived assets requires evidence of permission for that specific use before publication. Do not infer permission from download access. #180 should record the licence, attribution, caching and redistribution evidence, along with format and alignment results.
+Local development and validation may proceed while licensing is unconfirmed. Public redistribution of source data or derived assets requires evidence of permission for that specific use before publication. Do not infer permission from download access. Record the licence, attribution, caching and redistribution evidence alongside the format and alignment results.
 
 The [vocabulary identities guide](quran-vocabulary-identities.md) describes private generation, lookup, and learning-record migration.
 
