@@ -40,17 +40,14 @@ test.describe('touch navigation', () => {
     const y = bounds.y + bounds.height / 2
     const touch = await page.context().newCDPSession(page)
 
-    await touch.send('Input.dispatchTouchEvent', {
-      type: 'touchStart',
-      touchPoints: [{ x: 100, y }],
-    })
-    await touch.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [{ x: 250, y }],
-    })
-    await touch.send('Input.dispatchTouchEvent', {
-      type: 'touchEnd',
-      touchPoints: [],
+    await touch.send('Input.synthesizeScrollGesture', {
+      x: 100,
+      y,
+      xDistance: 150,
+      yDistance: 0,
+      speed: 800,
+      preventFling: true,
+      gestureSourceType: 'touch',
     })
 
     const secondPage = page.getByRole('region', { name: 'Mushaf page 2' })
