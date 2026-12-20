@@ -102,6 +102,10 @@ export default defineConfig({
           appRoot,
           'quran-vocabulary/library/index.html',
         ),
+        quranVocabularySurahs: resolve(
+          appRoot,
+          'quran-vocabulary/surahs/index.html',
+        ),
         quranVocabulary: resolve(appRoot, 'quran-vocabulary/index.html'),
         quranWordAvailability: resolve(
           appRoot,

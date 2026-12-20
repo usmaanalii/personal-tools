@@ -21,6 +21,7 @@ import { prototypeShellClassName } from './prototype-shell'
 const VocabularyLibrary = lazy(
   () => import('../../quran-vocabulary/library/library'),
 )
+const Surahs = lazy(() => import('../../quran-vocabulary/surahs/surahs'))
 const QuranReader = lazy(() => import('../../quran/quran-reader'))
 const VocabularyReader = lazy(
   () => import('../../quran-vocabulary/vocabulary-reader'),
@@ -161,6 +162,16 @@ function PrototypeRoute({
         }
       >
         <VocabularyLibrary getAccessToken={auth?.getVocabularyAccessToken} />
+      </Suspense>
+    )
+  }
+
+  if (route === 'surahs') {
+    return (
+      <Suspense
+        fallback={<RouteLoading title="Chapters" message="Loading chapters…" />}
+      >
+        <Surahs />
       </Suspense>
     )
   }

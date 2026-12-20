@@ -16,6 +16,12 @@ Word details link to the QUL resource's source and licence information. The
 project owner confirmed redistribution rights; the translator and cache terms
 still need verification.
 
+Open **Browse chapters** in the page controls, or visit
+`/quran-vocabulary/surahs/`, to find a Surah by number, Arabic name or
+transliteration. Selecting a chapter opens its QUL page and highlights its
+first word. Browser Back returns to the chapter list. Chapter browsing uses the
+Quran reader's chapter service and retries if that request fails.
+
 This is a QA preview for issue #182. Direct page and word links, refresh, and
 Back and Forward work in the local static preview. Remaining accessibility and
 responsive checks are not yet complete.

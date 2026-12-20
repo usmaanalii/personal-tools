@@ -1,4 +1,4 @@
-import { vocabularyLibraryPath } from './paths'
+import { vocabularyLibraryPath, vocabularySurahsPath } from './paths'
 import { AccountLink, Button } from '@scratch-pages/ui'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
@@ -43,10 +43,12 @@ const rootRoute = createRootRouteWithContext<Context>()({
         : search.page
 
     const word = wordReferenceSchema.safeParse(search.word)
+    const start = wordReferenceSchema.safeParse(search.start)
 
     return {
       origin: search.origin === 1 ? 1 : undefined,
       page: typeof value === 'number' && validPage(value) ? value : 1,
+      start: start.success ? start.data : undefined,
       view: search.view === 'word' && word.success ? 'word' : 'read',
       word: word.success && search.view === 'word' ? word.data : undefined,
     }
@@ -106,7 +108,7 @@ function Reader() {
     null,
   )
   const source = useMemo(() => createQulSource(), [])
-  const { page, view, word, origin } = rootRoute.useSearch()
+  const { page, view, word, origin, start } = rootRoute.useSearch()
   const navigate = rootRoute.useNavigate()
 
   useEffect(() => {
@@ -354,6 +356,9 @@ function Reader() {
             <p className="text-sm">
               Page {page} of {pageCount}
             </p>
+            <AccountLink href={vocabularySurahsPath} variant="outline">
+              Browse chapters
+            </AccountLink>
             {learningClient && (
               <PageCoverage
                 coverage={learning.coverage}
@@ -418,6 +423,14 @@ function Reader() {
         </header>
       )}
       <main className="flex h-full items-center justify-center [container-type:size] [--mushaf-available-height:100cqh] landscape:items-start landscape:overflow-y-auto">
+        {start && (
+          <p
+            role="status"
+            className="pointer-events-none fixed top-[env(safe-area-inset-top)] left-1/2 z-10 m-0 w-max max-w-[90%] -translate-x-1/2 rounded-ui-control bg-ui-surface px-3 py-2 text-center text-sm text-ui-foreground shadow-ui-card"
+          >
+            The highlighted word marks the start of the chapter.
+          </p>
+        )}
         <h1
           ref={heading}
           tabIndex={-1}
@@ -428,6 +441,7 @@ function Reader() {
         <MushafPage
           number={page}
           source={source}
+          highlightedWords={start ? [start] : undefined}
           knownWords={learning.knownWords}
           showKnownHighlights={showKnownHighlights}
           onRetry={() => {

@@ -7,6 +7,23 @@ type ChapterListProps = {
   onSelect: (id: number) => void
 }
 
+const chapterClassName =
+  'grid min-h-16 w-full cursor-pointer grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-ui-control border-0 border-b border-solid border-ui-border bg-transparent px-2 py-2 text-left font-ui-body text-ui-foreground hover:bg-ui-background aria-current:bg-ui-background focus-visible:outline-3 focus-visible:outline-solid focus-visible:-outline-offset-3 focus-visible:outline-ui-focus sm:grid-cols-[2rem_minmax(0,1fr)_auto_auto] sm:py-3'
+
+export function ChapterLink({
+  chapter,
+  href,
+}: {
+  chapter: Chapter
+  href: string
+}) {
+  return (
+    <a className={`${chapterClassName} no-underline`} href={href}>
+      <ChapterContent chapter={chapter} />
+    </a>
+  )
+}
+
 export function ChapterChoice({
   chapter,
   selected,
@@ -21,8 +38,16 @@ export function ChapterChoice({
       type="button"
       aria-current={selected ? 'true' : undefined}
       onClick={() => onSelect(chapter.id)}
-      className="grid min-h-16 w-full cursor-pointer grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-ui-control border-0 border-b border-solid border-ui-border bg-transparent px-2 py-2 text-left font-ui-body text-ui-foreground hover:bg-ui-background aria-current:bg-ui-background focus-visible:outline-3 focus-visible:outline-solid focus-visible:-outline-offset-3 focus-visible:outline-ui-focus sm:grid-cols-[2rem_minmax(0,1fr)_auto_auto] sm:py-3"
+      className={chapterClassName}
     >
+      <ChapterContent chapter={chapter} />
+    </button>
+  )
+}
+
+function ChapterContent({ chapter }: { chapter: Chapter }) {
+  return (
+    <>
       <span className="text-center text-sm text-ui-muted">{chapter.id}</span>
       <span className="min-w-0 wrap-anywhere">
         <b className="block text-base font-semibold">{chapter.name}</b>
@@ -42,7 +67,7 @@ export function ChapterChoice({
         {chapter.verses}
         <span className="block text-xs">VERSES</span>
       </span>
-    </button>
+    </>
   )
 }
 

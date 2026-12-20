@@ -1,0 +1,83 @@
+import { expect, test } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { chapters } from '../../../quran/quran-fixtures.test-data'
+
+test('opens and refreshes the Surah browser', async ({ page }) => {
+  await page.route('**/quran-reader/v2/chapters', (route) =>
+    route.fulfill({ json: { chapters } }),
+  )
+  await page.goto('quran-vocabulary/surahs/')
+  await expect(page.getByRole('link', { name: /Al-Fātiḥah/ })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('link', { name: /Al-Fātiḥah/ })).toBeVisible()
+})
+
+test('opens a chapter and returns to the list with browser Back', async ({
+  page,
+}) => {
+  await page.route('**/quran-reader/v2/chapters', (route) =>
+    route.fulfill({ json: { chapters } }),
+  )
+  await page.goto('quran-vocabulary/surahs/')
+  await page.getByRole('link', { name: /Al-Baqarah/ }).click()
+  await expect(
+    page.getByRole('region', { name: 'Mushaf page 2' }),
+  ).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('link', { name: /Al-Baqarah/ })).toBeVisible()
+})
+
+test('explains and marks a chapter beginning in the middle of a Mushaf page', async ({
+  page,
+}) => {
+  const lastChapter = {
+    ...chapters[0],
+    id: 113,
+    name: 'Al-Falaq',
+    arabic: 'الفلق',
+    meaning: 'The Daybreak',
+    verses: 5,
+  }
+  await page.route('**/quran-reader/v2/chapters', (route) =>
+    route.fulfill({ json: { chapters: [lastChapter] } }),
+  )
+  await page.goto('quran-vocabulary/surahs/')
+
+  await page.getByRole('link', { name: /Al-Falaq/ }).click()
+
+  const mushaf = page.getByRole('region', { name: 'Mushaf page 604' })
+  await expect(
+    page.getByText('The highlighted word marks the start of the chapter.'),
+  ).toBeVisible()
+  await expect(
+    mushaf.getByRole('button', { name: 'قُلۡ', pressed: true }),
+  ).toBeVisible()
+})
+
+test('keeps chapter browsing usable at a narrow viewport with reduced motion', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.route('**/quran-reader/v2/chapters', (route) =>
+    route.fulfill({ json: { chapters } }),
+  )
+  await page.goto('quran-vocabulary/surahs/')
+  const search = page.getByRole('searchbox', { name: 'Search chapters' })
+  await search.focus()
+  await page.keyboard.type('baqarah')
+
+  await expect(page.getByRole('link', { name: /Al-Baqarah/ })).toBeVisible()
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true)
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: /Al-Baqarah/ })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(
+    page.getByRole('region', { name: 'Mushaf page 2' }),
+  ).toBeVisible()
+})
