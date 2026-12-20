@@ -61,6 +61,8 @@ function Reader() {
   const [navigationError, setNavigationError] = useState<string | null>(null)
   const heading = useRef<HTMLHeadingElement | null>(null)
   const controls = useRef<HTMLDivElement>(null)
+  const controlsToggle = useRef<HTMLButtonElement>(null)
+  const focusRevealedControls = useRef(false)
   const wordElements = useRef(new Map<WordReference, HTMLButtonElement>())
   const selectedReference = useRef<WordReference | null>(null)
   const pendingFocus = useRef<WordReference | null>(null)
@@ -72,6 +74,26 @@ function Reader() {
   const source = useMemo(() => createQulSource(), [])
   const { page, view, word } = rootRoute.useSearch()
   const navigate = rootRoute.useNavigate()
+
+  useEffect(() => {
+    if (!controlsOpen || !focusRevealedControls.current) return
+
+    focusRevealedControls.current = false
+    controls.current?.querySelector('a')?.focus({ preventScroll: true })
+  }, [controlsOpen])
+
+  useEffect(() => {
+    function restoreReadingMode(event: PageTransitionEvent) {
+      if (!event.persisted) return
+
+      if (controls.current?.contains(document.activeElement))
+        controlsToggle.current?.focus({ preventScroll: true })
+      setControlsOpen(false)
+    }
+
+    window.addEventListener('pageshow', restoreReadingMode)
+    return () => window.removeEventListener('pageshow', restoreReadingMode)
+  }, [])
 
   useEffect(
     () => () => {
@@ -241,38 +263,29 @@ function Reader() {
 
   return (
     <div
-      className={`${prototypeShellClassName} grid h-dvh grid-rows-[auto_minmax(0,1fr)] bg-ui-background font-ui-body`}
+      className={`${prototypeShellClassName} h-dvh bg-ui-background font-ui-body`}
     >
-      <header className="relative z-10">
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-ui-surface px-4 py-2 text-ui-foreground">
-          <div>
-            <h1
-              ref={heading}
-              tabIndex={-1}
-              className="m-0 text-base font-semibold focus:outline-2 focus:outline-ui-focus focus:outline-offset-2"
-            >
-              Quran vocabulary reader
-            </h1>
-            <span className="text-sm">
-              Page {page} of {pageCount}
-            </span>
-          </div>
-          <Button
-            variant="outline"
-            size="compact"
-            aria-expanded={controlsOpen}
-            onClick={() => setControlsOpen((open) => !open)}
-          >
-            {controlsOpen ? 'Hide page controls' : 'Show page controls'}
-          </Button>
-        </div>
-        {controlsOpen && (
-          <div
-            ref={controls}
-            className="absolute inset-x-0 top-full border-b border-ui-border bg-ui-surface"
-          >
+      {controlsOpen && (
+        <header className="fixed top-[env(safe-area-inset-top)] right-[env(safe-area-inset-right)] left-[env(safe-area-inset-left)] z-20 mx-auto max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-[44rem] overflow-y-auto rounded-ui-card border border-ui-border bg-ui-surface shadow-ui-card">
+          <div ref={controls} className="p-4">
             <PrototypeToolbarSlot />
-            <nav aria-label="Page navigation" className="flex gap-2 px-4 py-2">
+            <p className="text-sm">
+              Page {page} of {pageCount}
+            </p>
+            <nav
+              aria-label="Page navigation"
+              className="flex flex-wrap gap-2 py-2"
+            >
+              <Button
+                variant="outline"
+                size="compact"
+                onClick={() => {
+                  setControlsOpen(false)
+                  controlsToggle.current?.focus({ preventScroll: true })
+                }}
+              >
+                Close page controls
+              </Button>
               <Button
                 variant="outline"
                 size="compact"
@@ -299,9 +312,16 @@ function Reader() {
               </Button>
             </nav>
           </div>
-        )}
-      </header>
-      <main className="flex items-center justify-center [container-type:size] [--mushaf-available-height:100cqh]">
+        </header>
+      )}
+      <main className="flex h-full items-center justify-center [container-type:size] [--mushaf-available-height:100cqh]">
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="sr-only focus:not-sr-only focus:fixed focus:top-0 focus:z-10 focus:bg-ui-surface"
+        >
+          Quran vocabulary reader
+        </h1>
         <MushafPage
           number={page}
           source={source}
@@ -343,7 +363,30 @@ function Reader() {
               if (document.activeElement === heading.current) element.focus()
             }
           }}
-        />
+        >
+          <button
+            ref={controlsToggle}
+            type="button"
+            className="absolute inset-0 w-full cursor-pointer border-0 bg-transparent focus-visible:outline-3 focus-visible:outline-ui-focus"
+            aria-label={
+              controlsOpen ? 'Hide page controls' : 'Show page controls'
+            }
+            aria-expanded={controlsOpen}
+            onClick={(event) => {
+              focusRevealedControls.current =
+                !controlsOpen &&
+                event.detail === 0 &&
+                event.currentTarget === document.activeElement
+              setControlsOpen((open) => !open)
+            }}
+          >
+            {!controlsOpen && (
+              <span className="pointer-events-none absolute right-[4%] bottom-[1cqi] font-ui-body text-xs leading-none text-ui-muted">
+                Show page controls
+              </span>
+            )}
+          </button>
+        </MushafPage>
       </main>
       <WordDialog
         selected={selected}

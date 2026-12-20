@@ -45,7 +45,9 @@ test('returns to the same vocabulary page after visiting sign-in as a guest', as
   page,
 }) => {
   await page.goto('quran-vocabulary/?page=19')
-  await page.getByRole('button', { name: 'Show page controls' }).click()
+  await page.getByRole('button', { name: 'Show page controls' }).click({
+    position: { x: 5, y: 5 },
+  })
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page.reload()
 
@@ -69,9 +71,25 @@ test('keeps the Mushaf page in place when revealing the controls', async ({
   expect(before).not.toBeNull()
   expect((before?.y ?? 0) + (before?.height ?? 0)).toBeLessThanOrEqual(700)
 
-  await page.getByRole('button', { name: 'Show page controls' }).click()
+  await page.getByRole('button', { name: 'Show page controls' }).click({
+    position: { x: 5, y: 5 },
+  })
 
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  expect(await mushaf.boundingBox()).toEqual(before)
+})
+
+test('keeps the Mushaf page in place when the reader heading receives focus', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('quran-vocabulary/?page=19')
+  const mushaf = page.getByRole('region', { name: 'Mushaf page 19' })
+  await expect(mushaf).toBeVisible()
+  const before = await mushaf.boundingBox()
+
+  await page.getByRole('heading', { name: 'Quran vocabulary reader' }).focus()
+
   expect(await mushaf.boundingBox()).toEqual(before)
 })
 

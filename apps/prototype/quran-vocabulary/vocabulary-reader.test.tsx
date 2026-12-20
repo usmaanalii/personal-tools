@@ -858,6 +858,126 @@ describe('Vocabulary reader', () => {
     expect(await screen.findByText('In the name')).toBeVisible()
   })
 
+  it('links to the source of the English word translation', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(
+      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+      http.get('*/qul/english-wbw-translation.json', () =>
+        HttpResponse.json({ '1:1:1': 'In the name' }),
+      ),
+    )
+
+    renderAtPath('/personal-tools/quran-vocabulary/')
+    await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+
+    expect(
+      screen.getByRole('link', {
+        name: 'English Word by Word Translation, via QUL',
+      }),
+    ).toHaveAttribute(
+      'href',
+      'https://qul.tarteel.ai/resources/translation/english-word-by-word-translation?tab=licence',
+    )
+  })
+
+  it('reveals page controls from the Mushaf background', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+    renderAtPath('/personal-tools/quran-vocabulary/')
+    await screen.findByRole('region', { name: 'Mushaf page 1' })
+    const main = screen.getByRole('main')
+
+    await user.click(
+      within(main).getByRole('button', { name: 'Show page controls' }),
+    )
+
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  })
+
+  it('moves keyboard focus into the revealed controls', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+    renderAtPath('/personal-tools/quran-vocabulary/')
+    const toggle = await screen.findByRole('button', {
+      name: 'Show page controls',
+    })
+    toggle.focus()
+
+    await user.keyboard('{Enter}')
+
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveFocus()
+  })
+
+  it('returns focus to the reading surface after closing page controls', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+    renderAtPath('/personal-tools/quran-vocabulary/')
+    await user.click(
+      await screen.findByRole('button', { name: 'Show page controls' }),
+    )
+
+    await user.click(
+      screen.getByRole('button', { name: 'Close page controls' }),
+    )
+
+    expect(
+      screen.getByRole('button', { name: 'Show page controls' }),
+    ).toHaveFocus()
+    expect(
+      screen.queryByRole('link', { name: 'Sign in' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('returns to reading mode when the page is restored from browser history', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+    renderAtPath('/personal-tools/quran-vocabulary/')
+    await user.click(
+      await screen.findByRole('button', { name: 'Show page controls' }),
+    )
+    screen.getByRole('link', { name: 'Home' }).focus()
+
+    fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }))
+
+    expect(
+      screen.queryByRole('link', { name: 'Sign in' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Show page controls' }),
+    ).toHaveFocus()
+  })
+
   it('hides and reveals page navigation and sign-in together', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
@@ -915,7 +1035,7 @@ describe('Vocabulary reader', () => {
     expect(word).toHaveFocus()
   })
 
-  it('shows the current page and navigation in a header', async () => {
+  it('shows the page and navigation only when controls are revealed', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -927,13 +1047,34 @@ describe('Vocabulary reader', () => {
 
     renderAtPath('/personal-tools/quran-vocabulary/?page=1')
 
-    const header = await screen.findByRole('banner')
+    await screen.findByRole('region', { name: 'Mushaf page 1' })
+
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+
     await user.click(screen.getByRole('button', { name: 'Show page controls' }))
 
+    const header = screen.getByRole('banner')
     expect(header).toHaveTextContent('Page 1 of 604')
     expect(header).toContainElement(
       screen.getByRole('button', { name: 'Next page' }),
     )
+  })
+
+  it('places the reader heading inside the main landmark', async () => {
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+    renderAtPath('/personal-tools/quran-vocabulary/')
+    await screen.findByRole('region', { name: 'Mushaf page 1' })
+    const main = screen.getByRole('main')
+
+    expect(
+      within(main).getByRole('heading', { name: 'Quran vocabulary reader' }),
+    ).toBeInTheDocument()
   })
 
   it('resumes the saved page when no page is in the URL', async () => {

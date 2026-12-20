@@ -100,6 +100,14 @@ export function WordDialog({
                 <p className="text-xl" role="status">
                   {meaning}
                 </p>
+                <p className="text-sm text-ui-muted">
+                  <a
+                    className="text-ui-primary underline focus-visible:outline-3 focus-visible:outline-ui-focus"
+                    href="https://qul.tarteel.ai/resources/translation/english-word-by-word-translation?tab=licence"
+                  >
+                    English Word by Word Translation, via QUL
+                  </a>
+                </p>
                 {navigationError && <p role="alert">{navigationError}</p>}
                 {meaning === 'Unable to load meaning' && (
                   <Button onClick={onRetryMeaning}>Retry meaning</Button>

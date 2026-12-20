@@ -8,9 +8,12 @@ select a word to see its meaning and reference in a full-screen dialog. Previous
 and next move between words, including across pages. Closing returns focus to
 the selected word. Word links include the page and selected reference; browser
 Back restores the previous selection. The selected page is saved in local browser storage. Swipe
-right for the next page or left for the previous page; page buttons remain
-available. The export's redistribution rights were confirmed by
-the project owner; its translator credit and cache terms still need verification.
+right for the next page or left for the previous page. Tap the reading
+background or use **Show page controls** to reveal page navigation and the
+account toolbar. **Close page controls** returns focus to the reading surface.
+Word details link to the QUL resource's source and licence information. The
+project owner confirmed redistribution rights; the translator and cache terms
+still need verification.
 
 This is a QA preview for issue #182. Direct page and word links, refresh, and
 Back and Forward work in the local static preview. Remaining accessibility and
