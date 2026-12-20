@@ -67,6 +67,12 @@ Use fixture data for local verification. Confirm the production rights and
 required attribution for the exact identity and translation sources before
 provisioning hosted Storage or deploying the learning function.
 
+To enable or disable hosted vocabulary learning, set the
+`VITE_QURAN_VOCABULARY_LEARNING` GitHub repository variable to `true` or
+`false` and run a fresh Pages release from `main`. Vite reads the switch at
+build time. After publication, open a word in the hosted reader and check
+that the learning controls match the setting.
+
 Build a reviewable mapping from the old index to the new index using canonical occurrences. Keep the original ownership, timestamp and origin on the source records until the new mapping has been validated. Apply the accepted mapping transactionally per owner and retain the old version for rollback. Record the source and destination versions and index checksums so a retry can detect an already applied migration.
 
 - **Unchanged key.** Keep the learning record and its metadata. Advance the recorded version when the mapping is verified.
