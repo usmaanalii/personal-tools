@@ -714,7 +714,7 @@ describe('Vocabulary reader', () => {
     expect(window.location.search).toContain('page=2')
   })
 
-  it('turns to the next page when swiping right across the Mushaf', async () => {
+  it('turns to the next page and hides the account toolbar when swiping right', async () => {
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
       vi.unstubAllGlobals()
@@ -742,6 +742,8 @@ describe('Vocabulary reader', () => {
     renderAtPath('/personal-tools/quran-vocabulary/?page=1')
     const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
 
+    fireEvent.click(screen.getByRole('button', { name: 'Show page controls' }))
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
     fireEvent.touchStart(page, { touches: [{ clientX: 100, clientY: 100 }] })
     fireEvent.touchEnd(page, {
       touches: [],
@@ -751,6 +753,9 @@ describe('Vocabulary reader', () => {
     expect(
       await screen.findByRole('region', { name: 'Mushaf page 2' }),
     ).toBeVisible()
+    expect(
+      screen.queryByRole('link', { name: 'Sign in' }),
+    ).not.toBeInTheDocument()
   })
 
   it('reuses the loaded translation when reopening a word', async () => {

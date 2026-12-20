@@ -1,5 +1,5 @@
 export { Button } from './button'
-export { AccountLink, AccountToolbar } from './account-toolbar'
+export { AccountLink, AccountToolbar, ProfileLink } from './account-toolbar'
 export { Input } from './input'
 export { EmailLinkForm } from './email-link-form'
 export { Skeleton } from './skeleton'

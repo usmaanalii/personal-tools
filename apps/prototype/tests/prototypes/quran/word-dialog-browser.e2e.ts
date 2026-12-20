@@ -22,12 +22,15 @@ test('keeps keyboard focus in the word dialog and returns it to the last selecte
   const dictionary = dialog.getByRole('tab', { name: 'Dictionary' })
   await expect(grammar).toBeFocused()
   await expect(grammar).toHaveAttribute('aria-selected', 'true')
-  const requests: string[] = []
-  page.on('request', (request) => requests.push(request.url()))
+  const dictionaryRequests: string[] = []
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.endsWith('/dictionary/entries'))
+      dictionaryRequests.push(request.url())
+  })
   await page.keyboard.press('ArrowRight')
   await expect(dictionary).toBeFocused()
   await expect(dictionary).toHaveAttribute('aria-selected', 'false')
-  expect(requests).toEqual([])
+  expect(dictionaryRequests).toEqual([])
   await page.keyboard.press('ArrowLeft')
   await expect(grammar).toBeFocused()
   await expect(dialog.getByText('Stem · Noun')).toBeVisible()

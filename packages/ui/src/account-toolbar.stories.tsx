@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { AccountLink, AccountToolbar } from './account-toolbar'
+import { AccountLink, AccountToolbar, ProfileLink } from './account-toolbar'
 
 const meta = {
   title: 'Themes/Components/AccountToolbar',
@@ -30,4 +30,27 @@ export const GuestOnNarrowScreen: Story = {
       </div>
     ),
   ],
+}
+
+export const Authenticated: Story = {
+  args: {
+    homeHref: '#home',
+    children: <ProfileLink href="#profile" identityLabel="Reader" />,
+  },
+}
+
+export const ResolvingSession: Story = {
+  args: { homeHref: '#home' },
+}
+
+export const LongActionOnNarrowScreen: Story = {
+  ...GuestOnNarrowScreen,
+  args: {
+    homeHref: '#home',
+    children: (
+      <AccountLink href="#profile" variant="outline">
+        Profile and account configuration
+      </AccountLink>
+    ),
+  },
 }

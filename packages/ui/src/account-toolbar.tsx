@@ -40,9 +40,33 @@ export function AccountLink({
   return (
     <a
       href={href}
-      className={`inline-flex min-h-11 items-center rounded-ui-control px-3 text-sm font-bold no-underline ${variantClasses} ${focusClasses}`}
+      className={`inline-flex min-h-11 min-w-0 items-center gap-2 rounded-ui-control px-3 text-sm font-bold wrap-anywhere no-underline ${variantClasses} ${focusClasses}`}
     >
       {children}
     </a>
+  )
+}
+
+export function ProfileLink({
+  href,
+  identityLabel,
+}: {
+  readonly href: string
+  readonly identityLabel: string
+}) {
+  const [initial] = identityLabel.trim()
+
+  return (
+    <AccountLink href={href} variant="outline">
+      {initial && (
+        <span
+          aria-hidden="true"
+          className="grid size-6 shrink-0 place-items-center rounded-full bg-ui-background text-xs uppercase"
+        >
+          {initial.toUpperCase()}
+        </span>
+      )}
+      Profile
+    </AccountLink>
   )
 }

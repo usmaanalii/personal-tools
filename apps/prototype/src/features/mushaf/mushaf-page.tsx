@@ -49,8 +49,8 @@ export type MushafPageProps = {
   readonly onWordElement?:
     | ((ref: WordReference, element: HTMLButtonElement | null) => void)
     | undefined
-  /** Enables swipe navigation and reports the requested page. */
-  readonly onPageChange?: ((page: number) => void) | undefined
+  /** Reports a reading swipe, with no destination at the page boundary. */
+  readonly onPageSwipe?: ((page: number | undefined) => void) | undefined
   /** Optional content layered under the canonical lines, such as a background control. */
   readonly children?: ReactNode
   /** Optional focus restoration for a consumer that owns a stable heading. */
@@ -71,7 +71,7 @@ export function MushafPage({
   highlightedWords,
   onWordActivate,
   onWordElement,
-  onPageChange,
+  onPageSwipe,
 }: MushafPageProps) {
   const selected = useMemo(
     () => source ?? createQulSource(assetBaseUrl),
@@ -79,17 +79,29 @@ export function MushafPage({
   )
   const layout = layouts[selected.edition]
   const touchStart = useRef<{ x: number; y: number; page: number } | null>(null)
+  const ignoreSwipeClick = useRef(false)
 
   return (
     <div
-      className={`mushaf-sheet relative bg-ui-surface text-ui-foreground ${layout.sheet} ${onPageChange ? '[touch-action:pan-y_pinch-zoom]' : ''}`}
+      className={`mushaf-sheet relative bg-ui-surface text-ui-foreground ${layout.sheet} ${onPageSwipe ? '[touch-action:pan-y_pinch-zoom]' : ''}`}
       data-layout={
         number > 2 ? 'ordinary' : number === 2 ? 'second' : 'opening'
       }
       data-opening={number <= 2}
+      onPointerDown={() => {
+        ignoreSwipeClick.current = false
+      }}
+      onClickCapture={(event) => {
+        if (!ignoreSwipeClick.current || event.detail === 0) return
+
+        ignoreSwipeClick.current = false
+        event.preventDefault()
+        event.stopPropagation()
+      }}
       onTouchStart={
-        onPageChange
+        onPageSwipe
           ? (event) => {
+              ignoreSwipeClick.current = false
               const touch =
                 event.touches.length === 1 ? event.touches[0] : undefined
 
@@ -103,7 +115,7 @@ export function MushafPage({
         touchStart.current = null
       }}
       onTouchEnd={
-        onPageChange
+        onPageSwipe
           ? (event) => {
               const start = touchStart.current
 
@@ -128,10 +140,23 @@ export function MushafPage({
               )
                 return
 
+              ignoreSwipeClick.current = true
+              const selection = document.getSelection()
+              if (
+                selection &&
+                !selection.isCollapsed &&
+                event.currentTarget.contains(selection.anchorNode)
+              )
+                return
+
+              event.preventDefault()
               const nextPage = number + (horizontal > 0 ? 1 : -1)
 
-              if (nextPage >= 1 && nextPage <= selected.pageCount)
-                onPageChange(nextPage)
+              onPageSwipe(
+                nextPage >= 1 && nextPage <= selected.pageCount
+                  ? nextPage
+                  : undefined,
+              )
             }
           : undefined
       }

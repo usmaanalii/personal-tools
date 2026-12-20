@@ -1,7 +1,8 @@
 import './globals.css'
-import { AccountLink, AccountToolbar } from '@scratch-pages/ui'
+import { AccountLink, AccountToolbar, ProfileLink } from '@scratch-pages/ui'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
+import { AccountDestination } from '../components/account-destination'
 import { isAuthConfigured } from './auth/provider'
 import { getPageSession } from './auth/session'
 
@@ -24,12 +25,17 @@ export default async function RootLayout({
         <header>
           <AccountToolbar homeHref="/">
             {isAuthConfigured() && session.status === 'guest' && (
-              <AccountLink href="/sign-in">Sign in</AccountLink>
+              <AccountDestination href="/sign-in">
+                <AccountLink href="/sign-in">Sign in</AccountLink>
+              </AccountDestination>
             )}
             {session.status === 'authenticated' && (
-              <AccountLink href="/profile" variant="outline">
-                Profile
-              </AccountLink>
+              <AccountDestination href="/profile">
+                <ProfileLink
+                  href="/profile"
+                  identityLabel={session.identity.label}
+                />
+              </AccountDestination>
             )}
           </AccountToolbar>
         </header>

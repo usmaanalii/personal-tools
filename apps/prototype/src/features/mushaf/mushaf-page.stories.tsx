@@ -1,4 +1,4 @@
-import { Button } from '@scratch-pages/ui'
+import { AccountLink, AccountToolbar, Button } from '@scratch-pages/ui'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useId, useLayoutEffect, useState } from 'react'
 import { MushafPage, pageCount, type WordReference } from './mushaf-page'
@@ -45,6 +45,11 @@ const meta = {
         'Enables native word buttons and receives readable Arabic, the reference, the triggering button, and keyboard activation.',
       control: false,
     },
+    onPageSwipe: {
+      description:
+        'Called on a horizontal reading swipe, including at page boundaries.',
+      control: false,
+    },
     children: {
       description:
         'Optional content behind the reading lines, such as a page-background button.',
@@ -78,6 +83,52 @@ export const OpeningPages: Story = {
       <MushafPage number={2} assetBaseUrl={assetBaseUrl} />
     </div>
   ),
+}
+
+function ReadingWithToolbar({
+  initiallyRevealed,
+}: {
+  readonly initiallyRevealed: boolean
+}) {
+  const [revealed, setRevealed] = useState(initiallyRevealed)
+
+  return (
+    <div className="relative mx-auto max-w-96">
+      {revealed && (
+        <div className="absolute inset-x-0 top-0 z-10 border border-ui-border bg-ui-surface">
+          <AccountToolbar homeHref="#home">
+            <AccountLink href="#sign-in">Sign in</AccountLink>
+          </AccountToolbar>
+          <Button variant="outline" onClick={() => setRevealed(false)}>
+            Close page controls
+          </Button>
+        </div>
+      )}
+      <MushafPage number={19} assetBaseUrl={assetBaseUrl}>
+        <button
+          type="button"
+          aria-expanded={revealed}
+          aria-label={revealed ? 'Hide page controls' : 'Show page controls'}
+          className="absolute inset-0 w-full cursor-pointer border-0 bg-transparent focus-visible:outline-3 focus-visible:outline-ui-focus"
+          onClick={() => setRevealed(!revealed)}
+        >
+          {!revealed && (
+            <span className="absolute right-[4%] bottom-[1cqi] text-xs text-ui-muted">
+              Show page controls
+            </span>
+          )}
+        </button>
+      </MushafPage>
+    </div>
+  )
+}
+
+export const ReadingControlsHidden: Story = {
+  render: () => <ReadingWithToolbar initiallyRevealed={false} />,
+}
+
+export const ReadingControlsRevealed: Story = {
+  render: () => <ReadingWithToolbar initiallyRevealed />,
 }
 
 export const ControlledHighlights: Story = {

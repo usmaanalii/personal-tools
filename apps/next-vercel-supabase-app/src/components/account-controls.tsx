@@ -132,17 +132,20 @@ export function AccountControls({
         )}
       </Button>
       {deletionEnabled && session.status === 'authenticated' && (
-        <AccountDeletionDialog
-          key={session.identity.id}
-          identity={session.identity}
-          deletion={accountDeletionActions}
-          verifiedIntent={confirmation}
-          onDismiss={() => setConfirmation(undefined)}
-          onDeleted={() =>
-            window.location.replace('/?deletion=deleted#account')
-          }
-          disabled={pending}
-        />
+        <fieldset className="m-0 mt-4 min-w-0 border-0 border-t border-ui-border px-0 pt-3 pb-0">
+          <legend className="sr-only">Account deletion</legend>
+          <AccountDeletionDialog
+            key={session.identity.id}
+            identity={session.identity}
+            deletion={accountDeletionActions}
+            verifiedIntent={confirmation}
+            onDismiss={() => setConfirmation(undefined)}
+            onDeleted={() =>
+              window.location.replace('/?deletion=deleted#account')
+            }
+            disabled={pending}
+          />
+        </fieldset>
       )}
       {!signedIn && accountActions.requestEmailLink && (
         <EmailLinkForm

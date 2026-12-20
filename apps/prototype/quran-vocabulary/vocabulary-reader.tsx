@@ -60,6 +60,7 @@ function Reader() {
   const [pageAttempt, setPageAttempt] = useState(0)
   const [navigationError, setNavigationError] = useState<string | null>(null)
   const heading = useRef<HTMLHeadingElement | null>(null)
+  const controls = useRef<HTMLDivElement>(null)
   const wordElements = useRef(new Map<WordReference, HTMLButtonElement>())
   const selectedReference = useRef<WordReference | null>(null)
   const pendingFocus = useRef<WordReference | null>(null)
@@ -266,7 +267,10 @@ function Reader() {
           </Button>
         </div>
         {controlsOpen && (
-          <div className="absolute inset-x-0 top-full border-b border-ui-border bg-ui-surface">
+          <div
+            ref={controls}
+            className="absolute inset-x-0 top-full border-b border-ui-border bg-ui-surface"
+          >
             <PrototypeToolbarSlot />
             <nav aria-label="Page navigation" className="flex gap-2 px-4 py-2">
               <Button
@@ -305,11 +309,21 @@ function Reader() {
             heading.current?.focus()
             setPageAttempt((value) => value + 1)
           }}
-          onPageChange={(nextPage) =>
-            void navigate({
-              search: { page: nextPage, view: 'read', word: undefined },
-            })
-          }
+          onPageSwipe={(nextPage) => {
+            const focused = document.activeElement
+            if (
+              selected ||
+              (controls.current?.contains(focused) &&
+                focused?.matches(':focus-visible'))
+            )
+              return
+
+            setControlsOpen(false)
+            if (nextPage !== undefined)
+              void navigate({
+                search: { page: nextPage, view: 'read', word: undefined },
+              })
+          }}
           onWordActivate={(word) => {
             navigationSequence.current += 1
             setNavigationError(null)

@@ -159,7 +159,7 @@ describe('Prototype navigation', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
 
-  it('offers Profile from the Quran reader without inline account actions', async () => {
+  it('offers Profile with the current reader’s initial and no inline sign-out action', async () => {
     window.history.pushState({}, '', `${import.meta.env.BASE_URL}quran/`)
     render(
       <App
@@ -179,7 +179,8 @@ describe('Prototype navigation', () => {
 
     await screen.findByRole('heading', { name: 'Al-Fātiḥah' })
 
-    expect(screen.getByRole('link', { name: 'Profile' })).toBeVisible()
+    const profile = screen.getByRole('link', { name: 'Profile' })
+    expect(within(profile).getByText('R')).toBeVisible()
     expect(
       screen.queryByRole('button', { name: 'Sign out' }),
     ).not.toBeInTheDocument()

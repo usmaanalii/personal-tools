@@ -42,7 +42,7 @@ test('omits the optional legacy Quran.com route from the default Pages build', a
   expect(response.status()).toBe(404)
 })
 
-test('opens a numbered Mushaf link and keeps the chosen last page after reload', async ({
+test('restores the last Quran.com Mushaf page after refresh and a return from Sign in', async ({
   page,
 }) => {
   test.skip(!process.env.VITE_QURAN_COM_MUSHAF_HOSTED_URL?.endsWith('/pages/1'))
@@ -67,4 +67,13 @@ test('opens a numbered Mushaf link and keeps the chosen last page after reload',
   ).toBeVisible()
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
   await expect(page.getByRole('button', { name: 'Next page' })).toBeDisabled()
+
+  await page.getByRole('link', { name: 'Sign in' }).click()
+  await page.getByRole('link', { name: 'Return to reader' }).click()
+
+  await expect(page).toHaveURL(/\/mushaf\/\?source=quran-com&page=604$/)
+  await expect(
+    page.getByRole('region', { name: 'Mushaf page 604' }),
+  ).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
 })

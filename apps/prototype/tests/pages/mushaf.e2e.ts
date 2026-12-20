@@ -7,7 +7,7 @@ test.describe('touch navigation', () => {
     viewport: { width: 390, height: 844 },
   })
 
-  test('turns pages with swipes and still opens word details on tap', async ({
+  test('swipes dismiss page controls and taps still open word details', async ({
     page,
   }) => {
     const touch = await page.context().newCDPSession(page)
@@ -33,12 +33,15 @@ test.describe('touch navigation', () => {
     const firstPage = page.getByRole('region', { name: 'Mushaf page 394' })
     const firstWord = firstPage.getByRole('button').first()
     await expect(firstWord).toBeVisible()
-    const bounds = await firstWord.boundingBox()
-    if (!bounds) throw new Error('The first word has no bounds')
+    await page.getByText('Show page controls', { exact: true }).tap()
+    await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
+    const bounds = await firstPage.getByRole('button').last().boundingBox()
+    if (!bounds) throw new Error('The last word has no bounds')
     await swipe(50, 300, bounds.y + bounds.height / 2)
     await expect(
       page.getByRole('region', { name: 'Mushaf page 395' }),
     ).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
     await expect(
       page.getByRole('region', { name: 'Selected word' }),
     ).toHaveCount(0)
@@ -54,14 +57,50 @@ test.describe('touch navigation', () => {
     await expect(
       page.getByRole('region', { name: 'Mushaf page 604' }),
     ).toBeVisible()
-    await swipe(50, 300, 400)
+    await page.getByText('Show page controls', { exact: true }).tap()
+    await swipe(50, 300, 650)
     await expect(
       page.getByRole('region', { name: 'Mushaf page 604' }),
     ).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
     await expect(
       page.getByRole('region', { name: 'Selected word' }),
     ).toHaveCount(0)
   })
+})
+
+test('keeps the revealed toolbar inside the device safe area without moving the Mushaf', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const device = await page.context().newCDPSession(page)
+  const insets = { top: 48, left: 32, right: 32, bottom: 24 }
+  await device.send('Emulation.setSafeAreaInsetsOverride', { insets })
+  await page.goto('./mushaf/?page=19')
+  const reading = page.getByRole('region', { name: 'Mushaf page 19' })
+  await expect(reading.getByRole('button').first()).toBeVisible()
+  const before = await reading.boundingBox()
+
+  await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
+  const home = await page.getByRole('link', { name: 'Home' }).boundingBox()
+  const signIn = await page.getByRole('link', { name: 'Sign in' }).boundingBox()
+
+  expect(home?.y).toBeGreaterThanOrEqual(insets.top)
+  expect(home?.x).toBeGreaterThanOrEqual(insets.left)
+  expect((signIn?.x ?? 390) + (signIn?.width ?? 0)).toBeLessThanOrEqual(
+    390 - insets.right,
+  )
+  expect(await reading.boundingBox()).toEqual(before)
+
+  await page.setViewportSize({ width: 390, height: 620 })
+
+  await expect
+    .poll(async () => {
+      const bounds = await reading.boundingBox()
+      return bounds ? bounds.y + bounds.height : Infinity
+    })
+    .toBeLessThanOrEqual(621)
 })
 
 test('keeps the whole reading page stationary within the viewport', async ({
@@ -90,6 +129,20 @@ test('keeps the whole reading page stationary within the viewport', async ({
       )
       if (number === 9 && viewport.width < viewport.height) {
         expect(after?.width).toBeGreaterThan(viewport.width * 0.95)
+      }
+      if (number === 1 || number === 394) {
+        await page
+          .getByRole('button', { name: 'Show page controls' })
+          .press('Enter')
+        expect(await reading.boundingBox()).toEqual(before)
+        if (number === 394 && viewport.width > viewport.height) {
+          await reading
+            .getByRole('button')
+            .last()
+            .click({ trial: true, timeout: 1500 })
+        }
+        await page.getByRole('button', { name: 'Close page controls' }).click()
+        expect(await reading.boundingBox()).toEqual(before)
       }
     }
     await page

@@ -4,6 +4,7 @@ import App, { getPrototypeRoute } from './app/app'
 import { takeAuthCallback } from './app/auth-callback'
 import { getSupabaseConfig } from './app/supabase-config'
 import {
+  getSignInHref,
   getSignInReturn,
   rememberSignInReturn,
   takeSignInReturn,
@@ -22,10 +23,6 @@ const config = getSupabaseConfig()
 if (config) {
   const pendingReturn =
     incoming && incoming.kind !== 'deletion' ? takeSignInReturn() : undefined
-  const signInReturn =
-    route === 'sign-in'
-      ? (getSignInReturn(window.location.search) ?? import.meta.env.BASE_URL)
-      : undefined
   const redirectTo = new URL(
     `${import.meta.env.BASE_URL}quran/`,
     window.location.origin,
@@ -40,10 +37,28 @@ if (config) {
           import.meta.env.VITE_ACCOUNT_DELETION_ENABLED === 'true',
       })
 
-      if (pendingReturn && (await auth.callback) === 'complete') {
-        window.location.replace(pendingReturn)
-        return
+      if (pendingReturn) {
+        const result = await auth.callback
+        if (result === 'complete') {
+          window.location.replace(pendingReturn)
+          return
+        }
+
+        if (result) {
+          const origin = window.location.origin
+          window.history.replaceState(
+            window.history.state,
+            '',
+            getSignInHref(new URL(pendingReturn, origin)),
+          )
+        }
       }
+
+      const signInReturn =
+        getPrototypeRoute() === 'sign-in'
+          ? (getSignInReturn(window.location.search) ??
+            import.meta.env.BASE_URL)
+          : undefined
 
       root.render(
         <StrictMode>

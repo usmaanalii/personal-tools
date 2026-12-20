@@ -61,7 +61,29 @@ export default function MushafLab({
   const [selection, setSelection] = useState<MushafWordActivation | null>(null)
   const [controlsOpen, setControlsOpen] = useState(false)
   const controlsToggle = useRef<HTMLButtonElement>(null)
+  const controls = useRef<HTMLDivElement>(null)
+  const focusRevealedControls = useRef(false)
   const heading = useRef<HTMLHeadingElement>(null)
+
+  useEffect(() => {
+    if (!controlsOpen || !focusRevealedControls.current) return
+
+    focusRevealedControls.current = false
+    controls.current?.querySelector('a')?.focus({ preventScroll: true })
+  }, [controlsOpen])
+
+  useEffect(() => {
+    function restoreReadingMode(event: PageTransitionEvent) {
+      if (!event.persisted) return
+
+      if (controls.current?.contains(document.activeElement))
+        controlsToggle.current?.focus({ preventScroll: true })
+      setControlsOpen(false)
+    }
+
+    window.addEventListener('pageshow', restoreReadingMode)
+    return () => window.removeEventListener('pageshow', restoreReadingMode)
+  }, [])
 
   useEffect(() => {
     function restoreLocation() {
@@ -133,127 +155,148 @@ export default function MushafLab({
         </div>
       )}
       {controlsOpen && (
-        <div className="fixed inset-x-0 top-0 z-20 mx-auto max-h-dvh max-w-[44rem] overflow-y-auto rounded-ui-card border border-ui-border bg-ui-surface p-4 shadow-ui-card">
+        <div
+          ref={controls}
+          className="fixed top-[env(safe-area-inset-top)] right-[env(safe-area-inset-right)] left-[env(safe-area-inset-left)] z-20 mx-auto max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-[44rem] overflow-y-auto rounded-ui-card border border-ui-border bg-ui-surface p-4 shadow-ui-card"
+        >
           <PrototypeToolbarSlot location={location.url} />
-          <h1
-            ref={heading}
-            tabIndex={-1}
-            className="mt-2 mb-1 font-ui-heading text-3xl font-bold"
-          >
-            Mushaf layout lab
-          </h1>
-          <p className="mt-0 mb-3 text-sm text-ui-muted">
-            {source === 'tarteel'
-              ? 'QCF V2 (1421H print)'
-              : 'QCF V2 (1441H print)'}
-            {' · '}
-            {lastPage === 1 ? 'Page 1 only' : `${lastPage} pages`}
-          </p>
-          {source === 'quran-com' && (
-            <p className="mt-0 mb-3 text-sm text-ui-muted">
-              Data and font provided by{' '}
-              <a
-                className="text-ui-primary underline focus-visible:outline-3 focus-visible:outline-ui-focus"
-                href="https://quran.foundation/"
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+            <div>
+              <h1
+                ref={heading}
+                tabIndex={-1}
+                className="mt-2 mb-1 font-ui-heading text-3xl font-bold"
               >
-                Quran Foundation
-              </a>
-              .
-            </p>
-          )}
-          <label className="mb-3 grid w-fit gap-1 text-sm">
-            Mushaf source
-            <select
-              className="min-h-11 rounded-ui-control border border-ui-border bg-ui-surface px-2 focus-visible:outline-3 focus-visible:outline-ui-focus"
-              value={source}
-              onChange={(event) => {
-                const next =
-                  event.currentTarget.value === 'quran-com'
-                    ? 'quran-com'
-                    : 'tarteel'
-                const fallback =
-                  next === 'quran-com' && number > foundation.pageCount
+                Mushaf layout lab
+              </h1>
+              <p className="mt-0 mb-3 text-sm text-ui-muted">
+                {source === 'tarteel'
+                  ? 'QCF V2 (1421H print)'
+                  : 'QCF V2 (1441H print)'}
+                {' · '}
+                {lastPage === 1 ? 'Page 1 only' : `${lastPage} pages`}
+              </p>
+              {source === 'quran-com' && (
+                <p className="mt-0 mb-3 text-sm text-ui-muted">
+                  Data and font provided by{' '}
+                  <a
+                    className="text-ui-primary underline focus-visible:outline-3 focus-visible:outline-ui-focus"
+                    href="https://quran.foundation/"
+                  >
+                    Quran Foundation
+                  </a>
+                  .
+                </p>
+              )}
+              <label className="mb-3 grid w-fit gap-1 text-sm">
+                Mushaf source
+                <select
+                  className="min-h-11 rounded-ui-control border border-ui-border bg-ui-surface px-2 focus-visible:outline-3 focus-visible:outline-ui-focus"
+                  value={source}
+                  onChange={(event) => {
+                    const next =
+                      event.currentTarget.value === 'quran-com'
+                        ? 'quran-com'
+                        : 'tarteel'
+                    const fallback =
+                      next === 'quran-com' && number > foundation.pageCount
 
-                changePage(
-                  fallback ? 1 : number,
-                  next,
-                  fallback
-                    ? ['Quran.com only supports page 1 in this preview.']
-                    : [],
-                )
-              }}
-            >
-              <option value="tarteel">Tarteel / QUL</option>
-              <option value="quran-com">Quran.com</option>
-            </select>
-          </label>
-          <Button
-            variant="outline"
-            size="compact"
-            onClick={() => {
-              setControlsOpen(false)
-              controlsToggle.current?.focus()
-            }}
-          >
-            Close page controls
-          </Button>
-          {lastPage > 1 && (
-            <div className="mb-4 flex flex-wrap items-end gap-2">
-              <form
-                className="flex items-end gap-2"
-                onSubmit={(event) => {
-                  event.preventDefault()
-
-                  const page = Number(entered)
-
-                  if (validPage(page) && page <= lastPage) changePage(page)
+                    changePage(
+                      fallback ? 1 : number,
+                      next,
+                      fallback
+                        ? ['Quran.com only supports page 1 in this preview.']
+                        : [],
+                    )
+                  }}
+                >
+                  <option value="tarteel">Tarteel / QUL</option>
+                  <option value="quran-com">Quran.com</option>
+                </select>
+              </label>
+            </div>
+            <div className="grid justify-items-start gap-3 sm:justify-items-end">
+              <Button
+                variant="outline"
+                size="compact"
+                onClick={() => {
+                  setControlsOpen(false)
+                  controlsToggle.current?.focus()
                 }}
               >
-                <label className="grid gap-1 text-sm">
-                  Page number
-                  <input
-                    className="min-h-11 w-24 rounded-ui-control border border-ui-border bg-ui-surface px-2 focus-visible:outline-3 focus-visible:outline-ui-focus"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={lastPage}
-                    step={1}
-                    required
-                    value={entered}
-                    onChange={(event) => setEntered(event.currentTarget.value)}
-                  />
-                </label>
-                <Button type="submit" variant="outline" size="compact">
-                  Go
-                </Button>
-              </form>
-              <Button
-                variant="outline"
-                size="compact"
-                aria-label="Previous page"
-                disabled={number === 1}
-                onClick={() => changePage(number - 1)}
-              >
-                Previous
+                Close page controls
               </Button>
-              <Button
-                variant="outline"
-                size="compact"
-                aria-label="Next page"
-                disabled={number === lastPage}
-                onClick={() => changePage(number + 1)}
-              >
-                Next
-              </Button>
+              {lastPage > 1 && (
+                <div className="flex flex-wrap items-end gap-2">
+                  <form
+                    className="flex items-end gap-2"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+
+                      const page = Number(entered)
+
+                      if (validPage(page) && page <= lastPage) changePage(page)
+                    }}
+                  >
+                    <label className="grid gap-1 text-sm">
+                      Page number
+                      <input
+                        className="min-h-11 w-24 rounded-ui-control border border-ui-border bg-ui-surface px-2 focus-visible:outline-3 focus-visible:outline-ui-focus"
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={lastPage}
+                        step={1}
+                        required
+                        value={entered}
+                        onChange={(event) =>
+                          setEntered(event.currentTarget.value)
+                        }
+                      />
+                    </label>
+                    <Button type="submit" variant="outline" size="compact">
+                      Go
+                    </Button>
+                  </form>
+                  <Button
+                    variant="outline"
+                    size="compact"
+                    aria-label="Previous page"
+                    disabled={number === 1}
+                    onClick={() => changePage(number - 1)}
+                  >
+                    Previous
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="compact"
+                    aria-label="Next page"
+                    disabled={number === lastPage}
+                    onClick={() => changePage(number + 1)}
+                  >
+                    Next
+                  </Button>
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </div>
       )}
       <div className="flex w-full justify-center [--mushaf-available-height:100dvh]">
         <MushafPage
           number={number}
           source={source === 'quran-com' ? foundation : undefined}
-          onPageChange={changePage}
+          onPageSwipe={(page) => {
+            const focused = document.activeElement
+            if (
+              controls.current?.contains(focused) &&
+              focused?.matches('input, select, textarea, :focus-visible')
+            )
+              return
+
+            setControlsOpen(false)
+            if (page !== undefined) changePage(page)
+          }}
           onRetry={() =>
             (heading.current ?? controlsToggle.current)?.focus({
               preventScroll: true,
@@ -278,8 +321,20 @@ export default function MushafLab({
               controlsOpen ? 'Hide page controls' : 'Show page controls'
             }
             aria-expanded={controlsOpen}
-            onClick={() => setControlsOpen((open) => !open)}
-          />
+            onClick={(event) => {
+              focusRevealedControls.current =
+                !controlsOpen &&
+                event.detail === 0 &&
+                event.currentTarget === document.activeElement
+              setControlsOpen(!controlsOpen)
+            }}
+          >
+            {!controlsOpen && (
+              <span className="pointer-events-none absolute right-[4%] bottom-[1cqi] font-ui-body text-xs leading-none text-ui-muted">
+                Show page controls
+              </span>
+            )}
+          </button>
         </MushafPage>
       </div>
       {selection && (

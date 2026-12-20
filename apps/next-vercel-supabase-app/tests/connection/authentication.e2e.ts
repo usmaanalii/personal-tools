@@ -15,6 +15,9 @@ test('opens and refreshes Sign in from the toolbar without an inline Google butt
 
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
   await expect(
+    page.getByRole('banner').getByRole('link', { name: 'Sign in' }),
+  ).toHaveCount(0)
+  await expect(
     page.getByRole('button', { name: 'Sign in with Google' }),
   ).toBeVisible()
   await expect(
@@ -101,7 +104,9 @@ test('returns deletion verification to Profile, restores focus on Escape and con
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
   await page.getByRole('link', { name: 'Profile' }).click()
-  const open = page.getByRole('button', { name: 'Delete account' })
+  const open = page
+    .getByRole('group', { name: 'Account deletion' })
+    .getByRole('button', { name: 'Delete account' })
   await expect(open).toBeVisible()
 
   const dialog = page.getByRole('dialog', { name: 'Delete account' })
