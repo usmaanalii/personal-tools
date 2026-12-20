@@ -22,6 +22,7 @@ Follow the root test-allocation policy, with these Prototype-specific requiremen
 - When adding, removing, or reordering focusable controls in a shared header, check the existing keyboard journeys on affected Prototype pages and run them in Playwright before pushing.
 - Colocate Vitest page tests with their owning prototype. Keep the page and its integration tests beside the route’s HTML entry. Shared routing tests belong in `src/app/`. Group browser journeys and domain fixtures under `tests/prototypes/<domain>/`. Keep domain-neutral harness code and HTTP checks under `tests/infrastructure/`.
 - Test the static-server HTTP contract once in Vitest’s Node project. If the runner reports `listen EPERM` when binding to loopback, rerun that suite in an environment that permits loopback and report both results.
+- When a Node test converts a file URL to a filesystem path, use `fileURLToPath` so paths containing spaces and other encoded characters resolve correctly.
 - Use `.e2e.ts` consistently for browser tests; deployment-only cases use `*-deployment.e2e.ts` and are selected by configuration.
 
 For app boundaries and promotion, see the [application architecture guide](../../docs/application-architecture.md).
