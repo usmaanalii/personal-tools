@@ -1,5 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../infrastructure/accessibility'
 
 test('opens the coverage page directly and after refresh', async ({ page }) => {
   await page.goto('./quran-data-coverage/')
@@ -14,6 +13,7 @@ test('opens the coverage page directly and after refresh', async ({ page }) => {
 
 test('fits the built coverage page and supports keyboard lookup on a narrow screen', async ({
   page,
+  expectNoAxeViolations,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.route(
@@ -58,5 +58,5 @@ test('fits the built coverage page and supports keyboard lookup on a narrow scre
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   )
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await expectNoAxeViolations()
 })

@@ -69,4 +69,4 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
-export const Comparison: Story = {}
+export const Comparison: Story = { tags: ['axe-best-practices'] }

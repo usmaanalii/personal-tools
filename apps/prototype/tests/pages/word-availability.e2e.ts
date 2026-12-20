@@ -1,5 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../infrastructure/accessibility'
 
 test('loads the comparison directly and after refresh', async ({ page }) => {
   await page.goto('./quran-word-availability/')
@@ -11,6 +10,7 @@ test('loads the comparison directly and after refresh', async ({ page }) => {
 
 test('fits a dense Arabic verse and supports keyboard selection when the web font is unavailable', async ({
   page,
+  expectNoAxeViolations,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.route('https://fonts.googleapis.com/**', (route) => route.abort())
@@ -39,5 +39,5 @@ test('fits a dense Arabic verse and supports keyboard selection when the web fon
     'Corpus: Available. Lane: Available. Mufradāt: Unavailable.',
   )
   await expect(firstWord).toBeFocused()
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await expectNoAxeViolations()
 })

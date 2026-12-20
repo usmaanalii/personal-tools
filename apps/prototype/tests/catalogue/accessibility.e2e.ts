@@ -1,13 +1,18 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
 import { z } from 'zod'
+import { expect, test } from '../infrastructure/accessibility'
+
+const wcagTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 const storyIndexSchema = z.object({
   entries: z.record(
     z.string(),
-    z.object({ id: z.string(), type: z.enum(['story', 'docs']) }),
+    z.object({
+      id: z.string(),
+      type: z.enum(['story', 'docs']),
+      tags: z.array(z.string()).optional(),
+    }),
   ),
 })
 
@@ -39,8 +44,11 @@ declare global {
   }
 }
 
-for (const { id } of stories) {
-  test(`${id} has no automated WCAG A or AA violations`, async ({ page }) => {
+for (const { id, tags } of stories) {
+  test(`${id} has no axe accessibility violations`, async ({
+    page,
+    expectNoAxeViolations,
+  }) => {
     await page.goto(`iframe.html?viewMode=story&id=${encodeURIComponent(id)}`)
 
     // Storybook finishes its loaders and play function before emitting this event.
@@ -53,17 +61,10 @@ for (const { id } of stories) {
     expect(await finished.jsonValue()).toMatchObject({ status: 'success' })
     await page.evaluate(() => document.fonts.ready)
 
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .analyze()
-
-    expect(
-      violations.map(({ id, help, helpUrl, nodes }) => ({
-        id,
-        help,
-        helpUrl,
-        targets: nodes.map(({ target }) => target),
-      })),
-    ).toEqual([])
+    await expectNoAxeViolations(
+      tags?.includes('axe-best-practices')
+        ? [...wcagTags, 'best-practice']
+        : wcagTags,
+    )
   })
 }

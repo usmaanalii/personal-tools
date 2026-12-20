@@ -13,6 +13,14 @@ test('Pages and catalogue browser specs select their own workflow and Biome', ()
   }
 })
 
+test('the shared Pages accessibility fixture selects Pages and Biome', () => {
+  const { tasks } = verificationPlan([
+    'apps/prototype/tests/infrastructure/accessibility.ts',
+  ])
+
+  assert.deepEqual(tasks, new Set(['pages', 'biome']))
+})
+
 const all = [
   'next',
   'prototype',

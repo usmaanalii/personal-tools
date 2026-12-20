@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../infrastructure/accessibility'
 
 test('opens both public policies and reloads them under the Pages prefix', async ({
   page,
+  expectNoAxeViolations,
 }) => {
   test.skip(!process.env.VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE)
 
@@ -17,7 +17,7 @@ test('opens both public policies and reloads them under the Pages prefix', async
   await expect(
     page.getByRole('banner').getByRole('link', { name: 'Home' }),
   ).toBeVisible()
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await expectNoAxeViolations()
 
   await page.getByRole('link', { name: 'Terms of Use' }).click()
   await expect(page).toHaveURL(/\/terms\/$/)
@@ -28,5 +28,5 @@ test('opens both public policies and reloads them under the Pages prefix', async
   await expect(
     page.getByRole('banner').getByRole('link', { name: 'Home' }),
   ).toBeVisible()
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await expectNoAxeViolations()
 })

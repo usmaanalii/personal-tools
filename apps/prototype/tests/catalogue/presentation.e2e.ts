@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test'
-import AxeBuilder from '@axe-core/playwright'
+import { expect, test } from '../infrastructure/accessibility'
 
 test('links from standalone Storybook to the Mushaf layout URL', async ({
   page,
@@ -37,6 +36,7 @@ test('keeps the word dialog in the shared body typeface outside the reader subtr
 for (const composition of ['stacked', 'parallel-translation']) {
   test(`arranges the ${composition} verse composition and stacks it without overflow on narrow canvases`, async ({
     page,
+    expectNoAxeViolations,
   }) => {
     // Only the browser can measure the responsive composition and pointer targets.
     await page.setViewportSize({ width: 1000, height: 900 })
@@ -83,7 +83,7 @@ for (const composition of ['stacked', 'parallel-translation']) {
           document.documentElement.clientWidth,
       ),
     ).toBe(true)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await expectNoAxeViolations()
   })
 }
 
@@ -106,5 +106,4 @@ test('applies distinct semantic mappings to the rendered shared controls', async
   expect(await alternateControl.evaluate(background)).not.toBe(
     await defaultControl.evaluate(background),
   )
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })

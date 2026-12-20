@@ -34,6 +34,7 @@ const rootInputs = new Map([
   ['.github/workflows/next-app.yml', ['next']],
   ['.github/workflows/vercel-app.yml', ['next']],
   ['.github/workflows/account-deletion-production.yml', ['functions']],
+  ['apps/prototype/tests/infrastructure/accessibility.ts', ['pages']],
   ['.github/workflows/quran-mushaf-sync.yml', ['functions']],
   ['.github/actions/setup-release-node/action.yml', applicationTasks],
   ['.github/workflows/database-tests.yml', ['database']],
