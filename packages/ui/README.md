@@ -11,7 +11,7 @@ pnpm --filter @scratch-pages/ui storybook        # Local catalogue on port 6006
 pnpm --filter @scratch-pages/ui build:storybook  # Standalone static output
 pnpm build:pages                                # Prototype plus Storybook
 pnpm test:pages                                 # Check the combined artifact in Chromium
-pnpm test:catalogue                             # Check built component presentation
+pnpm test:catalogue                             # Check built component presentation and accessibility
 ```
 
 Install the browser first with `pnpm --filter prototype exec playwright install --with-deps chromium`. `test:pages` uses the existing Prototype browser dependency and static server; it does not rebuild. The local Quran route check reuses its existing HTTP fixture; Storybook assets are never intercepted. Avoid running the other Prototype browser suite at the same time because both use port 5173.
@@ -20,7 +20,11 @@ Standalone output is `packages/ui/storybook-static/`. The combined build creates
 
 **Prototypes** has one MDX entry for each published prototype URL. Use the deployed routes as the catalogue inventory, including directly addressable legacy routes. The standalone catalogue links to the public site. The embedded catalogue links to sibling routes and includes the legacy Quran.com Mushaf entry when the build serves that route. When adding a conditional route, verify the embedded sidebar and its links with the route enabled and disabled.
 
-**Themes** contains **Foundations** and **Components**. Foundations includes the semantic theme comparison, which applies the optional `@scratch-pages/design-tokens/catalogue.css` mapping to shared controls. Components includes reusable controls, MushafPage and the stacked and parallel Quran verse examples. `pnpm test:catalogue` checks presentation on port 5174, including responsive verse composition, dialog typography, theme tokens and accessibility. `pnpm test:pages` verifies the embedded catalogue, its prototype links and asset loading.
+**Themes** contains **Foundations** and **Components**. Foundations includes the semantic theme comparison, which applies the optional `@scratch-pages/design-tokens/catalogue.css` mapping to shared controls. Components includes reusable controls, MushafPage and the stacked and parallel Quran verse examples. `pnpm test:catalogue` checks presentation on port 5174, including responsive verse composition, dialog typography and theme tokens. `pnpm test:pages` verifies the embedded catalogue, its prototype links and asset loading.
+
+The catalogue suite discovers every story from the standalone build's `index.json` and runs axe's automated WCAG 2.2 A and AA checks in Chromium. New stories are picked up on the next build. Each scan runs after Storybook finishes rendering and any `play` function completes. Use a story or a `play` function to expose additional states such as an open dialog. MDX documentation pages are outside this sweep. Keep targeted application checks for full-page and interaction coverage, and review keyboard and screen-reader behaviour manually.
+
+To run just the accessibility sweep, build standalone Storybook and run `pnpm test:catalogue accessibility.e2e.ts`. Failures identify the story, axe rule and affected selectors.
 
 Import controls from `@scratch-pages/ui` and import `@scratch-pages/ui/styles.css` in the consuming stylesheet. When composing with app-local Tailwind classes, register the app sources with `@source` in that stylesheet; shared control classes are scanned by the package. Styling uses tokens and complete literal utility strings. Button accepts `variant="primary" | "outline" | "ghost"` and `size="default" | "icon" | "compact"`; give icon-only actions an accessible name. Input needs a visible label; ViewSwitcher owns native grouped button semantics while its caller owns the selected value. Dialog owns the Radix integration, modal semantics and shared overlay/surface styles; consumers own responsive dimensions, naming through `DialogTitle`, and dismissal behavior.
 

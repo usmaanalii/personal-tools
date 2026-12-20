@@ -114,7 +114,7 @@ hosted run, and confirm the job is skipped on unaffected runs.
 
 Changes in `packages/design-tokens/**` or `packages/ui/**` cause Pages, Prototype E2E and Next checks to run, including the PR change-detection steps. Pages builds and checks the shared UI Storybook catalogue as part of its combined artifact. Next independently builds and checks its consumer; it does not repeat the catalogue build.
 
-The short frontend/function Vitest suites remain in Pages to prevent publication on failure and in Prototype E2E for independently dispatched verification. Pages browser checks cover artifact assembly, nested catalogue assets and route refresh. The separate `test:catalogue` step checks semantic control mapping, portal typography and responsive composition in the standalone Storybook build. Prototype's browser suite covers app routing, focus and responsive integration. Detailed state behaviour belongs in Vitest.
+The short frontend/function Vitest suites remain in Pages to prevent publication on failure and in Prototype E2E for independently dispatched verification. Pages browser checks cover artifact assembly, nested catalogue assets and route refresh. The separate `test:catalogue` step checks semantic control mapping, portal typography and responsive composition in the standalone Storybook build. It also runs axe against every indexed story in Chromium. An axe violation fails **Pages quality and routing** on selected PR and release runs. Prototype's browser suite covers app routing, focus and responsive integration. Detailed state behaviour belongs in Vitest.
 
 The connection browser journeys run axe accessibility scans alongside their short route and action checks.
 

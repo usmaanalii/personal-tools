@@ -164,7 +164,7 @@ jobs:
       - name: Build standalone Storybook
         if: needs.selection.outputs.verify_pages == 'true'
         run: pnpm --filter @scratch-pages/ui build:storybook
-      - name: Verify catalogue component presentation
+      - name: Verify catalogue presentation and accessibility
         if: needs.selection.outputs.verify_pages == 'true'
         run: pnpm test:catalogue
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
