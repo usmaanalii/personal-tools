@@ -375,6 +375,28 @@ test.describe('touch navigation', () => {
     viewport: { width: 390, height: 844 },
   })
 
+  test('opens page controls when the landscape hint overlaps a word', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 667, height: 375 })
+    await page.goto('quran-vocabulary/?page=19')
+    const mushaf = page.getByRole('region', { name: 'Mushaf page 19' })
+    await expect(mushaf.getByRole('button').first()).toBeVisible()
+    const hint = page.getByText('Show page controls', { exact: true })
+    const bounds = await hint.boundingBox()
+
+    if (!bounds) throw new Error('The page controls hint has no bounds')
+
+    await page.touchscreen.tap(
+      bounds.x + bounds.width / 2,
+      bounds.y + bounds.height / 2,
+    )
+
+    await expect(
+      page.getByRole('navigation', { name: 'Page navigation' }),
+    ).toBeVisible()
+  })
+
   test('scrolls the landscape page vertically without turning it', async ({
     page,
   }) => {
