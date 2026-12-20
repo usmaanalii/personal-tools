@@ -33,6 +33,9 @@ Equivalent occurrences share that status across pages. **Highlight known
 words** controls the background tint while the word keeps its accessible Known
 description. Remove a word to reveal **Undo removal**, or mark it again to save
 a new learning occurrence. Progress is refreshed when the reader regains focus.
+The page controls show the percentage of selectable words confirmed as known,
+and report words whose identity could not be verified. Coverage is unavailable
+when no words can be verified or the status request fails.
 
 Learning requires the vocabulary Edge Function and its private source files.
 See the [vocabulary identity guide](../../docs/architecture/quran-vocabulary-identities.md)

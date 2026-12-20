@@ -1,0 +1,23 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { PageCoverage } from './page-coverage'
+
+const meta = {
+  title: 'Prototypes/Quran vocabulary/Page coverage',
+  component: PageCoverage,
+} satisfies Meta<typeof PageCoverage>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const Zero: Story = {
+  args: { coverage: { percent: 0, unverified: 0 }, unverified: 0 },
+}
+export const Partial: Story = {
+  args: { coverage: { percent: 60, unverified: 10 }, unverified: 10 },
+}
+export const Full: Story = {
+  args: { coverage: { percent: 100, unverified: 0 }, unverified: 0 },
+}
+export const Unavailable: Story = {
+  args: { coverage: undefined, unverified: 2 },
+}

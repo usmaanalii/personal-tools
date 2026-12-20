@@ -1,3 +1,4 @@
+import { getPageCoverage } from './coverage'
 import { useEffect, useRef, useState } from 'react'
 import type { WordReference } from '../src/features/mushaf/mushaf-page'
 import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
@@ -53,7 +54,15 @@ export function useVocabularyLearning({
         const results = await client.getPageStatus(refs, controller.signal)
 
         if (!controller.signal.aborted) {
-          setPageStatuses({ page, results })
+          setPageStatuses({
+            page,
+            results: refs.map((occurrence) => ({
+              occurrence,
+              status:
+                results.find((result) => result.occurrence === occurrence)
+                  ?.status ?? 'unresolved',
+            })),
+          })
           setFailedLearningPage(undefined)
           setRemovedWord((receipt) =>
             receipt &&
@@ -159,6 +168,15 @@ export function useVocabularyLearning({
           : undefined
 
   return {
+    coverage:
+      pageStatuses?.page === page && failedLearningPage !== page
+        ? getPageCoverage(pageStatuses.results.map(({ status }) => status))
+        : undefined,
+    unverified:
+      pageStatuses?.page === page && failedLearningPage !== page
+        ? pageStatuses.results.filter(({ status }) => status === 'unresolved')
+            .length
+        : 0,
     action: learningAction,
     canUndo: Boolean(undoReceipt),
     change: changeLearning,

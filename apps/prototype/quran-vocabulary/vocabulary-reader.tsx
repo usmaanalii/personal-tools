@@ -27,6 +27,7 @@ import type { ReaderAuth } from '../src/app/reader-account'
 import { createLearningClient } from './learning-client'
 import { LearningActions } from './learning-actions'
 import { useVocabularyLearning } from './use-vocabulary-learning'
+import { PageCoverage } from './page-coverage'
 
 type Context = {
   readonly getAccessToken: ReaderAuth['getVocabularyAccessToken']
@@ -315,6 +316,12 @@ function Reader() {
             <p className="text-sm">
               Page {page} of {pageCount}
             </p>
+            {learningClient && (
+              <PageCoverage
+                coverage={learning.coverage}
+                unverified={learning.unverified}
+              />
+            )}
             {learningClient && (
               <Button
                 variant="outline"
