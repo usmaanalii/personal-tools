@@ -18,6 +18,7 @@ type WordDialogProps = {
   readonly meaning: string
   readonly learning?: ReactNode
   readonly learningLookupFailed?: boolean
+  readonly learningRemovalChanged?: boolean
   readonly onRetryLearning?: () => void
   readonly navigationError: string | null
   readonly loadingWord: boolean
@@ -35,6 +36,7 @@ export function WordDialog({
   meaning,
   learning,
   learningLookupFailed,
+  learningRemovalChanged,
   onRetryLearning,
   navigationError,
   loadingWord,
@@ -46,6 +48,10 @@ export function WordDialog({
 }: WordDialogProps) {
   const previousButton = useRef<HTMLButtonElement | null>(null)
   const nextButton = useRef<HTMLButtonElement | null>(null)
+  const dialogHeading = useRef<HTMLHeadingElement>(null)
+  const learningActions = useRef<HTMLDivElement>(null)
+  const retryKnownWordsButton = useRef<HTMLButtonElement>(null)
+  const focusedLearningControl = useRef<HTMLButtonElement>(null)
   const pendingMove = useRef<{
     direction: -1 | 1
     ref: NonNullable<WordDialogProps['selected']>['ref']
@@ -81,14 +87,38 @@ export function WordDialog({
       target?.focus()
   }, [loadingWord, navigationError, selected])
 
+  useLayoutEffect(() => {
+    const control = focusedLearningControl.current
+
+    if (!selected || !control || control.isConnected) return
+
+    focusedLearningControl.current = null
+    const nextTarget =
+      learningActions.current?.querySelector('button') ?? dialogHeading.current
+
+    nextTarget?.focus()
+  })
+
   return (
     <DialogRoot open={selected !== null} onOpenChange={onOpenChange}>
       <DialogContent
         className="!m-0 !h-dvh !max-h-none !w-full !rounded-none !border-0 !overflow-hidden flex flex-col pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]"
         onCloseAutoFocus={onCloseAutoFocus}
+        onFocusCapture={(event) => {
+          const button = event.target
+
+          focusedLearningControl.current =
+            button instanceof HTMLButtonElement &&
+            (button === retryKnownWordsButton.current ||
+              learningActions.current?.contains(button))
+              ? button
+              : null
+        }}
       >
         <header className="flex shrink-0 items-center justify-between gap-4 pt-[max(1rem,env(safe-area-inset-top))]">
-          <DialogTitle className="m-0">Word details</DialogTitle>
+          <DialogTitle ref={dialogHeading} tabIndex={-1} className="m-0">
+            Word details
+          </DialogTitle>
           <DialogClose asChild>
             <Button variant="outline" size="compact">
               Close word details
@@ -127,11 +157,20 @@ export function WordDialog({
                 {meaning === 'Unable to load meaning' && (
                   <Button onClick={onRetryMeaning}>Retry meaning</Button>
                 )}
-                {learning}
+                <div ref={learningActions}>{learning}</div>
+                {learningRemovalChanged && (
+                  <p role="alert">
+                    This word changed. The removal can no longer be undone.
+                  </p>
+                )}
                 {learningLookupFailed && (
                   <>
                     <p role="alert">Could not load known words.</p>
-                    <Button variant="outline" onClick={onRetryLearning}>
+                    <Button
+                      ref={retryKnownWordsButton}
+                      variant="outline"
+                      onClick={onRetryLearning}
+                    >
                       Retry known words
                     </Button>
                   </>

@@ -37,6 +37,10 @@ const learnedWord = z.object({
   occurrence: VocabularyOccurrenceSchema,
   learned_at: z.iso.datetime({ offset: true }),
 })
+// PostgREST serializes a null composite as a row whose fields are all null.
+const undoResult = learnedWord
+  .or(z.object({ occurrence: z.null(), learned_at: z.null() }))
+  .nullable()
 
 function json(body: unknown, status: number) {
   return Response.json(body, {
@@ -80,7 +84,7 @@ export function createVocabularyLearningEndpoint({
     return response.json()
   }
 
-  async function handle(request: Request) {
+  async function handleLearningPost(request: Request) {
     const authorization = request.headers.get('authorization')
 
     if (!authorization?.startsWith('Bearer ')) {
@@ -115,15 +119,18 @@ export function createVocabularyLearningEndpoint({
         const candidates = [
           ...new Set(occurrences.flatMap(({ key }) => (key ? [key] : []))),
         ]
-        const known = new Set(
+        const knownIdentityKeys = new Set(
           z
             .array(VocabularyArabicKeySchema)
             .parse(await rpc('known_keys', { candidates }, authorization)),
         )
-        const results = occurrences.map(({ occurrence, key }) => ({
-          occurrence,
-          status: key ? (known.has(key) ? 'known' : 'unknown') : 'unresolved',
-        }))
+        const results = occurrences.map(({ occurrence, key }) => {
+          if (!key) return { occurrence, status: 'unresolved' }
+
+          const status = knownIdentityKeys.has(key) ? 'known' : 'unknown'
+
+          return { occurrence, status }
+        })
 
         return json({ results }, 200)
       }
@@ -133,26 +140,28 @@ export function createVocabularyLearningEndpoint({
 
       if (!key) return json({ error: 'word_unavailable' }, 422)
 
-      const ownerWord = { owner_id: account.id, word_key: key }
+      const ownerAndIdentityArgs = { owner_id: account.id, word_key: key }
 
       if (action === 'remove') {
         const receipt = z
           .uuid()
           .nullable()
-          .parse(await rpc('remove_word', ownerWord))
+          .parse(await rpc('remove_word', ownerAndIdentityArgs))
 
         return json({ removalId: receipt }, 200)
       }
 
       if (action === 'undo') {
-        const restored = learnedWord.nullable().parse(
+        const restored = undoResult.parse(
           await rpc('undo_remove_word', {
-            ...ownerWord,
+            ...ownerAndIdentityArgs,
             expected_removal_id: input.data.removalId,
           }),
         )
 
-        if (!restored) return json({ error: 'removal_changed' }, 409)
+        if (!restored || restored.occurrence === null) {
+          return json({ error: 'removal_changed' }, 409)
+        }
 
         return json(
           { occurrence: restored.occurrence, learnedAt: restored.learned_at },
@@ -167,7 +176,7 @@ export function createVocabularyLearningEndpoint({
 
       const record = learnedWord.parse(
         await rpc('learn_word', {
-          ...ownerWord,
+          ...ownerAndIdentityArgs,
           word_version: index.identityVersion,
           word_occurrence: occurrence,
         }),
@@ -182,6 +191,17 @@ export function createVocabularyLearningEndpoint({
     }
   }
 
+  async function respondToLearningMethod(request: Request) {
+    switch (request.method) {
+      case 'OPTIONS':
+        return new Response(null, { status: 204 })
+      case 'POST':
+        return handleLearningPost(request)
+      default:
+        return json({ error: 'method_not_allowed' }, 405)
+    }
+  }
+
   return async (request: Request) => {
     const origin = request.headers.get('origin')
 
@@ -189,12 +209,7 @@ export function createVocabularyLearningEndpoint({
       return json({ error: 'origin_not_allowed' }, 403)
     }
 
-    const response =
-      request.method === 'OPTIONS'
-        ? new Response(null, { status: 204 })
-        : request.method === 'POST'
-          ? await handle(request)
-          : json({ error: 'method_not_allowed' }, 405)
+    const response = await respondToLearningMethod(request)
 
     response.headers.set('vary', 'Origin')
 

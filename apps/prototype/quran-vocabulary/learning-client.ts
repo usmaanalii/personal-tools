@@ -5,6 +5,8 @@ import {
 import { getSupabaseConfig } from '../src/app/supabase-config'
 import { z } from 'zod'
 
+export class VocabularyRemovalChangedError extends Error {}
+
 export function createLearningClient(getToken: () => Promise<string>) {
   async function request(
     body: unknown,
@@ -31,6 +33,10 @@ export function createLearningClient(getToken: () => Promise<string>) {
         signal: signal ?? null,
       },
     )
+
+    if (response.status === 409) {
+      throw new VocabularyRemovalChangedError('The removal was superseded.')
+    }
 
     if (!response.ok) throw new Error('Vocabulary request failed.')
 

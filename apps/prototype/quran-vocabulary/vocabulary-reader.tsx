@@ -67,17 +67,17 @@ function Reader() {
   const learningEnabled =
     import.meta.env.VITE_QURAN_VOCABULARY_LEARNING === 'true'
   const session = usePrototypeSession()
-  const account =
+  const accountId =
     learningEnabled && session?.status === 'authenticated'
       ? session.identity.id
       : undefined
   const { getAccessToken } = rootRoute.useRouteContext()
   const learningClient = useMemo(
     () =>
-      account && getAccessToken
-        ? createLearningClient(() => getAccessToken(account))
+      accountId && getAccessToken
+        ? createLearningClient(() => getAccessToken(accountId))
         : undefined,
-    [account, getAccessToken],
+    [accountId, getAccessToken],
   )
   const [selected, setSelected] = useState<Pick<
     MushafWordActivation,
@@ -305,6 +305,38 @@ function Reader() {
     }
   }, [selected, attempt])
 
+  function renderLearningControls() {
+    if (learningEnabled && session?.status === 'guest' && selected) {
+      const search = new URLSearchParams({
+        page: String(page),
+        view: 'word',
+        word: selected.ref,
+      })
+      const returnUrl = new URL(
+        `${import.meta.env.BASE_URL}quran-vocabulary/?${search}`,
+        window.location.origin,
+      )
+
+      return (
+        <AccountLink href={getSignInHref(returnUrl)}>
+          Sign in to learn
+        </AccountLink>
+      )
+    }
+
+    if (!learning.action) return null
+
+    return (
+      <LearningActions
+        action={learning.action}
+        canUndo={learning.canUndo}
+        pending={learning.pending}
+        failed={learning.failed}
+        onAction={(action) => void learning.saveWordLearningAction(action)}
+      />
+    )
+  }
+
   return (
     <div
       className={`${prototypeShellClassName} h-dvh bg-ui-background font-ui-body`}
@@ -457,35 +489,9 @@ function Reader() {
         }
         meaning={meaning}
         learningLookupFailed={learning.lookupFailed}
+        learningRemovalChanged={learning.removalChanged}
         onRetryLearning={learning.refresh}
-        learning={
-          learningEnabled && session?.status === 'guest' && selected ? (
-            <AccountLink
-              href={getSignInHref(
-                new URL(
-                  `${import.meta.env.BASE_URL}quran-vocabulary/?${new URLSearchParams(
-                    {
-                      page: String(page),
-                      view: 'word',
-                      word: selected.ref,
-                    },
-                  )}`,
-                  window.location.origin,
-                ),
-              )}
-            >
-              Sign in to learn
-            </AccountLink>
-          ) : learning.action ? (
-            <LearningActions
-              action={learning.action}
-              canUndo={learning.canUndo}
-              pending={learning.pending}
-              failed={learning.failed}
-              onAction={(action) => void learning.change(action)}
-            />
-          ) : undefined
-        }
+        learning={renderLearningControls()}
         navigationError={navigationError}
         onOpenChange={(open) => {
           if (open) return

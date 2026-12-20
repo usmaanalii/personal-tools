@@ -8,6 +8,22 @@ const labels = {
 
 export type LearningAction = keyof typeof labels
 
+function getLearningStatus({
+  action,
+  canUndo,
+  pending,
+}: {
+  readonly action: LearningAction
+  readonly canUndo: boolean
+  readonly pending: boolean
+}) {
+  if (pending) return 'Saving…'
+  if (canUndo) return 'Removed from known words'
+  if (action === 'remove') return 'Known'
+
+  return ''
+}
+
 export function LearningActions({
   action,
   canUndo,
@@ -23,15 +39,7 @@ export function LearningActions({
 }) {
   return (
     <>
-      <p role="status">
-        {pending
-          ? 'Saving…'
-          : canUndo
-            ? 'Removed from known words'
-            : action === 'remove'
-              ? 'Known'
-              : ''}
-      </p>
+      <p role="status">{getLearningStatus({ action, canUndo, pending })}</p>
       {failed && <p role="alert">Could not save this change. Try again.</p>}
       <div className="flex flex-wrap justify-center gap-2">
         <Button aria-disabled={pending} onClick={() => onAction(action)}>

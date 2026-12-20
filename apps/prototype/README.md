@@ -32,7 +32,10 @@ Signed-in readers can mark a translated word as known from Word details.
 Equivalent occurrences share that status across pages. **Highlight known
 words** controls the background tint while the word keeps its accessible Known
 description. Remove a word to reveal **Undo removal**, or mark it again to save
-a new learning occurrence. Progress is refreshed when the reader regains focus.
+a new learning occurrence. If a newer change prevents undo, the reader explains
+what happened and refreshes the word's status. Progress also refreshes when the
+reader regains focus.
+
 The page controls show the percentage of selectable words confirmed as known,
 and report words whose identity could not be verified. Coverage is unavailable
 when no words can be verified or the status request fails.

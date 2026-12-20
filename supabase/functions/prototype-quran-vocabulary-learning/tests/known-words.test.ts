@@ -8,11 +8,15 @@ const supabaseUrl = 'https://vocabulary.example'
 const ownerId = '18300000-0000-4000-8000-000000000001'
 const occurrence = '2:2:2'
 const identity = 'كِتَٰب'
+const authorization = 'Bearer user-session'
 
-function createFixture(
-  meanings: Readonly<Record<string, string>> = { [occurrence]: 'the Book' },
+function createTestLearningEndpoint({
+  meanings = { [occurrence]: 'the Book' },
   entries = { [occurrence]: identity },
-) {
+}: {
+  readonly meanings?: Readonly<Record<string, string>>
+  readonly entries?: Readonly<Record<string, string>>
+} = {}) {
   return createVocabularyLearningEndpoint({
     supabaseUrl,
     publicKey: 'test-public-key',
@@ -26,13 +30,35 @@ function createFixture(
   })
 }
 
-test('returns 200 and an undo receipt when the owner removes a word without a translation', async () => {
-  const endpoint = createFixture({})
-  const removalId = '18300000-0000-4000-8000-000000000099'
+function buildLearningRequest(
+  body: object,
+  { leadingWhitespace = '' }: { readonly leadingWhitespace?: string } = {},
+) {
+  return new Request(supabaseUrl, {
+    method: 'POST',
+    headers: {
+      authorization,
+      'content-type': 'application/json',
+    },
+    body: leadingWhitespace + JSON.stringify(body),
+  })
+}
+
+function mockSignedInOwner() {
   server.use(
-    http.get(`${supabaseUrl}/auth/v1/user`, () =>
-      HttpResponse.json({ id: ownerId, is_anonymous: false }),
+    http.get(`${supabaseUrl}/auth/v1/user`, ({ request }) =>
+      request.headers.get('authorization') === authorization
+        ? HttpResponse.json({ id: ownerId, is_anonymous: false })
+        : new HttpResponse(null, { status: 401 }),
     ),
+  )
+}
+
+test('returns 200 and an undo receipt when the owner removes a word without a translation', async () => {
+  const endpoint = createTestLearningEndpoint({ meanings: {} })
+  const removalId = '18300000-0000-4000-8000-000000000099'
+  mockSignedInOwner()
+  server.use(
     http.post(
       `${supabaseUrl}/rest/v1/rpc/prototype_quran_vocabulary__remove_word`,
       async ({ request }) => {
@@ -47,14 +73,7 @@ test('returns 200 and an undo receipt when the owner removes a word without a tr
   )
 
   const response = await endpoint(
-    new Request(supabaseUrl, {
-      method: 'POST',
-      headers: {
-        authorization: 'Bearer user-session',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({ action: 'remove', occurrence }),
-    }),
+    buildLearningRequest({ action: 'remove', occurrence }),
   )
 
   expect(response.status).toBe(200)
@@ -62,37 +81,22 @@ test('returns 200 and an undo receipt when the owner removes a word without a tr
 })
 
 test('returns 422 when the selected occurrence lacks a contextual translation', async () => {
-  const endpoint = createFixture({})
-  server.use(
-    http.get(`${supabaseUrl}/auth/v1/user`, () =>
-      HttpResponse.json({ id: ownerId, is_anonymous: false }),
-    ),
-  )
+  const endpoint = createTestLearningEndpoint({ meanings: {} })
+  mockSignedInOwner()
 
   const response = await endpoint(
-    new Request(supabaseUrl, {
-      method: 'POST',
-      headers: {
-        authorization: 'Bearer user-session',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({ action: 'learn', occurrence }),
-    }),
+    buildLearningRequest({ action: 'learn', occurrence }),
   )
 
   expect(response.status).toBe(422)
   expect(await response.json()).toEqual({ error: 'word_unavailable' })
 })
 
-test('learning a translated word stores the identity resolved for the verified account', async () => {
-  const endpoint = createFixture()
+test('returns the learned occurrence and timestamp for a translated word', async () => {
+  const endpoint = createTestLearningEndpoint()
   const learnedAt = '2026-12-20T14:30:00.000Z'
+  mockSignedInOwner()
   server.use(
-    http.get(`${supabaseUrl}/auth/v1/user`, ({ request }) =>
-      request.headers.get('authorization') === 'Bearer user-session'
-        ? HttpResponse.json({ id: ownerId, is_anonymous: false })
-        : new HttpResponse(null, { status: 401 }),
-    ),
     http.post(
       `${supabaseUrl}/rest/v1/rpc/prototype_quran_vocabulary__learn_word`,
       async ({ request }) => {
@@ -116,14 +120,7 @@ test('learning a translated word stores the identity resolved for the verified a
   )
 
   const response = await endpoint(
-    new Request(supabaseUrl, {
-      method: 'POST',
-      headers: {
-        authorization: 'Bearer user-session',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({ action: 'learn', occurrence }),
-    }),
+    buildLearningRequest({ action: 'learn', occurrence }),
   )
 
   expect(response.status).toBe(200)
@@ -132,13 +129,11 @@ test('learning a translated word stores the identity resolved for the verified a
 })
 
 test('undo returns the original occurrence and learning time for the signed-in owner', async () => {
-  const endpoint = createFixture({})
+  const endpoint = createTestLearningEndpoint({ meanings: {} })
   const removalId = '18300000-0000-4000-8000-000000000099'
   const learnedAt = '2026-12-20T14:30:00.000Z'
+  mockSignedInOwner()
   server.use(
-    http.get(`${supabaseUrl}/auth/v1/user`, () =>
-      HttpResponse.json({ id: ownerId, is_anonymous: false }),
-    ),
     http.post(
       `${supabaseUrl}/rest/v1/rpc/prototype_quran_vocabulary__undo_remove_word`,
       async ({ request }) => {
@@ -154,40 +149,58 @@ test('undo returns the original occurrence and learning time for the signed-in o
   )
 
   const response = await endpoint(
-    new Request(supabaseUrl, {
-      method: 'POST',
-      headers: {
-        authorization: 'Bearer user-session',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({ action: 'undo', occurrence, removalId }),
-    }),
+    buildLearningRequest({ action: 'undo', occurrence, removalId }),
   )
 
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual({ occurrence, learnedAt })
 })
 
+test('returns 409 when PostgREST returns an empty record for a superseded removal', async () => {
+  const endpoint = createTestLearningEndpoint()
+  const removalId = '18300000-0000-4000-8000-000000000099'
+  mockSignedInOwner()
+  server.use(
+    http.post(
+      `${supabaseUrl}/rest/v1/rpc/prototype_quran_vocabulary__undo_remove_word`,
+      async ({ request }) => {
+        expect(await request.json()).toEqual({
+          owner_id: ownerId,
+          word_key: identity,
+          expected_removal_id: removalId,
+        })
+
+        return HttpResponse.json({ occurrence: null, learned_at: null })
+      },
+    ),
+  )
+
+  const response = await endpoint(
+    buildLearningRequest({ action: 'undo', occurrence, removalId }),
+  )
+
+  expect(response.status).toBe(409)
+  expect(await response.json()).toEqual({ error: 'removal_changed' })
+})
+
 test('page lookup returns known for equivalent occurrences and keeps unresolved words distinct', async () => {
   const equivalent = '2:53:4'
   const different = '2:2:3'
   const unresolved = '2:2:999'
-  const endpoint = createFixture(
-    {},
-    {
+  const endpoint = createTestLearningEndpoint({
+    meanings: {},
+    entries: {
       [occurrence]: identity,
       [equivalent]: identity,
       [different]: 'بَاب',
     },
-  )
+  })
+  mockSignedInOwner()
   server.use(
-    http.get(`${supabaseUrl}/auth/v1/user`, () =>
-      HttpResponse.json({ id: ownerId, is_anonymous: false }),
-    ),
     http.post(
       `${supabaseUrl}/rest/v1/rpc/prototype_quran_vocabulary__known_keys`,
       async ({ request }) => {
-        expect(request.headers.get('authorization')).toBe('Bearer user-session')
+        expect(request.headers.get('authorization')).toBe(authorization)
         expect(await request.json()).toEqual({ candidates: [identity, 'بَاب'] })
 
         return HttpResponse.json([identity])
@@ -196,16 +209,9 @@ test('page lookup returns known for equivalent occurrences and keeps unresolved 
   )
 
   const response = await endpoint(
-    new Request(supabaseUrl, {
-      method: 'POST',
-      headers: {
-        authorization: 'Bearer user-session',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        action: 'page',
-        occurrences: [occurrence, equivalent, different, unresolved],
-      }),
+    buildLearningRequest({
+      action: 'page',
+      occurrences: [occurrence, equivalent, different, unresolved],
     }),
   )
 
@@ -221,7 +227,7 @@ test('page lookup returns known for equivalent occurrences and keeps unresolved 
 })
 
 test('allows the configured reader origin to preflight an authenticated request', async () => {
-  const endpoint = createFixture()
+  const endpoint = createTestLearningEndpoint()
   const origin = 'https://reader.example'
 
   const response = await endpoint(
@@ -239,11 +245,9 @@ test('allows the configured reader origin to preflight an authenticated request'
 })
 
 test('returns 400 for a learning request above the vocabulary body limit', async () => {
-  const endpoint = createFixture()
+  const endpoint = createTestLearningEndpoint()
+  mockSignedInOwner()
   server.use(
-    http.get(`${supabaseUrl}/auth/v1/user`, () =>
-      HttpResponse.json({ id: ownerId, is_anonymous: false }),
-    ),
     http.post(
       `${supabaseUrl}/rest/v1/rpc/prototype_quran_vocabulary__learn_word`,
       () =>
@@ -255,14 +259,10 @@ test('returns 400 for a learning request above the vocabulary body limit', async
   )
 
   const response = await endpoint(
-    new Request(supabaseUrl, {
-      method: 'POST',
-      headers: {
-        authorization: 'Bearer user-session',
-        'content-type': 'application/json',
-      },
-      body: `${' '.repeat(4096)}${JSON.stringify({ action: 'learn', occurrence })}`,
-    }),
+    buildLearningRequest(
+      { action: 'learn', occurrence },
+      { leadingWhitespace: ' '.repeat(4096) },
+    ),
   )
 
   expect(response.status).toBe(400)

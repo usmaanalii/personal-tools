@@ -16,6 +16,26 @@ const words: readonly (Pick<MushafWordActivation, 'ref' | 'text'> & {
   { ref: '2:125:21', text: 'وَٱلرُّكَّعِ', meaning: 'and those who bow down' },
 ]
 
+type LearningState = 'guest' | 'known' | 'unknown' | 'pending' | 'error'
+
+function renderLearningControls(state: LearningState | undefined) {
+  if (!state) return null
+
+  if (state === 'guest') {
+    return <AccountLink href="/sign-in/">Sign in to learn</AccountLink>
+  }
+
+  return (
+    <LearningActions
+      action={state === 'known' ? 'remove' : 'learn'}
+      canUndo={false}
+      pending={state === 'pending'}
+      failed={state === 'error'}
+      onAction={() => {}}
+    />
+  )
+}
+
 function WordDialogExample({
   initialMeaning,
   loadingWord,
@@ -23,7 +43,7 @@ function WordDialogExample({
 }: {
   readonly initialMeaning: string
   readonly loadingWord: boolean
-  readonly learningState?: 'guest' | 'known' | 'unknown' | 'pending' | 'error'
+  readonly learningState?: LearningState
 }) {
   const [open, setOpen] = useState(Boolean(learningState))
   const [index, setIndex] = useState(0)
@@ -45,19 +65,7 @@ function WordDialogExample({
         selected={open ? (words[index] ?? null) : null}
         loadingWord={loadingWord}
         meaning={meaning}
-        learning={
-          learningState === 'guest' ? (
-            <AccountLink href="/sign-in/">Sign in to learn</AccountLink>
-          ) : learningState ? (
-            <LearningActions
-              action={learningState === 'known' ? 'remove' : 'learn'}
-              canUndo={false}
-              pending={learningState === 'pending'}
-              failed={learningState === 'error'}
-              onAction={() => {}}
-            />
-          ) : undefined
-        }
+        learning={renderLearningControls(learningState)}
         navigationError={null}
         onOpenChange={setOpen}
         onCloseAutoFocus={undefined}

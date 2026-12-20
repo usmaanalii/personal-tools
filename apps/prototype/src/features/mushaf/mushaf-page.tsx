@@ -78,7 +78,7 @@ export function MushafPage({
   onWordElement,
   onPageSwipe,
 }: MushafPageProps) {
-  const knownDescription = useId()
+  const knownDescriptionId = useId()
   const selected = useMemo(
     () => source ?? createQulSource(assetBaseUrl),
     [source, assetBaseUrl],
@@ -175,7 +175,7 @@ export function MushafPage({
     >
       {children}
       {knownWords?.size ? (
-        <span id={knownDescription} hidden lang="en" dir="ltr">
+        <span id={knownDescriptionId} hidden lang="en" dir="ltr">
           Known
         </span>
       ) : null}
@@ -186,7 +186,7 @@ export function MushafPage({
         onRetry={onRetry}
         highlightedWords={highlightedWords}
         knownWords={knownWords}
-        knownDescription={knownDescription}
+        knownDescriptionId={knownDescriptionId}
         showKnownHighlights={showKnownHighlights}
         onWordActivate={onWordActivate}
         onWordElement={onWordElement}
@@ -209,7 +209,7 @@ function PageContent({
   onRetry,
   highlightedWords,
   knownWords,
-  knownDescription,
+  knownDescriptionId,
   showKnownHighlights,
   onWordActivate,
   onWordElement,
@@ -224,7 +224,7 @@ function PageContent({
   | 'onRetry'
 > & {
   readonly source: MushafSource
-  readonly knownDescription: string
+  readonly knownDescriptionId: string
 }) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -305,7 +305,7 @@ function PageContent({
                 line={line}
                 highlightedWords={highlightedWords}
                 knownWords={knownWords}
-                knownDescription={knownDescription}
+                knownDescriptionId={knownDescriptionId}
                 showKnownHighlights={showKnownHighlights}
                 onWordActivate={onWordActivate}
                 onWordElement={onWordElement}
@@ -322,7 +322,7 @@ function MushafLineContent({
   line,
   highlightedWords,
   knownWords,
-  knownDescription,
+  knownDescriptionId,
   showKnownHighlights,
   onWordActivate,
   onWordElement,
@@ -330,7 +330,7 @@ function MushafLineContent({
   readonly line: MushafLine
   readonly highlightedWords: readonly WordReference[] | undefined
   readonly knownWords: MushafPageProps['knownWords']
-  readonly knownDescription: string
+  readonly knownDescriptionId: string
   readonly showKnownHighlights: MushafPageProps['showKnownHighlights']
   readonly onWordActivate: MushafPageProps['onWordActivate']
   readonly onWordElement: MushafPageProps['onWordElement']
@@ -389,7 +389,7 @@ function MushafLineContent({
         type="button"
         className="mushaf-glyph flex-none pointer-events-auto cursor-pointer select-none border-0 bg-transparent p-0 text-inherit hover:bg-ui-border data-[known-highlight=true]:bg-ui-primary/15 aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary aria-pressed:hover:bg-ui-primary-hover focus-visible:relative focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus"
         data-known-highlight={known && showKnownHighlights}
-        aria-describedby={known ? knownDescription : undefined}
+        aria-describedby={known ? knownDescriptionId : undefined}
         aria-pressed={highlighted}
         onClick={(event) =>
           onWordActivate({

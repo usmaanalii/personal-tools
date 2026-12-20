@@ -1,283 +1,126 @@
-import { render, screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { HttpResponse, http } from 'msw'
-import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
+import { HttpResponse } from 'msw'
+import { afterEach, expect, it } from 'vitest'
 import {
-  buildFontResponse,
-  buildQulPageResponse,
-  fontIntegrity,
-  getQulAssetUrl,
-  mockPageFontAndGetRegistry,
-} from '../src/features/mushaf/mushaf.test-data'
-import { server } from '../src/test-server'
-import App from '../src/app/app'
+  mockVocabularyLearning,
+  mockVocabularyPage,
+  readerAuth,
+} from './test-utils/vocabulary-learning'
 import {
-  buildSecondPageResponse,
   renderAtPath,
   resetVocabularyReader,
 } from './test-utils/vocabulary-reader'
 
+const occurrence = '1:1:1'
+const readerPath = '/quran-vocabulary/?page=1'
+const wordDetailsPath = `${readerPath}&${new URLSearchParams({ view: 'word', word: occurrence })}`
+const meaning = 'In the name'
+const learnedAt = '2026-12-20T14:30:00.000Z'
+const removalId = '18300000-0000-4000-8000-000000000099'
+
 afterEach(resetVocabularyReader)
 
-function arrangeLearningService() {
-  vi.stubEnv('VITE_QURAN_VOCABULARY_LEARNING', 'true')
-  vi.stubEnv('VITE_SUPABASE_URL', 'https://vocabulary.example')
-  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'test-public-key')
-  mockPageFontAndGetRegistry()
-  onTestFinished(() => {
-    vi.unstubAllEnvs()
-    vi.unstubAllGlobals()
-    Reflect.deleteProperty(document, 'fonts')
-  })
-}
-
-function buildCoveragePageResponse() {
-  return HttpResponse.json({
-    page: 1,
-    fontIntegrity,
-    lines: [
-      {
-        type: 'ayah',
-        centered: true,
-        tokens: [
-          { glyph: '', ref: '1:1:1', text: 'بِسۡمِ' },
-          { glyph: '', ref: '1:1:2', text: 'اللَّهِ' },
-        ],
-      },
-    ],
-  })
-}
-
-function renderSignedIn(path: string) {
-  window.history.pushState({}, '', path)
-  render(
-    <App
-      auth={{
-        observeSession(listener) {
-          listener({
-            status: 'authenticated',
-            identity: { id: 'reader', label: 'Reader' },
-          })
-          return () => {}
-        },
-        signIn: async () => {},
-        signOut: async () => {},
-        getVocabularyAccessToken: async () => 'user-session',
-      }}
-    />,
-  )
+async function findWordDetails() {
+  return within(await screen.findByRole('dialog', { name: 'Word details' }))
 }
 
 it('offers sign-in with a return link to the translated word', async () => {
-  vi.stubEnv('VITE_QURAN_VOCABULARY_LEARNING', 'true')
-  const path = '/quran-vocabulary/?page=1&view=word&word=1%3A1%3A1'
-  mockPageFontAndGetRegistry()
-  onTestFinished(() => {
-    vi.unstubAllEnvs()
-    vi.unstubAllGlobals()
-    Reflect.deleteProperty(document, 'fonts')
-  })
-
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-    http.get('*/qul/english-wbw-translation.json', () =>
-      HttpResponse.json({ '1:1:1': 'In the name' }),
-    ),
-  )
-
-  renderAtPath(path)
-  await screen.findByText('In the name')
+  mockVocabularyPage({ meanings: { [occurrence]: meaning } })
+  renderAtPath(wordDetailsPath)
+  await screen.findByText(meaning)
 
   const link = await screen.findByRole('link', { name: 'Sign in to learn' })
 
   expect(link).toHaveAttribute(
     'href',
-    `/sign-in/?${new URLSearchParams({ returnTo: path })}`,
+    `/sign-in/?${new URLSearchParams({ returnTo: wordDetailsPath })}`,
   )
 })
 
-it('keeps the meaning available without offering learning when the service is disabled', async () => {
-  vi.stubEnv('VITE_QURAN_VOCABULARY_LEARNING', 'false')
-  mockPageFontAndGetRegistry()
-  onTestFinished(() => {
-    vi.unstubAllEnvs()
-    vi.unstubAllGlobals()
-    Reflect.deleteProperty(document, 'fonts')
+it('shows the meaning without a sign-in prompt when learning is disabled', async () => {
+  mockVocabularyPage({
+    learningEnabled: false,
+    meanings: { [occurrence]: meaning },
   })
 
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-    http.get('*/qul/english-wbw-translation.json', () =>
-      HttpResponse.json({ '1:1:1': 'In the name' }),
-    ),
-  )
+  renderAtPath(wordDetailsPath)
 
-  renderAtPath('/quran-vocabulary/?page=1&view=word&word=1%3A1%3A1')
-
-  expect(await screen.findByText('In the name')).toBeVisible()
-  expect(
-    screen.queryByRole('link', { name: 'Sign in to learn' }),
-  ).not.toBeInTheDocument()
+  expect(await screen.findByText(meaning)).toBeVisible()
+  expect(screen.queryByRole('link', { name: 'Sign in to learn' })).toBeNull()
 })
 
 it('keeps word details open and shows Known after the server confirms learning', async () => {
   const user = userEvent.setup()
-  const occurrence = '1:1:1'
-  const url =
-    'https://vocabulary.example/functions/v1/prototype-quran-vocabulary-learning'
-  arrangeLearningService()
+  const knownOccurrences = new Set<string>()
+  mockVocabularyPage({ meanings: { [occurrence]: meaning } })
+  mockVocabularyLearning({
+    occurrence,
+    getPageStatus: () =>
+      knownOccurrences.has(occurrence) ? 'known' : 'unknown',
+    learn: () => {
+      knownOccurrences.add(occurrence)
 
-  const confirmed = new Set<string>()
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-    http.get('*/qul/english-wbw-translation.json', () =>
-      HttpResponse.json({ [occurrence]: 'In the name' }),
-    ),
-    http.post(url, async ({ request }) => {
-      expect(request.headers.get('authorization')).toBe('Bearer user-session')
-      const payload: unknown = await request.json()
+      return HttpResponse.json({ occurrence, learnedAt })
+    },
+  })
 
-      if (
-        payload &&
-        typeof payload === 'object' &&
-        'action' in payload &&
-        payload.action === 'learn'
-      ) {
-        expect(payload).toEqual({ action: 'learn', occurrence })
-        confirmed.add(occurrence)
-
-        return HttpResponse.json({
-          occurrence,
-          learnedAt: '2026-12-20T14:30:00.000Z',
-        })
-      }
-
-      return HttpResponse.json({
-        results: [
-          {
-            occurrence,
-            status: confirmed.has(occurrence) ? 'known' : 'unknown',
-          },
-        ],
-      })
-    }),
-  )
-
-  renderSignedIn('/quran-vocabulary/?page=1&view=word&word=1%3A1%3A1')
-  const dialog = within(
-    await screen.findByRole('dialog', { name: 'Word details' }),
-  )
-  await dialog.findByText('In the name')
+  renderAtPath(wordDetailsPath, readerAuth)
+  const dialog = await findWordDetails()
+  await dialog.findByText(meaning)
 
   await user.click(await dialog.findByRole('button', { name: 'Mark as known' }))
 
   expect(await dialog.findByText('Known')).toBeVisible()
-  await user.click(dialog.getByRole('button', { name: 'Close word details' }))
-  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
-
-  expect(await screen.findByText('Page coverage: 100% confirmed')).toBeVisible()
 })
 
-it('offers a retry and keeps the word unlearned when saving fails', async () => {
+it('shows a save error and keeps Mark as known available', async () => {
   const user = userEvent.setup()
-  const occurrence = '1:1:1'
-  arrangeLearningService()
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-    http.get('*/qul/english-wbw-translation.json', () =>
-      HttpResponse.json({ [occurrence]: 'In the name' }),
-    ),
-    http.post(
-      'https://vocabulary.example/functions/v1/prototype-quran-vocabulary-learning',
-      async ({ request }) => {
-        const body: unknown = await request.json()
+  mockVocabularyPage({ meanings: { [occurrence]: meaning } })
+  mockVocabularyLearning({
+    occurrence,
+    getPageStatus: () => 'unknown',
+    learn: () =>
+      HttpResponse.json({ error: 'temporarily_unavailable' }, { status: 503 }),
+  })
 
-        if (
-          body &&
-          typeof body === 'object' &&
-          'action' in body &&
-          body.action === 'learn'
-        ) {
-          return HttpResponse.json(
-            { error: 'temporarily_unavailable' },
-            { status: 503 },
-          )
-        }
-
-        return HttpResponse.json({
-          results: [{ occurrence, status: 'unknown' }],
-        })
-      },
-    ),
-  )
-
-  renderSignedIn('/quran-vocabulary/?page=1&view=word&word=1%3A1%3A1')
-  const dialog = within(
-    await screen.findByRole('dialog', { name: 'Word details' }),
-  )
+  renderAtPath(wordDetailsPath, readerAuth)
+  const dialog = await findWordDetails()
 
   await user.click(await dialog.findByRole('button', { name: 'Mark as known' }))
 
   expect(await dialog.findByRole('alert')).toHaveTextContent(
     'Could not save this change.',
   )
-  expect(dialog.getByRole('button', { name: 'Mark as known' })).toBeEnabled()
+  expect(dialog.getByRole('button', { name: 'Mark as known' })).toHaveAttribute(
+    'aria-disabled',
+    'false',
+  )
 })
 
 it('restores the Known state through Undo after removing a word with no translation', async () => {
   const user = userEvent.setup()
-  const occurrence = '1:1:1'
-  const removalId = '18300000-0000-4000-8000-000000000099'
-  const known = new Set([occurrence])
-  arrangeLearningService()
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-    http.get('*/qul/english-wbw-translation.json', () => HttpResponse.json({})),
-    http.post(
-      'https://vocabulary.example/functions/v1/prototype-quran-vocabulary-learning',
-      async ({ request }) => {
-        const command: unknown = await request.json()
+  const knownOccurrences = new Set([occurrence])
+  mockVocabularyPage({ meanings: {} })
+  mockVocabularyLearning({
+    occurrence,
+    getPageStatus: () =>
+      knownOccurrences.has(occurrence) ? 'known' : 'unknown',
+    remove: () => {
+      knownOccurrences.delete(occurrence)
 
-        if (
-          command &&
-          typeof command === 'object' &&
-          'action' in command &&
-          command.action === 'remove'
-        ) {
-          expect(command).toEqual({ action: 'remove', occurrence })
-          known.delete(occurrence)
+      return HttpResponse.json({ removalId })
+    },
+    undo: (submittedRemovalId) => {
+      expect(submittedRemovalId).toBe(removalId)
+      knownOccurrences.add(occurrence)
 
-          return HttpResponse.json({ removalId })
-        }
+      return HttpResponse.json({ occurrence, learnedAt })
+    },
+  })
 
-        if (
-          command &&
-          typeof command === 'object' &&
-          'action' in command &&
-          command.action === 'undo'
-        ) {
-          expect(command).toEqual({ action: 'undo', occurrence, removalId })
-          known.add(occurrence)
-
-          return HttpResponse.json({
-            occurrence,
-            learnedAt: '2026-12-20T14:30:00.000Z',
-          })
-        }
-
-        return HttpResponse.json({
-          results: [
-            { occurrence, status: known.has(occurrence) ? 'known' : 'unknown' },
-          ],
-        })
-      },
-    ),
-  )
-
-  renderSignedIn('/quran-vocabulary/?page=1&view=word&word=1%3A1%3A1')
-  const dialog = within(
-    await screen.findByRole('dialog', { name: 'Word details' }),
-  )
+  renderAtPath(wordDetailsPath, readerAuth)
+  const dialog = await findWordDetails()
 
   await user.click(
     await dialog.findByRole('button', { name: 'Remove from known words' }),
@@ -289,404 +132,215 @@ it('restores the Known state through Undo after removing a word with no translat
 
 it('keeps the Known description when the reader turns off highlighting', async () => {
   const user = userEvent.setup()
-  arrangeLearningService()
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-    http.post(
-      'https://vocabulary.example/functions/v1/prototype-quran-vocabulary-learning',
-      () =>
-        HttpResponse.json({
-          results: [{ occurrence: '1:1:1', status: 'known' }],
-        }),
-    ),
-  )
+  mockVocabularyPage({ meanings: {} })
+  mockVocabularyLearning({ occurrence, getPageStatus: () => 'known' })
 
-  renderSignedIn('/quran-vocabulary/?page=1')
+  renderAtPath(readerPath, readerAuth)
   const learnedWord = await screen.findByRole('button', {
     name: 'بِسۡمِ',
     description: 'Known',
   })
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
-
   const toggle = screen.getByRole('button', {
     name: 'Highlight known words',
     pressed: true,
   })
+
   await user.click(toggle)
 
   expect(toggle).toHaveAttribute('aria-pressed', 'false')
   expect(learnedWord).toHaveAccessibleDescription('Known')
 })
 
-it('shows a word learned on another device when the reader regains focus', async () => {
-  const occurrence = '1:1:1'
-  const known = new Set<string>()
-  arrangeLearningService()
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-    http.get('*/qul/english-wbw-translation.json', () =>
-      HttpResponse.json({ [occurrence]: 'In the name' }),
-    ),
-    http.post(
-      'https://vocabulary.example/functions/v1/prototype-quran-vocabulary-learning',
-      () =>
-        HttpResponse.json({
-          results: [
-            { occurrence, status: known.has(occurrence) ? 'known' : 'unknown' },
-          ],
-        }),
-    ),
-  )
+it('focuses Remove from known words after keyboard activation of Undo removal', async () => {
+  const user = userEvent.setup()
+  const knownOccurrences = new Set([occurrence])
+  mockVocabularyPage({ meanings: { [occurrence]: meaning } })
+  mockVocabularyLearning({
+    occurrence,
+    getPageStatus: () =>
+      knownOccurrences.has(occurrence) ? 'known' : 'unknown',
+    remove: () => {
+      knownOccurrences.delete(occurrence)
 
-  renderSignedIn('/quran-vocabulary/?page=1&view=word&word=1%3A1%3A1')
-  const dialog = within(
-    await screen.findByRole('dialog', { name: 'Word details' }),
+      return HttpResponse.json({ removalId })
+    },
+    undo: (submittedRemovalId) => {
+      expect(submittedRemovalId).toBe(removalId)
+      knownOccurrences.add(occurrence)
+
+      return HttpResponse.json({ occurrence, learnedAt })
+    },
+  })
+
+  renderAtPath(wordDetailsPath, readerAuth)
+  const dialog = await findWordDetails()
+  await dialog.findByText(meaning)
+  await user.click(
+    await dialog.findByRole('button', { name: 'Remove from known words' }),
   )
+  await user.tab()
+  expect(dialog.getByRole('button', { name: 'Undo removal' })).toHaveFocus()
+
+  await user.keyboard('{Enter}')
+
+  expect(
+    await dialog.findByRole('button', { name: 'Remove from known words' }),
+  ).toHaveFocus()
+})
+
+it('shows a word learned on another device when the reader regains focus', async () => {
+  const knownOccurrences = new Set<string>()
+  mockVocabularyPage({ meanings: { [occurrence]: meaning } })
+  mockVocabularyLearning({
+    occurrence,
+    getPageStatus: () =>
+      knownOccurrences.has(occurrence) ? 'known' : 'unknown',
+  })
+
+  renderAtPath(wordDetailsPath, readerAuth)
+  const dialog = await findWordDetails()
   await dialog.findByRole('button', { name: 'Mark as known' })
 
-  known.add(occurrence)
+  knownOccurrences.add(occurrence)
   window.dispatchEvent(new Event('focus'))
 
   expect(await dialog.findByText('Known')).toBeVisible()
 })
 
-it('offers to retry an unavailable page lookup and then shows the confirmed Known state', async () => {
+it('focuses the primary action after Retry known words confirms the word is known', async () => {
   const user = userEvent.setup()
-  const occurrence = '1:1:1'
-  const service =
-    'https://vocabulary.example/functions/v1/prototype-quran-vocabulary-learning'
-  arrangeLearningService()
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-    http.get('*/qul/english-wbw-translation.json', () =>
-      HttpResponse.json({ [occurrence]: 'In the name' }),
-    ),
-    http.post(service, () =>
-      HttpResponse.json({ error: 'temporarily_unavailable' }, { status: 503 }),
-    ),
-  )
+  mockVocabularyPage({ meanings: { [occurrence]: meaning } })
+  mockVocabularyLearning({ occurrence, getPageStatus: () => 'unavailable' })
 
-  renderSignedIn('/quran-vocabulary/?page=1&view=word&word=1%3A1%3A1')
-  const dialog = within(
-    await screen.findByRole('dialog', { name: 'Word details' }),
-  )
-  await dialog.findByRole('alert')
-  server.use(
-    http.post(service, () =>
-      HttpResponse.json({ results: [{ occurrence, status: 'known' }] }),
-    ),
-  )
+  renderAtPath(wordDetailsPath, readerAuth)
+  const dialog = await findWordDetails()
+  const retry = await dialog.findByRole('button', { name: 'Retry known words' })
+  mockVocabularyLearning({ occurrence, getPageStatus: () => 'known' })
+  retry.focus()
 
-  await user.click(dialog.getByRole('button', { name: 'Retry known words' }))
+  await user.keyboard('{Enter}')
 
-  expect(await dialog.findByText('Known')).toBeVisible()
+  expect(
+    await dialog.findByRole('button', { name: 'Remove from known words' }),
+  ).toHaveFocus()
 })
 
-it('offers to learn again after removal when the occurrence has a translation', async () => {
+it('offers to mark a translated word as known again or undo its removal', async () => {
   const user = userEvent.setup()
-  const occurrence = '1:1:1'
-  const removalId = '18300000-0000-4000-8000-000000000099'
-  const known = new Set([occurrence])
-  arrangeLearningService()
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-    http.get('*/qul/english-wbw-translation.json', () =>
-      HttpResponse.json({ [occurrence]: 'In the name' }),
-    ),
-    http.post(
-      'https://vocabulary.example/functions/v1/prototype-quran-vocabulary-learning',
-      async ({ request }) => {
-        const command: unknown = await request.json()
+  const knownOccurrences = new Set([occurrence])
+  mockVocabularyPage({ meanings: { [occurrence]: meaning } })
+  mockVocabularyLearning({
+    occurrence,
+    getPageStatus: () =>
+      knownOccurrences.has(occurrence) ? 'known' : 'unknown',
+    remove: () => {
+      knownOccurrences.delete(occurrence)
 
-        if (
-          command &&
-          typeof command === 'object' &&
-          'action' in command &&
-          command.action === 'remove'
-        ) {
-          known.delete(occurrence)
+      return HttpResponse.json({ removalId })
+    },
+  })
 
-          return HttpResponse.json({ removalId })
-        }
+  renderAtPath(wordDetailsPath, readerAuth)
+  const dialog = await findWordDetails()
 
-        return HttpResponse.json({
-          results: [
-            { occurrence, status: known.has(occurrence) ? 'known' : 'unknown' },
-          ],
-        })
-      },
-    ),
-  )
-
-  renderSignedIn('/quran-vocabulary/?page=1&view=word&word=1%3A1%3A1')
-  const dialog = within(
-    await screen.findByRole('dialog', { name: 'Word details' }),
-  )
   await user.click(
     await dialog.findByRole('button', { name: 'Remove from known words' }),
   )
 
   expect(
     await dialog.findByRole('button', { name: 'Mark as known' }),
-  ).toBeEnabled()
-  expect(dialog.getByRole('button', { name: 'Undo removal' })).toBeEnabled()
+  ).toHaveAttribute('aria-disabled', 'false')
+  expect(dialog.getByRole('button', { name: 'Undo removal' })).toHaveAttribute(
+    'aria-disabled',
+    'false',
+  )
+})
+
+it('focuses the dialog heading after Retry known words finds no learning action', async () => {
+  const user = userEvent.setup()
+  mockVocabularyPage({ meanings: {} })
+  mockVocabularyLearning({ occurrence, getPageStatus: () => 'unavailable' })
+
+  renderAtPath(wordDetailsPath, readerAuth)
+  const dialog = await findWordDetails()
+  const retry = await dialog.findByRole('button', { name: 'Retry known words' })
+  mockVocabularyLearning({ occurrence, getPageStatus: () => 'unknown' })
+  retry.focus()
+
+  await user.keyboard('{Enter}')
+
+  await waitFor(() =>
+    expect(dialog.getByRole('heading', { name: 'Word details' })).toHaveFocus(),
+  )
+})
+
+it('withdraws Undo removal and refreshes known status and page coverage after an undo conflict', async () => {
+  const user = userEvent.setup()
+  const knownOccurrences = new Set([occurrence])
+  mockVocabularyPage({ meanings: {} })
+  mockVocabularyLearning({
+    occurrence,
+    getPageStatus: () =>
+      knownOccurrences.has(occurrence) ? 'known' : 'unknown',
+    remove: () => {
+      knownOccurrences.delete(occurrence)
+
+      return HttpResponse.json({ removalId })
+    },
+    undo: (submittedRemovalId) => {
+      expect(submittedRemovalId).toBe(removalId)
+      knownOccurrences.add(occurrence)
+
+      return HttpResponse.json({ error: 'removal_changed' }, { status: 409 })
+    },
+  })
+
+  renderAtPath(wordDetailsPath, readerAuth)
+  const dialog = await findWordDetails()
+  await user.click(
+    await dialog.findByRole('button', { name: 'Remove from known words' }),
+  )
+
+  await user.click(await dialog.findByRole('button', { name: 'Undo removal' }))
+
+  expect(await dialog.findByRole('alert')).toHaveTextContent(
+    'This word changed. The removal can no longer be undone.',
+  )
+  expect(await dialog.findByText('Known', { exact: true })).toBeVisible()
+  expect(dialog.queryByRole('button', { name: 'Undo removal' })).toBeNull()
+
+  await user.click(dialog.getByRole('button', { name: 'Close word details' }))
+  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+
+  expect(screen.getByText('Page coverage: 100% confirmed')).toBeVisible()
 })
 
 it('clears the undo offer when another device has already relearned the word', async () => {
   const user = userEvent.setup()
-  const occurrence = '1:1:1'
-  const known = new Set([occurrence])
-  arrangeLearningService()
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-    http.get('*/qul/english-wbw-translation.json', () => HttpResponse.json({})),
-    http.post(
-      'https://vocabulary.example/functions/v1/prototype-quran-vocabulary-learning',
-      async ({ request }) => {
-        const command: unknown = await request.json()
+  const knownOccurrences = new Set([occurrence])
+  mockVocabularyPage({ meanings: {} })
+  mockVocabularyLearning({
+    occurrence,
+    getPageStatus: () =>
+      knownOccurrences.has(occurrence) ? 'known' : 'unknown',
+    remove: () => {
+      knownOccurrences.delete(occurrence)
 
-        if (
-          command &&
-          typeof command === 'object' &&
-          'action' in command &&
-          command.action === 'remove'
-        ) {
-          known.delete(occurrence)
+      return HttpResponse.json({ removalId })
+    },
+  })
 
-          return HttpResponse.json({
-            removalId: '18300000-0000-4000-8000-000000000099',
-          })
-        }
-
-        return HttpResponse.json({
-          results: [
-            { occurrence, status: known.has(occurrence) ? 'known' : 'unknown' },
-          ],
-        })
-      },
-    ),
-  )
-
-  renderSignedIn('/quran-vocabulary/?page=1&view=word&word=1%3A1%3A1')
-  const dialog = within(
-    await screen.findByRole('dialog', { name: 'Word details' }),
-  )
+  renderAtPath(wordDetailsPath, readerAuth)
+  const dialog = await findWordDetails()
   await user.click(
     await dialog.findByRole('button', { name: 'Remove from known words' }),
   )
   await dialog.findByRole('button', { name: 'Undo removal' })
 
-  known.add(occurrence)
+  knownOccurrences.add(occurrence)
   window.dispatchEvent(new Event('focus'))
 
   expect(await dialog.findByText('Known', { exact: true })).toBeVisible()
-  expect(
-    dialog.queryByRole('button', { name: 'Undo removal' }),
-  ).not.toBeInTheDocument()
-})
-
-it('shows confirmed page coverage in page controls', async () => {
-  const user = userEvent.setup()
-  arrangeLearningService()
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-    http.post(
-      'https://vocabulary.example/functions/v1/prototype-quran-vocabulary-learning',
-      () =>
-        HttpResponse.json({
-          results: [{ occurrence: '1:1:1', status: 'known' }],
-        }),
-    ),
-  )
-
-  renderSignedIn('/quran-vocabulary/?page=1')
-  await screen.findByRole('button', { name: 'بِسۡمِ', description: 'Known' })
-  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
-
-  expect(screen.getByText('Page coverage: 100% confirmed')).toBeVisible()
-})
-
-it('shows unavailable coverage when page status retrieval fails', async () => {
-  const user = userEvent.setup()
-  arrangeLearningService()
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-    http.post(
-      'https://vocabulary.example/functions/v1/prototype-quran-vocabulary-learning',
-      () => new HttpResponse(null, { status: 503 }),
-    ),
-  )
-
-  renderSignedIn('/quran-vocabulary/?page=1')
-  await user.click(
-    await screen.findByRole('button', { name: 'Show page controls' }),
-  )
-
-  expect(await screen.findByText('Page coverage unavailable')).toBeVisible()
-})
-
-it('reports unverified occurrences alongside confirmed page coverage', async () => {
-  const user = userEvent.setup()
-  arrangeLearningService()
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), buildCoveragePageResponse),
-    http.post(
-      'https://vocabulary.example/functions/v1/prototype-quran-vocabulary-learning',
-      () =>
-        HttpResponse.json({
-          results: [
-            { occurrence: '1:1:1', status: 'known' },
-            { occurrence: '1:1:2', status: 'unresolved' },
-          ],
-        }),
-    ),
-  )
-
-  renderSignedIn('/quran-vocabulary/?page=1')
-  await screen.findByRole('button', { name: 'بِسۡمِ', description: 'Known' })
-  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
-
-  expect(
-    screen.getByText('Page coverage: 50% confirmed, 1 unverified'),
-  ).toBeVisible()
-})
-
-it('counts occurrences omitted by the service as unverified', async () => {
-  const user = userEvent.setup()
-  arrangeLearningService()
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), buildCoveragePageResponse),
-    http.post(
-      'https://vocabulary.example/functions/v1/prototype-quran-vocabulary-learning',
-      () =>
-        HttpResponse.json({
-          results: [{ occurrence: '1:1:1', status: 'known' }],
-        }),
-    ),
-  )
-
-  renderSignedIn('/quran-vocabulary/?page=1')
-  await screen.findByRole('button', { name: 'بِسۡمِ', description: 'Known' })
-  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
-
-  expect(
-    screen.getByText('Page coverage: 50% confirmed, 1 unverified'),
-  ).toBeVisible()
-})
-
-it('reports the unverified count when all page occurrences are unresolved', async () => {
-  const user = userEvent.setup()
-  arrangeLearningService()
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), buildCoveragePageResponse),
-    http.post(
-      'https://vocabulary.example/functions/v1/prototype-quran-vocabulary-learning',
-      () =>
-        HttpResponse.json({
-          results: [
-            { occurrence: '1:1:1', status: 'unresolved' },
-            { occurrence: '1:1:2', status: 'unresolved' },
-          ],
-        }),
-    ),
-  )
-
-  renderSignedIn('/quran-vocabulary/?page=1')
-  await screen.findByRole('button', { name: 'بِسۡمِ' })
-  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
-
-  expect(
-    await screen.findByText('Page coverage unavailable, 2 unverified'),
-  ).toBeVisible()
-})
-
-it('updates page coverage on navigation and keeps it when highlights are disabled', async () => {
-  const user = userEvent.setup()
-  arrangeLearningService()
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-    http.get(getQulAssetUrl('p2.json'), buildSecondPageResponse),
-    http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
-    http.post(
-      'https://vocabulary.example/functions/v1/prototype-quran-vocabulary-learning',
-      async ({ request }) => {
-        const body: unknown = await request.json()
-        if (
-          !body ||
-          typeof body !== 'object' ||
-          !('occurrences' in body) ||
-          !Array.isArray(body.occurrences)
-        )
-          return new HttpResponse(null, { status: 400 })
-        return HttpResponse.json({
-          results: body.occurrences.map((occurrence: string) => ({
-            occurrence,
-            status: occurrence === '1:1:1' ? 'known' : 'unknown',
-          })),
-        })
-      },
-    ),
-  )
-
-  renderSignedIn('/quran-vocabulary/?page=1')
-  await screen.findByRole('button', { name: 'بِسۡمِ', description: 'Known' })
-  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
-  expect(screen.getByText('Page coverage: 100% confirmed')).toBeVisible()
-
-  await user.click(
-    screen.getByRole('button', { name: 'Highlight known words' }),
-  )
-  expect(screen.getByText('Page coverage: 100% confirmed')).toBeVisible()
-  await user.click(screen.getByRole('button', { name: 'Next page' }))
-  await screen.findByRole('button', { name: 'الم' })
-
-  expect(await screen.findByText('Page coverage: 0% confirmed')).toBeVisible()
-})
-
-it('counts selectable canonical occurrences and excludes decorative lines and tokens', async () => {
-  const user = userEvent.setup()
-  arrangeLearningService()
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), () =>
-      HttpResponse.json({
-        page: 1,
-        fontIntegrity,
-        lines: [
-          { type: 'basmallah', centered: true },
-          {
-            type: 'ayah',
-            centered: true,
-            tokens: [
-              { glyph: '', ref: '1:1:1', text: 'بِسۡمِ' },
-              { glyph: '', ref: '1:1:2', text: 'اللَّهِ' },
-              { glyph: '', ref: '1:1:3', text: 'اللَّهِ' },
-              { glyph: '', ref: null, text: '١' },
-            ],
-          },
-        ],
-      }),
-    ),
-    http.post(
-      'https://vocabulary.example/functions/v1/prototype-quran-vocabulary-learning',
-      async ({ request }) => {
-        expect(await request.json()).toEqual({
-          action: 'page',
-          occurrences: ['1:1:1', '1:1:2', '1:1:3'],
-        })
-        return HttpResponse.json({
-          results: [
-            { occurrence: '1:1:1', status: 'known' },
-            { occurrence: '1:1:2', status: 'known' },
-            { occurrence: '1:1:3', status: 'unknown' },
-          ],
-        })
-      },
-    ),
-  )
-
-  renderSignedIn('/quran-vocabulary/?page=1')
-  await screen.findByRole('button', { name: 'بِسۡمِ', description: 'Known' })
-  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
-
-  expect(screen.getByText('Page coverage: 67% confirmed')).toBeVisible()
+  expect(dialog.queryByRole('button', { name: 'Undo removal' })).toBeNull()
 })

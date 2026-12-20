@@ -3,9 +3,29 @@ import { useEffect, useRef, useState } from 'react'
 import type { WordReference } from '../src/features/mushaf/mushaf-page'
 import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
 import type { LearningAction } from './learning-actions'
-import type { createLearningClient } from './learning-client'
+import {
+  type createLearningClient,
+  VocabularyRemovalChangedError,
+} from './learning-client'
 
 type LearningClient = ReturnType<typeof createLearningClient>
+type PageStatusResults = Awaited<ReturnType<LearningClient['getPageStatus']>>
+
+function getLearningAction({
+  status,
+  hasTranslation,
+  canUndo,
+}: {
+  readonly status: PageStatusResults[number]['status'] | undefined
+  readonly hasTranslation: boolean
+  readonly canUndo: boolean
+}): LearningAction | undefined {
+  if (status === 'known') return 'remove'
+  if (status === 'unknown' && hasTranslation) return 'learn'
+  if (canUndo) return 'undo'
+
+  return undefined
+}
 
 export function useVocabularyLearning({
   client,
@@ -24,21 +44,22 @@ export function useVocabularyLearning({
 }) {
   const [pageStatuses, setPageStatuses] = useState<{
     page: number
-    results: Awaited<
-      ReturnType<ReturnType<typeof createLearningClient>['getPageStatus']>
-    >
+    results: PageStatusResults
   }>()
-  const [learningAttempt, refreshLearning] = useState(0)
+  const [pageStatusRefreshVersion, setPageStatusRefreshVersion] = useState(0)
   const [failedLearningPage, setFailedLearningPage] = useState<number>()
   const [pendingLearning, setPendingLearning] = useState(false)
-  const [learningFailure, setLearningFailure] = useState<WordReference>()
-  const [removedWord, setRemovedWord] = useState<{
+  const [learningActionFailure, setLearningActionFailure] = useState<{
+    occurrence: WordReference
+    kind: 'save_failed' | 'removal_changed'
+  }>()
+  const [removalReceipt, setRemovalReceipt] = useState<{
     ref: WordReference
     removalId: string
   }>()
   const learningInFlight = useRef(false)
   const currentPageRequest = useRef<AbortController | undefined>(undefined)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: learningAttempt refreshes confirmed page status after a mutation
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the version refreshes confirmed page status on request
   useEffect(() => {
     if (!client) return
 
@@ -64,7 +85,7 @@ export function useVocabularyLearning({
             })),
           })
           setFailedLearningPage(undefined)
-          setRemovedWord((receipt) =>
+          setRemovalReceipt((receipt) =>
             receipt &&
             results.some(
               ({ occurrence, status }) =>
@@ -80,110 +101,118 @@ export function useVocabularyLearning({
       })
 
     return () => controller.abort()
-  }, [getPageWords, page, client, learningAttempt])
+  }, [getPageWords, page, client, pageStatusRefreshVersion])
 
   useEffect(() => {
     if (!client) return
 
     const refresh = () => {
-      if (!learningInFlight.current) refreshLearning((attempt) => attempt + 1)
+      if (!learningInFlight.current) {
+        setPageStatusRefreshVersion((version) => version + 1)
+      }
     }
     window.addEventListener('focus', refresh)
 
     return () => window.removeEventListener('focus', refresh)
   }, [client])
 
-  const selectedStatus =
-    pageStatuses?.page === page
-      ? pageStatuses.results.find((result) => result.occurrence === selectedRef)
-          ?.status
-      : undefined
+  const currentPageStatuses =
+    pageStatuses?.page === page ? pageStatuses.results : []
+  const selectedStatus = currentPageStatuses.find(
+    (result) => result.occurrence === selectedRef,
+  )?.status
   const knownWords = new Set(
-    pageStatuses?.page === page
-      ? pageStatuses.results.flatMap(({ occurrence, status }) =>
-          status === 'known' ? [wordReferenceSchema.parse(occurrence)] : [],
-        )
-      : [],
+    currentPageStatuses.flatMap(({ occurrence, status }) =>
+      status === 'known' ? [wordReferenceSchema.parse(occurrence)] : [],
+    ),
   )
 
-  const undoReceipt = removedWord?.ref === selectedRef ? removedWord : undefined
+  const undoReceipt =
+    removalReceipt?.ref === selectedRef ? removalReceipt : undefined
 
-  async function changeLearning(action: LearningAction) {
+  async function saveWordLearningAction(action: LearningAction) {
     if (!selectedRef || !client || learningInFlight.current) return
 
     learningInFlight.current = true
     currentPageRequest.current?.abort()
     setPendingLearning(true)
-    setLearningFailure(undefined)
+    setLearningActionFailure(undefined)
 
     try {
       const ref = selectedRef
 
       if (action === 'remove') {
         const { removalId } = await client.remove(ref)
-        setRemovedWord(removalId ? { ref, removalId } : undefined)
+        setRemovalReceipt(removalId ? { ref, removalId } : undefined)
       }
 
       if (action === 'learn') {
         await client.learn(ref)
-        setRemovedWord(undefined)
+        setRemovalReceipt(undefined)
       }
 
       if (action === 'undo' && undoReceipt) {
         await client.undo(ref, undoReceipt.removalId)
-        setRemovedWord(undefined)
+        setRemovalReceipt(undefined)
       }
 
-      setPageStatuses((confirmed) =>
-        confirmed?.page === page
-          ? {
-              page,
-              results: confirmed.results.map((result) =>
-                result.occurrence === ref
-                  ? {
-                      ...result,
-                      status: action === 'remove' ? 'unknown' : 'known',
-                    }
-                  : result,
-              ),
-            }
-          : confirmed,
-      )
-      refreshLearning((attempt) => attempt + 1)
-    } catch {
-      setLearningFailure(selectedRef)
+      const status = action === 'remove' ? 'unknown' : 'known'
+      setPageStatuses((confirmed) => {
+        if (confirmed?.page !== page) return confirmed
+
+        return {
+          page,
+          results: confirmed.results.map((result) =>
+            result.occurrence === ref ? { ...result, status } : result,
+          ),
+        }
+      })
+      setPageStatusRefreshVersion((version) => version + 1)
+    } catch (error) {
+      if (error instanceof VocabularyRemovalChangedError) {
+        setRemovalReceipt(undefined)
+        setLearningActionFailure({
+          occurrence: selectedRef,
+          kind: 'removal_changed',
+        })
+        setPageStatusRefreshVersion((version) => version + 1)
+
+        return
+      }
+
+      setLearningActionFailure({ occurrence: selectedRef, kind: 'save_failed' })
     } finally {
       learningInFlight.current = false
       setPendingLearning(false)
     }
   }
 
-  const learningAction: LearningAction | undefined =
-    selectedStatus === 'known'
-      ? 'remove'
-      : selectedStatus === 'unknown' && hasTranslation
-        ? 'learn'
-        : undoReceipt
-          ? 'undo'
-          : undefined
+  const canUndo = Boolean(undoReceipt)
+  const failure =
+    learningActionFailure?.occurrence === selectedRef
+      ? learningActionFailure?.kind
+      : undefined
+  const lookupFailed = failedLearningPage === page
+  const coverageStatuses = lookupFailed
+    ? []
+    : currentPageStatuses.map(({ status }) => status)
 
   return {
-    coverage:
-      pageStatuses?.page === page && failedLearningPage !== page
-        ? getPageCoverage(pageStatuses.results.map(({ status }) => status))
-        : undefined,
-    unverified:
-      pageStatuses?.page === page && failedLearningPage !== page
-        ? pageStatuses.results.filter(({ status }) => status === 'unresolved')
-            .length
-        : 0,
-    action: learningAction,
-    canUndo: Boolean(undoReceipt),
-    change: changeLearning,
-    failed: learningFailure !== undefined && learningFailure === selectedRef,
+    coverage: getPageCoverage(coverageStatuses),
+    unverified: coverageStatuses.filter((status) => status === 'unresolved')
+      .length,
+    action: getLearningAction({
+      status: selectedStatus,
+      hasTranslation,
+      canUndo,
+    }),
+    canUndo,
+    saveWordLearningAction,
+    failed: failure === 'save_failed',
+    removalChanged: failure === 'removal_changed',
     knownWords,
-    lookupFailed: failedLearningPage === page,
+    lookupFailed,
     pending: pendingLearning,
-    refresh: () => refreshLearning((attempt) => attempt + 1),
+    refresh: () => setPageStatusRefreshVersion((version) => version + 1),
   }
 }
