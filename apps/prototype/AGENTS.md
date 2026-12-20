@@ -4,6 +4,7 @@
 - Preserve a calm, content-first reading experience. Evaluate generated recommendations against Quran reading context rather than applying unrelated product palettes mechanically.
 - Give every Prototype page, including static policy pages, the session-aware account toolbar through the top-level layout. Use the shared toolbar slot for reader-specific placement and keep Storybook outside the layout.
 - When increasing the reading area for ordinary pages in the QUL Mushaf lab, reduce the sheet margins first. Keep the printed lines and their alignment, and verify in portrait and landscape that the full page fits and the page number clears the final line.
+- When changing QUL Mushaf scaling, compare normalized word positions across viewport sizes in Linux Chromium as well as local browsers; glyph positions can shift with font size.
 - In Vite lazy routes, load optional web font stylesheets separately from the route’s CSS imports. A failed font stylesheet request can reject the route’s CSS preload. In Playwright, abort the font request and check that the text and controls still work.
 
 ## GitHub Pages routes
