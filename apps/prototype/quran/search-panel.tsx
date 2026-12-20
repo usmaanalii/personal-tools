@@ -12,6 +12,10 @@ type SearchPanelProps = {
   readonly onOpenVerse: (chapter: number, verse: number) => void
   readonly referenceError?: string
   readonly onEdit?: () => void
+  readonly getVerseHref?: (chapter: number, verse: number) => string | undefined
+  readonly initialSearch?: SearchRequest
+  readonly onSearch?: (input: SearchRequest) => void
+  readonly queryDirection?: 'auto'
 }
 
 export function SearchPanel({
@@ -19,8 +23,12 @@ export function SearchPanel({
   onOpenVerse,
   referenceError,
   onEdit,
+  getVerseHref,
+  initialSearch,
+  onSearch,
+  queryDirection,
 }: SearchPanelProps) {
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initialSearch?.query ?? '')
   const [inputError, setInputError] = useState('')
   const errorId = useId()
   const inputId = useId()
@@ -31,6 +39,7 @@ export function SearchPanel({
     | null
   >(null)
   const request = useRef<AbortController | null>(null)
+  const lastSearch = useRef<SearchRequest | null>(initialSearch ?? null)
   const error = referenceError || inputError
 
   useEffect(() => () => request.current?.abort(), [])
@@ -53,11 +62,35 @@ export function SearchPanel({
     }
   }
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: initial search runs when the panel mounts
+  useEffect(() => {
+    if (!initialSearch) return
+    const reference = /^(\d+):(\d+)$/.exec(initialSearch.query)
+    if (reference) {
+      onOpenVerse(Number(reference[1]), Number(reference[2]))
+      return
+    }
+    if (initialSearch.query.includes(':')) {
+      onOpenVerse(0, 0)
+      return
+    }
+    void search(initialSearch)
+  }, [])
+
   function searchPage(page: string | null) {
     const text = query.trim()
-    const language = /\p{Script=Arabic}/u.test(text) ? 'arabic' : 'english'
+    const detectedLanguage = /\p{Script=Arabic}/u.test(text)
+      ? 'arabic'
+      : 'english'
+    const language =
+      page && lastSearch.current?.query === text
+        ? lastSearch.current.language
+        : detectedLanguage
 
-    void search({ query: text, language, page })
+    const input: SearchRequest = { query: text, language, page }
+    lastSearch.current = input
+    onSearch?.(input)
+    void search(input)
   }
 
   return (
@@ -85,6 +118,7 @@ export function SearchPanel({
           const reference = /^(\d+):(\d+)$/.exec(text)
 
           if (reference) {
+            onSearch?.({ query: text, language: 'english', page: null })
             onOpenVerse(Number(reference[1]), Number(reference[2]))
             return
           }
@@ -101,6 +135,7 @@ export function SearchPanel({
           Search the Quran
           <Input
             id={inputId}
+            dir={queryDirection}
             className="mt-2"
             value={query}
             aria-invalid={error ? true : undefined}
@@ -136,6 +171,7 @@ export function SearchPanel({
         <SearchResults
           state={response}
           onSelect={onOpenVerse}
+          getVerseHref={getVerseHref}
           onRetry={() => {
             if (response.status === 'error') void search(response.input)
           }}

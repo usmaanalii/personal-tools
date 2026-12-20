@@ -1,4 +1,8 @@
-import { vocabularyLibraryPath, vocabularySurahsPath } from './paths'
+import {
+  vocabularyLibraryPath,
+  vocabularySurahsPath,
+  vocabularySearchPath,
+} from './paths'
 import { AccountLink, Button } from '@scratch-pages/ui'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
@@ -44,9 +48,15 @@ const rootRoute = createRootRouteWithContext<Context>()({
 
     const word = wordReferenceSchema.safeParse(search.word)
     const start = wordReferenceSchema.safeParse(search.start)
+    const ayah =
+      typeof search.ayah === 'string' &&
+      /^[1-9]\d{0,2}:[1-9]\d{0,2}$/.test(search.ayah)
+        ? search.ayah
+        : undefined
 
     return {
       origin: search.origin === 1 ? 1 : undefined,
+      ayah,
       page: typeof value === 'number' && validPage(value) ? value : 1,
       start: start.success ? start.data : undefined,
       view: search.view === 'word' && word.success ? 'word' : 'read',
@@ -95,6 +105,7 @@ function Reader() {
   const [attempt, setAttempt] = useState(0)
   const [pageAttempt, setPageAttempt] = useState(0)
   const [navigationError, setNavigationError] = useState<string | null>(null)
+  const [ayahWords, setAyahWords] = useState<WordReference[]>([])
   const heading = useRef<HTMLHeadingElement | null>(null)
   const controls = useRef<HTMLDivElement>(null)
   const controlsToggle = useRef<HTMLButtonElement>(null)
@@ -108,7 +119,7 @@ function Reader() {
     null,
   )
   const source = useMemo(() => createQulSource(), [])
-  const { page, view, word, origin, start } = rootRoute.useSearch()
+  const { page, view, word, origin, start, ayah } = rootRoute.useSearch()
   const navigate = rootRoute.useNavigate()
 
   useEffect(() => {
@@ -157,6 +168,29 @@ function Reader() {
     },
     [source],
   )
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: retry reloads the ayah highlights
+  useEffect(() => {
+    let current = true
+    setAyahWords([])
+    if (ayah) {
+      void getPageWords(page)
+        .then((words) => {
+          if (current)
+            setAyahWords(
+              words.flatMap((item) =>
+                item.ref?.startsWith(`${ayah}:`) ? [item.ref] : [],
+              ),
+            )
+        })
+        .catch(() => {
+          // The Mushaf page displays the load failure and its retry control.
+        })
+    }
+    return () => {
+      current = false
+    }
+  }, [ayah, getPageWords, page, pageAttempt])
 
   const learning = useVocabularyLearning({
     client: learningClient,
@@ -359,6 +393,9 @@ function Reader() {
             <AccountLink href={vocabularySurahsPath} variant="outline">
               Browse chapters
             </AccountLink>
+            <AccountLink href={vocabularySearchPath} variant="outline">
+              Search Quran
+            </AccountLink>
             {learningClient && (
               <PageCoverage
                 coverage={learning.coverage}
@@ -423,6 +460,14 @@ function Reader() {
         </header>
       )}
       <main className="flex h-full items-center justify-center [container-type:size] [--mushaf-available-height:100cqh] landscape:items-start landscape:overflow-y-auto">
+        {ayah && (
+          <p
+            role="status"
+            className="pointer-events-none fixed top-[env(safe-area-inset-top)] left-1/2 z-10 m-0 w-max max-w-[90%] -translate-x-1/2 rounded-ui-control bg-ui-surface px-3 py-2 text-center text-sm text-ui-foreground shadow-ui-card"
+          >
+            Search result: {ayah}
+          </p>
+        )}
         {start && (
           <p
             role="status"
@@ -441,7 +486,7 @@ function Reader() {
         <MushafPage
           number={page}
           source={source}
-          highlightedWords={start ? [start] : undefined}
+          highlightedWords={start ? [start] : ayahWords}
           knownWords={learning.knownWords}
           showKnownHighlights={showKnownHighlights}
           onRetry={() => {

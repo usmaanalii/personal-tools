@@ -22,6 +22,9 @@ const VocabularyLibrary = lazy(
   () => import('../../quran-vocabulary/library/library'),
 )
 const Surahs = lazy(() => import('../../quran-vocabulary/surahs/surahs'))
+const VocabularySearch = lazy(
+  () => import('../../quran-vocabulary/search/search'),
+)
 const QuranReader = lazy(() => import('../../quran/quran-reader'))
 const VocabularyReader = lazy(
   () => import('../../quran-vocabulary/vocabulary-reader'),
@@ -42,6 +45,8 @@ export function getPrototypeRoute() {
   const pathname = getPrototypePathname(window.location.pathname)
 
   if (pathname === vocabularyLibraryPath) return 'vocabulary-library'
+  if (pathname === `${import.meta.env.BASE_URL}quran-vocabulary/search/`)
+    return 'vocabulary-search'
 
   return pathname.split('/').filter(Boolean).at(-1)
 }
@@ -162,6 +167,18 @@ function PrototypeRoute({
         }
       >
         <VocabularyLibrary getAccessToken={auth?.getVocabularyAccessToken} />
+      </Suspense>
+    )
+  }
+
+  if (route === 'vocabulary-search') {
+    return (
+      <Suspense
+        fallback={
+          <RouteLoading title="Search Quran" message="Loading search…" />
+        }
+      >
+        <VocabularySearch />
       </Suspense>
     )
   }

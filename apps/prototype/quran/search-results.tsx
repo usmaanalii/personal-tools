@@ -58,11 +58,15 @@ export function SearchResults({
   onSelect,
   onRetry,
   onNextPage,
+  getVerseHref,
 }: {
   state: ResultsState
   onSelect: (chapter: number, verse: number) => void
   onRetry: () => void
   onNextPage: (page: string) => void
+  getVerseHref?:
+    | ((chapter: number, verse: number) => string | undefined)
+    | undefined
 }) {
   const results = useRef<HTMLElement>(null)
   const status = getStatus(state)
@@ -85,32 +89,52 @@ export function SearchResults({
         </>
       )}
       {state.status === 'ready' &&
-        state.results.map((result) => (
-          <button
-            className="block min-h-11 w-full rounded-ui-control border border-solid border-ui-border bg-ui-surface p-4 text-left text-ui-foreground focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-ui-focus"
-            type="button"
-            key={`${result.chapter}:${result.verse}`}
-            onClick={() => onSelect(result.chapter, result.verse)}
-          >
-            <span className="block font-semibold">
-              {result.chapterName} {result.chapter}:{result.verse}
-            </span>
-            <span
-              className={`${verseArabicClassName} block wrap-anywhere`}
-              lang="ar"
-              dir="rtl"
-              translate="no"
+        state.results.map((result) => {
+          const content = (
+            <>
+              <span className="block font-semibold">
+                {result.chapterName} {result.chapter}:{result.verse}
+              </span>
+              <span
+                className={`${verseArabicClassName} block wrap-anywhere`}
+                lang="ar"
+                dir="rtl"
+                translate="no"
+              >
+                {renderArabic(result)}
+              </span>
+              <span className="block wrap-anywhere">
+                {readTranslationText(result.translation)}
+              </span>
+              <span className="mt-2 block text-sm text-ui-muted">
+                {result.translationName}
+              </span>
+            </>
+          )
+          const className =
+            'block min-h-11 w-full rounded-ui-control border border-solid border-ui-border bg-ui-surface p-4 text-left text-ui-foreground focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-ui-focus'
+          const href = getVerseHref?.(result.chapter, result.verse)
+          if (href)
+            return (
+              <a
+                key={`${result.chapter}:${result.verse}`}
+                className={className}
+                href={href}
+              >
+                {content}
+              </a>
+            )
+          return (
+            <button
+              className={className}
+              type="button"
+              key={`${result.chapter}:${result.verse}`}
+              onClick={() => onSelect(result.chapter, result.verse)}
             >
-              {renderArabic(result)}
-            </span>
-            <span className="block wrap-anywhere">
-              {readTranslationText(result.translation)}
-            </span>
-            <span className="mt-2 block text-sm text-ui-muted">
-              {result.translationName}
-            </span>
-          </button>
-        ))}
+              {content}
+            </button>
+          )
+        })}
       {nextPage && (
         <Button
           onClick={() => {

@@ -22,6 +22,13 @@ transliteration. Selecting a chapter opens its QUL page and highlights its
 first word. Browser Back returns to the chapter list. Chapter browsing uses the
 Quran reader's chapter service and retries if that request fails.
 
+Open **Search Quran** in the page controls, or visit
+`/quran-vocabulary/search/`, to search Arabic or English text or enter a
+chapter and ayah such as `1:3`. Search terms and result pages can be shared
+using the address. A result opens its QUL page and highlights the ayah’s
+words on that page. Search uses the existing Quran reader service and shows
+its coverage and retry states.
+
 This is a QA preview for issue #182. Direct page and word links, refresh, and
 Back and Forward work in the local static preview. Remaining accessibility and
 responsive checks are not yet complete.

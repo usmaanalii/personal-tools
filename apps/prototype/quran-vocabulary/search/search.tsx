@@ -1,0 +1,114 @@
+import { SearchPanel } from '../../quran/search-panel'
+import { getLibraryOrigin } from '../library/library-origin'
+import { vocabularyReaderPath } from '../paths'
+import { useEffect, useRef, useState } from 'react'
+import { useChapters } from '../../quran/use-reader'
+import { ChapterRequestStatus } from '../../quran/chapter-browser'
+import { SearchQuerySchema } from '@scratch-pages/api-contracts/quran-search'
+import { AccountLink } from '@scratch-pages/ui'
+import { prototypeShellClassName } from '../../src/app/prototype-shell'
+
+function getVerseHref(chapter: number, verse: number) {
+  const ayah = `${chapter}:${verse}`
+  const { page } = getLibraryOrigin(`${ayah}:1`)
+  return `${vocabularyReaderPath}?${new URLSearchParams({ page: String(page), ayah })}`
+}
+
+export default function VocabularySearch() {
+  const heading = useRef<HTMLHeadingElement>(null)
+  const [locationSearch, setLocationSearch] = useState(window.location.search)
+  const [historyRevision, setHistoryRevision] = useState(0)
+  useEffect(() => {
+    const restoreSearch = () => {
+      setReference(undefined)
+      setLocationSearch(window.location.search)
+      setHistoryRevision((revision) => revision + 1)
+    }
+    window.addEventListener('popstate', restoreSearch)
+    return () => window.removeEventListener('popstate', restoreSearch)
+  }, [])
+  const params = new URLSearchParams(locationSearch)
+  const parsed = SearchQuerySchema.safeParse({
+    query: params.get('q'),
+    language: params.get('language'),
+    page: params.get('page') ?? undefined,
+  })
+  const initialSearch = parsed.success ? parsed.data : undefined
+  const { state, retry } = useChapters()
+  const [reference, setReference] = useState<{
+    chapter: number
+    verse: number
+  }>()
+  const selectedChapter =
+    state.status === 'ready'
+      ? state.chapters.find((item) => item.id === reference?.chapter)
+      : undefined
+  const referenceError =
+    reference &&
+    state.status === 'ready' &&
+    (!selectedChapter ||
+      reference.verse < 1 ||
+      reference.verse > selectedChapter.verses)
+      ? 'Enter a valid chapter and ayah.'
+      : undefined
+  return (
+    <main
+      className={`${prototypeShellClassName} mx-auto min-h-dvh max-w-2xl bg-ui-background px-4 py-8 font-ui-body text-ui-foreground sm:px-6`}
+    >
+      <AccountLink href={vocabularyReaderPath} variant="outline">
+        Back to reader
+      </AccountLink>
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className="mt-6 mb-4 font-ui-heading text-3xl font-bold"
+      >
+        Search Quran
+      </h1>
+      {state.status === 'error' && (
+        <ChapterRequestStatus
+          message={state.message}
+          failed
+          onRetry={() => {
+            heading.current?.focus()
+            retry()
+          }}
+        />
+      )}
+      {reference && state.status === 'loading' && (
+        <ChapterRequestStatus message="Loading chapters…" />
+      )}
+      <SearchPanel
+        key={historyRevision}
+        queryDirection="auto"
+        referenceError={referenceError}
+        onOpenVerse={(chapter, verse) => setReference({ chapter, verse })}
+        getVerseHref={(chapter, verse) => {
+          if (state.status !== 'ready') return undefined
+          const selected = state.chapters.find((item) => item.id === chapter)
+          if (!selected || verse < 1 || verse > selected.verses)
+            return undefined
+          return getVerseHref(chapter, verse)
+        }}
+        initialSearch={initialSearch}
+        onSearch={(input) => {
+          const params = new URLSearchParams({
+            q: input.query,
+            language: input.language,
+          })
+          if (input.page) params.set('page', input.page)
+          window.history.pushState({}, '', `?${params}`)
+        }}
+        onEdit={() => setReference(undefined)}
+      />
+      {reference &&
+        selectedChapter &&
+        reference.verse > 0 &&
+        reference.verse <= selectedChapter.verses && (
+          <AccountLink href={getVerseHref(reference.chapter, reference.verse)}>
+            Open {reference.chapter}:{reference.verse} in the reader
+          </AccountLink>
+        )}
+    </main>
+  )
+}
