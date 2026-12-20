@@ -58,9 +58,25 @@ Open **Learned vocabulary** from the page controls, or visit
 entry per learned identity, with its English meaning at the original word. Open
 the origin link to see that word in the QUL reader. This visit leaves your saved
 reading page in place. Search in Arabic or English and open **Sort and filter**
-to change the order, filter by the original Surah, or group by Surah. These
-settings are kept in the URL. Remove a word from the library and use **Undo
-removal** to restore its original learning context.
+to change the order, filter by the original Surah, grammatical type or exact
+Arabic root, or group by Surah or root. These settings are kept in the URL.
+Use **Reset** beside **Sort and filter** to clear the search and restore the
+default view. Remove a word from the library and use **Undo removal** to restore
+its original learning context.
+
+The linguistic controls request Quranic Arabic Corpus annotations, including
+roots and lemmas, through the existing word-details endpoint. Categorisation
+uses all annotated segments at the original learning occurrence. The noun
+filter includes nominal categories such as pronouns and adjectives. The
+particle filter includes prepositions and conjunctions. A word can match
+several types or appear in several root groups while counting as one learned
+identity. Roots and lemmas never change the saved identity or original meaning.
+
+Words without a verified root have their own group. Pending annotations leave
+ordinary search and browsing available. Temporarily unavailable annotations
+leave affected words visible, with a separate group when grouping by root.
+The library holds the current annotation results in memory while linguistic
+controls are active. The endpoint serves them with `Cache-Control: no-store`.
 
 The library uses the existing learning feature flag and authenticated Edge
 Function. Update the function before publishing a frontend that calls its

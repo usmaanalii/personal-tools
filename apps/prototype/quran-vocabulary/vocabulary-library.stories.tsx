@@ -82,3 +82,51 @@ export const Slate: Story = {
   args: { entries: examples },
   parameters: { theme: 'catalogue-slate' },
 }
+
+const groupByRoot: Story['play'] = async ({ canvas, userEvent }) => {
+  await userEvent.click(canvas.getByText('Sort and filter'))
+  await userEvent.selectOptions(
+    canvas.getByRole('combobox', { name: 'Group by' }),
+    'root',
+  )
+}
+
+export const RootGroups: Story = {
+  args: {
+    entries: examples,
+    readGrammar: async ({ chapter, position }) => {
+      if (position === 7) return { status: 'temporarily_unavailable' }
+      if (chapter === 1) return { status: 'unavailable' }
+
+      return {
+        status: 'available',
+        segments: [
+          {
+            kind: 'stem',
+            arabic: 'ٱلْكِتَٰب',
+            partOfSpeech: 'Noun',
+            root: 'كتب',
+            lemma: 'كِتَاب',
+            features: [],
+          },
+        ],
+      }
+    },
+  },
+  play: groupByRoot,
+}
+
+export const LoadingAnnotations: Story = {
+  args: {
+    entries: examples,
+    readGrammar: (_, signal) =>
+      new Promise((resolve) => {
+        signal.addEventListener(
+          'abort',
+          () => resolve({ status: 'temporarily_unavailable' }),
+          { once: true },
+        )
+      }),
+  },
+  play: groupByRoot,
+}

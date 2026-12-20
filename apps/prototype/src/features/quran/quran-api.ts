@@ -28,6 +28,10 @@ import {
   type SearchResponse,
 } from '@scratch-pages/api-contracts/quran-search'
 import { getSupabaseConfig } from '../../app/supabase-config'
+import {
+  WordDetailsResponseSchema,
+  type WordReference,
+} from '@scratch-pages/api-contracts/quran-word-details'
 import { readTranslationText } from './translation-text'
 
 export type { Chapter }
@@ -77,6 +81,31 @@ export async function getChapters(
   const [first, ...rest] = result.data.chapters
   if (!first) throw new Error('No chapters are available.')
   return [first, ...rest]
+}
+
+export async function getWordGrammar(
+  { chapter, verse, position }: WordReference,
+  signal: AbortSignal,
+) {
+  const params = new URLSearchParams({
+    chapter: String(chapter),
+    verse: String(verse),
+    position: String(position),
+    wordFields: 'grammar',
+  })
+  const { word, grammar } = WordDetailsResponseSchema.parse(
+    await getContent(`word-details?${params}`, signal),
+  )
+
+  if (
+    word.chapter !== chapter ||
+    word.verse !== verse ||
+    word.position !== position ||
+    !grammar
+  )
+    throw new Error(formatError)
+
+  return grammar.result
 }
 
 export async function getSearchResults(

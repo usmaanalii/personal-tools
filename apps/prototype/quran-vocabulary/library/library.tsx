@@ -1,4 +1,4 @@
-import { getRemoveButtonId, LibraryResults } from './library-results'
+import { LibraryResults } from './library-results'
 import type { VocabularyLibraryEntry } from '@scratch-pages/api-contracts/quran-vocabulary'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReaderAuth } from '../../src/app/reader-account'
@@ -122,7 +122,9 @@ function AccountLibrary({
     const target =
       destination === 'undo'
         ? undoButton.current
-        : document.getElementById(getRemoveButtonId(destination))
+        : entriesRegion.current?.querySelector<HTMLButtonElement>(
+            `button[data-learned-occurrence="${destination}"]`,
+          )
 
     const focusTarget =
       target ??

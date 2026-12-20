@@ -5,4 +5,11 @@ export const vocabularyLibraryPath = `${vocabularyReaderPath}library/`
 export const vocabularySurahsPath = `${vocabularyReaderPath}surahs/`
 export const vocabularySearchPath = `${vocabularyReaderPath}search/`
 
-export const vocabularyLibrarySearchKeys = ['q', 'surah', 'sort', 'group']
+export const vocabularyLibrarySearchKeys = [
+  'q',
+  'surah',
+  'sort',
+  'group',
+  'grammar',
+  'root',
+]

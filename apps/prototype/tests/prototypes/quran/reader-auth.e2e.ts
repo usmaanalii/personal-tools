@@ -323,7 +323,7 @@ test('opens the deletion dialog from a static callback and restores keyboard foc
   expect(actions).toEqual(['verify', 'cancel'])
 })
 
-test('refreshes the learned vocabulary route and opens the saved word with the keyboard', async ({
+test('restores root grouping after refresh and opens the saved word with the keyboard', async ({
   page,
   baseURL,
 }) => {
@@ -332,6 +332,41 @@ test('refreshes the learned vocabulary route and opens the saved word with the k
     page,
     new URL('quran/', baseURL).href,
     'library-fixture',
+  )
+  await page.route('**/quran-reader/v2/word-details?**', (route) =>
+    route.fulfill({
+      headers: { 'access-control-allow-origin': '*' },
+      json: {
+        word: {
+          chapter: 2,
+          verse: 6,
+          position: 3,
+          arabic: 'كَفَرُواْ',
+          transliteration: null,
+        },
+        translation: {
+          status: 'missing',
+          source: 'Quran Foundation',
+          language: 'en',
+        },
+        grammar: {
+          source: 'Quranic Arabic Corpus 0.4',
+          result: {
+            status: 'available',
+            segments: [
+              {
+                kind: 'stem',
+                arabic: 'كَفَرُواْ',
+                partOfSpeech: 'Verb',
+                root: 'كفر',
+                lemma: 'كَفَرَ',
+                features: [],
+              },
+            ],
+          },
+        },
+      },
+    }),
   )
   await page.route(
     '**/functions/v1/prototype-quran-vocabulary-learning',
@@ -390,6 +425,9 @@ test('refreshes the learned vocabulary route and opens the saved word with the k
     .getByRole('searchbox', { name: 'Search learned words' })
     .fill('DISBELIEVE')
   await expect(page).toHaveURL(/q=DISBELIEVE/)
+  await page.getByText('Sort and filter', { exact: true }).press('Enter')
+  await page.getByRole('combobox', { name: 'Group by' }).selectOption('root')
+  await expect(page).toHaveURL(/group=root/)
   await page.reload()
   await expect(
     page.getByRole('searchbox', { name: 'Search learned words' }),
@@ -397,7 +435,7 @@ test('refreshes the learned vocabulary route and opens the saved word with the k
 
   await page.setViewportSize({ width: 320, height: 568 })
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
-  const origin = page.getByRole('link', {
+  const origin = page.getByRole('list', { name: 'كفر' }).getByRole('link', {
     name: 'Original word at 2:6, page 3',
   })
   await expect(origin).toBeVisible()

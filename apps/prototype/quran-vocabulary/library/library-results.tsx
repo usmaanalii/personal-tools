@@ -2,11 +2,21 @@ import type { VocabularyLibraryEntry } from '@scratch-pages/api-contracts/quran-
 import { Button, Input } from '@scratch-pages/ui'
 import { type ReactNode, useId, useRef } from 'react'
 import { surahNames } from '../../src/features/mushaf/surah-names'
+import type { getWordGrammar } from '../../src/features/quran/quran-api'
 import { getLibraryOrigin } from './library-origin'
 import {
+  getGrammarType,
+  getRootGroups,
+  getRoots,
+  matchesGrammar,
+  useLibraryGrammar,
+} from './library-grammar'
+import {
   getOriginSurah,
+  getRootFilter,
   getSearchResults,
   maxQueryLength,
+  maxRootLength,
   useLibrarySearch,
 } from './library-search'
 
@@ -14,6 +24,7 @@ export function LibraryResults({
   entries,
   pending,
   onRemove,
+  readGrammar,
   children,
 }: {
   readonly entries: readonly VocabularyLibraryEntry[]
@@ -23,14 +34,43 @@ export function LibraryResults({
     button: HTMLButtonElement,
   ) => void
   readonly children?: ReactNode
+  readonly readGrammar?: typeof getWordGrammar
 }) {
   const { search, updateSearch, clearSearch } = useLibrarySearch()
   const searchInput = useRef<HTMLInputElement>(null)
   const searchId = useId()
+  const rootId = useId()
+  const rootHelpId = useId()
 
-  const results = getSearchResults(entries, search)
+  const rootGrouping = search.group === 'root'
+  const root = getRootFilter(search.root)
+  const invalidRoot = Boolean(search.root.trim() && !root)
+  const linguisticFilter = Boolean(search.grammar || root)
+  const annotationsRequested =
+    entries.length > 0 && (linguisticFilter || rootGrouping)
+  const grammar = useLibraryGrammar(entries, annotationsRequested, readGrammar)
+  const results = getSearchResults(entries, search).filter((entry) => {
+    const annotation = grammar?.get(entry.occurrence)
+
+    if (!annotation || annotation.status === 'temporarily_unavailable')
+      return true
+
+    return (
+      (!search.grammar || matchesGrammar(annotation, search.grammar)) &&
+      (!root ||
+        getRoots(annotation).some(
+          (entryRoot) => getRootFilter(entryRoot) === root,
+        ))
+    )
+  })
+  const rootGroups =
+    rootGrouping && grammar ? getRootGroups(results, grammar) : []
   const activeFilters =
-    search.sort !== 'recent' || search.surah !== undefined || search.group
+    search.sort !== 'recent' ||
+    search.surah !== undefined ||
+    search.group ||
+    linguisticFilter
+  const canReset = Boolean(search.query || activeFilters || search.root)
   const originSurahs = entries.map(getOriginSurah)
   const surahs = [
     ...new Set(search.surah ? [...originSurahs, search.surah] : originSurahs),
@@ -66,87 +106,193 @@ export function LibraryResults({
               }
             />
           </label>
-          <details className="rounded-ui-control border border-ui-border bg-ui-surface px-3">
-            <summary className="min-h-11 cursor-pointer py-3 font-semibold focus-visible:outline-3 focus-visible:outline-ui-focus">
-              Sort and filter{activeFilters ? ' (active)' : ''}
-            </summary>
-            <div className="grid gap-3 pb-3 sm:grid-cols-2">
-              <label className="grid min-w-0 gap-1 text-sm font-semibold">
-                Sort by
-                <select
-                  className={selectClassName}
-                  value={search.sort}
-                  onChange={({ currentTarget }) => {
-                    const sort = currentTarget.value
-                    if (
-                      sort === 'recent' ||
-                      sort === 'oldest' ||
-                      sort === 'arabic'
-                    )
-                      updateSearch({ ...search, sort })
-                  }}
-                >
-                  <option value="recent">Most recent</option>
-                  <option value="oldest">Oldest first</option>
-                  <option value="arabic">Arabic alphabetical</option>
-                </select>
-              </label>
-              <label className="grid min-w-0 gap-1 text-sm font-semibold">
-                Original Surah
-                <select
-                  className={selectClassName}
-                  value={search.surah ?? ''}
-                  onChange={({ currentTarget }) =>
-                    updateSearch({
-                      ...search,
-                      surah: Number(currentTarget.value) || undefined,
-                    })
-                  }
-                >
-                  <option value="">All Surahs</option>
-                  {surahs.map((surah) => (
-                    <option key={surah} value={surah} lang="ar" dir="rtl">
-                      {surahNames[surah - 1]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex min-h-11 items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="accent-ui-primary focus-visible:outline-3 focus-visible:outline-ui-focus"
-                  checked={search.group}
-                  onChange={({ currentTarget }) =>
-                    updateSearch({ ...search, group: currentTarget.checked })
-                  }
-                />
-                Group by original Surah
-              </label>
-            </div>
-          </details>
-          {(search.query || activeFilters) && (
-            <Button
-              variant="outline"
-              className="justify-self-start"
-              onClick={() => {
-                searchInput.current?.focus()
-                clearSearch()
-              }}
-            >
-              Clear search and filters
-            </Button>
+          <div className="relative">
+            <details className="rounded-ui-control border border-ui-border bg-ui-surface px-3">
+              <summary
+                className={`min-h-11 cursor-pointer py-3 font-semibold focus-visible:outline-3 focus-visible:outline-ui-focus${canReset ? ' pe-20' : ''}`}
+              >
+                Sort and filter{activeFilters ? ' (active)' : ''}
+              </summary>
+              <div className="grid gap-3 pb-3 sm:grid-cols-2">
+                <label className="grid min-w-0 gap-1 text-sm font-semibold">
+                  Sort by
+                  <select
+                    className={selectClassName}
+                    value={search.sort}
+                    onChange={({ currentTarget }) => {
+                      const sort = currentTarget.value
+                      if (
+                        sort === 'recent' ||
+                        sort === 'oldest' ||
+                        sort === 'arabic'
+                      )
+                        updateSearch({ ...search, sort })
+                    }}
+                  >
+                    <option value="recent">Most recent</option>
+                    <option value="oldest">Oldest first</option>
+                    <option value="arabic">Arabic alphabetical</option>
+                  </select>
+                </label>
+                <label className="grid min-w-0 gap-1 text-sm font-semibold">
+                  Original Surah
+                  <select
+                    className={selectClassName}
+                    value={search.surah ?? ''}
+                    onChange={({ currentTarget }) =>
+                      updateSearch({
+                        ...search,
+                        surah: Number(currentTarget.value) || undefined,
+                      })
+                    }
+                  >
+                    <option value="">All Surahs</option>
+                    {surahs.map((surah) => (
+                      <option key={surah} value={surah} lang="ar" dir="rtl">
+                        {surahNames[surah - 1]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="grid min-w-0 gap-1 text-sm font-semibold">
+                  Grammatical type
+                  <select
+                    className={selectClassName}
+                    value={search.grammar ?? ''}
+                    onChange={({ currentTarget }) =>
+                      updateSearch({
+                        ...search,
+                        grammar: getGrammarType(currentTarget.value),
+                      })
+                    }
+                  >
+                    <option value="">All types</option>
+                    <option value="noun">Noun</option>
+                    <option value="verb">Verb</option>
+                    <option value="particle">Particle</option>
+                  </select>
+                </label>
+                <div className="grid min-w-0 gap-1 text-sm">
+                  <label htmlFor={rootId} className="font-semibold">
+                    Arabic root
+                  </label>
+                  <Input
+                    id={rootId}
+                    dir="rtl"
+                    lang="ar"
+                    placeholder="كتب"
+                    aria-invalid={invalidRoot || undefined}
+                    aria-describedby={invalidRoot ? rootHelpId : undefined}
+                    maxLength={maxRootLength}
+                    value={search.root}
+                    onChange={({ currentTarget }) =>
+                      updateSearch({
+                        ...search,
+                        root: currentTarget.value,
+                      })
+                    }
+                  />
+                  {invalidRoot && (
+                    <span
+                      id={rootHelpId}
+                      role="status"
+                      className="font-normal text-ui-muted"
+                    >
+                      Enter an Arabic root such as{' '}
+                      <bdi lang="ar" dir="rtl">
+                        كتب
+                      </bdi>
+                      .
+                    </span>
+                  )}
+                </div>
+                <label className="grid min-w-0 gap-1 text-sm font-semibold">
+                  Group by
+                  <select
+                    className={selectClassName}
+                    value={search.group ?? ''}
+                    onChange={({ currentTarget }) => {
+                      const group = currentTarget.value
+                      updateSearch({
+                        ...search,
+                        group:
+                          group === 'surah' || group === 'root'
+                            ? group
+                            : undefined,
+                      })
+                    }}
+                  >
+                    <option value="">None</option>
+                    <option value="surah">Original Surah</option>
+                    <option value="root">Root</option>
+                  </select>
+                </label>
+              </div>
+            </details>
+            {canReset && (
+              <Button
+                variant="outline"
+                size="compact"
+                className="absolute end-1 top-0.5 min-h-11 px-3"
+                aria-label="Reset search and filters"
+                onClick={() => {
+                  searchInput.current?.focus()
+                  clearSearch()
+                }}
+              >
+                Reset
+              </Button>
+            )}
+          </div>
+          {annotationsRequested && !grammar && (
+            <p role="status">Loading linguistic annotations…</p>
           )}
+          {linguisticFilter &&
+            !rootGrouping &&
+            results.some(
+              ({ occurrence }) =>
+                grammar?.get(occurrence)?.status === 'temporarily_unavailable',
+            ) && (
+              <p role="status">
+                Some annotations are temporarily unavailable. Words with
+                unavailable annotations are still shown.
+              </p>
+            )}
           {results.length === 0 && (
             <p role="status">No words match your search or filters.</p>
           )}
-          {results.length > 0 && !search.group && (
-            <EntryList
-              entries={results}
-              pending={pending}
-              onRemove={onRemove}
-            />
-          )}
-          {search.group &&
+          {results.length > 0 &&
+            search.group !== 'surah' &&
+            rootGroups.length === 0 && (
+              <EntryList
+                entries={results}
+                pending={pending}
+                onRemove={onRemove}
+              />
+            )}
+          {rootGroups.map(({ label, entries, arabic }) => {
+            const labelId = `${searchId}-root-${label.replaceAll(' ', '-')}`
+
+            return (
+              <section key={label} className="grid gap-1">
+                <h2
+                  id={labelId}
+                  lang={arabic ? 'ar' : undefined}
+                  dir={arabic ? 'rtl' : undefined}
+                  className="m-0 justify-self-start text-xl"
+                >
+                  {label}
+                </h2>
+                <EntryList
+                  labelledBy={labelId}
+                  entries={entries}
+                  pending={pending}
+                  onRemove={onRemove}
+                />
+              </section>
+            )
+          })}
+          {search.group === 'surah' &&
             surahs.map((surah) => {
               const group = results.filter(
                 (entry) => getOriginSurah(entry) === surah,
@@ -183,10 +329,6 @@ export function LibraryResults({
 
 const selectClassName =
   'min-h-11 w-full rounded-ui-control border border-ui-border bg-ui-surface px-2 text-ui-foreground focus-visible:outline-3 focus-visible:outline-ui-focus'
-
-export function getRemoveButtonId(occurrence: string) {
-  return `remove-learned-${occurrence}`
-}
 
 function EntryList({
   entries,
@@ -236,7 +378,7 @@ function EntryList({
                 </bdi>
               </a>
               <Button
-                id={getRemoveButtonId(entry.occurrence)}
+                data-learned-occurrence={entry.occurrence}
                 variant="ghost"
                 size="compact"
                 className="motion-reduce:transition-none"
