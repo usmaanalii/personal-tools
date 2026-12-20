@@ -116,8 +116,7 @@ environment. The origin check is browser policy.
 
 The `quran-com-mushaf` directory owns the read entry point, Deno configuration
 and scheduled refresh. It serves `/page-1` and `/pages/<number>` from the shared
-publication store. Deploy `quran-com-mushaf` separately from the Quran reader
-after production approval. Verify the retained page and numbered pages 1, 2,
+publication store. The Pages workflow selects `quran-com-mushaf` when its release inputs change. Verify the retained page and numbered pages 1, 2,
 3, 302 and 604, including canonical content, page identity and font digests.
 The previous `quran-mushaf` slug was retired after the Pages cutover. The read
 handler retains that path prefix for rollback. If a rollback needs the previous
@@ -274,9 +273,9 @@ For rollback, disable the app flags and remove the affected callback setting
 from the Edge Function. Keep the recovery migration and its job in place while
 any outstanding claims need reconciliation.
 
-The [Pages release workflow](../../.github/workflows/README.md#edge-function-releases) deploys `quran-reader` from the repository root with pinned Supabase CLI 3.0.0. It checks the hosted API before Pages publication. Keep each function's `deno.json` and `deno.lock` with its entry point and retain the relative imports into `packages/api-contracts`.
+The [Pages release workflow](../../.github/workflows/README.md#edge-function-releases) deploys affected, eligible functions from the repository root with pinned Supabase CLI 3.0.0. It verifies each selected function before Pages publication. Keep each function's `deno.json` and `deno.lock` with its entry point and retain the relative imports into `packages/api-contracts`.
 
-For an approved manual recovery, check out the compatible revision and generate all four bundles from the repository root:
+For an approved manual recovery of the Quran reader, check out the compatible revision and generate all four bundles from the repository root.
 
 ```sh
 pnpm --filter prototype quran:backend

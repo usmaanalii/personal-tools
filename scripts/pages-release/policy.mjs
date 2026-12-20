@@ -1,3 +1,9 @@
+import { isDeepStrictEqual } from 'node:util'
+import {
+  isBundledAsset,
+  isFunctionInput,
+  readFunctionInventory,
+} from './functions.mjs'
 import {
   isColocatedFunctionTest,
   isVerificationDocumentation,
@@ -12,15 +18,12 @@ const workspaceInputs = [
   '.github/workflows/deploy-pages.yml',
   '.github/actions/setup-release-node/action.yml',
 ]
-const backendInputs = [
-  'supabase/functions/quran-reader/',
-  'supabase/functions/_shared/quran-foundation/',
+const sharedBackendInputs = [
   'packages/api-contracts/',
-  'apps/prototype/data/',
-  'apps/prototype/scripts/',
   'scripts/pages-release/',
   'scripts/release-shared/',
 ]
+const readerAssetInputs = ['apps/prototype/data/', 'apps/prototype/scripts/']
 const generatorDependencyPaths = [
   'pnpm-lock.yaml',
   'apps/prototype/package.json',
@@ -35,15 +38,14 @@ export function canPublish({ selection, build, backend, required }) {
   )
 }
 
-export function needsBackendRelease(paths) {
-  return paths.some(
-    (path) =>
-      path === 'supabase/config.toml' ||
-      (workspaceInputs.includes(path) && path !== 'pnpm-lock.yaml') ||
-      (backendInputs.some((prefix) => path.startsWith(prefix)) &&
-        !isColocatedFunctionTest(path) &&
-        !path.endsWith('/README.md') &&
-        !path.endsWith('.test.mjs')),
+function isRuntimeInput(path) {
+  return (
+    !isVerificationDocumentation(path) &&
+    !isColocatedFunctionTest(path) &&
+    !path.startsWith('supabase/functions/tests/') &&
+    !/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(path) &&
+    !/\.(?:md|mdx)$/i.test(path) &&
+    path !== 'supabase/functions/vitest.config.ts'
   )
 }
 
@@ -59,24 +61,73 @@ async function changedSinceVerified(environment, io) {
   return null
 }
 
-async function selectBackend(changes, revision, io) {
-  if (!changes || needsBackendRelease(changes.paths)) return true
-  const paths = changes.paths.filter((path) =>
+async function selectChangedFunctions({ base, paths }, current, revision, io) {
+  const runtime = paths.filter(isRuntimeInput)
+  if (!runtime.length) {
+    return current.targets.filter((target) =>
+      paths.some((path) => isBundledAsset(path, target)),
+    )
+  }
+
+  const sharedBuild = runtime.some(
+    (path) =>
+      (workspaceInputs.includes(path) && path !== 'pnpm-lock.yaml') ||
+      sharedBackendInputs.some((prefix) => path.startsWith(prefix)),
+  )
+  if (sharedBuild) return current.targets
+
+  const dependencyPaths = runtime.filter((path) =>
     generatorDependencyPaths.includes(path),
   )
-  if (!paths.length) return false
+  let previous
+  let generatorChanged
+
   try {
-    const { generatorInputsChanged } = await import('./dependency-inputs.mjs')
-    return await generatorInputsChanged({
-      base: changes.base,
-      revision,
-      paths,
-      readAt: io.readAt,
-    })
+    previous = await readFunctionInventory(base, io)
+    if (dependencyPaths.length) {
+      const { generatorInputsChanged } = await import('./dependency-inputs.mjs')
+      generatorChanged = await generatorInputsChanged({
+        base,
+        revision,
+        paths: dependencyPaths,
+        readAt: io.readAt,
+      })
+    }
   } catch {
-    // If the asset-generator inputs cannot be compared, verify and deploy.
-    return true
+    return current.targets
   }
+
+  const shared = runtime.some((path) => {
+    const [, directory] = /^supabase\/functions\/([^/]+)\//.exec(path) ?? []
+    return (
+      directory &&
+      ![current, previous].some(
+        ({ configured, files }) =>
+          configured.includes(directory) ||
+          files.includes(`supabase/functions/${directory}/index.ts`),
+      )
+    )
+  })
+  if (shared || !isDeepStrictEqual(current.settings, previous.settings)) {
+    return current.targets
+  }
+
+  const readerAssetsChanged =
+    generatorChanged ||
+    runtime.some((path) =>
+      readerAssetInputs.some((prefix) => path.startsWith(prefix)),
+    )
+
+  return current.targets.filter(
+    (target) =>
+      (readerAssetsChanged && target.slug === 'quran-reader') ||
+      !isDeepStrictEqual(
+        target.config,
+        previous.targets.find(({ slug }) => slug === target.slug)?.config,
+      ) ||
+      runtime.some((path) => isFunctionInput(path, target)) ||
+      paths.some((path) => isBundledAsset(path, target)),
+  )
 }
 
 export async function selectRelease({ manual, forceBackend, revision }, io) {
@@ -84,10 +135,18 @@ export async function selectRelease({ manual, forceBackend, revision }, io) {
     changedSinceVerified('supabase-production', io),
     changedSinceVerified('github-pages', io),
   ])
+  const current = await readFunctionInventory(revision, io)
+  const targets =
+    !backend || (manual && forceBackend)
+      ? current.targets
+      : await selectChangedFunctions(backend, current, revision, io)
+  const functions = targets.map(({ slug, config }) => ({
+    slug,
+    verifyJwt: config.verify_jwt ?? true,
+  }))
+
   return {
-    backend:
-      Boolean(manual && forceBackend) ||
-      (await selectBackend(backend, revision, io)),
+    functions,
     pages:
       Boolean(manual) ||
       pages === null ||

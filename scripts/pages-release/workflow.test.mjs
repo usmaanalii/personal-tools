@@ -82,6 +82,9 @@ function runBackend(
     deployScript = 'printf "%s\\n" "$3" >> "$DEPLOYED"',
     readerJwtAfterDeploy = false,
     existingReaderIsPublic = false,
+    functions = [{ slug: 'quran-reader', verifyJwt: false }],
+    absent = [],
+    vocabularyStatus = 401,
   } = {},
 ) {
   const cwd = mkdtempSync(join(tmpdir(), 'pages-release-'))
@@ -110,6 +113,8 @@ function runBackend(
       http.get("https://api.supabase.com/v1/projects/${project}/functions/:slug", ({ params }) => {
         const { slug } = params;
         const updated = readFileSync(process.env.DEPLOYED, "utf8").split("\\n").includes(slug);
+        if (!updated && ${JSON.stringify(absent)}.includes(slug))
+          return new HttpResponse(null, { status: 404 });
         return HttpResponse.json({
           slug, status: updated || ${existingReaderIsPublic} ? "ACTIVE" : "THROTTLED",
           verify_jwt: ${readerJwtAfterDeploy} || (!updated && !${existingReaderIsPublic}), version: updated ? 17 : 16,
@@ -117,6 +122,19 @@ function runBackend(
       }),
       http.options("https://${project}.supabase.co/functions/v1/quran-reader/v2/chapters", () =>
         new HttpResponse(null, { status: 503 })),
+    );
+    server.use(
+      http.options("https://${project}.supabase.co/functions/v1/prototype-quran-vocabulary-learning", () =>
+        new HttpResponse(null, { status: 204, headers: {
+          "Access-Control-Allow-Origin": "https://usmaanalii.github.io",
+          "Access-Control-Allow-Methods": "POST, OPTIONS",
+          "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+        } })),
+      http.post("https://${project}.supabase.co/functions/v1/prototype-quran-vocabulary-learning", () =>
+        HttpResponse.json({ error: "sign_in_required" }, {
+          status: ${vocabularyStatus},
+          headers: { "Access-Control-Allow-Origin": "https://usmaanalii.github.io" },
+        })),
     );
     server.listen({ onUnhandledFrame: "error" });
     process.argv[2] = "backend";
@@ -136,6 +154,7 @@ function runBackend(
         GITHUB_RUN_ID: '42',
         GITHUB_REPOSITORY: 'example/site',
         GH_TOKEN: 'fixture-github-token',
+        BACKEND_FUNCTIONS: JSON.stringify(functions),
         SUPABASE_PROJECT_REF: project,
         VITE_SUPABASE_URL: `https://${project}.supabase.co`,
         SUPABASE_ACCESS_TOKEN: 'fixture-supabase-token',
@@ -145,6 +164,63 @@ function runBackend(
   )
   return { result, deployed, summary }
 }
+
+test('deploys a new target and reports verification for each selected version', (t) => {
+  const learning = 'daily-digest'
+  const second = 'archive-export'
+  const { result, deployed, summary } = runBackend(t, {
+    absent: [learning],
+    functions: [
+      { slug: learning, verifyJwt: false },
+      { slug: second, verifyJwt: false },
+    ],
+  })
+
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(readFileSync(deployed, 'utf8'), `${learning}\n${second}\n`)
+  const report = readFileSync(summary, 'utf8')
+  assert.match(report, new RegExp(`${learning} version 17.*verified`))
+  assert.match(report, new RegExp(`${second} version 17.*verified`))
+})
+
+test('fails verification when the hosted vocabulary endpoint does not reject anonymous access', (t) => {
+  const slug = 'prototype-quran-vocabulary-learning'
+  const { result, summary } = runBackend(t, {
+    functions: [{ slug, verifyJwt: false }],
+    vocabularyStatus: 200,
+  })
+
+  assert.equal(result.status, 1)
+  assert.match(
+    result.stderr,
+    /Hosted smoke failed: Vocabulary anonymous access/,
+  )
+  assert.match(
+    readFileSync(summary, 'utf8'),
+    new RegExp(`${slug} version 17.*verification failed`),
+  )
+})
+
+test('reports a partial backend failure and leaves later targets unattempted', (t) => {
+  const first = 'daily-digest'
+  const failed = 'archive-export'
+  const later = 'report-preview'
+  const { result, deployed, summary } = runBackend(t, {
+    deployScript: `test "$3" != '${failed}' || exit 1
+printf "%s\\n" "$3" >> "$DEPLOYED"`,
+    functions: [first, failed, later].map((slug) => ({
+      slug,
+      verifyJwt: false,
+    })),
+  })
+
+  assert.equal(result.status, 1)
+  assert.equal(readFileSync(deployed, 'utf8'), `${first}\n`)
+  const report = readFileSync(summary, 'utf8')
+  assert.match(report, new RegExp(`${first} version 17.*verified`))
+  assert.match(report, new RegExp(`${failed}.*verification failed`))
+  assert.match(report, new RegExp(`${later}.*skipped`))
+})
 
 test('records the deployed Quran reader version before reporting a failed hosted preflight', (t) => {
   const { result, deployed, summary } = runBackend(t)
@@ -176,15 +252,14 @@ test('deployment failures report a safe category without echoing CLI credentials
   assert.equal(readFileSync(deployed, 'utf8'), '')
 })
 
-test('recovery fails when the new Quran reader version still requires JWT verification', (t) => {
+test('reports the deployed version as failed when the hosted JWT setting differs', (t) => {
   const { result, deployed, summary } = runBackend(t, {
     readerJwtAfterDeploy: true,
   })
   assert.equal(readFileSync(deployed, 'utf8'), 'quran-reader\n')
-  assert.doesNotMatch(
-    readFileSync(summary, 'utf8'),
-    /quran-reader version|Hosted smoke passed/,
-  )
+  const report = readFileSync(summary, 'utf8')
+  assert.match(report, /quran-reader version 17.*verification failed/)
+  assert.doesNotMatch(report, /Hosted smoke passed/)
   assert.match(result.stderr, /Invalid hosted metadata for quran-reader/)
   assert.equal(result.status, 1)
 })
@@ -241,10 +316,9 @@ for (const { scenario, selection, selected, browser, status } of [
   })
 }
 
-function getPullRequestSelection(t, paths, { baseOverride } = {}) {
-  const cwd = mkdtempSync(join(tmpdir(), 'pr-selection-'))
+function buildSelectionRepository(t) {
+  const cwd = mkdtempSync(join(tmpdir(), 'release-selection-'))
   t.after(() => rmSync(cwd, { recursive: true, force: true }))
-  const githubOutput = join(cwd, 'output')
   const git = (...args) => {
     const result = spawnSync(
       'git',
@@ -258,6 +332,87 @@ function getPullRequestSelection(t, paths, { baseOverride } = {}) {
   }
 
   git('init', '--quiet', '-b', 'main')
+
+  return { cwd, git }
+}
+
+test('the production selector emits the configured targets from the checked-out commit', (t) => {
+  const { cwd, git } = buildSelectionRepository(t)
+  const slug = 'report-export'
+  const entrypoint = 'functions/report-export/serve.mjs'
+  const output = join(cwd, 'output')
+  const summary = join(cwd, 'summary')
+  mkdirSync(join(cwd, 'supabase', dirname(entrypoint)), { recursive: true })
+  writeFileSync(
+    join(cwd, 'supabase/config.toml'),
+    `[functions."${slug}"]\nentrypoint = "./${entrypoint}"\n`,
+  )
+  writeFileSync(
+    join(cwd, 'supabase', entrypoint),
+    'Deno.serve(() => new Response())',
+  )
+  git('add', '.')
+  git('commit', '-m', 'Configure a new release target')
+  const sha = git('rev-parse', 'HEAD')
+
+  const result = spawnSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '--eval',
+      `
+    import { http, HttpResponse } from "msw";
+    import { setupServer } from "msw/node";
+    const repository = "https://api.github.com/repos/example/site";
+    const server = setupServer(
+      http.get(repository + "/git/ref/heads/main", () =>
+        HttpResponse.json({ object: { sha: "${sha}" } })),
+      http.get(repository + "/deployments", () => HttpResponse.json([])),
+    );
+    server.listen({ onUnhandledFrame: "error" });
+    process.argv[2] = "select";
+    try { await import("./scripts/pages-release/ci.mjs"); }
+    finally { server.close(); }
+  `,
+    ],
+    {
+      encoding: 'utf8',
+      env: {
+        PATH: process.env.PATH,
+        GIT_DIR: join(cwd, '.git'),
+        GIT_WORK_TREE: cwd,
+        GITHUB_EVENT_NAME: 'workflow_dispatch',
+        GITHUB_REF: 'refs/heads/main',
+        GITHUB_RUN_ATTEMPT: '1',
+        GITHUB_SHA: sha,
+        GITHUB_REPOSITORY: 'example/site',
+        GH_TOKEN: 'fixture-github-token',
+        GITHUB_OUTPUT: output,
+        GITHUB_STEP_SUMMARY: summary,
+      },
+    },
+  )
+
+  assert.equal(result.status, 0, result.stderr)
+  const selection = new Map(
+    readFileSync(output, 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => line.split('=')),
+  )
+  assert.equal(selection.get('backend'), 'true')
+  assert.deepEqual(JSON.parse(selection.get('backend_functions')), [
+    { slug, verifyJwt: true },
+  ])
+  assert.match(
+    readFileSync(summary, 'utf8'),
+    new RegExp(`Edge Functions selected.*${slug}`),
+  )
+})
+
+function getPullRequestSelection(t, paths, { baseOverride } = {}) {
+  const { cwd, git } = buildSelectionRepository(t)
+  const githubOutput = join(cwd, 'output')
   git('commit', '--allow-empty', '-m', 'PR base')
   const base = git('rev-parse', 'HEAD')
   git('switch', '-c', 'feature')

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       force_backend:
-        description: Redeploy and verify the Quran reader even when the backend inputs match the last verified release
+        description: Redeploy and verify all eligible Edge Functions even when backend inputs match the verified release
         type: boolean
         default: false
 
@@ -37,6 +37,7 @@ jobs:
       verify_prototype: ${{ steps.select.outputs.verify_prototype }}
       verify_functions: ${{ steps.select.outputs.verify_functions }}
       backend: ${{ steps.select.outputs.backend }}
+      backend_functions: ${{ steps.select.outputs.backend_functions }}
       pages: ${{ steps.select.outputs.pages }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -219,7 +220,8 @@ jobs:
         with:
           node-version: "24"
           install-scope: workspace
-      - name: Generate licensed release assets
+      - name: Generate licensed Quran reader release assets
+        if: contains(fromJSON(needs.selection.outputs.backend_functions).*.slug, 'quran-reader')
         run: |
           pnpm --filter prototype quran:backend
           pnpm --filter prototype lane:data
@@ -228,10 +230,11 @@ jobs:
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: "3.0.0"
-      - name: Deploy and verify the Quran reader
+      - name: Deploy and verify selected Edge Functions
         run: node scripts/pages-release/ci.mjs backend
         env:
           GH_TOKEN: ${{ github.token }}
+          BACKEND_FUNCTIONS: ${{ needs.selection.outputs.backend_functions }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}

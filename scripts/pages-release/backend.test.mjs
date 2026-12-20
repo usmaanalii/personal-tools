@@ -7,6 +7,7 @@ const config = {
   projectRef: ref,
   publicUrl: `https://${ref}.supabase.co`,
   accessToken: 'test-token',
+  functions: [{ slug: 'quran-reader', verifyJwt: false }],
 }
 
 function buildReleaseIo(overrides = {}) {
@@ -19,14 +20,15 @@ function buildReleaseIo(overrides = {}) {
       return calls.includes(slug) ? 2 : 1
     },
     deploy: async (slug) => calls.push(slug),
-    record: (slug, version) => calls.push(`${slug}@${version}`),
+    record: (slug, version, outcome) =>
+      calls.push(`${slug}@${version}: ${outcome}`),
     smoke: async () => calls.push('smoke'),
     ...overrides,
   }
   return { calls, versionReads, io }
 }
 
-test('verifies and records only the Quran reader deployment before hosted smoke', async () => {
+test('records the Quran reader version as verified after hosted smoke', async () => {
   const { calls, versionReads, io } = buildReleaseIo()
 
   await releaseBackend(config, io)
@@ -34,12 +36,12 @@ test('verifies and records only the Quran reader deployment before hosted smoke'
   assert.deepEqual(calls, [
     'current',
     'quran-reader',
-    'quran-reader@2',
     'smoke',
+    'quran-reader@2: verified',
   ])
   assert.deepEqual(versionReads, [
-    { slug: 'quran-reader', options: undefined },
-    { slug: 'quran-reader', options: { requirePublic: true } },
+    { slug: 'quran-reader', options: { allowMissing: true } },
+    { slug: 'quran-reader', options: { verifyJwt: false } },
   ])
 })
 
@@ -49,7 +51,11 @@ test('rejects an unavailable function version after deployment', async () => {
     releaseBackend(config, io),
     /Unverified quran-reader deployment version/,
   )
-  assert.deepEqual(calls, ['current', 'quran-reader'])
+  assert.deepEqual(calls, [
+    'current',
+    'quran-reader',
+    'quran-reader@undefined: verification failed',
+  ])
 })
 
 test('rejects the same version without explicit confirmation that the bundle matches', async () => {
@@ -58,7 +64,11 @@ test('rejects the same version without explicit confirmation that the bundle mat
     releaseBackend(config, io),
     /Unverified quran-reader deployment version/,
   )
-  assert.deepEqual(calls, ['current', 'quran-reader'])
+  assert.deepEqual(calls, [
+    'current',
+    'quran-reader',
+    'quran-reader@1: verification failed',
+  ])
 })
 
 test('rejects missing credentials or a mismatched project', async () => {

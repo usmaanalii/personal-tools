@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { canPublish, needsBackendRelease, selectRelease } from './policy.mjs'
+import { canPublish, selectRelease as selectReleasePlan } from './policy.mjs'
 
 test('Pages requires successful checks and a verified or explicitly unaffected backend', () => {
   const ready = {
@@ -33,6 +33,23 @@ test('Pages requires successful checks and a verified or explicitly unaffected b
 
 const verified = { sha: 'a'.repeat(40), state: 'success' }
 
+const reader = { slug: 'quran-reader', verifyJwt: false }
+const readerConfig = '[functions.quran-reader]\nverify_jwt = false\n'
+const readerEntrypoint = 'supabase/functions/quran-reader/index.ts'
+
+function selectRelease(options, io) {
+  return selectReleasePlan(options, {
+    ...io,
+    filesAt: io.filesAt ?? (() => [readerEntrypoint]),
+    readAt: (sha, path) =>
+      path === 'supabase/config.toml'
+        ? io.filesAt
+          ? io.readAt(sha, path)
+          : readerConfig
+        : io.readAt(sha, path),
+  })
+}
+
 test('selects neither release for a documentation-only revision', async () => {
   const result = await selectRelease(
     {},
@@ -41,7 +58,7 @@ test('selects neither release for a documentation-only revision', async () => {
       changedSince: async () => ['README.md'],
     },
   )
-  assert.deepEqual(result, { backend: false, pages: false })
+  assert.deepEqual(result, { functions: [], pages: false })
 })
 
 test('selects neither release when only the Prototype agent guide changes since verified deployments', async () => {
@@ -53,22 +70,28 @@ test('selects neither release when only the Prototype agent guide changes since 
     },
   )
 
-  assert.deepEqual(result, { backend: false, pages: false })
+  assert.deepEqual(result, { functions: [], pages: false })
 })
 
-test('controlled manual recovery can redeploy the backend at the current revision', async () => {
-  const io = { latest: async () => verified, changedSince: async () => [] }
-  assert.deepEqual(
-    await selectRelease({ manual: true, forceBackend: true }, io),
-    {
-      backend: true,
-      pages: true,
-    },
-  )
-  assert.deepEqual(await selectRelease({ manual: true }, io), {
-    backend: false,
-    pages: true,
-  })
+test('a forced dispatch selects every eligible target at the verified revision', async () => {
+  const digest = { slug: 'daily-digest', verifyJwt: true }
+  const io = {
+    latest: async () => verified,
+    changedSince: async () => [],
+    readAt: () =>
+      `${readerConfig}[functions.daily-digest]\n[functions.local]\nenabled = false\n`,
+    filesAt: () => [
+      readerEntrypoint,
+      `supabase/functions/${digest.slug}/index.ts`,
+      'supabase/functions/local/index.ts',
+    ],
+  }
+
+  const forced = await selectRelease({ manual: true, forceBackend: true }, io)
+  const regular = await selectRelease({ manual: true }, io)
+
+  assert.deepEqual(forced, { functions: [digest, reader], pages: true })
+  assert.deepEqual(regular, { functions: [], pages: true })
 })
 
 test('selects both releases when deployment history and change detection are unavailable', async () => {
@@ -82,7 +105,7 @@ test('selects both releases when deployment history and change detection are una
       },
     },
   )
-  assert.deepEqual(result, { backend: true, pages: true })
+  assert.deepEqual(result, { functions: [reader], pages: true })
 })
 
 test('selects the backend after a failed attempt with no changed files', async () => {
@@ -96,7 +119,7 @@ test('selects the backend after a failed attempt with no changed files', async (
       changedSince: async () => [],
     },
   )
-  assert.deepEqual(result, { backend: true, pages: false })
+  assert.deepEqual(result, { functions: [reader], pages: false })
 })
 
 test('selects only Pages when a frontend file changes', async () => {
@@ -107,7 +130,7 @@ test('selects only Pages when a frontend file changes', async () => {
       changedSince: async () => ['apps/prototype/src/main.tsx'],
     },
   )
-  assert.deepEqual(result, { backend: false, pages: true })
+  assert.deepEqual(result, { functions: [], pages: true })
 })
 
 test('selects Pages and reuses the verified backend when the artifact workflow changes', async () => {
@@ -119,7 +142,7 @@ test('selects Pages and reuses the verified backend when the artifact workflow c
     },
   )
 
-  assert.deepEqual(result, { backend: false, pages: true })
+  assert.deepEqual(result, { functions: [], pages: true })
 })
 
 test('selects only Pages when the shared auth package changes', async () => {
@@ -131,7 +154,7 @@ test('selects only Pages when the shared auth package changes', async () => {
     },
   )
 
-  assert.deepEqual(result, { backend: false, pages: true })
+  assert.deepEqual(result, { functions: [], pages: true })
 })
 
 test('selects only Pages for a frontend dependency bump', async () => {
@@ -158,7 +181,7 @@ test('selects only Pages for a frontend dependency bump', async () => {
       },
     },
   )
-  assert.deepEqual(result, { backend: false, pages: true })
+  assert.deepEqual(result, { functions: [], pages: true })
 })
 
 test('a changed Zod resolution selects the backend even when only the lockfile changed', async () => {
@@ -186,8 +209,8 @@ test('a changed Zod resolution selects the backend even when only the lockfile c
     { ...io, readAt: () => updatedLock },
   )
 
-  assert.deepEqual(changed, { backend: true, pages: true })
-  assert.deepEqual(unchanged, { backend: false, pages: true })
+  assert.deepEqual(changed, { functions: [reader], pages: true })
+  assert.deepEqual(unchanged, { functions: [], pages: true })
 })
 
 test('unreadable generator dependencies require a backend release', async () => {
@@ -199,46 +222,11 @@ test('unreadable generator dependencies require a backend release', async () => 
       readAt: () => 'unknown lockfile layout',
     },
   )
-  assert.deepEqual(result, { backend: true, pages: true })
+  assert.deepEqual(result, { functions: [reader], pages: true })
 })
 
-test('frontend and unrelated changes reuse the verified backend', () => {
-  assert.equal(
-    needsBackendRelease(['apps/prototype/src/main.tsx', 'README.md']),
-    false,
-  )
-})
-
-test('backend README and policy-test changes do not redeploy a verified bundle', () => {
-  assert.equal(
-    needsBackendRelease([
-      'supabase/functions/quran-reader/README.md',
-      'scripts/pages-release/policy.test.mjs',
-      'scripts/release-shared/github.test.mjs',
-    ]),
-    false,
-  )
-})
-
-test('colocated Quran reader tests reuse the verified backend', () => {
-  assert.equal(
-    needsBackendRelease([
-      'supabase/functions/quran-reader/tests/dictionary.test.ts',
-    ]),
-    false,
-  )
-})
-
-test('changes confined to the retired greeting function do not select a backend release', () => {
-  assert.equal(
-    needsBackendRelease(['supabase/functions/hello/index.ts']),
-    false,
-  )
-})
-
-test('each shipped backend input selects a backend release', () => {
+test('retains release coverage for the existing shipped backend inputs', async () => {
   for (const path of [
-    'supabase/config.toml',
     'supabase/functions/quran-reader/deno.lock',
     'supabase/functions/_shared/quran-foundation/token.ts',
     'packages/api-contracts/src/quran-reading.ts',
@@ -251,8 +239,17 @@ test('each shipped backend input selects a backend release', () => {
     '.github/workflows/deploy-pages.yml',
     '.github/actions/setup-release-node/action.yml',
     'scripts/release-shared/github.mjs',
-  ])
-    assert.equal(needsBackendRelease([path]), true, path)
+  ]) {
+    const result = await selectRelease(
+      {},
+      {
+        latest: async () => verified,
+        changedSince: async () => [path],
+      },
+    )
+
+    assert.deepEqual(result.functions, [reader], path)
+  }
 })
 
 test('selects both releases when the shared runtime setup changes', async () => {
@@ -266,5 +263,184 @@ test('selects both releases when the shared runtime setup changes', async () => 
     },
   )
 
-  assert.deepEqual(result, { backend: true, pages: true })
+  assert.deepEqual(result, { functions: [reader], pages: true })
+})
+
+test('selects a newly configured function when its runtime changes', async () => {
+  const slug = 'daily-digest'
+  const entrypoint = `supabase/functions/${slug}/index.ts`
+  const configuration = `[functions.${slug}]\nverify_jwt = false\n`
+  const result = await selectRelease(
+    { revision: 'b'.repeat(40) },
+    {
+      latest: async () => verified,
+      changedSince: async () => ['supabase/config.toml', entrypoint],
+      readAt: (sha) => (sha === verified.sha ? '' : configuration),
+      filesAt: (sha) => (sha === verified.sha ? [] : [entrypoint]),
+    },
+  )
+
+  assert.deepEqual(result.functions, [{ slug, verifyJwt: false }])
+})
+
+function selectFunctionChanges(
+  paths,
+  {
+    before = '[functions.quran-reader]\n[functions.daily-digest]\n',
+    after = before,
+    oldFiles = [readerEntrypoint, 'supabase/functions/daily-digest/index.ts'],
+    newFiles = oldFiles,
+  } = {},
+) {
+  return selectRelease(
+    { revision: 'b'.repeat(40) },
+    {
+      latest: async () => verified,
+      changedSince: async () => paths,
+      readAt: (sha) => (sha === verified.sha ? before : after),
+      filesAt: (sha) => (sha === verified.sha ? oldFiles : newFiles),
+    },
+  )
+}
+
+test('selects only the functions whose runtime files changed', async () => {
+  const digest = 'supabase/functions/daily-digest/handler.ts'
+  const reader = 'supabase/functions/quran-reader/handler.ts'
+
+  const single = await selectFunctionChanges([digest])
+  const multiple = await selectFunctionChanges([digest, reader])
+
+  assert.deepEqual(
+    single.functions.map(({ slug }) => slug),
+    ['daily-digest'],
+  )
+  assert.deepEqual(
+    multiple.functions.map(({ slug }) => slug),
+    ['daily-digest', 'quran-reader'],
+  )
+})
+
+test('selects all targets for a shared runtime file with uncertain consumers', async () => {
+  const result = await selectFunctionChanges([
+    'supabase/functions/vocabulary-helpers/batch.ts',
+  ])
+
+  assert.deepEqual(
+    result.functions.map(({ slug }) => slug),
+    ['daily-digest', 'quran-reader'],
+  )
+})
+
+test('selects the target whose deployment settings changed and omits retired targets', async () => {
+  const oldEntrypoint = 'supabase/functions/obsolete/index.ts'
+  const files = [readerEntrypoint, 'supabase/functions/daily-digest/index.ts']
+  const after =
+    '[functions.quran-reader]\n[functions.daily-digest]\nverify_jwt = false\n'
+
+  const result = await selectFunctionChanges(
+    ['supabase/config.toml', oldEntrypoint],
+    {
+      before: `${after.replace('false', 'true')}[functions.obsolete]\n`,
+      after,
+      oldFiles: [...files, oldEntrypoint],
+      newFiles: files,
+    },
+  )
+
+  assert.deepEqual(result.functions, [
+    { slug: 'daily-digest', verifyJwt: false },
+  ])
+})
+
+test('selects consumers of an import map or bundled asset owned by another target', async () => {
+  const prefix = 'supabase/functions/quran-reader/'
+  const settings =
+    '[functions.quran-reader]\n[functions.daily-digest]\n' +
+    'import_map = "./functions/quran-reader/deno.json"\n' +
+    'static_files = ["./functions/quran-reader/assets/*.json"]\n'
+
+  for (const path of [
+    `${prefix}deno.json`,
+    `${prefix}deno.lock`,
+    `${prefix}assets/words.json`,
+  ]) {
+    const result = await selectFunctionChanges([path], { before: settings })
+
+    assert.deepEqual(
+      result.functions.map(({ slug }) => slug),
+      ['daily-digest', 'quran-reader'],
+      path,
+    )
+  }
+})
+
+test('selects the Quran reader for changes to its generated asset inputs', async () => {
+  const result = await selectFunctionChanges([
+    'apps/prototype/data/quran/publication.json',
+    'apps/prototype/scripts/quran-data/coverage-index.mjs',
+  ])
+
+  assert.deepEqual(result.functions, [
+    { slug: 'quran-reader', verifyJwt: true },
+  ])
+})
+
+test('reuses production for changes limited to local functions, tests and documentation', async () => {
+  const local = 'supabase/functions/local-playground/'
+  const disabled = 'supabase/functions/disabled-preview/'
+  const files = [readerEntrypoint, `${local}index.ts`, `${disabled}index.ts`]
+  const paths = [
+    `${local}index.ts`,
+    `${disabled}handler.ts`,
+    'supabase/functions/quran-reader/tests/dictionary.test.ts',
+    'supabase/functions/quran-reader/operations.md',
+    'supabase/functions/tests/setup.ts',
+    'scripts/pages-release/policy.test.mjs',
+  ]
+
+  const result = await selectFunctionChanges(paths, {
+    before: `${readerConfig}[functions.disabled-preview]\nenabled = false\n`,
+    oldFiles: files,
+  })
+
+  assert.deepEqual(result.functions, [])
+})
+
+test('selects pending function changes from the backend baseline after a Pages-only release', async () => {
+  const pagesSha = 'b'.repeat(40)
+  const config = '[functions.daily-digest]\n'
+  const entrypoint = 'supabase/functions/daily-digest/index.ts'
+
+  const result = await selectRelease(
+    { revision: 'c'.repeat(40) },
+    {
+      latest: async (environment) =>
+        environment === 'github-pages'
+          ? { ...verified, sha: pagesSha }
+          : verified,
+      changedSince: async (sha) => (sha === verified.sha ? [entrypoint] : []),
+      filesAt: () => [entrypoint],
+      readAt: () => config,
+    },
+  )
+
+  assert.deepEqual(result, {
+    functions: [{ slug: 'daily-digest', verifyJwt: true }],
+    pages: false,
+  })
+})
+
+test('selects consumers when a document shipped as a static asset changes', async () => {
+  const settings =
+    '[functions.quran-reader]\n[functions.daily-digest]\n' +
+    'static_files = ["./functions/daily-digest/templates/*.md"]\n'
+
+  const result = await selectFunctionChanges(
+    ['supabase/functions/daily-digest/templates/email.md'],
+    { before: settings },
+  )
+
+  assert.deepEqual(result.functions, [
+    { slug: 'daily-digest', verifyJwt: true },
+  ])
 })

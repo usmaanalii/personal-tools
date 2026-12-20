@@ -1,5 +1,5 @@
 export async function releaseBackend(
-  { projectRef, publicUrl, accessToken },
+  { projectRef, publicUrl, accessToken, functions },
   io,
 ) {
   if (
@@ -10,19 +10,48 @@ export async function releaseBackend(
     throw new Error('Invalid Supabase deployment credentials or target')
   }
 
-  const slug = 'quran-reader'
-  const previousVersion = (await io.version(slug)) ?? 0
-  await io.assertCurrent()
-  const bundleUnchanged = await io.deploy(slug)
-  const version = await io.version(slug, { requirePublic: true })
-  const bundleVerified =
-    version > previousVersion ||
-    (version === previousVersion && bundleUnchanged === true)
-
-  if (!Number.isSafeInteger(version) || !bundleVerified) {
-    throw new Error(`Unverified ${slug} deployment version`)
+  if (
+    !Array.isArray(functions) ||
+    !functions.length ||
+    functions.some(
+      ({ slug, verifyJwt }) =>
+        !/^[a-z0-9][a-z0-9_-]*$/.test(slug) || typeof verifyJwt !== 'boolean',
+    )
+  ) {
+    throw new Error('Invalid Supabase function selection')
   }
 
-  io.record(slug, version)
-  await io.smoke()
+  let failure
+
+  for (const { slug, verifyJwt } of functions) {
+    if (failure) {
+      io.record(slug, undefined, 'skipped after an earlier failure')
+      continue
+    }
+
+    let version
+
+    try {
+      const previousVersion =
+        (await io.version(slug, { allowMissing: true })) ?? 0
+      await io.assertCurrent()
+      const bundleUnchanged = await io.deploy(slug)
+      version = await io.version(slug, { verifyJwt })
+      const bundleVerified =
+        version > previousVersion ||
+        (version === previousVersion && bundleUnchanged === true)
+
+      if (!Number.isSafeInteger(version) || version < 1 || !bundleVerified) {
+        throw new Error(`Unverified ${slug} deployment version`)
+      }
+
+      await io.smoke(slug)
+      io.record(slug, version, 'verified')
+    } catch (error) {
+      io.record(slug, version ?? error.version, 'verification failed')
+      failure = error
+    }
+  }
+
+  if (failure) throw failure
 }

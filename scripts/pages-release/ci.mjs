@@ -10,7 +10,7 @@ import { verificationPlan } from '../release-shared/verification-inputs.mjs'
 import { releaseBackend } from './backend.mjs'
 import { latestAttempt, verifyCurrentMain } from './github.mjs'
 import { canPublish, selectRelease } from './policy.mjs'
-import { verifyHostedBackend } from './smoke.mjs'
+import { verifyHostedFunction } from './smoke.mjs'
 
 const env = process.env
 const revision = {
@@ -20,12 +20,13 @@ const revision = {
   event: env.GITHUB_EVENT_NAME,
 }
 const github = githubRepository(env.GITHUB_REPOSITORY, env.GH_TOKEN)
-async function supabaseMetadata(url, token) {
+async function supabaseMetadata(url, token, allowMissing) {
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
     redirect: 'error',
     signal: AbortSignal.timeout(30_000),
   })
+  if (allowMissing && response.status === 404) return null
   if (!response.ok)
     throw new Error(`Release API request failed (HTTP ${response.status})`)
   return response.json()
@@ -67,6 +68,10 @@ async function select() {
       revision: revision.sha,
     },
     {
+      filesAt: (sha) =>
+        execFileSync('git', ['ls-tree', '-r', '--name-only', '-z', sha], {
+          encoding: 'utf8',
+        }).split('\0'),
       latest: (environment) => latestAttempt(environment, github),
       readAt: (sha, path) =>
         execFileSync('git', ['show', `${sha}:${path}`], {
@@ -79,7 +84,8 @@ async function select() {
       },
     },
   )
-  const release = result.backend || result.pages
+  const backendRequired = result.functions.length > 0
+  const release = backendRequired || result.pages
   const quality = release || tasks.has('pages') || tasks.has('functions')
   const browser = push && tasks.has('prototype')
   const e2e = push && (browser || tasks.has('functions'))
@@ -87,7 +93,7 @@ async function select() {
     quality && (release || browser || tasks.has('functions'))
   appendFileSync(
     env.GITHUB_OUTPUT,
-    `quality=${quality}\nquality_suites=${qualitySuites}\nbrowser=${browser}\ne2e=${e2e}\nbackend=${result.backend}\npages=${result.pages}\n`,
+    `quality=${quality}\nquality_suites=${qualitySuites}\nbrowser=${browser}\ne2e=${e2e}\nbackend=${backendRequired}\nbackend_functions=${JSON.stringify(result.functions)}\npages=${result.pages}\n`,
   )
   for (const task of ['pages', 'prototype', 'functions', 'database']) {
     // An unrelated release should not start Supabase.
@@ -106,9 +112,12 @@ async function select() {
       summary: env.GITHUB_STEP_SUMMARY,
     })
   }
-  console.log(
-    `Release selection: backend=${result.backend}, pages=${result.pages}`,
-  )
+  const selectedFunctions = result.functions.map(({ slug }) => slug).join(', ')
+  const selectionSummary = `Edge Functions selected: ${selectedFunctions || 'none'}. Pages selected: ${result.pages}.`
+  console.log(selectionSummary)
+  if (env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(env.GITHUB_STEP_SUMMARY, `${selectionSummary}\n`)
+  }
 }
 
 async function backend() {
@@ -116,30 +125,43 @@ async function backend() {
   const publicUrl = env.VITE_SUPABASE_URL
   const accessToken = env.SUPABASE_ACCESS_TOKEN
   const summary = (line) => appendFileSync(env.GITHUB_STEP_SUMMARY, `${line}\n`)
+  const functions = JSON.parse(env.BACKEND_FUNCTIONS)
+  summary(
+    `### Supabase release\n\nCommit ${revision.sha}. Run ${env.GITHUB_RUN_ID}, attempt ${revision.attempt}.\n`,
+  )
   await releaseBackend(
-    { projectRef, publicUrl, accessToken },
+    { projectRef, publicUrl, accessToken, functions },
     {
       assertCurrent: async () => {
         await assertCurrent()
         execFileSync('docker', ['info'], { stdio: 'ignore' })
-        summary(
-          `### Supabase release\n\nCommit ${revision.sha}. Run ${env.GITHUB_RUN_ID}, attempt ${revision.attempt}.\n`,
-        )
       },
-      version: async (slug, { requirePublic = false } = {}) => {
+      version: async (slug, { allowMissing = false, verifyJwt } = {}) => {
         const data = await supabaseMetadata(
           `https://api.supabase.com/v1/projects/${projectRef}/functions/${slug}`,
           accessToken,
+          allowMissing,
         )
+        if (data === null && allowMissing) return null
         if (
-          data.slug !== slug ||
-          (requirePublic &&
-            (data.status !== 'ACTIVE' || data.verify_jwt !== false)) ||
+          data?.slug !== slug ||
           !Number.isSafeInteger(data.version) ||
           data.version < 1
         ) {
           throw new Error(`Invalid hosted metadata for ${slug}`)
         }
+        if (
+          !allowMissing &&
+          (data.status !== 'ACTIVE' || data.verify_jwt !== verifyJwt)
+        ) {
+          throw Object.assign(
+            new Error(`Invalid hosted metadata for ${slug}`),
+            {
+              version: data.version,
+            },
+          )
+        }
+
         return data.version
       },
       deploy: (slug) => {
@@ -161,10 +183,16 @@ async function backend() {
           .split(/\r?\n/)
           .includes(`No change found in Function: ${slug}`)
       },
-      record: (slug, version) => summary(`- ${slug} version ${version}`),
-      smoke: async () => {
+      record: (slug, version, outcome) => {
+        const release =
+          version === undefined ? slug : `${slug} version ${version}`
+        summary(`- ${release}: ${outcome}`)
+      },
+      smoke: async (slug) => {
         try {
-          const checks = await verifyHostedBackend(publicUrl)
+          const checks = await verifyHostedFunction(slug, publicUrl)
+          if (!checks.length) return
+
           summary(
             `\nHosted smoke passed\n\n${checks.map((label) => `- ${label}`).join('\n')}`,
           )

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
-import { verifyHostedBackend } from './smoke.mjs'
+import { verifyHostedFunction } from './smoke.mjs'
 
 const origin = 'https://usmaanalii.github.io'
 const publicUrl = 'https://example.supabase.co'
@@ -180,7 +180,11 @@ test('records and requests only the Quran reader checks against the configured S
   const routes = mockHostedResponsesAndGetRoutes(t)
   const fetchProbe = t.mock.fn((url, options) => fetch(url, options))
 
-  const checks = await verifyHostedBackend(publicUrl, fetchProbe)
+  const checks = await verifyHostedFunction(
+    'quran-reader',
+    publicUrl,
+    fetchProbe,
+  )
 
   const readerChecks = [
     'Quran preflight',
@@ -238,7 +242,7 @@ for (const [label, route, response] of [
 ]) {
   test(`fails hosted smoke when the ${label} probe fails`, async (t) => {
     mockHostedResponsesAndGetRoutes(t, { [route]: response })
-    await assert.rejects(verifyHostedBackend(publicUrl), {
+    await assert.rejects(verifyHostedFunction('quran-reader', publicUrl), {
       message: `Hosted smoke failed: ${label}`,
     })
   })
