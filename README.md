@@ -9,6 +9,7 @@
 - [Prototype Terms of Use](https://usmaanalii.github.io/personal-tools/terms/)
 - [Quran reader](https://usmaanalii.github.io/personal-tools/quran/)
 - [Quran vocabulary reader (QA preview)](https://usmaanalii.github.io/personal-tools/quran-vocabulary/)
+- [Browse Surahs](https://usmaanalii.github.io/personal-tools/quran-vocabulary/surahs/)
 - [Learned vocabulary](https://usmaanalii.github.io/personal-tools/quran-vocabulary/library/)
 - [Quran.com Mushaf legacy link](https://usmaanalii.github.io/personal-tools/quran-com-mushaf/)
 - [Mushaf layout lab](https://usmaanalii.github.io/personal-tools/mushaf/)
