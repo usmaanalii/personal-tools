@@ -15,7 +15,8 @@ Vitest runs in Node with real Web Request/Response objects. Quran Foundation OAu
 ```text
 quran-reader/handler.ts            # composed reader HTTP contract
 quran-reader/index.ts              # Deno environment and server registration
-quran-reader/tests/handler.test.ts  # validation, tokens, retries, pagination, limits and errors
+quran-reader/tests/                 # reader HTTP contracts, provider behaviour and bundled data
+quran-com-mushaf/tests/             # layout, Content Sync, publication and reads
 tests/setup.ts                     # shared MSW lifecycle and fake-timer reset
 tests/server.ts                    # shared MSW server
 ```

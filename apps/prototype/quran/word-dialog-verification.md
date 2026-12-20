@@ -37,9 +37,9 @@ selection ownership and the default shared guide remain as approved.
 
 ## Test allocation and evidence
 
-Detailed content, navigation, missing annotations, chapter/page invalidation,
-Escape and focus callback behavior stay in `quran-words.test.tsx`, using the real
-reader composition and HTTP-level MSW. The focused browser file covers the
+The `word-study-details.test.tsx` and `word-study-navigation.test.tsx` specs
+exercise content, missing annotations, chapter and page changes, Escape, and
+focus through the real reader composition and MSW. The focused browser file covers the
 distinct browser risks: modal focus containment, browser Escape, accessible
 name relationship and axe violations, return to the last selected occurrence,
 and rendered viewport fit. Its layout check covers centered desktop alignment,

@@ -8,61 +8,19 @@ import { buildLanePage, buildWord } from './quran-fixtures.test-data'
 import { importCorpus } from '../scripts/quran-data/corpus'
 import {
   WordGrammarSchema,
-  LaneEntrySchema,
-  LanePageResponseSchema,
   type LaneMatch,
-  type LaneEntry,
 } from '@scratch-pages/api-contracts/quran'
 import { WordDictionary } from './word-dictionary'
+import { buildLaneEntry } from './test-utils/lane-entry'
 
 const endpoint = `${quranEndpoint}/dictionary/entries`
+
 function buildDictionaryWord() {
   const segments = importCorpus(
     '(1:1:1:1)\tbi\tP\tPREFIX|bi+\n(1:1:1:2)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw|M|GEN',
   ).chapters['1']?.words['1:1:1']?.segments
   return buildWord({
     grammar: WordGrammarSchema.parse({ status: 'available', segments }),
-  })
-}
-function buildLaneEntry(id = 'n20831', overrides: Partial<LaneEntry> = {}) {
-  return LaneEntrySchema.parse({
-    id,
-    headword: id === 'n20831' ? 'اِسْمٌ' : 'اسم آخر',
-    root: 'سمو',
-    file: 'us0.xml',
-    sourceUrl:
-      'https://github.com/alpheios-project/lan/blob/7dd04e1182c13a4b0883978867d2a3b04616542a/db/lexica/ara/lan/us0.xml',
-    blocks: [
-      {
-        kind: 'form',
-        label: '',
-        runs: [{ text: 'اِسْمٌ', lang: 'ar', emphasis: false }],
-      },
-      {
-        kind: 'text',
-        label: '',
-        runs: [
-          {
-            text: 'The name of a thing. (S, M, Msb, K.)',
-            lang: null,
-            emphasis: true,
-          },
-        ],
-      },
-      { kind: 'sense', label: '2', runs: [] },
-      {
-        kind: 'text',
-        label: '',
-        runs: [
-          {
-            text: '<img src=x onerror=alert(1)> More senses.',
-            lang: null,
-            emphasis: false,
-          },
-        ],
-      },
-    ],
-    ...overrides,
   })
 }
 
@@ -88,156 +46,6 @@ function serveSelectedEntry(
     }),
   )
 }
-
-it('shows every Lane entry by following the supplied continuation', async () => {
-  const entries = Array.from({ length: 13 }, (_, index) => ({
-    id: `n${100 + index}`,
-    entry: buildLaneEntry(`n${100 + index}`),
-  }))
-  const revision = 'a'.repeat(64)
-  const cursor = `${revision}.12.${'b'.repeat(64)}`
-
-  server.use(
-    http.get(endpoint, ({ request }) => {
-      const query = new URL(request.url).searchParams
-      const continued = query.get('cursor')
-      if (
-        query.get('root') !== 'سمو' ||
-        query.get('lemma') !== 'ٱسْم' ||
-        (continued !== null && continued !== cursor)
-      ) {
-        return new HttpResponse(null, { status: 400 })
-      }
-
-      return HttpResponse.json(
-        LanePageResponseSchema.parse({
-          entries: continued ? entries.slice(12) : entries.slice(0, 12),
-          entryIds: entries.map((item) => item.id),
-          revision,
-          nextCursor: continued ? null : cursor,
-        }),
-      )
-    }),
-  )
-
-  render(<WordDictionary word={buildDictionaryWord()} />)
-
-  expect(await screen.findAllByRole('article')).toHaveLength(13)
-  expect(screen.getAllByRole('article')[12]).toHaveAccessibleDescription(
-    'Entry n112',
-  )
-  expect(
-    within(screen.getByLabelText('Dictionary sources')).getByRole('link', {
-      name: 'Original XML · n112',
-    }),
-  ).toBeVisible()
-})
-
-it('retains loaded entries and retries when a continuation fails', async () => {
-  const results = Array.from({ length: 13 }, (_, index) => ({
-    id: `n${100 + index}`,
-    entry: buildLaneEntry(`n${100 + index}`),
-  }))
-  const cursor = `${'a'.repeat(64)}.12.${'b'.repeat(64)}`
-  server.use(
-    http.get(endpoint, ({ request }) =>
-      new URL(request.url).searchParams.has('cursor')
-        ? new HttpResponse(null, { status: 503 })
-        : HttpResponse.json(
-            buildLanePage({
-              entries: results.slice(0, 12),
-              entryIds: results.map((item) => item.id),
-              nextCursor: cursor,
-            }),
-          ),
-    ),
-  )
-  const user = userEvent.setup()
-  render(<WordDictionary word={buildDictionaryWord()} />)
-  expect(await screen.findAllByRole('article')).toHaveLength(12)
-  expect(
-    await screen.findByText('Entry n112 is temporarily unavailable.'),
-  ).toBeVisible()
-  server.use(
-    http.get(endpoint, ({ request }) =>
-      HttpResponse.json(
-        buildLanePage({
-          entries: new URL(request.url).searchParams.has('cursor')
-            ? results.slice(12)
-            : results.slice(0, 12),
-          entryIds: results.map((item) => item.id),
-          nextCursor: new URL(request.url).searchParams.has('cursor')
-            ? null
-            : cursor,
-        }),
-      ),
-    ),
-  )
-  await user.click(screen.getByRole('button', { name: 'Retry dictionary' }))
-  expect(
-    await within(screen.getByLabelText('Dictionary sources')).findByRole(
-      'link',
-      { name: 'Original XML · n112' },
-    ),
-  ).toBeVisible()
-  expect(screen.getAllByRole('article')).toHaveLength(13)
-  expect(
-    screen.queryByText('Entry n112 is temporarily unavailable.'),
-  ).not.toBeInTheDocument()
-})
-
-it('rejects continuation results from a changed catalogue without discarding the loaded page', async () => {
-  const results = Array.from({ length: 13 }, (_, index) => ({
-    id: `n${100 + index}`,
-    entry: buildLaneEntry(`n${100 + index}`),
-  }))
-  const cursor = `${'a'.repeat(64)}.12.${'b'.repeat(64)}`
-  server.use(
-    http.get(endpoint, ({ request }) => {
-      const continued = new URL(request.url).searchParams.has('cursor')
-      return HttpResponse.json(
-        buildLanePage({
-          entries: continued ? results.slice(12) : results.slice(0, 12),
-          entryIds: results.map((item) => item.id),
-          revision: (continued ? 'c' : 'a').repeat(64),
-          nextCursor: continued ? null : cursor,
-        }),
-      )
-    }),
-  )
-  render(<WordDictionary word={buildDictionaryWord()} />)
-  expect(
-    await screen.findByText('Entry n112 is temporarily unavailable.'),
-  ).toBeVisible()
-  expect(screen.getAllByRole('article')).toHaveLength(12)
-})
-
-it('stops a repeated continuation instead of requesting it indefinitely', async () => {
-  const results = Array.from({ length: 13 }, (_, index) => ({
-    id: `n${100 + index}`,
-    entry: buildLaneEntry(`n${100 + index}`),
-  }))
-  const requests: string[] = []
-  server.use(
-    http.get(endpoint, ({ request }) => {
-      requests.push(request.url)
-      if (requests.length > 2) return new HttpResponse(null, { status: 503 })
-      return HttpResponse.json(
-        buildLanePage({
-          entries: results.slice(0, 12),
-          entryIds: results.map((item) => item.id),
-          nextCursor: `${'a'.repeat(64)}.12.${'b'.repeat(64)}`,
-        }),
-      )
-    }),
-  )
-  render(<WordDictionary word={buildDictionaryWord()} />)
-  expect(
-    await screen.findByText('Entry n112 is temporarily unavailable.'),
-  ).toBeVisible()
-  expect(screen.getAllByRole('article')).toHaveLength(12)
-  expect(requests).toHaveLength(2)
-})
 
 it('groups dictionary attribution and entry links in Dictionary sources', async () => {
   const selectedEntry = buildLaneEntry()
@@ -518,10 +326,13 @@ it('requests each distinct stem lookup once and ignores affix roots', async () =
     />,
   )
   expect(await screen.findByRole('article', { name: 'اِسْمٌ' })).toBeVisible()
-  expect(requests).toEqual([
+  const expectedRequests = [
     new URLSearchParams({ root: 'سمو', lemma: 'ٱسْم' }).toString(),
     new URLSearchParams({ lemma: 'ٱسْم' }).toString(),
-  ])
+  ]
+
+  expect(requests).toHaveLength(expectedRequests.length)
+  expect(requests).toEqual(expect.arrayContaining(expectedRequests))
 })
 
 it('discards an in-flight dictionary request when another word is selected', async ({

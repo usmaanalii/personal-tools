@@ -1,0 +1,140 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { afterEach, expect, it, vi } from 'vitest'
+import { server } from '../src/test-server'
+import {
+  getQulAssetUrl,
+  fontIntegrity,
+  buildFontResponse,
+  buildQulPageResponse,
+  mockPageFontAndGetRegistry,
+} from '../src/features/mushaf/mushaf.test-data'
+import MushafLab from './mushaf-lab'
+
+import { goToPage, resetMushafReader } from './test-utils/mushaf-reading'
+
+afterEach(resetMushafReader)
+
+it('closes word details when the selected word is activated again', async () => {
+  const user = userEvent.setup()
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  render(<MushafLab />)
+
+  const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
+  await user.click(word)
+  await user.click(word)
+
+  expect(
+    screen.queryByRole('region', { name: 'Selected word' }),
+  ).not.toBeInTheDocument()
+  expect(word).toHaveAttribute('aria-pressed', 'false')
+})
+
+it('shows the selected Arabic word and reference and restores focus on dismissal', async () => {
+  const user = userEvent.setup()
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  render(<MushafLab />)
+
+  const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const word = within(page).getByRole('button', { name: 'بِسۡمِ' })
+  expect(within(page).getAllByRole('button')).toEqual([word])
+  expect(word).toHaveAttribute('aria-pressed', 'false')
+
+  word.focus()
+  await user.keyboard('{Enter}')
+
+  const details = screen.getByRole('region', { name: 'Selected word' })
+  expect(within(details).getByText('1:1:1')).toBeVisible()
+  expect(within(details).getByText('بِسۡمِ')).toHaveAttribute('lang', 'ar')
+  expect(word).toHaveAttribute('aria-pressed', 'true')
+  expect(
+    within(details).getByRole('button', { name: 'Close word details' }),
+  ).toHaveFocus()
+
+  await user.keyboard('{Escape}')
+
+  expect(details).not.toBeInTheDocument()
+  expect(word).toHaveFocus()
+  expect(word).toHaveAttribute('aria-pressed', 'false')
+})
+
+it('keeps headings and basmallah outside the selectable words on the last page', async () => {
+  const user = userEvent.setup()
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(getQulAssetUrl('p604.woff2'), buildFontResponse),
+    http.get(getQulAssetUrl('p604.json'), () =>
+      HttpResponse.json({
+        page: 604,
+        fontIntegrity,
+        lines: [
+          { type: 'surah_name', centered: true, surah: 112 },
+          { type: 'basmallah', centered: true },
+          {
+            type: 'ayah',
+            centered: true,
+            tokens: [
+              { glyph: '', ref: '112:1:1', text: 'قُلۡ' },
+              { glyph: '', ref: null, text: '١' },
+            ],
+          },
+        ],
+      }),
+    ),
+  )
+  render(<MushafLab />)
+  await goToPage(user, 604)
+  expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
+
+  const page = await screen.findByRole('region', { name: 'Mushaf page 604' })
+  expect(within(page).getByRole('heading', { level: 2 })).toHaveTextContent(
+    'الإخلاص',
+  )
+  expect(within(page).getByText('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ')).toBeVisible()
+  expect(within(page).getAllByRole('button')).toEqual([
+    within(page).getByRole('button', { name: 'قُلۡ' }),
+  ])
+})
+
+it('opens a directly linked non-sample page with the At-Tawbah heading', async () => {
+  const user = userEvent.setup()
+  mockPageFontAndGetRegistry()
+  const requestedFirstPage = vi.fn(buildQulPageResponse)
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), requestedFirstPage),
+    http.get(getQulAssetUrl('p187.json'), () =>
+      HttpResponse.json({
+        page: 187,
+        fontIntegrity,
+        lines: [
+          { type: 'surah_name', centered: true, surah: 9 },
+          {
+            type: 'ayah',
+            centered: false,
+            tokens: [{ glyph: '', text: 'قَالُواْ', ref: '9:1:1' }],
+          },
+        ],
+      }),
+    ),
+    http.get(getQulAssetUrl('p187.woff2'), buildFontResponse),
+  )
+  window.history.replaceState(null, '', '?page=187')
+  render(<MushafLab />)
+
+  const page = await screen.findByRole('region', { name: 'Mushaf page 187' })
+  expect(within(page).getByRole('heading', { level: 2 })).toHaveTextContent(
+    'التوبة',
+  )
+  expect(
+    within(page).queryByText('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'),
+  ).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+  expect(screen.getByRole('spinbutton', { name: 'Page number' })).toHaveValue(
+    187,
+  )
+  expect(requestedFirstPage).not.toHaveBeenCalled()
+})

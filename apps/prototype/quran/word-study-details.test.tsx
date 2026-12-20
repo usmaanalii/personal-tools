@@ -1,0 +1,407 @@
+/// <reference lib="es2024.promise" />
+import { screen, within } from '@testing-library/react'
+import { afterEach, expect, it } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { server, quranEndpoint } from '../src/test-server'
+import { buildLanePage, buildWord } from './quran-fixtures.test-data'
+import { buildMufradatEntry } from './mufradat-fixtures.test-data'
+import { renderWords } from './test-utils/render-word-study'
+import { buildGrammarFixture } from './test-utils/word-study-grammar'
+
+afterEach(() => window.history.pushState({}, '', '/'))
+
+it('shows each reported source in Corpus, Lane and Mufradāt order', async () => {
+  const { word } = await renderWords({
+    verseWords: [
+      buildWord({
+        availability: {
+          corpus: 'lexical',
+          lane: 'missing',
+          mufradat: 'indexed',
+        },
+      }),
+      buildWord({
+        position: 2,
+        arabic: 'ٱللَّهِ',
+        availability: {
+          corpus: 'lexical',
+          lane: 'multiple',
+          mufradat: 'multiple',
+        },
+      }),
+      buildWord({
+        position: 3,
+        arabic: 'وَٱلَّذِينَ',
+        grammar: {
+          status: 'available',
+          segments: [
+            {
+              kind: 'stem',
+              arabic: 'ٱلَّذِينَ',
+              partOfSpeech: 'Relative pronoun',
+              root: null,
+              lemma: null,
+              features: [],
+            },
+          ],
+        },
+        availability: {
+          corpus: 'grammar_only',
+          lane: 'missing',
+          mufradat: 'missing',
+        },
+      }),
+      buildWord({
+        position: 4,
+        arabic: 'أُنزِلَ',
+        availability: {
+          corpus: 'temporarily_unavailable',
+          lane: 'unknown',
+          mufradat: 'temporarily_unavailable',
+        },
+      }),
+      buildWord({
+        position: 5,
+        arabic: 'إِلَيْكَ',
+        availability: {
+          corpus: 'missing',
+          lane: 'indexed',
+          mufradat: 'unknown',
+        },
+      }),
+    ],
+  })
+
+  expect(word).toHaveTextContent('بِسْمِ●○●')
+  expect(word).toHaveAccessibleDescription(
+    'Corpus: Available. Lane: No indexed match. Mufradāt: Indexed.',
+  )
+  const multiple = screen.getByRole('button', { name: 'ٱللَّهِ · 1:1:2' })
+  expect(multiple).toHaveTextContent('●●●')
+  expect(multiple).toHaveAccessibleDescription(
+    'Corpus: Available. Lane: Multiple indexed matches. Mufradāt: Multiple indexed matches.',
+  )
+  const grammarOnly = screen.getByRole('button', { name: 'وَٱلَّذِينَ · 1:1:3' })
+  expect(grammarOnly).toHaveTextContent('●○○')
+  expect(grammarOnly).toHaveAccessibleDescription(
+    'Corpus: Grammar only. Lane: No indexed match. Mufradāt: No indexed match.',
+  )
+  const outage = screen.getByRole('button', { name: 'أُنزِلَ · 1:1:4' })
+  expect(outage).toHaveTextContent('○○○')
+  expect(outage).toHaveAccessibleDescription(
+    'Corpus: Temporarily unavailable. Lane: Unknown. Mufradāt: Temporarily unavailable.',
+  )
+  const mixed = screen.getByRole('button', { name: 'إِلَيْكَ · 1:1:5' })
+  expect(mixed).toHaveTextContent('○●○')
+  expect(mixed).toHaveAccessibleDescription(
+    'Corpus: No analysis. Lane: Indexed. Mufradāt: Unknown.',
+  )
+})
+
+it('reuses a no-match result when word details are reopened', async () => {
+  const requests: string[] = []
+  server.use(
+    http.get(`${quranEndpoint}/mufradat/entries`, ({ request }) => {
+      requests.push(request.url)
+      return HttpResponse.json({ status: 'missing' })
+    }),
+  )
+  const { user, word } = await renderWords({
+    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
+  })
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
+  await screen.findByText(
+    'No verified Mufradāt entry is available for this word.',
+  )
+  await user.click(screen.getByRole('button', { name: 'Close word meaning' }))
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
+  await screen.findByText(
+    'No verified Mufradāt entry is available for this word.',
+  )
+  expect(requests).toHaveLength(1)
+})
+
+it('keeps words readable and identifies unreported availability in an older response', async () => {
+  const { user, word } = await renderWords()
+
+  expect(word).toHaveTextContent('بِسْمِ○○○')
+  expect(word).toHaveAccessibleDescription('Source availability not reported.')
+  await user.click(word)
+  expect(
+    within(screen.getByRole('dialog')).getByText('In (the) name'),
+  ).toBeVisible()
+})
+
+it('explains circle order and what a hollow circle means in the reading panel', async () => {
+  await renderWords()
+
+  const reading = within(
+    screen.getByRole('region', { name: 'Current chapter' }),
+  )
+  expect(
+    reading.getByText('Left to right: Corpus, Lane, Mufradāt.'),
+  ).toBeVisible()
+  expect(reading.getByText('Available or indexed')).toBeVisible()
+  expect(
+    reading.getByText(
+      'Missing, unknown, unreported or temporarily unavailable',
+    ),
+  ).toBeVisible()
+})
+
+it('reuses a loaded entry when word details are reopened', async () => {
+  const entry = buildMufradatEntry('jk-l7446')
+  const opening = entry.paragraphs[0]
+  if (!opening)
+    throw new Error('Expected an opening paragraph in the reviewed name entry')
+  const requests: string[] = []
+  server.use(
+    http.get(`${quranEndpoint}/mufradat/entries`, ({ request }) => {
+      const query = new URL(request.url).searchParams
+      if (query.get('root') !== 'سمو' || query.get('lemma') !== 'ٱسْم')
+        return new HttpResponse(null, { status: 400 })
+      requests.push(request.url)
+      return HttpResponse.json({ status: 'matched', entry })
+    }),
+  )
+  const { user, word } = await renderWords({
+    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
+  })
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
+  expect(
+    within(
+      await screen.findByRole('article', { name: entry.headword }),
+    ).getByText(opening),
+  ).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Close word meaning' }))
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
+  expect(
+    within(
+      await screen.findByRole('article', { name: entry.headword }),
+    ).getByText(opening),
+  ).toBeVisible()
+  expect(requests).toHaveLength(1)
+})
+
+it('loads Mufradāt only when opened and leaves grammar and contextual meaning usable', async () => {
+  const requests: string[] = []
+  server.use(
+    http.get(`${quranEndpoint}/mufradat/entries`, ({ request }) => {
+      requests.push(request.url)
+      return HttpResponse.json({ status: 'missing' })
+    }),
+  )
+  const { user, word } = await renderWords({
+    verseWords: [
+      buildWord({
+        grammar: buildGrammarFixture(),
+        availability: {
+          corpus: 'lexical',
+          lane: 'missing',
+          mufradat: 'indexed',
+        },
+      }),
+    ],
+  })
+  await user.click(word)
+  expect(requests).toEqual([])
+  await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
+  const panel = within(screen.getByRole('tabpanel', { name: 'Mufradāt' }))
+  expect(
+    await panel.findByText(
+      'No verified Mufradāt entry is available for this word.',
+    ),
+  ).toBeVisible()
+  expect(panel.getByText('In (the) name')).toBeVisible()
+  expect(requests).toHaveLength(1)
+  await user.click(screen.getByRole('tab', { name: 'Grammar' }))
+  expect(screen.getByText('Stem · Noun')).toBeVisible()
+})
+
+it('shows Grammar initially and retains Dictionary when the next word is selected', async () => {
+  const requests: string[] = []
+  server.use(
+    http.get(`${quranEndpoint}/dictionary/entries`, ({ request }) => {
+      requests.push(request.url)
+      return HttpResponse.json(buildLanePage({ entries: [] }))
+    }),
+  )
+  const { user, word } = await renderWords({
+    verseWords: [
+      buildWord({
+        grammar: buildGrammarFixture(),
+        availability: {
+          corpus: 'lexical',
+          lane: 'indexed',
+          mufradat: 'missing',
+        },
+      }),
+      buildWord({ position: 2, arabic: 'ٱللَّهِ', meaning: 'of Allah' }),
+    ],
+  })
+  await user.click(word)
+  const details = within(screen.getByRole('dialog'))
+  expect(
+    details.getByRole('tab', { name: 'Grammar', selected: true }),
+  ).toBeVisible()
+  expect(details.getByText('Stem · Noun')).toBeVisible()
+  expect(requests).toEqual([])
+  await user.click(details.getByRole('tab', { name: 'Dictionary' }))
+  expect(
+    await details.findByText(
+      'No verified Lane’s entry is available for this word.',
+    ),
+  ).toBeVisible()
+  expect(requests).toHaveLength(1)
+  expect(details.queryByText('Stem · Noun')).not.toBeInTheDocument()
+  await user.click(details.getByRole('button', { name: 'Next word' }))
+  expect(
+    details.getByRole('tab', { name: 'Dictionary', selected: true }),
+  ).toBeVisible()
+  expect(details.getByText('of Allah')).toBeVisible()
+})
+
+it("shows a word's details when it is selected", async () => {
+  const { user, word } = await renderWords()
+  await user.click(word)
+  const details = within(screen.getByRole('dialog', { name: 'Word meaning' }))
+  const arabic = details.getByText('بِسْمِ')
+  expect(arabic).toBeVisible()
+  expect(arabic).toHaveAttribute('lang', 'ar')
+  expect(arabic).toHaveAttribute('dir', 'rtl')
+  expect(arabic).toHaveAttribute('translate', 'no')
+  expect(details.getByText('In (the) name')).toBeVisible()
+  expect(details.getByText("bis'mi")).toBeVisible()
+  expect(details.getByText('Al-Fātiḥah · Verse 1')).toBeVisible()
+  expect(
+    details.getByText('English word data · Quran Foundation'),
+  ).toBeVisible()
+  expect(word).toHaveAttribute('aria-pressed', 'true')
+})
+
+it('keeps English word attribution in the active reading panel', async () => {
+  const { user, word } = await renderWords()
+  await user.click(word)
+  const summary = within(screen.getByLabelText('Word summary'))
+  expect(
+    summary.queryByText('English word data · Quran Foundation'),
+  ).not.toBeInTheDocument()
+  const panel = within(screen.getByRole('tabpanel', { name: 'Grammar' }))
+  expect(panel.getByText('In (the) name')).toBeVisible()
+  expect(
+    within(panel.getByLabelText('Word sources')).getByText(
+      'English word data · Quran Foundation',
+    ),
+  ).toBeVisible()
+})
+
+it('opens Dictionary within the selected word while keeping its meaning and verse context', async () => {
+  const { user, word } = await renderWords()
+  await user.click(word)
+  const details = within(screen.getByRole('dialog', { name: 'Word meaning' }))
+  await user.click(details.getByRole('tab', { name: 'Dictionary' }))
+  expect(
+    await details.findByText(
+      'Verified morphology is unavailable for this word.',
+    ),
+  ).toBeVisible()
+  expect(details.getByText('In (the) name')).toBeVisible()
+  expect(details.getByText('Al-Fātiḥah · Verse 1')).toBeVisible()
+})
+
+it('retains Grammar for the next word after switching back from Dictionary', async () => {
+  const { user, word } = await renderWords()
+  await user.click(word)
+  const details = within(screen.getByRole('dialog', { name: 'Word meaning' }))
+  await user.click(details.getByRole('tab', { name: 'Dictionary' }))
+  expect(
+    await details.findByText(
+      'Verified morphology is unavailable for this word.',
+    ),
+  ).toBeVisible()
+
+  await user.click(details.getByRole('tab', { name: 'Grammar' }))
+
+  expect(details.getByText('Analysis unavailable.')).toBeVisible()
+  await user.click(details.getByRole('button', { name: 'Next word' }))
+  expect(details.getByText('of Allah')).toBeVisible()
+  expect(
+    details.getByRole('tab', { name: 'Grammar', selected: true }),
+  ).toBeVisible()
+})
+
+it('reuses dictionary results when word details are closed and reopened', async () => {
+  const requests: string[] = []
+  server.use(
+    http.get(`${quranEndpoint}/dictionary/entries`, ({ request }) => {
+      requests.push(request.url)
+      return HttpResponse.json(buildLanePage({ entries: [] }))
+    }),
+  )
+  const { user, word } = await renderWords({
+    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
+  })
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  expect(
+    await screen.findByText(
+      'No verified Lane’s entry is available for this word.',
+    ),
+  ).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Close word meaning' }))
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  expect(
+    await screen.findByText(
+      'No verified Lane’s entry is available for this word.',
+    ),
+  ).toBeVisible()
+  expect(requests).toHaveLength(1)
+})
+
+it("shows when a word's meaning or pronunciation is unavailable", async () => {
+  const { user, word } = await renderWords({
+    verseWords: [buildWord({ meaning: null, transliteration: null })],
+  })
+  await user.click(word)
+  const details = within(screen.getByRole('dialog'))
+  expect(details.getByText('Meaning unavailable for this word.')).toBeVisible()
+  expect(details.getByText('Transliteration unavailable')).toBeVisible()
+})
+
+it('keeps source links in one reader section while showing word grammar', async () => {
+  const { user, word } = await renderWords({
+    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
+  })
+  const sources = within(screen.getByRole('region', { name: 'Sources' }))
+  expect(
+    sources.getByRole('link', { name: 'Quranic Arabic Corpus v0.4' }),
+  ).toHaveAttribute('href', 'https://corpus.quran.com/')
+  expect(sources.getByRole('link', { name: 'Tanzil' })).toHaveAttribute(
+    'href',
+    'https://tanzil.net/',
+  )
+  expect(sources.getByRole('link', { name: 'Data notices' })).toHaveAttribute(
+    'href',
+    `${import.meta.env.BASE_URL}quran-data/NOTICE.txt`,
+  )
+  await user.click(word)
+  const details = within(screen.getByRole('dialog'))
+  expect(await details.findByText('Genitive')).toBeVisible()
+  expect(details.getByText('In (the) name')).toBeVisible()
+  expect(details.getByText('Prefix · Preposition')).toBeVisible()
+  expect(details.getByText('Stem · Noun')).toBeVisible()
+  expect(details.getByText('سمو')).toHaveAttribute('lang', 'ar')
+  expect(details.getByText('ٱسْم')).toHaveAttribute('dir', 'rtl')
+  expect(details.queryByRole('link')).not.toBeInTheDocument()
+  await user.click(details.getByRole('button', { name: 'Close word meaning' }))
+  expect(
+    screen.getAllByRole('link', { name: 'Quranic Arabic Corpus v0.4' }),
+  ).toHaveLength(1)
+  expect(screen.getAllByRole('link', { name: 'Tanzil' })).toHaveLength(1)
+  expect(screen.getAllByRole('link', { name: 'Data notices' })).toHaveLength(1)
+})

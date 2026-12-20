@@ -1,0 +1,46 @@
+import { expect } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { server } from '../../../tests/server'
+import { createQuranHandler } from '../../handler'
+
+export const origin = 'https://usmaanalii.github.io'
+
+export function buildQuranHandler() {
+  return createQuranHandler({
+    clientId: 'test-client',
+    clientSecret: 'test-secret',
+    environment: 'prelive',
+    origins: [origin],
+  })
+}
+
+export function buildQuranRequest(
+  path = 'chapters',
+  {
+    method = 'GET',
+    requestOrigin = origin,
+  }: {
+    method?: string
+    requestOrigin?: string
+  } = {},
+) {
+  return new Request(`https://example.com/functions/v1/quran-reader/${path}`, {
+    method,
+    headers: { Origin: requestOrigin },
+  })
+}
+
+export function mockUpstreamChapters() {
+  server.use(
+    http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
+      HttpResponse.json({ access_token: 'private-token', expires_in: 3600 }),
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+      ({ request }) => {
+        expect(request.headers.get('x-auth-token')).toBe('private-token')
+        return HttpResponse.json({ chapters: [{ id: 1 }] })
+      },
+    ),
+  )
+}

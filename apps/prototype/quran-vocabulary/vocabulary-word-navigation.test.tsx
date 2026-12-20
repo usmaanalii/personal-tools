@@ -1,0 +1,359 @@
+import { act, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { server } from '../src/test-server'
+import {
+  buildFontResponse,
+  buildQulPageResponse,
+  fontIntegrity,
+  getQulAssetUrl,
+  mockPageFontAndGetRegistry,
+} from '../src/features/mushaf/mushaf.test-data'
+import userEvent from '@testing-library/user-event'
+import {
+  buildSecondPageResponse,
+  renderAtPath,
+  resetVocabularyReader,
+} from './test-utils/vocabulary-reader'
+
+afterEach(resetVocabularyReader)
+
+describe('Vocabulary reader', () => {
+  it('clears a navigation error when reopening word details', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(
+      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+      http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
+      http.get(
+        getQulAssetUrl('p2.json'),
+        () => new HttpResponse(null, { status: 503 }),
+      ),
+      http.get('*/qul/english-wbw-translation.json', () =>
+        HttpResponse.json({}),
+      ),
+    )
+
+    renderAtPath('/personal-tools/quran-vocabulary/?page=1')
+    const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
+    await user.click(word)
+    await user.click(screen.getByRole('button', { name: 'Next word' }))
+    await screen.findByRole('alert')
+    await user.click(screen.getByRole('button', { name: 'Close word details' }))
+
+    await user.click(word)
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('moves between words on the same page', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(
+      http.get(getQulAssetUrl('p1.json'), () =>
+        HttpResponse.json({
+          page: 1,
+          fontIntegrity,
+          lines: [
+            {
+              type: 'ayah',
+              centered: true,
+              tokens: [
+                { glyph: '', ref: '1:1:1', text: 'بِسۡمِ' },
+                { glyph: '', ref: '1:1:2', text: 'ٱللَّهِ' },
+              ],
+            },
+          ],
+        }),
+      ),
+      http.get('*/qul/english-wbw-translation.json', () =>
+        HttpResponse.json({ '1:1:1': 'In the name', '1:1:2': 'of Allah' }),
+      ),
+    )
+
+    renderAtPath('/personal-tools/quran-vocabulary/?page=1')
+    await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+    await user.click(screen.getByRole('button', { name: 'Next word' }))
+    expect(await screen.findByText('of Allah')).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Previous word' }))
+
+    expect(await screen.findByText('In the name')).toBeVisible()
+    expect(window.location.search).toContain('page=1')
+  })
+
+  it('retries word navigation after the next page fails to load', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(
+      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+      http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
+      http.get(
+        getQulAssetUrl('p2.json'),
+        () => new HttpResponse(null, { status: 503 }),
+        { once: true },
+      ),
+      http.get(getQulAssetUrl('p2.json'), buildSecondPageResponse),
+      http.get('*/qul/english-wbw-translation.json', () =>
+        HttpResponse.json({}),
+      ),
+    )
+
+    renderAtPath('/personal-tools/quran-vocabulary/?page=1')
+    await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+    await user.click(screen.getByRole('button', { name: 'Next word' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Unable to load the next word',
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Next word' }))
+
+    expect(await screen.findByText('Surah 2, ayah 1')).toBeVisible()
+  })
+
+  it('disables next word at the end of the Mushaf', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(
+      http.get(getQulAssetUrl('p604.woff2'), buildFontResponse),
+      http.get(getQulAssetUrl('p604.json'), () =>
+        HttpResponse.json({
+          page: 604,
+          fontIntegrity,
+          lines: [
+            {
+              type: 'ayah',
+              centered: true,
+              tokens: [{ glyph: '', ref: '114:6:3', text: 'النَّاسِ' }],
+            },
+          ],
+        }),
+      ),
+      http.get('*/qul/english-wbw-translation.json', () =>
+        HttpResponse.json({}),
+      ),
+    )
+
+    renderAtPath('/personal-tools/quran-vocabulary/?page=604')
+    await user.click(await screen.findByRole('button', { name: 'النَّاسِ' }))
+
+    expect(screen.getByRole('button', { name: 'Next word' })).toBeDisabled()
+  })
+
+  it('keeps the dialog closed and page unchanged when a pending next page loads', async () => {
+    const user = userEvent.setup()
+    const response = Promise.withResolvers<Response>()
+    const request = vi.fn(() => response.promise)
+    const fonts = mockPageFontAndGetRegistry()
+    const registerFont = vi.spyOn(fonts, 'add')
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(
+      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+      http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
+      http.get(getQulAssetUrl('p2.json'), request),
+      http.get('*/qul/english-wbw-translation.json', () =>
+        HttpResponse.json({}),
+      ),
+    )
+
+    renderAtPath('/personal-tools/quran-vocabulary/?page=1')
+    await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+    await user.click(screen.getByRole('button', { name: 'Next word' }))
+    await waitFor(() => expect(request).toHaveBeenCalled())
+    await user.click(screen.getByRole('button', { name: 'Close word details' }))
+
+    await act(async () => {
+      response.resolve(buildSecondPageResponse())
+    })
+    await waitFor(() =>
+      expect(registerFont.mock.calls.length).toBeGreaterThanOrEqual(2),
+    )
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(window.location.search).toContain('page=1')
+  })
+
+  it('shows the previous word and its page across a page boundary', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(
+      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+      http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
+      http.get(getQulAssetUrl('p2.json'), buildSecondPageResponse),
+      http.get('*/qul/english-wbw-translation.json', () =>
+        HttpResponse.json({ '1:1:1': 'In the name' }),
+      ),
+    )
+
+    renderAtPath('/personal-tools/quran-vocabulary/?page=2')
+    await user.click(await screen.findByRole('button', { name: 'الم' }))
+
+    await user.click(screen.getByRole('button', { name: 'Previous word' }))
+
+    expect(await screen.findByText('In the name')).toBeVisible()
+    expect(window.location.search).toContain('page=1')
+  })
+
+  it('disables previous word at the beginning of the Mushaf', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(
+      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+      http.get('*/qul/english-wbw-translation.json', () =>
+        HttpResponse.json({}),
+      ),
+    )
+
+    renderAtPath('/personal-tools/quran-vocabulary/?page=1')
+    await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+
+    expect(screen.getByRole('button', { name: 'Previous word' })).toBeDisabled()
+  })
+
+  it('returns focus to the destination word after moving to the next page', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(
+      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+      http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
+      http.get(getQulAssetUrl('p2.json'), buildSecondPageResponse),
+      http.get('*/qul/english-wbw-translation.json', () =>
+        HttpResponse.json({}),
+      ),
+    )
+
+    renderAtPath('/personal-tools/quran-vocabulary/?page=1')
+    await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+    await user.click(screen.getByRole('button', { name: 'Next word' }))
+    await screen.findByText('Surah 2, ayah 1')
+
+    await user.click(screen.getByRole('button', { name: 'Close word details' }))
+
+    expect(await screen.findByRole('button', { name: 'الم' })).toHaveFocus()
+  })
+
+  it('shows the next word and its page across a page boundary', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(
+      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+      http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
+      http.get(getQulAssetUrl('p2.json'), buildSecondPageResponse),
+      http.get('*/qul/english-wbw-translation.json', () =>
+        HttpResponse.json({ '1:1:1': 'In the name', '2:1:1': 'Alif Lam Meem' }),
+      ),
+    )
+
+    renderAtPath('/personal-tools/quran-vocabulary/?page=1')
+    await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+
+    await user.click(screen.getByRole('button', { name: 'Next word' }))
+
+    expect(await screen.findByText('Alif Lam Meem')).toBeVisible()
+    expect(
+      screen.getByRole('dialog', { name: 'Word details' }),
+    ).toHaveTextContent('الم')
+    expect(window.location.search).toContain('page=2')
+  })
+
+  it('returns focus to the selected word after closing its details', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+    renderAtPath('/personal-tools/quran-vocabulary/')
+    const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
+    await user.click(word)
+
+    await user.click(screen.getByRole('button', { name: 'Close word details' }))
+
+    expect(
+      screen.queryByRole('dialog', { name: 'Word details' }),
+    ).not.toBeInTheDocument()
+    expect(word).toHaveFocus()
+  })
+
+  it('opens the selected Arabic word in a details dialog', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+    renderAtPath('/personal-tools/quran-vocabulary/')
+
+    await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+
+    expect(
+      screen.getByRole('dialog', { name: 'Word details' }),
+    ).toHaveTextContent('بِسۡمِ')
+  })
+
+  it('shows the selected word’s surah and ayah reference', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+    renderAtPath('/personal-tools/quran-vocabulary/')
+
+    await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+
+    expect(
+      screen.getByRole('dialog', { name: 'Word details' }),
+    ).toHaveTextContent('Surah 1, ayah 1')
+  })
+})
