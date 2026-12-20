@@ -1,4 +1,4 @@
-name: Configure production account deletion
+name: Account deletion / Verify Supabase and configure production
 
 on:
   workflow_dispatch:

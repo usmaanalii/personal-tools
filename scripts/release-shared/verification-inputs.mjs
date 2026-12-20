@@ -29,6 +29,7 @@ const rootInputs = new Map([
   ['.github/dependabot.yml', []],
   ['.github/workflows/lint.yml', ['biome', 'ruff']],
   ['.github/workflows/deploy-pages.yml', [...generators, 'database']],
+  ['.github/workflows/pages-artifact.yml', ['pages']],
   ['.github/workflows/e2e.yml', [...generators, 'database']],
   ['.github/workflows/pr-verification.yml', [...generators, 'database']],
   ['.github/workflows/next-app.yml', ['next']],

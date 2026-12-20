@@ -1,4 +1,4 @@
-name: Pages and Prototype PR verification
+name: Prototype + Storybook / Verify PR
 
 on:
   pull_request:
@@ -104,46 +104,12 @@ jobs:
           retention-days: 7
 
   pages:
-    name: Pages artifact and release policy checks
+    name: Pages site verification
     needs: selection
     if: needs.selection.outputs.pages == 'true' || needs.selection.outputs.functions == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - uses: ./.github/actions/setup-release-node
-        with:
-          node-version: "24"
-          install-scope: ${{ needs.selection.outputs.pages == 'true' && 'pages' || 'root' }}
-      - run: pnpm test:release:pages
-      - uses: actions/setup-python@v7
-        if: needs.selection.outputs.pages == 'true'
-        with:
-          python-version: "3.12"
-      - name: Build the complete Pages artifact
-        if: needs.selection.outputs.pages == 'true'
-        run: pnpm build:pages
-        env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-          VITE_ACCOUNT_DELETION_ENABLED: "false"
-          VITE_QURAN_COM_MUSHAF_PREVIEW: "false"
-      - name: Install Chromium
-        if: needs.selection.outputs.pages == 'true'
-        run: pnpm --filter prototype exec playwright install --with-deps chromium
-      - name: Verify the complete artifact under the deployment prefix
-        if: needs.selection.outputs.pages == 'true'
-        run: pnpm test:pages
-        env:
-          VITE_QURAN_COM_MUSHAF_PREVIEW: "false"
-      - name: Build standalone Storybook
-        if: needs.selection.outputs.pages == 'true'
-        run: pnpm --filter @scratch-pages/ui build:storybook
-      - name: Verify catalogue presentation and accessibility
-        if: needs.selection.outputs.pages == 'true'
-        run: pnpm test:catalogue
+    uses: ./.github/workflows/pages-artifact.yml
+    with:
+      build_site: ${{ needs.selection.outputs.pages == 'true' }}
 
   prototype-required:
     name: playwright

@@ -1,4 +1,4 @@
-name: Verify and release one Vercel app
+name: Vercel app / Verify and release (reusable)
 
 on:
   workflow_call:

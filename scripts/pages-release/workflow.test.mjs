@@ -18,24 +18,31 @@ function readReleaseWorkflow() {
 
 test('configures policy contact details for the main-branch Pages build', () => {
   const { jobs } = readReleaseWorkflow()
-  const policySteps = Object.values(jobs).flatMap(({ steps = [] }) =>
-    steps.filter(({ env }) => env?.PROTOTYPE_POLICY_CONTACT),
+  const artifact = load(readFileSync(jobs.build.uses, 'utf8'))
+  const pullRequest = load(
+    readFileSync('.github/workflows/pr-verification.yml', 'utf8'),
+  )
+  const contactSteps = artifact.jobs.prototype.steps.filter(
+    ({ env }) => env?.PROTOTYPE_POLICY_CONTACT,
   )
 
-  assert.deepEqual(
-    policySteps.map(({ run }) => run),
-    ['pnpm build:pages'],
-  )
   assert.equal(
-    policySteps[0].env.PROTOTYPE_POLICY_CONTACT,
+    jobs.build.secrets.prototype_policy_contact,
     `\${{ github.ref == 'refs/heads/main' && (secrets.PROTOTYPE_POLICY_CONTACT || secrets.PLAYGROUND_POLICY_CONTACT) || '' }}`,
+  )
+  assert.equal(pullRequest.jobs.pages.secrets, undefined)
+  assert.deepEqual(
+    contactSteps.map(({ env }) => env.PROTOTYPE_POLICY_CONTACT),
+    [`\${{ secrets.prototype_policy_contact }}`],
   )
 })
 
 test('enables hosted Mushaf build and checks only when main has a hosted URL', () => {
   const { jobs } = readReleaseWorkflow()
-  const build = jobs.build.steps.find(({ run }) => run === 'pnpm build:pages')
-  const local = jobs.build.steps.find(({ run }) => run === 'pnpm test:pages')
+  const artifact = load(readFileSync(jobs.build.uses, 'utf8'))
+  const build = artifact.jobs.prototype.steps.find(
+    ({ env }) => env?.VITE_QURAN_COM_MUSHAF_HOSTED_URL,
+  )
   const hosted = jobs.verify.steps.find(({ run }) =>
     run?.endsWith(' pnpm test:pages'),
   )
@@ -45,8 +52,7 @@ test('enables hosted Mushaf build and checks only when main has a hosted URL', (
     build.env.VITE_QURAN_COM_MUSHAF_HOSTED_URL,
     `\${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL || '' }}`,
   )
-  assert.equal(build.env.VITE_QURAN_COM_MUSHAF_PREVIEW, enabled)
-  assert.equal(local.env.VITE_QURAN_COM_MUSHAF_PREVIEW, enabled)
+  assert.equal(artifact.env.VITE_QURAN_COM_MUSHAF_PREVIEW, enabled)
   assert.equal(hosted.env.VITE_QURAN_COM_MUSHAF_PREVIEW, enabled)
 })
 

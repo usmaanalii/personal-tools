@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Prototype + Storybook / Release to Pages
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       force_backend:
-        description: Redeploy and verify both Edge Functions even when the backend inputs match the last verified release
+        description: Redeploy and verify the Quran reader even when the backend inputs match the last verified release
         type: boolean
         default: false
 
@@ -124,53 +124,15 @@ jobs:
           retention-days: 7
 
   build:
-    name: Build and verify the Pages artifact
+    name: Pages site verification
     needs: selection
     if: needs.selection.outputs.quality == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup-release-node
-        with:
-          node-version: "24"
-          install-scope: ${{ needs.selection.outputs.verify_pages == 'true' && 'pages' || 'root' }}
-      - uses: actions/setup-python@v7
-        if: needs.selection.outputs.verify_pages == 'true'
-        with:
-          python-version: "3.12"
-      - run: pnpm test:release:pages
-      - name: Build the complete Pages artifact
-        if: needs.selection.outputs.verify_pages == 'true'
-        run: pnpm build:pages
-        env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-          VITE_ACCOUNT_DELETION_ENABLED: ${{ github.ref == 'refs/heads/main' && 'true' || 'false' }}
-          VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE: ${{ github.ref == 'refs/heads/main' && (vars.PROTOTYPE_POLICY_EFFECTIVE_DATE || vars.PLAYGROUND_POLICY_EFFECTIVE_DATE) || '' }}
-          PROTOTYPE_POLICY_CONTACT: ${{ github.ref == 'refs/heads/main' && (secrets.PROTOTYPE_POLICY_CONTACT || secrets.PLAYGROUND_POLICY_CONTACT) || '' }}
-          VITE_QURAN_COM_MUSHAF_HOSTED_URL: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL || '' }}
-          VITE_QURAN_COM_MUSHAF_PREVIEW: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL != '' && 'true' || 'false' }}
-      - name: Install Chromium
-        if: needs.selection.outputs.verify_pages == 'true'
-        run: pnpm --filter prototype exec playwright install --with-deps chromium
-      - name: Verify the complete artifact under the deployment prefix
-        if: needs.selection.outputs.verify_pages == 'true'
-        run: pnpm test:pages
-        env:
-          VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE: ${{ github.ref == 'refs/heads/main' && (vars.PROTOTYPE_POLICY_EFFECTIVE_DATE || vars.PLAYGROUND_POLICY_EFFECTIVE_DATE) || '' }}
-          VITE_QURAN_COM_MUSHAF_PREVIEW: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL != '' && 'true' || 'false' }}
-      - name: Build standalone Storybook
-        if: needs.selection.outputs.verify_pages == 'true'
-        run: pnpm --filter @scratch-pages/ui build:storybook
-      - name: Verify catalogue presentation and accessibility
-        if: needs.selection.outputs.verify_pages == 'true'
-        run: pnpm test:catalogue
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
-        if: needs.selection.outputs.pages == 'true'
-        with:
-          path: apps/prototype/dist
+    uses: ./.github/workflows/pages-artifact.yml
+    with:
+      build_site: ${{ needs.selection.outputs.verify_pages == 'true' }}
+      upload_site: ${{ needs.selection.outputs.pages == 'true' }}
+    secrets:
+      prototype_policy_contact: ${{ github.ref == 'refs/heads/main' && (secrets.PROTOTYPE_POLICY_CONTACT || secrets.PLAYGROUND_POLICY_CONTACT) || '' }}
 
   quality:
     name: Pages quality and routing

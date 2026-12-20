@@ -1,4 +1,4 @@
-name: Supabase database verification
+name: Supabase / Verify local database (reusable)
 
 on:
   workflow_call:

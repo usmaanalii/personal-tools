@@ -90,7 +90,7 @@ Use the existing project `prj_JMebKnoQdyM6tIXkOSCbVNsMOSyc` in team `team_MZ10t1
 
 For production Google sign-in, set the server-only `AUTH_ORIGIN=https://next-vercel-supabase-app.vercel.app` and allowlist `https://next-vercel-supabase-app.vercel.app/auth/callback` in Supabase. To verify Google on a protected preview, configure that deployment with its own approved HTTPS origin and allowlist its exact callback. Use a stable preview alias if the deployment origin is not available when signing in. The generated pre-promotion URL uses the public chapter catalogue smoke unless it has been configured as an exact auth origin.
 
-If the public connection check works and **Sign in with Google** is missing, check that `AUTH_ORIGIN` is set for Vercel Production. After changing it, run the **Vercel workspace apps** workflow on `main` to deploy with the new value. Once the button appears, check that it opens Google and returns to the app through `/auth/callback`.
+If the public connection check works and **Sign in with Google** is missing, check that `AUTH_ORIGIN` is set for Vercel Production. After changing it, run **Vercel apps / Verify and release** on `main` to deploy with the new value. Once the button appears, check that it opens Google and returns to the app through `/auth/callback`.
 
 On each configured hosted origin, use a real account to check the Google redirect, callback, reload and sign-out. Open the home URL directly and confirm the session is consistent. Confirm an expired or revoked session can return to guest mode, and leave any checks you could not reproduce open on the issue. Record the deployment ID and commit without saving tokens or browser login state.
 

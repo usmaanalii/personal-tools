@@ -1,4 +1,4 @@
-name: Vercel workspace apps
+name: Vercel apps / Verify and release
 
 on:
   pull_request:

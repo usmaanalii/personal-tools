@@ -110,6 +110,18 @@ test('selects only Pages when a frontend file changes', async () => {
   assert.deepEqual(result, { backend: false, pages: true })
 })
 
+test('selects Pages and reuses the verified backend when the artifact workflow changes', async () => {
+  const result = await selectRelease(
+    {},
+    {
+      latest: async () => verified,
+      changedSince: async () => ['.github/workflows/pages-artifact.yml'],
+    },
+  )
+
+  assert.deepEqual(result, { backend: false, pages: true })
+})
+
 test('selects only Pages when the shared auth package changes', async () => {
   const result = await selectRelease(
     {},

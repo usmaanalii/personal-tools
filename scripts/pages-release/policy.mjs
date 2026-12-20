@@ -96,6 +96,7 @@ export async function selectRelease({ manual, forceBackend, revision }, io) {
         .some(
           (path) =>
             workspaceInputs.includes(path) ||
+            path === '.github/workflows/pages-artifact.yml' ||
             [
               'apps/prototype/',
               'packages/api-contracts/',

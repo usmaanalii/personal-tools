@@ -100,6 +100,11 @@ for (const [scenario, paths, expected] of [
     ['database', 'ruff'],
   ],
   ['database workflow', ['.github/workflows/database-tests.yml'], ['database']],
+  [
+    'artifact build workflow',
+    ['.github/workflows/pages-artifact.yml'],
+    ['pages'],
+  ],
   ['Next workflow', ['.github/workflows/next-app.yml'], ['next']],
   ['Ruff configuration', ['pyproject.toml'], ['ruff']],
   [

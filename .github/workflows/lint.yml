@@ -1,4 +1,4 @@
-name: Repository lint
+name: Repository / Lint workspace
 
 on:
   pull_request:

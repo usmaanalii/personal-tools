@@ -1,4 +1,4 @@
-name: Refresh Quran.com Mushaf
+name: Quran Mushaf / Refresh production data
 
 on:
   schedule:

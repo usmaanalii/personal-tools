@@ -1,0 +1,136 @@
+name: Pages / Build and verify site (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      build_site:
+        description: Build and verify the full Pages site in addition to release policy
+        type: boolean
+        required: true
+      upload_site:
+        description: Upload the verified artifact for the production Pages release
+        type: boolean
+        default: false
+    secrets:
+      prototype_policy_contact:
+        description: Contact details embedded in the public production Prototype policies
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  VITE_QURAN_COM_MUSHAF_PREVIEW: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL != '' && 'true' || 'false' }}
+
+jobs:
+  policy:
+    name: Pages / Test release policy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-release-node
+        with:
+          node-version: "24"
+          install-scope: root
+      - run: pnpm test:release:pages
+
+  prototype:
+    name: Prototype / Build static app
+    if: inputs.build_site
+    runs-on: ubuntu-latest
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-release-node
+        with:
+          node-version: "24"
+          install-scope: pages
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pnpm build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_ACCOUNT_DELETION_ENABLED: ${{ github.ref == 'refs/heads/main' && 'true' || 'false' }}
+          VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE: ${{ github.ref == 'refs/heads/main' && (vars.PROTOTYPE_POLICY_EFFECTIVE_DATE || vars.PLAYGROUND_POLICY_EFFECTIVE_DATE) || '' }}
+          PROTOTYPE_POLICY_CONTACT: ${{ secrets.prototype_policy_contact }}
+          VITE_QURAN_COM_MUSHAF_HOSTED_URL: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL || '' }}
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: pages-prototype-${{ github.run_attempt }}
+          path: apps/prototype/dist/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  storybook:
+    name: Storybook / Build and verify catalogue
+    if: inputs.build_site
+    runs-on: ubuntu-latest
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-release-node
+        with:
+          node-version: "24"
+          install-scope: prototype
+      - name: Build the Pages catalogue
+        run: pnpm --filter @scratch-pages/ui build:storybook
+        env:
+          STORYBOOK_EMBEDDED_IN_PROTOTYPE: "1"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: pages-storybook-${{ github.run_attempt }}
+          path: packages/ui/storybook-static/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+      - name: Build standalone Storybook
+        run: pnpm --filter @scratch-pages/ui build:storybook
+      - uses: ./.github/actions/setup-prototype-chromium
+      - name: Verify catalogue presentation and accessibility
+        run: pnpm test:catalogue
+
+  assemble:
+    name: Pages / Assemble and verify site
+    needs: [policy, prototype, storybook]
+    if: inputs.build_site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-release-node
+        with:
+          node-version: "24"
+          install-scope: prototype-functions
+      - name: Download the Prototype build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.prototype.outputs.artifact_id }}
+          path: apps/prototype/dist/
+      - name: Add the Storybook build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.storybook.outputs.artifact_id }}
+          path: apps/prototype/dist/storybook/
+      - uses: ./.github/actions/setup-prototype-chromium
+      - name: Verify the complete artifact under the deployment prefix
+        run: pnpm test:pages
+        env:
+          VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE: ${{ github.ref == 'refs/heads/main' && (vars.PROTOTYPE_POLICY_EFFECTIVE_DATE || vars.PLAYGROUND_POLICY_EFFECTIVE_DATE) || '' }}
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        if: inputs.upload_site && github.ref == 'refs/heads/main'
+        with:
+          path: apps/prototype/dist
