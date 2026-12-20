@@ -77,7 +77,7 @@ export function WordDialog({
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <header className="flex shrink-0 items-center justify-between gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top))]">
-          <DialogTitle>Word details</DialogTitle>
+          <DialogTitle className="m-0">Word details</DialogTitle>
           <DialogClose asChild>
             <Button variant="outline" size="compact">
               Close word details

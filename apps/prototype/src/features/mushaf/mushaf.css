@@ -50,6 +50,7 @@
   font-family: inherit;
   font-size: var(--mushaf-glyph-size, 5.6cqi);
   line-height: 1.35;
+  text-rendering: geometricPrecision;
   unicode-bidi: isolate-override;
 }
 

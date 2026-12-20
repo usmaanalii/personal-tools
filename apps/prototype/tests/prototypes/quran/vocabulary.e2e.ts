@@ -1,44 +1,55 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
-test('shows a larger scrollable Mushaf page in landscape', async ({ page }) => {
-  await page.setViewportSize({ width: 844, height: 390 })
-  await page.goto('quran-vocabulary/?page=19')
-  const mushaf = page.getByRole('region', { name: 'Mushaf page 19' })
-  await expect(mushaf.getByRole('button').first()).toBeVisible()
-  const bounds = await mushaf.boundingBox()
+test.describe('landscape reader', () => {
+  test.use({ viewport: { width: 844, height: 390 } })
 
-  expect(bounds?.width).toBeGreaterThan(500)
-  await mushaf.getByRole('button').last().scrollIntoViewIfNeeded()
-  await expect(mushaf.getByRole('button').last()).toBeInViewport()
-})
+  test('shows a larger scrollable Mushaf page', async ({ page }) => {
+    await page.goto('quran-vocabulary/?page=19')
+    const mushaf = page.getByRole('region', { name: 'Mushaf page 19' })
+    await expect(mushaf.getByRole('button').first()).toBeVisible()
+    const bounds = await mushaf.boundingBox()
 
-test('shows the page controls hint before scrolling in landscape', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 844, height: 390 })
-  await page.goto('quran-vocabulary/?page=19')
-  await expect(
-    page.getByRole('region', { name: 'Mushaf page 19' }),
-  ).toBeVisible()
+    expect(bounds?.width).toBeGreaterThan(500)
+    await mushaf.getByRole('button').last().scrollIntoViewIfNeeded()
+    await expect(mushaf.getByRole('button').last()).toBeInViewport()
+  })
 
-  await expect(
-    page.getByText('Show page controls', { exact: true }),
-  ).toBeInViewport()
-})
+  test('shows the page controls hint before scrolling', async ({ page }) => {
+    await page.goto('quran-vocabulary/?page=19')
+    await expect(
+      page.getByRole('region', { name: 'Mushaf page 19' }),
+    ).toBeVisible()
 
-test('opens page controls from the landscape hint', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 })
-  await page.goto('quran-vocabulary/?page=19')
-  await expect(
-    page.getByRole('region', { name: 'Mushaf page 19' }),
-  ).toBeVisible()
+    await expect(
+      page.getByText('Show page controls', { exact: true }),
+    ).toBeInViewport()
+  })
 
-  await page
-    .getByText('Show page controls', { exact: true })
-    .click({ timeout: 2000 })
+  test('opens page controls from the hint on a wide screen', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await page.goto('quran-vocabulary/?page=19')
+    await expect(
+      page.getByRole('region', { name: 'Mushaf page 19' }),
+    ).toBeVisible()
 
-  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
+    await page
+      .getByText('Show page controls', { exact: true })
+      .click({ timeout: 2000 })
+
+    await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  })
+
+  test('shows a larger Mushaf in the interaction lab', async ({ page }) => {
+    await page.goto('mushaf-interaction/')
+    const mushaf = page.getByRole('region', { name: 'Mushaf page 1' })
+    await expect(mushaf.getByRole('button').first()).toBeVisible()
+    const bounds = await mushaf.boundingBox()
+
+    expect(bounds?.width).toBeGreaterThan(500)
+  })
 })
 
 test('preserves word positions within each page across viewport sizes', async ({
@@ -76,23 +87,11 @@ test('preserves word positions within each page across viewport sizes', async ({
       expect(resized).toHaveLength(portrait.length)
       for (const [index, word] of portrait.entries()) {
         expect(resized[index]?.text).toBe(word.text)
-        expect(resized[index]?.x).toBeCloseTo(word.x, 2)
-        expect(resized[index]?.y).toBeCloseTo(word.y, 2)
+        expect(resized[index]?.x).toBeCloseTo(word.x, 3)
+        expect(resized[index]?.y).toBeCloseTo(word.y, 3)
       }
     }
   }
-})
-
-test('shows a larger Mushaf in the interaction lab in landscape', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 844, height: 390 })
-  await page.goto('mushaf-interaction/')
-  const mushaf = page.getByRole('region', { name: 'Mushaf page 1' })
-  await expect(mushaf.getByRole('button').first()).toBeVisible()
-  const bounds = await mushaf.boundingBox()
-
-  expect(bounds?.width).toBeGreaterThan(500)
 })
 
 test('moves focus to previous word when next reaches the end', async ({
@@ -355,14 +354,21 @@ test.describe('touch navigation', () => {
     const touch = await page.context().newCDPSession(page)
 
     expect(before?.y).toBeGreaterThanOrEqual(0)
-    await touch.send('Input.synthesizeScrollGesture', {
-      x: 422,
-      y: 300,
-      xDistance: 0,
-      yDistance: -250,
-      speed: 800,
-      preventFling: true,
-      gestureSourceType: 'touch',
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: 422, y: 300 }],
+    })
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: 422, y: 200 }],
+    })
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: 422, y: 100 }],
+    })
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
     })
 
     await expect

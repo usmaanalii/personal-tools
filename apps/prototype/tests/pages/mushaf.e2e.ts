@@ -126,47 +126,45 @@ test('provides 44-pixel touch targets for the Mushaf account and page controls',
   }
 })
 
-test('shows the Mushaf controls hint before scrolling in landscape', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 844, height: 390 })
-  await page.goto('./mushaf/?page=19')
-  await expect(
-    page.getByRole('region', { name: 'Mushaf page 19' }),
-  ).toBeVisible()
+test.describe('landscape Mushaf', () => {
+  test.use({ viewport: { width: 844, height: 390 } })
 
-  await expect(
-    page.getByText('Show page controls', { exact: true }),
-  ).toBeInViewport()
-})
+  test('shows the controls hint before scrolling', async ({ page }) => {
+    await page.goto('./mushaf/?page=19')
+    await expect(
+      page.getByRole('region', { name: 'Mushaf page 19' }),
+    ).toBeVisible()
 
-test('opens Mushaf controls from the landscape hint', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 })
-  await page.goto('./mushaf/?page=19')
-  await expect(
-    page.getByRole('region', { name: 'Mushaf page 19' }),
-  ).toBeVisible()
+    await expect(
+      page.getByText('Show page controls', { exact: true }),
+    ).toBeInViewport()
+  })
 
-  await page
-    .getByText('Show page controls', { exact: true })
-    .click({ timeout: 2000 })
+  test('opens controls from the hint on a wide screen', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await page.goto('./mushaf/?page=19')
+    await expect(
+      page.getByRole('region', { name: 'Mushaf page 19' }),
+    ).toBeVisible()
 
-  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
-})
+    await page
+      .getByText('Show page controls', { exact: true })
+      .click({ timeout: 2000 })
 
-test('shows and scrolls a larger Mushaf page in landscape', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 844, height: 390 })
-  await page.goto('./mushaf/?page=19')
-  const reading = page.getByRole('region', { name: 'Mushaf page 19' })
-  await expect(reading.getByRole('button').first()).toBeVisible()
-  const bounds = await reading.boundingBox()
+    await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  })
 
-  expect(bounds?.width).toBeGreaterThan(500)
-  expect(bounds?.y).toBeGreaterThanOrEqual(0)
-  await reading.getByRole('button').last().scrollIntoViewIfNeeded()
-  await expect(reading.getByRole('button').last()).toBeInViewport()
+  test('shows and scrolls a larger Mushaf page', async ({ page }) => {
+    await page.goto('./mushaf/?page=19')
+    const reading = page.getByRole('region', { name: 'Mushaf page 19' })
+    await expect(reading.getByRole('button').first()).toBeVisible()
+    const bounds = await reading.boundingBox()
+
+    expect(bounds?.width).toBeGreaterThan(500)
+    expect(bounds?.y).toBeGreaterThanOrEqual(0)
+    await reading.getByRole('button').last().scrollIntoViewIfNeeded()
+    await expect(reading.getByRole('button').last()).toBeInViewport()
+  })
 })
 
 test('keeps the whole reading page stationary in portrait', async ({
