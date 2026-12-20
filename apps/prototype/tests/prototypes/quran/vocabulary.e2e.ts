@@ -1,6 +1,100 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
+test('shows a larger scrollable Mushaf page in landscape', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.goto('quran-vocabulary/?page=19')
+  const mushaf = page.getByRole('region', { name: 'Mushaf page 19' })
+  await expect(mushaf.getByRole('button').first()).toBeVisible()
+  const bounds = await mushaf.boundingBox()
+
+  expect(bounds?.width).toBeGreaterThan(500)
+  await mushaf.getByRole('button').last().scrollIntoViewIfNeeded()
+  await expect(mushaf.getByRole('button').last()).toBeInViewport()
+})
+
+test('shows the page controls hint before scrolling in landscape', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.goto('quran-vocabulary/?page=19')
+  await expect(
+    page.getByRole('region', { name: 'Mushaf page 19' }),
+  ).toBeVisible()
+
+  await expect(
+    page.getByText('Show page controls', { exact: true }),
+  ).toBeInViewport()
+})
+
+test('opens page controls from the landscape hint', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('quran-vocabulary/?page=19')
+  await expect(
+    page.getByRole('region', { name: 'Mushaf page 19' }),
+  ).toBeVisible()
+
+  await page
+    .getByText('Show page controls', { exact: true })
+    .click({ timeout: 2000 })
+
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
+})
+
+test('preserves word positions within each page across viewport sizes', async ({
+  page,
+}) => {
+  for (const number of [1, 2, 19, 394, 604]) {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`quran-vocabulary/?page=${number}`)
+    const mushaf = page.getByRole('region', { name: `Mushaf page ${number}` })
+    await expect(mushaf.getByRole('button').first()).toBeVisible()
+    const getPositions = () =>
+      mushaf.evaluate((element) => {
+        const pageBounds = element.getBoundingClientRect()
+
+        return Array.from(element.querySelectorAll('button')).map((word) => {
+          const bounds = word.getBoundingClientRect()
+
+          return {
+            text: word.textContent,
+            x: (bounds.x - pageBounds.x) / pageBounds.width,
+            y: (bounds.y - pageBounds.y) / pageBounds.width,
+          }
+        })
+      })
+    const portrait = await getPositions()
+
+    for (const viewport of [
+      { width: 320, height: 568 },
+      { width: 844, height: 390 },
+      { width: 1280, height: 720 },
+    ]) {
+      await page.setViewportSize(viewport)
+      const resized = await getPositions()
+
+      expect(resized).toHaveLength(portrait.length)
+      for (const [index, word] of portrait.entries()) {
+        expect(resized[index]?.text).toBe(word.text)
+        expect(resized[index]?.x).toBeCloseTo(word.x, 2)
+        expect(resized[index]?.y).toBeCloseTo(word.y, 2)
+      }
+    }
+  }
+})
+
+test('shows a larger Mushaf in the interaction lab in landscape', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.goto('mushaf-interaction/')
+  const mushaf = page.getByRole('region', { name: 'Mushaf page 1' })
+  await expect(mushaf.getByRole('button').first()).toBeVisible()
+  const bounds = await mushaf.boundingBox()
+
+  expect(bounds?.width).toBeGreaterThan(500)
+})
+
 test('moves focus to previous word when next reaches the end', async ({
   page,
 }) => {
@@ -248,6 +342,33 @@ test.describe('touch navigation', () => {
     hasTouch: true,
     isMobile: true,
     viewport: { width: 390, height: 844 },
+  })
+
+  test('scrolls the landscape page vertically without turning it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 844, height: 390 })
+    await page.goto('quran-vocabulary/?page=19')
+    const reading = page.getByRole('region', { name: 'Mushaf page 19' })
+    await expect(reading.getByRole('button').first()).toBeVisible()
+    const before = await reading.boundingBox()
+    const touch = await page.context().newCDPSession(page)
+
+    expect(before?.y).toBeGreaterThanOrEqual(0)
+    await touch.send('Input.synthesizeScrollGesture', {
+      x: 422,
+      y: 300,
+      xDistance: 0,
+      yDistance: -250,
+      speed: 800,
+      preventFling: true,
+      gestureSourceType: 'touch',
+    })
+
+    await expect
+      .poll(async () => (await reading.boundingBox())?.y)
+      .toBeLessThan(before?.y ?? 0)
+    await expect(page).toHaveURL(/page=19/)
   })
 
   test('turns a page by touch and still opens a word by tapping', async ({

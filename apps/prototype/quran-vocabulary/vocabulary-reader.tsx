@@ -314,7 +314,7 @@ function Reader() {
           </div>
         </header>
       )}
-      <main className="flex h-full items-center justify-center [container-type:size] [--mushaf-available-height:100cqh]">
+      <main className="flex h-full items-center justify-center [container-type:size] [--mushaf-available-height:100cqh] landscape:items-start landscape:overflow-y-auto">
         <h1
           ref={heading}
           tabIndex={-1}
@@ -381,7 +381,7 @@ function Reader() {
             }}
           >
             {!controlsOpen && (
-              <span className="pointer-events-none absolute right-[4%] bottom-[1cqi] font-ui-body text-xs leading-none text-ui-muted">
+              <span className="pointer-events-none absolute right-[4%] bottom-[1cqi] font-ui-body text-xs leading-none text-ui-muted landscape:pointer-events-auto landscape:fixed landscape:right-4 landscape:bottom-4">
                 Show page controls
               </span>
             )}

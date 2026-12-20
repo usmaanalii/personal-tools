@@ -182,6 +182,44 @@ test('gives ordinary Mushaf pages the same reading space in both source fixtures
   expect(Math.abs(foundation.height - qul.height)).toBeLessThanOrEqual(1)
 })
 
+test('preserves Foundation fixture word positions as the viewport changes', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(
+    './storybook/iframe.html?id=playground-mushaf--foundation-and-qul&args=number:3',
+  )
+  const reading = page
+    .getByRole('region', { name: 'Foundation fixture reader' })
+    .getByRole('region', { name: 'Mushaf page 3' })
+  await expect(reading.getByRole('button').first()).toBeVisible()
+  const getPositions = () =>
+    reading.evaluate((element) => {
+      const pageBounds = element.getBoundingClientRect()
+
+      return Array.from(element.querySelectorAll('button')).map((word) => {
+        const bounds = word.getBoundingClientRect()
+
+        return {
+          text: word.textContent,
+          x: (bounds.x - pageBounds.x) / pageBounds.width,
+          y: (bounds.y - pageBounds.y) / pageBounds.width,
+        }
+      })
+    })
+  const portrait = await getPositions()
+
+  await page.setViewportSize({ width: 1280, height: 720 })
+  const landscape = await getPositions()
+
+  expect(landscape).toHaveLength(portrait.length)
+  for (const [index, word] of portrait.entries()) {
+    expect(landscape[index]?.text).toBe(word.text)
+    expect(landscape[index]?.x).toBeCloseTo(word.x, 2)
+    expect(landscape[index]?.y).toBeCloseTo(word.y, 2)
+  }
+})
+
 for (const [route, heading] of [
   ['./', 'Prototypes'],
   ['./quran/', 'Al-Fātiḥah'],

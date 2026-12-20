@@ -11,6 +11,7 @@ Back restores the previous selection. The selected page is saved in local browse
 right for the next page or left for the previous page. Tap the reading
 background or use **Show page controls** to reveal page navigation and the
 account toolbar. **Close page controls** returns focus to the reading surface.
+In landscape, the enlarged page scrolls vertically while its lines stay aligned.
 Word details link to the QUL resource's source and licence information. The
 project owner confirmed redistribution rights; the translator and cache terms
 still need verification.
@@ -195,8 +196,9 @@ ordinary pages. The first two pages retain each edition’s opening proportions 
 line placement. Both sources use the same loading placeholders, retry control,
 word selection and focus styles. For ordinary pages, the loaded page font is measured once to fit its widest line,
 and the size scales with the sheet width.
-The sheet fits within the visible viewport and remains stationary while reading.
-On short or landscape screens it becomes narrower to keep the full page visible.
+In portrait, the sheet fits within the visible viewport. In landscape, it grows
+with the available width and the reader scrolls vertically through the page.
+The source's line breaks and relative word positions remain unchanged.
 The reader requests only the chosen page and its font.
 
 Tailwind owns the app’s presentation, including viewport-safe reader navigation
@@ -277,8 +279,10 @@ tracks printed-reference comparisons and device verification.
 
 ### Compose a Mushaf page
 
-Import the app-owned renderer directly. It fills the available container width
-and preserves the source line layout as the container resizes.
+Import the app-owned renderer directly. In portrait it respects a supplied
+available-height limit. In landscape it expands up to 44rem, preserving the
+source line layout as it scales. Callers with a fixed-height container must
+allow vertical scrolling in landscape.
 
 Pass `onPageChange` to enable horizontal swipe navigation. The callback receives
 the requested page; the caller owns navigation state and should provide page

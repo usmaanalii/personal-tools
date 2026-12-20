@@ -126,13 +126,53 @@ test('provides 44-pixel touch targets for the Mushaf account and page controls',
   }
 })
 
-test('keeps the whole reading page stationary within the viewport', async ({
+test('shows the Mushaf controls hint before scrolling in landscape', async ({
   page,
 }) => {
-  for (const viewport of [
-    { width: 390, height: 700 },
-    { width: 844, height: 390 },
-  ]) {
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.goto('./mushaf/?page=19')
+  await expect(
+    page.getByRole('region', { name: 'Mushaf page 19' }),
+  ).toBeVisible()
+
+  await expect(
+    page.getByText('Show page controls', { exact: true }),
+  ).toBeInViewport()
+})
+
+test('opens Mushaf controls from the landscape hint', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('./mushaf/?page=19')
+  await expect(
+    page.getByRole('region', { name: 'Mushaf page 19' }),
+  ).toBeVisible()
+
+  await page
+    .getByText('Show page controls', { exact: true })
+    .click({ timeout: 2000 })
+
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
+})
+
+test('shows and scrolls a larger Mushaf page in landscape', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.goto('./mushaf/?page=19')
+  const reading = page.getByRole('region', { name: 'Mushaf page 19' })
+  await expect(reading.getByRole('button').first()).toBeVisible()
+  const bounds = await reading.boundingBox()
+
+  expect(bounds?.width).toBeGreaterThan(500)
+  expect(bounds?.y).toBeGreaterThanOrEqual(0)
+  await reading.getByRole('button').last().scrollIntoViewIfNeeded()
+  await expect(reading.getByRole('button').last()).toBeInViewport()
+})
+
+test('keeps the whole reading page stationary in portrait', async ({
+  page,
+}) => {
+  for (const viewport of [{ width: 390, height: 700 }]) {
     await page.setViewportSize(viewport)
     for (const number of [1, 2, 9, 394, 604]) {
       await page.goto(`./mushaf/?page=${number}`)
@@ -158,12 +198,6 @@ test('keeps the whole reading page stationary within the viewport', async ({
           .getByRole('button', { name: 'Show page controls' })
           .press('Enter')
         expect(await reading.boundingBox()).toEqual(before)
-        if (number === 394 && viewport.width > viewport.height) {
-          await reading
-            .getByRole('button')
-            .last()
-            .click({ trial: true, timeout: 1500 })
-        }
         await page.getByRole('button', { name: 'Close page controls' }).click()
         expect(await reading.boundingBox()).toEqual(before)
       }

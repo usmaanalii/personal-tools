@@ -142,7 +142,7 @@ export default function MushafLab({
 
   return (
     <main
-      className={`${prototypeShellClassName} mx-auto flex h-dvh max-w-[44rem] items-center justify-center overflow-hidden font-ui-body text-ui-foreground`}
+      className={`${prototypeShellClassName} mx-auto flex h-dvh max-w-[44rem] items-center justify-center overflow-hidden font-ui-body text-ui-foreground landscape:items-start landscape:overflow-y-auto`}
     >
       {notices.length > 0 && (
         <div
@@ -335,7 +335,7 @@ export default function MushafLab({
             }}
           >
             {!controlsOpen && (
-              <span className="pointer-events-none absolute right-[4%] bottom-[1cqi] font-ui-body text-xs leading-none text-ui-muted">
+              <span className="pointer-events-none absolute right-[4%] bottom-[1cqi] font-ui-body text-xs leading-none text-ui-muted landscape:pointer-events-auto landscape:fixed landscape:right-4 landscape:bottom-4">
                 Show page controls
               </span>
             )}
