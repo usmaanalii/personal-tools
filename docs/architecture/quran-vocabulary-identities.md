@@ -36,6 +36,37 @@ Use `@scratch-pages/api-contracts/quran-vocabulary` for the browser-safe schemas
 
 ## Migrating learning records
 
+The vocabulary prototype uses the owner ID `quran_vocabulary` under
+[#139](https://github.com/usmaanalii/personal-tools/issues/139). Its source lives in
+`apps/prototype/quran-vocabulary`. It owns `public.prototype_quran_vocabulary__known_words`
+and the `prototype-quran-vocabulary-learning` Edge Function. The table stores an owner,
+identity key and version, the original occurrence, and the server's learning
+time. Resolve the translation from the original occurrence when it is needed.
+The owner can read active records. The service role writes after the Edge
+Function verifies the Supabase session and resolves the submitted occurrence.
+New learning requires a nonblank contextual translation.
+
+Each account and identity has one record. Transactions for that pair run in
+commit order, including the first write. Removal hides the record and returns
+an undo receipt. Undo restores the original metadata only while that receipt
+still matches. Relearning saves a fresh occurrence and timestamp. Account
+deletion removes both active and removed records through the user foreign key.
+
+For local integration, create a private Supabase Storage bucket and place the
+generated `manifest.json` and `index.json` at its root. Add the matching
+`english-wbw-translation.json` export. Set `QURAN_VOCABULARY_PRIVATE_BUCKET`
+to its name and `QURAN_VOCABULARY_ORIGINS` to the comma-separated browser
+origins in the Edge Function environment. Use the same local Supabase project
+in Prototype's `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+Set `VITE_QURAN_VOCABULARY_LEARNING=true` to enable the reader controls.
+Run `supabase functions serve prototype-quran-vocabulary-learning --env-file <local-env>`.
+The Supabase service key stays in the Edge Function environment. The browser
+receives only a requested page's known, unknown or unresolved statuses.
+
+Use fixture data for local verification. Confirm the production rights and
+required attribution for the exact identity and translation sources before
+provisioning hosted Storage or deploying the learning function.
+
 Build a reviewable mapping from the old index to the new index using canonical occurrences. Keep the original ownership, timestamp and origin on the source records until the new mapping has been validated. Apply the accepted mapping transactionally per owner and retain the old version for rollback. Record the source and destination versions and index checksums so a retry can detect an already applied migration.
 
 - **Unchanged key.** Keep the learning record and its metadata. Advance the recorded version when the mapping is verified.

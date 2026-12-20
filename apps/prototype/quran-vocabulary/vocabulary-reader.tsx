@@ -1,8 +1,8 @@
-import { Button } from '@scratch-pages/ui'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { AccountLink, Button } from '@scratch-pages/ui'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 import {
-  createRootRoute,
+  createRootRouteWithContext,
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
@@ -17,10 +17,22 @@ import { createQulSource } from '../src/features/mushaf/mushaf-pages'
 import { acquirePage } from '../src/features/mushaf/mushaf-resources'
 import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
 import { WordDialog } from './word-dialog'
-import { PrototypeToolbarSlot } from '../src/app/prototype-layout'
+import {
+  PrototypeToolbarSlot,
+  usePrototypeSession,
+} from '../src/app/prototype-layout'
+import { getSignInHref } from '../src/app/account-location'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
+import type { ReaderAuth } from '../src/app/reader-account'
+import { createLearningClient } from './learning-client'
+import { LearningActions } from './learning-actions'
+import { useVocabularyLearning } from './use-vocabulary-learning'
 
-const rootRoute = createRootRoute({
+type Context = {
+  readonly getAccessToken: ReaderAuth['getVocabularyAccessToken']
+}
+
+const rootRoute = createRootRouteWithContext<Context>()({
   validateSearch: (search: Record<string, unknown>) => {
     const value =
       search.page === undefined
@@ -38,11 +50,12 @@ const rootRoute = createRootRoute({
   component: Reader,
 })
 
-export default function VocabularyReader() {
+export default function VocabularyReader({ getAccessToken }: Context) {
   const [router] = useState(() =>
     createRouter({
       routeTree: rootRoute,
       basepath: `${import.meta.env.BASE_URL}quran-vocabulary`,
+      context: { getAccessToken },
     }),
   )
 
@@ -50,11 +63,27 @@ export default function VocabularyReader() {
 }
 
 function Reader() {
+  const learningEnabled =
+    import.meta.env.VITE_QURAN_VOCABULARY_LEARNING === 'true'
+  const session = usePrototypeSession()
+  const account =
+    learningEnabled && session?.status === 'authenticated'
+      ? session.identity.id
+      : undefined
+  const { getAccessToken } = rootRoute.useRouteContext()
+  const learningClient = useMemo(
+    () =>
+      account && getAccessToken
+        ? createLearningClient(() => getAccessToken(account))
+        : undefined,
+    [account, getAccessToken],
+  )
   const [selected, setSelected] = useState<Pick<
     MushafWordActivation,
     'ref' | 'text'
   > | null>(null)
   const [controlsOpen, setControlsOpen] = useState(false)
+  const [showKnownHighlights, setShowKnownHighlights] = useState(true)
   const [meaning, setMeaning] = useState('Meaning unavailable')
   const [attempt, setAttempt] = useState(0)
   const [pageAttempt, setPageAttempt] = useState(0)
@@ -102,22 +131,36 @@ function Reader() {
     [],
   )
 
-  async function getPageWords(number: number) {
-    const pageResource = acquirePage(number, source, false)
-    try {
-      const loaded = await pageResource.ready
+  const getPageWords = useCallback(
+    async (number: number) => {
+      const pageResource = acquirePage(number, source, false)
+      try {
+        const loaded = await pageResource.ready
 
-      return (
-        loaded?.lines.flatMap((line) =>
-          line.type === 'ayah'
-            ? line.tokens.filter((token) => token.ref !== null)
-            : [],
-        ) ?? []
-      )
-    } finally {
-      pageResource.release()
-    }
-  }
+        return (
+          loaded?.lines.flatMap((line) =>
+            line.type === 'ayah'
+              ? line.tokens.filter((token) => token.ref !== null)
+              : [],
+          ) ?? []
+        )
+      } finally {
+        pageResource.release()
+      }
+    },
+    [source],
+  )
+
+  const learning = useVocabularyLearning({
+    client: learningClient,
+    page,
+    getPageWords,
+    selectedRef: selected?.ref,
+    hasTranslation:
+      meaning !== 'Meaning unavailable' &&
+      meaning !== 'Loading meaning…' &&
+      meaning !== 'Unable to load meaning',
+  })
 
   async function showWord(direction: -1 | 1) {
     if (!selected) return
@@ -272,6 +315,16 @@ function Reader() {
             <p className="text-sm">
               Page {page} of {pageCount}
             </p>
+            {learningClient && (
+              <Button
+                variant="outline"
+                size="compact"
+                aria-pressed={showKnownHighlights}
+                onClick={() => setShowKnownHighlights((visible) => !visible)}
+              >
+                Highlight known words
+              </Button>
+            )}
             <nav
               aria-label="Page navigation"
               className="flex flex-wrap gap-2 py-2"
@@ -325,6 +378,8 @@ function Reader() {
         <MushafPage
           number={page}
           source={source}
+          knownWords={learning.knownWords}
+          showKnownHighlights={showKnownHighlights}
           onRetry={() => {
             heading.current?.focus()
             setPageAttempt((value) => value + 1)
@@ -394,6 +449,36 @@ function Reader() {
           selected !== null && view === 'word' && word !== selected.ref
         }
         meaning={meaning}
+        learningLookupFailed={learning.lookupFailed}
+        onRetryLearning={learning.refresh}
+        learning={
+          learningEnabled && session?.status === 'guest' && selected ? (
+            <AccountLink
+              href={getSignInHref(
+                new URL(
+                  `${import.meta.env.BASE_URL}quran-vocabulary/?${new URLSearchParams(
+                    {
+                      page: String(page),
+                      view: 'word',
+                      word: selected.ref,
+                    },
+                  )}`,
+                  window.location.origin,
+                ),
+              )}
+            >
+              Sign in to learn
+            </AccountLink>
+          ) : learning.action ? (
+            <LearningActions
+              action={learning.action}
+              canUndo={learning.canUndo}
+              pending={learning.pending}
+              failed={learning.failed}
+              onAction={(action) => void learning.change(action)}
+            />
+          ) : undefined
+        }
         navigationError={navigationError}
         onOpenChange={(open) => {
           if (open) return

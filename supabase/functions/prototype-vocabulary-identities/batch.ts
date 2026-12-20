@@ -7,6 +7,8 @@ import {
   vocabularyIdentityVersion,
 } from '../../../packages/api-contracts/src/quran-vocabulary.ts'
 
+import { readVocabularyJson } from '../_shared/quran-vocabulary-request.ts'
+
 const indexSchema = z.object({
   identityVersion: z.literal(vocabularyIdentityVersion),
   entries: z.record(
@@ -44,44 +46,25 @@ export async function loadVocabularyIndex(
 
 type VocabularyIndex = z.infer<typeof indexSchema>
 
-async function readBatch(request: Request) {
-  if (
-    request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !==
-    'application/json'
-  )
-    return null
-  const reader = request.body?.getReader()
-  if (!reader) return null
-  const decoder = new TextDecoder('utf-8', { fatal: true })
-  let bytes = 0
-  let text = ''
-  try {
-    while (true) {
-      const { value, done } = await reader.read()
-      if (done) break
-      bytes += value.byteLength
-      if (bytes > 4096) {
-        // Do not wait for an oversized sender to finish uploading.
-        void reader.cancel().catch(() => {})
-        return null
-      }
-      text += decoder.decode(value, { stream: true })
-    }
-    const parsed = VocabularyBatchRequestSchema.safeParse(
-      JSON.parse(text + decoder.decode()),
-    )
-    return parsed.success ? parsed.data : null
-  } catch {
-    return null
-  } finally {
-    reader.releaseLock()
+export function cacheVocabularyIndex(load: () => Promise<VocabularyIndex>) {
+  let loading: Promise<VocabularyIndex> | undefined
+
+  return () => {
+    loading ??= Promise.resolve()
+      .then(load)
+      .catch((error: unknown) => {
+        loading = undefined
+        throw error
+      })
+
+    return loading
   }
 }
 
 export function createVocabularyBatchHandler(
   load: () => Promise<VocabularyIndex>,
 ) {
-  let loading: Promise<VocabularyIndex> | undefined
+  const getIndex = cacheVocabularyIndex(load)
   const headers = { 'Cache-Control': 'no-store' }
   return async (request: Request) => {
     if (request.method !== 'POST') {
@@ -90,20 +73,16 @@ export function createVocabularyBatchHandler(
         { status: 405, headers: { ...headers, Allow: 'POST' } },
       )
     }
-    const batch = await readBatch(request)
+    const batch = VocabularyBatchRequestSchema.safeParse(
+      await readVocabularyJson(request),
+    ).data
     if (!batch)
       return Response.json(
         { error: 'invalid_request' },
         { status: 400, headers },
       )
     try {
-      loading ??= Promise.resolve()
-        .then(load)
-        .catch((error: unknown) => {
-          loading = undefined
-          throw error
-        })
-      const index = await loading
+      const index = await getIndex()
       const response: VocabularyBatchResponse = {
         identityVersion: index.identityVersion,
         results: batch.occurrences.map((occurrence) => {

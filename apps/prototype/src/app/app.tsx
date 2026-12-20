@@ -155,7 +155,12 @@ function PrototypeRoute({
           />
         }
       >
-        <VocabularyReader />
+        <VocabularyReader
+          key={
+            session?.status === 'authenticated' ? session.identity.id : 'guest'
+          }
+          getAccessToken={auth?.getVocabularyAccessToken}
+        />
       </Suspense>
     )
   }

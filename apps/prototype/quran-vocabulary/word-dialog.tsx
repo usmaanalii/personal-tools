@@ -5,12 +5,20 @@ import {
   DialogRoot,
   DialogTitle,
 } from '@scratch-pages/ui'
-import { type ComponentProps, useLayoutEffect, useRef } from 'react'
+import {
+  type ComponentProps,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+} from 'react'
 import type { MushafWordActivation } from '../src/features/mushaf/mushaf-page'
 
 type WordDialogProps = {
   readonly selected: Pick<MushafWordActivation, 'ref' | 'text'> | null
   readonly meaning: string
+  readonly learning?: ReactNode
+  readonly learningLookupFailed?: boolean
+  readonly onRetryLearning?: () => void
   readonly navigationError: string | null
   readonly loadingWord: boolean
   readonly onOpenChange: (open: boolean) => void
@@ -25,6 +33,9 @@ type WordDialogProps = {
 export function WordDialog({
   selected,
   meaning,
+  learning,
+  learningLookupFailed,
+  onRetryLearning,
   navigationError,
   loadingWord,
   onOpenChange,
@@ -115,6 +126,15 @@ export function WordDialog({
                 {navigationError && <p role="alert">{navigationError}</p>}
                 {meaning === 'Unable to load meaning' && (
                   <Button onClick={onRetryMeaning}>Retry meaning</Button>
+                )}
+                {learning}
+                {learningLookupFailed && (
+                  <>
+                    <p role="alert">Could not load known words.</p>
+                    <Button variant="outline" onClick={onRetryLearning}>
+                      Retry known words
+                    </Button>
+                  </>
                 )}
               </>
             )

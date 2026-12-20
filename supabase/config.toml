@@ -37,3 +37,9 @@ static_files = [
   "./functions/quran-reader/coverage-data/manifest.json",
   "./functions/quran-reader/coverage-data/NOTICE.txt",
 ]
+
+[functions.prototype-quran-vocabulary-learning]
+# The handler verifies the bearer with Supabase Auth before serving private data.
+verify_jwt = false
+entrypoint = "./functions/prototype-quran-vocabulary-learning/index.ts"
+import_map = "./functions/quran-reader/deno.json"

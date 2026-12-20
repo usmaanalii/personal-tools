@@ -6,6 +6,10 @@ import { getProfileHref, getSignInHref } from './account-location'
 export const guestSession = { status: 'guest' } satisfies Session
 const AccountSession = createContext<Session | undefined>(guestSession)
 
+export function usePrototypeSession() {
+  return useContext(AccountSession)
+}
+
 export function PrototypeLayout({
   session,
   toolbarPlacement = 'header',
@@ -36,7 +40,7 @@ export function PrototypeToolbarSlot({
 }: {
   readonly location?: URL
 }) {
-  const session = useContext(AccountSession)
+  const session = usePrototypeSession()
 
   return (
     <AccountToolbar homeHref={import.meta.env.BASE_URL}>

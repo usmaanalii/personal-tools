@@ -1,8 +1,9 @@
-import { Button } from '@scratch-pages/ui'
+import { AccountLink, Button } from '@scratch-pages/ui'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import type { MushafWordActivation } from '../src/features/mushaf/mushaf-page'
 import { WordDialog } from './word-dialog'
+import { LearningActions } from './learning-actions'
 
 const words: readonly (Pick<MushafWordActivation, 'ref' | 'text'> & {
   readonly meaning: string
@@ -18,11 +19,13 @@ const words: readonly (Pick<MushafWordActivation, 'ref' | 'text'> & {
 function WordDialogExample({
   initialMeaning,
   loadingWord,
+  learningState,
 }: {
   readonly initialMeaning: string
   readonly loadingWord: boolean
+  readonly learningState?: 'guest' | 'known' | 'unknown' | 'pending' | 'error'
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(Boolean(learningState))
   const [index, setIndex] = useState(0)
   const [meaning, setMeaning] = useState(initialMeaning)
 
@@ -42,6 +45,19 @@ function WordDialogExample({
         selected={open ? (words[index] ?? null) : null}
         loadingWord={loadingWord}
         meaning={meaning}
+        learning={
+          learningState === 'guest' ? (
+            <AccountLink href="/sign-in/">Sign in to learn</AccountLink>
+          ) : learningState ? (
+            <LearningActions
+              action={learningState === 'known' ? 'remove' : 'learn'}
+              canUndo={false}
+              pending={learningState === 'pending'}
+              failed={learningState === 'error'}
+              onAction={() => {}}
+            />
+          ) : undefined
+        }
         navigationError={null}
         onOpenChange={setOpen}
         onCloseAutoFocus={undefined}
@@ -76,3 +92,9 @@ export const MissingMeaning: Story = {
 export const MeaningFailure: Story = {
   args: { initialMeaning: 'Unable to load meaning' },
 }
+
+export const GuestLearning: Story = { args: { learningState: 'guest' } }
+export const KnownWord: Story = { args: { learningState: 'known' } }
+export const UnknownWord: Story = { args: { learningState: 'unknown' } }
+export const SavingLearning: Story = { args: { learningState: 'pending' } }
+export const LearningFailure: Story = { args: { learningState: 'error' } }

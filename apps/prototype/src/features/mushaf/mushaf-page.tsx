@@ -3,6 +3,7 @@ import {
   type CSSProperties,
   type ReactNode,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -44,6 +45,8 @@ export type MushafPageProps = {
   readonly assetBaseUrl?: string | undefined
   /** Canonical word references painted with the highlight colors. */
   readonly highlightedWords?: readonly WordReference[] | undefined
+  readonly knownWords?: ReadonlySet<WordReference> | undefined
+  readonly showKnownHighlights?: boolean | undefined
   /** Enables word activation and receives readable Arabic and the canonical reference. */
   readonly onWordActivate?: ((word: MushafWordActivation) => void) | undefined
   readonly onWordElement?:
@@ -69,10 +72,13 @@ export function MushafPage({
   onRetry,
   children,
   highlightedWords,
+  knownWords,
+  showKnownHighlights,
   onWordActivate,
   onWordElement,
   onPageSwipe,
 }: MushafPageProps) {
+  const knownDescription = useId()
   const selected = useMemo(
     () => source ?? createQulSource(assetBaseUrl),
     [source, assetBaseUrl],
@@ -168,12 +174,20 @@ export function MushafPage({
       }
     >
       {children}
+      {knownWords?.size ? (
+        <span id={knownDescription} hidden lang="en" dir="ltr">
+          Known
+        </span>
+      ) : null}
       <PageContent
         key={JSON.stringify([selected.id, number])}
         number={number}
         source={selected}
         onRetry={onRetry}
         highlightedWords={highlightedWords}
+        knownWords={knownWords}
+        knownDescription={knownDescription}
+        showKnownHighlights={showKnownHighlights}
         onWordActivate={onWordActivate}
         onWordElement={onWordElement}
       />
@@ -194,13 +208,23 @@ function PageContent({
   source,
   onRetry,
   highlightedWords,
+  knownWords,
+  knownDescription,
+  showKnownHighlights,
   onWordActivate,
   onWordElement,
 }: Pick<
   MushafPageProps,
-  'number' | 'highlightedWords' | 'onWordActivate' | 'onWordElement' | 'onRetry'
+  | 'number'
+  | 'highlightedWords'
+  | 'knownWords'
+  | 'showKnownHighlights'
+  | 'onWordActivate'
+  | 'onWordElement'
+  | 'onRetry'
 > & {
   readonly source: MushafSource
+  readonly knownDescription: string
 }) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -280,6 +304,9 @@ function PageContent({
               <MushafLineContent
                 line={line}
                 highlightedWords={highlightedWords}
+                knownWords={knownWords}
+                knownDescription={knownDescription}
+                showKnownHighlights={showKnownHighlights}
                 onWordActivate={onWordActivate}
                 onWordElement={onWordElement}
               />
@@ -294,11 +321,17 @@ function PageContent({
 function MushafLineContent({
   line,
   highlightedWords,
+  knownWords,
+  knownDescription,
+  showKnownHighlights,
   onWordActivate,
   onWordElement,
 }: {
   readonly line: MushafLine
   readonly highlightedWords: readonly WordReference[] | undefined
+  readonly knownWords: MushafPageProps['knownWords']
+  readonly knownDescription: string
+  readonly showKnownHighlights: MushafPageProps['showKnownHighlights']
   readonly onWordActivate: MushafPageProps['onWordActivate']
   readonly onWordElement: MushafPageProps['onWordElement']
 }) {
@@ -325,6 +358,7 @@ function MushafLineContent({
     }
 
     const highlighted = highlightedWords?.includes(ref) ?? false
+    const known = knownWords?.has(ref)
     const content = (
       <>
         <span className="sr-only">{text}</span>
@@ -353,7 +387,9 @@ function MushafLineContent({
         key={ref}
         ref={(element) => onWordElement?.(ref, element)}
         type="button"
-        className="mushaf-glyph flex-none pointer-events-auto cursor-pointer select-none border-0 bg-transparent p-0 text-inherit hover:bg-ui-border aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary aria-pressed:hover:bg-ui-primary-hover focus-visible:relative focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus"
+        className="mushaf-glyph flex-none pointer-events-auto cursor-pointer select-none border-0 bg-transparent p-0 text-inherit hover:bg-ui-border data-[known-highlight=true]:bg-ui-primary/15 aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary aria-pressed:hover:bg-ui-primary-hover focus-visible:relative focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus"
+        data-known-highlight={known && showKnownHighlights}
+        aria-describedby={known ? knownDescription : undefined}
         aria-pressed={highlighted}
         onClick={(event) =>
           onWordActivate({

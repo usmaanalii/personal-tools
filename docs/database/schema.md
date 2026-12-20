@@ -16,8 +16,10 @@ flowchart TB
   relation_0["account_deletion.audit"]
   relation_1["account_deletion.intents"]
   relation_2["auth.users"]
+  relation_3["public.prototype_quran_vocabulary__known_words"]
   relation_1 -->|"intents_account_id_fkey"| relation_2
   relation_1 -->|"intents_audit_id_fkey"| relation_0
+  relation_3 -->|"prototype_quran_vocabulary__known_words_user_id_fkey"| relation_2
 ```
 
 </details>
@@ -26,6 +28,7 @@ flowchart TB
 | --- | --- | --- |
 | <code>account_deletion.intents</code> | <code>auth.users</code> | <code>intents_account_id_fkey</code> |
 | <code>account_deletion.intents</code> | <code>account_deletion.audit</code> | <code>intents_audit_id_fkey</code> |
+| <code>public.prototype_quran_vocabulary__known_words</code> | <code>auth.users</code> | <code>prototype_quran_vocabulary__known_words_user_id_fkey</code> |
 
 ## <code>account_deletion.audit</code>
 
@@ -97,6 +100,40 @@ Table
 Enabled: Yes. Forced for owner: No.
 
 No policies.
+
+## <code>public.prototype_quran_vocabulary__known_words</code>
+
+Table
+
+| Column | Type | Default or generation | Nullable |
+| --- | --- | --- | --- |
+| <code>user_id</code> | <code>uuid</code> | — | No |
+| <code>identity_key</code> | <code>text</code> | — | No |
+| <code>identity_version</code> | <code>integer</code> | — | No |
+| <code>occurrence</code> | <code>text</code> | — | No |
+| <code>learned_at</code> | <code>timestamp with time zone</code> | <code>clock_timestamp()</code> | No |
+| <code>removal_id</code> | <code>uuid</code> | — | Yes |
+
+### Constraints
+
+| Name | Definition |
+| --- | --- |
+| <code>prototype_quran_vocabulary__known_words_pkey</code> | <code>PRIMARY KEY (user_id, identity_key)</code> |
+| <code>prototype_quran_vocabulary__known_words_user_id_fkey</code> | <code>FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE</code> |
+
+### Indexes
+
+| Name | Definition |
+| --- | --- |
+| <code>prototype_quran_vocabulary__known_words_pkey</code> | <code>CREATE UNIQUE INDEX prototype_quran_vocabulary__known_words_pkey ON public.prototype_quran_vocabulary__known_words USING btree (user_id, identity_key)</code> |
+
+### Row level security
+
+Enabled: Yes. Forced for owner: No.
+
+| Policy | Mode | Command | Roles | Using | With check |
+| --- | --- | --- | --- | --- | --- |
+| <code>known_words_owner_read</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>authenticated</code> | <code>((( SELECT auth.uid() AS uid) = user_id) AND (removal_id IS NULL))</code> | — |
 
 ## <code>public.quran_mushaf_edition</code>
 
@@ -195,6 +232,15 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | --- | --- | --- | --- | --- | --- |
 | <code>Column</code> | <code>public.quran_mushaf_page_one.retained</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Column</code> | <code>public.quran_mushaf_page_one.revision</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>MAINTAIN</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>REFERENCES</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Relation</code> | <code>public.quran_mushaf_edition</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
 | <code>Relation</code> | <code>public.quran_mushaf_edition</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Relation</code> | <code>public.quran_mushaf_page_one</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
@@ -207,6 +253,11 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Routine</code> | <code>public.account_deletion_proof(operation text, intent uuid, account uuid, session uuid, verifier text)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.account_deletion_session_active(account uuid, session uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.claim_account_deletion(intent uuid, account uuid, session uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__known_keys(candidates text[])</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__known_keys(candidates text[])</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__learn_word(owner_id uuid, word_key text, word_version integer, word_occurrence text)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__remove_word(owner_id uuid, word_key text)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__undo_remove_word(owner_id uuid, word_key text, expected_removal_id uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.quran_mushaf_publish_edition(expected_revision integer, next_checkpoint text, next_pages jsonb, next_unpublished jsonb)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.quran_mushaf_read_page(page_number integer)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.reconcile_account_deletion(intent uuid, account uuid, session uuid, provider_rejected boolean)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |

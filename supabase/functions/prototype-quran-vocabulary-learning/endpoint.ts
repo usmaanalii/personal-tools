@@ -1,0 +1,212 @@
+import { z } from 'zod'
+import {
+  VocabularyArabicKeySchema,
+  VocabularyBatchRequestSchema,
+  VocabularyOccurrenceSchema,
+} from '../../../packages/api-contracts/src/quran-vocabulary.ts'
+import type { loadVocabularyIndex } from '../prototype-vocabulary-identities/batch.ts'
+import { readVocabularyJson } from '../_shared/quran-vocabulary-request.ts'
+
+type Configuration = {
+  readonly supabaseUrl: string
+  readonly publicKey: string
+  readonly serviceRoleKey: string
+  readonly allowedOrigins: readonly string[]
+  readonly loadIndex: () => ReturnType<typeof loadVocabularyIndex>
+  readonly loadMeanings: () => Promise<Readonly<Record<string, string>>>
+}
+
+const learningRequest = z.discriminatedUnion('action', [
+  VocabularyBatchRequestSchema.extend({ action: z.literal('page') }),
+  z.strictObject({
+    action: z.literal('learn'),
+    occurrence: VocabularyOccurrenceSchema,
+  }),
+  z.strictObject({
+    action: z.literal('remove'),
+    occurrence: VocabularyOccurrenceSchema,
+  }),
+  z.strictObject({
+    action: z.literal('undo'),
+    occurrence: VocabularyOccurrenceSchema,
+    removalId: z.uuid(),
+  }),
+])
+const user = z.object({ id: z.uuid(), is_anonymous: z.literal(false) })
+const learnedWord = z.object({
+  occurrence: VocabularyOccurrenceSchema,
+  learned_at: z.iso.datetime({ offset: true }),
+})
+
+function json(body: unknown, status: number) {
+  return Response.json(body, {
+    status,
+    headers: { 'cache-control': 'no-store' },
+  })
+}
+
+export function createVocabularyLearningEndpoint({
+  supabaseUrl,
+  publicKey,
+  serviceRoleKey,
+  allowedOrigins,
+  loadIndex,
+  loadMeanings,
+}: Configuration) {
+  async function rpc(
+    operation: string,
+    args: Readonly<Record<string, string | number | readonly string[]>>,
+    userAuthorization?: string,
+  ): Promise<unknown> {
+    const response = await fetch(
+      new URL(
+        `/rest/v1/rpc/prototype_quran_vocabulary__${operation}`,
+        supabaseUrl,
+      ),
+      {
+        method: 'POST',
+        headers: {
+          apikey: userAuthorization ? publicKey : serviceRoleKey,
+          authorization: userAuthorization ?? `Bearer ${serviceRoleKey}`,
+          'content-type': 'application/json',
+        },
+        redirect: 'error',
+        body: JSON.stringify(args),
+      },
+    )
+
+    if (!response.ok) throw new Error('Learning storage unavailable')
+
+    return response.json()
+  }
+
+  async function handle(request: Request) {
+    const authorization = request.headers.get('authorization')
+
+    if (!authorization?.startsWith('Bearer ')) {
+      return json({ error: 'sign_in_required' }, 401)
+    }
+
+    try {
+      const verification = await fetch(new URL('/auth/v1/user', supabaseUrl), {
+        headers: { apikey: publicKey, authorization },
+        redirect: 'error',
+      })
+
+      if (verification.status >= 500) throw new Error('Auth unavailable')
+
+      const account = verification.ok
+        ? user.safeParse(await verification.json()).data
+        : undefined
+
+      if (!account) return json({ error: 'sign_in_required' }, 401)
+
+      const input = learningRequest.safeParse(await readVocabularyJson(request))
+
+      if (!input.success) return json({ error: 'invalid_request' }, 400)
+
+      const index = await loadIndex()
+
+      if (input.data.action === 'page') {
+        const occurrences = input.data.occurrences.map((occurrence) => ({
+          occurrence,
+          key: index.entries[occurrence],
+        }))
+        const candidates = [
+          ...new Set(occurrences.flatMap(({ key }) => (key ? [key] : []))),
+        ]
+        const known = new Set(
+          z
+            .array(VocabularyArabicKeySchema)
+            .parse(await rpc('known_keys', { candidates }, authorization)),
+        )
+        const results = occurrences.map(({ occurrence, key }) => ({
+          occurrence,
+          status: key ? (known.has(key) ? 'known' : 'unknown') : 'unresolved',
+        }))
+
+        return json({ results }, 200)
+      }
+
+      const { action, occurrence } = input.data
+      const key = index.entries[occurrence]
+
+      if (!key) return json({ error: 'word_unavailable' }, 422)
+
+      const ownerWord = { owner_id: account.id, word_key: key }
+
+      if (action === 'remove') {
+        const receipt = z
+          .uuid()
+          .nullable()
+          .parse(await rpc('remove_word', ownerWord))
+
+        return json({ removalId: receipt }, 200)
+      }
+
+      if (action === 'undo') {
+        const restored = learnedWord.nullable().parse(
+          await rpc('undo_remove_word', {
+            ...ownerWord,
+            expected_removal_id: input.data.removalId,
+          }),
+        )
+
+        if (!restored) return json({ error: 'removal_changed' }, 409)
+
+        return json(
+          { occurrence: restored.occurrence, learnedAt: restored.learned_at },
+          200,
+        )
+      }
+
+      const meanings = await loadMeanings()
+
+      if (!meanings[occurrence]?.trim())
+        return json({ error: 'word_unavailable' }, 422)
+
+      const record = learnedWord.parse(
+        await rpc('learn_word', {
+          ...ownerWord,
+          word_version: index.identityVersion,
+          word_occurrence: occurrence,
+        }),
+      )
+
+      return json(
+        { occurrence: record.occurrence, learnedAt: record.learned_at },
+        200,
+      )
+    } catch {
+      return json({ error: 'temporarily_unavailable' }, 503)
+    }
+  }
+
+  return async (request: Request) => {
+    const origin = request.headers.get('origin')
+
+    if (origin && !allowedOrigins.includes(origin)) {
+      return json({ error: 'origin_not_allowed' }, 403)
+    }
+
+    const response =
+      request.method === 'OPTIONS'
+        ? new Response(null, { status: 204 })
+        : request.method === 'POST'
+          ? await handle(request)
+          : json({ error: 'method_not_allowed' }, 405)
+
+    response.headers.set('vary', 'Origin')
+
+    if (origin) {
+      response.headers.set('access-control-allow-origin', origin)
+      response.headers.set('access-control-allow-methods', 'POST, OPTIONS')
+      response.headers.set(
+        'access-control-allow-headers',
+        'authorization, apikey, content-type',
+      )
+    }
+
+    return response
+  }
+}

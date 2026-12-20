@@ -28,6 +28,16 @@ reader. Use **Return to reader** to go back without signing in. Google and
 email use the existing Quran callback. After a successful sign-in in the same
 tab, the reader opens at the previous page.
 
+Signed-in readers can mark a translated word as known from Word details.
+Equivalent occurrences share that status across pages. **Highlight known
+words** controls the background tint while the word keeps its accessible Known
+description. Remove a word to reveal **Undo removal**, or mark it again to save
+a new learning occurrence. Progress is refreshed when the reader regains focus.
+
+Learning requires the vocabulary Edge Function and its private source files.
+See the [vocabulary identity guide](../../docs/architecture/quran-vocabulary-identities.md)
+for local setup and the data publication requirements.
+
 The Supabase connection page adopts the workspace's shared light tokens and owned Button. Its direct public Edge Function call, JSON response, local loading/error states and retry action remain app-owned. The shared guide is in [`docs/style-guide`](../../docs/style-guide/README.md). The Vite integration scans shared UI sources; `pnpm --filter prototype build` verifies its production CSS. No private credentials belong in `VITE_*` variables.
 
 A React and Vite app with separately addressable pages: the homepage (`/`), Quran reader (`/quran/`), word availability (`/quran-word-availability/`), Qur’an data coverage (`/quran-data-coverage/`), and Supabase demo (`/supabase/`). The reader loads chapters and paginated Arabic verses with the English translation by M.A.S. Abdel Haleem through the Supabase `quran` Edge Function. Bookmarks last for the current session; audio and reading progress are not connected. The Pages workflow publishes frontend changes from `main`.

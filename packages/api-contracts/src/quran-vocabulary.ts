@@ -48,3 +48,19 @@ export const VocabularyBatchErrorSchema = z.object({
 export type VocabularyBatchResponse = z.infer<
   typeof VocabularyBatchResponseSchema
 >
+
+export const VocabularyPageStatusSchema = z.object({
+  results: z
+    .array(
+      z.object({
+        occurrence: VocabularyOccurrenceSchema,
+        status: z.enum(['known', 'unknown', 'unresolved']),
+      }),
+    )
+    .max(vocabularyBatchLimit),
+})
+
+export const VocabularyLearnedWordSchema = z.object({
+  occurrence: VocabularyOccurrenceSchema,
+  learnedAt: z.iso.datetime({ offset: true }),
+})
