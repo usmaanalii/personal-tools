@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { importCorpus } from '../../scripts/quran-data/corpus.ts'
-import { lookupMorphology } from '../../../../supabase/functions/quran-reader/morphology-data.ts'
+import { lookupMorphology } from 'edge-functions/quran-reader/morphology-data'
 
 // Verbatim v0.4 records. The complete unchanged source and notices live in data/quran/source/.
 const bismi = () =>

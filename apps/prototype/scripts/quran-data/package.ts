@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { pinnedFoundationReference, sha256 } from './source.ts'
 import { z } from 'zod'
-import { MorphologyAssetManifestSchema } from '../../../../supabase/functions/quran-reader/bundled-morphology.ts'
+import { MorphologyAssetManifestSchema } from 'edge-functions/quran-reader/bundled-morphology'
 
 export async function packageMorphology({
   outputDirectory,

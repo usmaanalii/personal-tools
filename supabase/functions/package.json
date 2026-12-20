@@ -2,6 +2,17 @@
   "name": "edge-functions",
   "private": true,
   "type": "module",
+  "exports": {
+    "./prototype-vocabulary-identities/batch": "./prototype-vocabulary-identities/batch.ts",
+    "./quran-reader/bundled-coverage": "./quran-reader/bundled-coverage.ts",
+    "./quran-reader/bundled-lane": "./quran-reader/bundled-lane.ts",
+    "./quran-reader/bundled-morphology": "./quran-reader/bundled-morphology.ts",
+    "./quran-reader/bundled-mufradat": "./quran-reader/bundled-mufradat.ts",
+    "./quran-reader/coverage": "./quran-reader/coverage.ts",
+    "./quran-reader/handler": "./quran-reader/handler.ts",
+    "./quran-reader/morphology": "./quran-reader/morphology.ts",
+    "./quran-reader/morphology-data": "./quran-reader/morphology-data.ts"
+  },
   "scripts": {
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

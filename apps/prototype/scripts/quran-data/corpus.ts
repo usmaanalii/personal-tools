@@ -1,13 +1,13 @@
 /// <reference lib="es2024.object" />
-import { occurrenceKey } from '../../../../packages/api-contracts/src/quran-reading.ts'
+import { occurrenceKey } from '@scratch-pages/api-contracts/quran-reading'
 import type {
   MorphologyChapter,
   MorphologySegment,
-} from '../../../../supabase/functions/quran-reader/morphology-data.ts'
+} from 'edge-functions/quran-reader/morphology-data'
 import {
   lookupMorphology,
   type WordOccurrence,
-} from '../../../../supabase/functions/quran-reader/morphology-data.ts'
+} from 'edge-functions/quran-reader/morphology-data'
 
 // https://corpus.quran.com/java/buckwalter.jsp (extended mapping, not ASCII punctuation).
 const letters: Readonly<Record<string, string>> = {

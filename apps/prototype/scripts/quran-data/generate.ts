@@ -4,11 +4,11 @@ import { fileURLToPath } from 'node:url'
 import { importCorpus } from './corpus.ts'
 import { readPinnedCorpus, sha256 } from './source.ts'
 import { z } from 'zod'
-import { occurrenceKey } from '../../../../packages/api-contracts/src/quran-reading.ts'
+import { occurrenceKey } from '@scratch-pages/api-contracts/quran-reading'
 import {
   lookupMorphology,
   WordOccurrenceSchema,
-} from '../../../../supabase/functions/quran-reader/morphology-data.ts'
+} from 'edge-functions/quran-reader/morphology-data'
 
 const ReferenceSchema = z.object({
   sourceUrl: z.url(),

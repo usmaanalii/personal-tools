@@ -163,6 +163,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.4(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0))
+      edge-functions:
+        specifier: workspace:*
+        version: link:../../supabase/functions
       jsdom:
         specifier: ^31.0.1
         version: 31.0.1

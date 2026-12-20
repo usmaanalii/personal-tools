@@ -5,12 +5,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { generateData } from '../../scripts/quran-data/generate.ts'
-import { MorphologyChapterSchema } from '../../../../supabase/functions/quran-reader/morphology-data.ts'
+import { MorphologyChapterSchema } from 'edge-functions/quran-reader/morphology-data'
 import { packageMorphology } from '../../scripts/quran-data/package.ts'
 import {
   createBundledMorphologyReader,
   MorphologyAssetManifestSchema,
-} from '../../../../supabase/functions/quran-reader/bundled-morphology.ts'
+} from 'edge-functions/quran-reader/bundled-morphology'
 import { pathToFileURL } from 'node:url'
 import { writePublication } from './test-utils/morphology-publication'
 

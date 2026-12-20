@@ -4,9 +4,9 @@ import {
   chapters,
   alFatihah,
   buildOpeningVerse,
-} from '../../../quran/quran-fixtures.test-data'
-import { importCorpus } from '../../../scripts/quran-data/corpus'
-import { enrichGrammar } from '../../../../../supabase/functions/quran-reader/morphology'
+} from '@prototype/quran/quran-fixtures.test-data'
+import { importCorpus } from '@prototype/scripts/quran-data/corpus'
+import { enrichGrammar } from 'edge-functions/quran-reader/morphology'
 
 // Browser UI fixture: this does not exercise the hosted Edge Function or Quran API.
 export async function mockQuranContent(

@@ -3,8 +3,8 @@ import AxeBuilder from '@axe-core/playwright'
 import { readFileSync } from 'node:fs'
 import { z } from 'zod'
 import { WordSchema } from '@scratch-pages/api-contracts/quran'
-import { importCorpus } from '../../../scripts/quran-data/corpus'
-import { enrichGrammar } from '../../../../../supabase/functions/quran-reader/morphology'
+import { importCorpus } from '@prototype/scripts/quran-data/corpus'
+import { enrichGrammar } from 'edge-functions/quran-reader/morphology'
 import { mockQuranContent } from './content-fixture'
 
 // Pinned verse/reference fixture; both dictionaries use the actual local Deno

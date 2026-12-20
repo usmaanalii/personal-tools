@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { mockQuranContent } from './content-fixture'
-import { importCorpus } from '../../../scripts/quran-data/corpus'
+import { importCorpus } from '@prototype/scripts/quran-data/corpus'
 import { WordGrammarSchema } from '@scratch-pages/api-contracts/quran'
 
 // Browser scrolling and control visibility cannot be established in jsdom.

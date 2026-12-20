@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { importCorpus } from './corpus.ts'
 import { readPinnedCorpus, sha256 } from './source.ts'
-import { wordComparisonKey } from '../../../../supabase/functions/quran-reader/coverage.ts'
+import { wordComparisonKey } from 'edge-functions/quran-reader/coverage'
 
 const output = process.argv[2]
 if (!output) {

@@ -1,4 +1,4 @@
-import type { MorphologySegment } from '../../../../supabase/functions/quran-reader/morphology-data.ts'
+import type { MorphologySegment } from 'edge-functions/quran-reader/morphology-data'
 
 // Keep recitation marks that may encode sound. Ignore only explicit layout and pause marks.
 export function normalizeArabic(text: string) {

@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
-import { opening } from '../../../test/chapters'
-import { server } from '../../../test/server'
+import { opening } from '@/test/chapters'
+import { server } from '@/test/server'
 import { GET } from './route'
 
 it('returns 503 when both Supabase settings are missing', async () => {

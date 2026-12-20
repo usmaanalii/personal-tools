@@ -1,5 +1,7 @@
+import { fileURLToPath } from 'node:url'
 import type { StorybookConfig } from '@storybook/react-vite'
 import tailwindcss from '@tailwindcss/vite'
+import { mergeConfig } from 'vite'
 
 const embedded = process.env.STORYBOOK_EMBEDDED_IN_PROTOTYPE === '1'
 
@@ -28,7 +30,15 @@ const config: StorybookConfig = {
         embedded ? '../qul/' : './qul/',
       ),
     }
-    return config
+    return mergeConfig(config, {
+      resolve: {
+        alias: {
+          '@prototype': fileURLToPath(
+            new URL('../../../apps/prototype', import.meta.url),
+          ),
+        },
+      },
+    })
   },
 }
 

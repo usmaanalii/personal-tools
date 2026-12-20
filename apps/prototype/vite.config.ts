@@ -50,6 +50,7 @@ if (
 
 export default defineConfig({
   base: process.env.VITE_BASE_PATH ?? '/personal-tools/',
+  resolve: { tsconfigPaths: true },
   plugins: [
     react(),
     tailwindcss(),

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from 'vitest'
 import { generateVocabulary } from '../../scripts/vocabulary/generate.ts'
-import { loadVocabularyIndex } from '../../../../supabase/functions/prototype-vocabulary-identities/batch.ts'
+import { loadVocabularyIndex } from 'edge-functions/prototype-vocabulary-identities/batch'
 
 test('generates the same private index and evidence twice from the pinned Mushaf and Corpus', async () => {
   const scratch = fileURLToPath(

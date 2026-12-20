@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { expect, it } from 'vitest'
-import { createBundledCoverageIndex } from '../../../../supabase/functions/quran-reader/bundled-coverage'
-import { createBundledMufradatReader } from '../../../../supabase/functions/quran-reader/bundled-mufradat'
-import { createCoverageLookup } from '../../../../supabase/functions/quran-reader/coverage'
-import { createQuranHandler } from '../../../../supabase/functions/quran-reader/handler'
+import { createBundledCoverageIndex } from 'edge-functions/quran-reader/bundled-coverage'
+import { createBundledMufradatReader } from 'edge-functions/quran-reader/bundled-mufradat'
+import { createCoverageLookup } from 'edge-functions/quran-reader/coverage'
+import { createQuranHandler } from 'edge-functions/quran-reader/handler'
 
 it('packages the private index, integrity manifest and verbatim Corpus and Tanzil notices', async () => {
   const output = await mkdtemp(join(tmpdir(), 'quran-coverage-bundle-'))

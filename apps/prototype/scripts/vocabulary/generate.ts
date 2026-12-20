@@ -5,7 +5,7 @@ import {
   VocabularyArabicKeySchema,
   VocabularyOccurrenceSchema,
   vocabularyIdentityVersion,
-} from '../../../../packages/api-contracts/src/quran-vocabulary.ts'
+} from '@scratch-pages/api-contracts/quran-vocabulary'
 import { importCorpus } from '../quran-data/corpus.ts'
 import { readPinnedCorpus, sha256 } from '../quran-data/source.ts'
 import { morphologyIdentity, normalizeArabic } from './identity.ts'
