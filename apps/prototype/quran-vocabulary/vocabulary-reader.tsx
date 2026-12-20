@@ -105,7 +105,6 @@ function Reader() {
   const [attempt, setAttempt] = useState(0)
   const [pageAttempt, setPageAttempt] = useState(0)
   const [navigationError, setNavigationError] = useState<string | null>(null)
-  const [ayahWords, setAyahWords] = useState<WordReference[]>([])
   const heading = useRef<HTMLHeadingElement | null>(null)
   const controls = useRef<HTMLDivElement>(null)
   const controlsToggle = useRef<HTMLButtonElement>(null)
@@ -168,29 +167,6 @@ function Reader() {
     },
     [source],
   )
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: retry reloads the ayah highlights
-  useEffect(() => {
-    let current = true
-    setAyahWords([])
-    if (ayah) {
-      void getPageWords(page)
-        .then((words) => {
-          if (current)
-            setAyahWords(
-              words.flatMap((item) =>
-                item.ref?.startsWith(`${ayah}:`) ? [item.ref] : [],
-              ),
-            )
-        })
-        .catch(() => {
-          // The Mushaf page displays the load failure and its retry control.
-        })
-    }
-    return () => {
-      current = false
-    }
-  }, [ayah, getPageWords, page, pageAttempt])
 
   const learning = useVocabularyLearning({
     client: learningClient,
@@ -486,7 +462,8 @@ function Reader() {
         <MushafPage
           number={page}
           source={source}
-          highlightedWords={start ? [start] : ayahWords}
+          highlightedWords={start ? [start] : undefined}
+          highlightedAyah={ayah}
           knownWords={learning.knownWords}
           showKnownHighlights={showKnownHighlights}
           onRetry={() => {

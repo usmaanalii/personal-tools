@@ -132,7 +132,7 @@ export function WordDialog({
             selected && (
               <>
                 <p>
-                  Surah {selected.ref.split(':')[0]}, ayah{' '}
+                  Surah {selected.ref.split(':')[0]}, aayah{' '}
                   {selected.ref.split(':')[1]}
                 </p>
                 <p

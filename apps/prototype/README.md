@@ -24,9 +24,9 @@ Quran reader's chapter service and retries if that request fails.
 
 Open **Search Quran** in the page controls, or visit
 `/quran-vocabulary/search/`, to search Arabic or English text or enter a
-chapter and ayah such as `1:3`. Search terms and result pages can be shared
-using the address. A result opens its QUL page and highlights the ayah’s
-words on that page. Search uses the existing Quran reader service and shows
+chapter and aayah such as `1:3`. Search terms and result pages can be shared
+using the address. A result opens its QUL page and marks the aayah’s number.
+Search uses the existing Quran reader service and shows
 its coverage and retry states.
 
 This is a QA preview for issue #182. Direct page and word links, refresh, and
@@ -83,7 +83,7 @@ Storybook’s **Prototypes** group has one entry per prototype URL, including th
 
 The Quran reader opens in **Read**. **Search** accepts chapter and verse references such as `1:3`. It also finds Arabic and English text across the chapters available in the reader, including all 114 chapters in production. Selecting a result opens the verse in Read, focuses it and briefly highlights it. **Chapters** contains chapter search, and **Bookmarks** lists saved chapters and verses. Navigation stays at the top on all screen sizes. Read uses the document scroll and keeps the chapter heading compact. Page and chapter controls, translation credits, the word-source legend and source links follow the verses.
 
-Arabic search shows a matching ayah total when the reader has complete coverage and the provider's page data supports the count. Limited and unknown coverage are identified in Search. A page without readable results can still offer **Next results**. The reader highlights verified whole Arabic words or phrases in the original Uthmani text. Keyboard focus moves to the results region when advancing a page.
+Arabic search shows a matching aayah total when the reader has complete coverage and the provider's page data supports the count. Limited and unknown coverage are identified in Search. A page without readable results can still offer **Next results**. The reader highlights verified whole Arabic words or phrases in the original Uthmani text. Keyboard focus moves to the results region when advancing a page.
 
 All four views share the static `/quran/` entry point. Switching to Chapters or Bookmarks and back preserves the selected chapter, page and scroll position. Search retains its query, results and scroll position during the current visit. Selecting a chapter opens its first page. Selecting a saved verse opens its page and focuses the verse's bookmark control. The browser's Back and Forward buttons traverse page visits. A fresh load or refresh starts in Read at the first available chapter. Search and bookmarks belong to the current reader visit.
 

@@ -45,6 +45,7 @@ export type MushafPageProps = {
   readonly assetBaseUrl?: string | undefined
   /** Canonical word references painted with the highlight colors. */
   readonly highlightedWords?: readonly WordReference[] | undefined
+  readonly highlightedAyah?: string | undefined
   readonly knownWords?: ReadonlySet<WordReference> | undefined
   readonly showKnownHighlights?: boolean | undefined
   /** Enables word activation and receives readable Arabic and the canonical reference. */
@@ -72,6 +73,7 @@ export function MushafPage({
   onRetry,
   children,
   highlightedWords,
+  highlightedAyah,
   knownWords,
   showKnownHighlights,
   onWordActivate,
@@ -185,6 +187,7 @@ export function MushafPage({
         source={selected}
         onRetry={onRetry}
         highlightedWords={highlightedWords}
+        highlightedAyah={highlightedAyah}
         knownWords={knownWords}
         knownDescriptionId={knownDescriptionId}
         showKnownHighlights={showKnownHighlights}
@@ -208,6 +211,7 @@ function PageContent({
   source,
   onRetry,
   highlightedWords,
+  highlightedAyah,
   knownWords,
   knownDescriptionId,
   showKnownHighlights,
@@ -217,6 +221,7 @@ function PageContent({
   MushafPageProps,
   | 'number'
   | 'highlightedWords'
+  | 'highlightedAyah'
   | 'knownWords'
   | 'showKnownHighlights'
   | 'onWordActivate'
@@ -295,7 +300,7 @@ function PageContent({
           dir="rtl"
           translate="no"
         >
-          {state.lines.map((line) => (
+          {state.lines.map((line, lineIndex) => (
             <div
               key={line.number}
               className="mushaf-line flex flex-nowrap items-baseline justify-between data-[centered=true]:justify-center"
@@ -304,6 +309,16 @@ function PageContent({
               <MushafLineContent
                 line={line}
                 highlightedWords={highlightedWords}
+                highlightedAyah={highlightedAyah}
+                previousWord={
+                  state.lines
+                    .slice(0, lineIndex)
+                    .flatMap((previous) =>
+                      previous.type === 'ayah' ? previous.tokens : [],
+                    )
+                    .reverse()
+                    .find((token) => token.ref !== null)?.ref
+                }
                 knownWords={knownWords}
                 knownDescriptionId={knownDescriptionId}
                 showKnownHighlights={showKnownHighlights}
@@ -321,6 +336,8 @@ function PageContent({
 function MushafLineContent({
   line,
   highlightedWords,
+  highlightedAyah,
+  previousWord,
   knownWords,
   knownDescriptionId,
   showKnownHighlights,
@@ -329,6 +346,8 @@ function MushafLineContent({
 }: {
   readonly line: MushafLine
   readonly highlightedWords: readonly WordReference[] | undefined
+  readonly highlightedAyah: string | undefined
+  readonly previousWord: WordReference | null | undefined
   readonly knownWords: MushafPageProps['knownWords']
   readonly knownDescriptionId: string
   readonly showKnownHighlights: MushafPageProps['showKnownHighlights']
@@ -345,12 +364,24 @@ function MushafLineContent({
 
   return line.tokens.map(({ glyph, text, ref }, index) => {
     if (ref === null) {
+      const previous =
+        line.tokens
+          .slice(0, index)
+          .reverse()
+          .find((token) => token.ref !== null)?.ref ?? previousWord
+      const selected =
+        highlightedAyah && previous?.startsWith(`${highlightedAyah}:`)
       return (
         <span
           // biome-ignore lint/suspicious/noArrayIndexKey: A marker's ordinal within its source line is fixed.
           key={index}
-          className="mushaf-glyph flex-none"
-          aria-hidden="true"
+          className="mushaf-glyph flex-none data-[selected=true]:rounded-full data-[selected=true]:bg-ui-primary/20"
+          data-selected={Boolean(selected)}
+          role="img"
+          aria-label={
+            selected ? `Search result: ${highlightedAyah}` : undefined
+          }
+          aria-hidden={selected ? undefined : true}
         >
           {glyph}
         </span>

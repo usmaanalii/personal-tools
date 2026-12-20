@@ -70,7 +70,7 @@ test('shows an English result linked to its ayah', async () => {
   )
 })
 
-test('highlights the searched ayah in the reader', async () => {
+test('marks the searched ayah number without selecting its words', async () => {
   mockVocabularyPage({ meanings: {} })
   window.history.replaceState(
     {},
@@ -81,7 +81,10 @@ test('highlights the searched ayah in the reader', async () => {
   render(<App />)
 
   expect(
-    await screen.findByRole('button', { name: 'بِسۡمِ', pressed: true }),
+    await screen.findByRole('img', { name: 'Search result: 1:1' }),
+  ).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'بِسۡمِ', pressed: false }),
   ).toBeVisible()
   expect(screen.getByText('Search result: 1:1')).toBeVisible()
 })
@@ -177,7 +180,7 @@ test('shows an error for an invalid ayah reference', async () => {
   await user.click(screen.getByRole('button', { name: 'Search Quran' }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Enter a valid chapter and ayah',
+    'Enter a valid chapter and aayah',
   )
 })
 
@@ -282,7 +285,7 @@ test('puts a submitted ayah reference in the address', async () => {
   expect(new URLSearchParams(window.location.search).get('q')).toBe('1:3')
 })
 
-test('highlights the searched ayah after retrying a failed page', async () => {
+test('marks the searched ayah number after retrying a failed page', async () => {
   mockVocabularyPage({ meanings: {} })
   server.use(
     http.get('*/qul/p1.json', () => new HttpResponse(null, { status: 503 }), {
@@ -300,7 +303,7 @@ test('highlights the searched ayah after retrying a failed page', async () => {
   await user.click(await screen.findByRole('button', { name: 'Retry' }))
 
   expect(
-    await screen.findByRole('button', { name: 'بِسۡمِ', pressed: true }),
+    await screen.findByRole('img', { name: 'Search result: 1:1' }),
   ).toBeVisible()
 })
 
@@ -367,7 +370,7 @@ test('rejects a search result whose ayah is outside the chapter', async () => {
   )
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Enter a valid chapter and ayah',
+    'Enter a valid chapter and aayah',
   )
 })
 

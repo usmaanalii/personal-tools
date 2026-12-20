@@ -50,7 +50,7 @@ describe('Vocabulary reader', () => {
       '/personal-tools/quran-vocabulary/?page=2&view=word&word=2%3A1%3A1',
     )
     render(<App />)
-    await screen.findByText('Surah 2, ayah 1')
+    await screen.findByText('Surah 2, aayah 1')
     window.history.back()
     await waitFor(() => expect(request).toHaveBeenCalled())
     await user.click(screen.getByRole('button', { name: 'Close word details' }))
@@ -95,7 +95,7 @@ describe('Vocabulary reader', () => {
       '/personal-tools/quran-vocabulary/?page=2&view=word&word=2%3A1%3A1',
     )
     render(<App />)
-    await screen.findByText('Surah 2, ayah 1')
+    await screen.findByText('Surah 2, aayah 1')
     window.history.back()
     await waitFor(() => expect(request).toHaveBeenCalled())
     await user.click(screen.getByRole('button', { name: 'Close word details' }))
@@ -138,13 +138,13 @@ describe('Vocabulary reader', () => {
       '/personal-tools/quran-vocabulary/?page=2&view=word&word=2%3A1%3A1',
     )
     render(<App />)
-    await screen.findByText('Surah 2, ayah 1')
+    await screen.findByText('Surah 2, aayah 1')
 
     window.history.back()
 
     await waitFor(() => expect(request).toHaveBeenCalled())
     expect(await screen.findByText('Loading word…')).toBeVisible()
-    expect(screen.queryByText('Surah 2, ayah 1')).not.toBeInTheDocument()
+    expect(screen.queryByText('Surah 2, aayah 1')).not.toBeInTheDocument()
   })
 
   it('opens reading when a word link has an invalid view', async () => {

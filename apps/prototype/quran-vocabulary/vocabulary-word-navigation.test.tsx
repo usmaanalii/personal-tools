@@ -123,7 +123,7 @@ describe('Vocabulary reader', () => {
 
     await user.click(screen.getByRole('button', { name: 'Next word' }))
 
-    expect(await screen.findByText('Surah 2, ayah 1')).toBeVisible()
+    expect(await screen.findByText('Surah 2, aayah 1')).toBeVisible()
   })
 
   it('disables next word at the end of the Mushaf', async () => {
@@ -264,7 +264,7 @@ describe('Vocabulary reader', () => {
     renderAtPath('/personal-tools/quran-vocabulary/?page=1')
     await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
     await user.click(screen.getByRole('button', { name: 'Next word' }))
-    await screen.findByText('Surah 2, ayah 1')
+    await screen.findByText('Surah 2, aayah 1')
 
     await user.click(screen.getByRole('button', { name: 'Close word details' }))
 
@@ -354,6 +354,6 @@ describe('Vocabulary reader', () => {
 
     expect(
       screen.getByRole('dialog', { name: 'Word details' }),
-    ).toHaveTextContent('Surah 1, ayah 1')
+    ).toHaveTextContent('Surah 1, aayah 1')
   })
 })

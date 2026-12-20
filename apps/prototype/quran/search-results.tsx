@@ -41,7 +41,7 @@ function getStatus(state: ResultsState) {
   if (total === 0 && state.results.length === 0 && !state.nextPage)
     return 'No matching ayat.'
   if (total !== undefined && total > 0)
-    return `${total} matching ${total === 1 ? 'ayah' : 'ayat'}`
+    return `${total} matching ${total === 1 ? 'aayah' : 'ayat'}`
   if (state.results.length > 0) return coverage
 
   return [
@@ -112,7 +112,7 @@ export function SearchResults({
             </>
           )
           const className =
-            'block min-h-11 w-full rounded-ui-control border border-solid border-ui-border bg-ui-surface p-4 text-left text-ui-foreground focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-ui-focus'
+            'block min-h-11 w-full rounded-ui-control border border-solid border-ui-border bg-ui-surface p-4 text-left text-ui-foreground no-underline hover:border-ui-primary focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-ui-focus'
           const href = getVerseHref?.(result.chapter, result.verse)
           if (href)
             return (

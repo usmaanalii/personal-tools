@@ -204,7 +204,7 @@ it('shows the matching ayah total and restores the Arabic query and result focus
   )
   await user.click(screen.getByRole('button', { name: 'Search Quran' }))
   const result = await screen.findByRole('button', { name: /Al-Fātiḥah 1:2/ })
-  expect(screen.getByRole('status')).toHaveTextContent('1 matching ayah')
+  expect(screen.getByRole('status')).toHaveTextContent('1 matching aayah')
   await user.click(result)
 
   expect((await screen.findByText('1:2')).closest('article')).toHaveFocus()

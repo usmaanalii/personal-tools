@@ -49,7 +49,7 @@ export default function VocabularySearch() {
     (!selectedChapter ||
       reference.verse < 1 ||
       reference.verse > selectedChapter.verses)
-      ? 'Enter a valid chapter and ayah.'
+      ? 'Enter a valid chapter and aayah.'
       : undefined
   return (
     <main

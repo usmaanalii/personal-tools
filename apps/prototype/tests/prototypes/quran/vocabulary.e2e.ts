@@ -193,7 +193,7 @@ test('restores selected words through history across pages', async ({
   const word = page.getByRole('button', { name: 'ٱلضَّآلِّينَ' })
   await word.click()
   await page.getByRole('button', { name: 'Next word' }).click()
-  await expect(page.getByText('Surah 2, ayah 1')).toBeVisible()
+  await expect(page.getByText('Surah 2, aayah 1')).toBeVisible()
 
   await page.goBack()
 
@@ -205,7 +205,7 @@ test('restores selected words through history across pages', async ({
   await page.goForward()
 
   await expect(page).toHaveURL(/page=2/)
-  await expect(page.getByText('Surah 2, ayah 1')).toBeVisible()
+  await expect(page.getByText('Surah 2, aayah 1')).toBeVisible()
 })
 
 test('contains keyboard focus and returns it to the selected word on Escape', async ({
@@ -313,7 +313,7 @@ test('gives the selected Arabic word more space than the reference', async ({
 
   const dialog = page.getByRole('dialog', { name: 'Word details' })
   const word = await dialog.locator('[lang="ar"]').boundingBox()
-  const reference = await dialog.getByText('Surah 1, ayah 1').boundingBox()
+  const reference = await dialog.getByText('Surah 1, aayah 1').boundingBox()
 
   expect(word?.height).toBeGreaterThan((reference?.height ?? 0) * 2)
 })
