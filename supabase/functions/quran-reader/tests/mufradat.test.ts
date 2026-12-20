@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { join } from 'node:path'
-import { expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createQuranHandler } from '../handler.ts'
 import { createBundledMufradatReader } from '../bundled-mufradat.ts'
 import {
@@ -21,10 +21,7 @@ function buildMufradatRequest(query = 'root=رحم') {
   )
 }
 
-async function withMufradatData(
-  run: (directory: string) => Promise<void>,
-  { expanded = false }: { expanded?: boolean } = {},
-) {
+async function withMufradatData(run: (directory: string) => Promise<void>) {
   const directory = await mkdtemp(join(tmpdir(), 'mufradat-backend-'))
   try {
     execFileSync('python3', [
@@ -32,7 +29,6 @@ async function withMufradatData(
         '../../../../apps/prototype/scripts/mufradat-data/import.py',
         import.meta.url,
       ).pathname,
-      ...(expanded ? ['--expanded'] : []),
       '--output',
       directory,
     ])
@@ -41,6 +37,23 @@ async function withMufradatData(
     await rm(directory, { recursive: true, force: true })
   }
 }
+
+const itWithReleaseMufradat = it.extend(
+  'releaseDirectory',
+  { scope: 'file' },
+  // biome-ignore lint/correctness/noEmptyPattern: Vitest requires fixture dependencies to be destructured.
+  async ({}, { onCleanup }) => {
+    const directory = await mkdtemp(join(tmpdir(), 'mufradat-release-'))
+    onCleanup(() => rm(directory, { recursive: true, force: true }))
+    execFileSync(
+      'pnpm',
+      ['--filter', 'prototype', 'mufradat:data', '--output', directory],
+      { stdio: 'pipe' },
+    )
+
+    return directory
+  },
+)
 
 function buildMufradatHandler(directory: string) {
   const mufradat = createBundledMufradatReader(
@@ -74,10 +87,16 @@ async function replaceAsset(directory: string, path: string, value: unknown) {
   )
 }
 
-it('returns both Mufradat entries in v2 and their IDs as ambiguous in the legacy response', async () => {
-  await withMufradatData(
-    async (directory) => {
-      const read = buildMufradatHandler(directory)
+describe('Mufradat release bundle', () => {
+  // The package build has its own deadline, separate from the handler checks.
+  itWithReleaseMufradat.beforeAll(({ releaseDirectory }) =>
+    access(join(releaseDirectory, 'manifest.json')),
+  )
+
+  itWithReleaseMufradat(
+    'returns both Mufradat entries in v2 and their IDs as ambiguous in the legacy response',
+    async ({ releaseDirectory }) => {
+      const read = buildMufradatHandler(releaseDirectory)
       const response = await read(
         new Request(
           'https://example.com/functions/v1/quran-reader/v2/mufradat/entries?root=بعد',
@@ -99,13 +118,11 @@ it('returns both Mufradat entries in v2 and their IDs as ambiguous in the legacy
         ids: ['jk-l1592', 'jk-l1605'],
       })
     },
-    { expanded: true },
   )
-})
 
-it('returns both reviewed Mufradat matches for بعد through the registered function', async () => {
-  await withMufradatData(
-    async (directory) => {
+  itWithReleaseMufradat(
+    'returns both reviewed Mufradat matches for بعد through the registered function',
+    async ({ releaseDirectory }) => {
       const registered =
         Promise.withResolvers<(request: Request) => Promise<Response>>()
       const packaged = new URL('../mufradat-data/', import.meta.url)
@@ -119,7 +136,7 @@ it('returns both reviewed Mufradat matches for بعد through the registered fun
           return readFile(
             new URL(
               path.href.slice(packaged.href.length),
-              pathToFileURL(`${directory}/`),
+              pathToFileURL(`${releaseDirectory}/`),
             ),
           )
         },
@@ -142,37 +159,31 @@ it('returns both reviewed Mufradat matches for بعد through the registered fun
         vi.unstubAllGlobals()
       }
     },
-    { expanded: true },
   )
-})
 
-it('returns four reviewed Al-Baqarah matches from release data', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'mufradat-release-'))
-  try {
-    execFileSync(
-      'pnpm',
-      ['--filter', 'prototype', 'mufradat:data', '--output', directory],
-      { stdio: 'pipe' },
-    )
-    const read = buildMufradatHandler(directory)
-    const results = await Promise.all(
-      ['كتب', 'رزق', 'نفق', 'علم'].map(async (root) => {
-        const response = await read(
-          buildMufradatRequest(new URLSearchParams({ root }).toString()),
-        )
-        expect(response.status).toBe(200)
-        return MufradatResponseSchema.parse(await response.json())
-      }),
-    )
-    expect(results).toMatchObject([
-      { status: 'matched', entry: { id: 'jk-l13005', headword: 'كتب' } },
-      { status: 'matched', entry: { id: 'jk-l5926', headword: 'رزق' } },
-      { status: 'matched', entry: { id: 'jk-l15505', headword: 'نفق' } },
-      { status: 'matched', entry: { id: 'jk-l10519', headword: 'علم' } },
-    ])
-  } finally {
-    await rm(directory, { recursive: true, force: true })
-  }
+  itWithReleaseMufradat(
+    'returns four reviewed Al-Baqarah matches from release data',
+    async ({ releaseDirectory }) => {
+      const read = buildMufradatHandler(releaseDirectory)
+
+      const results = await Promise.all(
+        ['كتب', 'رزق', 'نفق', 'علم'].map(async (root) => {
+          const response = await read(
+            buildMufradatRequest(new URLSearchParams({ root }).toString()),
+          )
+          expect(response.status).toBe(200)
+          return MufradatResponseSchema.parse(await response.json())
+        }),
+      )
+
+      expect(results).toMatchObject([
+        { status: 'matched', entry: { id: 'jk-l13005', headword: 'كتب' } },
+        { status: 'matched', entry: { id: 'jk-l5926', headword: 'رزق' } },
+        { status: 'matched', entry: { id: 'jk-l15505', headword: 'نفق' } },
+        { status: 'matched', entry: { id: 'jk-l10519', headword: 'علم' } },
+      ])
+    },
+  )
 })
 
 it('returns the Arabic entry without Quran Foundation credentials', async () => {
