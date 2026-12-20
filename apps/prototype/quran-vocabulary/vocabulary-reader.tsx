@@ -1,9 +1,11 @@
+import { vocabularyLibraryPath } from './paths'
 import { AccountLink, Button } from '@scratch-pages/ui'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 import {
   createRootRouteWithContext,
   createRouter,
+  retainSearchParams,
   RouterProvider,
 } from '@tanstack/react-router'
 import {
@@ -43,11 +45,13 @@ const rootRoute = createRootRouteWithContext<Context>()({
     const word = wordReferenceSchema.safeParse(search.word)
 
     return {
+      origin: search.origin === 1 ? 1 : undefined,
       page: typeof value === 'number' && validPage(value) ? value : 1,
       view: search.view === 'word' && word.success ? 'word' : 'read',
       word: word.success && search.view === 'word' ? word.data : undefined,
     }
   },
+  search: { middlewares: [retainSearchParams(['origin'])] },
   component: Reader,
 })
 
@@ -102,7 +106,7 @@ function Reader() {
     null,
   )
   const source = useMemo(() => createQulSource(), [])
-  const { page, view, word } = rootRoute.useSearch()
+  const { page, view, word, origin } = rootRoute.useSearch()
   const navigate = rootRoute.useNavigate()
 
   useEffect(() => {
@@ -251,8 +255,8 @@ function Reader() {
   }, [page, pageAttempt, source, view, word])
 
   useEffect(() => {
-    localStorage.setItem('quran-vocabulary-page', String(page))
-  }, [page])
+    if (!origin) localStorage.setItem('quran-vocabulary-page', String(page))
+  }, [origin, page])
 
   // A retry must repeat the request even when the selected word is unchanged.
   // biome-ignore lint/correctness/useExhaustiveDependencies: attempt triggers retry
@@ -312,6 +316,8 @@ function Reader() {
         view: 'word',
         word: selected.ref,
       })
+      if (origin) search.set('origin', String(origin))
+
       const returnUrl = new URL(
         `${import.meta.env.BASE_URL}quran-vocabulary/?${search}`,
         window.location.origin,
@@ -363,6 +369,11 @@ function Reader() {
               >
                 Highlight known words
               </Button>
+            )}
+            {learningEnabled && (
+              <AccountLink href={vocabularyLibraryPath} variant="outline">
+                Learned vocabulary
+              </AccountLink>
             )}
             <nav
               aria-label="Page navigation"

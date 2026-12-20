@@ -1,3 +1,7 @@
+import {
+  vocabularyLibraryPath,
+  vocabularyLibrarySearchKeys,
+} from '../../quran-vocabulary/paths'
 import { showQuranComMushafPreview } from './quran-com-mushaf-preview'
 
 const base = import.meta.env.BASE_URL
@@ -5,7 +9,8 @@ const signInReturnKey = 'prototype-sign-in-return'
 const mushafParams = ['page', 'source']
 const readerParams = new Map<string, readonly string[]>([
   [`${base}quran/`, []],
-  [`${base}quran-vocabulary/`, ['page', 'view', 'word']],
+  [vocabularyLibraryPath, vocabularyLibrarySearchKeys],
+  [`${base}quran-vocabulary/`, ['page', 'view', 'word', 'origin']],
   [`${base}mushaf/`, mushafParams],
 ])
 const prototypePaths = new Set(
@@ -63,7 +68,10 @@ function getPublicDestination(target: string | null) {
 
   return {
     href: params.size > 0 ? `${path}?${params}` : path,
-    label: 'Return to reader',
+    label:
+      path === vocabularyLibraryPath
+        ? 'Return to learned vocabulary'
+        : 'Return to reader',
   }
 }
 

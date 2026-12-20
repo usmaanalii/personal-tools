@@ -1,0 +1,457 @@
+import { HttpResponse, http } from 'msw'
+import type { VocabularyLibraryEntry } from '@scratch-pages/api-contracts/quran-vocabulary'
+import { server } from '../../src/test-server'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, expect, test, vi } from 'vitest'
+import App from '../../src/app/app'
+import type { ReaderAuth } from '../../src/app/reader-account'
+import {
+  mockVocabularyPage,
+  readerAuth,
+  vocabularyLearningUrl,
+} from '../test-utils/vocabulary-learning'
+
+const libraryPath = `${import.meta.env.BASE_URL}quran-vocabulary/library/`
+
+function renderLibrary({
+  auth,
+  search = '',
+}: {
+  auth?: ReaderAuth
+  search?: string
+} = {}) {
+  mockVocabularyPage({ meanings: {} })
+  window.history.replaceState({}, '', libraryPath + search)
+
+  return render(<App {...(auth && { auth })} />)
+}
+
+afterEach(() => window.history.replaceState({}, '', '/'))
+
+test('offers guests a sign-in link that returns to their vocabulary library', async () => {
+  renderLibrary()
+
+  const signIn = await screen.findByRole('link', {
+    name: 'Sign in to view learned words',
+  })
+
+  expect(signIn).toHaveAttribute(
+    'href',
+    `${import.meta.env.BASE_URL}sign-in/?${new URLSearchParams({ returnTo: libraryPath })}`,
+  )
+})
+
+function buildEntry(
+  overrides: Partial<VocabularyLibraryEntry> = {},
+): VocabularyLibraryEntry {
+  return {
+    identityKey: 'كِتَاب',
+    occurrence: '2:2:2',
+    learnedAt: '2026-12-20T14:30:00Z',
+    meaning: 'the Book',
+    ...overrides,
+  }
+}
+
+function mockLibrary(
+  getResponse: () => Response,
+  removal?: {
+    readonly occurrence: string
+    readonly remove: () => Response
+    readonly undo?: (removalId: string) => Response
+  },
+) {
+  server.use(
+    http.post(vocabularyLearningUrl, async ({ request }) => {
+      const body: unknown = await request.json()
+
+      if (request.headers.get('authorization') !== 'Bearer user-session')
+        return new HttpResponse(null, { status: 401 })
+      if (!body || typeof body !== 'object' || !('action' in body))
+        return new HttpResponse(null, { status: 400 })
+      if (body.action === 'library') return getResponse()
+      if (
+        body.action === 'remove' &&
+        removal &&
+        'occurrence' in body &&
+        body.occurrence === removal.occurrence
+      )
+        return removal.remove()
+      if (
+        body.action === 'undo' &&
+        removal?.undo &&
+        'occurrence' in body &&
+        body.occurrence === removal.occurrence &&
+        'removalId' in body &&
+        typeof body.removalId === 'string'
+      )
+        return removal.undo(body.removalId)
+
+      return new HttpResponse(null, { status: 400 })
+    }),
+  )
+}
+
+test('shows one learned entry with its Arabic and contextual English meaning', async () => {
+  const entry = buildEntry()
+  mockLibrary(() => HttpResponse.json({ results: [entry] }))
+
+  renderLibrary({ auth: readerAuth })
+
+  expect(await screen.findByText('1 learned word')).toBeVisible()
+  expect(screen.getAllByText(entry.identityKey)).toHaveLength(1)
+  expect(screen.getByText('the Book')).toBeVisible()
+})
+
+test('retries retrieval after the library fails to load', async () => {
+  const entry = buildEntry()
+  const response = vi
+    .fn<() => Response>()
+    .mockImplementationOnce(() => new HttpResponse(null, { status: 503 }))
+    .mockImplementation(() => HttpResponse.json({ results: [entry] }))
+  mockLibrary(response)
+  const user = userEvent.setup()
+
+  renderLibrary({ auth: readerAuth })
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Could not load learned words',
+  )
+  await user.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByText('the Book')).toBeVisible()
+})
+
+test('shows how to learn the first word when the library is empty', async () => {
+  mockLibrary(() => HttpResponse.json({ results: [] }))
+
+  renderLibrary({ auth: readerAuth })
+
+  expect(
+    await screen.findByText(
+      'No learned words yet. In the reader, open a word and choose Mark as known.',
+    ),
+  ).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Back to reader' })).toHaveAttribute(
+    'href',
+    `${import.meta.env.BASE_URL}quran-vocabulary/`,
+  )
+})
+
+test('restores Arabic search from the URL and matches diacritised forms as separate entries', async () => {
+  const entries = [
+    buildEntry(),
+    buildEntry({
+      identityKey: 'كَتَبَ',
+      occurrence: '2:3:1',
+      meaning: 'he wrote',
+    }),
+    buildEntry({ identityKey: 'كُتُب', occurrence: '2:4:2', meaning: 'books' }),
+    buildEntry({
+      identityKey: 'عِلْم',
+      occurrence: '2:4:1',
+      meaning: 'knowledge',
+    }),
+  ]
+  mockLibrary(() => HttpResponse.json({ results: entries }))
+
+  renderLibrary({
+    auth: readerAuth,
+    search: `?${new URLSearchParams({ q: 'كتب' })}`,
+  })
+
+  expect(
+    await screen.findByRole('searchbox', { name: 'Search learned words' }),
+  ).toHaveValue('كتب')
+  expect(screen.getByText('he wrote')).toBeVisible()
+  expect(screen.getByText('books')).toBeVisible()
+  expect(screen.queryByText('the Book')).not.toBeInTheDocument()
+  expect(screen.getByText('4 learned words')).toBeVisible()
+})
+
+test('combines case-insensitive English search, oldest first and an original Surah from the URL', async () => {
+  const entries = [
+    buildEntry({ meaning: 'the Book of guidance' }),
+    buildEntry({
+      identityKey: 'صَبْر',
+      occurrence: '2:3:1',
+      meaning: 'a BOOK',
+      learnedAt: '2026-12-19T14:30:00Z',
+    }),
+    buildEntry({
+      identityKey: 'عِلْم',
+      occurrence: '1:1:1',
+      meaning: 'a book from another Surah',
+    }),
+    buildEntry({ identityKey: 'سَلَام', occurrence: '2:4:1', meaning: 'peace' }),
+  ]
+  mockLibrary(() => HttpResponse.json({ results: entries }))
+
+  renderLibrary({ auth: readerAuth, search: '?q=BoOk&sort=oldest&surah=2' })
+
+  expect(await screen.findByText('a BOOK')).toBeVisible()
+  expect(screen.getAllByRole('listitem').map((row) => row.textContent)).toEqual(
+    [
+      expect.stringContaining('a BOOK'),
+      expect.stringContaining('the Book of guidance'),
+    ],
+  )
+  expect(
+    screen.getByRole('searchbox', { name: 'Search learned words' }),
+  ).toHaveValue('BoOk')
+})
+
+test('groups Arabic-sorted results by original Surah and clears a search with no matches', async () => {
+  const entries = [
+    buildEntry({ identityKey: 'كِتَاب', meaning: 'the Book' }),
+    buildEntry({
+      identityKey: 'بَاب',
+      occurrence: '2:4:1',
+      meaning: 'door',
+      learnedAt: '2026-12-19T14:30:00Z',
+    }),
+    buildEntry({ identityKey: 'حَمْد', occurrence: '1:2:1', meaning: 'praise' }),
+  ]
+  mockLibrary(() => HttpResponse.json({ results: entries }))
+  const user = userEvent.setup()
+
+  renderLibrary({ auth: readerAuth, search: '?sort=unknown&surah=115' })
+
+  await screen.findByText('the Book')
+  await user.click(screen.getByText('Sort and filter'))
+  await user.selectOptions(screen.getByLabelText('Sort by'), 'arabic')
+  await user.click(screen.getByLabelText('Group by original Surah'))
+
+  const group = screen.getByRole('list', { name: 'البقرة' })
+  expect(
+    within(group)
+      .getAllByRole('listitem')
+      .map((row) => row.textContent),
+  ).toEqual([
+    expect.stringContaining('door'),
+    expect.stringContaining('the Book'),
+  ])
+
+  const params = new URLSearchParams(window.location.search)
+  expect(params.get('sort')).toBe('arabic')
+  expect(params.get('group')).toBe('surah')
+
+  await user.type(
+    screen.getByRole('searchbox', { name: 'Search learned words' }),
+    'nomatch',
+  )
+  expect(
+    screen.getByText('No words match your search or filters.'),
+  ).toBeVisible()
+  await user.click(
+    screen.getByRole('button', { name: 'Clear search and filters' }),
+  )
+  expect(screen.getByText('praise')).toBeVisible()
+  expect(window.location.search).toBe('')
+})
+
+test('removes a learned entry after confirmation and restores it with Undo removal', async () => {
+  const entry = buildEntry()
+  const removalId = '18500000-0000-4000-8000-000000000001'
+  const stored = new Map([[entry.identityKey, entry]])
+  server.use(
+    http.post(vocabularyLearningUrl, async ({ request }) => {
+      const body: unknown = await request.json()
+
+      if (!body || typeof body !== 'object' || !('action' in body))
+        return new HttpResponse(null, { status: 400 })
+      if (body.action === 'library')
+        return HttpResponse.json({ results: [...stored.values()] })
+      if (!('occurrence' in body) || body.occurrence !== entry.occurrence)
+        return new HttpResponse(null, { status: 400 })
+
+      if (body.action === 'remove') {
+        stored.delete(entry.identityKey)
+        return HttpResponse.json({ removalId })
+      }
+
+      if (
+        body.action === 'undo' &&
+        'removalId' in body &&
+        body.removalId === removalId
+      ) {
+        stored.set(entry.identityKey, entry)
+        return HttpResponse.json({
+          occurrence: entry.occurrence,
+          learnedAt: entry.learnedAt,
+        })
+      }
+
+      return new HttpResponse(null, { status: 400 })
+    }),
+  )
+  const user = userEvent.setup()
+
+  renderLibrary({ auth: readerAuth })
+
+  await user.click(
+    await screen.findByRole('button', { name: /Remove from known words/ }),
+  )
+  const undo = await screen.findByRole('button', { name: 'Undo removal' })
+  expect(undo).toHaveFocus()
+  expect(screen.getByText('0 learned words')).toBeVisible()
+  expect(screen.queryByText(entry.identityKey)).not.toBeInTheDocument()
+
+  await user.click(undo)
+
+  expect(await screen.findByText('the Book')).toBeVisible()
+  expect(screen.getByText('1 learned word')).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: /Remove from known words/ }),
+  ).toHaveFocus()
+})
+
+test('links a learned word to its original QUL page and word details', async () => {
+  const entry = buildEntry({ occurrence: '2:6:3' })
+  mockLibrary(() => HttpResponse.json({ results: [entry] }))
+
+  renderLibrary({ auth: readerAuth })
+
+  const origin = await screen.findByRole('link', {
+    name: 'Original word at 2:6, page 3',
+  })
+  expect(origin).toHaveAttribute(
+    'href',
+    `${import.meta.env.BASE_URL}quran-vocabulary/?${new URLSearchParams({
+      page: '3',
+      view: 'word',
+      word: entry.occurrence,
+      origin: '1',
+    })}`,
+  )
+})
+
+test('keeps the entry and offers another removal attempt when saving fails', async () => {
+  const entry = buildEntry()
+  const remove = vi
+    .fn<() => Response>()
+    .mockImplementationOnce(() => new HttpResponse(null, { status: 503 }))
+    .mockImplementation(() => HttpResponse.json({ removalId: null }))
+  mockLibrary(() => HttpResponse.json({ results: [entry] }), {
+    occurrence: entry.occurrence,
+    remove,
+  })
+  const user = userEvent.setup()
+
+  renderLibrary({ auth: readerAuth })
+
+  const button = await screen.findByRole('button', {
+    name: /Remove from known words/,
+  })
+  await user.click(button)
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Could not remove this word. Try again.',
+  )
+  expect(screen.getByText(entry.identityKey)).toBeVisible()
+  expect(button).toHaveFocus()
+
+  await user.click(button)
+
+  expect(await screen.findByText('0 learned words')).toBeVisible()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+test('updates the library when returning from a reader visit that learned a word', async () => {
+  const entry = buildEntry()
+  const stored = new Map<string, VocabularyLibraryEntry>()
+  mockLibrary(() => HttpResponse.json({ results: [...stored.values()] }))
+  renderLibrary({ auth: readerAuth })
+  await screen.findByText('0 learned words')
+  stored.set(entry.identityKey, entry)
+
+  fireEvent(window, Object.assign(new Event('pageshow'), { persisted: true }))
+
+  expect(await screen.findByText('the Book')).toBeVisible()
+})
+
+test('refreshes the library when a newer change supersedes Undo removal', async () => {
+  const entry = buildEntry()
+  const remoteEntry = buildEntry({
+    occurrence: '2:6:3',
+    meaning: 'a new original meaning',
+  })
+  const removalId = '18500000-0000-4000-8000-000000000001'
+  const stored = new Map([[entry.identityKey, entry]])
+  mockLibrary(() => HttpResponse.json({ results: [...stored.values()] }), {
+    occurrence: entry.occurrence,
+    remove: () => {
+      stored.delete(entry.identityKey)
+      return HttpResponse.json({ removalId })
+    },
+    undo: (receipt) => {
+      if (receipt !== removalId) return new HttpResponse(null, { status: 400 })
+
+      return new HttpResponse(null, { status: 409 })
+    },
+  })
+  const user = userEvent.setup()
+  renderLibrary({ auth: readerAuth })
+  await user.click(
+    await screen.findByRole('button', { name: /Remove from known words/ }),
+  )
+  const undo = await screen.findByRole('button', { name: 'Undo removal' })
+  stored.set(remoteEntry.identityKey, remoteEntry)
+
+  await user.click(undo)
+
+  expect(await screen.findByText(remoteEntry.meaning ?? '')).toBeVisible()
+  expect(
+    screen.queryByRole('button', { name: 'Undo removal' }),
+  ).not.toBeInTheDocument()
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'A newer change superseded this removal.',
+  )
+})
+
+test('returns from the account screen to the selected library filters', async () => {
+  const returnTo = `${libraryPath}?q=book&surah=2&sort=oldest&extra=ignored`
+  window.history.replaceState(
+    {},
+    '',
+    `${import.meta.env.BASE_URL}sign-in/?${new URLSearchParams({ returnTo })}`,
+  )
+
+  render(<App />)
+
+  expect(
+    screen.getByRole('link', { name: 'Return to learned vocabulary' }),
+  ).toHaveAttribute('href', `${libraryPath}?q=book&surah=2&sort=oldest`)
+})
+
+test('keeps confirmed entries visible when refreshing the library fails', async () => {
+  const entry = buildEntry()
+  const response = vi
+    .fn<() => Response>()
+    .mockImplementationOnce(() => HttpResponse.json({ results: [entry] }))
+    .mockImplementation(() => new HttpResponse(null, { status: 503 }))
+  mockLibrary(response)
+  renderLibrary({ auth: readerAuth })
+  await screen.findByText('the Book')
+
+  fireEvent(window, Object.assign(new Event('pageshow'), { persisted: true }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Could not load learned words.',
+  )
+  expect(screen.getByText('the Book')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible()
+})
+
+test('shows the original Surah selected in the URL even when it has no learned entries', async () => {
+  mockLibrary(() => HttpResponse.json({ results: [buildEntry()] }))
+  const user = userEvent.setup()
+
+  renderLibrary({ auth: readerAuth, search: '?surah=1' })
+
+  expect(
+    await screen.findByText('No words match your search or filters.'),
+  ).toBeVisible()
+  await user.click(screen.getByText('Sort and filter (active)'))
+  expect(screen.getByLabelText('Original Surah')).toHaveDisplayValue('الفاتحة')
+})

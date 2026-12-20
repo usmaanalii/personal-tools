@@ -322,3 +322,98 @@ test('opens the deletion dialog from a static callback and restores keyboard foc
   await expect(page.getByText('reader@example.test')).toBeVisible()
   expect(actions).toEqual(['verify', 'cancel'])
 })
+
+test('refreshes the learned vocabulary route and opens the saved word with the keyboard', async ({
+  page,
+  baseURL,
+}) => {
+  await mockQuranContent(page)
+  await mockGoogleSignIn(
+    page,
+    new URL('quran/', baseURL).href,
+    'library-fixture',
+  )
+  await page.route(
+    '**/functions/v1/prototype-quran-vocabulary-learning',
+    async (route) => {
+      const request = route.request()
+      const headers = { 'access-control-allow-origin': '*' }
+
+      if (request.headers().authorization !== 'Bearer access-fixture') {
+        await route.fulfill({ status: 401, headers })
+        return
+      }
+
+      const occurrence = '2:6:3'
+      const body = request.postDataJSON()
+
+      if (body.action === 'library') {
+        await route.fulfill({
+          headers,
+          json: {
+            results: [
+              {
+                identityKey: 'كَفَرُواْ',
+                occurrence,
+                meaning: 'disbelieve',
+                learnedAt: '2026-12-20T12:00:00Z',
+              },
+            ],
+          },
+        })
+        return
+      }
+
+      await route.fulfill({
+        headers,
+        json: {
+          results: body.occurrences?.includes(occurrence)
+            ? [{ occurrence, status: 'known' }]
+            : [],
+        },
+      })
+    },
+  )
+
+  await page.goto('quran-vocabulary/?page=19')
+  await page
+    .getByRole('button', { name: 'Show page controls' })
+    .click({ position: { x: 5, y: 5 } })
+  await page.getByRole('link', { name: 'Learned vocabulary' }).press('Enter')
+  await page
+    .getByRole('link', { name: 'Sign in to view learned words' })
+    .click()
+  await page.getByRole('button', { name: 'Sign in with Google' }).click()
+  await expect(page.getByText('1 learned word')).toBeVisible()
+
+  await page
+    .getByRole('searchbox', { name: 'Search learned words' })
+    .fill('DISBELIEVE')
+  await expect(page).toHaveURL(/q=DISBELIEVE/)
+  await page.reload()
+  await expect(
+    page.getByRole('searchbox', { name: 'Search learned words' }),
+  ).toHaveValue('DISBELIEVE')
+
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  const origin = page.getByRole('link', {
+    name: 'Original word at 2:6, page 3',
+  })
+  await expect(origin).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  )
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations).toEqual([])
+
+  await origin.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Word details' })).toBeVisible()
+  await expect(page).toHaveURL(/page=3&view=word/)
+  await page.goBack()
+  await expect(origin).toBeVisible()
+  await page.getByRole('link', { name: 'Back to reader' }).press('Enter')
+  await expect(
+    page.getByRole('region', { name: 'Mushaf page 19' }),
+  ).toBeVisible()
+})

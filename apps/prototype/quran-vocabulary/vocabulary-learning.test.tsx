@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse } from 'msw'
 import { afterEach, expect, it } from 'vitest'
@@ -343,4 +343,57 @@ it('clears the undo offer when another device has already relearned the word', a
 
   expect(await dialog.findByText('Known', { exact: true })).toBeVisible()
   expect(dialog.queryByRole('button', { name: 'Undo removal' })).toBeNull()
+})
+
+it('opens origin word details without changing the saved reading page', async () => {
+  const user = userEvent.setup()
+  mockVocabularyPage({ meanings: { [occurrence]: meaning } })
+  localStorage.setItem('quran-vocabulary-page', '42')
+
+  renderAtPath(`${wordDetailsPath}&origin=1`)
+
+  const dialog = await findWordDetails()
+  expect(await dialog.findByText(meaning)).toBeVisible()
+  await user.click(dialog.getByRole('button', { name: 'Close word details' }))
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  )
+  expect(localStorage.getItem('quran-vocabulary-page')).toBe('42')
+})
+
+it('links to learned vocabulary from the reader’s page controls', async () => {
+  const user = userEvent.setup()
+  mockVocabularyPage({ meanings: {} })
+
+  renderAtPath(readerPath)
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Show page controls' }),
+  )
+  expect(
+    screen.getByRole('link', { name: 'Learned vocabulary' }),
+  ).toHaveAttribute(
+    'href',
+    `${import.meta.env.BASE_URL}quran-vocabulary/library/`,
+  )
+})
+
+it('updates word details after returning from a library visit that removed the word', async () => {
+  const knownOccurrences = new Set([occurrence])
+  mockVocabularyPage({ meanings: { [occurrence]: meaning } })
+  mockVocabularyLearning({
+    occurrence,
+    getPageStatus: () =>
+      knownOccurrences.has(occurrence) ? 'known' : 'unknown',
+  })
+  renderAtPath(wordDetailsPath, readerAuth)
+  const dialog = await findWordDetails()
+  await dialog.findByRole('button', { name: 'Remove from known words' })
+  knownOccurrences.delete(occurrence)
+
+  fireEvent(window, Object.assign(new Event('pageshow'), { persisted: true }))
+
+  expect(
+    await dialog.findByRole('button', { name: 'Mark as known' }),
+  ).toBeVisible()
 })

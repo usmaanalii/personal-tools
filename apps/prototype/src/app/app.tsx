@@ -1,3 +1,4 @@
+import { vocabularyLibraryPath } from '../../quran-vocabulary/paths'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import type { Session } from '@scratch-pages/auth'
 import {
@@ -17,6 +18,9 @@ import { ReaderLoading } from '../../quran/reader-loading'
 import { ReaderAccount, type ReaderAuth } from './reader-account'
 import { prototypeShellClassName } from './prototype-shell'
 
+const VocabularyLibrary = lazy(
+  () => import('../../quran-vocabulary/library/library'),
+)
 const QuranReader = lazy(() => import('../../quran/quran-reader'))
 const VocabularyReader = lazy(
   () => import('../../quran-vocabulary/vocabulary-reader'),
@@ -34,10 +38,11 @@ const QuranDataCoverage = lazy(
 const SupabaseDemo = lazy(() => import('../../supabase/supabase-demo'))
 
 export function getPrototypeRoute() {
-  return getPrototypePathname(window.location.pathname)
-    .split('/')
-    .filter(Boolean)
-    .at(-1)
+  const pathname = getPrototypePathname(window.location.pathname)
+
+  if (pathname === vocabularyLibraryPath) return 'vocabulary-library'
+
+  return pathname.split('/').filter(Boolean).at(-1)
 }
 
 function getToolbarPlacement(route: string | undefined) {
@@ -142,6 +147,21 @@ function PrototypeRoute({
           {returnTo?.label ?? 'Back to prototypes'}
         </a>
       </main>
+    )
+  }
+
+  if (route === 'vocabulary-library') {
+    return (
+      <Suspense
+        fallback={
+          <RouteLoading
+            title="Learned vocabulary"
+            message="Loading vocabulary library…"
+          />
+        }
+      >
+        <VocabularyLibrary getAccessToken={auth?.getVocabularyAccessToken} />
+      </Suspense>
     )
   }
 

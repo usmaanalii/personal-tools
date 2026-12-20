@@ -40,6 +40,22 @@ The page controls show the percentage of selectable words confirmed as known,
 and report words whose identity could not be verified. Coverage is unavailable
 when no words can be verified or the status request fails.
 
+Open **Learned vocabulary** from the page controls, or visit
+`/quran-vocabulary/library/` under the Prototype base path. The library shows one
+entry per learned identity, with its English meaning at the original word. Open
+the origin link to see that word in the QUL reader. This visit leaves your saved
+reading page in place. Search in Arabic or English and open **Sort and filter**
+to change the order, filter by the original Surah, or group by Surah. These
+settings are kept in the URL. Remove a word from the library and use **Undo
+removal** to restore its original learning context.
+
+The library uses the existing learning feature flag and authenticated Edge
+Function. Update the function before publishing a frontend that calls its
+`library` action. If the QUL edition is replaced, update
+`quran-vocabulary/library/qul-page-starts.json` with the first word reference of
+each page in page order. The infrastructure test checks origin links against
+every word in the published page files.
+
 Learning requires the vocabulary Edge Function and its private source files.
 See the [vocabulary identity guide](../../docs/architecture/quran-vocabulary-identities.md)
 for local setup and the data publication requirements.

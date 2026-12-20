@@ -111,9 +111,16 @@ export function useVocabularyLearning({
         setPageStatusRefreshVersion((version) => version + 1)
       }
     }
+    const refreshAfterNavigation = (event: PageTransitionEvent) => {
+      if (event.persisted) refresh()
+    }
     window.addEventListener('focus', refresh)
+    window.addEventListener('pageshow', refreshAfterNavigation)
 
-    return () => window.removeEventListener('focus', refresh)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener('pageshow', refreshAfterNavigation)
+    }
   }, [client])
 
   const currentPageStatuses =

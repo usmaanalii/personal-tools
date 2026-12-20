@@ -1,5 +1,6 @@
 import {
   VocabularyLearnedWordSchema,
+  VocabularyLibrarySchema,
   VocabularyPageStatusSchema,
 } from '@scratch-pages/api-contracts/quran-vocabulary'
 import { getSupabaseConfig } from '../src/app/supabase-config'
@@ -44,6 +45,11 @@ export function createLearningClient(getToken: () => Promise<string>) {
   }
 
   return {
+    async getLibrary(signal: AbortSignal) {
+      return VocabularyLibrarySchema.parse(
+        await request({ action: 'library' }, signal),
+      ).results
+    },
     async getPageStatus(occurrences: readonly string[], signal: AbortSignal) {
       return VocabularyPageStatusSchema.parse(
         await request({ action: 'page', occurrences }, signal),

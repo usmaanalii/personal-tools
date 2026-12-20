@@ -268,3 +268,58 @@ test('returns 400 for a learning request above the vocabulary body limit', async
   expect(response.status).toBe(400)
   expect(await response.json()).toEqual({ error: 'invalid_request' })
 })
+
+test('returns the original contextual meanings for the owner’s learned words across storage pages', async () => {
+  const anotherOccurrence = '1:1:1'
+  const anotherIdentity = 'بِسْم'
+  const learnedAt = '2026-12-20T14:30:00.000Z'
+  const endpoint = createTestLearningEndpoint({
+    meanings: { [occurrence]: 'the Book', [anotherOccurrence]: 'In the name' },
+  })
+  mockSignedInOwner()
+  server.use(
+    http.get(
+      `${supabaseUrl}/rest/v1/prototype_quran_vocabulary__known_words`,
+      ({ request }) => {
+        if (request.headers.get('authorization') !== authorization) {
+          return new HttpResponse(null, { status: 401 })
+        }
+
+        const cursor = new URL(request.url).searchParams.get('identity_key')
+
+        if (!cursor) {
+          return HttpResponse.json([
+            {
+              occurrence: anotherOccurrence,
+              identity_key: anotherIdentity,
+              learned_at: learnedAt,
+            },
+          ])
+        }
+
+        if (cursor === `gt.${anotherIdentity}`) {
+          return HttpResponse.json([
+            { occurrence, identity_key: identity, learned_at: learnedAt },
+          ])
+        }
+
+        return HttpResponse.json([])
+      },
+    ),
+  )
+
+  const response = await endpoint(buildLearningRequest({ action: 'library' }))
+
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual({
+    results: [
+      {
+        occurrence: anotherOccurrence,
+        identityKey: anotherIdentity,
+        learnedAt,
+        meaning: 'In the name',
+      },
+      { occurrence, identityKey: identity, learnedAt, meaning: 'the Book' },
+    ],
+  })
+})

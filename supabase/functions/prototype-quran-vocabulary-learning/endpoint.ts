@@ -3,6 +3,7 @@ import {
   VocabularyArabicKeySchema,
   VocabularyBatchRequestSchema,
   VocabularyOccurrenceSchema,
+  type VocabularyLibraryEntry,
 } from '../../../packages/api-contracts/src/quran-vocabulary.ts'
 import type { loadVocabularyIndex } from '../prototype-vocabulary-identities/batch.ts'
 import { readVocabularyJson } from '../_shared/quran-vocabulary-request.ts'
@@ -17,6 +18,7 @@ type Configuration = {
 }
 
 const learningRequest = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('library') }),
   VocabularyBatchRequestSchema.extend({ action: z.literal('page') }),
   z.strictObject({
     action: z.literal('learn'),
@@ -37,6 +39,9 @@ const learnedWord = z.object({
   occurrence: VocabularyOccurrenceSchema,
   learned_at: z.iso.datetime({ offset: true }),
 })
+const libraryRows = z.array(
+  learnedWord.extend({ identity_key: VocabularyArabicKeySchema }),
+)
 // PostgREST serializes a null composite as a row whose fields are all null.
 const undoResult = learnedWord
   .or(z.object({ occurrence: z.null(), learned_at: z.null() }))
@@ -84,6 +89,51 @@ export function createVocabularyLearningEndpoint({
     return response.json()
   }
 
+  async function getLibrary(
+    authorization: string,
+    ownerId: string,
+  ): Promise<readonly VocabularyLibraryEntry[]> {
+    const url = new URL(
+      '/rest/v1/prototype_quran_vocabulary__known_words',
+      supabaseUrl,
+    )
+    url.search = new URLSearchParams({
+      select: 'identity_key,occurrence,learned_at',
+      user_id: `eq.${ownerId}`,
+      removal_id: 'is.null',
+      order: 'identity_key.asc',
+    }).toString()
+    let savedWords: z.infer<typeof libraryRows> = []
+
+    while (true) {
+      const response = await fetch(url, {
+        headers: { apikey: publicKey, authorization },
+        redirect: 'error',
+      })
+
+      if (!response.ok) throw new Error('Learning storage unavailable')
+
+      const rows = libraryRows.parse(await response.json())
+      const last = rows.at(-1)
+
+      if (!last) break
+
+      savedWords = [...savedWords, ...rows]
+      url.searchParams.set('identity_key', `gt.${last.identity_key}`)
+    }
+
+    if (savedWords.length === 0) return []
+
+    const meanings = await loadMeanings()
+
+    return savedWords.map(({ identity_key, occurrence, learned_at }) => ({
+      identityKey: identity_key,
+      occurrence,
+      learnedAt: learned_at,
+      meaning: meanings[occurrence]?.trim() || null,
+    }))
+  }
+
   async function handleLearningPost(request: Request) {
     const authorization = request.headers.get('authorization')
 
@@ -108,6 +158,13 @@ export function createVocabularyLearningEndpoint({
       const input = learningRequest.safeParse(await readVocabularyJson(request))
 
       if (!input.success) return json({ error: 'invalid_request' }, 400)
+
+      if (input.data.action === 'library') {
+        return json(
+          { results: await getLibrary(authorization, account.id) },
+          200,
+        )
+      }
 
       const index = await loadIndex()
 

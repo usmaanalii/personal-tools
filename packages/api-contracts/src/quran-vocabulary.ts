@@ -64,3 +64,14 @@ export const VocabularyLearnedWordSchema = z.object({
   occurrence: VocabularyOccurrenceSchema,
   learnedAt: z.iso.datetime({ offset: true }),
 })
+
+export const VocabularyLibraryEntrySchema = VocabularyLearnedWordSchema.extend({
+  identityKey: VocabularyArabicKeySchema,
+  meaning: z.string().min(1).nullable(),
+})
+export const VocabularyLibrarySchema = z.object({
+  results: z.array(VocabularyLibraryEntrySchema),
+})
+export type VocabularyLibraryEntry = z.infer<
+  typeof VocabularyLibraryEntrySchema
+>
