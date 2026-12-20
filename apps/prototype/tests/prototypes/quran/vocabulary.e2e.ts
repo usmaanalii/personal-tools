@@ -158,6 +158,28 @@ test('keeps word navigation visible with a long meaning in landscape', async ({
   expect((bounds?.y ?? 0) + (bounds?.height ?? 0)).toBeLessThanOrEqual(240)
 })
 
+test('shows the long meaning above word navigation in landscape', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 750, height: 342 })
+  await page.goto('quran-vocabulary/?page=19')
+  await page.getByRole('button', { name: 'وَٱلۡعَٰكِفِينَ' }).click()
+  const meaning = page.getByText(
+    'and those who seclude themselves for devotion and prayer',
+  )
+  await expect(meaning).toBeVisible()
+  const meaningBounds = await meaning.boundingBox()
+  const navigationBounds = await page
+    .getByRole('navigation', { name: 'Word navigation' })
+    .boundingBox()
+
+  expect(meaningBounds).not.toBeNull()
+  expect(navigationBounds).not.toBeNull()
+  expect(
+    (meaningBounds?.y ?? 0) + (meaningBounds?.height ?? 0),
+  ).toBeLessThanOrEqual(navigationBounds?.y ?? 0)
+})
+
 test('gives the selected Arabic word more space than the reference', async ({
   page,
 }) => {

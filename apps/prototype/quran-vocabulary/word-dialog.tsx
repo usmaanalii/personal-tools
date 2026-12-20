@@ -94,7 +94,11 @@ export function WordDialog({
                   Surah {selected.ref.split(':')[0]}, ayah{' '}
                   {selected.ref.split(':')[1]}
                 </p>
-                <p lang="ar" dir="rtl" className="text-5xl leading-relaxed">
+                <p
+                  lang="ar"
+                  dir="rtl"
+                  className="text-5xl leading-relaxed landscape:my-2"
+                >
                   {selected.text}
                 </p>
                 <p className="text-xl" role="status">

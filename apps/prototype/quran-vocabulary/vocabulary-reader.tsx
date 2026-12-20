@@ -266,7 +266,7 @@ function Reader() {
       className={`${prototypeShellClassName} h-dvh bg-ui-background font-ui-body`}
     >
       {controlsOpen && (
-        <header className="fixed top-[env(safe-area-inset-top)] right-[env(safe-area-inset-right)] left-[env(safe-area-inset-left)] z-20 mx-auto max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-[44rem] overflow-y-auto rounded-ui-card border border-ui-border bg-ui-surface shadow-ui-card">
+        <header className="fixed top-[env(safe-area-inset-top)] right-[env(safe-area-inset-right)] left-[env(safe-area-inset-left)] z-20 mx-auto max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-[44rem] overflow-y-auto rounded-ui-card border border-ui-border bg-ui-surface text-ui-foreground shadow-ui-card">
           <div ref={controls} className="p-4">
             <PrototypeToolbarSlot />
             <p className="text-sm">
