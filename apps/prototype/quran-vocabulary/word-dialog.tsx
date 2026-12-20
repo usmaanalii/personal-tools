@@ -73,10 +73,10 @@ export function WordDialog({
   return (
     <DialogRoot open={selected !== null} onOpenChange={onOpenChange}>
       <DialogContent
-        className="!m-0 !h-dvh !max-h-none !w-full !rounded-none !border-0 !overflow-hidden flex flex-col"
+        className="!m-0 !h-dvh !max-h-none !w-full !rounded-none !border-0 !overflow-hidden flex flex-col pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]"
         onCloseAutoFocus={onCloseAutoFocus}
       >
-        <header className="flex shrink-0 items-center justify-between gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <header className="flex shrink-0 items-center justify-between gap-4 pt-[max(1rem,env(safe-area-inset-top))]">
           <DialogTitle className="m-0">Word details</DialogTitle>
           <DialogClose asChild>
             <Button variant="outline" size="compact">
@@ -84,7 +84,7 @@ export function WordDialog({
             </Button>
           </DialogClose>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 text-center">
+        <div className="min-h-0 flex-1 overflow-y-auto py-4 text-center">
           {loadingWord ? (
             <p role="status">Loading word…</p>
           ) : (
@@ -122,7 +122,7 @@ export function WordDialog({
         </div>
         <nav
           aria-label="Word navigation"
-          className="flex shrink-0 justify-between gap-4 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+          className="flex shrink-0 justify-between gap-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
         >
           <Button
             ref={previousButton}

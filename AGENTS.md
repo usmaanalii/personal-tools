@@ -6,6 +6,7 @@ This file owns rules shared by the personal-tools workspace. App-specific additi
 - Keep each app independently buildable, testable, and documented in its own `apps/<name>` directory.
 - Run an app with `pnpm --filter <app-name> dev`; use the root scripts for the current default app.
 - Keep app-specific code in its app directory. Add shared packages only when multiple apps need the same code.
+- Use short relative imports for nearby files and the app alias for deep imports within the same app (`@/` in Next.js, `@prototype/` in Prototype). Import shared code through the workspace package's declared exports. When changing an alias, verify it in each tool that loads it because TypeScript's `paths` setting does not rewrite imports.
 - Treat all `VITE_*` values as public browser configuration. Never put service-role keys or other secrets in frontend code.
 - Keep Supabase schema changes in migrations and require Row Level Security for tables exposed to client applications. Follow the [database guide](docs/database/README.md) to regenerate the schema reference after changing database objects or access rules.
 - See `.github/workflows/README.md` for CI-specific workflow conventions.

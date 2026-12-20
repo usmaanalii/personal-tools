@@ -233,6 +233,38 @@ test('contains keyboard focus and returns it to the selected word on Escape', as
   await expect(word).toBeFocused()
 })
 
+test('keeps word detail controls inside the landscape safe area', async ({
+  page,
+}) => {
+  const viewport = { width: 844, height: 390 }
+  const insets = { top: 24, left: 48, right: 32, bottom: 24 }
+  await page.setViewportSize(viewport)
+  const device = await page.context().newCDPSession(page)
+  await device.send('Emulation.setSafeAreaInsetsOverride', { insets })
+
+  await page.goto('quran-vocabulary/?page=1&view=word&word=1%3A1%3A2')
+
+  const dialog = page.getByRole('dialog', { name: 'Word details' })
+  for (const name of ['Close word details', 'Previous word', 'Next word']) {
+    const control = dialog.getByRole('button', { name, exact: true })
+    await expect(control).toBeInViewport({ ratio: 1 })
+    const bounds = await control.evaluate((element) => {
+      const { top, left, right, bottom } = element.getBoundingClientRect()
+
+      return { top, left, right, bottom }
+    })
+
+    expect.soft(bounds.top, name).toBeGreaterThanOrEqual(insets.top)
+    expect.soft(bounds.left, name).toBeGreaterThanOrEqual(insets.left)
+    expect
+      .soft(bounds.right, name)
+      .toBeLessThanOrEqual(viewport.width - insets.right)
+    expect
+      .soft(bounds.bottom, name)
+      .toBeLessThanOrEqual(viewport.height - insets.bottom)
+  }
+})
+
 test('keeps word navigation visible with a long meaning in landscape', async ({
   page,
 }) => {
