@@ -103,6 +103,29 @@ test('keeps the revealed toolbar inside the device safe area without moving the 
     .toBeLessThanOrEqual(621)
 })
 
+test('provides 44-pixel touch targets for the Mushaf account and page controls', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto('./mushaf/?page=19')
+  await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
+
+  for (const control of [
+    page.getByRole('button', { name: 'Go', exact: true }),
+    page.getByRole('link', { name: 'Home', exact: true }),
+    page.getByRole('link', { name: 'Sign in', exact: true }),
+    page.getByRole('combobox', { name: 'Mushaf source' }),
+    page.getByRole('spinbutton', { name: 'Page number' }),
+    page.getByRole('button', { name: 'Previous page' }),
+    page.getByRole('button', { name: 'Next page' }),
+    page.getByRole('button', { name: 'Close page controls' }),
+  ]) {
+    const bounds = await control.boundingBox()
+    expect.soft(bounds?.width, `${control} width`).toBeGreaterThanOrEqual(44)
+    expect.soft(bounds?.height, `${control} height`).toBeGreaterThanOrEqual(44)
+  }
+})
+
 test('keeps the whole reading page stationary within the viewport', async ({
   page,
 }) => {

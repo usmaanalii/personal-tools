@@ -254,7 +254,12 @@ export default function MushafLab({
                         }
                       />
                     </label>
-                    <Button type="submit" variant="outline" size="compact">
+                    <Button
+                      type="submit"
+                      variant="outline"
+                      size="compact"
+                      className="min-w-11"
+                    >
                       Go
                     </Button>
                   </form>
