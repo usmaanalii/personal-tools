@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
+import { posix } from 'node:path'
 import test from 'node:test'
 import { verificationPlan } from '../release-shared/verification-inputs.mjs'
 
@@ -130,7 +131,7 @@ for (const [scenario, paths, expected] of [
   })
 }
 
-test('changes to each declared workspace dependency select its application consumers', () => {
+test('changes to exported workspace dependencies select their application consumers', () => {
   const readWorkspaceManifest = (directory) =>
     JSON.parse(
       readFileSync(
@@ -138,10 +139,16 @@ test('changes to each declared workspace dependency select its application consu
         'utf8',
       ),
     )
-  const packages = new Map(
-    readdirSync(new URL('../../packages/', import.meta.url)).map((entry) => {
-      const directory = `packages/${entry}`
-      return [readWorkspaceManifest(directory).name, directory]
+  const packageDirectories = readdirSync(
+    new URL('../../packages/', import.meta.url),
+  ).map((entry) => `packages/${entry}`)
+  const workspaceDependencies = new Map(
+    [...packageDirectories, 'supabase/functions'].map((directory) => {
+      const { name, exports } = readWorkspaceManifest(directory)
+      const targets =
+        typeof exports === 'string' ? [exports] : Object.values(exports)
+
+      return [name, targets.map((target) => posix.join(directory, target))]
     }),
   )
   const consumers = [
@@ -159,14 +166,17 @@ test('changes to each declared workspace dependency select its application consu
       ([, version]) => version.startsWith('workspace:'),
     )
     for (const [name] of externalWorkspacePackages) {
-      const dependency = packages.get(name)
+      const changedPaths = workspaceDependencies.get(name)
       assert.ok(
-        dependency,
+        changedPaths?.length,
         `Unmapped workspace dependency ${name} of ${directory}`,
       )
-      const { tasks } = verificationPlan([`${dependency}/src/index.ts`])
-      for (const task of required) {
-        assert.ok(tasks.has(task), `${name} changes must select ${task}`)
+
+      for (const path of changedPaths) {
+        const { tasks } = verificationPlan([path])
+        for (const task of required) {
+          assert.ok(tasks.has(task), `${path} changes must select ${task}`)
+        }
       }
     }
   }

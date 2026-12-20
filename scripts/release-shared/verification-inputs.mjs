@@ -44,6 +44,7 @@ const rootInputs = new Map([
   ['supabase/config.toml', ['functions', 'database']],
   ['supabase/seed.sql', ['database']],
   ['supabase/functions/package.json', generators],
+  ['supabase/functions/prototype-vocabulary-identities/batch.ts', generators],
 ])
 
 const prefixes = [
