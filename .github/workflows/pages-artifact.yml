@@ -57,6 +57,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_QURAN_VOCABULARY_LEARNING: ${{ github.ref == 'refs/heads/main' && vars.VITE_QURAN_VOCABULARY_LEARNING == 'true' && 'true' || 'false' }}
           VITE_ACCOUNT_DELETION_ENABLED: ${{ github.ref == 'refs/heads/main' && 'true' || 'false' }}
           VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE: ${{ github.ref == 'refs/heads/main' && (vars.PROTOTYPE_POLICY_EFFECTIVE_DATE || vars.PLAYGROUND_POLICY_EFFECTIVE_DATE) || '' }}
           PROTOTYPE_POLICY_CONTACT: ${{ secrets.prototype_policy_contact }}
