@@ -122,15 +122,17 @@ export function ReaderDesignLibrary({
             key={label}
             aria-label={view === 'By root' ? `Root ${label}` : label}
           >
-            <header className="mb-2 flex items-center justify-between gap-2 border-b-2 border-ui-primary pb-2">
+            <header
+              dir={view === 'By root' ? 'rtl' : undefined}
+              className="mb-2 flex items-center justify-between gap-2 border-b-2 border-ui-primary pb-2"
+            >
               <h3
                 lang={view === 'By root' ? 'ar' : undefined}
-                dir={view === 'By root' ? 'rtl' : undefined}
                 className="m-0 text-lg font-bold"
               >
                 {label}
               </h3>
-              <span className="text-sm text-ui-muted">
+              <span dir="ltr" className="text-sm text-ui-muted">
                 {entries.length} {entries.length === 1 ? 'word' : 'words'}
               </span>
             </header>
