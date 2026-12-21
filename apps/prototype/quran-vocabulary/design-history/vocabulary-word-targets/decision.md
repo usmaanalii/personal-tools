@@ -10,7 +10,7 @@ The smallest word target on the first page of the Quran vocabulary reader measur
 
 ## Decision and evidence
 
-The direction is proposed. Owner review, alternative mockups and final verification are pending. The audit records the shipped baseline and its limits. The local captures show the default Read view and first word’s detail dialog. The QPC V2 font and English word-by-word translation have unconfirmed licences in QUL, so the catalogue uses a link to the live prototype for visual context.
+The direction is proposed. Owner review, alternative mockups and final verification were pending at the time of the audit. The audit records the shipped baseline and its limits. Its local captures show the default Read view and first word’s detail dialog. The audit used a link to the live prototype because publication permission for the QPC V2 font and English word-by-word translation had yet to be confirmed.
 
 [Open page 1 in the Quran vocabulary reader](https://usmaanalii.github.io/personal-tools/quran-vocabulary/?page=1&view=read) · [QPC V2 Font](https://qul.tarteel.ai/resources/font/qpc-v2-font) · [Word-by-word translation](https://qul.tarteel.ai/resources/translation/english-word-by-word-translation)
 
@@ -33,4 +33,4 @@ Playwright loaded the Read view from source revision `211b09b8bbd8486f249a801222
 
 The temporary variants ran on the same reader and left word positions, glyph order and box sizes intact. On all five pages at 390 × 844 and 320 × 568, the sampled near miss opened the same dialog as a direct tap on that word, and a direct tap on a neighbour still opened the neighbour. Browse words opened the first word, Next advanced, Escape returned focus to Browse words, and Enter reopened the dialog.
 
-Matched 390 × 844 screenshots show the baseline Read view, direct-tap and near-miss Word details, and the Browse words entry and following word. The 320 × 568 captures show the compact placement in the page controls. The captures remain local because the QUL font and translation licences are unconfirmed. Physical touch and screen readers were outside this experiment. The design remains proposed.
+Matched 390 × 844 screenshots show the baseline Read view, direct-tap and near-miss Word details, and the Browse words entry and following word. The 320 × 568 captures show the compact placement in the page controls. The owner approved publishing two page 19 screenshots, one for each alternative. Physical touch and screen readers were outside this experiment. The design remains proposed.

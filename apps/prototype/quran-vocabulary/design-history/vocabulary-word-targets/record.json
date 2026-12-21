@@ -22,6 +22,32 @@
       "command": "/impeccable audit",
       "skillVersion": "4.13.16 (engine 0.1.51)",
       "publication": "approved"
+    },
+    {
+      "id": "2026-12-21t16-25-55z-page-19-tap-margin",
+      "kind": "screenshot",
+      "phase": "alternative",
+      "capturedAt": "2026-12-21T16:25:55Z",
+      "revision": "211b09b8bbd8486f249a8012223f8fdea9523363",
+      "state": "Page 19 Word details after an emulated touch just outside the word target",
+      "viewport": "390 × 844 CSS px",
+      "fixture": "Signed-out Chromium with local QUL assets and external origins blocked; temporary tap-margin variant",
+      "file": "evidence/2026-12-21-page-19-tap-margin-word.png",
+      "alt": "Full-screen Word details for a word in Surah 2, aayah 123, with its English meaning and Previous and Next word controls",
+      "publication": "approved"
+    },
+    {
+      "id": "2026-12-21t16-28-29z-page-19-compact-browse",
+      "kind": "screenshot",
+      "phase": "alternative",
+      "capturedAt": "2026-12-21T16:28:29Z",
+      "revision": "211b09b8bbd8486f249a8012223f8fdea9523363",
+      "state": "Page 19 Read view with Browse words in the expanded page controls",
+      "viewport": "320 × 568 CSS px",
+      "fixture": "Signed-out Chromium with local QUL assets and external origins blocked; temporary Browse words variant",
+      "file": "evidence/2026-12-21-page-19-compact-browse-entry.png",
+      "alt": "Expanded page controls showing a Browse words button beside Next page, above the visible lower portion of Mushaf page 19",
+      "publication": "approved"
     }
   ]
 }
