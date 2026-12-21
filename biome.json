@@ -19,6 +19,7 @@
       "**",
       "!apps/prototype/data/quran/foundation-chapters-1-2.json",
       "!apps/prototype/public/qul/*.json",
+      "!**/design-history/*/evidence/**/*.md",
       "!docs/database/schema.md"
     ],
     "indentStyle": "space",

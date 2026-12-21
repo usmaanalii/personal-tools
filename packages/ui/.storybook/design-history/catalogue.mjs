@@ -1,0 +1,123 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, relative, sep } from 'node:path'
+import { JSON_SCHEMA, load } from 'js-yaml'
+import { readDesignRecords } from './records.mjs'
+
+function markdown(contents) {
+  return `<Markdown options={{disableParsingRawHTML: true}}>{${JSON.stringify(contents)}}</Markdown>`
+}
+
+function renderEvidence(entry, directory, output, index) {
+  const variable = `evidence${index}`
+  const path = join(directory, entry.file)
+  const importedPath = relative(output, path).split(sep).join('/')
+  const imported = `import ${variable} from ${JSON.stringify(`./${importedPath}?url&no-inline`)}`
+  const scope = `${entry.phase} · ${entry.capturedAt} · ${entry.state} · ${entry.viewport} · ${entry.fixture}`
+
+  if (entry.kind === 'screenshot' || entry.kind === 'mockup') {
+    return {
+      imported,
+      body: `<figure><img src={${variable}} alt={${JSON.stringify(entry.alt)}} loading="lazy" style={{maxWidth: "100%", height: "auto"}} /><figcaption>{${JSON.stringify(`${entry.kind} · ${scope}`)}}</figcaption></figure>`,
+    }
+  }
+
+  const original = readFileSync(path, 'utf8')
+  const frontMatter = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(original)
+  const metadata = frontMatter
+    ? load(frontMatter[1], { schema: JSON_SCHEMA })
+    : {}
+  const report = frontMatter ? original.slice(frontMatter[0].length) : original
+  const score = Number.isFinite(metadata?.total_score)
+    ? `${metadata.total_score}/${metadata.max_score ?? '?'}`
+    : 'Score unavailable'
+
+  return {
+    imported,
+    assessment: {
+      kind: entry.kind,
+      score,
+      key:
+        metadata?.target_identity && Number.isFinite(metadata.max_score)
+          ? JSON.stringify([
+              metadata.target_identity,
+              metadata.max_score,
+              metadata.na_heuristics,
+              entry.skillVersion,
+              entry.viewport,
+              entry.state,
+              entry.fixture,
+            ])
+          : undefined,
+    },
+    body: [
+      `<h3>{${JSON.stringify(`${entry.kind === 'audit' ? 'Audit' : 'Critique'} · ${score}`)}}</h3>`,
+      `<p>{${JSON.stringify(scope)}}</p>`,
+      `<p>{${JSON.stringify(`${entry.command} · Impeccable ${entry.skillVersion} · Revision ${entry.revision}`)}}</p>`,
+      markdown(report),
+      `<p><a href={${variable}} download>Original report</a></p>`,
+    ].join('\n\n'),
+  }
+}
+
+function renderScoreHistory(entries, kind) {
+  const reports = entries.flatMap(({ assessment }) =>
+    assessment?.kind === kind ? [assessment] : [],
+  )
+  if (reports.length < 2) return []
+
+  const groups = Map.groupBy(reports, ({ key }, index) => key ?? index)
+  const label = kind === 'critique' ? 'Critique scores' : 'Audit scores'
+  const lines = [...groups.values()]
+    .filter((group) => group.length > 1)
+    .map((group) => `${label} · ${group.map(({ score }) => score).join(' → ')}`)
+
+  if (groups.size > 1) {
+    lines.push(
+      `${label} · Review conditions differ or comparison details are missing.`,
+    )
+  }
+
+  return lines.map((line) => `<p>{${JSON.stringify(line)}}</p>`)
+}
+
+export function generateDesignHistory(root, output, { preview = false } = {}) {
+  const records = readDesignRecords(root).filter(
+    ({ metadata }) => preview || metadata.publication === 'approved',
+  )
+  const pagesDirectory = join(output, preview ? 'preview' : 'public')
+  mkdirSync(pagesDirectory, { recursive: true })
+
+  return records.map(({ metadata, decision, directory }) => {
+    const { id, title, domain, owner, date, status, issue, target } = metadata
+    const page = join(pagesDirectory, `${id}.mdx`)
+    const label = `Design History/${domain}/${owner}/${date} · ${title}`
+      .replaceAll('&', '&amp;')
+      .replaceAll('"', '&quot;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+    const entries = metadata.evidence
+      .filter((entry) => preview || entry.publication === 'approved')
+      .sort((left, right) => left.capturedAt.localeCompare(right.capturedAt))
+      .map((entry, index) =>
+        renderEvidence(entry, directory, pagesDirectory, index),
+      )
+    const source = [
+      "import { Markdown, Meta } from '@storybook/addon-docs/blocks'",
+      ...entries.map(({ imported }) => imported),
+      `<Meta id="design-history-${id}" title="${label}" />`,
+      `<p><time dateTime="${date}">${date}</time> · {${JSON.stringify(status)}} · <a href={${JSON.stringify(issue)}}>Linked issue</a></p>`,
+      `<p>{${JSON.stringify(target)}}</p>`,
+      markdown(decision),
+      '## Evidence',
+      ...renderScoreHistory(entries, 'critique'),
+      ...renderScoreHistory(entries, 'audit'),
+      ...entries.map(({ body }) => body),
+      ...(entries.length
+        ? []
+        : ['No evidence has been approved for publication.']),
+    ].join('\n\n')
+    writeFileSync(page, source)
+
+    return page
+  })
+}

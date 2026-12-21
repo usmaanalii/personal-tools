@@ -2,6 +2,8 @@
 
 Scope: `usmaanalii/personal-tools` only. This catalogue is a set of external research references, **not** an installed skill registry. ChatGPT and coding agents should fetch the relevant upstream instructions at task time. Do not copy, install, pin, or modify skills without separate approval.
 
+Use the [Design History workflow](../component-development.md#design-history) to capture evidence as part of a manually requested Impeccable run.
+
 ## Selection principles
 
 - Choose 1–3 complementary perspectives for a task, rather than loading every skill.

@@ -2,8 +2,19 @@ import { fileURLToPath } from 'node:url'
 import type { StorybookConfig } from '@storybook/react-vite'
 import tailwindcss from '@tailwindcss/vite'
 import { mergeConfig } from 'vite'
+import { generateDesignHistory } from './design-history/catalogue.mjs'
 
 const embedded = process.env.STORYBOOK_EMBEDDED_IN_PROTOTYPE === '1'
+const designHistory = generateDesignHistory(
+  fileURLToPath(new URL('../../../', import.meta.url)),
+  fileURLToPath(new URL('./.generated-design-history/', import.meta.url)),
+  {
+    preview:
+      !embedded &&
+      !process.env.CI &&
+      process.env.STORYBOOK_DESIGN_HISTORY_PREVIEW === '1',
+  },
+)
 
 const config: StorybookConfig = {
   stories: [
@@ -13,6 +24,7 @@ const config: StorybookConfig = {
       : './prototypes/*.mdx',
     '../../../apps/prototype/*/*.stories.@(ts|tsx)',
     '../../../apps/prototype/src/features/**/*.stories.@(ts|tsx)',
+    ...designHistory,
   ],
   staticDirs: embedded
     ? []

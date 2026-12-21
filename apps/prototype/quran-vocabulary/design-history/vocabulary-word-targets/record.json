@@ -1,0 +1,27 @@
+{
+  "id": "vocabulary-word-targets",
+  "title": "Word targeting on narrow screens",
+  "domain": "Quran",
+  "owner": "Vocabulary reader",
+  "target": "Quran vocabulary reader, page 1 Read view",
+  "date": "2026-12-21",
+  "status": "proposed",
+  "issue": "https://github.com/usmaanalii/personal-tools/issues/194",
+  "publication": "approved",
+  "evidence": [
+    {
+      "id": "2026-12-21t15-37-03z-audit",
+      "kind": "audit",
+      "phase": "baseline",
+      "capturedAt": "2026-12-21T15:37:03Z",
+      "revision": "a21accf1a0aaafd6d0bba9fc1c12973abf2e03a0",
+      "state": "Page 1 in Read view and the first word’s detail dialog",
+      "viewport": "320 × 568, 390 × 844, 844 × 390, 1280 × 900",
+      "fixture": "Signed-out Chromium with tracked QUL assets and external origins blocked",
+      "file": "evidence/2026-12-21T15-37-03Z-audit.md",
+      "command": "/impeccable audit",
+      "skillVersion": "4.13.16 (engine 0.1.51)",
+      "publication": "approved"
+    }
+  ]
+}

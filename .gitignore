@@ -1,6 +1,7 @@
 node_modules/
 dist/
 storybook-static/
+/packages/ui/.storybook/.generated-design-history/
 *.tsbuildinfo
 __pycache__/
 .venv/

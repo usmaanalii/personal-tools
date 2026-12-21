@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
 import { mockQuranContent } from '../prototypes/quran/content-fixture'
 
 test('opens a shared button through Storybook and refreshes its direct link', async ({
@@ -96,6 +97,35 @@ test('opens the generated Mushaf Docs page from its deployed URL', async ({
   await expect(
     preview.getByRole('region', { name: 'Mushaf page 3', exact: true }).first(),
   ).toBeVisible()
+})
+
+test('finds the original vocabulary audit after refreshing its Pages link', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const recordId = 'design-history-vocabulary-word-targets--docs'
+  await page.goto(`./storybook/iframe.html?id=${recordId}&viewMode=docs`)
+
+  const title = page.getByRole('heading', {
+    name: 'Word targeting on narrow screens',
+  })
+  await expect(title).toBeVisible()
+  await page.reload()
+  await expect(title).toBeVisible()
+
+  const report = page.getByRole('link', { name: 'Original report' })
+  await report.focus()
+  await expect(report).toBeFocused()
+  const reportUrl = await report.evaluate(
+    (link: HTMLAnchorElement) => link.href,
+  )
+  const original = await page.request.get(reportUrl)
+  expect(original.ok()).toBe(true)
+  expect(await original.text()).toContain('max_score: 20')
+  expect(
+    (await new AxeBuilder({ page }).include('#storybook-docs').analyze())
+      .violations,
+  ).toEqual([])
 })
 
 test('loads real QUL fonts in embedded Storybook panels and retains the shared font after removal', async ({

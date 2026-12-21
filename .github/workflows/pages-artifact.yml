@@ -35,6 +35,7 @@ jobs:
           node-version: "24"
           install-scope: root
       - run: pnpm test:release:pages
+      - run: node --test packages/ui/.storybook/design-history/*.test.mjs
 
   prototype:
     name: Prototype / Build static app
@@ -84,7 +85,7 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
-          install-scope: prototype
+          install-scope: pages
       - name: Build the Pages catalogue
         run: pnpm --filter @scratch-pages/ui build:storybook
         env:
