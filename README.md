@@ -21,6 +21,7 @@
 - [Next.js sign-in](https://next-vercel-supabase-app.vercel.app/sign-in)
 - [Next.js profile](https://next-vercel-supabase-app.vercel.app/profile)
 - [Shared UI Storybook](https://usmaanalii.github.io/personal-tools/storybook/)
+- [Edge Function API reference](https://usmaanalii.github.io/personal-tools/api-docs/)
 
 A small monorepo for personal web app experiments.
 
