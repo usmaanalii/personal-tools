@@ -1,4 +1,9 @@
 import { expect, it, vi } from 'vitest'
+import {
+  assertDocumentedRequest,
+  assertDocumentedResponse,
+  getDocumentedOperation,
+} from '../../tests/openapi.ts'
 import { accountDeletionHandler } from '../handler'
 
 function buildDeletionRequest(body: unknown, token?: string) {
@@ -31,18 +36,22 @@ it('returns 405 with Allow: POST for GET', async () => {
 
 it('returns 401 with authentication_required for an unauthenticated confirmation', async () => {
   const confirm = vi.fn(async () => 'deleted' as const)
+  const request = buildDeletionRequest({
+    action: 'confirm',
+    intent: crypto.randomUUID(),
+  })
 
-  const response = await accountDeletionHandler(
-    buildDeletionRequest({ action: 'confirm', intent: crypto.randomUUID() }),
-    {
-      authenticate: async () => undefined,
-      confirm,
-    },
-  )
+  const response = await accountDeletionHandler(request, {
+    authenticate: async () => undefined,
+    confirm,
+  })
+  const body: unknown = await response.json()
 
   expect(response.status).toBe(401)
-  expect(await response.json()).toEqual({ error: 'authentication_required' })
+  expect(body).toEqual({ error: 'authentication_required' })
   expect(confirm).not.toHaveBeenCalled()
+  expect(getDocumentedOperation(request).security).toEqual([{ userBearer: [] }])
+  assertDocumentedResponse(request, response, body)
 })
 
 it('returns 400 with invalid_request when a signed-in caller supplies a deletion target', async () => {
@@ -108,22 +117,19 @@ it('returns an empty 204 when the signed-in session confirms its intent', async 
 })
 
 it('returns 202 with pending status when confirmation reports a pending deletion', async () => {
-  const response = await accountDeletionHandler(
-    buildDeletionRequest(
-      {
-        action: 'confirm',
-        intent: crypto.randomUUID(),
-      },
-      'test-session',
-    ),
-    {
-      authenticate: async () => buildSession(),
-      confirm: async () => 'pending',
-    },
-  )
+  const confirmation = { action: 'confirm', intent: crypto.randomUUID() }
+  const request = buildDeletionRequest(confirmation, 'test-session')
+
+  const response = await accountDeletionHandler(request, {
+    authenticate: async () => buildSession(),
+    confirm: async () => 'pending',
+  })
+  const body: unknown = await response.json()
 
   expect(response.status).toBe(202)
-  expect(await response.json()).toEqual({ status: 'pending' })
+  expect(body).toEqual({ status: 'pending' })
+  assertDocumentedRequest(request, confirmation)
+  assertDocumentedResponse(request, response, body)
 })
 
 it('returns 503 with verification_unavailable when session verification throws', async () => {

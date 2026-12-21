@@ -17,6 +17,7 @@ type Configuration = {
   readonly loadMeanings: () => Promise<Readonly<Record<string, string>>>
 }
 
+export const vocabularyLearningMethod = 'POST'
 export const vocabularyLearningRequestSchema = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('library') }),
   VocabularyBatchRequestSchema.extend({ action: z.literal('page') }),
@@ -254,7 +255,7 @@ export function createVocabularyLearningEndpoint({
     switch (request.method) {
       case 'OPTIONS':
         return new Response(null, { status: 204 })
-      case 'POST':
+      case vocabularyLearningMethod:
         return handleLearningPost(request)
       default:
         return json({ error: 'method_not_allowed' }, 405)
@@ -274,7 +275,10 @@ export function createVocabularyLearningEndpoint({
 
     if (origin) {
       response.headers.set('access-control-allow-origin', origin)
-      response.headers.set('access-control-allow-methods', 'POST, OPTIONS')
+      response.headers.set(
+        'access-control-allow-methods',
+        `${vocabularyLearningMethod}, OPTIONS`,
+      )
       response.headers.set(
         'access-control-allow-headers',
         'authorization, apikey, content-type',

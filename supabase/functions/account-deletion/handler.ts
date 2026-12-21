@@ -32,6 +32,7 @@ type Dependencies = {
   ) => Promise<'cancelled' | 'invalid_intent' | 'pending'>
 }
 
+export const accountDeletionMethod = 'POST'
 export const accountDeletionRequestSchema = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('confirm'), intent: z.uuid() }),
   z.strictObject({
@@ -52,10 +53,10 @@ export async function accountDeletionHandler(
   request: Request,
   dependencies: Dependencies,
 ): Promise<Response> {
-  if (request.method !== 'POST') {
+  if (request.method !== accountDeletionMethod) {
     return buildApiErrorResponse('method_not_allowed', {
       status: 405,
-      headers: { allow: 'POST' },
+      headers: { allow: accountDeletionMethod },
     })
   }
 

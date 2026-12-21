@@ -8,6 +8,7 @@ import { createInterface } from 'node:readline'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
+import { assertOpenApiStructure } from './validate.mts'
 
 const build = fileURLToPath(new URL('./build-viewer.mjs', import.meta.url))
 const preview = fileURLToPath(new URL('./preview.mjs', import.meta.url))
@@ -94,6 +95,7 @@ test('adds only the approved reference to the Pages artifact with its source rev
 
   const spec = await readFile(join(output, 'openapi.json'), 'utf8')
   const document = JSON.parse(spec)
+  await assertOpenApiStructure(spec)
   assert.equal(document.openapi, '3.1.0')
   assert.ok(document.info.description.includes(revision))
   assert.deepEqual(document.paths, approvedPaths)

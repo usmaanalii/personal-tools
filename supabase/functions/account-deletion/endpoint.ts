@@ -4,7 +4,7 @@ import {
   readAccountDeletionClaims,
 } from './authenticate.ts'
 import { confirmAccountDeletion } from './confirm.ts'
-import { accountDeletionHandler } from './handler.ts'
+import { accountDeletionHandler, accountDeletionMethod } from './handler.ts'
 
 type Configuration = {
   readonly supabaseUrl: string
@@ -224,7 +224,7 @@ export function createAccountDeletionEndpoint({
     }
     if (origin) headers.set('access-control-allow-origin', origin)
     if (request.method === 'OPTIONS') {
-      headers.set('access-control-allow-methods', 'POST')
+      headers.set('access-control-allow-methods', accountDeletionMethod)
       headers.set(
         'access-control-allow-headers',
         'authorization, content-type, apikey, x-client-info',

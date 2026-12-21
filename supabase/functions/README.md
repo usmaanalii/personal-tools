@@ -25,6 +25,14 @@ The release discovers these four functions from [Supabase config](../config.toml
 
 The unversioned chapters and verses routes pass through Quran Foundation JSON. Their published replacement contracts are the corresponding v2 routes. The older dictionary and first-page reads remain available for compatibility with their own response shapes. The catalogue uses the existing shared Zod schemas and the signed-in handlers' request schemas. Operation descriptions record rules that JSON Schema cannot express, such as tied continuation values or cross-field conditions.
 
+### Change an operation
+
+Update the route declarations used by the handler and the matching operation in `scripts/api-docs/`. Reuse the handler's request and response schemas. Remove the catalogue entry when removing a route, and keep a deprecated entry while its compatibility route still serves requests. Changes to the public subset require owner approval.
+
+Regenerate the reference with the commands above. Run `pnpm test:api-docs` (Node 24, Python 3.11 or later, and the frozen viewer install below) and `pnpm test:functions`. The first checks the OpenAPI structure and routes against the active deployment configuration. The existing handler tests compare representative chapter and account-deletion exchanges with the generated request and response schemas, statuses, and bearer requirements. Hosted gateway behavior is verified separately.
+
+The downloadable OpenAPI 3.1 JSON can be used with another viewer. Scalar is installed separately from the generator, and Redocly validates the document in the test suite.
+
 ### Preview the API reference
 
 Keep Scalar in the standalone `scripts/api-docs` package so viewer updates leave the application lockfile unchanged. Install the viewer with its frozen lockfile.

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../tests/server'
+import {
+  assertDocumentedResponse,
+  getDocumentedOperation,
+} from '../../tests/openapi.ts'
 import { createQuranHandler } from '../handler'
 import {
   buildQuranHandler,
@@ -209,9 +213,13 @@ describe('Quran v2 owned contract', () => {
       ),
     )
     const handler = buildQuranHandler()
-    const response = await handler(buildQuranRequest('v2/chapters'))
+    const request = buildQuranRequest('v2/chapters')
+
+    const response = await handler(request)
+    const body: unknown = await response.json()
+
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({
+    expect(body).toEqual({
       chapters: [
         {
           id: 1,
@@ -224,6 +232,8 @@ describe('Quran v2 owned contract', () => {
       ],
     })
     expect(await (await handler(buildQuranRequest())).json()).toEqual(provider)
+    expect(getDocumentedOperation(request).security).toEqual([])
+    assertDocumentedResponse(request, response, body)
   })
 })
 

@@ -15,14 +15,7 @@ import {
   type createBundledLaneReader,
 } from './bundled-lane.ts'
 import type { createBundledMufradatReader } from './bundled-mufradat.ts'
-
-const lookupKeys = ['root', 'lemma'] as const
-const dictionaryRoutes = [
-  { path: 'v2/dictionary', queryKeys: lookupKeys },
-  { path: 'v2/dictionary/entries', queryKeys: [...lookupKeys, 'cursor'] },
-  { path: 'v2/mufradat', queryKeys: lookupKeys },
-  { path: 'v2/mufradat/entries', queryKeys: lookupKeys },
-] as const
+import { dictionaryRoutes } from './routes.ts'
 
 export function getDictionaryRoute(path: string) {
   return dictionaryRoutes.find((route) => route.path === path)

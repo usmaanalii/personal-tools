@@ -40,8 +40,8 @@ runs:
         case "$INSTALL_SCOPE" in
           root) filters=(--filter personal-tools) ;;
           prototype) filters=(--filter prototype...) ;;
-          # Integration checks import code from both packages and run Prototype data generators.
-          prototype-functions) filters=(--filter prototype... --filter edge-functions...) ;;
+          # Edge Function contract tests use root OpenAPI tooling and Prototype data generators.
+          prototype-functions) filters=(--filter personal-tools --filter prototype... --filter edge-functions...) ;;
           # Pages also runs root release-policy tests. Its generator imports function modules.
           pages) filters=(--filter personal-tools --filter prototype... --filter edge-functions...) ;;
           workspace) filters=() ;;

@@ -111,6 +111,11 @@ for (const [scenario, paths, expected] of [
     ['scripts/api-docs/pnpm-lock.yaml'],
     ['pages'],
   ],
+  [
+    'OpenAPI catalogue source',
+    ['scripts/api-docs/quran-reader.mts'],
+    ['pages', 'functions', 'biome'],
+  ],
   ['Next workflow', ['.github/workflows/next-app.yml'], ['next']],
   ['Ruff configuration', ['pyproject.toml'], ['ruff']],
   [

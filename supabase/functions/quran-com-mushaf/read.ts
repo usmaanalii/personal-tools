@@ -19,6 +19,14 @@ const publication = z.object({
 const freshnessWindowMs = 7 * 24 * 60 * 60 * 1000
 const editionPublication = publication.extend({ page: mushafPageSchema })
 
+export const mushafReadMethod = 'GET'
+const numberedPagePrefix = '/pages/'
+export const mushafReadPaths = {
+  legacy: '/page-1',
+  numbered: `${numberedPagePrefix}{page}`,
+}
+const numberedPageRoute = new RegExp(`^${numberedPagePrefix}([1-9]\\d*)$`)
+
 export function createMushafReadHandler(config: Config) {
   const store = new URL('/rest/v1/quran_mushaf_page_one', config.databaseUrl)
   store.searchParams.set('singleton', 'eq.true')
@@ -42,8 +50,8 @@ export function createMushafReadHandler(config: Config) {
       /^\/(?:functions\/v1\/)?(?:quran-mushaf|quran-com-mushaf)(\/.*)$/.exec(
         pathname,
       )?.[1]
-    const legacy = route === '/page-1'
-    const requestedPage = /^\/pages\/([1-9]\d*)$/.exec(route ?? '')?.[1]
+    const legacy = route === mushafReadPaths.legacy
+    const requestedPage = numberedPageRoute.exec(route ?? '')?.[1]
     const number = legacy
       ? 1
       : mushafPageNumberSchema.safeParse(Number(requestedPage)).data
@@ -55,10 +63,10 @@ export function createMushafReadHandler(config: Config) {
       })
     }
 
-    if (request.method !== 'GET') {
+    if (request.method !== mushafReadMethod) {
       return buildApiErrorResponse('Method not allowed.', {
         status: 405,
-        headers: { ...headers, Allow: 'GET' },
+        headers: { ...headers, Allow: mushafReadMethod },
       })
     }
 

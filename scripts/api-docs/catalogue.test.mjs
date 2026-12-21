@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { globSync, readFileSync } from 'node:fs'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { readFunctionInventory } from '../pages-release/functions.mjs'
+import { assertOperationCoverage } from './operation-coverage.mts'
+import { assertOpenApiStructure } from './validate.mts'
 
 const generator = fileURLToPath(new URL('./generate.mts', import.meta.url))
+const root = new URL('../../', import.meta.url)
 
 function generate(scope) {
   return execFileSync(
@@ -15,7 +23,7 @@ function generate(scope) {
   )
 }
 
-test('generates a repeatable OpenAPI 3.1 chapters contract with additive response fields', () => {
+test('generates a repeatable, structurally valid OpenAPI 3.1 catalogue with additive chapter fields', async () => {
   const path = '/functions/v1/quran-reader/v2/chapters'
 
   const output = generate('full')
@@ -29,6 +37,7 @@ test('generates a repeatable OpenAPI 3.1 chapters contract with additive respons
   assert.deepEqual(response.required, ['chapters'])
   assert.ok(response.properties.chapters.items.required.includes('id'))
   assert.notEqual(response.additionalProperties, false)
+  await assertOpenApiStructure(output)
   assert.equal(generate('full'), output)
 })
 
@@ -198,5 +207,67 @@ test('requires an explicit catalogue scope before writing a specification', () =
       error.status === 1 &&
       error.stdout === '' &&
       error.stderr.includes('full | public-candidate'),
+  )
+})
+
+test('rejects a catalogue missing a routed operation', () => {
+  const path = '/functions/v1/quran-reader/v2/chapters'
+  const document = JSON.parse(generate('full'))
+  delete document.paths[path]
+
+  assert.throws(() => assertOperationCoverage(document.paths, 'full'), {
+    message: `Missing OpenAPI operation: GET ${path}`,
+  })
+})
+
+test('rejects a catalogue that still documents a retired route', () => {
+  const path = '/functions/v1/quran-reader/v2/retired-chapters'
+  const document = JSON.parse(generate('full'))
+  document.paths[path] =
+    document.paths['/functions/v1/quran-reader/v2/chapters']
+
+  assert.throws(() => assertOperationCoverage(document.paths, 'full'), {
+    message: `Unrouted OpenAPI operation: GET ${path}`,
+  })
+})
+
+test('rejects an OpenAPI response missing its required description', async () => {
+  const path = '/functions/v1/quran-reader/v2/chapters'
+  const document = JSON.parse(generate('full'))
+  delete document.paths[path].get.responses[200].description
+
+  await assert.rejects(
+    () => assertOpenApiStructure(JSON.stringify(document)),
+    /responses\/200: .*description.*must be present/,
+  )
+})
+
+test('rejects an OpenAPI response reference to a separate file', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'openapi-reference-'))
+  t.after(() => rm(directory, { recursive: true, force: true }))
+  const responseFile = join(directory, 'response.json')
+  const document = JSON.parse(generate('full'))
+  const responses =
+    document.paths['/functions/v1/quran-reader/v2/chapters'].get.responses
+  await writeFile(responseFile, JSON.stringify(responses[200]))
+
+  responses[200] = { $ref: pathToFileURL(responseFile).href }
+
+  await assert.rejects(
+    () => assertOpenApiStructure(JSON.stringify(document)),
+    /references must be local to the document/,
+  )
+})
+
+test('documents the active configured Edge Functions', async () => {
+  const { paths } = JSON.parse(generate('full'))
+  const { targets } = await readFunctionInventory('working tree', {
+    readAt: (_revision, path) => readFileSync(new URL(path, root), 'utf8'),
+    filesAt: () => globSync('supabase/functions/**/*.ts', { cwd: root }),
+  })
+
+  assert.deepEqual(
+    new Set(Object.keys(paths).map((path) => path.split('/')[3])),
+    new Set(targets.map(({ slug }) => slug)),
   )
 })

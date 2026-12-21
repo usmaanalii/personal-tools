@@ -26,6 +26,7 @@ import {
 } from './dictionary-http.ts'
 import { createVerseReader } from './verse-composition.ts'
 import { InvalidCoverageCursor, type createCoverageLookup } from './coverage.ts'
+import { readerReadMethod, readerReadPaths } from './routes.ts'
 
 type Config = DictionaryReaders & {
   clientId: string
@@ -82,7 +83,9 @@ export function createQuranHandler(config: Config) {
         url.pathname,
       )?.[1] ?? ''
     const serverChapterRead =
-      origin === null && request.method === 'GET' && pathRoute === 'v2/chapters'
+      origin === null &&
+      request.method === readerReadMethod &&
+      pathRoute === 'v2/chapters'
     if (
       !serverChapterRead &&
       (origin === null || !config.origins.includes(origin))
@@ -93,7 +96,7 @@ export function createQuranHandler(config: Config) {
       ...(origin !== null && {
         'Access-Control-Allow-Origin': origin,
         'Access-Control-Allow-Headers': 'apikey, content-type',
-        'Access-Control-Allow-Methods': 'GET, OPTIONS',
+        'Access-Control-Allow-Methods': `${readerReadMethod}, OPTIONS`,
       }),
       Vary: 'Origin',
       'Cache-Control': 'no-store',
@@ -103,7 +106,8 @@ export function createQuranHandler(config: Config) {
       buildApiErrorResponse(message, { status, headers })
     if (request.method === 'OPTIONS')
       return new Response(null, { status: 204, headers })
-    if (request.method !== 'GET') return error('Method not allowed.', 405)
+    if (request.method !== readerReadMethod)
+      return error('Method not allowed.', 405)
     const ownedContract = pathRoute.startsWith('v2/')
     const route = ownedContract ? pathRoute.slice(3) : pathRoute
     const chapter = url.searchParams.get('chapter') ?? ''
@@ -125,12 +129,7 @@ export function createQuranHandler(config: Config) {
                 ? ['chapter', 'page', 'wordFields', 'include']
                 : ['chapter', 'page']))
     if (
-      (!search &&
-        !coverage &&
-        !dictionary &&
-        !isWordDetailsRoute &&
-        route !== 'chapters' &&
-        route !== 'verses') ||
+      !readerReadPaths.includes(pathRoute) ||
       [...url.searchParams.keys()].some(
         (key) =>
           !allowed.includes(key) || url.searchParams.getAll(key).length !== 1,

@@ -146,6 +146,7 @@ export function verificationPlan(paths) {
     }
     for (const task of owners ?? []) tasks.add(task)
     if (apiDocs) tasks.add('pages')
+    if (/^scripts\/api-docs\/[^/]+\.mts$/.test(path)) tasks.add('functions')
     if (/\.(?:[cm]?[jt]sx?|jsonc?|css|graphql|gql|html)$/.test(path))
       tasks.add('biome')
     if (path.endsWith('.py')) tasks.add('ruff')
