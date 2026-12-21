@@ -9,3 +9,34 @@
 @source not "../../../apps/prototype/quran/**/*.test.*";
 @source not "../../../apps/prototype/quran-vocabulary/**/*.test.*";
 @source not "../../../apps/prototype/quran-vocabulary/**/*.stories.*";
+
+.design-history-evidence {
+  margin: 1.5rem 0;
+}
+
+.design-history-evidence > img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+.design-history-evidence > figcaption {
+  max-inline-size: 40ch;
+  margin-block-start: 0.75rem;
+  font-family: var(--font-ui-body, sans-serif);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.design-history-evidence figcaption p {
+  margin: 0 0 0.375rem;
+}
+
+.design-history-evidence details {
+  font-size: 0.875rem;
+}
+
+.design-history-evidence summary {
+  min-block-size: 1.75rem;
+  cursor: pointer;
+}

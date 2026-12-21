@@ -27,6 +27,7 @@ const evidenceSchema = z.discriminatedUnion('kind', [
     ...evidenceFields,
     kind: z.enum(['screenshot', 'mockup']),
     alt: text,
+    caption: text.optional(),
   }),
 ])
 const recordSchema = z

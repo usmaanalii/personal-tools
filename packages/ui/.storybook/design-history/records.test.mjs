@@ -152,6 +152,60 @@ test('generates a stable Storybook page for an approved decision', (t) => {
   assert.ok(source.includes(JSON.stringify(decision)))
 })
 
+test('shows a screenshot explanation before its expandable capture details', (t) => {
+  const root = createRepository(t)
+  const screenshot = {
+    ...buildScreenshot(),
+    caption: 'The circles show which sources are available for each word.',
+    publication: 'approved',
+  }
+  const { directory } = writeRecord(root, {
+    publication: 'approved',
+    evidence: [screenshot],
+  })
+  mkdirSync(join(directory, 'evidence'))
+  writeFileSync(join(directory, screenshot.file), '')
+
+  const [page] = generateDesignHistory(root, join(root, 'catalogue'))
+
+  const source = readFileSync(page, 'utf8')
+  const [caption] = source.match(/<figcaption\b[\s\S]*?<\/figcaption>/) ?? []
+
+  assert.ok(caption)
+  const [explanation, captureDetails] = caption.split('<details>')
+
+  assert.ok(explanation.includes(JSON.stringify(screenshot.state)))
+  assert.ok(explanation.includes(JSON.stringify(screenshot.caption)))
+  assert.ok(explanation.includes(JSON.stringify(screenshot.viewport)))
+  assert.match(captureDetails, /<summary>Capture details<\/summary>/)
+  assert.ok(captureDetails.includes(JSON.stringify(screenshot.fixture)))
+  assert.ok(captureDetails.includes(JSON.stringify(screenshot.capturedAt)))
+})
+
+test('labels a mockup without opening its capture details', (t) => {
+  const root = createRepository(t)
+  const mockup = {
+    ...buildScreenshot('evidence/concept.png'),
+    kind: 'mockup',
+    publication: 'approved',
+  }
+  const { directory } = writeRecord(root, {
+    publication: 'approved',
+    evidence: [mockup],
+  })
+  mkdirSync(join(directory, 'evidence'))
+  writeFileSync(join(directory, mockup.file), '')
+
+  const [page] = generateDesignHistory(root, join(root, 'catalogue'))
+
+  const source = readFileSync(page, 'utf8')
+
+  const [, visibleCaption] =
+    source.match(/<figcaption\b[^>]*>([\s\S]*?)<details>/) ?? []
+
+  assert.match(visibleCaption ?? '', /Concept mockup/)
+})
+
 test('includes the native audit score and keeps local evidence out of the catalogue', (t) => {
   const root = createRepository(t)
   const report = {

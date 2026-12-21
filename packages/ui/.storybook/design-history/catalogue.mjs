@@ -12,15 +12,36 @@ function renderEvidence(entry, directory, output, index) {
   const path = join(directory, entry.file)
   const importedPath = relative(output, path).split(sep).join('/')
   const imported = `import ${variable} from ${JSON.stringify(`./${importedPath}?url&no-inline`)}`
-  const scope = `${entry.phase} · ${entry.capturedAt} · ${entry.state} · ${entry.viewport} · ${entry.fixture}`
 
   if (entry.kind === 'screenshot' || entry.kind === 'mockup') {
+    const context =
+      entry.kind === 'mockup'
+        ? `Concept mockup · ${entry.viewport}`
+        : entry.viewport
+
     return {
       imported,
-      body: `<figure><img src={${variable}} alt={${JSON.stringify(entry.alt)}} loading="lazy" style={{maxWidth: "100%", height: "auto"}} /><figcaption>{${JSON.stringify(`${entry.kind} · ${scope}`)}}</figcaption></figure>`,
+      body: [
+        '<figure className="design-history-evidence">',
+        `  <img src={${variable}} alt={${JSON.stringify(entry.alt)}} loading="lazy" />`,
+        '  <figcaption>',
+        `    <p><strong>{${JSON.stringify(entry.state)}}</strong></p>`,
+        entry.caption && `    <p>{${JSON.stringify(entry.caption)}}</p>`,
+        `    <p><small>{${JSON.stringify(context)}}</small></p>`,
+        '    <details>',
+        '      <summary>Capture details</summary>',
+        `      <p>{${JSON.stringify(`${entry.phase} ${entry.kind}`)}} · <time dateTime={${JSON.stringify(entry.capturedAt)}}>{${JSON.stringify(entry.capturedAt)}}</time></p>`,
+        `      <p>{${JSON.stringify(entry.fixture)}}</p>`,
+        '    </details>',
+        '  </figcaption>',
+        '</figure>',
+      ]
+        .filter(Boolean)
+        .join('\n'),
     }
   }
 
+  const scope = `${entry.phase} · ${entry.capturedAt} · ${entry.state} · ${entry.viewport} · ${entry.fixture}`
   const original = readFileSync(path, 'utf8')
   const frontMatter = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(original)
   const metadata = frontMatter
