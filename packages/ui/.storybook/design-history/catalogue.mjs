@@ -22,9 +22,9 @@ function renderEvidence(entry, directory, output, index) {
     return {
       imported,
       body: [
-        '<figure className="design-history-evidence">',
-        `  <img src={${variable}} alt={${JSON.stringify(entry.alt)}} loading="lazy" />`,
-        '  <figcaption>',
+        '<figure className="design-history-evidence mx-0 my-6">',
+        `  <img className="block h-auto max-w-full" src={${variable}} alt={${JSON.stringify(entry.alt)}} loading="lazy" />`,
+        '  <figcaption className="mt-3 max-w-[40ch] font-ui-body text-base [&_p]:mx-0 [&_p]:mt-0 [&_p]:mb-1.5 [&_details]:text-sm/normal [&_summary]:min-h-7 [&_summary]:cursor-pointer">',
         `    <p><strong>{${JSON.stringify(entry.state)}}</strong></p>`,
         entry.caption && `    <p>{${JSON.stringify(entry.caption)}}</p>`,
         `    <p><small>{${JSON.stringify(context)}}</small></p>`,
@@ -128,7 +128,7 @@ function renderDecision(decision, directory, evidenceMetadata, entries) {
 
     return figures.length
       ? [
-          `<div className="design-history-comparison">\n${figures.join('\n')}\n</div>`,
+          `<div className="design-history-comparison my-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-4 [&>figure]:m-0">\n${figures.join('\n')}\n</div>`,
         ]
       : []
   })

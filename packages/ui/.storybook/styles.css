@@ -1,6 +1,7 @@
 @import "../src/theme.css";
 @import "tailwindcss/utilities.css" source(none);
 @source "../src/";
+@source "./design-history/catalogue.mjs";
 @source "../../../apps/prototype/src/";
 @source "../../../apps/prototype/quran/";
 @source "../../../apps/prototype/quran-vocabulary/";
@@ -9,45 +10,3 @@
 @source not "../../../apps/prototype/quran/**/*.test.*";
 @source not "../../../apps/prototype/quran-vocabulary/**/*.test.*";
 @source not "../../../apps/prototype/quran-vocabulary/**/*.stories.*";
-
-.design-history-evidence {
-  margin: 1.5rem 0;
-}
-
-.design-history-comparison {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: 1rem;
-  margin-block: 1.5rem;
-}
-
-.design-history-comparison > .design-history-evidence {
-  margin: 0;
-}
-
-.design-history-evidence > img {
-  display: block;
-  max-inline-size: 100%;
-  block-size: auto;
-}
-
-.design-history-evidence > figcaption {
-  max-inline-size: 40ch;
-  margin-block-start: 0.75rem;
-  font-family: var(--font-ui-body, sans-serif);
-  font-size: 1rem;
-  line-height: 1.5;
-}
-
-.design-history-evidence figcaption p {
-  margin: 0 0 0.375rem;
-}
-
-.design-history-evidence details {
-  font-size: 0.875rem;
-}
-
-.design-history-evidence summary {
-  min-block-size: 1.75rem;
-  cursor: pointer;
-}
