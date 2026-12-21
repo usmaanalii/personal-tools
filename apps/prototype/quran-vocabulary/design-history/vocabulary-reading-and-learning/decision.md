@@ -1,6 +1,12 @@
 ## Decision for review
 
-**Start with compact lookup for short meanings in portrait.** It keeps the selected line in view. Use expanded details for long meanings, errors or layouts where a compact panel would cover the word. The bottom sheet remains an alternative. The owner’s choice is pending.
+**Explore the bottom sheet as the default word lookup.** The owner prefers the sheet and asked to resolve how it works with in-reader search. The earlier experiments below explain where the sheet can cover a selected word. The interactive concepts use the first two QUL pages and sample data. They are ready for design review.
+
+- Compare the reader controls. [A · Reader first](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/quran-vocabulary-reader-design--reader-first) · [B · Persistent navigation](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/quran-vocabulary-reader-design--persistent-navigation)
+- Check lookup and search. [Word panel](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/quran-vocabulary-reader-design--word-panel) · [Find with simulated keyboard](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/quran-vocabulary-reader-design--find-with-keyboard)
+- Explore Arabic-first navigation. [Chapter index](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/quran-vocabulary-reader-design--chapter-index) · [Grouped learned words](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/quran-vocabulary-reader-design--arabic-first-library)
+
+In the keyboard story, choose the result, then use **Back to results** to return to the query. In the library, switch between Recent, By surah and By root. The fixture records learning changes only while the story is open. The keyboard preview reserves part of the viewport on screen. It needs separate verification with physical phone keyboards.
 
 ## Word details
 
@@ -22,11 +28,28 @@ The sheet becomes an edge panel and leaves the selected word visible. The compac
 
 The alternatives are rendered experiments made with temporary styles on the existing dialog. They share its modal behaviour. Escape restored focus in six emulated checks. Movement across words, expanded-mode switching, safe areas and screen-reader behaviour need separate verification. Axe found no confirmed violations in those checks and left contrast and hidden-focus items for manual review.
 
+**Proposed lookup.** Start with the selected Arabic word, its short meaning, its source, and the learning action. Keep Close and previous/next word reachable. Expand in place for grammar, dictionary, long meanings and partial or failed sources. Leave the selected word visible where possible. If the sheet covers the selection, scroll the page as a whole just enough to reveal it where space permits. In short landscape use a side panel if both columns fit, or a dedicated details view with the word and reference pinned. Closing returns to the current word, including after paging. A labelled control expands the sheet, so dragging is optional.
+
+### When search opens the keyboard
+
+A keyboard can shrink the visible viewport while a fixed bottom panel stays positioned against the larger layout viewport. Lifting the whole sheet above the keyboard would also take space from the results on a short phone. Reserve the bottom sheet for lookup and give Search its own surface inside the reader. Keep the Mushaf mounted at the same location underneath. Use a top-aligned search field and a scrolling results area that fits the visible viewport. Use a side panel on wide screens when the printed page stays readable. [Chrome viewport behaviour](https://developer.chrome.com/blog/viewport-resize-behavior) · [MDN VisualViewport](https://developer.mozilla.org/en-US/docs/Web/API/VisualViewport)
+
+- **Open Find.** Replace any word sheet with Find and remember the originating page, word and trigger. A secondary **Search Quran** action in word details offers this transition without requiring interaction with the page behind the sheet.
+- **Type or edit.** Keep the input, Clear and Close reachable while the keyboard is open. Scroll results within the visible space. Dismissing the keyboard leaves Find and its query open.
+- **Choose a result.** Release input focus, close Find and highlight the matching aayah in the Mushaf. Move focus to the revealed destination where appropriate. Open a word sheet when the reader explicitly selects a word.
+- **Cancel or go back.** Cancel restores the original reader position and the invoking control or word sheet. After a jump, Back restores the query and result position without automatically raising the keyboard.
+
+Use the browser's visible viewport geometry where necessary to size Find, including after rotation. Test on iPhone Safari and Android Chrome with Arabic and English keyboards, including short landscape. Check keyboard dismissal, zoom and focus return separately. The existing rendered sheet captures did not exercise an on-screen keyboard. [WAI modal dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
+
 ## Reader and page controls
 
 **Current.** The default view keeps the printed layout clear, with a small cue to show page controls. The open panel covers upper lines, and Previous and Next wrap apart on the phone. There is no first-use cue that the words themselves can be selected. (F3, F4)
 
-**Suggested.** Add a brief word-selection cue near the controls. Put Previous, page number and Next together. Keep progress near that group and put Browse, Search and Learned vocabulary in a separate row. Preserve the page bounds and its dismissible controls. This proposal is described here for review. The images show the current reader.
+**Proposed redesign.** Replace the controls panel with a small header and an independent page footer. The header has three entries. The current surah opens Find on Browse, **Search** opens Find on Search, and **More** opens a short menu for preferences, learned words and account. Put **Previous · Page number · Next** in a single footer row outside the print. The page number opens a page jump. In focused reading, collapse the chrome to a small, labelled way back to the controls. Keep gutters and page placement stable when changing chrome states, and use the available margin before reducing the Mushaf's readable size.
+
+Put **Highlight known words** and coverage behind **Learning** in the More menu. Link to **Learned words** from the learning confirmation as well. The header links a place to navigation, a pattern documented in Tarteel. [Tarteel reader navigation](https://support.tarteel.ai/en/articles/12414480-ai-voice-search) · [Tarteel layout settings](https://support.tarteel.ai/en/articles/12414375-layout-options)
+
+**Alternative.** A permanent **Read · Find · Words** navigation bar makes the library one tap away and suits readers who move frequently between study tasks. It takes vertical space on every phone view and competes for the same lower edge as word lookup. Compare first-use discoverability and room for the Mushaf against the proposed header and page footer before making navigation permanent.
 
 {{evidence: phone-reader-hidden, phone-reader-controls}}
 
@@ -36,7 +59,11 @@ The alternatives are rendered experiments made with temporary styles on the exis
 
 **Current.** Word details offers learning, and page controls can show confirmed and unverified coverage. The library has separate guest and signed-in views. Expanded filters push results down the phone screen. A reference such as “1:2, page 1” leaves the destination implicit. (F5, F6)
 
-**Suggested.** Keep the primary learning action visible with confirmation or Undo next to it. In the library, keep search, active filters and Reset near the results. Put grammar and root filters in a secondary group, and label the location link “Open original occurrence”. The images show the current library.
+**Proposed redesign.** Present **Learned words** as an Arabic-first index. Put search and a visible **Recent · By surah · By root** selector above the first results. **Recent** is the default flat list. The two grouping views use a section heading and word count. Leave more space between groups than between the heading and its first row. Shared spacing tokens give a starting point of 24 px between sections and 8 px below the heading. Use thin separators inside a group and plain surfaces behind the groups. Reserve **Filters** for narrowing the entries, including grammar and origin. Show active filters and keep **Reset** alongside them. Keep missing root annotations distinct from genuinely unclassified words when the data distinguishes them.
+
+In a mixed-language row, place the Arabic headword at the right of its own line. Give the English gloss its own left-aligned line and keep the original occurrence on a quieter line below. Put **Remove** in a labelled row action and keep Undo beside its confirmation. Long glosses wrap. **Open original occurrence** takes the reader to the selected word. Back returns to the same filter, group and list position. In the signed-out view, explain what signing in saves and keep a direct way back to reading. Distinguish first-use empty, no matching words, and missing annotation or request failure.
+
+An alternative is a directory of surah and root groups that opens each group on its own screen. That helps with very large libraries but adds a step to every lookup. Start with visible groups and test a dense list before adding a separate directory. Root grouping has a domain precedent in Quran study tools. The proposed sections describe the existing library's word identities and annotations. [Open Islam word and root exploration](https://openislam.org/)
 
 {{evidence: phone-library-guest, phone-library-populated}}
 
@@ -44,9 +71,19 @@ The alternatives are rendered experiments made with temporary styles on the exis
 
 **Current.** Browse shows chapter names and numbers but gives no example in the input. Search explains numeric references, with no equivalent hint for Arabic or English keywords. (F7, F8)
 
-**Suggested.** Keep the two routes. In Browse, show examples such as “Al-Baqarah, البقرة, or 2”. In Search, provide examples for an Arabic keyword, an English keyword and a reference. Carry useful examples into empty results. Preserve RTL input and Arabic results, result attribution and the reading return position. The images show the current screens.
+**Proposed redesign.** Use two clear views in Find. **Browse** shows the surah index when opened from the location label. Put the Arabic name first in the visual hierarchy, the translated or transliterated name beneath it, and the chapter number in a consistent position. Keep a separate **Page** jump for a known page. **Search** opens from the search control and shows examples for Arabic, English and references such as `2:255`. Results lead with the Arabic aayah, followed by the translation and its attribution. Selecting a chapter opens its first aayah. Selecting a result opens its exact aayah. Preserve the existing direct links to Browse and Search. Distinguish invalid references, zero matches, partial results and a failed request with a retry at the point of failure. [Quran.com bilingual search results](https://quran.com/sw/product-updates/arabic-and-translation-side-by-side-in-search-results)
 
 {{evidence: phone-surahs, phone-search}}
+
+## Arabic and RTL across the flow
+
+In the English interface, keep navigation labels in the interface's language and put Arabic content in its own `lang="ar" dir="rtl"` blocks. Give English translations their own direction. Let mixed-language inputs use `dir="auto"`, use directional isolation for injected labels and references, and keep a locator such as `2:255` in a predictable order. Use logical spacing and alignment. In a fully Arabic interface, mirror the shell and directional navigation. Check that the controls still move to the preceding or following word and page in canonical order. Quran glyph placement, line breaks and diacritics follow the source Mushaf. Test long Arabic names, mixed punctuation and numerals, and long English translations at a narrow width. [W3C structural RTL](https://www.w3.org/International/questions/qa-html-dir.en) · [W3C inline bidirectional text](https://www.w3.org/International/articles/inline-bidi-markup/index.en)
+
+## Research and prototype checks
+
+This follow-up uses the pinned Impeccable 4.13.16 Shape workflow for the Read and Operate journeys. The earlier critique and audit describe the current UI. Tarteel's published documentation shows how it separates reader navigation and layout settings. Quran.com's Study Mode shows a way to move from reading to deeper study and back to the same place. These are product precedents. A 2019 evaluation of E-Hafazan with 30 participants aged 40–74 reported some difficulty with page navigation instructions and seeing links. It supports testing explicit navigation labels with readers in this context. The study did not compare these layouts. Tarteel's native keyboard interaction was not tested directly. [Impeccable source pin](https://github.com/pbakaus/impeccable/tree/46fe6de8d5e75961bf8c950f2b6126ca9044c7a6) · [Quran.com Study Mode](https://quran.com/en/product-updates/new-study-mode-on-quran-com) · [E-Hafazan evaluation](https://ir.uitm.edu.my/id/eprint/59763/)
+
+Compare the same passage in the two control directions at phone portrait, short landscape and desktop. The rendered concepts cover word lookup, cancelling or completing Find, the chapter index, and a library populated with several roots and surahs. Readability and the ability to return to the right reading location are the decision criteria. A production follow-up still needs to verify guest sign-in return, library position restoration, complete word data, system keyboards and assistive technology.
 
 ## What a later implementation must preserve
 
