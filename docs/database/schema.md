@@ -101,6 +101,49 @@ Enabled: Yes. Forced for owner: No.
 
 No policies.
 
+## <code>public.design_history__decisions</code>
+
+Table
+
+| Column | Type | Default or generation | Nullable |
+| --- | --- | --- | --- |
+| <code>id</code> | <code>uuid</code> | — | No |
+| <code>record_id</code> | <code>text</code> | — | No |
+| <code>question_id</code> | <code>text</code> | — | No |
+| <code>answer_id</code> | <code>text</code> | — | No |
+| <code>answer_label</code> | <code>text</code> | — | No |
+| <code>rationale</code> | <code>text</code> | — | No |
+| <code>evidence_revisions</code> | <code>text[]</code> | — | No |
+| <code>decided_at</code> | <code>timestamp with time zone</code> | <code>clock_timestamp()</code> | No |
+
+### Constraints
+
+| Name | Definition |
+| --- | --- |
+| <code>design_history__decisions_answer_id_check</code> | <code>CHECK (((answer_id ~ &#x27;^[a-z0-9]+(-[a-z0-9]+)*$&#x27;::text) AND (length(answer_id) &lt;= 120)))</code> |
+| <code>design_history__decisions_answer_label_check</code> | <code>CHECK (((length(btrim(answer_label)) &gt;= 1) AND (length(btrim(answer_label)) &lt;= 240)))</code> |
+| <code>design_history__decisions_evidence_revisions_check</code> | <code>CHECK (((array_ndims(evidence_revisions) = 1) AND ((cardinality(evidence_revisions) &gt;= 1) AND (cardinality(evidence_revisions) &lt;= 20)) AND (array_to_string(evidence_revisions, &#x27;,&#x27;::text, &#x27;!&#x27;::text) ~ &#x27;^[0-9a-f]{40}(,[0-9a-f]{40})*$&#x27;::text)))</code> |
+| <code>design_history__decisions_pkey</code> | <code>PRIMARY KEY (id)</code> |
+| <code>design_history__decisions_question_id_check</code> | <code>CHECK (((question_id ~ &#x27;^[a-z0-9]+(-[a-z0-9]+)*$&#x27;::text) AND (length(question_id) &lt;= 120)))</code> |
+| <code>design_history__decisions_rationale_check</code> | <code>CHECK ((length(rationale) &lt;= 2000))</code> |
+| <code>design_history__decisions_record_id_check</code> | <code>CHECK (((record_id ~ &#x27;^[a-z0-9]+(-[a-z0-9]+)*$&#x27;::text) AND (length(record_id) &lt;= 120)))</code> |
+
+### Indexes
+
+| Name | Definition |
+| --- | --- |
+| <code>design_history__decisions_pkey</code> | <code>CREATE UNIQUE INDEX design_history__decisions_pkey ON public.design_history__decisions USING btree (id)</code> |
+| <code>design_history_decisions_record_history</code> | <code>CREATE INDEX design_history_decisions_record_history ON public.design_history__decisions USING btree (record_id, decided_at DESC, id DESC)</code> |
+
+### Row level security
+
+Enabled: Yes. Forced for owner: No.
+
+| Policy | Mode | Command | Roles | Using | With check |
+| --- | --- | --- | --- | --- | --- |
+| <code>design_history_decisions_owner_publish</code> | <code>PERMISSIVE</code> | <code>INSERT</code> | <code>authenticated</code> | — | <code>(((( SELECT auth.jwt() AS jwt) -&gt; &#x27;app_metadata&#x27;::text) -&gt; &#x27;design_review_owner&#x27;::text) = &#x27;true&#x27;::jsonb)</code> |
+| <code>design_history_decisions_public_read</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>anon, authenticated</code> | <code>true</code> | — |
+
 ## <code>public.prototype_quran_vocabulary__known_words</code>
 
 Table
@@ -230,8 +273,25 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 
 | Object kind | Object | Grantee | Grantor | Privilege | Grantable |
 | --- | --- | --- | --- | --- | --- |
+| <code>Column</code> | <code>public.design_history__decisions.answer_id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.design_history__decisions.answer_label</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.design_history__decisions.evidence_revisions</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.design_history__decisions.id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.design_history__decisions.question_id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.design_history__decisions.rationale</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.design_history__decisions.record_id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.quran_mushaf_page_one.retained</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Column</code> | <code>public.quran_mushaf_page_one.revision</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Relation</code> | <code>public.design_history__decisions</code> | <code>anon</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.design_history__decisions</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.design_history__decisions</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.design_history__decisions</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.design_history__decisions</code> | <code>service_role</code> | <code>postgres</code> | <code>MAINTAIN</code> | No |
+| <code>Relation</code> | <code>public.design_history__decisions</code> | <code>service_role</code> | <code>postgres</code> | <code>REFERENCES</code> | No |
+| <code>Relation</code> | <code>public.design_history__decisions</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.design_history__decisions</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
+| <code>Relation</code> | <code>public.design_history__decisions</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
+| <code>Relation</code> | <code>public.design_history__decisions</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
 | <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
 | <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
