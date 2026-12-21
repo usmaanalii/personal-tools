@@ -150,6 +150,8 @@ The shared Pages workflow downloads the Prototype output to `apps/prototype/dist
 
 When selection requests Pages, **Verify the published Pages site** fails if publication was skipped or failed. After publication, it runs `pnpm test:pages` against the public site to check its routes, direct links and refreshes.
 
+If Pages published successfully and a smoke check warrants a retry, confirm the same revision is still live and rerun only **Verify the published Pages site**. That job checks the existing deployment.
+
 The prefix-aware static server has no SPA fallback. Browser checks load page shells directly and after refresh, and load the Storybook index/manager/preview through nested URLs. The local Quran check uses the existing HTTP fixture because the page waits for chapter data; the hosted Quran check does not intercept that API. In either mode, the coverage keyboard test supplies a lookup fixture, the font-fallback test blocks Google Fonts, and the Foundation Storybook examples use fixture data. Other deployed routes and Storybook assets are loaded from Pages. The prepublication check consumes the built artifact without rebuilding it. A failed test or build prevents upload/deployment.
 
 For local verification, [install the API reference viewer](../../supabase/functions/README.md#preview-the-api-reference), then run `pnpm build:pages` and `pnpm test:pages` against the combined site. Rebuild standalone Storybook with `pnpm --filter @scratch-pages/ui build:storybook` before running `pnpm test:catalogue`. Both build modes write to `packages/ui/storybook-static/`, and the mode determines how Prototype links and QUL assets resolve. In CI, the Storybook job uploads the embedded output before building standalone Storybook into the same directory.
