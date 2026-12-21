@@ -28,6 +28,7 @@ This file owns rules shared by the personal-tools workspace. App-specific additi
 
 - Follow the [component and Storybook guidance](docs/component-development.md) when building or documenting components.
 - Use the [application architecture and promotion guide](docs/application-architecture.md) when choosing app boundaries or promoting an experiment.
+- When adding, changing or removing a Supabase Edge Function API operation, update the matching OpenAPI entry in `scripts/api-docs/` in the same change. Reuse the handler's request and response schemas where available and run `pnpm test:api-docs` and `pnpm test:functions`. Get owner approval for changes to the public subset. The Pages release regenerates and publishes the approved reference. [Edge Function API documentation steps](supabase/functions/README.md#change-an-operation)
 
 - Preserve implementation plans and review records on their issue by default. Label historical snapshots, record superseding decisions, and link verification to exact commits. Keep maintained architecture and usage documentation in the repository. Extract reusable lessons into project guidance or the owning skill. Follow an explicitly requested storage location across related issues. Creating local planning files does not imply permission to commit them.
 - When completing work that produces maintained guidance needed by an open follow-up issue, link that guidance from the follow-up issue so its implementer can find the current source.
