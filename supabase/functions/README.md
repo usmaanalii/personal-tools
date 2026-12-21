@@ -27,7 +27,7 @@ The unversioned chapters and verses routes pass through Quran Foundation JSON. T
 
 ### Preview the API reference
 
-Install the pinned Scalar viewer separately from the application dependencies:
+Keep Scalar in the standalone `scripts/api-docs` package so viewer updates leave the application lockfile unchanged. Install the viewer with its frozen lockfile.
 
 ```sh
 pnpm --dir scripts/api-docs --ignore-workspace install --frozen-lockfile --ignore-scripts
