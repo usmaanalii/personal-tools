@@ -38,7 +38,7 @@ const reviewQuestion = z.strictObject({
   question: text,
   evidence: z.array(slug).min(1).refine(distinct),
   options: z
-    .array(z.strictObject({ id: slug, label: text }))
+    .array(z.strictObject({ id: slug, label: text, evidence: slug.optional() }))
     .min(2)
     .refine((options) => distinct(options.map(({ id }) => id))),
 })

@@ -159,7 +159,7 @@ function renderReview(questions, entries, recordId, directory, preview) {
 
       const { variable, ...caption } = figure
 
-      return `{...${JSON.stringify(caption)}, src: ${variable}}`
+      return `{...${JSON.stringify({ id, ...caption })}, src: ${variable}}`
     })
 
     return `{...${JSON.stringify(question)}, figures: [${figures.join(', ')}]}`

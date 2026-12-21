@@ -5,8 +5,9 @@
   "owner": "Vocabulary reader",
   "target": "Quran vocabulary reader, word details, learned library, Surah browse and search",
   "date": "2026-12-21",
-  "status": "proposed",
+  "status": "accepted",
   "issue": "https://github.com/usmaanalii/personal-tools/issues/195",
+  "approval": "https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-vocabulary-reading-and-learning--docs&viewMode=docs#decision-9a9da6b9-f98d-4c65-b96e-e744f55b350b",
   "publication": "approved",
   "evidence": [
     {
@@ -321,15 +322,18 @@
       "options": [
         {
           "id": "bottom-sheet",
-          "label": "Use the word bottom panel"
+          "label": "Use the word bottom panel",
+          "evidence": "word-panel"
         },
         {
           "id": "compact",
-          "label": "Use compact lookup"
+          "label": "Use compact lookup",
+          "evidence": "lookup-390"
         },
         {
           "id": "keep-current",
-          "label": "Keep the full-screen details"
+          "label": "Keep the full-screen details",
+          "evidence": "phone-word-details"
         },
         {
           "id": "revise",
@@ -353,15 +357,18 @@
       "options": [
         {
           "id": "reader-first",
-          "label": "Use reader-first controls"
+          "label": "Use reader-first controls",
+          "evidence": "reader-first"
         },
         {
           "id": "persistent-navigation",
-          "label": "Use persistent navigation"
+          "label": "Use persistent navigation",
+          "evidence": "persistent-navigation"
         },
         {
           "id": "keep-current",
-          "label": "Keep the current controls"
+          "label": "Keep the current controls",
+          "evidence": "phone-reader-controls"
         },
         {
           "id": "revise",
@@ -381,11 +388,13 @@
       "options": [
         {
           "id": "dismiss-then-open",
-          "label": "Hide the keyboard on selection and offer Back to results"
+          "label": "Hide the keyboard on selection and offer Back to results",
+          "evidence": "find-keyboard"
         },
         {
           "id": "keep-current",
-          "label": "Keep the existing search flow"
+          "label": "Keep the existing search flow",
+          "evidence": "phone-search"
         },
         {
           "id": "revise",
@@ -405,11 +414,13 @@
       "options": [
         {
           "id": "arabic-first",
-          "label": "Use the Arabic-first chapter index"
+          "label": "Use the Arabic-first chapter index",
+          "evidence": "chapter-index"
         },
         {
           "id": "keep-current",
-          "label": "Keep the current chapter list"
+          "label": "Keep the current chapter list",
+          "evidence": "phone-surahs"
         },
         {
           "id": "revise",
@@ -429,11 +440,13 @@
       "options": [
         {
           "id": "grouped-arabic-first",
-          "label": "Use Recent, By surah and By root with Arabic roots on the right"
+          "label": "Use Recent, By surah and By root with Arabic roots on the right",
+          "evidence": "grouped-library"
         },
         {
           "id": "keep-current",
-          "label": "Keep the current library"
+          "label": "Keep the current library",
+          "evidence": "phone-library-populated"
         },
         {
           "id": "revise",

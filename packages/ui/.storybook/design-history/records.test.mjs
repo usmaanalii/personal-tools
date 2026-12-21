@@ -440,7 +440,7 @@ test('shows inline unapproved evidence only in the local preview', (t) => {
   )
 })
 
-test('publishes a question with its approved screenshot and selectable options', (t) => {
+test('publishes a question with its approved screenshot linked to a selectable option', (t) => {
   const root = createRepository(t)
   const { directory } = writeRecord(root, {
     publication: 'approved',
@@ -466,7 +466,7 @@ test('publishes a question with its approved screenshot and selectable options',
         question: 'Which lookup layout should ship?',
         evidence: ['panel'],
         options: [
-          { id: 'bottom-sheet', label: 'Bottom sheet' },
+          { id: 'bottom-sheet', label: 'Bottom sheet', evidence: 'panel' },
           { id: 'defer', label: 'Defer' },
         ],
       },
@@ -481,6 +481,14 @@ test('publishes a question with its approved screenshot and selectable options',
   assert.match(source, /<DesignReview /)
   assert.match(source, /Which lookup layout should ship\?/)
   assert.match(source, /Bottom sheet/)
+  assert.match(
+    source,
+    /"id":"bottom-sheet","label":"Bottom sheet","evidence":"panel"/,
+  )
+  assert.match(
+    source,
+    /"id":"panel","alt":"Word panel below the selected verse"/,
+  )
   assert.match(source, /Word panel below the selected verse/)
   assert.match(source, /panel\.png\?url/)
 })

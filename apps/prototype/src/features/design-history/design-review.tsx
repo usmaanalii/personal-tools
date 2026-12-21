@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from 'react'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { Button } from '@scratch-pages/ui'
 import { getSupabaseConfig } from '../../app/supabase-config'
 import {
@@ -17,14 +17,61 @@ type ReviewQuestion = {
   readonly id: string
   readonly title: string
   readonly question: string
-  readonly options: readonly { readonly id: string; readonly label: string }[]
+  readonly options: readonly {
+    readonly id: string
+    readonly label: string
+    readonly evidence?: string
+  }[]
   readonly figures: readonly {
+    readonly id: string
     readonly src: string
     readonly alt: string
     readonly state: string
     readonly viewport: string
     readonly revision: string
   }[]
+}
+
+function ReviewFigures({
+  figures,
+  selected = false,
+}: {
+  readonly figures: ReviewQuestion['figures']
+  readonly selected?: boolean
+}) {
+  if (figures.length === 0) return null
+
+  return (
+    <div className="mb-4 grid grid-cols-2 items-start gap-3 sm:flex sm:flex-wrap sm:gap-5">
+      {figures.map((figure) => (
+        <figure
+          key={figure.id}
+          aria-label={selected ? 'Selected design' : undefined}
+          className={
+            selected ? 'col-span-2 m-0 min-w-0 max-w-64' : 'm-0 min-w-0 sm:w-56'
+          }
+        >
+          <a
+            href={figure.src}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Open screenshot: ${figure.state}`}
+          >
+            <img
+              src={figure.src}
+              alt={figure.alt}
+              loading="lazy"
+              className={`box-border block h-auto w-full rounded-ui-control ${selected ? 'border-4 border-ui-primary' : 'border border-ui-border'}`}
+            />
+          </a>
+          <figcaption className="mt-2 text-sm">
+            {selected && <strong className="block">Selected design</strong>}
+            {figure.state} · {figure.viewport}
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  )
 }
 
 function getDecisionHref(recordId: string, decisionId: string) {
@@ -184,6 +231,7 @@ export function DesignReview({
   readonly store?: DesignReviewStore
 }) {
   const [entries, setEntries] = useState<readonly SavedDecision[]>([])
+  const focusAfterSave = useRef<string | undefined>(undefined)
   const [access, setAccess] = useState<ReviewAccess>('guest')
   const [history, setHistory] = useState<'loading' | 'ready' | 'failed'>(
     'loading',
@@ -260,7 +308,43 @@ export function DesignReview({
         const answers = entries.filter(
           ({ question_id }) => question_id === question.id,
         )
+        const [latest] = answers
+        const selectedEvidence = question.options.find(
+          ({ id }) => id === latest?.answer_id,
+        )?.evidence
+        const selectedFigures = question.figures.filter(
+          ({ id, revision }) =>
+            id === selectedEvidence &&
+            latest?.evidence_revisions.includes(revision),
+        )
+        const otherFigures = question.figures.filter(
+          (figure) => !selectedFigures.includes(figure),
+        )
         const headingId = `review-${question.id}`
+        const canPublish = store && access === 'owner' && history === 'ready'
+        const prompt = canPublish ? (
+          <ReviewAnswer
+            onSaved={(saved) => {
+              focusAfterSave.current = saved.id
+              setEntries((current) => [
+                saved,
+                ...current.filter(({ id }) => id !== saved.id),
+              ])
+            }}
+            question={question}
+            recordId={recordId}
+            store={store}
+          />
+        ) : (
+          <>
+            <p className="font-semibold">{question.question}</p>
+            <ul>
+              {question.options.map(({ id, label }) => (
+                <li key={id}>{label}</li>
+              ))}
+            </ul>
+          </>
+        )
 
         return (
           <section
@@ -269,56 +353,35 @@ export function DesignReview({
             className="my-8 border-t border-ui-border pt-4"
           >
             <h3 id={headingId}>{question.title}</h3>
-            <div className="mb-4 grid grid-cols-2 items-start gap-3 sm:flex sm:flex-wrap sm:gap-5">
-              {question.figures.map((figure) => (
-                <figure key={figure.src} className="m-0 min-w-0 sm:w-56">
-                  <a
-                    href={figure.src}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={`Open screenshot: ${figure.state}`}
-                  >
-                    <img
-                      src={figure.src}
-                      alt={figure.alt}
-                      loading="lazy"
-                      className="box-border block h-auto w-full rounded-ui-control border border-ui-border"
-                    />
-                  </a>
-                  <figcaption className="mt-2 text-sm">
-                    {figure.state} · {figure.viewport}
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-            {store && access === 'owner' && history === 'ready' ? (
-              <ReviewAnswer
-                onSaved={(saved) =>
-                  setEntries((current) => [
-                    saved,
-                    ...current.filter(({ id }) => id !== saved.id),
-                  ])
-                }
-                question={question}
-                recordId={recordId}
-                store={store}
-              />
-            ) : (
-              <>
-                <p className="font-semibold">{question.question}</p>
-                <ul>
-                  {question.options.map(({ id, label }) => (
-                    <li key={id}>{label}</li>
-                  ))}
-                </ul>
-              </>
-            )}
             {answers.length > 0 && (
               <ol aria-label={`${question.title} decision history`}>
                 {answers.map((decision) => (
                   <DecisionEntry key={decision.id} decision={decision} />
                 ))}
               </ol>
+            )}
+            <ReviewFigures figures={selectedFigures} selected />
+            {latest ? (
+              <details key={latest.id}>
+                <summary
+                  ref={(element) => {
+                    if (!element || focusAfterSave.current !== latest.id) return
+
+                    focusAfterSave.current = undefined
+                    element.focus()
+                  }}
+                  className="min-h-11 cursor-pointer rounded-ui-control py-2 font-semibold focus-visible:outline-3 focus-visible:outline-ui-focus"
+                >
+                  {canPublish ? 'Change decision' : 'Review question'}
+                </summary>
+                <ReviewFigures figures={otherFigures} />
+                {prompt}
+              </details>
+            ) : (
+              <>
+                <ReviewFigures figures={question.figures} />
+                {prompt}
+              </>
             )}
           </section>
         )

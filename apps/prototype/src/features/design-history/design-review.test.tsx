@@ -12,12 +12,32 @@ function buildReview() {
     id: 'word-lookup',
     title: 'Word details',
     question: 'How should a word open?',
-    options: [{ id: 'bottom-sheet', label: 'Approve the bottom sheet' }],
+    options: [
+      {
+        id: 'bottom-sheet',
+        label: 'Approve the bottom sheet',
+        evidence: 'panel',
+      },
+      {
+        id: 'keep-current',
+        label: 'Keep full-screen details',
+        evidence: 'full-screen',
+      },
+    ],
     figures: [
       {
+        id: 'panel',
         src: '/bottom-sheet.png',
         alt: 'Word meaning in a bottom sheet',
         state: 'Bottom sheet',
+        viewport: '390 CSS px',
+        revision: sourceRevision,
+      },
+      {
+        id: 'full-screen',
+        src: '/full-screen.png',
+        alt: 'Word meaning in a full-screen dialog',
+        state: 'Full-screen details',
         viewport: '390 CSS px',
         revision: sourceRevision,
       },
@@ -104,4 +124,63 @@ test('asks a signed-out reviewer to sign in and keeps the choices readable', asy
   expect(
     screen.queryByRole('button', { name: 'Publish decision' }),
   ).not.toBeInTheDocument()
+})
+
+test('collapses an answered question and lets the owner reopen it to change the decision', async () => {
+  const user = userEvent.setup()
+  const { question, store } = buildReview()
+
+  render(
+    <DesignReview recordId={recordId} questions={[question]} store={store} />,
+  )
+
+  await user.click(
+    await screen.findByRole('radio', { name: 'Approve the bottom sheet' }),
+  )
+  await user.click(screen.getByRole('button', { name: 'Publish decision' }))
+
+  const change = await screen.findByText('Change decision', { exact: true })
+
+  expect(change).toHaveFocus()
+  expect(
+    screen.getByRole('link', { name: 'Link to this decision' }),
+  ).toBeVisible()
+  const answer = screen.getByLabelText('Approve the bottom sheet')
+  expect(answer).not.toBeVisible()
+
+  await user.click(change)
+
+  expect(answer).toBeVisible()
+})
+
+test('shows the latest selected screenshot and tucks away the other option', async () => {
+  const user = userEvent.setup()
+  const { question, store } = buildReview()
+
+  render(
+    <DesignReview recordId={recordId} questions={[question]} store={store} />,
+  )
+
+  await user.click(
+    await screen.findByRole('radio', { name: 'Approve the bottom sheet' }),
+  )
+  await user.click(screen.getByRole('button', { name: 'Publish decision' }))
+  const change = await screen.findByText('Change decision', { exact: true })
+  await user.click(change)
+  await user.click(
+    screen.getByRole('radio', { name: 'Keep full-screen details' }),
+  )
+  await user.click(screen.getByRole('button', { name: 'Publish decision' }))
+
+  const selected = await screen.findByRole('figure', {
+    name: 'Selected design',
+  })
+  expect(
+    within(selected).getByRole('img', {
+      name: 'Word meaning in a full-screen dialog',
+    }),
+  ).toBeVisible()
+  expect(
+    screen.getByAltText('Word meaning in a bottom sheet'),
+  ).not.toBeVisible()
 })

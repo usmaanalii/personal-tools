@@ -1,4 +1,16 @@
-## Decision for review
+## Accepted design
+
+Usmaan published the five choices below in the Storybook decision history. The implementation and its verification are tracked in [#196](https://github.com/usmaanalii/personal-tools/issues/196).
+
+- **Word details.** Use the bottom panel. The owner preferred its cleaner presentation and called out the open-keyboard case. [Published decision](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-vocabulary-reading-and-learning--docs&viewMode=docs#decision-9a9da6b9-f98d-4c65-b96e-e744f55b350b)
+- **Reader controls.** Use the reader-first header and page footer. The owner cited its resemblance to existing solutions. [Published decision](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-vocabulary-reading-and-learning--docs&viewMode=docs#decision-f5ea3aa6-c88d-4567-9c4b-14fa3d369f8a)
+- **Find in the mushaf.** Dismiss the keyboard on result selection and offer Back to results. [Published decision](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-vocabulary-reading-and-learning--docs&viewMode=docs#decision-879bdef2-4e76-4d7a-a332-ca36f704bf3a)
+- **Chapter browsing.** Use the Arabic-first chapter index. [Published decision](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-vocabulary-reading-and-learning--docs&viewMode=docs#decision-9ac7a644-a068-4c8b-b072-3fe2a4b54669)
+- **Learned Words.** Use Recent, By surah and By root, with Arabic roots on the right and word counts on the left. [Published decision](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-vocabulary-reading-and-learning--docs&viewMode=docs#decision-f5594b27-740f-4f67-88a8-675970628c2b)
+
+Compact lookup, persistent navigation and keeping the current layouts remain available for comparison. The selected screenshots were captured at [914fab5](https://github.com/usmaanalii/personal-tools/commit/914fab55f67ec255be912fc55836017720a4cb0e). The decision links show publication dates and any rationale supplied by the owner.
+
+## Exploration before approval
 
 **Explore the bottom sheet as the default word lookup.** The owner prefers the sheet and asked to resolve how it works with in-reader search. The earlier experiments below explain where the sheet can cover a selected word. The interactive concepts use the first two QUL pages and sample data. They are ready for design review.
 

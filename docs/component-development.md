@@ -36,6 +36,8 @@ Set `publication` to `approved` on the record and each reviewed evidence entry o
 
 For an owner review in Storybook, add a `review` array to the approved record. Each question has a stable ID, a screen title, the question, published screenshot IDs from that record and selectable options with stable IDs. Keep IDs stable when editing labels. Give a question a new ID when it asks for a materially different decision.
 
+Set an option’s `evidence` to a screenshot ID listed on its question to feature that screenshot when the option is published. The selected screenshot and decision link stay visible, and the question and other screenshots sit behind a disclosure.
+
 The owner signs in with the existing Personal Tools account and publishes each answer from the Design History page. **Publish decision** makes the choice and optional rationale public. Publishing again adds a newer entry and preserves the previous link. In the implementation issue, link the exact **Link to this decision** permalink and commit that link as the design record's approval when the approved scope is settled. Record implemented and verified status with app release evidence.
 
 Hosted publishing requires the `design_history__decisions` migration and the existing public Supabase build variables. A Supabase administrator grants publishing to the confirmed owner account only by setting the boolean `design_review_owner` in administrator-managed app metadata. The owner signs in again to receive the updated claim. The database enforces the same permission and accepts only new entries. Apply the migration before publishing the Storybook build and smoke test the public read path and the owner session.
