@@ -36,7 +36,9 @@ The release scripts share a [GitHub repository client](../../scripts/release-sha
 
 `next-app.yml` reads `scripts/releases/projects.json`, chooses the affected apps, and calls `vercel-app.yml` for each one. PRs compare the base and proposed changes and receive no production credentials. Main pushes compare against each project's last successful GitHub environment deployment. This picks up changes left behind by a failed or superseded release, even after an unrelated push. If CI cannot find a starting commit or work out what changed, it runs the project's checks and release steps. A manual run on `main` runs all configured projects and needs no deployment URL.
 
-Each app first runs dependency installation with the frozen lockfile, its quality and coverage checks, and browser tests against a production build with a fake local backend. Pages owns the Storybook catalogue build and its browser checks. The release job can access the project's protected environment only after that app's checks pass, and only on main.
+Next.js uses the shared input map for verification and release selection. Pushes that only change Storybook files skip both Next.js jobs when there are no pending Next.js inputs. Pages owns the Storybook catalogue build and its browser checks.
+
+Each selected app installs dependencies with the frozen lockfile and runs quality, coverage and browser tests against a production build with a fake local backend. The release job can access the project's protected environment only after that app's checks pass, and only on main.
 
 The change-selection job installs the root workspace dependencies with the frozen lockfile before running release-safety tests. Those tests use MSW at the HTTP boundary and run without production credentials. App dependencies and browser installation remain in their owning verification jobs.
 

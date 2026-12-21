@@ -79,3 +79,17 @@ test('selects quality checks but not release for a Next input pending verificati
 
   assert.deepEqual(work, { quality: true, release: false })
 })
+
+test('skips Next checks and release for a Storybook-only push', () => {
+  const [project] = JSON.parse(
+    readFileSync(new URL('./projects.json', import.meta.url), 'utf8'),
+  )
+  const changed = ['packages/ui/.storybook/design-history/catalogue.mjs']
+
+  const work = selectProjectWork(project, {
+    verification: changed,
+    production: changed,
+  })
+
+  assert.deepEqual(work, { quality: false, release: false })
+})

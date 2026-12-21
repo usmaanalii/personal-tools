@@ -37,6 +37,7 @@ const rootInputs = new Map([
   ['.github/workflows/account-deletion-production.yml', ['functions']],
   ['apps/prototype/tests/infrastructure/accessibility.ts', ['pages']],
   ['.github/workflows/quran-mushaf-sync.yml', ['functions']],
+  ['.github/actions/setup-prototype-chromium/action.yml', frontend],
   ['.github/actions/setup-release-node/action.yml', applicationTasks],
   ['.github/workflows/database-tests.yml', ['database']],
   ['docs/database/schema.md', ['database']],
@@ -132,9 +133,13 @@ export function verificationPlan(paths) {
   for (const path of paths) {
     if (!rootInputs.has(path) && isVerificationDocumentation(path)) continue
 
+    const storyOwners = /^packages\/ui\/src\/.*\.stories\.tsx?$/.test(path)
+      ? frontend
+      : undefined
     const owners = isColocatedFunctionTest(path)
       ? ['functions']
       : (rootInputs.get(path) ??
+        storyOwners ??
         prefixes.find(([prefix]) => path.startsWith(prefix))?.[1])
     const apiDocs = isApiDocsInput(path)
     if (!owners && !apiDocs) {

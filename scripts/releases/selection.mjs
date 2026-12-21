@@ -33,12 +33,12 @@ export function selectProjects(projects, paths) {
 }
 
 export function selectProjectWork(project, { verification, production }) {
-  const release =
-    production !== undefined && selectProjects([project], production).length > 0
-  const plan = verificationPlan(verification)
-  const affected =
+  const affectsProject = (paths) =>
     project.key === 'next'
-      ? plan.tasks.has('next')
-      : selectProjects([project], verification).length > 0
-  return { quality: release || affected, release }
+      ? verificationPlan(paths).tasks.has('next')
+      : selectProjects([project], paths).length > 0
+
+  const release = production !== undefined && affectsProject(production)
+
+  return { quality: release || affectsProject(verification), release }
 }

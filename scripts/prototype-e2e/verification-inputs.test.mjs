@@ -63,6 +63,11 @@ for (const [scenario, paths, expected] of [
     ['prototype', 'pages', 'functions', 'ruff'],
   ],
   [
+    'a shared UI Storybook story',
+    ['packages/ui/src/button.stories.tsx'],
+    ['prototype', 'pages', 'biome'],
+  ],
+  [
     'shipped Storybook MDX and a Next edit',
     [
       'packages/ui/.storybook/prototypes/mushaf.mdx',
@@ -101,6 +106,11 @@ for (const [scenario, paths, expected] of [
     ['database', 'ruff'],
   ],
   ['database workflow', ['.github/workflows/database-tests.yml'], ['database']],
+  [
+    'Prototype and Pages Chromium setup',
+    ['.github/actions/setup-prototype-chromium/action.yml'],
+    ['prototype', 'pages'],
+  ],
   [
     'artifact build workflow',
     ['.github/workflows/pages-artifact.yml'],
