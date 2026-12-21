@@ -1,0 +1,107 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, test } from 'vitest'
+import { DesignReview } from './design-review'
+import type { DesignReviewStore, SavedDecision } from './design-review-store'
+
+const recordId = 'vocabulary-reading-and-learning'
+const sourceRevision = 'a'.repeat(40)
+
+function buildReview() {
+  const question = {
+    id: 'word-lookup',
+    title: 'Word details',
+    question: 'How should a word open?',
+    options: [{ id: 'bottom-sheet', label: 'Approve the bottom sheet' }],
+    figures: [
+      {
+        src: '/bottom-sheet.png',
+        alt: 'Word meaning in a bottom sheet',
+        state: 'Bottom sheet',
+        viewport: '390 CSS px',
+        revision: sourceRevision,
+      },
+    ],
+  }
+  const entries: SavedDecision[] = []
+  const store: DesignReviewStore = {
+    async load() {
+      return entries
+    },
+    watchAccess(listener) {
+      listener('owner')
+
+      return () => {}
+    },
+    async save(decision) {
+      const saved = { ...decision, decided_at: '2026-12-21T20:00:00Z' }
+      entries.push(saved)
+
+      return saved
+    },
+  }
+
+  return { question, store }
+}
+
+test('shows the published answer and its permanent link after reopening the design record', async () => {
+  const user = userEvent.setup()
+  const { question, store } = buildReview()
+  const { unmount } = render(
+    <DesignReview recordId={recordId} questions={[question]} store={store} />,
+  )
+  const review = within(screen.getByRole('region', { name: 'Word details' }))
+
+  await user.click(
+    await review.findByRole('radio', { name: 'Approve the bottom sheet' }),
+  )
+  await user.type(
+    review.getByRole('textbox', { name: 'Rationale (optional)' }),
+    'Keep the mushaf visible.',
+  )
+  await user.click(review.getByRole('button', { name: 'Publish decision' }))
+  const firstLink = await review.findByRole('link', {
+    name: 'Link to this decision',
+  })
+  const href = firstLink.getAttribute('href')
+  unmount()
+  render(
+    <DesignReview recordId={recordId} questions={[question]} store={store} />,
+  )
+
+  expect(
+    screen.getByRole('img', { name: 'Word meaning in a bottom sheet' }),
+  ).toBeVisible()
+  expect(await screen.findByText('Keep the mushaf visible.')).toBeVisible()
+  expect(
+    await screen.findByRole('link', { name: 'Link to this decision' }),
+  ).toHaveAttribute('href', href)
+  expect(href).toMatch(/#decision-[0-9a-f-]{36}$/)
+})
+
+test('asks a signed-out reviewer to sign in and keeps the choices readable', async () => {
+  const { question, store } = buildReview()
+
+  render(
+    <DesignReview
+      recordId={recordId}
+      questions={[question]}
+      store={{
+        ...store,
+        watchAccess(listener) {
+          listener('guest')
+
+          return () => {}
+        },
+      }}
+    />,
+  )
+
+  expect(
+    await screen.findByRole('link', { name: 'Sign in to publish a decision' }),
+  ).toHaveAttribute('href', expect.stringMatching(/\/sign-in\/$/))
+  expect(screen.getByText('Approve the bottom sheet')).toBeVisible()
+  expect(
+    screen.queryByRole('button', { name: 'Publish decision' }),
+  ).not.toBeInTheDocument()
+})

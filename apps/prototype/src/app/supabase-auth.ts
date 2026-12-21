@@ -22,6 +22,24 @@ const sessionSchema = z.object({
   }),
 })
 
+export function createSupabaseSessionClient({
+  supabaseUrl,
+  supabasePublishableKey,
+}: {
+  readonly supabaseUrl: string
+  readonly supabasePublishableKey: string
+}) {
+  const endpoint = new URL('/auth/v1', supabaseUrl)
+
+  return new AuthClient({
+    url: endpoint.href,
+    headers: { apikey: supabasePublishableKey },
+    storageKey: `playground-auth:${endpoint.origin}`,
+    flowType: 'pkce',
+    detectSessionInUrl: false,
+  })
+}
+
 export function createSupabaseAuth({
   supabaseUrl,
   supabasePublishableKey,
@@ -38,12 +56,9 @@ export function createSupabaseAuth({
   readonly accountDeletionEnabled?: boolean
 }) {
   const endpoint = new URL('/auth/v1/', supabaseUrl)
-  const client = new AuthClient({
-    url: endpoint.href.slice(0, -1),
-    headers: { apikey: supabasePublishableKey },
-    storageKey: `playground-auth:${endpoint.origin}`,
-    flowType: 'pkce',
-    detectSessionInUrl: false,
+  const client = createSupabaseSessionClient({
+    supabaseUrl,
+    supabasePublishableKey,
   })
 
   async function requestDeletion(

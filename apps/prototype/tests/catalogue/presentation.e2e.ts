@@ -107,3 +107,40 @@ test('applies distinct semantic mappings to the rendered shared controls', async
     await defaultControl.evaluate(background),
   )
 })
+
+test('shows the Learned Words screenshot and design choices at 320 CSS pixels', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.goto(
+    'iframe.html?id=design-history-vocabulary-reading-and-learning--docs&viewMode=docs',
+  )
+
+  await page.getByRole('link', { name: 'Go to design decisions' }).click()
+
+  const library = page.getByRole('region', {
+    name: 'Learned Words',
+    exact: true,
+  })
+  const screenshot = library.getByRole('img', {
+    name: /Arabic roots on the right/,
+  })
+  await screenshot.scrollIntoViewIfNeeded()
+  await expect
+    .poll(() =>
+      screenshot.evaluate((image: HTMLImageElement) => image.naturalWidth),
+    )
+    .toBeGreaterThan(0)
+  await expect(
+    library.getByText('Defer this decision', { exact: true }),
+  ).toBeVisible()
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      ),
+    )
+    .toBe(true)
+})

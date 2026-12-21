@@ -232,6 +232,218 @@
       "publication": "approved",
       "command": "/impeccable audit",
       "skillVersion": "4.13.16 (engine 0.1.51)"
+    },
+    {
+      "id": "reader-first",
+      "kind": "screenshot",
+      "phase": "alternative",
+      "capturedAt": "2026-12-21T20:45:06.513Z",
+      "revision": "914fab55f67ec255be912fc55836017720a4cb0e",
+      "state": "Reader-first controls",
+      "viewport": "390 × 844 CSS px",
+      "fixture": "Chromium Storybook with sample data",
+      "file": "evidence/reader-first.png",
+      "alt": "Mushaf page with chapter, search and more controls above the reading area",
+      "publication": "approved"
+    },
+    {
+      "id": "persistent-navigation",
+      "kind": "screenshot",
+      "phase": "alternative",
+      "capturedAt": "2026-12-21T20:45:06.674Z",
+      "revision": "914fab55f67ec255be912fc55836017720a4cb0e",
+      "state": "Persistent navigation",
+      "viewport": "390 × 844 CSS px",
+      "fixture": "Chromium Storybook with sample data",
+      "file": "evidence/persistent-navigation.png",
+      "alt": "Mushaf page and persistent bottom navigation for reading, finding and learned words",
+      "publication": "approved"
+    },
+    {
+      "id": "word-panel",
+      "kind": "screenshot",
+      "phase": "alternative",
+      "capturedAt": "2026-12-21T20:45:06.815Z",
+      "revision": "914fab55f67ec255be912fc55836017720a4cb0e",
+      "state": "Word bottom panel",
+      "viewport": "390 × 844 CSS px",
+      "fixture": "Chromium Storybook with sample data",
+      "file": "evidence/word-panel.png",
+      "alt": "Arabic word, meaning and learning action in a panel below the mushaf",
+      "publication": "approved"
+    },
+    {
+      "id": "find-keyboard",
+      "kind": "screenshot",
+      "phase": "alternative",
+      "capturedAt": "2026-12-21T20:45:06.992Z",
+      "revision": "914fab55f67ec255be912fc55836017720a4cb0e",
+      "state": "Find with a simulated keyboard",
+      "viewport": "390 × 844 CSS px",
+      "fixture": "Chromium Storybook with sample data",
+      "file": "evidence/find-keyboard.png",
+      "alt": "Find field and match above the simulated on-screen keyboard",
+      "publication": "approved"
+    },
+    {
+      "id": "chapter-index",
+      "kind": "screenshot",
+      "phase": "alternative",
+      "capturedAt": "2026-12-21T20:45:07.121Z",
+      "revision": "914fab55f67ec255be912fc55836017720a4cb0e",
+      "state": "Arabic-first chapter index",
+      "viewport": "390 × 844 CSS px",
+      "fixture": "Chromium Storybook with sample data",
+      "file": "evidence/chapter-index.png",
+      "alt": "Chapter list with Arabic names aligned to the right and English references on the left",
+      "publication": "approved"
+    },
+    {
+      "id": "grouped-library",
+      "kind": "screenshot",
+      "phase": "alternative",
+      "capturedAt": "2026-12-21T20:45:07.243Z",
+      "revision": "914fab55f67ec255be912fc55836017720a4cb0e",
+      "state": "Arabic-first Learned Words",
+      "viewport": "390 × 844 CSS px",
+      "fixture": "Chromium Storybook with sample data",
+      "file": "evidence/grouped-library.png",
+      "alt": "Learned Words grouped by Arabic roots on the right, with word counts on the left",
+      "publication": "approved"
+    }
+  ],
+  "review": [
+    {
+      "id": "word-lookup",
+      "title": "Word details",
+      "question": "How should a word open from the mushaf?",
+      "evidence": ["phone-word-details", "word-panel", "lookup-390"],
+      "options": [
+        {
+          "id": "bottom-sheet",
+          "label": "Use the word bottom panel"
+        },
+        {
+          "id": "compact",
+          "label": "Use compact lookup"
+        },
+        {
+          "id": "keep-current",
+          "label": "Keep the full-screen details"
+        },
+        {
+          "id": "revise",
+          "label": "Request changes"
+        },
+        {
+          "id": "defer",
+          "label": "Defer this decision"
+        }
+      ]
+    },
+    {
+      "id": "reader-controls",
+      "title": "Reader controls",
+      "question": "Which controls should the reader use?",
+      "evidence": [
+        "phone-reader-controls",
+        "reader-first",
+        "persistent-navigation"
+      ],
+      "options": [
+        {
+          "id": "reader-first",
+          "label": "Use reader-first controls"
+        },
+        {
+          "id": "persistent-navigation",
+          "label": "Use persistent navigation"
+        },
+        {
+          "id": "keep-current",
+          "label": "Keep the current controls"
+        },
+        {
+          "id": "revise",
+          "label": "Request changes"
+        },
+        {
+          "id": "defer",
+          "label": "Defer this decision"
+        }
+      ]
+    },
+    {
+      "id": "find",
+      "title": "Find in the mushaf",
+      "question": "How should Find work while the phone keyboard is open?",
+      "evidence": ["phone-search", "find-keyboard"],
+      "options": [
+        {
+          "id": "dismiss-then-open",
+          "label": "Hide the keyboard on selection and offer Back to results"
+        },
+        {
+          "id": "keep-current",
+          "label": "Keep the existing search flow"
+        },
+        {
+          "id": "revise",
+          "label": "Request changes"
+        },
+        {
+          "id": "defer",
+          "label": "Defer this decision"
+        }
+      ]
+    },
+    {
+      "id": "chapter-browse",
+      "title": "Chapter browsing",
+      "question": "Which chapter index should the reader use?",
+      "evidence": ["phone-surahs", "chapter-index"],
+      "options": [
+        {
+          "id": "arabic-first",
+          "label": "Use the Arabic-first chapter index"
+        },
+        {
+          "id": "keep-current",
+          "label": "Keep the current chapter list"
+        },
+        {
+          "id": "revise",
+          "label": "Request changes"
+        },
+        {
+          "id": "defer",
+          "label": "Defer this decision"
+        }
+      ]
+    },
+    {
+      "id": "learned-words",
+      "title": "Learned Words",
+      "question": "How should Learned Words be organised?",
+      "evidence": ["phone-library-populated", "grouped-library"],
+      "options": [
+        {
+          "id": "grouped-arabic-first",
+          "label": "Use Recent, By surah and By root with Arabic roots on the right"
+        },
+        {
+          "id": "keep-current",
+          "label": "Keep the current library"
+        },
+        {
+          "id": "revise",
+          "label": "Request changes"
+        },
+        {
+          "id": "defer",
+          "label": "Defer this decision"
+        }
+      ]
     }
   ]
 }

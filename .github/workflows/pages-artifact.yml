@@ -90,6 +90,8 @@ jobs:
         run: pnpm --filter @scratch-pages/ui build:storybook
         env:
           STORYBOOK_EMBEDDED_IN_PROTOTYPE: "1"
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

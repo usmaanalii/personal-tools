@@ -4,7 +4,11 @@ import { JSON_SCHEMA, load } from 'js-yaml'
 import { readDesignRecords } from './records.mjs'
 
 function markdown(contents) {
-  return `<Markdown options={{disableParsingRawHTML: true}}>{${JSON.stringify(contents)}}</Markdown>`
+  return [
+    '<div className="min-w-0 overflow-x-auto wrap-anywhere">',
+    `<Markdown options={{disableParsingRawHTML: true}}>{${JSON.stringify(contents)}}</Markdown>`,
+    '</div>',
+  ].join('\n')
 }
 
 function renderEvidence(entry, directory, output, index) {
@@ -21,6 +25,13 @@ function renderEvidence(entry, directory, output, index) {
 
     return {
       imported,
+      visual: {
+        variable,
+        alt: entry.alt,
+        state: entry.state,
+        viewport: entry.viewport,
+        revision: entry.revision,
+      },
       body: [
         '<figure className="design-history-evidence mx-0 my-6">',
         `  <img className="block h-auto max-w-full" src={${variable}} alt={${JSON.stringify(entry.alt)}} loading="lazy" />`,
@@ -72,8 +83,8 @@ function renderEvidence(entry, directory, output, index) {
     },
     body: [
       `<h3>{${JSON.stringify(`${entry.kind === 'audit' ? 'Audit' : 'Critique'} · ${score}`)}}</h3>`,
-      `<p>{${JSON.stringify(scope)}}</p>`,
-      `<p>{${JSON.stringify(`${entry.command} · Impeccable ${entry.skillVersion} · Revision ${entry.revision}`)}}</p>`,
+      `<p className="wrap-anywhere">{${JSON.stringify(scope)}}</p>`,
+      `<p className="wrap-anywhere">{${JSON.stringify(`${entry.command} · Impeccable ${entry.skillVersion} · Revision ${entry.revision}`)}}</p>`,
       markdown(report),
       `<p><a href={${variable}} download>Original report</a></p>`,
     ].join('\n\n'),
@@ -136,6 +147,33 @@ function renderDecision(decision, directory, evidenceMetadata, entries) {
   return { body, appendix: entries.filter(({ id }) => !inline.has(id)) }
 }
 
+function renderReview(questions, entries, recordId, directory, preview) {
+  if (!questions || preview) return []
+
+  const visuals = new Map(entries.map(({ id, visual }) => [id, visual]))
+  const sections = questions.map(({ evidence, ...question }) => {
+    const figures = evidence.map((id) => {
+      const figure = visuals.get(id)
+
+      if (!figure) {
+        throw new Error(
+          `${join(directory, 'record.json')}: review question "${question.id}" must reference a published image: "${id}"`,
+        )
+      }
+
+      const { variable, ...caption } = figure
+
+      return `{...${JSON.stringify(caption)}, src: ${variable}}`
+    })
+
+    return `{...${JSON.stringify(question)}, figures: [${figures.join(', ')}]}`
+  })
+
+  return [
+    `<DesignReview recordId={${JSON.stringify(recordId)}} questions={[${sections.join(', ')}]} />`,
+  ]
+}
+
 export function generateDesignHistory(root, output, { preview = false } = {}) {
   const records = readDesignRecords(root).filter(
     ({ metadata }) => preview || metadata.publication === 'approved',
@@ -164,20 +202,41 @@ export function generateDesignHistory(root, output, { preview = false } = {}) {
       metadata.evidence,
       entries,
     )
+    const review = renderReview(
+      metadata.review,
+      entries,
+      id,
+      directory,
+      preview,
+    )
+    const reviewEvidence = new Set(
+      review.length ? metadata.review.flatMap(({ evidence }) => evidence) : [],
+    )
     const source = [
       "import { Markdown, Meta } from '@storybook/addon-docs/blocks'",
+      ...(review.length
+        ? [
+            "import { DesignReview } from '@prototype/src/features/design-history/design-review'",
+          ]
+        : []),
       ...entries.map(({ imported }) => imported),
       `<Meta id="design-history-${id}" title="${label}" />`,
       `<p><time dateTime="${date}">${date}</time> · {${JSON.stringify(status)}} · <a href={${JSON.stringify(issue)}}>Linked issue</a></p>`,
       `<p>{${JSON.stringify(target)}}</p>`,
+      ...(review.length
+        ? ['<p><a href="#design-decisions">Go to design decisions</a></p>']
+        : []),
       ...body,
       '## Evidence',
       ...renderScoreHistory(entries, 'critique'),
       ...renderScoreHistory(entries, 'audit'),
-      ...appendix.map(({ body }) => body),
+      ...appendix
+        .filter(({ id }) => !reviewEvidence.has(id))
+        .map(({ body }) => body),
       ...(entries.length
         ? []
         : ['No evidence has been approved for publication.']),
+      ...review,
     ].join('\n\n')
     writeFileSync(page, source)
 

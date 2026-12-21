@@ -439,3 +439,48 @@ test('shows inline unapproved evidence only in the local preview', (t) => {
     /baseline\.png|<figure\b/,
   )
 })
+
+test('publishes a question with its approved screenshot and selectable options', (t) => {
+  const root = createRepository(t)
+  const { directory } = writeRecord(root, {
+    publication: 'approved',
+    evidence: [
+      {
+        id: 'panel',
+        kind: 'screenshot',
+        phase: 'alternative',
+        capturedAt: '2026-12-21T19:00:00Z',
+        revision: 'a'.repeat(40),
+        state: 'Word panel on a phone',
+        viewport: '390 CSS px',
+        fixture: 'Chromium with fixture data',
+        file: 'panel.png',
+        publication: 'approved',
+        alt: 'Word panel below the selected verse',
+      },
+    ],
+    review: [
+      {
+        id: 'lookup',
+        title: 'Word lookup',
+        question: 'Which lookup layout should ship?',
+        evidence: ['panel'],
+        options: [
+          { id: 'bottom-sheet', label: 'Bottom sheet' },
+          { id: 'defer', label: 'Defer' },
+        ],
+      },
+    ],
+  })
+
+  writeFileSync(join(directory, 'panel.png'), '')
+
+  const [page] = generateDesignHistory(root, join(root, 'catalogue'))
+  const source = readFileSync(page, 'utf8')
+
+  assert.match(source, /<DesignReview /)
+  assert.match(source, /Which lookup layout should ship\?/)
+  assert.match(source, /Bottom sheet/)
+  assert.match(source, /Word panel below the selected verse/)
+  assert.match(source, /panel\.png\?url/)
+})

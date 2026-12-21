@@ -30,6 +30,19 @@ const evidenceSchema = z.discriminatedUnion('kind', [
     caption: text.optional(),
   }),
 ])
+const distinct = (values) => new Set(values).size === values.length
+
+const reviewQuestion = z.strictObject({
+  id: slug,
+  title: text,
+  question: text,
+  evidence: z.array(slug).min(1).refine(distinct),
+  options: z
+    .array(z.strictObject({ id: slug, label: text }))
+    .min(2)
+    .refine((options) => distinct(options.map(({ id }) => id))),
+})
+
 const recordSchema = z
   .strictObject({
     id: slug,
@@ -50,6 +63,11 @@ const recordSchema = z
     approval: httpsUrl.optional(),
     publication: z.enum(['approved', 'local']).optional(),
     evidence: z.array(evidenceSchema),
+    review: z
+      .array(reviewQuestion)
+      .min(1)
+      .refine((questions) => distinct(questions.map(({ id }) => id)))
+      .optional(),
   })
   .refine(
     ({ status, approval }) => status !== 'accepted' || Boolean(approval),

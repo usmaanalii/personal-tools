@@ -34,6 +34,12 @@ To compare captures next to the decision text, add a line such as `{{evidence: b
 
 Set `publication` to `approved` on the record and each reviewed evidence entry only after the owner approves public sharing. Keep private reports, account details, unlicensed assets and temporary variant wrappers outside tracked history. A local record can be inspected in a standalone build with `STORYBOOK_DESIGN_HISTORY_PREVIEW=1 pnpm --filter @scratch-pages/ui storybook`. The preview flag is disabled for embedded and CI builds. Restart the preview after adding or removing a record so Storybook refreshes its index.
 
+For an owner review in Storybook, add a `review` array to the approved record. Each question has a stable ID, a screen title, the question, published screenshot IDs from that record and selectable options with stable IDs. Keep IDs stable when editing labels. Give a question a new ID when it asks for a materially different decision.
+
+The owner signs in with the existing Personal Tools account and publishes each answer from the Design History page. **Publish decision** makes the choice and optional rationale public. Publishing again adds a newer entry and preserves the previous link. In the implementation issue, link the exact **Link to this decision** permalink and commit that link as the design record's approval when the approved scope is settled. Record implemented and verified status with app release evidence.
+
+Hosted publishing requires the `design_history__decisions` migration and the existing public Supabase build variables. A Supabase administrator grants publishing to the confirmed owner account only by setting the boolean `design_review_owner` in administrator-managed app metadata. The owner signs in again to receive the updated claim. The database enforces the same permission and accepts only new entries. Apply the migration before publishing the Storybook build and smoke test the public read path and the owner session.
+
 Run `node --test packages/ui/.storybook/design-history/*.test.mjs` to check validation, catalogue fixtures and release selection. A normal Storybook build validates the records and indexes the approved entries by domain, owner and date. Keep catalogue tooling under `packages/ui/.storybook/` so it uses the existing Pages ownership rules. Use the [Pages artifact checks](../.github/workflows/README.md) for nested URLs and refresh. Follow the linked GitHub issue's current continuation when resuming the implementation or evidence collection.
 
 ### Native report compatibility
