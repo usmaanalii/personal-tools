@@ -1,10 +1,60 @@
-## Decision pending
+## Decision for review
 
-Issue #195 compares the current full-screen lookup with two ways to keep the Mushaf visible. The first decision is whether a short lookup must keep the selected line in view. Recommended direction for review is the compact lookup for short meanings in portrait, with an expanded detail view when there is insufficient room. Keep the full-screen implementation available as the fallback. The landscape collision and narrow long-text overflow need placement and fallback rules before implementation.
+**Start with compact lookup for short meanings in portrait.** It keeps the selected line in view. Use expanded details for long meanings, errors or layouts where a compact panel would cover the word. The bottom sheet remains an alternative. The owner’s choice is pending.
 
-The [word-target record](https://usmaanalii.github.io/personal-tools/storybook/?path=/docs/design-history-vocabulary-word-targets--docs) covers hit areas and Browse words separately. The experiments here retain the word targets and explore what happens after selection.
+## Word details
 
-## Baseline
+**Current.** Selecting a word opens a full-screen dialog. The Arabic word, English meaning and attribution are easy to scan, but the selected line disappears. The learning action is partly clipped in short landscape. (F1, F2)
+
+### Same word in portrait
+
+The three captures show the same word, English gloss and **Sign in to learn** action. The sheet covers the selected line in this example. The compact panel leaves it visible.
+
+{{evidence: phone-word-details, sheet-390, lookup-390}}
+
+### Same word in landscape
+
+The sheet becomes an edge panel and leaves the selected word visible. The compact panel overlaps the word in the tested placement. The full-screen layout leaves the learning action partly below the scroll boundary.
+
+{{evidence: landscape-word-details, sheet-844, lookup-844}}
+
+**Trade-off.** The sheet keeps controls in a stable location and accommodated the long fixture with internal scrolling. The compact panel overflowed with long text at 320 × 568. It needs a placement rule and a fallback. The full-screen layout is a candidate for that fallback once the learning action stays reachable.
+
+The alternatives are rendered experiments made with temporary styles on the existing dialog. They share its modal behaviour. Escape restored focus in six emulated checks. Movement across words, expanded-mode switching, safe areas and screen-reader behaviour need separate verification. Axe found no confirmed violations in those checks and left contrast and hidden-focus items for manual review.
+
+## Reader and page controls
+
+**Current.** The default view keeps the printed layout clear, with a small cue to show page controls. The open panel covers upper lines, and Previous and Next wrap apart on the phone. There is no first-use cue that the words themselves can be selected. (F3, F4)
+
+**Suggested.** Add a brief word-selection cue near the controls. Put Previous, page number and Next together. Keep progress near that group and put Browse, Search and Learned vocabulary in a separate row. Preserve the page bounds and its dismissible controls. This proposal is described here for review. The images show the current reader.
+
+{{evidence: phone-reader-hidden, phone-reader-controls}}
+
+{{evidence: landscape-reader-hidden, landscape-reader-controls}}
+
+## Learning and library
+
+**Current.** Word details offers learning, and page controls can show confirmed and unverified coverage. The library has separate guest and signed-in views. Expanded filters push results down the phone screen. A reference such as “1:2, page 1” leaves the destination implicit. (F5, F6)
+
+**Suggested.** Keep the primary learning action visible with confirmation or Undo next to it. In the library, keep search, active filters and Reset near the results. Put grammar and root filters in a secondary group, and label the location link “Open original occurrence”. The images show the current library.
+
+{{evidence: phone-library-guest, phone-library-populated}}
+
+## Browse Surahs and Search Quran
+
+**Current.** Browse shows chapter names and numbers but gives no example in the input. Search explains numeric references, with no equivalent hint for Arabic or English keywords. (F7, F8)
+
+**Suggested.** Keep the two routes. In Browse, show examples such as “Al-Baqarah, البقرة, or 2”. In Search, provide examples for an Arabic keyword, an English keyword and a reference. Carry useful examples into empty results. Preserve RTL input and Arabic results, result attribution and the reading return position. The images show the current screens.
+
+{{evidence: phone-surahs, phone-search}}
+
+## What a later implementation must preserve
+
+Keep canonical glyphs and target geometry, the current reading location, direct links, Back and Forward, previous and next word across pages, attribution, and recovery from missing or failed data. Keep the learning action reachable, Escape working and focus returning to the appropriate word. Verify the account return path.
+
+The [word-target record](https://usmaanalii.github.io/personal-tools/storybook/?path=/docs/design-history-vocabulary-word-targets--docs) covers hit areas and Browse words. Branding, backend changes and the separate Quran reader are outside this decision.
+
+## Capture conditions
 
 The source was [787628c](https://github.com/usmaanalii/personal-tools/commit/787628c268c8bae98d78e9539a9b0bd885cae020), confirmed as GitHub main on 21 December 2026. The captures use local Chromium 159.0.8154.6, CSS viewports of 390 × 844 and 844 × 390, local QUL page and font assets, reduced motion and external requests blocked. Browse and search used deterministic HTTP responses. The populated library ran through the actual route with a synthetic session and three fixture entries. Both lookup alternatives use page 19, word 2:125:20, the same QUL English gloss, and the same guest action, Sign in to learn.
 
@@ -22,27 +72,10 @@ The phone reader's page bounds were identical before and after opening controls.
 | Search Quran              | Use the reader controls or direct address. Enter Arabic, English or a reference. The query survives refresh and Back/Forward. Follow a result to its marked location. Invalid references, loading, no results, partial results and failures require different feedback.                                                                                                           | [Search journey](https://github.com/usmaanalii/personal-tools/blob/787628c/apps/prototype/quran-vocabulary/search/search.test.tsx), [history](https://github.com/usmaanalii/personal-tools/blob/787628c/apps/prototype/quran-vocabulary/search/search-history.test.tsx) and [search result states](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/prototypes-quran-vocabulary-search-results--empty). Captured the fixture result and checked keyboard activation, the destination and Back.                     |
 | Account and return        | Open Sign in from controls, word details or a restricted library. Cancel to return or sign in and resume. Profile can return to the previous reader position.                                                                                                                                                                                                                     | [Fixture browser sign-in contract](https://github.com/usmaanalii/personal-tools/blob/787628c/apps/prototype/tests/prototypes/quran/reader-auth.e2e.ts) and [learning return-link test](https://github.com/usmaanalii/personal-tools/blob/787628c/apps/prototype/quran-vocabulary/vocabulary-learning.test.tsx). Live completion is tracked in [#191](https://github.com/usmaanalii/personal-tools/issues/191).                                                                                                                       |
 
-## Findings and order of work
-
-1. **Lookup and learning (F1, F2).** Keep short glosses in context and keep learning reachable in short landscape. Keep attribution, Previous and Next across pages, missing and long meaning recovery, and focus return.
-2. **Reading controls (F3, F4).** Show a brief first-use cue for selecting a word. Group Previous and Next on one row, with current page and coverage close by. Give Browse, Search and Learned vocabulary a stable order. Keep controls dismissible and preserve the page bounds when they appear.
-3. **Known words and library (F5, F6).** Keep confirmation and Undo by the action. Show a confirmed page count on demand, with unverified words distinct. Keep the library's search and active filters close to results. Give specialist grammar and root filters a secondary section, keep Reset reachable and label the action that opens the original occurrence.
-4. **Browse and search (F7, F8).** Keep route-level Browse and Search distinct. Browse accepts names and numbers. Search accepts Arabic, English and references. Show examples at the input and useful recovery guidance on an empty result. Keep Arabic direction, result attribution and return position.
+## Assessment methods and limits
 
 Impeccable 4.13.16 at the [reviewed pin](https://github.com/pbakaus/impeccable/tree/46fe6de8d5e75961bf8c950f2b6126ca9044c7a6), engine 0.1.51, ran the authorised critique and technical audit. The reports below record scope and scores. The scoped detector saw zero matching patterns in source and ten browser overlay checks. Axe reported zero confirmed violations in ten captures and incomplete contrast and hidden-focus rules. Page 19 showed 32 of 146 portrait word bounds below 24 CSS px in at least one dimension. Spacing, exceptions and assistive technology remain separate checks.
 
 [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/425e9b04ff3f37abb03b75401cb1861e521681fa) search queries covered mobile target sizes, modal focus, navigation and bidirectional search. Keep visible focus and test overlays for obscured focus. Apply target guidance to surrounding controls without moving printed words. Keep labels in the shell direction and use contextual RTL for Arabic results and queries. The browser check confirmed Arabic input direction. The search results did not establish a need for autocomplete or a palette change. The [accessibility skill](https://github.com/addyosmani/web-quality-skills/tree/c6b06ad1285cd6b129b58455b2eec96ab6b67fa7/skills/accessibility) guided the distinction between automated checks and observed interaction.
-
-## Alternatives
-
-| Option                                            | Reading context and rapid lookup                                                                                                                                           | Long content, accessibility and complexity                                                                                                                                                                                                                                                                          |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Full-screen baseline                              | Keeps controls in familiar positions across words. The page and selected line disappear during lookup.                                                                     | Has dedicated body scrolling and established focus handling. The learning action can clip in short landscape. Useful as an expanded fallback after fixing that problem.                                                                                                                                             |
-| Bottom sheet in portrait, edge panel in landscape | Leaves part of the page visible and puts actions near the bottom. Covers this selected line in portrait. Leaves the selected word visible in the measured landscape state. | The long fixture at 320 × 568 kept the panel in the viewport with a scrolling body. The top edge and action rows need safe-area and actual touch checks. Next and Previous retain a stable location.                                                                                                                |
-| Compact lookup by the word                        | Leaves this entire line visible in portrait and groups the current word, meaning and action next to the page. Its tested landscape position covers the selected word.      | The long fixture at 320 × 568 overflowed the viewport after the panel grew. A real variant needs collision detection, repositioning and an expanded fallback. Expanded details carry long, unavailable or retriable content. Whether the compact form should remain modal needs a focus and reading-order decision. |
-
-The comparison captures use temporary style overrides on the actual dialog. They show placement, text and existing actions in a real browser. They do not implement placement across words, switching to expanded details or new interaction semantics. Both retained the current modal focus loop and restored focus with Escape in six emulated checks. Both reused current colours and controls. Axe returned zero confirmed violations and incomplete contrast and hidden-focus checks in the six checks. Temporary styles never entered application source. No Impeccable generation or shape command was run.
-
-The recommended next step is to verify compact lookup on several page positions, including lower lines and short landscape, with the sheet as a comparison. For a later implementation ticket, require direct links, Back/Forward, same-page and cross-page Previous and Next, no change to canonical glyph or target geometry, visible learning action, long and failed gloss recovery, keyboard dismissal and focus restoration, and the account return path. Reading controls and clearer library and search labels can be scoped after lookup. Branding, backend changes and the distinct Quran reader are outside this decision.
 
 The owner approved publication for review on 21 December 2026. The lookup decision is pending. The public reports omit workstation paths and the temporary preview URL from their metadata. Physical-device safe areas, touch dismissal, screen-reader behaviour and live account data remain unverified.

@@ -14,6 +14,17 @@
   margin: 1.5rem 0;
 }
 
+.design-history-comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+  margin-block: 1.5rem;
+}
+
+.design-history-comparison > .design-history-evidence {
+  margin: 0;
+}
+
 .design-history-evidence > img {
   display: block;
   max-inline-size: 100%;

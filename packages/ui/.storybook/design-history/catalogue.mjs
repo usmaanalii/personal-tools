@@ -101,6 +101,41 @@ function renderScoreHistory(entries, kind) {
   return lines.map((line) => `<p>{${JSON.stringify(line)}}</p>`)
 }
 
+function renderDecision(decision, directory, evidenceMetadata, entries) {
+  const evidence = new Map(entries.map((entry) => [entry.id, entry.body]))
+  const knownIds = new Set(evidenceMetadata.map(({ id }) => id))
+  const inline = new Set()
+  const parts = decision.split(
+    /^\{\{evidence:[ \t]*([a-z0-9, \t-]+)\}\}[ \t]*$/gm,
+  )
+  const body = parts.flatMap((part, index) => {
+    if (index % 2 === 0) return part.trim() ? [markdown(part)] : []
+
+    const figures = part.split(',').flatMap((reference) => {
+      const id = reference.trim()
+      if (!knownIds.has(id)) {
+        throw new Error(
+          `${join(directory, 'decision.md')}: Unknown evidence ID "${id}"`,
+        )
+      }
+
+      const figure = evidence.get(id)
+      if (!figure) return []
+
+      inline.add(id)
+      return [figure]
+    })
+
+    return figures.length
+      ? [
+          `<div className="design-history-comparison">\n${figures.join('\n')}\n</div>`,
+        ]
+      : []
+  })
+
+  return { body, appendix: entries.filter(({ id }) => !inline.has(id)) }
+}
+
 export function generateDesignHistory(root, output, { preview = false } = {}) {
   const records = readDesignRecords(root).filter(
     ({ metadata }) => preview || metadata.publication === 'approved',
@@ -119,20 +154,27 @@ export function generateDesignHistory(root, output, { preview = false } = {}) {
     const entries = metadata.evidence
       .filter((entry) => preview || entry.publication === 'approved')
       .sort((left, right) => left.capturedAt.localeCompare(right.capturedAt))
-      .map((entry, index) =>
-        renderEvidence(entry, directory, pagesDirectory, index),
-      )
+      .map((entry, index) => ({
+        id: entry.id,
+        ...renderEvidence(entry, directory, pagesDirectory, index),
+      }))
+    const { body, appendix } = renderDecision(
+      decision,
+      directory,
+      metadata.evidence,
+      entries,
+    )
     const source = [
       "import { Markdown, Meta } from '@storybook/addon-docs/blocks'",
       ...entries.map(({ imported }) => imported),
       `<Meta id="design-history-${id}" title="${label}" />`,
       `<p><time dateTime="${date}">${date}</time> · {${JSON.stringify(status)}} · <a href={${JSON.stringify(issue)}}>Linked issue</a></p>`,
       `<p>{${JSON.stringify(target)}}</p>`,
-      markdown(decision),
+      ...body,
       '## Evidence',
       ...renderScoreHistory(entries, 'critique'),
       ...renderScoreHistory(entries, 'audit'),
-      ...entries.map(({ body }) => body),
+      ...appendix.map(({ body }) => body),
       ...(entries.length
         ? []
         : ['No evidence has been approved for publication.']),

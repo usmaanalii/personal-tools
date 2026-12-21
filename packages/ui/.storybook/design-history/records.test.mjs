@@ -182,6 +182,56 @@ test('shows a screenshot explanation before its expandable capture details', (t)
   assert.ok(captureDetails.includes(JSON.stringify(screenshot.capturedAt)))
 })
 
+test('shows baseline and alternative images together under their comparison heading', (t) => {
+  const root = createRepository(t)
+  const baseline = { ...buildScreenshot(), publication: 'approved' }
+  const alternative = {
+    ...buildScreenshot('evidence/compact.png'),
+    id: 'compact-phone',
+    phase: 'alternative',
+    state: 'Compact lookup',
+    publication: 'approved',
+  }
+
+  const { directory } = writeRecord(root, {
+    publication: 'approved',
+    evidence: [baseline, alternative],
+  })
+
+  mkdirSync(join(directory, 'evidence'))
+  writeFileSync(join(directory, baseline.file), '')
+  writeFileSync(join(directory, alternative.file), '')
+  writeFileSync(
+    join(directory, 'decision.md'),
+    '## Compare lookup\n\n{{evidence: baseline-phone, compact-phone}}\n\n## Other findings\n',
+  )
+
+  const [page] = generateDesignHistory(root, join(root, 'catalogue'))
+
+  const source = readFileSync(page, 'utf8')
+  const comparison = source.slice(
+    source.indexOf('## Compare lookup'),
+    source.indexOf('## Other findings'),
+  )
+
+  assert.match(
+    comparison,
+    /<figure[^>]*>[\s\S]*?First verse with no selected word[\s\S]*?<\/figure>[\s\S]*?<figure[^>]*>[\s\S]*?Compact lookup[\s\S]*?<\/figure>/,
+  )
+  assert.equal(source.match(/<figure\b/g)?.length, 2)
+})
+
+test('identifies a comparison that references an unknown evidence ID', (t) => {
+  const root = createRepository(t)
+  const { directory } = writeRecord(root, { publication: 'approved' })
+  writeFileSync(join(directory, 'decision.md'), '{{evidence: unknown-photo}}\n')
+
+  assert.throws(
+    () => generateDesignHistory(root, join(root, 'catalogue')),
+    /availability-circles.*decision\.md.*Unknown evidence ID "unknown-photo"/,
+  )
+})
+
 test('labels a mockup without opening its capture details', (t) => {
   const root = createRepository(t)
   const mockup = {
@@ -359,7 +409,7 @@ test('identifies the record file when its JSON is malformed', (t) => {
   )
 })
 
-test('keeps unapproved evidence out of the public page after a local preview', (t) => {
+test('shows inline unapproved evidence only in the local preview', (t) => {
   const root = createRepository(t)
   const screenshot = buildScreenshot()
   const { directory } = writeRecord(root, {
@@ -368,11 +418,24 @@ test('keeps unapproved evidence out of the public page after a local preview', (
   })
   mkdirSync(join(directory, 'evidence'))
   writeFileSync(join(directory, screenshot.file), '')
+  writeFileSync(
+    join(directory, 'decision.md'),
+    `## Comparison\n\n{{evidence: ${screenshot.id}}}\n\n## Findings\n`,
+  )
   const output = join(root, 'catalogue')
   const [publicPage] = generateDesignHistory(root, output)
 
   const [previewPage] = generateDesignHistory(root, output, { preview: true })
 
-  assert.match(readFileSync(previewPage, 'utf8'), /baseline\.png/)
-  assert.doesNotMatch(readFileSync(publicPage, 'utf8'), /baseline\.png/)
+  const previewSource = readFileSync(previewPage, 'utf8')
+  const comparison = previewSource.slice(
+    previewSource.indexOf('## Comparison'),
+    previewSource.indexOf('## Findings'),
+  )
+
+  assert.match(comparison, /<figure\b/)
+  assert.doesNotMatch(
+    readFileSync(publicPage, 'utf8'),
+    /baseline\.png|<figure\b/,
+  )
 })

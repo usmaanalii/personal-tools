@@ -30,6 +30,8 @@ Copy the native audit or critique Markdown verbatim into the record's `evidence/
 
 For screenshots and mockups, use `state` as the caption title. Add a short `caption` when the image needs an explanation of the interaction or what it demonstrates.
 
+To compare captures next to the decision text, add a line such as `{{evidence: baseline-phone, alternative-phone}}` in `decision.md` using IDs from `record.json`. Storybook displays the entries in that order. Evidence without an inline reference appears in the appendix. Public builds show approved entries only.
+
 Set `publication` to `approved` on the record and each reviewed evidence entry only after the owner approves public sharing. Keep private reports, account details, unlicensed assets and temporary variant wrappers outside tracked history. A local record can be inspected in a standalone build with `STORYBOOK_DESIGN_HISTORY_PREVIEW=1 pnpm --filter @scratch-pages/ui storybook`. The preview flag is disabled for embedded and CI builds. Restart the preview after adding or removing a record so Storybook refreshes its index.
 
 Run `node --test packages/ui/.storybook/design-history/*.test.mjs` to check validation, catalogue fixtures and release selection. A normal Storybook build validates the records and indexes the approved entries by domain, owner and date. Keep catalogue tooling under `packages/ui/.storybook/` so it uses the existing Pages ownership rules. Use the [Pages artifact checks](../.github/workflows/README.md) for nested URLs and refresh. Follow the linked GitHub issue's current continuation when resuming the implementation or evidence collection.
