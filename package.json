@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "pnpm --filter prototype dev",
     "build": "pnpm --filter prototype build",
-    "build:pages": "pnpm build && STORYBOOK_EMBEDDED_IN_PROTOTYPE=1 pnpm --filter @scratch-pages/ui build:storybook && cp -R packages/ui/storybook-static apps/prototype/dist/storybook",
+    "build:pages": "pnpm build && STORYBOOK_EMBEDDED_IN_PROTOTYPE=1 pnpm --filter @scratch-pages/ui build:storybook && cp -R packages/ui/storybook-static apps/prototype/dist/storybook && pnpm api:build pages \"$(git rev-parse HEAD)\"",
     "test:pages": "pnpm --filter prototype exec playwright test --config playwright.pages.config.ts",
     "test:catalogue": "pnpm --filter prototype exec playwright test --config playwright.catalogue.config.ts",
     "test": "pnpm --filter prototype test",

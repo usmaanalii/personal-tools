@@ -7,7 +7,10 @@ const generator = fileURLToPath(new URL('./generate.mts', import.meta.url))
 
 export async function buildViewer(args) {
   const spec = execFileSync(process.execPath, [generator, ...args])
-  const output = resolve('dist/openapi-local', args[0], 'api-docs')
+  const output =
+    args[0] === 'pages'
+      ? resolve('apps/prototype/dist/api-docs')
+      : resolve('dist/openapi-local', args[0], 'api-docs')
   const scalar = import.meta.resolve('@scalar/api-reference')
 
   await mkdir(output, { recursive: true })

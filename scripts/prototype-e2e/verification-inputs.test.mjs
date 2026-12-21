@@ -84,7 +84,7 @@ for (const [scenario, paths, expected] of [
   [
     'Supabase configuration',
     ['supabase/config.toml'],
-    ['functions', 'database'],
+    ['functions', 'database', 'pages'],
   ],
   ['declarative schemas', ['supabase/schemas/public.sql'], ['database']],
   ['seed data', ['supabase/seed.sql'], ['database']],
@@ -104,6 +104,11 @@ for (const [scenario, paths, expected] of [
   [
     'artifact build workflow',
     ['.github/workflows/pages-artifact.yml'],
+    ['pages'],
+  ],
+  [
+    'the API reference lockfile',
+    ['scripts/api-docs/pnpm-lock.yaml'],
     ['pages'],
   ],
   ['Next workflow', ['.github/workflows/next-app.yml'], ['next']],

@@ -133,6 +133,35 @@ test('selects only Pages when a frontend file changes', async () => {
   assert.deepEqual(result, { functions: [], pages: true })
 })
 
+test('selects a pending API reference change for Pages without redeploying functions', async () => {
+  const previouslyPublished = 'b'.repeat(40)
+  const io = {
+    latest: async (environment) =>
+      environment === 'github-pages'
+        ? { ...verified, sha: previouslyPublished }
+        : verified,
+    changedSince: async (sha) =>
+      sha === previouslyPublished
+        ? ['scripts/api-docs/pnpm-lock.yaml', 'README.md']
+        : ['README.md'],
+  }
+
+  const result = await selectRelease({}, io)
+
+  assert.deepEqual(result, { functions: [], pages: true })
+})
+
+test('selects Pages when a documented function or its configuration changes', async () => {
+  for (const path of [
+    'supabase/functions/quran-com-mushaf/read.ts',
+    'supabase/config.toml',
+  ]) {
+    const result = await selectFunctionChanges([path])
+
+    assert.equal(result.pages, true, path)
+  }
+})
+
 test('selects Pages and reuses the verified backend when the artifact workflow changes', async () => {
   const result = await selectRelease(
     {},

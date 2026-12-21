@@ -12,7 +12,7 @@ pnpm --silent api:spec full > dist/openapi-local/full.openapi.json
 pnpm --silent api:spec public-candidate > dist/openapi-local/public-candidate.openapi.json
 ```
 
-Keep the full document local. The candidate contains the read-only Quran Reader and Quran.com Mushaf operations and requires owner approval before publication. None of the candidate reads requires a user JWT. The versioned chapters route accepts requests without `Origin`. The other reads require an approved origin.
+Keep the full document local. The public reference contains the 13 approved Quran Reader and Quran.com Mushaf reads, including the retained compatibility routes. None requires a user JWT. The versioned chapters route accepts requests without `Origin`. The other reads require an approved origin. [Publication scope](https://github.com/usmaanalii/personal-tools/issues/193#current-continuation)
 
 | Function                              | Operations under `/functions/v1/<function>`                                                                                                                                                                                      | Access and ownership                                                                                                                                     |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -41,6 +41,12 @@ pnpm api:preview public-candidate
 ```
 
 The preview uses the production Pages base path and serves the local Scalar bundle and JSON without a backend. Run `pnpm api:build public-candidate` to generate static files without starting a server, or `pnpm test:api-docs` to check generation and the loopback preview. Each scope builds into its own directory under `dist/openapi-local`.
+
+### Build the Pages reference
+
+After installing the viewer, run `pnpm build:pages` and `pnpm test:pages` to build and verify the combined site locally. To regenerate just the public reference in an existing build, run `pnpm api:build pages "$(git rev-parse HEAD)"`. Use a clean checkout when verifying a source revision.
+
+The Pages workflow builds the approved reference under `apps/prototype/dist/api-docs/`, records the source revision in the OpenAPI description, and checks the assembled artifact before upload. The viewer offers the OpenAPI JSON for download and disables live API requests. The existing Pages release workflow publishes and smoke-tests the site. [Release procedure](../../.github/workflows/README.md#combined-pages-artifact-and-storybook)
 
 ## Tests
 

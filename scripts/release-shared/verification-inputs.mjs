@@ -104,6 +104,28 @@ export function isVerificationDocumentation(path) {
   return documentation.has(path) || /^docs\/.*\.md$/.test(path)
 }
 
+export function isApiDocsInput(path) {
+  return (
+    path.startsWith('scripts/api-docs/') ||
+    path === 'supabase/config.toml' ||
+    (/^supabase\/functions\/(?:quran-reader|quran-com-mushaf|account-deletion|prototype-quran-vocabulary-learning|_shared)\//.test(
+      path,
+    ) &&
+      isFunctionRuntimeInput(path))
+  )
+}
+
+export function isFunctionRuntimeInput(path) {
+  return (
+    !isVerificationDocumentation(path) &&
+    !isColocatedFunctionTest(path) &&
+    !path.startsWith('supabase/functions/tests/') &&
+    !/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(path) &&
+    !/\.(?:md|mdx)$/i.test(path) &&
+    path !== 'supabase/functions/vitest.config.ts'
+  )
+}
+
 export function verificationPlan(paths) {
   if (paths === null) return { tasks: new Set(all) }
   const tasks = new Set()
@@ -114,14 +136,16 @@ export function verificationPlan(paths) {
       ? ['functions']
       : (rootInputs.get(path) ??
         prefixes.find(([prefix]) => path.startsWith(prefix))?.[1])
-    if (!owners) {
+    const apiDocs = isApiDocsInput(path)
+    if (!owners && !apiDocs) {
       return {
         tasks: new Set(all),
         reason:
           'At least one changed path has no recorded owner; verifying conservatively.',
       }
     }
-    for (const task of owners) tasks.add(task)
+    for (const task of owners ?? []) tasks.add(task)
+    if (apiDocs) tasks.add('pages')
     if (/\.(?:[cm]?[jt]sx?|jsonc?|css|graphql|gql|html)$/.test(path))
       tasks.add('biome')
     if (path.endsWith('.py')) tasks.add('ruff')

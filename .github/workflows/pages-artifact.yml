@@ -115,7 +115,7 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
-          install-scope: prototype-functions
+          install-scope: pages
       - name: Download the Prototype build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -126,6 +126,12 @@ jobs:
         with:
           artifact-ids: ${{ needs.storybook.outputs.artifact_id }}
           path: apps/prototype/dist/storybook/
+      - name: Install the locked API reference viewer
+        run: pnpm --dir scripts/api-docs --ignore-workspace install --frozen-lockfile --ignore-scripts
+      - name: Verify OpenAPI generation and public reference
+        run: pnpm test:api-docs
+      - name: Add the public API reference
+        run: pnpm api:build pages "$GITHUB_SHA"
       - uses: ./.github/actions/setup-prototype-chromium
       - name: Verify the complete artifact under the deployment prefix
         run: pnpm test:pages

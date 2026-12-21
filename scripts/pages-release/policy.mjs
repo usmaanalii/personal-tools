@@ -5,7 +5,8 @@ import {
   readFunctionInventory,
 } from './functions.mjs'
 import {
-  isColocatedFunctionTest,
+  isApiDocsInput,
+  isFunctionRuntimeInput,
   isVerificationDocumentation,
 } from '../release-shared/verification-inputs.mjs'
 
@@ -38,17 +39,6 @@ export function canPublish({ selection, build, backend, required }) {
   )
 }
 
-function isRuntimeInput(path) {
-  return (
-    !isVerificationDocumentation(path) &&
-    !isColocatedFunctionTest(path) &&
-    !path.startsWith('supabase/functions/tests/') &&
-    !/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(path) &&
-    !/\.(?:md|mdx)$/i.test(path) &&
-    path !== 'supabase/functions/vitest.config.ts'
-  )
-}
-
 async function changedSinceVerified(environment, io) {
   try {
     const attempt = await io.latest(environment)
@@ -62,7 +52,7 @@ async function changedSinceVerified(environment, io) {
 }
 
 async function selectChangedFunctions({ base, paths }, current, revision, io) {
-  const runtime = paths.filter(isRuntimeInput)
+  const runtime = paths.filter(isFunctionRuntimeInput)
   if (!runtime.length) {
     return current.targets.filter((target) =>
       paths.some((path) => isBundledAsset(path, target)),
@@ -155,6 +145,7 @@ export async function selectRelease({ manual, forceBackend, revision }, io) {
         .some(
           (path) =>
             workspaceInputs.includes(path) ||
+            isApiDocsInput(path) ||
             path === '.github/workflows/pages-artifact.yml' ||
             [
               'apps/prototype/',

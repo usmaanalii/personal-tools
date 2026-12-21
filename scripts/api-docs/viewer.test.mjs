@@ -79,6 +79,42 @@ test('builds the public candidate without private operations or live client cont
   assert.match(html, /connect-src 'self'/)
 })
 
+test('adds only the approved reference to the Pages artifact with its source revision', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'api-docs-pages-'))
+  t.after(() => rm(directory, { recursive: true, force: true }))
+  const output = join(directory, 'apps', 'prototype', 'dist', 'api-docs')
+  const revision = 'b'.repeat(40)
+  const { paths: approvedPaths } = JSON.parse(
+    execFileSync(process.execPath, [generate, 'public-candidate']),
+  )
+
+  execFileSync(process.execPath, [build, 'pages', revision], {
+    cwd: directory,
+  })
+
+  const spec = await readFile(join(output, 'openapi.json'), 'utf8')
+  const document = JSON.parse(spec)
+  assert.equal(document.openapi, '3.1.0')
+  assert.ok(document.info.description.includes(revision))
+  assert.deepEqual(document.paths, approvedPaths)
+  assert.equal(Object.keys(document.paths).length, 13)
+  assert.ok(
+    Object.values(document.paths).every(
+      (path) =>
+        Object.keys(path).length === 1 &&
+        path.get?.security?.length === 0 &&
+        path.get.responses[200],
+    ),
+  )
+  assert.equal(document.components?.securitySchemes, undefined)
+  assert.equal(
+    execFileSync(process.execPath, [generate, 'pages', revision], {
+      encoding: 'utf8',
+    }),
+    spec,
+  )
+})
+
 test('generates and serves a selected reference under the Pages base path', {
   timeout: 10_000,
 }, async (t) => {
@@ -113,5 +149,5 @@ test('generates and serves a selected reference under the Pages base path', {
   )
   assert.equal(spec.status, 200)
   assert.match(spec.headers.get('content-type'), /application\/json/)
-  assert.match((await spec.json()).info.description, /Proposed public/)
+  assert.match((await spec.json()).info.description, /Public read-only subset/)
 })
