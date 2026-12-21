@@ -32,7 +32,7 @@ type Dependencies = {
   ) => Promise<'cancelled' | 'invalid_intent' | 'pending'>
 }
 
-const command = z.discriminatedUnion('action', [
+export const accountDeletionRequestSchema = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('confirm'), intent: z.uuid() }),
   z.strictObject({
     action: z.literal('begin'),
@@ -75,7 +75,7 @@ export async function accountDeletionHandler(
   }
 
   const body: unknown = await request.json().catch(() => undefined)
-  const parsed = command.safeParse(body)
+  const parsed = accountDeletionRequestSchema.safeParse(body)
   if (!parsed.success) {
     return buildApiErrorResponse('invalid_request', { status: 400 })
   }

@@ -24,11 +24,15 @@
     "lint:fix": "biome lint . --write",
     "format:check": "biome format .",
     "hooks:install": "git config --local core.hooksPath .githooks",
-    "test:functions": "pnpm --filter edge-functions test"
+    "test:functions": "pnpm --filter edge-functions test",
+    "api:spec": "node --disable-warning=ExperimentalWarning scripts/api-docs/generate.mts",
+    "test:api-docs": "node --test scripts/api-docs/catalogue.test.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
     "js-yaml": "5.5.1",
-    "msw": "3.0.10"
+    "msw": "3.0.10",
+    "zod": "4.6.7",
+    "zod-openapi": "6.0.3"
   }
 }

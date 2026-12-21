@@ -2,6 +2,30 @@
 
 This workspace owns the `quran-reader`, `quran-com-mushaf` and `account-deletion` Edge Functions and their API-contract tests. Install dependencies from the repository root with `pnpm install`.
 
+## OpenAPI catalogue
+
+Generate either OpenAPI 3.1 document from the repository root with Node 24 after installing dependencies. Generation uses local schema and route metadata. It runs without Supabase, credentials or provider access.
+
+```sh
+mkdir -p dist/openapi-local
+pnpm --silent api:spec full > dist/openapi-local/full.openapi.json
+pnpm --silent api:spec public-candidate > dist/openapi-local/public-candidate.openapi.json
+pnpm test:api-docs
+```
+
+Keep the full document local. The candidate contains the read-only Quran Reader and Quran.com Mushaf operations and requires owner approval before publication. None of the candidate reads requires a user JWT. The versioned chapters route accepts requests without `Origin`. The other reads require an approved origin.
+
+| Function                              | Operations under `/functions/v1/<function>`                                                                                                                                                                                      | Access and ownership                                                                                                                                     |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quran-reader`                        | `GET /v2/chapters`, `/v2/verses`, `/v2/search`, `/v2/word-details`, `/v2/coverage/lookup`, `/v2/dictionary/entries`, `/v2/mufradat/entries`. Compatibility reads at `/chapters`, `/verses`, `/v2/dictionary` and `/v2/mufradat`. | Shared, public candidate                                                                                                                                 |
+| `quran-com-mushaf`                    | `GET /pages/{page}` and the retained `/page-1`.                                                                                                                                                                                  | Shared, public candidate                                                                                                                                 |
+| `account-deletion`                    | Root `POST` with the `begin`, `verify`, `cancel` and `confirm` actions.                                                                                                                                                          | Shared, full catalogue only. Gateway JWT verification and an active account session.                                                                     |
+| `prototype-quran-vocabulary-learning` | Root `POST` with the `library`, `page`, `learn`, `remove` and `undo` actions.                                                                                                                                                    | Quran Vocabulary Learning prototype, full catalogue only. The handler verifies a non-anonymous session even though gateway JWT verification is disabled. |
+
+The release discovers these four functions from [Supabase config](../config.toml) and their entry points. Documented manual recovery deploys the same function slugs. The disabled `quran` and `quran-mushaf` slugs and the historical `hello` function are retired. The vocabulary identity preview is a localhost tool. Mushaf refresh and publication jobs, internal database calls and browser CORS preflight are outside the catalogue of application operations.
+
+The unversioned chapters and verses routes pass through Quran Foundation JSON. Their published replacement contracts are the corresponding v2 routes. The older dictionary and first-page reads remain available for compatibility with their own response shapes. The catalogue uses the existing shared Zod schemas and the signed-in handlers' request schemas. Operation descriptions record rules that JSON Schema cannot express, such as tied continuation values or cross-field conditions.
+
 ## Tests
 
 ```sh

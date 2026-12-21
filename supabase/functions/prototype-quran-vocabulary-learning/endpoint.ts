@@ -17,7 +17,7 @@ type Configuration = {
   readonly loadMeanings: () => Promise<Readonly<Record<string, string>>>
 }
 
-const learningRequest = z.discriminatedUnion('action', [
+export const vocabularyLearningRequestSchema = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('library') }),
   VocabularyBatchRequestSchema.extend({ action: z.literal('page') }),
   z.strictObject({
@@ -155,7 +155,9 @@ export function createVocabularyLearningEndpoint({
 
       if (!account) return json({ error: 'sign_in_required' }, 401)
 
-      const input = learningRequest.safeParse(await readVocabularyJson(request))
+      const input = vocabularyLearningRequestSchema.safeParse(
+        await readVocabularyJson(request),
+      )
 
       if (!input.success) return json({ error: 'invalid_request' }, 400)
 

@@ -1,0 +1,202 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+const generator = fileURLToPath(new URL('./generate.mts', import.meta.url))
+
+function generate(scope) {
+  return execFileSync(
+    process.execPath,
+    ['--disable-warning=ExperimentalWarning', generator, scope],
+    {
+      encoding: 'utf8',
+    },
+  )
+}
+
+test('generates a repeatable OpenAPI 3.1 chapters contract with additive response fields', () => {
+  const path = '/functions/v1/quran-reader/v2/chapters'
+
+  const output = generate('full')
+
+  const document = JSON.parse(output)
+  const operation = document.paths[path].get
+  const response = operation.responses[200].content['application/json'].schema
+  assert.equal(document.openapi, '3.1.0')
+  assert.equal(operation.operationId, 'getQuranChapters')
+  assert.deepEqual(operation.security, [])
+  assert.deepEqual(response.required, ['chapters'])
+  assert.ok(response.properties.chapters.items.required.includes('id'))
+  assert.notEqual(response.additionalProperties, false)
+  assert.equal(generate('full'), output)
+})
+
+test('documents all Quran Reader routes, including provider-owned and compatibility responses', () => {
+  const prefix = '/functions/v1/quran-reader/'
+
+  const { paths } = JSON.parse(generate('full'))
+  const reader = Object.fromEntries(
+    Object.entries(paths)
+      .filter(([path]) => path.startsWith(prefix))
+      .map(([path, item]) => [path.slice(prefix.length), item.get]),
+  )
+
+  assert.deepEqual(Object.keys(reader).sort(), [
+    'chapters',
+    'v2/chapters',
+    'v2/coverage/lookup',
+    'v2/dictionary',
+    'v2/dictionary/entries',
+    'v2/mufradat',
+    'v2/mufradat/entries',
+    'v2/search',
+    'v2/verses',
+    'v2/word-details',
+    'verses',
+  ])
+  for (const path of ['chapters', 'verses']) {
+    assert.equal(reader[path].deprecated, true)
+    assert.equal(
+      reader[path].responses[200].content['application/json'].schema,
+      undefined,
+    )
+    assert.match(reader[path].description, /provider/)
+  }
+  assert.deepEqual(
+    reader['v2/verses'].parameters.map(({ name, required }) => [
+      name,
+      Boolean(required),
+    ]),
+    [
+      ['chapter', true],
+      ['page', false],
+      ['wordFields', false],
+      ['include', false],
+    ],
+  )
+  assert.equal(
+    reader['v2/verses'].parameters.find(({ name }) => name === 'page').schema
+      .default,
+    1,
+  )
+  assert.deepEqual(Object.keys(reader['v2/coverage/lookup'].responses), [
+    '200',
+    '400',
+    '403',
+    '429',
+    '503',
+  ])
+  assert.deepEqual(Object.keys(reader['v2/word-details'].responses), [
+    '200',
+    '400',
+    '403',
+    '404',
+    '429',
+    '502',
+    '503',
+  ])
+  assert.equal(reader['v2/mufradat'].deprecated, true)
+  assert.equal(reader['v2/dictionary'].deprecated, true)
+})
+
+test('describes numbered Mushaf pages and the retained first-page response separately', () => {
+  const prefix = '/functions/v1/quran-com-mushaf'
+
+  const { paths } = JSON.parse(generate('full'))
+  const current = paths[`${prefix}/pages/{page}`]?.get
+  const legacy = paths[`${prefix}/page-1`]?.get
+
+  assert.deepEqual(
+    current?.parameters.map(({ name, in: location, required }) => [
+      name,
+      location,
+      required,
+    ]),
+    [['page', 'path', true]],
+  )
+  assert.equal(current.parameters[0].schema.maximum, 604)
+  assert.ok(
+    current.responses[200].content['application/json'].schema.required.includes(
+      'number',
+    ),
+  )
+  assert.deepEqual(Object.keys(current.responses), ['200', '403', '404', '503'])
+  assert.equal(legacy?.deprecated, true)
+  assert.ok(
+    !legacy.responses[200].content['application/json'].schema.required.includes(
+      'number',
+    ),
+  )
+})
+
+test('includes signed-in action contracts only in the full catalogue', () => {
+  const accountPath = '/functions/v1/account-deletion'
+  const vocabularyPath = '/functions/v1/prototype-quran-vocabulary-learning'
+
+  const full = JSON.parse(generate('full'))
+  const candidate = JSON.parse(generate('public-candidate'))
+
+  const account = full.paths[accountPath]?.post
+  const vocabulary = full.paths[vocabularyPath]?.post
+  assert.deepEqual(account?.security, [{ userBearer: [] }])
+  assert.deepEqual(vocabulary?.security, [{ userBearer: [] }])
+  assert.equal(full.components.securitySchemes.userBearer.scheme, 'bearer')
+  assert.deepEqual(
+    account.requestBody.content['application/json'].schema.oneOf.map(
+      ({ properties }) => properties.action.const,
+    ),
+    ['confirm', 'begin', 'verify', 'cancel'],
+  )
+  assert.deepEqual(
+    vocabulary.requestBody.content['application/json'].schema.oneOf.map(
+      ({ properties }) => properties.action.const,
+    ),
+    ['library', 'page', 'learn', 'remove', 'undo'],
+  )
+  assert.deepEqual(Object.keys(account.responses), [
+    '200',
+    '201',
+    '202',
+    '204',
+    '400',
+    '401',
+    '403',
+    '409',
+    '429',
+    '503',
+  ])
+  assert.equal(account.responses[204].content, undefined)
+  assert.deepEqual(Object.keys(vocabulary.responses), [
+    '200',
+    '400',
+    '401',
+    '403',
+    '409',
+    '422',
+    '503',
+  ])
+  assert.deepEqual(
+    Object.keys(candidate.paths),
+    Object.keys(full.paths).filter(
+      (path) => path !== accountPath && path !== vocabularyPath,
+    ),
+  )
+  assert.equal(candidate.components?.securitySchemes?.userBearer, undefined)
+  assert.ok(
+    candidate.tags.every(
+      ({ name }) =>
+        !account.tags.includes(name) && !vocabulary.tags.includes(name),
+    ),
+  )
+})
+
+test('requires an explicit catalogue scope before writing a specification', () => {
+  assert.throws(
+    () => generate('internal'),
+    (error) =>
+      error.status === 1 &&
+      error.stdout === '' &&
+      error.stderr.includes('full | public-candidate'),
+  )
+})
