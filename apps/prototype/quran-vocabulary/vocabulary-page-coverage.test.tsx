@@ -54,6 +54,7 @@ it('shows confirmed page coverage in page controls', async () => {
   renderAtPath(readerPath, readerAuth)
   await screen.findByRole('button', { name: 'بِسۡمِ', description: 'Known' })
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+  await user.click(screen.getByRole('button', { name: 'More' }))
 
   expect(screen.getByText('Page coverage: 100% confirmed')).toBeVisible()
 })
@@ -72,6 +73,7 @@ it('shows unavailable coverage when page status retrieval fails', async () => {
   await user.click(
     await screen.findByRole('button', { name: 'Show page controls' }),
   )
+  await user.click(screen.getByRole('button', { name: 'More' }))
 
   expect(await screen.findByText('Page coverage unavailable')).toBeVisible()
 })
@@ -94,6 +96,7 @@ it('reports unverified occurrences alongside confirmed page coverage', async () 
   renderAtPath(readerPath, readerAuth)
   await screen.findByRole('button', { name: 'بِسۡمِ', description: 'Known' })
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+  await user.click(screen.getByRole('button', { name: 'More' }))
 
   expect(
     screen.getByText('Page coverage: 50% confirmed, 1 unverified'),
@@ -115,6 +118,7 @@ it('counts occurrences omitted by the service as unverified', async () => {
   renderAtPath(readerPath, readerAuth)
   await screen.findByRole('button', { name: 'بِسۡمِ', description: 'Known' })
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+  await user.click(screen.getByRole('button', { name: 'More' }))
 
   expect(
     screen.getByText('Page coverage: 50% confirmed, 1 unverified'),
@@ -139,6 +143,7 @@ it('reports the unverified count when all page occurrences are unresolved', asyn
   renderAtPath(readerPath, readerAuth)
   await screen.findByRole('button', { name: 'بِسۡمِ' })
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+  await user.click(screen.getByRole('button', { name: 'More' }))
 
   expect(
     await screen.findByText('Page coverage unavailable, 2 unverified'),
@@ -172,6 +177,7 @@ it('updates page coverage on navigation and keeps it when highlights are disable
   renderAtPath(readerPath, readerAuth)
   await screen.findByRole('button', { name: 'بِسۡمِ', description: 'Known' })
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+  await user.click(screen.getByRole('button', { name: 'More' }))
   expect(screen.getByText('Page coverage: 100% confirmed')).toBeVisible()
 
   await user.click(
@@ -225,6 +231,7 @@ it('counts selectable canonical occurrences and excludes decorative lines and to
   renderAtPath(readerPath, readerAuth)
   await screen.findByRole('button', { name: 'بِسۡمِ', description: 'Known' })
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+  await user.click(screen.getByRole('button', { name: 'More' }))
 
   expect(screen.getByText('Page coverage: 67% confirmed')).toBeVisible()
 })

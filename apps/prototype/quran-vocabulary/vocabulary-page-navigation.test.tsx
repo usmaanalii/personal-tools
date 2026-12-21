@@ -27,6 +27,39 @@ import {
 afterEach(resetVocabularyReader)
 
 describe('Vocabulary reader', () => {
+  it('opens the requested Mushaf page from the page number control', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(
+      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+      http.get(getQulAssetUrl('p2.json'), buildSecondPageResponse),
+      http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
+    )
+
+    renderAtPath('/personal-tools/quran-vocabulary/?page=1')
+    await user.click(
+      await screen.findByRole('button', { name: 'Show page controls' }),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Page 1 of 604' }))
+    const dialog = screen.getByRole('dialog', { name: 'Go to page' })
+    const input = within(dialog).getByRole('spinbutton', {
+      name: 'Page number',
+    })
+    await user.clear(input)
+    await user.type(input, '2{Enter}')
+
+    expect(
+      await screen.findByRole('region', { name: 'Mushaf page 2' }),
+    ).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Page 2 of 604' })).toHaveFocus()
+  })
+
   it('does not navigate after the reader unmounts during a word move', async () => {
     const user = userEvent.setup()
     const response = Promise.withResolvers<Response>()
@@ -187,6 +220,7 @@ describe('Vocabulary reader', () => {
     const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Show page controls' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
     fireEvent.touchStart(page, { touches: [{ clientX: 100, clientY: 100 }] })
     fireEvent.touchEnd(page, {

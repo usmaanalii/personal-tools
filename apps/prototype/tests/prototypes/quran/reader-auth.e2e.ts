@@ -98,6 +98,7 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
     position: { x: 5, y: 5 },
   })
   const readingLocation = page.url()
+  await page.getByRole('button', { name: 'More' }).click()
   await page.getByRole('link', { name: 'Sign in' }).click()
 
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
@@ -110,6 +111,7 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
   await page.getByRole('button', { name: 'Show page controls' }).click({
     position: { x: 5, y: 5 },
   })
+  await page.getByRole('button', { name: 'More' }).press('Enter')
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
   await page.getByRole('link', { name: 'Profile' }).press('Enter')
   await expect(page).toHaveURL(/\/profile\//)
@@ -123,6 +125,7 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
   await page.getByRole('button', { name: 'Show page controls' }).click({
     position: { x: 5, y: 5 },
   })
+  await page.getByRole('button', { name: 'More' }).click()
   await page.getByRole('link', { name: 'Home', exact: true }).click()
 
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
@@ -414,6 +417,7 @@ test('restores root grouping after refresh and opens the saved word with the key
   await page
     .getByRole('button', { name: 'Show page controls' })
     .click({ position: { x: 5, y: 5 } })
+  await page.getByRole('button', { name: 'More' }).press('Enter')
   await page.getByRole('link', { name: 'Learned vocabulary' }).press('Enter')
   await page
     .getByRole('link', { name: 'Sign in to view learned words' })
@@ -425,8 +429,7 @@ test('restores root grouping after refresh and opens the saved word with the key
     .getByRole('searchbox', { name: 'Search learned words' })
     .fill('DISBELIEVE')
   await expect(page).toHaveURL(/q=DISBELIEVE/)
-  await page.getByText('Sort and filter', { exact: true }).press('Enter')
-  await page.getByRole('combobox', { name: 'Group by' }).selectOption('root')
+  await page.getByRole('button', { name: 'By root' }).press('Enter')
   await expect(page).toHaveURL(/group=root/)
   await page.reload()
   await expect(

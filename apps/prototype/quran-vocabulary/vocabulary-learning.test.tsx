@@ -141,6 +141,7 @@ it('keeps the Known description when the reader turns off highlighting', async (
     description: 'Known',
   })
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+  await user.click(screen.getByRole('button', { name: 'More' }))
   const toggle = screen.getByRole('button', {
     name: 'Highlight known words',
     pressed: true,
@@ -312,6 +313,7 @@ it('withdraws Undo removal and refreshes known status and page coverage after an
 
   await user.click(dialog.getByRole('button', { name: 'Close word details' }))
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+  await user.click(screen.getByRole('button', { name: 'More' }))
 
   expect(screen.getByText('Page coverage: 100% confirmed')).toBeVisible()
 })
@@ -370,6 +372,7 @@ it('links to learned vocabulary from the reader’s page controls', async () => 
   await user.click(
     await screen.findByRole('button', { name: 'Show page controls' }),
   )
+  await user.click(screen.getByRole('button', { name: 'More' }))
   expect(
     screen.getByRole('link', { name: 'Learned vocabulary' }),
   ).toHaveAttribute(

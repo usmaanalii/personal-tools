@@ -8,6 +8,7 @@ import {
 import {
   type ComponentProps,
   type ReactNode,
+  type Ref,
   useLayoutEffect,
   useRef,
 } from 'react'
@@ -22,7 +23,12 @@ type WordDialogProps = {
   readonly onRetryLearning?: () => void
   readonly navigationError: string | null
   readonly loadingWord: boolean
+  readonly onFind?: () => void
+  readonly findButtonRef?: Ref<HTMLButtonElement>
   readonly onOpenChange: (open: boolean) => void
+  readonly onOpenAutoFocus?: ComponentProps<
+    typeof DialogContent
+  >['onOpenAutoFocus']
   readonly onCloseAutoFocus: ComponentProps<
     typeof DialogContent
   >['onCloseAutoFocus']
@@ -40,7 +46,10 @@ export function WordDialog({
   onRetryLearning,
   navigationError,
   loadingWord,
+  onFind,
+  findButtonRef,
   onOpenChange,
+  onOpenAutoFocus,
   onCloseAutoFocus,
   onPrevious,
   onNext,
@@ -102,7 +111,9 @@ export function WordDialog({
   return (
     <DialogRoot open={selected !== null} onOpenChange={onOpenChange}>
       <DialogContent
-        className="!m-0 !h-dvh !max-h-none !w-full !rounded-none !border-0 !overflow-hidden flex flex-col pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]"
+        overlayClassName="bg-black/20!"
+        className="flex max-h-dvh! flex-col overflow-hidden! pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] portrait:top-auto! portrait:my-0! portrait:max-h-[50dvh]! portrait:w-full! portrait:max-w-lg portrait:rounded-b-none max-md:landscape:m-0! max-md:landscape:h-dvh! max-md:landscape:w-full! max-md:landscape:rounded-none! max-md:landscape:border-0! md:landscape:start-auto! md:landscape:w-96! md:landscape:rounded-e-none"
+        onOpenAutoFocus={onOpenAutoFocus}
         onCloseAutoFocus={onCloseAutoFocus}
         onFocusCapture={(event) => {
           const button = event.target
@@ -116,36 +127,47 @@ export function WordDialog({
         }}
       >
         <header className="flex shrink-0 items-center justify-between gap-4 pt-[max(1rem,env(safe-area-inset-top))]">
-          <DialogTitle ref={dialogHeading} tabIndex={-1} className="m-0">
-            Word details
-          </DialogTitle>
+          <div className="grid gap-1">
+            <DialogTitle
+              ref={dialogHeading}
+              tabIndex={-1}
+              className="m-0 text-base"
+            >
+              Word details
+            </DialogTitle>
+            {selected && !loadingWord && (
+              <p className="m-0 text-sm text-ui-muted">
+                Surah {selected.ref.split(':')[0]}, aayah{' '}
+                {selected.ref.split(':')[1]}
+              </p>
+            )}
+          </div>
           <DialogClose asChild>
             <Button variant="outline" size="compact">
               Close word details
             </Button>
           </DialogClose>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto py-4 text-center">
+        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain py-3">
           {loadingWord ? (
             <p role="status">Loading word…</p>
           ) : (
             selected && (
               <>
-                <p>
-                  Surah {selected.ref.split(':')[0]}, aayah{' '}
-                  {selected.ref.split(':')[1]}
-                </p>
                 <p
                   lang="ar"
                   dir="rtl"
-                  className="text-5xl leading-relaxed landscape:my-2"
+                  className="m-0 text-start text-4xl leading-relaxed"
                 >
                   {selected.text}
                 </p>
-                <p className="text-xl" role="status">
+                <p
+                  className="m-0 wrap-anywhere text-lg font-semibold"
+                  role="status"
+                >
                   {meaning}
                 </p>
-                <p className="text-sm text-ui-muted">
+                <p className="m-0 text-sm text-ui-muted">
                   <a
                     className="text-ui-primary underline focus-visible:outline-3 focus-visible:outline-ui-focus"
                     href="https://qul.tarteel.ai/resources/translation/english-word-by-word-translation?tab=licence"
@@ -157,7 +179,20 @@ export function WordDialog({
                 {meaning === 'Unable to load meaning' && (
                   <Button onClick={onRetryMeaning}>Retry meaning</Button>
                 )}
-                <div ref={learningActions}>{learning}</div>
+                <div className="flex flex-wrap items-end gap-2 pt-1">
+                  <div ref={learningActions} className="empty:hidden">
+                    {learning}
+                  </div>
+                  {onFind && (
+                    <Button
+                      ref={findButtonRef}
+                      variant="outline"
+                      onClick={onFind}
+                    >
+                      Search Quran
+                    </Button>
+                  )}
+                </div>
                 {learningRemovalChanged && (
                   <p role="alert">
                     This word changed. The removal can no longer be undone.
@@ -181,7 +216,7 @@ export function WordDialog({
         </div>
         <nav
           aria-label="Word navigation"
-          className="flex shrink-0 justify-between gap-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+          className="flex shrink-0 justify-between gap-4 border-t border-ui-border pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
         >
           <Button
             ref={previousButton}

@@ -84,11 +84,7 @@ export const Slate: Story = {
 }
 
 const groupByRoot: Story['play'] = async ({ canvas, userEvent }) => {
-  await userEvent.click(canvas.getByText('Sort and filter'))
-  await userEvent.selectOptions(
-    canvas.getByRole('combobox', { name: 'Group by' }),
-    'root',
-  )
+  await userEvent.click(canvas.getByRole('button', { name: 'By root' }))
 }
 
 export const RootGroups: Story = {

@@ -158,10 +158,7 @@ test('offers Quran search from the reader controls', async () => {
     await screen.findByRole('button', { name: 'Show page controls' }),
   )
 
-  expect(screen.getByRole('link', { name: 'Search Quran' })).toHaveAttribute(
-    'href',
-    `${import.meta.env.BASE_URL}quran-vocabulary/search/`,
-  )
+  expect(screen.getByRole('button', { name: 'Search Quran' })).toBeVisible()
 })
 
 test('shows an error for an invalid ayah reference', async () => {

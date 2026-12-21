@@ -20,6 +20,12 @@ import {
   useLibrarySearch,
 } from './library-search'
 
+const libraryViews = [
+  { label: 'Recent', group: undefined },
+  { label: 'By surah', group: 'surah' },
+  { label: 'By root', group: 'root' },
+] as const
+
 export function LibraryResults({
   entries,
   pending,
@@ -106,6 +112,27 @@ export function LibraryResults({
               }
             />
           </label>
+          <fieldset className="m-0 grid min-w-0 grid-cols-3 gap-1 rounded-ui-control border-0 bg-ui-background p-1">
+            <legend className="sr-only">Organise learned words</legend>
+            {libraryViews.map(({ label, group }) => (
+              <Button
+                key={label}
+                variant={search.group === group ? 'primary' : 'ghost'}
+                size="compact"
+                className="min-h-11"
+                aria-pressed={search.group === group}
+                onClick={() =>
+                  updateSearch({
+                    ...search,
+                    group,
+                    sort: group ? search.sort : 'recent',
+                  })
+                }
+              >
+                {label}
+              </Button>
+            ))}
+          </fieldset>
           <div className="relative">
             <details className="rounded-ui-control border border-ui-border bg-ui-surface px-3">
               <summary
@@ -206,27 +233,6 @@ export function LibraryResults({
                     </span>
                   )}
                 </div>
-                <label className="grid min-w-0 gap-1 text-sm font-semibold">
-                  Group by
-                  <select
-                    className={selectClassName}
-                    value={search.group ?? ''}
-                    onChange={({ currentTarget }) => {
-                      const group = currentTarget.value
-                      updateSearch({
-                        ...search,
-                        group:
-                          group === 'surah' || group === 'root'
-                            ? group
-                            : undefined,
-                      })
-                    }}
-                  >
-                    <option value="">None</option>
-                    <option value="surah">Original Surah</option>
-                    <option value="root">Root</option>
-                  </select>
-                </label>
               </div>
             </details>
             {canReset && (
@@ -274,15 +280,29 @@ export function LibraryResults({
             const labelId = `${searchId}-root-${label.replaceAll(' ', '-')}`
 
             return (
-              <section key={label} className="grid gap-1">
-                <h2
-                  id={labelId}
-                  lang={arabic ? 'ar' : undefined}
+              <section
+                key={label}
+                aria-labelledby={labelId}
+                className="grid gap-2 not-first:mt-2"
+              >
+                <header
                   dir={arabic ? 'rtl' : undefined}
-                  className="m-0 justify-self-start text-xl"
+                  className="flex items-baseline justify-between gap-3"
                 >
-                  {label}
-                </h2>
+                  <h2
+                    id={labelId}
+                    lang={arabic ? 'ar' : undefined}
+                    className="m-0 text-xl"
+                  >
+                    {label}
+                  </h2>
+                  <span
+                    dir="ltr"
+                    className="shrink-0 text-sm text-ui-muted tabular-nums"
+                  >
+                    {entries.length} {entries.length === 1 ? 'word' : 'words'}
+                  </span>
+                </header>
                 <EntryList
                   labelledBy={labelId}
                   entries={entries}

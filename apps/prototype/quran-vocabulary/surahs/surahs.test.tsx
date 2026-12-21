@@ -43,6 +43,20 @@ test('filters chapters by number', async () => {
   expect(screen.queryByText('Al-Fātiḥah')).not.toBeInTheDocument()
 })
 
+test('names chapter links in Arabic before the transliteration', async () => {
+  window.history.replaceState(
+    {},
+    '',
+    `${import.meta.env.BASE_URL}quran-vocabulary/surahs/`,
+  )
+
+  render(<App />)
+
+  expect(
+    await screen.findByRole('link', { name: /^الفاتحة\s*Al-Fātiḥah/ }),
+  ).toBeVisible()
+})
+
 test('shows the number of matching chapters when searching', async () => {
   window.history.replaceState(
     {},

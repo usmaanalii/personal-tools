@@ -4,30 +4,32 @@
 
 Open `/quran-vocabulary/` under the Prototype base path to inspect the current
 reader. It uses the QUL Mushaf and the supplied [English Word by Word Translation](https://qul.tarteel.ai/resources/translation/english-word-by-word-translation) via QUL;
-select a word to see its meaning and reference in a full-screen dialog. Previous
-and next move between words, including across pages. Closing returns focus to
+select a word to see its meaning and reference in a bottom panel. On wide
+landscape screens it opens at the edge, with a full-height view in narrow
+landscape. Previous and next move between words, including across pages. Closing returns focus to
 the selected word. Word links include the page and selected reference; browser
 Back restores the previous selection. The selected page is saved in local browser storage. Swipe
 right for the next page or left for the previous page. Tap the reading
-background or use **Show page controls** to reveal page navigation and the
-account toolbar. **Close page controls** returns focus to the reading surface.
+background or use **Show page controls** to reveal Browse, Search and More.
+The footer has previous and next controls. Select the page number to jump to
+another page. **More** contains the account toolbar and learning options.
+**Close page controls** returns focus to the reading surface.
 In landscape, the enlarged page scrolls vertically while its lines stay aligned.
 Word details link to the QUL resource's source and licence information. The
 project owner confirmed redistribution rights; the translator and cache terms
 still need verification.
 
-Open **Browse chapters** in the page controls, or visit
+Open **Browse chapters** in the page controls to use the Arabic-first list in Find, or visit
 `/quran-vocabulary/surahs/`, to find a Surah by number, Arabic name or
 transliteration. Selecting a chapter opens its QUL page and highlights its
 first word. Browser Back returns to the chapter list. Chapter browsing uses the
 Quran reader's chapter service and retries if that request fails.
 
-Open **Search Quran** in the page controls, or visit
-`/quran-vocabulary/search/`, to search Arabic or English text or enter a
-chapter and aayah such as `1:3`. Search terms and result pages can be shared
-using the address. A result opens its QUL page and marks the aayah’s number.
-Search uses the existing Quran reader service and shows
-its coverage and retry states.
+Open **Search Quran** from the page controls or word panel to find Arabic or
+English text or enter a reference such as `1:3`. A result opens its QUL page and
+marks the aayah’s number. **Back to results** restores the in-reader search.
+The direct `/quran-vocabulary/search/` route supports shareable search addresses.
+Both use the Quran reader service and show its coverage and retry states.
 
 This is a QA preview for issue #182. Direct page and word links, refresh, and
 Back and Forward work in the local static preview. Remaining accessibility and
@@ -36,8 +38,8 @@ Storybook's **Prototypes / Quran vocabulary / Word details** includes loading,
 missing-meaning, failure and long-meaning examples.
 
 The Prototype home, Mushaf lab and vocabulary preview link to the dedicated
-`/sign-in/` entry. Reveal the reading controls to reach sign-in from either
-reader. Use **Return to reader** to go back without signing in. Google and
+`/sign-in/` entry. In the vocabulary reader, reveal the controls and open
+**More** to reach sign-in. Use **Return to reader** to go back without signing in. Google and
 email use the existing Quran callback. After a successful sign-in in the same
 tab, the reader opens at the previous page.
 
@@ -49,17 +51,18 @@ a new learning occurrence. If a newer change prevents undo, the reader explains
 what happened and refreshes the word's status. Progress also refreshes when the
 reader regains focus.
 
-The page controls show the percentage of selectable words confirmed as known,
+**More** shows the percentage of selectable words confirmed as known,
 and report words whose identity could not be verified. Coverage is unavailable
 when no words can be verified or the status request fails.
 
-Open **Learned vocabulary** from the page controls, or visit
+Open **Learned vocabulary** from **More**, or visit
 `/quran-vocabulary/library/` under the Prototype base path. The library shows one
 entry per learned identity, with its English meaning at the original word. Open
 the origin link to see that word in the QUL reader. This visit leaves your saved
-reading page in place. Search in Arabic or English and open **Sort and filter**
-to change the order, filter by the original Surah, grammatical type or exact
-Arabic root, or group by Surah or root. These settings are kept in the URL.
+reading page in place. Search in Arabic or English and switch between
+**Recent**, **By surah** and **By root**. Open **Sort and filter** to change
+the order or narrow the list by original Surah, grammatical type or exact
+Arabic root. These settings are kept in the URL.
 Use **Reset** beside **Sort and filter** to clear the search and restore the
 default view. Remove a word from the library and use **Undo removal** to restore
 its original learning context.

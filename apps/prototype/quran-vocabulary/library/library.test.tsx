@@ -246,6 +246,26 @@ test('shows searchable words while grammar loads and gives missing roots and tem
   ).toBeVisible()
 })
 
+test('shows each root group’s word count', async () => {
+  const book = buildEntry()
+  const pen = buildEntry({
+    occurrence: '2:3:1',
+    identityKey: 'قَلَم',
+    meaning: 'a pen',
+  })
+  mockLibrary(() => HttpResponse.json({ results: [book, pen] }))
+  mockGrammar((occurrence) =>
+    occurrence === book.occurrence
+      ? buildGrammar('Noun')
+      : { status: 'unavailable' },
+  )
+
+  renderLibrary({ auth: readerAuth, search: '?group=root' })
+
+  const root = await screen.findByRole('region', { name: 'كتب' })
+  expect(within(root).getByText('1 word', { exact: true })).toBeVisible()
+})
+
 test('restores an exact Arabic root filter from the URL and clears it with the other filters', async () => {
   const book = buildEntry()
   const pen = buildEntry({
@@ -414,10 +434,11 @@ test('groups Arabic-sorted results by original Surah and clears a search with no
   await screen.findByText('the Book')
   await user.click(screen.getByText('Sort and filter'))
   await user.selectOptions(screen.getByLabelText('Sort by'), 'arabic')
-  const grouping = screen.getByRole('combobox', { name: 'Group by' })
-  expect(grouping).toHaveValue('')
-  await user.selectOptions(grouping, 'surah')
+  await user.click(screen.getByRole('button', { name: 'By surah' }))
 
+  expect(
+    screen.getByRole('button', { name: 'By surah', pressed: true }),
+  ).toBeVisible()
   const group = screen.getByRole('list', { name: 'البقرة' })
   expect(
     within(group)

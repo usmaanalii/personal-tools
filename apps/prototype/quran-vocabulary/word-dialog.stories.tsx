@@ -91,11 +91,11 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const LongMeaning: Story = {}
+export const LongMeaning: Story = { args: { learningState: 'guest' } }
 export const Loading: Story = { args: { initialMeaning: 'Loading meaning…' } }
 export const WordLoading: Story = { args: { loadingWord: true } }
 export const MissingMeaning: Story = {
-  args: { initialMeaning: 'Meaning unavailable' },
+  args: { initialMeaning: 'Meaning unavailable', learningState: 'guest' },
 }
 export const MeaningFailure: Story = {
   args: { initialMeaning: 'Unable to load meaning' },

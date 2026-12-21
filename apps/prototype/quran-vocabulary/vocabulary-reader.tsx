@@ -1,10 +1,14 @@
-import {
-  vocabularyLibraryPath,
-  vocabularySurahsPath,
-  vocabularySearchPath,
-} from './paths'
+import { vocabularyLibraryPath, vocabularySurahsPath } from './paths'
 import { AccountLink, Button } from '@scratch-pages/ui'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+} from 'react'
 import { z } from 'zod'
 import {
   createRootRouteWithContext,
@@ -34,6 +38,10 @@ import { createLearningClient } from './learning-client'
 import { LearningActions } from './learning-actions'
 import { useVocabularyLearning } from './use-vocabulary-learning'
 import { PageCoverage } from './page-coverage'
+import { ReaderFind, type FindView } from './search/reader-find'
+import { getLibraryOrigin } from './library/library-origin'
+import { PageJump } from './page-jump'
+import { ReaderMore } from './reader-more'
 
 type Context = {
   readonly getAccessToken: ReaderAuth['getVocabularyAccessToken']
@@ -100,6 +108,11 @@ function Reader() {
     'ref' | 'text'
   > | null>(null)
   const [controlsOpen, setControlsOpen] = useState(false)
+  const [findView, setFindView] = useState<FindView>()
+  const [findDestination, setFindDestination] = useState<string>()
+  const wordSearchButton = useRef<HTMLButtonElement>(null)
+  const returnToWordSearch = useRef(false)
+  const resultsButton = useRef<HTMLButtonElement>(null)
   const [showKnownHighlights, setShowKnownHighlights] = useState(true)
   const [meaning, setMeaning] = useState('Meaning unavailable')
   const [attempt, setAttempt] = useState(0)
@@ -107,11 +120,13 @@ function Reader() {
   const [navigationError, setNavigationError] = useState<string | null>(null)
   const heading = useRef<HTMLHeadingElement | null>(null)
   const controls = useRef<HTMLDivElement>(null)
+  const pageNavigation = useRef<HTMLElement>(null)
   const controlsToggle = useRef<HTMLButtonElement>(null)
   const focusRevealedControls = useRef(false)
   const wordElements = useRef(new Map<WordReference, HTMLButtonElement>())
   const selectedReference = useRef<WordReference | null>(null)
   const pendingFocus = useRef<WordReference | null>(null)
+  const pendingAyahReveal = useRef<WordReference | undefined>(undefined)
   const navigationSequence = useRef(0)
   const translations = useRef<Record<string, string> | null>(null)
   const translationRequest = useRef<Promise<Record<string, string>> | null>(
@@ -120,6 +135,27 @@ function Reader() {
   const source = useMemo(() => createQulSource(), [])
   const { page, view, word, origin, start, ayah } = rootRoute.useSearch()
   const navigate = rootRoute.useNavigate()
+  const findOpen = findView !== undefined && findView !== 'closed'
+  const canReturnToResults = ayah !== undefined && ayah === findDestination
+  const highlightedWord = selected?.ref ?? start
+
+  useLayoutEffect(() => {
+    const reference = wordReferenceSchema.safeParse(`${ayah}:1`)
+    pendingAyahReveal.current = undefined
+
+    if (!reference.success) return
+    if (getLibraryOrigin(reference.data).page !== page) return
+
+    const element = wordElements.current.get(reference.data)
+    if (element) element.scrollIntoView?.({ block: 'nearest' })
+    else pendingAyahReveal.current = reference.data
+  }, [ayah, page])
+
+  useEffect(() => {
+    if (canReturnToResults && findView === 'closed' && view === 'read') {
+      resultsButton.current?.focus({ preventScroll: true })
+    }
+  }, [canReturnToResults, findView, view])
 
   useEffect(() => {
     if (!controlsOpen || !focusRevealedControls.current) return
@@ -132,7 +168,10 @@ function Reader() {
     function restoreReadingMode(event: PageTransitionEvent) {
       if (!event.persisted) return
 
-      if (controls.current?.contains(document.activeElement))
+      if (
+        controls.current?.contains(document.activeElement) ||
+        pageNavigation.current?.contains(document.activeElement)
+      )
         controlsToggle.current?.focus({ preventScroll: true })
       setControlsOpen(false)
     }
@@ -196,7 +235,7 @@ function Reader() {
       if (next?.ref) {
         selectedReference.current = next.ref
         setSelected({ ...selected, ref: next.ref, text: next.text })
-        await navigate({ search: { page, view: 'word', word: next.ref } })
+        await navigate({ search: { page, ayah, view: 'word', word: next.ref } })
         return
       }
 
@@ -355,48 +394,76 @@ function Reader() {
     )
   }
 
+  function openFindResult(chapter: number, verse: number) {
+    const ayah = `${chapter}:${verse}`
+    const { page: resultPage } = getLibraryOrigin(`${ayah}:1`)
+
+    navigationSequence.current += 1
+    setSelected(null)
+    setControlsOpen(false)
+    setFindDestination(ayah)
+    setFindView('closed')
+    void navigate({
+      search: { page: resultPage, ayah, view: 'read', word: undefined },
+    })
+  }
+
+  function browseChapters(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+
+    event.preventDefault()
+    setFindView('browse')
+  }
+
   return (
     <div
       className={`${prototypeShellClassName} h-dvh bg-ui-background font-ui-body`}
     >
       {controlsOpen && (
-        <header className="fixed top-[env(safe-area-inset-top)] right-[env(safe-area-inset-right)] left-[env(safe-area-inset-left)] z-20 mx-auto max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-[44rem] overflow-y-auto rounded-ui-card border border-ui-border bg-ui-surface text-ui-foreground shadow-ui-card">
-          <div ref={controls} className="p-4">
-            <PrototypeToolbarSlot />
-            <p className="text-sm">
-              Page {page} of {pageCount}
-            </p>
-            <AccountLink href={vocabularySurahsPath} variant="outline">
-              Browse chapters
-            </AccountLink>
-            <AccountLink href={vocabularySearchPath} variant="outline">
-              Search Quran
-            </AccountLink>
-            {learningClient && (
-              <PageCoverage
-                coverage={learning.coverage}
-                unverified={learning.unverified}
-              />
-            )}
-            {learningClient && (
-              <Button
-                variant="outline"
-                size="compact"
-                aria-pressed={showKnownHighlights}
-                onClick={() => setShowKnownHighlights((visible) => !visible)}
-              >
-                Highlight known words
-              </Button>
-            )}
-            {learningEnabled && (
-              <AccountLink href={vocabularyLibraryPath} variant="outline">
-                Learned vocabulary
-              </AccountLink>
-            )}
-            <nav
-              aria-label="Page navigation"
-              className="flex flex-wrap gap-2 py-2"
+        <header className="fixed inset-x-0 top-0 z-20 border-b border-ui-border bg-ui-surface pt-[env(safe-area-inset-top)] text-ui-foreground">
+          <div
+            ref={controls}
+            className="mx-auto flex max-w-xl items-center gap-1 py-2 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))]"
+          >
+            <a
+              href={vocabularySurahsPath}
+              onClick={browseChapters}
+              className="inline-flex min-h-11 items-center rounded-ui-control px-2 text-sm font-bold text-ui-foreground no-underline hover:bg-ui-background focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-ui-focus"
             >
+              Browse chapters
+            </a>
+            <Button
+              variant="ghost"
+              size="compact"
+              className="ms-auto min-h-11"
+              aria-haspopup="dialog"
+              onClick={() => setFindView('search')}
+            >
+              Search Quran
+            </Button>
+            <ReaderMore>
+              <PrototypeToolbarSlot />
+              {learningClient && (
+                <PageCoverage
+                  coverage={learning.coverage}
+                  unverified={learning.unverified}
+                />
+              )}
+              {learningClient && (
+                <Button
+                  variant="outline"
+                  size="compact"
+                  aria-pressed={showKnownHighlights}
+                  onClick={() => setShowKnownHighlights((visible) => !visible)}
+                >
+                  Highlight known words
+                </Button>
+              )}
+              {learningEnabled && (
+                <AccountLink href={vocabularyLibraryPath} variant="outline">
+                  Learned vocabulary
+                </AccountLink>
+              )}
               <Button
                 variant="outline"
                 size="compact"
@@ -407,42 +474,28 @@ function Reader() {
               >
                 Close page controls
               </Button>
-              <Button
-                variant="outline"
-                size="compact"
-                disabled={page === 1}
-                onClick={() =>
-                  void navigate({
-                    search: { page: page - 1, view: 'read', word: undefined },
-                  })
-                }
-              >
-                Previous page
-              </Button>
-              <Button
-                variant="outline"
-                size="compact"
-                disabled={page === pageCount}
-                onClick={() =>
-                  void navigate({
-                    search: { page: page + 1, view: 'read', word: undefined },
-                  })
-                }
-              >
-                Next page
-              </Button>
-            </nav>
+            </ReaderMore>
           </div>
         </header>
       )}
       <main className="flex h-full items-center justify-center [container-type:size] [--mushaf-available-height:100cqh] landscape:items-start landscape:overflow-y-auto">
-        {ayah && (
-          <p
-            role="status"
-            className="pointer-events-none fixed top-[env(safe-area-inset-top)] left-1/2 z-10 m-0 w-max max-w-[90%] -translate-x-1/2 rounded-ui-control bg-ui-surface px-3 py-2 text-center text-sm text-ui-foreground shadow-ui-card"
-          >
-            Search result: {ayah}
-          </p>
+        {ayah && !controlsOpen && (
+          <div className="pointer-events-none fixed top-[env(safe-area-inset-top)] left-1/2 z-10 flex w-max max-w-[90%] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-ui-control bg-ui-surface px-3 py-2 text-center text-sm text-ui-foreground shadow-ui-card">
+            <p role="status" className="m-0">
+              Search result: {ayah}
+            </p>
+            {canReturnToResults && (
+              <Button
+                ref={resultsButton}
+                className="pointer-events-auto"
+                variant="outline"
+                size="compact"
+                onClick={() => setFindView('results')}
+              >
+                Back to results
+              </Button>
+            )}
+          </div>
         )}
         {start && (
           <p
@@ -462,7 +515,7 @@ function Reader() {
         <MushafPage
           number={page}
           source={source}
-          highlightedWords={start ? [start] : undefined}
+          highlightedWords={highlightedWord ? [highlightedWord] : undefined}
           highlightedAyah={ayah}
           knownWords={learning.knownWords}
           showKnownHighlights={showKnownHighlights}
@@ -474,7 +527,8 @@ function Reader() {
             const focused = document.activeElement
             if (
               selected ||
-              (controls.current?.contains(focused) &&
+              ((controls.current?.contains(focused) ||
+                pageNavigation.current?.contains(focused)) &&
                 focused?.matches(':focus-visible'))
             )
               return
@@ -490,7 +544,9 @@ function Reader() {
             setNavigationError(null)
             selectedReference.current = word.ref
             setSelected(word)
-            void navigate({ search: { page, view: 'word', word: word.ref } })
+            void navigate({
+              search: { page, ayah, view: 'word', word: word.ref },
+            })
           }}
           onWordElement={(ref, element) => {
             if (!element) {
@@ -499,6 +555,11 @@ function Reader() {
             }
 
             wordElements.current.set(ref, element)
+            if (pendingAyahReveal.current === ref) {
+              pendingAyahReveal.current = undefined
+              element.scrollIntoView?.({ block: 'nearest' })
+            }
+
             if (pendingFocus.current === ref) {
               pendingFocus.current = null
               if (document.activeElement === heading.current) element.focus()
@@ -529,8 +590,50 @@ function Reader() {
           </button>
         </MushafPage>
       </main>
+      {controlsOpen && (
+        <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-ui-border bg-ui-surface px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-ui-foreground">
+          <nav
+            ref={pageNavigation}
+            aria-label="Page navigation"
+            className="mx-auto grid max-w-xl grid-cols-[1fr_auto_1fr] items-center gap-1"
+          >
+            <Button
+              variant="ghost"
+              size="compact"
+              disabled={page === 1}
+              onClick={() =>
+                void navigate({
+                  search: { page: page - 1, view: 'read', word: undefined },
+                })
+              }
+            >
+              Previous page
+            </Button>
+            <PageJump
+              page={page}
+              onJump={(nextPage) =>
+                void navigate({
+                  search: { page: nextPage, view: 'read', word: undefined },
+                })
+              }
+            />
+            <Button
+              variant="ghost"
+              size="compact"
+              disabled={page === pageCount}
+              onClick={() =>
+                void navigate({
+                  search: { page: page + 1, view: 'read', word: undefined },
+                })
+              }
+            >
+              Next page
+            </Button>
+          </nav>
+        </footer>
+      )}
       <WordDialog
-        selected={selected}
+        selected={findOpen ? null : selected}
         loadingWord={
           selected !== null && view === 'word' && word !== selected.ref
         }
@@ -540,16 +643,29 @@ function Reader() {
         onRetryLearning={learning.refresh}
         learning={renderLearningControls()}
         navigationError={navigationError}
+        onFind={() => setFindView('search')}
+        findButtonRef={wordSearchButton}
+        onOpenAutoFocus={(event) => {
+          if (!returnToWordSearch.current) return
+
+          returnToWordSearch.current = false
+          event.preventDefault()
+          wordSearchButton.current?.focus()
+        }}
         onOpenChange={(open) => {
           if (open) return
 
           navigationSequence.current += 1
           if (view === 'word' && word) selectedReference.current = word
           setSelected(null)
-          void navigate({ search: { page, view: 'read', word: undefined } })
+          void navigate({
+            search: { page, ayah, view: 'read', word: undefined },
+          })
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault()
+          if (findOpen) return
+
           const ref = selectedReference.current
           const element = ref ? wordElements.current.get(ref) : undefined
 
@@ -563,6 +679,17 @@ function Reader() {
         onNext={() => void showWord(1)}
         onRetryMeaning={() => setAttempt((value) => value + 1)}
       />
+      {findView && (
+        <ReaderFind
+          view={findView}
+          onViewChange={setFindView}
+          onSelect={openFindResult}
+          onClose={() => {
+            returnToWordSearch.current = selected !== null
+            setFindView('closed')
+          }}
+        />
+      )}
     </div>
   )
 }

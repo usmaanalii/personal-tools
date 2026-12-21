@@ -10,23 +10,27 @@ import { SearchResults } from './search-results'
 type SearchPanelProps = {
   readonly headingRef?: Ref<HTMLHeadingElement>
   readonly onOpenVerse: (chapter: number, verse: number) => void
+  readonly onSelectResult?: (chapter: number, verse: number) => void
   readonly referenceError?: string
   readonly onEdit?: () => void
   readonly getVerseHref?: (chapter: number, verse: number) => string | undefined
   readonly initialSearch?: SearchRequest
   readonly onSearch?: (input: SearchRequest) => void
   readonly queryDirection?: 'auto'
+  readonly queryRef?: Ref<HTMLInputElement>
 }
 
 export function SearchPanel({
   headingRef,
   onOpenVerse,
+  onSelectResult,
   referenceError,
   onEdit,
   getVerseHref,
   initialSearch,
   onSearch,
   queryDirection,
+  queryRef,
 }: SearchPanelProps) {
   const [query, setQuery] = useState(initialSearch?.query ?? '')
   const [inputError, setInputError] = useState('')
@@ -135,6 +139,7 @@ export function SearchPanel({
           Search the Quran
           <Input
             id={inputId}
+            ref={queryRef}
             dir={queryDirection}
             className="mt-2"
             value={query}
@@ -170,7 +175,7 @@ export function SearchPanel({
       {response && response.status !== 'unavailable' && (
         <SearchResults
           state={response}
-          onSelect={onOpenVerse}
+          onSelect={onSelectResult ?? onOpenVerse}
           getVerseHref={getVerseHref}
           onRetry={() => {
             if (response.status === 'error') void search(response.input)

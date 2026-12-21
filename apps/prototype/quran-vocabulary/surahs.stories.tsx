@@ -1,7 +1,7 @@
 import '@scratch-pages/design-tokens/catalogue.css'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ChapterBrowser, ChapterRequestStatus } from '../quran/chapter-browser'
-import { ChapterLink } from '../quran/chapter-list'
+import { ChapterIndexLink } from './surahs/chapter-index-link'
 import { chapters } from '../quran/quran-fixtures.test-data'
 
 const meta = {
@@ -24,7 +24,7 @@ type Story = StoryObj<typeof meta>
 export const Chapters: Story = {
   args: {
     children: chapters.map((chapter) => (
-      <ChapterLink key={chapter.id} chapter={chapter} href="#" />
+      <ChapterIndexLink key={chapter.id} chapter={chapter} href="#" />
     )),
   },
 }
@@ -50,7 +50,7 @@ export const Slate: Story = {
     children: (
       <div data-theme="catalogue-slate">
         {chapters.map((chapter) => (
-          <ChapterLink key={chapter.id} chapter={chapter} href="#" />
+          <ChapterIndexLink key={chapter.id} chapter={chapter} href="#" />
         ))}
       </div>
     ),

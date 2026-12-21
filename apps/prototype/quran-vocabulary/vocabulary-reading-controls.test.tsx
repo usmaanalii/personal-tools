@@ -16,7 +16,7 @@ import {
 afterEach(resetVocabularyReader)
 
 describe('Vocabulary reader', () => {
-  it('reveals page controls from the Mushaf background', async () => {
+  it('reveals page navigation and puts sign-in behind More', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -34,6 +34,12 @@ describe('Vocabulary reader', () => {
     )
 
     expect(screen.getByRole('button', { name: 'Next page' })).toBeVisible()
+    expect(
+      screen.queryByRole('link', { name: 'Sign in' }),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'More' }))
+
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
 
@@ -54,7 +60,7 @@ describe('Vocabulary reader', () => {
 
     await user.keyboard('{Enter}')
 
-    expect(screen.getByRole('link', { name: 'Home' })).toHaveFocus()
+    expect(screen.getByRole('link', { name: 'Browse chapters' })).toHaveFocus()
   })
 
   it('returns focus to the reading surface after closing page controls', async () => {
@@ -70,6 +76,7 @@ describe('Vocabulary reader', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Show page controls' }),
     )
+    await user.click(screen.getByRole('button', { name: 'More' }))
 
     await user.click(
       screen.getByRole('button', { name: 'Close page controls' }),
@@ -96,6 +103,7 @@ describe('Vocabulary reader', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Show page controls' }),
     )
+    await user.click(screen.getByRole('button', { name: 'More' }))
     screen.getByRole('link', { name: 'Home' }).focus()
 
     fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }))
@@ -139,12 +147,13 @@ describe('Vocabulary reader', () => {
     ).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+    await user.click(screen.getByRole('button', { name: 'More' }))
 
     expect(screen.getByRole('button', { name: 'Next page' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
 
-  it('shows the page and navigation only when controls are revealed', async () => {
+  it('shows the current page and navigation in a separate footer when controls are revealed', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -162,10 +171,12 @@ describe('Vocabulary reader', () => {
 
     await user.click(screen.getByRole('button', { name: 'Show page controls' }))
 
-    const header = screen.getByRole('banner')
-    expect(header).toHaveTextContent('Page 1 of 604')
-    expect(header).toContainElement(
-      screen.getByRole('button', { name: 'Next page' }),
-    )
+    const footer = screen.getByRole('contentinfo')
+    expect(
+      within(footer).getByRole('button', { name: 'Page 1 of 604' }),
+    ).toBeVisible()
+    expect(
+      within(footer).getByRole('button', { name: 'Next page' }),
+    ).toBeVisible()
   })
 })

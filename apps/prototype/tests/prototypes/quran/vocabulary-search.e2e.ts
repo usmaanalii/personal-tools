@@ -14,6 +14,150 @@ test('opens and refreshes the Quran search address', async ({ page }) => {
   ).toBeVisible()
 })
 
+test('returns from Find to the word panel on cancel', async ({ page }) => {
+  await page.goto('quran-vocabulary/?page=1')
+  const word = page.getByRole('button', { name: 'بِسۡمِ' })
+  await word.click()
+  const details = page.getByRole('dialog', { name: 'Word details' })
+  const search = details.getByRole('button', { name: 'Search Quran' })
+
+  await search.click({ timeout: 3000 })
+  const find = page.getByRole('dialog', { name: 'Find' })
+  await expect(
+    find.getByRole('textbox', { name: 'Search the Quran' }),
+  ).toBeFocused()
+  await find.getByRole('button', { name: 'Close Find' }).click()
+
+  await expect(
+    details.getByText('In (the) name', { exact: true }),
+  ).toBeVisible()
+  await expect(search).toBeFocused()
+})
+
+test('returns to the reader search button on cancelling Find', async ({
+  page,
+}) => {
+  await page.goto('quran-vocabulary/?page=19')
+  await page
+    .getByRole('button', { name: 'Show page controls' })
+    .click({ position: { x: 5, y: 5 } })
+  const search = page.getByRole('button', { name: 'Search Quran' })
+
+  await search.press('Enter')
+  await page
+    .getByRole('button', { name: 'Close Find' })
+    .click({ timeout: 3000 })
+
+  await expect(
+    page.getByRole('region', { name: 'Mushaf page 19' }),
+  ).toBeVisible()
+  await expect(search).toBeFocused()
+})
+
+test('returns to the same Find results after opening an aayah', async ({
+  page,
+}) => {
+  await page.route('**/v2/chapters', (route) =>
+    route.fulfill({
+      json: {
+        chapters: [
+          {
+            id: 1,
+            name: 'Al-Fatihah',
+            arabic: 'الفاتحة',
+            meaning: 'The Opening',
+            verses: 7,
+            place: 'Meccan',
+          },
+        ],
+      },
+    }),
+  )
+  await page.route('**/v2/search?*', (route) => {
+    const query = new URL(route.request().url()).searchParams.get('query')
+    if (query !== 'mercy') return route.fulfill({ status: 400 })
+
+    return route.fulfill({
+      json: {
+        status: 'ready',
+        results: [
+          {
+            chapter: 1,
+            verse: 3,
+            chapterName: 'Al-Fatihah',
+            arabic: 'ٱلرَّحۡمَٰنِ',
+            translation: 'The Most Merciful',
+            translationName: 'Translation',
+          },
+        ],
+        nextPage: null,
+        coverage: 'complete',
+      },
+    })
+  })
+  await page.goto('quran-vocabulary/?page=1')
+  await page
+    .getByRole('button', { name: 'Show page controls' })
+    .click({ position: { x: 5, y: 5 } })
+  await page.getByRole('button', { name: 'Search Quran' }).click()
+  const find = page.getByRole('dialog', { name: 'Find' })
+  const input = find.getByRole('textbox', { name: 'Search the Quran' })
+  await input.fill('mercy')
+  await find.getByRole('button', { name: 'Search Quran' }).click()
+
+  await find.getByText('The Most Merciful', { exact: true }).click()
+  await expect(
+    page.getByRole('img', { name: 'Search result: 1:3' }),
+  ).toBeVisible()
+  await page
+    .getByRole('button', { name: 'Back to results' })
+    .click({ timeout: 3000 })
+
+  await expect(input).toHaveValue('mercy')
+  await expect(
+    find.getByText('The Most Merciful', { exact: true }),
+  ).toBeVisible()
+  await expect(find.getByRole('button', { name: 'Close Find' })).toBeFocused()
+})
+
+test('fits Find inside a shortened visual viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('quran-vocabulary/?page=1')
+  const visibleHeight = 220
+  await page.evaluate((height) => {
+    const viewport = window.visualViewport
+    if (!viewport) throw new Error('Visual viewport unavailable')
+
+    Object.defineProperty(viewport, 'height', { value: height })
+  }, visibleHeight)
+  await page.getByRole('button', { name: 'بِسۡمِ' }).click()
+
+  await page.getByRole('button', { name: 'Search Quran' }).click()
+
+  const find = page.getByRole('dialog', { name: 'Find' })
+  await expect(
+    find.getByRole('textbox', { name: 'Search the Quran' }),
+  ).toBeFocused()
+  const bounds = await find.boundingBox()
+
+  if (!bounds) throw new Error('Find did not open')
+
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(visibleHeight)
+})
+
+test('reveals the start of a deep-linked aayah in short landscape', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 })
+
+  await page.goto('quran-vocabulary/?page=19&ayah=2%3A126')
+
+  const mushaf = page.getByRole('region', { name: 'Mushaf page 19' })
+  await expect(
+    mushaf.getByRole('button', { name: 'وَإِذۡ', exact: true }).last(),
+  ).toBeInViewport({ ratio: 1 })
+})
+
 test('opens a search result on its Mushaf page using the keyboard', async ({
   page,
 }) => {

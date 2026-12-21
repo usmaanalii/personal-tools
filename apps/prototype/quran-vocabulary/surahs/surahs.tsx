@@ -2,7 +2,7 @@ import {
   ChapterBrowser,
   ChapterRequestStatus,
 } from '../../quran/chapter-browser'
-import { ChapterLink } from '../../quran/chapter-list'
+import { ChapterIndexLink } from './chapter-index-link'
 import { getLibraryOrigin } from '../library/library-origin'
 import { vocabularyReaderPath } from '../paths'
 import { useChapters } from '../../quran/use-reader'
@@ -15,7 +15,23 @@ function normalizeSearch(value: string) {
 }
 
 export default function Surahs() {
-  const { state, retry } = useChapters()
+  const chapters = useChapters()
+
+  return (
+    <main
+      className={`${prototypeShellClassName} mx-auto max-w-2xl px-4 py-8 font-ui-body text-ui-foreground`}
+    >
+      <div className="mb-4">
+        <AccountLink href={vocabularyReaderPath} variant="outline">
+          Back to reader
+        </AccountLink>
+      </div>
+      <ChapterIndex {...chapters} />
+    </main>
+  )
+}
+
+export function ChapterIndex({ state, retry }: ReturnType<typeof useChapters>) {
   const [query, setQuery] = useState('')
   const searchId = useId()
   const visibleChapters =
@@ -30,14 +46,7 @@ export default function Surahs() {
       : []
 
   return (
-    <main
-      className={`${prototypeShellClassName} mx-auto max-w-2xl px-4 py-8 font-ui-body text-ui-foreground`}
-    >
-      <div className="mb-4">
-        <AccountLink href={vocabularyReaderPath} variant="outline">
-          Back to reader
-        </AccountLink>
-      </div>
+    <>
       {state.status === 'loading' && (
         <ChapterRequestStatus message="Loading chapters…" />
       )}
@@ -53,6 +62,7 @@ export default function Surahs() {
               <Input
                 id={searchId}
                 type="search"
+                dir="auto"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
@@ -69,7 +79,7 @@ export default function Surahs() {
             const { page } = getLibraryOrigin(start)
             const search = new URLSearchParams({ page: String(page), start })
             return (
-              <ChapterLink
+              <ChapterIndexLink
                 key={chapter.id}
                 chapter={chapter}
                 href={`${vocabularyReaderPath}?${search}`}
@@ -78,6 +88,6 @@ export default function Surahs() {
           })}
         </ChapterBrowser>
       )}
-    </main>
+    </>
   )
 }
