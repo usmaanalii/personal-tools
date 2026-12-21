@@ -144,3 +144,46 @@ test('shows the Learned Words screenshot and design choices at 320 CSS pixels', 
     )
     .toBe(true)
 })
+
+test('shows the audit table’s Dimension heading on one line at 320 CSS pixels', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.goto(
+    'iframe.html?id=design-history-vocabulary-reading-and-learning--docs&viewMode=docs',
+  )
+
+  const heading = page.getByRole('columnheader', {
+    name: 'Dimension',
+    exact: true,
+  })
+
+  await expect(heading).toBeVisible()
+  expect(
+    await heading.evaluate((element) => {
+      const text = document.createRange()
+      text.selectNodeContents(element)
+
+      return text.getClientRects().length
+    }),
+  ).toBe(1)
+})
+
+test('scrolls the audit table sideways by keyboard at 320 CSS pixels', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.goto(
+    'iframe.html?id=design-history-vocabulary-reading-and-learning--docs&viewMode=docs',
+  )
+  const table = page.getByRole('figure', { name: 'Report table' }).filter({
+    has: page.getByRole('columnheader', { name: 'Dimension', exact: true }),
+  })
+
+  await table.focus()
+  await page.keyboard.press('ArrowRight')
+
+  await expect
+    .poll(() => table.evaluate((element) => element.scrollLeft))
+    .toBeGreaterThan(0)
+})

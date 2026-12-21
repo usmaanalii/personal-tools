@@ -2,6 +2,7 @@
 @import "tailwindcss/utilities.css" source(none);
 @source "../src/";
 @source "./design-history/catalogue.mjs";
+@source "./design-history/report-markdown.tsx";
 @source "../../../apps/prototype/src/";
 @source "../../../apps/prototype/quran/";
 @source "../../../apps/prototype/quran-vocabulary/";

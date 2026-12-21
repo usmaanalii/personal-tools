@@ -4,11 +4,7 @@ import { JSON_SCHEMA, load } from 'js-yaml'
 import { readDesignRecords } from './records.mjs'
 
 function markdown(contents) {
-  return [
-    '<div className="min-w-0 overflow-x-auto wrap-anywhere">',
-    `<Markdown options={{disableParsingRawHTML: true}}>{${JSON.stringify(contents)}}</Markdown>`,
-    '</div>',
-  ].join('\n')
+  return `<ReportMarkdown>{${JSON.stringify(contents)}}</ReportMarkdown>`
 }
 
 function renderEvidence(entry, directory, output, index) {
@@ -213,7 +209,8 @@ export function generateDesignHistory(root, output, { preview = false } = {}) {
       review.length ? metadata.review.flatMap(({ evidence }) => evidence) : [],
     )
     const source = [
-      "import { Markdown, Meta } from '@storybook/addon-docs/blocks'",
+      "import { Meta } from '@storybook/addon-docs/blocks'",
+      "import { ReportMarkdown } from '../../design-history/report-markdown'",
       ...(review.length
         ? [
             "import { DesignReview } from '@prototype/src/features/design-history/design-review'",
