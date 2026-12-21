@@ -26,7 +26,9 @@
     "hooks:install": "git config --local core.hooksPath .githooks",
     "test:functions": "pnpm --filter edge-functions test",
     "api:spec": "node --disable-warning=ExperimentalWarning scripts/api-docs/generate.mts",
-    "test:api-docs": "node --test scripts/api-docs/catalogue.test.mjs"
+    "api:build": "node scripts/api-docs/build-viewer.mjs",
+    "api:preview": "node scripts/api-docs/preview.mjs",
+    "test:api-docs": "node --test scripts/api-docs/*.test.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",

@@ -10,7 +10,6 @@ Generate either OpenAPI 3.1 document from the repository root with Node 24 after
 mkdir -p dist/openapi-local
 pnpm --silent api:spec full > dist/openapi-local/full.openapi.json
 pnpm --silent api:spec public-candidate > dist/openapi-local/public-candidate.openapi.json
-pnpm test:api-docs
 ```
 
 Keep the full document local. The candidate contains the read-only Quran Reader and Quran.com Mushaf operations and requires owner approval before publication. None of the candidate reads requires a user JWT. The versioned chapters route accepts requests without `Origin`. The other reads require an approved origin.
@@ -25,6 +24,23 @@ Keep the full document local. The candidate contains the read-only Quran Reader 
 The release discovers these four functions from [Supabase config](../config.toml) and their entry points. Documented manual recovery deploys the same function slugs. The disabled `quran` and `quran-mushaf` slugs and the historical `hello` function are retired. The vocabulary identity preview is a localhost tool. Mushaf refresh and publication jobs, internal database calls and browser CORS preflight are outside the catalogue of application operations.
 
 The unversioned chapters and verses routes pass through Quran Foundation JSON. Their published replacement contracts are the corresponding v2 routes. The older dictionary and first-page reads remain available for compatibility with their own response shapes. The catalogue uses the existing shared Zod schemas and the signed-in handlers' request schemas. Operation descriptions record rules that JSON Schema cannot express, such as tied continuation values or cross-field conditions.
+
+### Preview the API reference
+
+Install the pinned Scalar viewer separately from the application dependencies:
+
+```sh
+pnpm --dir scripts/api-docs --ignore-workspace install --frozen-lockfile --ignore-scripts
+```
+
+Run one of the following commands to generate and serve the selected reference. Open the loopback URL printed by the command. Use the viewer's download link to open the original OpenAPI JSON.
+
+```sh
+pnpm api:preview full
+pnpm api:preview public-candidate
+```
+
+The preview uses the production Pages base path and serves the local Scalar bundle and JSON without a backend. Run `pnpm api:build public-candidate` to generate static files without starting a server, or `pnpm test:api-docs` to check generation and the loopback preview. Each scope builds into its own directory under `dist/openapi-local`.
 
 ## Tests
 

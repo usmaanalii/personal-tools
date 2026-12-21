@@ -1,0 +1,8 @@
+{
+  "name": "personal-tools-api-reference",
+  "private": true,
+  "packageManager": "pnpm@9.5.0",
+  "devDependencies": {
+    "@scalar/api-reference": "1.89.0"
+  }
+}
