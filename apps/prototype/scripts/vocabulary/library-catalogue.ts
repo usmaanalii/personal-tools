@@ -12,8 +12,6 @@ import {
   type WordOccurrence,
 } from 'edge-functions/quran-reader/morphology-data'
 import { z } from 'zod'
-import { resolveQuranCredentials } from '../../../../supabase/functions/quran-reader/environment.ts'
-import { createQuranFoundation } from '../../../../supabase/functions/quran-reader/quran-foundation.ts'
 import { importCorpus } from '../quran-data/corpus.ts'
 import { readPinnedCorpus, sha256 } from '../quran-data/source.ts'
 
@@ -25,50 +23,6 @@ const grammarTags = {
 
 type Grammar = NonNullable<VocabularyLibraryQuery['grammar']>
 const grammarTypes: readonly Grammar[] = ['noun', 'verb', 'particle']
-
-export async function readFoundationWords(
-  source: Pick<
-    ReturnType<typeof createQuranFoundation>,
-    'readChapters' | 'readVersePage'
-  >,
-) {
-  const { chapters } = await source.readChapters()
-  const words: WordOccurrence[] = []
-
-  for (const chapter of chapters) {
-    let page: number | null = 1
-    let expectedVerse = 1
-
-    while (page !== null) {
-      const batch = await source.readVersePage(
-        chapter.id,
-        page,
-        AbortSignal.timeout(20_000),
-      )
-
-      for (const verse of batch.verses) {
-        if (verse.number !== expectedVerse || !verse.words?.length) {
-          throw new Error(
-            `Foundation snapshot has incomplete words for ${chapter.id}:${expectedVerse}`,
-          )
-        }
-
-        words.push(...WordOccurrenceSchema.array().parse(verse.words))
-        expectedVerse += 1
-      }
-
-      page = batch.nextPage
-    }
-
-    if (expectedVerse !== chapter.verses + 1) {
-      throw new Error(
-        `Foundation snapshot has an incomplete chapter ${chapter.id}`,
-      )
-    }
-  }
-
-  return words
-}
 
 export function buildLibraryCatalogueRows(
   words: readonly WordOccurrence[],
@@ -163,38 +117,9 @@ commit;
 async function writeCatalogue(args: readonly string[]) {
   const [foundationPath, meaningsPath, outputPath] = args
 
-  if (foundationPath === '--fetch-foundation' && meaningsPath) {
-    const credentials = resolveQuranCredentials(process.env)
-    const source = createQuranFoundation({
-      ...credentials,
-      timeoutMs: 20_000,
-    })
-    if (!source.isConfigured)
-      throw new Error(
-        'Configure credentials for the approved Quran Foundation environment',
-      )
-
-    const words = await readFoundationWords(source)
-    await writeFile(
-      meaningsPath,
-      JSON.stringify({
-        source: 'Quran Foundation',
-        environment: credentials.environment,
-        retrievedAt: new Date().toISOString(),
-        words,
-      }),
-      {
-        flag: 'wx',
-        mode: 0o600,
-      },
-    )
-
-    return
-  }
-
   if (!foundationPath || !meaningsPath || !outputPath) {
     throw new Error(
-      'Use --fetch-foundation <private snapshot JSON> or <snapshot JSON> <private meanings JSON> <private output SQL>',
+      'Supply an approved word snapshot JSON, private meanings JSON, and an output SQL path',
     )
   }
 

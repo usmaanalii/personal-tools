@@ -93,24 +93,27 @@ the meaning, verified roots and grammatical categories by occurrence. A
 Foundation word without matching Corpus analysis has no verified root.
 Missing Foundation data leaves the annotation temporarily unavailable.
 
-Use Node 22.22.3 or 24, `unzip`, and an approved Quran Foundation credential
-and environment. Keep source snapshots and executable SQL in private storage
-with the matching Corpus notices. Review the rights for storing and serving
-the source and derived rows before provisioning hosted data.
+Use Node 22.22.3 or 24 and `unzip`. Supply a word snapshot approved for hosted
+storage. Quran Foundation documents Content Sync for offline Uthmani word
+data. When using Content Sync, obtain and maintain the snapshot through that
+service and refresh it at least every seven days when connectivity permits.
+Each snapshot record supplies `chapter`, `verse`, `position` and `arabic` in
+the top-level `words` array. Keep snapshots and executable SQL in private
+storage with the matching Corpus notices. Confirm permission for storing and
+serving the English export before provisioning hosted data. [Quran Foundation
+Content Sync](https://api-docs.quran.foundation/docs/tutorials/content-sync/getting-started/) ·
+[QUL English word-by-word licence entry](https://qul.tarteel.ai/resources/translation/english-word-by-word-translation?tab=licence)
 
 ```sh
-node --experimental-transform-types apps/prototype/scripts/vocabulary/library-catalogue.ts \
-  --fetch-foundation /private/path/foundation-words.json
-node --experimental-transform-types apps/prototype/scripts/vocabulary/library-catalogue.ts \
+node apps/prototype/scripts/vocabulary/library-catalogue.ts \
   /private/path/foundation-words.json \
   /private/path/english-wbw-translation.json \
   /private/path/vocabulary-catalogue.sql
 ```
 
-The first command reads chapter pages in bulk from Quran Foundation. Both
-commands refuse to overwrite existing output. The second command checks
-coverage against the Corpus and creates a transaction that replaces the
-catalogue and its revision. Keep the previous SQL artifact for rollback.
+The command refuses to overwrite existing output. It checks coverage against
+the Corpus and creates a transaction that replaces the catalogue and its
+revision. Keep the previous SQL artifact for rollback.
 
 1. Apply the library search migration. Use an authorised Postgres connection
    with `psql -X -v ON_ERROR_STOP=1 -f /private/path/vocabulary-catalogue.sql`.

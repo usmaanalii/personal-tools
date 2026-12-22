@@ -1,10 +1,31 @@
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { expect, test } from 'vitest'
 import {
   buildLibraryCatalogueRows,
   buildLibraryCatalogueSql,
-  readFoundationWords,
 } from '../../scripts/vocabulary/library-catalogue.ts'
 import { importCorpus } from '../../scripts/quran-data/corpus.ts'
+
+test('catalogue command requires a supplied word snapshot for publication', () => {
+  const script = fileURLToPath(
+    new URL('../../scripts/vocabulary/library-catalogue.ts', import.meta.url),
+  )
+
+  const result = spawnSync(
+    process.execPath,
+    [
+      '--experimental-transform-types',
+      script,
+      '--fetch-foundation',
+      'foundation.json',
+    ],
+    { encoding: 'utf8', env: { PATH: process.env.PATH } },
+  )
+
+  expect(result.status).toBe(1)
+  expect(result.stderr).toContain('Supply an approved word snapshot')
+})
 
 test('catalogue admits Corpus categories only for aligned Foundation words and preserves contextual meanings', () => {
   const corpus = importCorpus(
@@ -62,53 +83,4 @@ test('catalogue publication rejects a Foundation snapshot missing an entire aaya
   expect(() =>
     buildLibraryCatalogueSql(words, { '1:1:1': 'In the name' }, corpus),
   ).toThrow('Foundation snapshot is missing aayah 1:2')
-})
-
-test('Foundation snapshot uses all word coordinates across chapter page boundaries', async () => {
-  const first = {
-    chapter: 1,
-    verse: 1,
-    position: 1,
-    arabic: 'بِسْمِ',
-    meaning: null,
-    transliteration: null,
-  }
-  const second = { ...first, verse: 2 }
-
-  const words = await readFoundationWords({
-    readChapters: async () => ({
-      chapters: [
-        {
-          id: 1,
-          name: 'Al-Fatihah',
-          arabic: 'الفاتحة',
-          meaning: 'The Opening',
-          verses: 2,
-          place: 'Meccan',
-        },
-      ],
-    }),
-    readVersePage: async (chapter, page) => {
-      if (chapter !== 1 || (page !== 1 && page !== 2))
-        throw new Error('Unexpected chapter page')
-
-      return {
-        verses: [
-          {
-            number: page,
-            arabic: 'بِسْمِ',
-            translationHtml: 'In the name',
-            words: [page === 1 ? first : second],
-          },
-        ],
-        translationName: 'Al-Fatihah',
-        nextPage: page === 1 ? 2 : null,
-      }
-    },
-  })
-
-  expect(words).toEqual([
-    { chapter: 1, verse: 1, position: 1, arabic: 'بِسْمِ' },
-    { chapter: 1, verse: 2, position: 1, arabic: 'بِسْمِ' },
-  ])
 })
