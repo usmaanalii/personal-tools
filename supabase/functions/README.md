@@ -70,6 +70,8 @@ pnpm --filter edge-functions check:deno # requires Deno 2.9.6
 
 Vitest runs in Node with real Web Request/Response objects. Quran Foundation OAuth/content responses are intercepted by MSW at the HTTP boundary; application handlers remain real. Unexpected outbound requests fail the suite. No hosted credentials or running Supabase project are required.
 
+If the Lane or Mufradat fixture tests report a Python script path containing `%20`, rerun `pnpm test:functions` from a checkout whose full path contains no spaces. These fixtures pass URL-encoded script paths directly to Python.
+
 ```text
 quran-reader/handler.ts            # composed reader HTTP contract
 quran-reader/index.ts              # Deno environment and server registration
