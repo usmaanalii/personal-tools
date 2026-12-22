@@ -317,6 +317,12 @@ provider's audit destinations and redaction with disposable accounts. Supabase
 Auth's hard-delete handler can include email and phone fields in its own audit
 event. [Supabase Auth handler](https://github.com/supabase/auth/blob/master/internal/api/admin.go)
 
+To test account deletion locally, run both apps against an isolated Supabase
+stack and collect verification emails in Mailpit. Use separate disposable
+accounts for cancellation and confirmation. Open each verification link in
+the browser session that requested it because deletion proof is bound to that
+session.
+
 Run the HTTP tests with `pnpm --filter edge-functions test account-deletion/tests`.
 Run `supabase test db` against a local Supabase stack after applying the
 account-deletion migrations. The database tests cover intent ownership, proof
