@@ -16,6 +16,47 @@ function readReleaseWorkflow() {
   return load(readFileSync('.github/workflows/deploy-pages.yml', 'utf8'))
 }
 
+test('passes the publication gate when the versioned deletion preflight is available', () => {
+  const endpoint = 'https://igcpdfceijwqescflyub.supabase.co'
+  const result = spawnSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '--eval',
+      `
+      import { http, HttpResponse } from 'msw'
+      import { setupServer } from 'msw/node'
+      const server = setupServer(
+        http.options('${endpoint}/functions/v1/account-deletion', () =>
+          new HttpResponse(null, { status: 404 })),
+        http.options('${endpoint}/functions/v1/account-deletion/v1/intents', ({ request }) =>
+          request.headers.get('origin') === 'https://usmaanalii.github.io' &&
+          request.headers.get('access-control-request-method') === 'POST'
+            ? new HttpResponse(null, {
+              status: 204,
+              headers: { 'access-control-allow-origin': 'https://usmaanalii.github.io' },
+            })
+            : new HttpResponse(null, { status: 403 })),
+      )
+      server.listen({ onUnhandledFrame: 'error' })
+      process.argv[2] = 'supabase'
+      try { await import('./scripts/releases/account-deletion-production.mjs') }
+      finally { server.close() }
+      `,
+    ],
+    {
+      env: {
+        ...process.env,
+        GITHUB_REF: 'refs/heads/main',
+        VITE_SUPABASE_URL: endpoint,
+      },
+      encoding: 'utf8',
+    },
+  )
+
+  assert.equal(result.status, 0, result.stderr)
+})
+
 test('configures policy contact details for the main-branch Pages build', () => {
   const { jobs } = readReleaseWorkflow()
   const artifact = load(readFileSync(jobs.build.uses, 'utf8'))

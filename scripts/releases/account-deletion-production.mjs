@@ -34,7 +34,7 @@ async function verifySupabase() {
   }
 
   const preflight = await fetch(
-    new URL('/functions/v1/account-deletion', projectUrl),
+    new URL('/functions/v1/account-deletion/v1/intents', projectUrl),
     {
       method: 'OPTIONS',
       headers: {
