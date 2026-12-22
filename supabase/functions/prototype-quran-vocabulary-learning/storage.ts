@@ -1,9 +1,12 @@
 import { z } from 'zod'
 import {
   VocabularyArabicKeySchema,
+  VocabularyLibraryGroupSchema,
+  type VocabularyLibraryQuery,
   VocabularyOccurrenceSchema,
   vocabularyLibraryPageLimit,
 } from '../../../packages/api-contracts/src/quran-vocabulary.ts'
+import type { LibrarySearchBoundary } from './library-cursor.ts'
 
 type StorageConfig = {
   readonly supabaseUrl: string
@@ -22,6 +25,20 @@ const libraryPage = z.object({
   rows: libraryRows.max(vocabularyLibraryPageLimit + 1),
   total_learned: z.number().int().nonnegative(),
 })
+const librarySearchPage = libraryPage
+  .extend({
+    rows: libraryRows.element
+      .extend({
+        meaning: z.string().min(1).nullable(),
+        group: VocabularyLibraryGroupSchema.optional(),
+      })
+      .array()
+      .max(vocabularyLibraryPageLimit + 1),
+    chapters: z.array(z.number().int().min(1).max(114)).max(114),
+    has_unavailable_annotations: z.boolean(),
+    revision: z.string().min(1),
+  })
+  .or(z.object({ stale: z.literal(true) }))
 // PostgREST can serialize a null composite as a row with all fields null.
 const undoRow = learnedRow
   .or(z.object({ occurrence: z.null(), learned_at: z.null() }))
@@ -38,7 +55,7 @@ export function createLearningStorage({
 }: StorageConfig) {
   async function rpc(
     operation: string,
-    args: Readonly<Record<string, string | number | readonly string[] | null>>,
+    args: Readonly<Record<string, unknown>>,
     userAuthorization?: string,
   ): Promise<unknown> {
     const response = await fetch(
@@ -96,6 +113,14 @@ export function createLearningStorage({
 
   return {
     listRows,
+    async searchLibrary(
+      authorization: string,
+      search: VocabularyLibraryQuery & Partial<LibrarySearchBoundary>,
+    ) {
+      return librarySearchPage.parse(
+        await rpc('library_search', { search }, authorization),
+      )
+    },
     async libraryPage(
       authorization: string,
       limit: number,

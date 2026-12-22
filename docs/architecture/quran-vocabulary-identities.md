@@ -82,3 +82,47 @@ Build a reviewable mapping from the old index to the new index using canonical o
 - **Unresolved.** Keep the original record, version and provenance for reconciliation. Do not count a guessed replacement as known. Treat an unavailable index as a failed migration attempt and retry after recovery.
 
 Review renamed, merged, split, and unresolved counts before applying the mapping. Verify that each destination learning record has proven source evidence and that no owner gained known vocabulary through a rule change alone.
+
+## Publish the private library catalogue
+
+Build the catalogue from the same private contextual English export used by
+learning, the pinned Quranic Arabic Corpus archive, and Quran Foundation
+Uthmani word spellings from the reader's approved environment. The builder
+uses the same occurrence and spelling comparison as word details. It stores
+the meaning, verified roots and grammatical categories by occurrence. A
+Foundation word without matching Corpus analysis has no verified root.
+Missing Foundation data leaves the annotation temporarily unavailable.
+
+Use Node 22.22.3 or 24, `unzip`, and an approved Quran Foundation credential
+and environment. Keep source snapshots and executable SQL in private storage
+with the matching Corpus notices. Review the rights for storing and serving
+the source and derived rows before provisioning hosted data.
+
+```sh
+node --experimental-transform-types apps/prototype/scripts/vocabulary/library-catalogue.ts \
+  --fetch-foundation /private/path/foundation-words.json
+node --experimental-transform-types apps/prototype/scripts/vocabulary/library-catalogue.ts \
+  /private/path/foundation-words.json \
+  /private/path/english-wbw-translation.json \
+  /private/path/vocabulary-catalogue.sql
+```
+
+The first command reads chapter pages in bulk from Quran Foundation. Both
+commands refuse to overwrite existing output. The second command checks
+coverage against the Corpus and creates a transaction that replaces the
+catalogue and its revision. Keep the previous SQL artifact for rollback.
+
+1. Apply the library search migration. Use an authorised Postgres connection
+   with `psql -X -v ON_ERROR_STOP=1 -f /private/path/vocabulary-catalogue.sql`.
+2. Push the backend-only revision after the catalogue is ready. A push to
+   `main` triggers the release workflow. Verify ordinal enumeration and
+   private search with a signed-in test account while the previous browser
+   client is live. Exercise a root search, a grouped continuation, and
+   removal and undo.
+3. Push the Prototype revision after the hosted backend check passes. Check
+   the signed-in library on the hosted revision, including Load more, filters,
+   groups, removal, undo and sign-out.
+4. To roll back the backend, restore the previous Prototype client first and
+   verify ordinal enumeration. For a catalogue-only rollback, replay the
+   previous catalogue transaction. Open searches restart from the first page
+   after a catalogue change. Learning records stay in the existing table.

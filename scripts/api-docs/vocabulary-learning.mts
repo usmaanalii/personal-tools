@@ -3,8 +3,8 @@ import {
   VocabularyBatchRequestSchema,
   VocabularyLearnedWordPathSchema,
   VocabularyLearnedWordSchema,
-  VocabularyLibraryPageSchema,
   VocabularyLibraryQuerySchema,
+  VocabularyLibrarySearchPageSchema,
   vocabularyLearningFunction,
   VocabularyRemovalReceiptSchema,
   VocabularyStatusResponseSchema,
@@ -44,14 +44,21 @@ export const learnedWordPaths = {
     get: {
       ...access,
       operationId: 'listLearnedWords',
-      summary: 'Read a page of active learned words in ordinal identity order',
+      summary:
+        'Read a page of active learned words with optional search, filters and grouping',
       requestParams: { query: VocabularyLibraryQuerySchema },
       responses: {
         200: jsonResponse(
-          'The page, the active total at the time of the read, and an opaque continuation when more words are available.',
-          VocabularyLibraryPageSchema,
+          'Send sort=recent to request the searchable library with global chapter options. Grouped items carry a group key and full filtered membership count. Continue with the same options and nextCursor. Existing clients without search options retain ordinal enumeration.',
+          VocabularyLibrarySearchPageSchema.partial({
+            chapters: true,
+            hasUnavailableAnnotations: true,
+          }),
         ),
         ...commonErrors,
+        400: problemResponse(
+          'INVALID_REQUEST for invalid query parameters. INVALID_CURSOR for invalid, mismatched or stale search continuations. Restart a stale search at the first page.',
+        ),
       },
     },
   },

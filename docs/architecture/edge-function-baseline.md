@@ -93,3 +93,48 @@ Compare two disposable handlers for a synthetic `GET /functions/v1/quran-reader/
 Both variants use Zod 4.6.7 and passed Node 22.22.3 fixture assertions and Deno 2.9.6 frozen import checks and minified bundles. Deno's advisory audit returned no known vulnerabilities for the trial lock on 22 December 2026. Node post-workload RSS ranged from 80.2–80.7 MB for native and 92.4–93.0 MB for Hono. Deno post-workload RSS varied from 68.8–97.9 MB for native and 87.3–90.1 MB for Hono. The runtime samples do not establish a memory budget. The frozen Deno trial used age-eligible pins to keep the default minimum dependency age. An earlier Node run used Hono 5.0.5 and @hono/zod-openapi 1.6.5.
 
 Hono ties path params, query validation and OpenAPI together through `OpenAPIHono`. The trial still needed explicit middleware for strict duplicate/unknown query checks and a validation hook for Problem Details. Native routing uses a small path match, shared Zod schemas and the existing generator. A switch would add `hono`, `@hono/zod-openapi`, `@hono/zod-validator`, `@asteasolutions/zod-to-openapi`, `openapi3-ts` (MIT) and `yaml` (ISC) to the runtime graph of the spike. That adds dependency and advisory ownership. The reference needs no additional framework or generator. [Hono documentation](https://hono.dev/examples/zod-openapi) · [Supabase routing](https://supabase.com/docs/guides/functions/routing) · [Supabase limits](https://supabase.com/docs/guides/functions/limits)
+
+## Learned vocabulary retrieval
+
+The comparison uses the previous ordinal collection client at
+`a275860ea83d72da0cd5b290428b683f4a96b585` and the search mode of the same
+route. The local Supabase Auth and PostgREST stack used PostgreSQL 17.12.
+Fixture accounts held 50, 500 or 5,000 active identities with distinct
+occurrences. The three sizes used the same generated sequence, taking the
+first 50, 500 or 5,000 records. The fixture had timestamp ties every three
+words, the word “mercy” every eight, two roots every nine, and temporarily
+unavailable annotations every seven.
+
+Each measurement starts with the first request needed to display the view.
+The previous browser reads all 50-word pages before displaying the library.
+The search client requests the first 50 results. The table shows warm local
+HTTP response bytes before compression and elapsed time for one run per view.
+The previous root request count follows from the client issuing one grammar
+request per learned word after its library requests. The old timing and byte
+columns exclude those grammar calls.
+
+| Learned | Prior library requests | Prior bytes | Prior ms | Recent bytes / ms | Root groups bytes / ms | English, chapter, grammar and root filter bytes / ms |
+| ------: | ---------------------: | ----------: | -------: | ----------------: | ---------------------: | ---------------------------------------------------: |
+|      50 |                      1 |       5,895 |      9.4 |      5,944 / 11.2 |           9,756 / 18.5 |                                           316 / 13.8 |
+|     500 |                     10 |      61,532 |    117.4 |      6,148 / 14.4 |           9,963 / 16.2 |                                         3,052 / 15.1 |
+|   5,000 |                    100 |     636,310 |  1,053.6 |      6,150 / 19.7 |          10,040 / 35.5 |                                         6,013 / 33.2 |
+
+Each new view used one library request, one search RPC and zero runtime
+grammar HTTP or private meaning-object reads. The previous client read the
+private meaning fixture once per fetched page and would issue 50, 500 and
+5,000 grammar requests for the respective root workloads.
+
+At 5,000 words, warm `EXPLAIN (ANALYZE, BUFFERS)` touched 108 shared buffers
+in 1.6 ms for one prior ordinal RPC, 379 in 8.4 ms for recent search, and
+15,331 in 24.4 ms for root grouping. Recent search resolves meanings for the
+page and its lookahead. Exact totals and chapter options still require each
+owner's active rows. Root grouping also resolves and counts all matching
+memberships. The 50- and 500-word grouped RPCs returned around 11 KB including
+one lookahead row. The 5,000-word grouped RPC stayed in the same range.
+These fixtures establish payload and request bounds. Hosted latency and
+performance under concurrent workloads still require measurement.
+
+PostgreSQL Arabic order matched the previous JavaScript Arabic sort across all
+18,262 distinct identities from the pinned QUL and Corpus imports. The
+characterisation covers Arabic vowels, English case, tied timestamps,
+secondary roots, and missing and temporarily unavailable annotations.

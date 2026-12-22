@@ -92,9 +92,29 @@ export const VocabularyLibrarySchema = z.object({
 })
 export const vocabularyLibraryPageLimit = 100
 const vocabularyCursor = z.string().min(1).max(2048)
+export const vocabularyLibraryQueryLength = 120
+export const vocabularyLibraryRootLength = 12
+export const VocabularyLibraryGrammarSchema = z.enum([
+  'noun',
+  'verb',
+  'particle',
+])
+const libraryChapter = z.number().int().min(1).max(114)
 export const VocabularyLibraryQuerySchema = z.strictObject({
   limit: z.number().int().min(1).max(vocabularyLibraryPageLimit).default(50),
   cursor: vocabularyCursor.optional(),
+  q: z.string().trim().max(vocabularyLibraryQueryLength).optional(),
+  sort: z.enum(['recent', 'oldest', 'arabic']).optional(),
+  chapter: libraryChapter.optional(),
+  grammar: VocabularyLibraryGrammarSchema.optional(),
+  root: z
+    .string()
+    .trim()
+    .max(vocabularyLibraryRootLength)
+    .regex(/^(?:(?=\p{Script_Extensions=Arabic})[\p{L}\p{M}])+$/u)
+    .refine((root) => /\p{L}/u.test(root))
+    .optional(),
+  group: z.enum(['chapter', 'root']).optional(),
 })
 export const VocabularyLibraryPageSchema = z.object({
   items: z.array(VocabularyLibraryEntrySchema).max(vocabularyLibraryPageLimit),
@@ -103,4 +123,33 @@ export const VocabularyLibraryPageSchema = z.object({
 })
 export type VocabularyLibraryEntry = z.infer<
   typeof VocabularyLibraryEntrySchema
+>
+
+const libraryGroup = z.object({
+  key: z.string().min(1).max(64),
+  total: z.number().int().positive(),
+})
+export const VocabularyLibraryGroupSchema = z.discriminatedUnion('kind', [
+  libraryGroup.extend({ kind: z.literal('root'), label: z.string().min(1) }),
+  libraryGroup.extend({ kind: z.literal('chapter'), chapter: libraryChapter }),
+  libraryGroup.extend({ kind: z.literal('no-root') }),
+  libraryGroup.extend({ kind: z.literal('unavailable') }),
+])
+export const VocabularyLibrarySearchEntrySchema =
+  VocabularyLibraryEntrySchema.extend({
+    group: VocabularyLibraryGroupSchema.optional(),
+  })
+export const VocabularyLibrarySearchPageSchema =
+  VocabularyLibraryPageSchema.extend({
+    items: VocabularyLibrarySearchEntrySchema.array().max(
+      vocabularyLibraryPageLimit,
+    ),
+    chapters: z.array(libraryChapter).max(114),
+    hasUnavailableAnnotations: z.boolean(),
+  })
+export type VocabularyLibraryQuery = z.input<
+  typeof VocabularyLibraryQuerySchema
+>
+export type VocabularyLibrarySearchPage = z.infer<
+  typeof VocabularyLibrarySearchPageSchema
 >

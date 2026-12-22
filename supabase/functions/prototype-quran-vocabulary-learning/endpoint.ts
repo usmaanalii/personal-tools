@@ -5,6 +5,7 @@ import {
   VocabularyLearnedWordSchema,
   VocabularyLibraryPageSchema,
   VocabularyLibraryQuerySchema,
+  VocabularyLibrarySearchPageSchema,
   VocabularyOccurrenceSchema,
   VocabularyRemovalIdSchema,
   VocabularyRemovalReceiptSchema,
@@ -16,7 +17,11 @@ import {
   OccurrenceUnavailable,
   RemovalChanged,
 } from './learning.ts'
-import { decodeLibraryCursor, encodeLibraryCursor } from './library-cursor.ts'
+import {
+  createLibrarySearchCursor,
+  decodeLibraryCursor,
+  encodeLibraryCursor,
+} from './library-cursor.ts'
 import { matchLearningResource, vocabularyLearningMethod } from './routes.ts'
 import { createLearningStorage } from './storage.ts'
 
@@ -84,6 +89,7 @@ async function hasEmptyBody(request: Request) {
 
 const problemStatuses = {
   INVALID_REQUEST: { status: 400, title: 'Invalid request' },
+  INVALID_CURSOR: { status: 400, title: 'Invalid cursor' },
   AUTHENTICATION_REQUIRED: { status: 401, title: 'Authentication required' },
   ORIGIN_NOT_ALLOWED: { status: 403, title: 'Origin not allowed' },
   ROUTE_NOT_FOUND: { status: 404, title: 'Route not found' },
@@ -101,10 +107,8 @@ function problem(code: keyof typeof problemStatuses, detail: string) {
 
 export function createVocabularyLearningEndpoint(config: Configuration) {
   const { supabaseUrl, publicKey, allowedOrigins } = config
-  const learning = createLearningOperations(
-    config,
-    createLearningStorage(config),
-  )
+  const storage = createLearningStorage(config)
+  const learning = createLearningOperations(config, storage)
 
   async function authenticate(authorization: string) {
     const response = await fetch(new URL('/auth/v1/user', supabaseUrl), {
@@ -181,20 +185,92 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
   ) {
     const params = new URL(request.url).searchParams
     const query = Object.fromEntries(params)
-    const limit = query.limit
+    const { limit, chapter } = query
     const input = VocabularyLibraryQuerySchema.safeParse({
       ...query,
       limit:
         limit !== undefined && /^[1-9]\d{0,2}$/.test(limit)
           ? Number(limit)
           : limit,
+      chapter:
+        chapter !== undefined && /^[1-9]\d{0,2}$/.test(chapter)
+          ? Number(chapter)
+          : chapter,
     })
 
     if (!input.success || params.size !== Object.keys(query).length) {
       return problem('INVALID_REQUEST', 'Use a valid library query.')
     }
 
-    const { cursor, limit: pageLimit } = input.data
+    const { cursor, limit: pageLimit, ...filters } = input.data
+
+    if (Object.values(filters).some((value) => value !== undefined)) {
+      const search = {
+        ...filters,
+        sort: filters.sort ?? 'recent',
+        limit: pageLimit,
+      }
+      const codec = createLibrarySearchCursor(
+        config.serviceRoleKey,
+        JSON.stringify([ownerId, search]),
+      )
+      const boundary = cursor ? await codec.decode(cursor) : undefined
+
+      if (cursor && !boundary)
+        return problem(
+          'INVALID_CURSOR',
+          'Use a continuation from this library query.',
+        )
+
+      const page = await storage.searchLibrary(authorization, {
+        ...search,
+        ...boundary,
+      })
+
+      if ('stale' in page)
+        return problem(
+          'INVALID_CURSOR',
+          'The library changed. Start again from the first page.',
+        )
+
+      const {
+        rows,
+        total_learned,
+        chapters,
+        has_unavailable_annotations,
+        revision,
+      } = page
+      const items = rows
+        .slice(0, pageLimit)
+        .map(({ identity_key, occurrence, learned_at, meaning, group }) => ({
+          identityKey: identity_key,
+          occurrence,
+          learnedAt: learned_at,
+          meaning,
+          group,
+        }))
+      const lastItem = items.at(-1)
+      const nextCursor =
+        rows.length > pageLimit && lastItem
+          ? await codec.encode({
+              after: lastItem.identityKey,
+              afterGroup: lastItem.group?.key,
+              revision,
+            })
+          : null
+
+      return json(
+        VocabularyLibrarySearchPageSchema.parse({
+          items,
+          chapters,
+          totalLearned: total_learned,
+          hasUnavailableAnnotations: has_unavailable_annotations,
+          nextCursor,
+        }),
+        200,
+      )
+    }
+
     const after = cursor
       ? await decodeLibraryCursor(ownerId, pageLimit, cursor)
       : null
