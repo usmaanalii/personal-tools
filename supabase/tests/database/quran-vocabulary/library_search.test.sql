@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(16);
 
 insert into quran_vocabulary_private.library_catalogue (revision) values (repeat('a', 64));
 
@@ -106,10 +106,6 @@ values ('20100000-0000-4000-8000-000000000001', 'ح', 1, '2:2:3', '2026-12-19 00
 insert into quran_vocabulary_private.library_occurrences (occurrence, annotations_available, roots)
 values ('2:2:3', true, array['قول']);
 
-set local role authenticated;
-
-reset role;
-
 update quran_vocabulary_private.library_catalogue set qul_revision = repeat('b', 64);
 
 insert into quran_vocabulary_private.library_qul_annotations (occurrence, roots, grammar)
@@ -150,6 +146,50 @@ select results_eq(
   $$ values ('{"kind":"chapter","key":"chapter:1","chapter":1,"total":1}'::jsonb,
     '{"kind":"chapter","key":"chapter:2","chapter":2,"total":3}'::jsonb) $$,
   'Chapter grouping orders by chapter and carries totals spanning page boundaries'
+);
+
+create temp table catalogue_pages as
+select matching_source, search, public.prototype_quran_vocabulary__library_search(search) as page
+from (values
+  ('quran-com', '{"limit":1,"sort":"recent"}'::jsonb),
+  ('qul', '{"limit":1,"sort":"recent","matching":"qul"}'::jsonb)
+) as queries(matching_source, search);
+
+reset role;
+
+update quran_vocabulary_private.library_catalogue set qul_revision = repeat('c', 64);
+
+set local role authenticated;
+
+select results_eq(
+  $$ select matching_source, continuation->'rows'->0->>'identity_key', continuation->>'stale'
+    from catalogue_pages
+    cross join lateral public.prototype_quran_vocabulary__library_search(search || jsonb_build_object(
+      'after', page->'rows'->0->>'identity_key', 'revision', page->>'revision'
+    )) as continuation
+    order by matching_source $$,
+  $$ values ('qul'::text, null::text, 'true'::text), ('quran-com'::text, 'ت'::text, null::text) $$,
+  'Refreshing QUL annotations invalidates only the QUL continuation'
+);
+
+update catalogue_pages
+set page = public.prototype_quran_vocabulary__library_search(search);
+
+reset role;
+
+update quran_vocabulary_private.library_catalogue set revision = repeat('d', 64);
+
+set local role authenticated;
+
+select results_eq(
+  $$ select matching_source, continuation->>'stale'
+    from catalogue_pages
+    cross join lateral public.prototype_quran_vocabulary__library_search(search || jsonb_build_object(
+      'after', page->'rows'->0->>'identity_key', 'revision', page->>'revision'
+    )) as continuation
+    order by matching_source $$,
+  $$ values ('qul'::text, 'true'::text), ('quran-com'::text, 'true'::text) $$,
+  'Refreshing the Foundation catalogue invalidates continuations for both matching sources'
 );
 
 set local request.jwt.claims = '{"sub":"20100000-0000-4000-8000-000000000002","is_anonymous":false}';

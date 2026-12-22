@@ -113,7 +113,7 @@ node apps/prototype/scripts/vocabulary/library-catalogue.ts \
 
 The command refuses to overwrite existing output. It checks coverage against
 the Corpus and creates a transaction that replaces the catalogue and its
-revision. Keep the previous SQL artifact for rollback.
+revision. Keep the previous Foundation SQL artifact for rollback.
 
 Prepare the optional QUL matching data from the pinned Mushaf pages and the
 same Corpus archive. The command uses the vocabulary identity generator's
@@ -126,6 +126,7 @@ node apps/prototype/scripts/vocabulary/library-catalogue.ts \
   --qul /private/path/vocabulary-qul-annotations.sql
 ```
 
+Keep the previous QUL SQL artifact separately from the Foundation artifact.
 The QUL load replaces its rows and sets the revision in one transaction.
 Replaying the Foundation SQL preserves the QUL rows. A Foundation catalogue
 update invalidates both modes' continuations because they share meanings. A
@@ -148,6 +149,23 @@ QUL annotation update invalidates QUL continuations.
    the signed-in library on the hosted revision, including Load more, filters,
    groups, both Grammar matching modes, removal, undo and sign-out.
 4. To roll back the backend, restore the previous Prototype client first and
-   verify ordinal enumeration. For a catalogue-only rollback, replay the
-   previous catalogue transaction. Open searches restart from the first page
-   after a catalogue change. Learning records stay in the existing table.
+   verify ordinal enumeration. To restore catalogue data, replay the last
+   verified Foundation SQL for a Foundation rollback or the last verified QUL
+   annotations SQL for a QUL rollback. Active continuations for affected
+   searches must restart at the first page.
+
+   If the first QUL import has no previous artifact, clear its published
+   revision to make QUL matching unavailable until a verified import is ready.
+   Quran.com matching remains available. The next QUL import replaces the
+   annotation rows and publishes its revision.
+
+   ```sql
+   begin;
+   lock table quran_vocabulary_private.library_catalogue in share row exclusive mode;
+   update quran_vocabulary_private.library_catalogue
+   set qul_revision = null
+   where singleton;
+   commit;
+   ```
+
+   These operations preserve existing learning records.
