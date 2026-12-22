@@ -1,7 +1,7 @@
 import { createDocument } from 'zod-openapi'
 import { mushafPaths } from './mushaf.mts'
 import { assertOperationCoverage } from './operation-coverage.mts'
-import { readerPaths } from './quran-reader.mts'
+import { readerPaths, readerReferencePaths } from './quran-reader.mts'
 import { signedInPaths } from './signed-in.mts'
 
 export function buildOpenApiDocument(
@@ -15,7 +15,7 @@ export function buildOpenApiDocument(
   const paths = {
     ...readerPaths,
     ...mushafPaths,
-    ...(full ? signedInPaths : {}),
+    ...(full ? { ...readerReferencePaths, ...signedInPaths } : {}),
   }
 
   const document = createDocument({

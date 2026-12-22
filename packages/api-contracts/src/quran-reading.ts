@@ -24,6 +24,10 @@ export const ChaptersResponseSchema = z.object({
     ),
 })
 
+export const ChapterCatalogueSchema = z.object({
+  items: ChaptersResponseSchema.shape.chapters,
+})
+
 export const VersesRequestSchema = z.object({
   chapter: z.number().int().min(1).max(114),
   page: z.number().int().min(1).max(15).default(1),

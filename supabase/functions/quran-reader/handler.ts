@@ -7,13 +7,19 @@ import {
   createWordReader,
   InvalidWordContinuation,
 } from './word-composition.ts'
-import { VersesRequestSchema } from '../../../packages/api-contracts/src/quran-reading.ts'
+import {
+  ChapterCatalogueSchema,
+  VersesRequestSchema,
+} from '../../../packages/api-contracts/src/quran-reading.ts'
 import {
   CoverageLookupRequestSchema,
   CoverageLookupResponseSchema,
 } from '../../../packages/api-contracts/src/quran-coverage.ts'
 import { SearchQuerySchema } from '../../../packages/api-contracts/src/quran-search.ts'
-import { buildApiErrorResponse } from '../../../packages/api-contracts/src/error.ts'
+import {
+  buildApiErrorResponse,
+  buildProblemResponse,
+} from '../../../packages/api-contracts/src/error.ts'
 import {
   createQuranFoundation,
   QuranFoundationRequestError,
@@ -26,7 +32,11 @@ import {
 } from './dictionary-http.ts'
 import { createVerseReader } from './verse-composition.ts'
 import { InvalidCoverageCursor, type createCoverageLookup } from './coverage.ts'
-import { readerReadMethod, readerReadPaths } from './routes.ts'
+import {
+  chapterCataloguePath,
+  readerReadMethod,
+  readerReadPaths,
+} from './routes.ts'
 
 type Config = DictionaryReaders & {
   clientId: string
@@ -37,6 +47,15 @@ type Config = DictionaryReaders & {
   readMorphology?: MorphologyReader
   lookupCoverage?: ReturnType<typeof createCoverageLookup>
 }
+
+const chapterCatalogueProblems = new Map([
+  [400, { title: 'Bad Request', code: 'INVALID_QUERY' }],
+  [403, { title: 'Forbidden', code: 'ORIGIN_NOT_ALLOWED' }],
+  [405, { title: 'Method Not Allowed', code: 'METHOD_NOT_ALLOWED' }],
+  [429, { title: 'Too Many Requests', code: 'RATE_LIMITED' }],
+  [502, { title: 'Bad Gateway', code: 'UPSTREAM_UNAVAILABLE' }],
+  [503, { title: 'Service Unavailable', code: 'CONTENT_UNAVAILABLE' }],
+])
 
 function providerStatus(cause: unknown) {
   return cause instanceof QuranFoundationRequestError && cause.status === 429
@@ -82,33 +101,57 @@ export function createQuranHandler(config: Config) {
       /^\/(?:functions\/v1\/)?(?:quran|quran-reader)\/(.*)$/.exec(
         url.pathname,
       )?.[1] ?? ''
+    const chapterCatalogue = pathRoute === chapterCataloguePath
     const serverChapterRead =
       origin === null &&
       request.method === readerReadMethod &&
-      pathRoute === 'v2/chapters'
-    if (
+      (chapterCatalogue || pathRoute === 'v2/chapters')
+    const originRejected =
       !serverChapterRead &&
       (origin === null || !config.origins.includes(origin))
-    )
-      return new Response(null, { status: 403 })
 
     const headers = {
-      ...(origin !== null && {
-        'Access-Control-Allow-Origin': origin,
-        'Access-Control-Allow-Headers': 'apikey, content-type',
-        'Access-Control-Allow-Methods': `${readerReadMethod}, OPTIONS`,
-      }),
+      ...(!originRejected &&
+        origin !== null && {
+          'Access-Control-Allow-Origin': origin,
+          'Access-Control-Allow-Headers': 'apikey, content-type',
+          'Access-Control-Allow-Methods': `${readerReadMethod}, OPTIONS`,
+        }),
       Vary: 'Origin',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
     }
-    const error = (message: string, status: number) =>
-      buildApiErrorResponse(message, { status, headers })
+    const error = (
+      detail: string,
+      status: number,
+      responseHeaders: HeadersInit = headers,
+    ) => {
+      const problem = chapterCatalogue && chapterCatalogueProblems.get(status)
+
+      return problem
+        ? buildProblemResponse({ ...problem, status, detail }, responseHeaders)
+        : buildApiErrorResponse(detail, { status, headers: responseHeaders })
+    }
+
+    if (originRejected)
+      return chapterCatalogue
+        ? error('The request origin is not allowed.', 403)
+        : new Response(null, { status: 403 })
+
     if (request.method === 'OPTIONS')
       return new Response(null, { status: 204, headers })
     if (request.method !== readerReadMethod)
-      return error('Method not allowed.', 405)
-    const ownedContract = pathRoute.startsWith('v2/')
+      return error(
+        'Method not allowed.',
+        405,
+        chapterCatalogue
+          ? { ...headers, Allow: `${readerReadMethod}, OPTIONS` }
+          : headers,
+      )
+    if (chapterCatalogue && url.searchParams.size)
+      return error('The chapter catalogue accepts no query parameters.', 400)
+
+    const ownedContract = chapterCatalogue || pathRoute.startsWith('v2/')
     const route = ownedContract ? pathRoute.slice(3) : pathRoute
     const chapter = url.searchParams.get('chapter') ?? ''
     const page = url.searchParams.get('page') ?? '1'
@@ -170,13 +213,10 @@ export function createQuranHandler(config: Config) {
     }
     // A bounded per-isolate budget, not a global or per-user rate limiter.
     if (++requestCount > 60)
-      return buildApiErrorResponse(
-        'Too many requests. Please try again shortly.',
-        {
-          status: 429,
-          headers: { ...headers, 'Retry-After': '60' },
-        },
-      )
+      return error('Too many requests. Please try again shortly.', 429, {
+        ...headers,
+        'Retry-After': '60',
+      })
     if (search) {
       const input = SearchQuerySchema.safeParse(
         Object.fromEntries(url.searchParams),
@@ -229,10 +269,22 @@ export function createQuranHandler(config: Config) {
           headers,
         })
 
+      if (chapterCatalogue) {
+        const { chapters } = await foundation.readChapters()
+
+        return Response.json(
+          ChapterCatalogueSchema.parse({ items: chapters }),
+          {
+            headers,
+          },
+        )
+      }
+
       if (route === 'chapters') {
         const chapters = ownedContract
           ? await foundation.readChapters()
           : await foundation.readLegacyChapters()
+
         return Response.json(chapters, { headers })
       }
 

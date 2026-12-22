@@ -8,11 +8,13 @@ export const dictionaryRoutes = [
 ] as const
 
 export const readerReadMethod = 'GET'
+export const chapterCataloguePath = 'v3/chapters'
 
 export const readerReadPaths: readonly string[] = [
   'chapters',
   'verses',
   'v2/chapters',
+  chapterCataloguePath,
   'v2/verses',
   'v2/search',
   'v2/word-details',

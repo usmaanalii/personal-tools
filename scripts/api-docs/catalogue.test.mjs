@@ -62,6 +62,7 @@ test('documents all Quran Reader routes, including provider-owned and compatibil
     'v2/search',
     'v2/verses',
     'v2/word-details',
+    'v3/chapters',
     'verses',
   ])
   for (const path of ['chapters', 'verses']) {
@@ -139,9 +140,10 @@ test('describes numbered Mushaf pages and the retained first-page response separ
   )
 })
 
-test('includes signed-in action contracts only in the full catalogue', () => {
+test('includes signed-in actions and the v3 chapter reference only in the full catalogue', () => {
   const accountPath = '/functions/v1/account-deletion'
   const vocabularyPath = '/functions/v1/prototype-quran-vocabulary-learning'
+  const referencePath = '/functions/v1/quran-reader/v3/chapters'
 
   const full = JSON.parse(generate('full'))
   const candidate = JSON.parse(generate('public-candidate'))
@@ -185,10 +187,11 @@ test('includes signed-in action contracts only in the full catalogue', () => {
     '422',
     '503',
   ])
+  assert.ok(full.paths[referencePath]?.get)
   assert.deepEqual(
     Object.keys(candidate.paths),
     Object.keys(full.paths).filter(
-      (path) => path !== accountPath && path !== vocabularyPath,
+      (path) => ![accountPath, vocabularyPath, referencePath].includes(path),
     ),
   )
   assert.equal(candidate.components?.securitySchemes?.userBearer, undefined)

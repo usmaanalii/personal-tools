@@ -2,6 +2,8 @@
 
 This workspace owns the `quran-reader`, `quran-com-mushaf` and `account-deletion` Edge Functions and their API-contract tests. Install dependencies from the repository root with `pnpm install`.
 
+See the [Edge Function architecture and contracts](../../docs/architecture/edge-function-contracts.md) for capability ownership, versioned API contracts and migration evidence.
+
 ## OpenAPI catalogue
 
 Generate either OpenAPI 3.1 document from the repository root with Node 24 after installing dependencies. Generation uses local schema and route metadata. It runs without Supabase, credentials or provider access.
@@ -13,6 +15,8 @@ pnpm --silent api:spec public-candidate > dist/openapi-local/public-candidate.op
 ```
 
 Keep the full document local. The public reference contains the 13 approved Quran Reader and Quran.com Mushaf reads, including the retained compatibility routes. None requires a user JWT. The versioned chapters route accepts requests without `Origin`. The other reads require an approved origin. [Publication scope](https://github.com/usmaanalii/personal-tools/issues/193#current-continuation)
+
+The full catalogue also documents the `GET /functions/v1/quran-reader/v3/chapters` reference, which returns the bounded chapter collection as `{items}`. The reference shares the current chapter source and accepts server GET requests without an Origin. The public reference uses the previously approved operation list.
 
 | Function                              | Operations under `/functions/v1/<function>`                                                                                                                                                                                      | Access and ownership                                                                                                                                     |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |

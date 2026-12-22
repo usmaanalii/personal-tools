@@ -18,6 +18,7 @@ import {
   MufradatResponseSchema,
 } from '../../packages/api-contracts/src/quran-mufradat.ts'
 import {
+  ChapterCatalogueSchema,
   ChaptersResponseSchema,
   VersesRequestSchema,
   VersesResponseSchema,
@@ -32,7 +33,8 @@ import {
   WordDetailsQuerySchema,
   WordDetailsResponseSchema,
 } from '../../packages/api-contracts/src/quran-word-details.ts'
-import { apiError, jsonResponse } from './responses.mts'
+import { apiError, jsonResponse, problemResponse } from './responses.mts'
+import { chapterCataloguePath } from '../../supabase/functions/quran-reader/routes.ts'
 
 const tag = 'Quran Reader'
 const dictionaryTag = 'Dictionaries'
@@ -89,6 +91,47 @@ const passThrough = {
   description: 'JSON in the Quran Foundation provider format.',
   content: { 'application/json': {} },
 }
+
+export const readerReferencePaths = {
+  [`/functions/v1/quran-reader/${chapterCataloguePath}`]: readerGet({
+    operationId: 'listQuranChapterCatalogue',
+    summary: 'List the Quran chapter catalogue',
+    description:
+      'Returns up to 114 unique chapters in source order. Server requests can omit Origin. Browsers need an allowed Origin. Query parameters are rejected.',
+    responses: {
+      200: jsonResponse('Chapter catalogue', ChapterCatalogueSchema),
+      400: problemResponse(
+        'INVALID_QUERY. Query parameters are not supported.',
+      ),
+      403: problemResponse('ORIGIN_NOT_ALLOWED. The origin was rejected.'),
+      405: {
+        ...problemResponse(
+          'METHOD_NOT_ALLOWED. Only GET and OPTIONS are accepted.',
+        ),
+        headers: {
+          Allow: { schema: { type: 'string', example: 'GET, OPTIONS' } },
+        },
+      },
+      429: {
+        ...problemResponse(
+          'RATE_LIMITED. The handler budget or upstream rate limit was reached.',
+        ),
+        headers: {
+          'Retry-After': {
+            description: 'Seconds to wait when the handler budget was reached.',
+            schema: { type: 'integer', example: 60 },
+          },
+        },
+      },
+      502: problemResponse(
+        'UPSTREAM_UNAVAILABLE. Chapter content could not be retrieved or validated.',
+      ),
+      503: problemResponse(
+        'CONTENT_UNAVAILABLE. Chapter content is not configured.',
+      ),
+    },
+  }),
+} satisfies ZodOpenApiPathsObject
 
 export const readerPaths = {
   '/functions/v1/quran-reader/v2/chapters': readerGet({
