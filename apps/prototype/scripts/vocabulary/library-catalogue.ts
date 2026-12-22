@@ -26,7 +26,7 @@ const grammarTags = {
 type Grammar = NonNullable<VocabularyLibraryQuery['grammar']>
 const grammarTypes: readonly Grammar[] = ['noun', 'verb', 'particle']
 
-function getAnnotationTags(segments: readonly MorphologySegment[]) {
+function getGrammarAndRoots(segments: readonly MorphologySegment[]) {
   const roots = new Set(segments.flatMap(({ root }) => (root ? [root] : [])))
 
   return {
@@ -43,7 +43,7 @@ export async function buildQulLibraryAnnotations() {
   return alignMushafToCorpus(mushaf, importCorpus(source.text)).map(
     ({ occurrence, alignment, morphology }) => ({
       occurrence,
-      ...getAnnotationTags(
+      ...getGrammarAndRoots(
         alignment === 'verified' ? (morphology?.segments ?? []) : [],
       ),
     }),
@@ -71,7 +71,7 @@ export function buildLibraryCatalogueRows(
       occurrence,
       meaning: meanings[occurrence]?.trim() || null,
       annotations_available: Boolean(chapter),
-      ...getAnnotationTags(analysis ? analysis.segments : []),
+      ...getGrammarAndRoots(analysis ? analysis.segments : []),
     }
   })
 }
@@ -159,15 +159,18 @@ commit;
 }
 
 async function writeCatalogue(args: readonly string[]) {
-  const [foundationPath, meaningsPath, outputPath] = args
+  if (args[0] === '--qul') {
+    const [, qulOutputPath, extraArgument] = args
 
-  if (foundationPath === '--qul') {
-    if (!meaningsPath || outputPath)
+    if (!qulOutputPath || extraArgument)
       throw new Error('Supply a QUL output SQL path')
-    await writeQulCatalogue(meaningsPath)
+
+    await writeQulCatalogue(qulOutputPath)
 
     return
   }
+
+  const [foundationPath, meaningsPath, outputPath] = args
 
   if (!foundationPath || !meaningsPath || !outputPath) {
     throw new Error(

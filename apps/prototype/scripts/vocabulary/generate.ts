@@ -11,7 +11,7 @@ import { morphologyIdentity } from './identity.ts'
 import {
   alignMushafToCorpus,
   mushafRevision,
-  mushafSha256,
+  orderedMushafPageDigestsSha256,
   readMushaf,
 } from './mushaf-alignment.ts'
 
@@ -130,7 +130,7 @@ export async function generateVocabulary(
         title: 'QUL QCF V2 1421H Mushaf',
         url: 'https://qul.tarteel.ai/',
         revision: mushafRevision,
-        orderedPageDigestsSha256: mushafSha256,
+        orderedPageDigestsSha256: orderedMushafPageDigestsSha256,
       },
       corpus: {
         title: 'Quranic Arabic Corpus, Kais Dukes',
