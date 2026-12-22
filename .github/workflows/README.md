@@ -180,7 +180,7 @@ Keep function-owned code and files in its directory. Put cross-function runtime 
 
 ### Verification and recovery
 
-Each selected function must report an active Supabase version with the configured JWT setting. The version must advance unless the CLI confirms that the hosted bundle already matches. The Quran reader also runs its hosted API and asset checks. Vocabulary learning checks Pages-origin CORS and confirms that its handler rejects an anonymous request. The Pages gate keeps the account-deletion CORS check. For a deletion contract change, complete the signed-in email callback before switching clients. [Account-deletion rollout](https://github.com/usmaanalii/personal-tools/issues/40)
+Each selected function must report an active Supabase version with the configured JWT setting. The version must advance unless the CLI confirms that the hosted bundle already matches. The Quran reader also runs its hosted API and asset checks. When Pages starts using a new Edge Function route or response shape, add a hosted probe to the backend release gate that checks the response fields the frontend needs. Vocabulary learning checks Pages-origin CORS and confirms that its handler rejects an anonymous request. The Pages gate keeps the account-deletion CORS check. For a deletion contract change, complete the signed-in email callback before switching clients. [Account-deletion rollout](https://github.com/usmaanalii/personal-tools/issues/40)
 
 Run `pnpm test:release:pages` locally with Node 24 and Python 3.11 or later. It exercises release selection, the deployment and smoke scripts with fixtures, and the Pages gate.
 
