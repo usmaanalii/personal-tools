@@ -1,7 +1,7 @@
 import { createDocument } from 'zod-openapi'
 import { mushafPaths } from './mushaf.mts'
 import { assertOperationCoverage } from './operation-coverage.mts'
-import { readerPaths, readerReferencePaths } from './quran-reader.mts'
+import { readerReferencePaths } from './quran-reader.mts'
 import { signedInPaths } from './signed-in.mts'
 
 export function buildOpenApiDocument(
@@ -13,9 +13,9 @@ export function buildOpenApiDocument(
     ? 'Full local reference, including signed-in operations.'
     : 'Public read-only subset approved for GitHub Pages.'
   const paths = {
-    ...readerPaths,
+    ...readerReferencePaths,
     ...mushafPaths,
-    ...(full ? { ...readerReferencePaths, ...signedInPaths } : {}),
+    ...(full ? signedInPaths : {}),
   }
 
   const document = createDocument({

@@ -28,7 +28,7 @@ it('returns available grammar from the compressed chapter asset', async () => {
       },
     )
     expect(await response.json()).toMatchObject({
-      verses: [
+      items: [
         {
           words: [
             { meaning: 'In (the) name', grammar: { status: 'available' } },
@@ -65,7 +65,7 @@ it('returns word meanings with grammar temporarily unavailable for an altered co
       },
     )
     expect(await response.json()).toMatchObject({
-      verses: [
+      items: [
         {
           words: [
             {
@@ -101,7 +101,7 @@ it('reports grammar temporarily unavailable when the decoded chapter checksum di
       },
     )
     expect(await response.json()).toMatchObject({
-      verses: [
+      items: [
         {
           words: [
             {
@@ -146,7 +146,7 @@ it('keeps meanings when decoded chapter content exceeds its declared size', asyn
       },
     )
     expect(await response.json()).toMatchObject({
-      verses: [
+      items: [
         {
           words: [
             {
@@ -182,7 +182,7 @@ it('reports grammar temporarily unavailable when the declared decoded size is to
       },
     )
     expect(await response.json()).toMatchObject({
-      verses: [
+      items: [
         {
           words: [
             {
@@ -218,7 +218,7 @@ it('reports grammar temporarily unavailable when the declared compressed size di
       },
     )
     expect(await response.json()).toMatchObject({
-      verses: [
+      items: [
         {
           words: [
             {
@@ -341,12 +341,12 @@ it('returns available bundled grammar through the registered function', async ()
       const handler = await registered.promise
       const response = await handler(
         new Request(
-          'https://example.com/functions/v1/quran-reader/v2/verses?chapter=1',
+          'https://example.com/functions/v1/quran-reader/v3/chapters/1/verses?include=words,grammar,lane,mufradat',
           { headers: { Origin: origin } },
         ),
       )
       expect(await response.json()).toMatchObject({
-        verses: [
+        items: [
           {
             words: [
               { meaning: 'In (the) name', grammar: { status: 'available' } },
@@ -388,7 +388,7 @@ it.each(['identity', 'segments', 'spelling'])(
     )
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({
-      verses: [
+      items: [
         {
           words: [
             {

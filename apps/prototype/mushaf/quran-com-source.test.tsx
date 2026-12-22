@@ -119,21 +119,45 @@ it('shows the selected word and restores focus when the reader closes its detail
   expect(words[0]).toHaveAttribute('aria-pressed', 'false')
 })
 
-it('shows a selectable word from numbered page 1 with the old hosted URL setting', async ({
+it('shows the canonical word reference when a word is selected on hosted page 1', async ({
+  onTestFinished,
+}) => {
+  const user = userEvent.setup()
+  const reference = '1:1:1'
+
+  mockEditionAndSetLocation(onTestFinished, { initialPage: 1 })
+
+  render(<MushafLab defaultSource="quran-com" />)
+
+  const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const [firstWord] = within(page).getAllByRole('button', { name: 'كَلِمَةٌ' })
+  if (!firstWord) throw new Error('The hosted page has no selectable words')
+
+  await user.click(firstWord)
+
+  expect(
+    within(screen.getByRole('region', { name: 'Selected word' })).getByText(
+      reference,
+    ),
+  ).toBeVisible()
+})
+
+it('shows a load error when the hosted setting points to the retired page-one URL', async ({
   onTestFinished,
 }) => {
   const hostedUrl = 'https://edge.example/functions/v1/quran-com-mushaf/page-1'
-  const hostedWord = 'رَبّ'
 
   servePageOne(onTestFinished)
   vi.stubEnv('VITE_QURAN_COM_MUSHAF_HOSTED_URL', hostedUrl)
   onTestFinished(() => {
     vi.unstubAllEnvs()
   })
+
   server.use(
-    http.get(hostedUrl.replace('page-1', 'pages/1'), () =>
+    http.get(hostedUrl, () => new HttpResponse(null, { status: 404 })),
+    http.get(`${editionApi}/1`, () =>
       HttpResponse.json({
-        ...makeRetainedPageOne(hostedWord),
+        ...makeRetainedPageOne('رَبّ'),
         number: 1,
         fontSha256: fixtureFontDigest,
       }),
@@ -143,22 +167,12 @@ it('shows a selectable word from numbered page 1 with the old hosted URL setting
       () => HttpResponse.arrayBuffer(pageFont),
     ),
   )
-  const user = userEvent.setup()
+
   render(<MushafLab defaultSource="quran-com" />)
 
-  const region = await screen.findByRole('region', { name: 'Mushaf page 1' })
-  const words = within(region).getAllByRole('button', { name: hostedWord })
-  const [first] = words
-  if (!first) throw new Error('The hosted page has no selectable words')
-
-  await user.click(first)
-
-  expect(words).toHaveLength(29)
-  expect(
-    within(screen.getByRole('region', { name: 'Selected word' })).getByText(
-      '1:1:1',
-    ),
-  ).toBeVisible()
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Mushaf page 1 could not be loaded.',
+  )
 })
 
 it('opens the requested page from its link and exposes that page’s word reference', async ({

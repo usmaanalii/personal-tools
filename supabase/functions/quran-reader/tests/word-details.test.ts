@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { http, HttpResponse } from 'msw'
 import { expect, it, vi } from 'vitest'
-import { WordDetailsResponseSchema } from '../../../../packages/api-contracts/src/quran.ts'
+import { WordOccurrenceResponseSchema } from '../../../../packages/api-contracts/src/quran.ts'
 import { importCorpus } from '../../../../apps/prototype/scripts/quran-data/corpus.ts'
 import { server } from '../../tests/server'
 import { createQuranHandler } from '../handler'
@@ -59,7 +59,7 @@ function setupWordDetailsHandler({
     )
   return { requestQuranReader, tokenHandler, wordHandler }
 }
-const wordDetailsPath = 'v2/word-details?chapter=1&verse=1&position=1'
+const wordDetailsPath = 'v3/chapters/1/verses/1/words/1'
 
 it('returns the requested word and translation', async () => {
   const readMorphology = vi.fn()
@@ -70,7 +70,7 @@ it('returns the requested word and translation', async () => {
   const response = await requestQuranReader(wordDetailsPath)
 
   expect(response.status).toBe(200)
-  expect(WordDetailsResponseSchema.parse(await response.json())).toEqual({
+  expect(WordOccurrenceResponseSchema.parse(await response.json())).toEqual({
     word: {
       chapter: 1,
       verse: 1,
@@ -150,7 +150,8 @@ it.each([
   expect(response.status).toBe(status)
   if (status === 200)
     expect(
-      WordDetailsResponseSchema.parse(await response.json()).translation.status,
+      WordOccurrenceResponseSchema.parse(await response.json()).translation
+        .status,
     ).toBe('missing')
 })
 
@@ -158,13 +159,13 @@ it('returns 400 for invalid query parameters', async () => {
   const { requestQuranReader, wordHandler } = setupWordDetailsHandler()
 
   for (const path of [
-    `${wordDetailsPath}&wordFields=grammar,grammar`,
-    `${wordDetailsPath}&wordFields=unknown`,
-    `${wordDetailsPath}&laneLookup=0`,
-    `${wordDetailsPath}&position=2`,
-    `${wordDetailsPath}&wordFields=grammar&include=grammar`,
-    'v2/verses?chapter=1&wordFields=words,words',
-    'v2/verses?chapter=1&wordFields=words&include=words',
+    `${wordDetailsPath}?include=grammar,grammar`,
+    `${wordDetailsPath}?include=unknown`,
+    `${wordDetailsPath}?laneLookup=0`,
+    `${wordDetailsPath}?position=2`,
+    `${wordDetailsPath}?wordFields=grammar&include=grammar`,
+    'v3/chapters/1/verses?include=words,words',
+    'v3/chapters/1/verses?include=words&include=words',
     'verses?chapter=1&wordFields=words',
   ])
     expect((await requestQuranReader(path)).status).toBe(400)
@@ -176,11 +177,7 @@ it('returns 404 for an end marker', async () => {
   const { requestQuranReader } = setupWordDetailsHandler()
 
   expect(
-    (
-      await requestQuranReader(
-        wordDetailsPath.replace('position=1', 'position=2'),
-      )
-    ).status,
+    (await requestQuranReader('v3/chapters/1/verses/1/words/2')).status,
   ).toBe(404)
 })
 
@@ -190,22 +187,22 @@ it('returns 404 when expected Arabic differs', async () => {
   expect(
     (
       await requestQuranReader(
-        `${wordDetailsPath}&arabic=${encodeURIComponent('رَحْمَة')}`,
+        `${wordDetailsPath}?arabic=${encodeURIComponent('رَحْمَة')}`,
       )
     ).status,
   ).toBe(404)
 })
 
-it('continues to accept the include parameter', async () => {
+it('reports grammar temporarily unavailable when grammar is requested without its source', async () => {
   const { requestQuranReader } = setupWordDetailsHandler()
 
   const response = await requestQuranReader(
-    `${wordDetailsPath}&include=grammar`,
+    `${wordDetailsPath}?include=grammar`,
   )
 
   expect(response.status).toBe(200)
   expect(
-    WordDetailsResponseSchema.parse(await response.json()).grammar?.result
+    WordOccurrenceResponseSchema.parse(await response.json()).grammar?.result
       .status,
   ).toBe('temporarily_unavailable')
 })
@@ -219,11 +216,13 @@ it('reports dictionary availability as unknown when morphology has no matching w
   })
 
   const response = await requestQuranReader(
-    `${wordDetailsPath}&wordFields=grammar,lane,mufradat`,
+    `${wordDetailsPath}?include=grammar,lane,mufradat`,
   )
 
   expect(response.status).toBe(200)
-  expect(WordDetailsResponseSchema.parse(await response.json())).toMatchObject({
+  expect(
+    WordOccurrenceResponseSchema.parse(await response.json()),
+  ).toMatchObject({
     grammar: { result: { status: 'unavailable' } },
     lane: { status: 'unknown' },
     mufradat: { status: 'unknown' },
@@ -251,11 +250,11 @@ it('returns words without morphology for a words-only verse request', async () =
   )
 
   const response = await requestQuranReader(
-    'v2/verses?chapter=1&wordFields=words',
+    'v3/chapters/1/verses?include=words',
   )
 
   expect(response.status).toBe(200)
-  expect((await response.json()).verses[0].words[0]).toMatchObject({
+  expect((await response.json()).items[0].words[0]).toMatchObject({
     meaning: 'In the name',
   })
   expect(readMorphology).not.toHaveBeenCalled()
@@ -286,7 +285,6 @@ function setupDictionarySources() {
       },
       mufradat: {
         page: mufradatPage,
-        all: vi.fn(),
         loadIndex: vi.fn(),
         loadCoverageIndex: vi.fn(),
       },
@@ -300,11 +298,13 @@ it('returns other source results when Lane fails', async () => {
     setupDictionarySources()
 
   const response = await requestQuranReader(
-    `${wordDetailsPath}&wordFields=grammar,lane,mufradat`,
+    `${wordDetailsPath}?include=grammar,lane,mufradat`,
   )
 
   expect(response.status).toBe(200)
-  expect(WordDetailsResponseSchema.parse(await response.json())).toMatchObject({
+  expect(
+    WordOccurrenceResponseSchema.parse(await response.json()),
+  ).toMatchObject({
     translation: { status: 'available' },
     grammar: { result: { status: 'available' } },
     lane: { status: 'temporarily_unavailable' },
@@ -318,7 +318,7 @@ it('reads morphology once for multiple requested sources', async () => {
   const { requestQuranReader, readMorphology } = setupDictionarySources()
 
   const response = await requestQuranReader(
-    `${wordDetailsPath}&wordFields=grammar,lane,mufradat`,
+    `${wordDetailsPath}?include=grammar,lane,mufradat`,
   )
 
   expect(response.status).toBe(200)
@@ -343,12 +343,12 @@ it.each([1, 64, 128])(
     )
 
     const response = await requestQuranReader(
-      `v2/word-details?chapter=2&verse=282&position=${position}`,
+      `v3/chapters/2/verses/282/words/${position}`,
     )
 
     expect(response.status).toBe(200)
     expect(
-      WordDetailsResponseSchema.parse(await response.json()),
+      WordOccurrenceResponseSchema.parse(await response.json()),
     ).toMatchObject({
       word: { chapter: 2, verse: 282, position },
       translation: { meaning: `Gloss ${position}` },
@@ -397,13 +397,13 @@ it('returns the translation and a temporary Lane failure when Lane stalls', asyn
     },
   })
 
-  const response = await requestQuranReader(
-    `${wordDetailsPath}&wordFields=lane`,
-  )
+  const response = await requestQuranReader(`${wordDetailsPath}?include=lane`)
 
   expect(response.status).toBe(200)
   expect(dictionarySignal?.aborted).toBe(true)
-  expect(WordDetailsResponseSchema.parse(await response.json())).toMatchObject({
+  expect(
+    WordOccurrenceResponseSchema.parse(await response.json()),
+  ).toMatchObject({
     translation: { status: 'available' },
     lane: { status: 'temporarily_unavailable' },
   })
@@ -463,9 +463,9 @@ it('returns successive Mufradat entries and rejects a stale cursor', async () =>
   const { requestQuranReader, ids } = setupMufradatWordPages()
 
   const firstResponse = await requestQuranReader(
-    `${wordDetailsPath}&wordFields=mufradat`,
+    `${wordDetailsPath}?include=mufradat`,
   )
-  const firstPage = WordDetailsResponseSchema.parse(
+  const firstPage = WordOccurrenceResponseSchema.parse(
     await firstResponse.json(),
   ).mufradat
 
@@ -475,15 +475,15 @@ it('returns successive Mufradat entries and rejects a stale cursor', async () =>
     throw new Error('Expected a Mufradat continuation')
 
   const secondResponse = await requestQuranReader(
-    `${wordDetailsPath}&wordFields=mufradat&mufradatCursor=${firstPage.nextCursor}`,
+    `${wordDetailsPath}?include=mufradat&mufradatCursor=${firstPage.nextCursor}`,
   )
-  const secondPage = WordDetailsResponseSchema.parse(
+  const secondPage = WordOccurrenceResponseSchema.parse(
     await secondResponse.json(),
   ).mufradat
 
   expect(secondPage).toMatchObject({
     status: 'ambiguous',
-    entries: [{ id: ids[4] }],
+    items: [{ id: ids[4] }],
     nextCursor: null,
   })
 
@@ -492,7 +492,7 @@ it('returns successive Mufradat entries and rejects a stale cursor', async () =>
   expect(
     (
       await requestQuranReader(
-        `${wordDetailsPath}&wordFields=mufradat&mufradatCursor=${staleCursor}`,
+        `${wordDetailsPath}?include=mufradat&mufradatCursor=${staleCursor}`,
       )
     ).status,
   ).toBe(400)

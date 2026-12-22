@@ -6,7 +6,6 @@ export class InvalidMufradatCursor extends Error {}
 import {
   MufradatEntryIdSchema,
   MufradatEntrySchema,
-  MufradatCompleteResponseSchema,
   type MufradatEntry,
   type MufradatRequest,
 } from '../../../packages/api-contracts/src/quran-mufradat.ts'
@@ -76,22 +75,7 @@ export function createBundledMufradatReader(
       }),
     )
   }
-  async function all(query: MufradatRequest, signal: AbortSignal) {
-    signal.throwIfAborted()
-    const index = await loadIndex(signal)
-    signal.throwIfAborted()
-    const { ids } = selectEntries(query, index)
-    if (ids.length === 0)
-      return MufradatCompleteResponseSchema.parse({ status: 'missing' })
-    const matches = await readEntries(ids, signal)
-    return MufradatCompleteResponseSchema.parse(
-      matches.length === 1
-        ? { status: 'matched', entry: matches[0] }
-        : { status: 'multiple', entries: matches },
-    )
-  }
   return {
-    all,
     async page(
       query: MufradatRequest,
       cursor: string | undefined,

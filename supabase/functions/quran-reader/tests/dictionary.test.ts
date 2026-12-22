@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { LanePageResponseSchema } from '../../../../packages/api-contracts/src/quran.ts'
+import { LaneCollectionSchema } from '../../../../packages/api-contracts/src/quran-lane.ts'
 import { createBundledLaneReader } from '../bundled-lane.ts'
 import {
   buildLaneRequest,
@@ -60,9 +60,8 @@ it('returns the matching Lane entry with CORS and no-store headers', async () =>
   expect(response.headers.get('Access-Control-Allow-Origin')).toBe(origin)
   expect(response.headers.get('Cache-Control')).toBe('no-store')
   expect(
-    LanePageResponseSchema.parse(await response.json()).entries[0]?.entry
-      ?.headword,
-  ).toBe('اِسْمٌ')
+    LaneCollectionSchema.parse(await response.json()).items[0],
+  ).toMatchObject({ headword: 'اِسْمٌ' })
 })
 
 it.each([
@@ -126,8 +125,10 @@ it.each([
   })
   const response = await handler(buildLaneRequest(query))
   expect(response.status).toBe(status)
-  expect(await response.json()).toEqual(
-    status === 200 ? page : { error: expect.any(String) },
+  expect(await response.json()).toMatchObject(
+    status === 200
+      ? { status: 'missing', items: [], nextCursor: null }
+      : { code: 'INVALID_QUERY' },
   )
 })
 
@@ -181,7 +182,7 @@ it('returns 503 with a generic error when Lane data cannot be read', async () =>
   })
   const response = await handler(buildLaneRequest())
   expect(response.status).toBe(503)
-  expect(await response.json()).toEqual({
-    error: 'Dictionary temporarily unavailable.',
+  expect(await response.json()).toMatchObject({
+    code: 'CONTENT_UNAVAILABLE',
   })
 })

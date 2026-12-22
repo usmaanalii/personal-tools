@@ -1,9 +1,9 @@
 import type { z } from 'zod'
-import type { VocabularyPageStatusSchema } from '@scratch-pages/api-contracts/quran-vocabulary'
+import type { VocabularyStatusResponseSchema } from '@scratch-pages/api-contracts/quran-vocabulary'
 
 type Status = z.infer<
-  typeof VocabularyPageStatusSchema
->['results'][number]['status']
+  typeof VocabularyStatusResponseSchema
+>['items'][number]['status']
 
 export function getPageCoverage(statuses: readonly Status[]) {
   const known = statuses.filter((status) => status === 'known').length

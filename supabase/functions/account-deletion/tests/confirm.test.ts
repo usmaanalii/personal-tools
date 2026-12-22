@@ -11,11 +11,13 @@ function buildConfirmationFixture() {
   }
   const intent = crypto.randomUUID()
   const request = () =>
-    new Request('https://supabase.example/functions/v1/account-deletion', {
-      method: 'POST',
-      headers: { authorization: 'Bearer test-session' },
-      body: JSON.stringify({ action: 'confirm', intent }),
-    })
+    new Request(
+      `https://supabase.example/functions/v1/account-deletion/v1/intents/${intent}/confirm`,
+      {
+        method: 'POST',
+        headers: { authorization: 'Bearer test-session' },
+      },
+    )
   return { actor, intent, request }
 }
 

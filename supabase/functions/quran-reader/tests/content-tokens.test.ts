@@ -51,7 +51,7 @@ describe('Quran content proxy', () => {
     expect(responses.map((response) => response.status)).toEqual([200, 200])
     expect(
       await Promise.all(responses.map((response) => response.json())),
-    ).toMatchObject([{ chapters: [{ id: 1 }] }, { chapters: [{ id: 1 }] }])
+    ).toMatchObject([{ items: [{ id: 1 }] }, { items: [{ id: 1 }] }])
     expect(tokenCount()).toBe(1)
   })
 
@@ -92,14 +92,14 @@ describe('Quran content proxy', () => {
       const refreshed = await handler(buildQuranRequest())
 
       expect(refreshed.status).toBe(200)
-      expect(await refreshed.json()).toMatchObject({ chapters: [{ id: 2 }] })
+      expect(await refreshed.json()).toMatchObject({ items: [{ id: 2 }] })
     } finally {
       releaseDelayedRequest.resolve()
     }
     const recovered = await delayed
 
     expect(recovered.status).toBe(200)
-    expect(await recovered.json()).toMatchObject({ chapters: [{ id: 2 }] })
+    expect(await recovered.json()).toMatchObject({ items: [{ id: 2 }] })
     expect(staleRequests).toBe(2)
     expect(issuedTokens).toBe(2)
   })
@@ -114,7 +114,7 @@ describe('Quran content proxy', () => {
     const response = await handler(buildQuranRequest())
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({ chapters: [{ id: 1 }] })
+    expect(await response.json()).toMatchObject({ items: [{ id: 1 }] })
     expect(tokenCount()).toBe(2)
   })
 
@@ -128,7 +128,7 @@ describe('Quran content proxy', () => {
     const response = await handler(buildQuranRequest())
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({ chapters: [{ id: 1 }] })
+    expect(await response.json()).toMatchObject({ items: [{ id: 1 }] })
     expect(tokenCount()).toBe(2)
   })
 
@@ -142,7 +142,7 @@ describe('Quran content proxy', () => {
     const response = await handler(buildQuranRequest())
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({ chapters: [{ id: 1 }] })
+    expect(await response.json()).toMatchObject({ items: [{ id: 1 }] })
     expect(tokenCount()).toBe(1)
   })
 
@@ -170,8 +170,8 @@ describe('Quran content proxy', () => {
     )
     const response = await buildQuranHandler()(buildQuranRequest())
     expect(response.status).toBe(502)
-    expect(await response.json()).toEqual({
-      error: 'Quran content is temporarily unavailable. Please try again.',
+    expect(await response.json()).toMatchObject({
+      detail: 'Quran content is temporarily unavailable. Please try again.',
     })
     expect(tokens).toBe(2)
     expect(calls).toBe(2)
@@ -212,8 +212,8 @@ describe('Quran content proxy', () => {
     const response = await handler(buildQuranRequest())
 
     expect(response.status).toBe(502)
-    expect(await response.json()).toEqual({
-      error: 'Quran content is temporarily unavailable. Please try again.',
+    expect(await response.json()).toMatchObject({
+      detail: 'Quran content is temporarily unavailable. Please try again.',
     })
     expect(contentRequests).toBe(0)
   })
@@ -242,14 +242,23 @@ describe('Quran content proxy', () => {
     const handle = buildQuranHandler()
     const controller = new AbortController()
     const cancelled = handle(
-      new Request(buildQuranRequest('v2/verses?chapter=1'), {
-        signal: controller.signal,
-      }),
+      new Request(
+        buildQuranRequest(
+          'v3/chapters/1/verses?include=words,grammar,lane,mufradat',
+        ),
+        {
+          signal: controller.signal,
+        },
+      ),
     )
 
     try {
       await tokenStarted.promise
-      const remaining = handle(buildQuranRequest('v2/verses?chapter=1'))
+      const remaining = handle(
+        buildQuranRequest(
+          'v3/chapters/1/verses?include=words,grammar,lane,mufradat',
+        ),
+      )
       controller.abort()
       await vi.advanceTimersByTimeAsync(0)
 
@@ -315,8 +324,8 @@ describe('Quran API recovery and request contracts', () => {
       )
       const response = await buildQuranHandler()(buildQuranRequest())
       expect(response.status).toBe(502)
-      expect(await response.json()).toEqual({
-        error: 'Quran content is temporarily unavailable. Please try again.',
+      expect(await response.json()).toMatchObject({
+        detail: 'Quran content is temporarily unavailable. Please try again.',
       })
       expect(contentRequests).toBe(0)
     },
@@ -345,8 +354,8 @@ describe('Quran API recovery and request contracts', () => {
     const response = await handler(buildQuranRequest())
 
     expect(response.status).toBe(502)
-    expect(await response.json()).toEqual({
-      error: 'Quran content is temporarily unavailable. Please try again.',
+    expect(await response.json()).toMatchObject({
+      detail: 'Quran content is temporarily unavailable. Please try again.',
     })
     expect(contentRequests).toBe(0)
   })
@@ -362,8 +371,8 @@ describe('Quran API recovery and request contracts', () => {
     const handler = buildQuranHandler()
     const failed = await handler(buildQuranRequest())
     expect(failed.status).toBe(502)
-    expect(await failed.json()).toEqual({
-      error: 'Quran content is temporarily unavailable. Please try again.',
+    expect(await failed.json()).toMatchObject({
+      detail: 'Quran content is temporarily unavailable. Please try again.',
     })
     server.use(
       http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
@@ -372,7 +381,7 @@ describe('Quran API recovery and request contracts', () => {
     )
     const recovered = await handler(buildQuranRequest())
     expect(recovered.status).toBe(200)
-    expect(await recovered.json()).toMatchObject({ chapters: [{ id: 1 }] })
+    expect(await recovered.json()).toMatchObject({ items: [{ id: 1 }] })
   })
 
   it('retries rejected content with a fresh token and returns the recovered content', async () => {
@@ -395,7 +404,7 @@ describe('Quran API recovery and request contracts', () => {
     )
     const response = await buildQuranHandler()(buildQuranRequest())
     expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({ chapters: [{ id: 2 }] })
+    expect(await response.json()).toMatchObject({ items: [{ id: 2 }] })
     expect(tokens).toBe(2)
   })
 })

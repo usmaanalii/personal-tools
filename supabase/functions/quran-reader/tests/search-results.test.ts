@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../tests/server'
 import { createQuranHandler } from '../handler'
-import { SearchResponseSchema } from '../../../../packages/api-contracts/src/quran-search.ts'
+import { SearchPageResponseSchema } from '../../../../packages/api-contracts/src/quran-search.ts'
 import { buildProviderChapter } from './test-utils/search-chapters'
 import {
   buildQuranHandler,
@@ -78,34 +78,34 @@ it('returns successive Arabic search pages with the same readable ayah total', a
   mockSearchPages()
 
   const handler = buildQuranHandler()
-  const first = SearchResponseSchema.parse(
+  const first = SearchPageResponseSchema.parse(
     await (
       await handler(
-        buildQuranRequest('v2/search?query=العالمين&language=arabic'),
+        buildQuranRequest('v3/search?query=العالمين&language=arabic'),
       )
     ).json(),
   )
   if (first.status !== 'ready') throw new Error('Search unavailable')
-  const second = SearchResponseSchema.parse(
+  const second = SearchPageResponseSchema.parse(
     await (
       await handler(
         buildQuranRequest(
-          `v2/search?query=العالمين&language=arabic&page=${first.nextPage}`,
+          `v3/search?query=العالمين&language=arabic&cursor=${first.nextCursor}`,
         ),
       )
     ).json(),
   )
   if (second.status !== 'ready') throw new Error('Search unavailable')
 
-  expect(first.nextPage).toBe('2')
-  expect(second.nextPage).toBeNull()
+  expect(first.nextCursor).toEqual(expect.any(String))
+  expect(second.nextCursor).toBeNull()
   expect([first, second]).toEqual(
     Array.from({ length: 2 }, () =>
       expect.objectContaining({ coverage: 'complete', matchingAyahs: 21 }),
     ),
   )
   expect(
-    [...first.results, ...second.results].map((result) => result.verse),
+    [...first.items, ...second.items].map((result) => result.verse),
   ).toEqual(Array.from({ length: 21 }, (_, index) => index + 1))
 })
 
@@ -197,14 +197,14 @@ it('returns each readable ayah once and omits the total when a provider page con
   )
 
   const response = await buildQuranHandler()(
-    buildQuranRequest('v2/search?query=العالمين&language=arabic'),
+    buildQuranRequest('v3/search?query=العالمين&language=arabic'),
   )
 
   expect(await response.json()).toEqual({
     status: 'ready',
     coverage: 'complete',
-    nextPage: null,
-    results: [expect.objectContaining({ chapter: 1, verse: 2 })],
+    nextCursor: null,
+    items: [expect.objectContaining({ chapter: 1, verse: 2 })],
   })
 })
 
@@ -341,14 +341,14 @@ it.each([
     })
 
     const response = await handler(
-      buildQuranRequest('v2/search?query=mercy&language=english'),
+      buildQuranRequest('v3/search?query=mercy&language=english'),
     )
 
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({
       status: 'ready',
-      results: production ? [thunder, opening] : [opening],
-      nextPage: null,
+      items: production ? [thunder, opening] : [opening],
+      nextCursor: null,
       coverage: production ? 'complete' : 'limited',
     })
     expect(scopes).toEqual(['search', 'content'])
@@ -370,11 +370,11 @@ it('keeps provider pagination when a page has no verses in the available chapter
     http.get(
       'https://apis-prelive.quran.foundation/search/api/v1/search',
       ({ request }) => {
-        expect(new URL(request.url).searchParams.get('page')).toBe('2')
+        expect(new URL(request.url).searchParams.get('page')).toBe('1')
         return HttpResponse.json({
           pagination: {
-            current_page: 2,
-            next_page: 3,
+            current_page: 1,
+            next_page: 2,
             per_page: 20,
             total_pages: 3,
             total_records: 30,
@@ -388,13 +388,13 @@ it('keeps provider pagination when a page has no verses in the available chapter
     ),
   )
   const response = await buildQuranHandler()(
-    buildQuranRequest('v2/search?query=mercy&language=english&page=2'),
+    buildQuranRequest('v3/search?query=mercy&language=english'),
   )
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual({
     status: 'ready',
-    results: [],
-    nextPage: '3',
+    items: [],
+    nextCursor: expect.any(String),
     coverage: 'limited',
   })
 })

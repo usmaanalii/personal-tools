@@ -19,7 +19,7 @@ export function buildQuranHandler(
 }
 
 export function buildQuranRequest(
-  path = 'v2/chapters',
+  path = 'v3/chapters',
   {
     method = 'GET',
     requestOrigin = origin,

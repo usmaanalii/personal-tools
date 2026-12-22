@@ -69,7 +69,7 @@ it('returns 503 for a cancelled Lane page while its pack read is pending', async
   const controller = new AbortController()
   const query = new URLSearchParams({ lemma: 'ٱللَّه' })
   const request = new Request(
-    `https://example.com/functions/v1/quran-reader/v2/dictionary/entries?${query}`,
+    `https://example.com/functions/v1/quran-reader/v3/dictionaries/lane/entries?${query}`,
     { headers: { Origin: origin }, signal: controller.signal },
   )
 
@@ -84,8 +84,8 @@ it('returns 503 for a cancelled Lane page while its pack read is pending', async
     ])
 
     expect(response?.status).toBe(503)
-    expect(await response?.json()).toEqual({
-      error: 'Dictionary temporarily unavailable.',
+    expect(await response?.json()).toMatchObject({
+      code: 'CONTENT_UNAVAILABLE',
     })
   } finally {
     release.resolve()

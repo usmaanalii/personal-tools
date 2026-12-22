@@ -40,9 +40,9 @@ globalThis.fetch = async (input) => {
   })
 }
 
-for (const query of [
-  'chapter=1&verse=1&position=1',
-  'chapter=2&verse=282&position=128',
+for (const path of [
+  'chapters/1/verses/1/words/1',
+  'chapters/2/verses/282/words/128',
 ]) {
   tokenCalls = 0
   contentCalls = 0
@@ -61,12 +61,9 @@ for (const query of [
   for (let index = 0; index <= samples; index++) {
     const start = performance.now()
     const response = await handler(
-      new Request(
-        `https://edge.example/quran-reader/v2/word-details?${query}`,
-        {
-          headers: { Origin: origin },
-        },
-      ),
+      new Request(`https://edge.example/quran-reader/v3/${path}`, {
+        headers: { Origin: origin },
+      }),
     )
     const body = await response.arrayBuffer()
     if (response.status !== 200)
@@ -84,7 +81,7 @@ for (const query of [
     )
   console.log(
     JSON.stringify({
-      query,
+      path,
       samples,
       firstMs,
       p50Ms: timings[Math.ceil(samples * 0.5) - 1],

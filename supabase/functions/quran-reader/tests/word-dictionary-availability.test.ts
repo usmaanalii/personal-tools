@@ -3,10 +3,8 @@ import { createQuranHandler } from '../handler'
 import { importCorpus } from '../../../../apps/prototype/scripts/quran-data/corpus.ts'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import {
-  LanePageResponseSchema,
-  VersesResponseSchema,
-} from '../../../../packages/api-contracts/src/quran.ts'
+import { LaneCollectionSchema } from '../../../../packages/api-contracts/src/quran-lane.ts'
+import { VersePageSchema } from '../../../../packages/api-contracts/src/quran.ts'
 import { createBundledLaneReader } from '../bundled-lane.ts'
 import { createBundledMufradatReader } from '../bundled-mufradat.ts'
 import { buildIndexAssetReader } from './test-utils/dictionary-index-fixtures'
@@ -46,7 +44,7 @@ it('reports dictionary index matches without loading articles', async () => {
   )
   expect(response.status).toBe(200)
   expect(
-    VersesResponseSchema.parse(await response.json()).verses[0]?.words?.[0]
+    VersePageSchema.parse(await response.json()).items[0]?.words?.[0]
       ?.availability,
   ).toEqual({ corpus: 'lexical', lane: 'indexed', mufradat: 'indexed' })
   expect(
@@ -74,19 +72,23 @@ it('returns Lane availability and matching entry IDs with one catalogue read', a
     lane,
   })
   const request = (path: string) =>
-    new Request(`https://example.com/functions/v1/quran-reader/v2/${path}`, {
+    new Request(`https://example.com/functions/v1/quran-reader/v3/${path}`, {
       headers: { Origin: origin },
     })
-  const verses = await handler(request('verses?chapter=1'))
+  const verses = await handler(
+    request('chapters/1/verses?include=words,grammar,lane'),
+  )
   expect(
-    VersesResponseSchema.parse(await verses.json()).verses[0]?.words?.[0]
+    VersePageSchema.parse(await verses.json()).items[0]?.words?.[0]
       ?.availability?.lane,
   ).toBe('indexed')
 
   const articles = await handler(
-    request(`dictionary/entries?${new URLSearchParams({ lemma: 'ٱسْم' })}`),
+    request(
+      `dictionaries/lane/entries?${new URLSearchParams({ lemma: 'ٱسْم' })}`,
+    ),
   )
-  expect(LanePageResponseSchema.parse(await articles.json()).entryIds).toEqual([
+  expect(LaneCollectionSchema.parse(await articles.json()).entryIds).toEqual([
     'n1',
   ])
   expect(
@@ -119,7 +121,7 @@ it('reports multiple Lane matches and missing Mufradat coverage for an empty lem
     },
   )
   expect(
-    VersesResponseSchema.parse(await response.json()).verses[0]?.words?.[0]
+    VersePageSchema.parse(await response.json()).items[0]?.words?.[0]
       ?.availability,
   ).toEqual({ corpus: 'lexical', lane: 'multiple', mufradat: 'missing' })
 })
@@ -142,7 +144,7 @@ it('reports one indexed entry when repeated stems select the same article', asyn
     { readMorphology: async () => chapter, overrides: { lane } },
   )
   expect(
-    VersesResponseSchema.parse(await response.json()).verses[0]?.words?.[0]
+    VersePageSchema.parse(await response.json()).items[0]?.words?.[0]
       ?.availability?.lane,
   ).toBe('indexed')
 })
@@ -181,13 +183,13 @@ it('returns corpus, Lane and Mufradat availability through the registered functi
       await import('../index.ts')
       const response = await (await registered.promise)(
         new Request(
-          'https://example.com/functions/v1/quran-reader/v2/verses?chapter=1',
+          'https://example.com/functions/v1/quran-reader/v3/chapters/1/verses?include=words,grammar,lane,mufradat',
           { headers: { Origin: origin } },
         ),
       )
       expect(response.status).toBe(200)
       expect(
-        VersesResponseSchema.parse(await response.json()).verses[0]?.words?.[0]
+        VersePageSchema.parse(await response.json()).items[0]?.words?.[0]
           ?.availability,
       ).toEqual({ corpus: 'lexical', lane: 'indexed', mufradat: 'indexed' })
     } finally {

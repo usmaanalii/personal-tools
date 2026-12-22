@@ -19,14 +19,9 @@ export const vocabularyLearningPaths = {
 
 const functionPath = `/${vocabularyLearningFunction}`
 const resourcePath = functionPath + vocabularyLearnedWordsPath
-export const vocabularyLearningMethod = 'POST'
 
 export function matchLearningResource(pathname: string) {
   const path = pathname.replace(/^\/functions\/v1\//, '/')
-
-  if (path === '/' || path === functionPath || path === `${functionPath}/`) {
-    return { operation: 'legacy', method: vocabularyLearningMethod } as const
-  }
 
   if (path === functionPath + vocabularyLearningPaths.library.path) {
     return {

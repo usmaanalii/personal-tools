@@ -766,9 +766,7 @@ See the [root README](../../README.md) for live links, repository variables, and
 
 ## API contracts
 
-Public schemas and inferred types live in [`@scratch-pages/api-contracts`](../../packages/api-contracts/README.md). The Quran fetch adapter validates successful responses using those schemas. Quran consumes application-owned v2 data and backend attribution; it retains only display-specific conversion of untrusted translation HTML into inert text. No additional environment variables or generation step are needed.
-
-The v2 backend was first deployed and verified on 2026-10-30. The Pages workflow verifies backend changes before publishing the frontend. See the [v2 contracts](../../supabase/functions/quran-reader/README.md#owned-v2-contract-and-migration).
+Public schemas and inferred types live in [`@scratch-pages/api-contracts`](../../packages/api-contracts/README.md). The Quran fetch adapter validates [Reader v3 responses](../../supabase/functions/quran-reader/README.md#quran-reader-v3) and renders the backend's attributed translation text. The Pages workflow verifies backend changes before publishing the frontend.
 
 ## Lane dictionary (#20)
 

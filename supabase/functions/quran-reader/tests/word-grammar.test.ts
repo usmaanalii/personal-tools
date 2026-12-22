@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { server } from '../../tests/server'
 import { createQuranHandler } from '../handler'
 import { importCorpus } from '../../../../apps/prototype/scripts/quran-data/corpus.ts'
-import { VersesResponseSchema } from '../../../../packages/api-contracts/src/quran.ts'
+import { VersePageSchema } from '../../../../packages/api-contracts/src/quran.ts'
 import {
   buildProviderVerseResponse,
   buildProviderWord,
@@ -19,10 +19,8 @@ it('attaches source grammar to a validated occurrence while retaining its meanin
     { readMorphology: async () => buildBismiChapter() },
   )
   expect(response.status).toBe(200)
-  const body = VersesResponseSchema.parse(await response.json())
-  expect(body.verses[0]?.words?.[0]).toEqual({
-    chapter: 1,
-    verse: 1,
+  const body = VersePageSchema.parse(await response.json())
+  expect(body.items[0]?.words?.[0]).toEqual({
     position: 1,
     arabic: 'بِسْمِ',
     transliteration: "bis'mi",
@@ -60,8 +58,8 @@ it('marks a missing occurrence unavailable without borrowing a repeated word’s
     ]),
     { readMorphology: async () => buildBismiChapter() },
   )
-  const body = VersesResponseSchema.parse(await response.json())
-  expect(body.verses[0]?.words).toMatchObject([
+  const body = VersePageSchema.parse(await response.json())
+  expect(body.items[0]?.words).toMatchObject([
     { grammar: { status: 'available' }, availability: { corpus: 'lexical' } },
     {
       grammar: { status: 'unavailable' },
@@ -77,7 +75,7 @@ it('reports corpus grammar and missing dictionary coverage for a grammar-only oc
     { readMorphology: async () => chapter },
   )
   expect(
-    VersesResponseSchema.parse(await response.json()).verses[0]?.words,
+    VersePageSchema.parse(await response.json()).items[0]?.words,
   ).toMatchObject([
     {
       grammar: { status: 'available' },
@@ -101,10 +99,10 @@ it('preserves verses and meanings when grammar data cannot be read', async () =>
   )
   expect(response.status).toBe(200)
   expect(await response.json()).toMatchObject({
-    verses: [
+    items: [
       {
         arabic: 'بِسْمِ',
-        translationHtml: 'In the name',
+        translation: 'In the name',
         words: [
           {
             meaning: 'In (the) name',
@@ -141,7 +139,7 @@ it('returns 502 without waiting for a morphology read that starts as the reader 
 
     const pending = handler(
       new Request(
-        'https://example.com/functions/v1/quran-reader/v2/verses?chapter=1',
+        'https://example.com/functions/v1/quran-reader/v3/chapters/1/verses?include=words,grammar,lane,mufradat',
         {
           headers: { Origin: origin },
           signal: controller.signal,
@@ -193,7 +191,7 @@ it('returns the required verses with grammar temporarily unavailable when the to
 
     const pending = handler(
       new Request(
-        'https://example.com/functions/v1/quran-reader/v2/verses?chapter=1',
+        'https://example.com/functions/v1/quran-reader/v3/chapters/1/verses?include=words,grammar,lane,mufradat',
         {
           headers: { Origin: origin },
         },
@@ -208,7 +206,7 @@ it('returns the required verses with grammar temporarily unavailable when the to
 
     expect(response?.status).toBe(200)
     expect(
-      VersesResponseSchema.parse(await response?.json()).verses[0]?.words?.[0],
+      VersePageSchema.parse(await response?.json()).items[0]?.words?.[0],
     ).toMatchObject({
       meaning: 'In (the) name',
       grammar: { status: 'temporarily_unavailable' },
@@ -240,7 +238,7 @@ it('returns meanings at the 200 ms grammar deadline when data never arrives', as
     const winner = await Promise.race([pending, Promise.resolve(null)])
     expect(winner).not.toBeNull()
     expect(await winner?.json()).toMatchObject({
-      verses: [
+      items: [
         {
           words: [
             {
@@ -269,7 +267,7 @@ it('marks grammar temporarily unavailable when the clock reaches the deadline be
       },
     )
     expect(await response.json()).toMatchObject({
-      verses: [
+      items: [
         {
           words: [
             {
@@ -302,7 +300,7 @@ it('returns word meanings with grammar temporarily unavailable when validation e
       },
     )
     expect(await response.json()).toMatchObject({
-      verses: [
+      items: [
         {
           words: [
             {
@@ -325,7 +323,8 @@ it('does not read grammar when a verse page has no selectable words', async () =
     { readMorphology: readMorphology },
   )
   expect(await response.json()).toEqual({
-    verses: [{ number: 1, arabic: 'بِسْمِ', translationHtml: 'In the name' }],
+    chapter: 1,
+    items: [{ number: 1, arabic: 'بِسْمِ', translation: 'In the name' }],
     translationName: 'M.A.S. Abdel Haleem',
     nextPage: null,
   })
@@ -345,7 +344,7 @@ it('retains available analysis completed just before the grammar deadline', asyn
       },
     )
     expect(await response.json()).toMatchObject({
-      verses: [{ words: [{ grammar: { status: 'available' } }] }],
+      items: [{ words: [{ grammar: { status: 'available' } }] }],
     })
   } finally {
     vi.useRealTimers()
@@ -367,7 +366,7 @@ it('returns available grammar with null roots for the particle and its prefix', 
     { readMorphology: async () => chapter },
   )
   const body = await response.json()
-  expect(body.verses[0].words[7].grammar).toMatchObject({
+  expect(body.items[0].words[7].grammar).toMatchObject({
     status: 'available',
     segments: [
       { kind: 'prefix', root: null },
@@ -384,8 +383,6 @@ it('withholds grammar when the authoritative word spelling differs from the corp
     { readMorphology: async () => buildBismiChapter() },
   )
   expect(await response.json()).toMatchObject({
-    verses: [
-      { words: [{ arabic: 'بسم', grammar: { status: 'unavailable' } }] },
-    ],
+    items: [{ words: [{ arabic: 'بسم', grammar: { status: 'unavailable' } }] }],
   })
 })

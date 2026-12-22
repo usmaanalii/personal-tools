@@ -1,14 +1,11 @@
 import {
   LaneCollectionSchema,
   LanePageRequestSchema,
-  LanePageResponseSchema,
   type LanePageResponse,
 } from '../../../packages/api-contracts/src/quran-lane.ts'
 import {
   MufradatCollectionSchema,
-  MufradatCompleteResponseSchema,
   MufradatPageRequestSchema,
-  MufradatRequestSchema,
 } from '../../../packages/api-contracts/src/quran-mufradat.ts'
 import {
   InvalidLaneCursor,
@@ -18,11 +15,7 @@ import {
   InvalidMufradatCursor,
   type createBundledMufradatReader,
 } from './bundled-mufradat.ts'
-import {
-  dictionaryRoutes,
-  laneCollectionPath,
-  mufradatCollectionPath,
-} from './routes.ts'
+import { dictionaryRoutes, laneCollectionPath } from './routes.ts'
 
 export function getDictionaryRoute(path: string) {
   return dictionaryRoutes.find((route) => route.path === path)
@@ -62,7 +55,7 @@ export function createDictionaryHandler({
     const getSignal = () =>
       AbortSignal.any([requestSignal, AbortSignal.timeout(timeoutMs)])
 
-    if (route === 'v2/dictionary/entries' || route === laneCollectionPath) {
+    if (route === laneCollectionPath) {
       const query = LanePageRequestSchema.safeParse(input)
 
       if (!query.success) return error('Invalid dictionary request.', 400)
@@ -71,25 +64,22 @@ export function createDictionaryHandler({
       try {
         const page = await lane.page(query.data, getSignal())
 
-        const body =
-          route === laneCollectionPath
-            ? LaneCollectionSchema.parse({
-                status: laneCollectionStatus(page),
-                items: page.entries.map(({ id, entry, match }) =>
-                  entry
-                    ? { ...entry, match }
-                    : {
-                        id,
-                        status: 'temporarily_unavailable',
-                        match: match ?? page.match,
-                      },
-                ),
-                entryIds: page.entryIds,
-                revision: page.revision,
-                total: page.entryIds.length,
-                nextCursor: page.nextCursor,
-              })
-            : LanePageResponseSchema.parse(page)
+        const body = LaneCollectionSchema.parse({
+          status: laneCollectionStatus(page),
+          items: page.entries.map(({ id, entry, match }) =>
+            entry
+              ? { ...entry, match }
+              : {
+                  id,
+                  status: 'temporarily_unavailable',
+                  match: match ?? page.match,
+                },
+          ),
+          entryIds: page.entryIds,
+          revision: page.revision,
+          total: page.entryIds.length,
+          nextCursor: page.nextCursor,
+        })
 
         return Response.json(body, { headers })
       } catch (cause) {
@@ -105,62 +95,45 @@ export function createDictionaryHandler({
       }
     }
 
-    if (route === mufradatCollectionPath) {
-      const query = MufradatPageRequestSchema.safeParse(input)
-
-      if (!query.success) return error('Invalid Mufradat request.', 400)
-      if (!mufradat) return error('Mufradat temporarily unavailable.', 503)
-
-      try {
-        const { cursor, ...lookup } = query.data
-        const { entries, total, nextCursor } = await mufradat.page(
-          lookup,
-          cursor,
-          getSignal(),
-        )
-
-        return Response.json(
-          MufradatCollectionSchema.parse({
-            status:
-              total === 0 ? 'missing' : total === 1 ? 'available' : 'ambiguous',
-            items: entries,
-            nextCursor,
-          }),
-          { headers },
-        )
-      } catch (cause) {
-        if (cause instanceof InvalidMufradatCursor)
-          return error(
-            'Invalid or expired dictionary continuation.',
-            400,
-            headers,
-            'INVALID_CURSOR',
-          )
-
-        return Response.json(
-          MufradatCollectionSchema.parse({
-            status: 'temporarily_unavailable',
-            items: [],
-            nextCursor: null,
-          }),
-          { headers },
-        )
-      }
-    }
-
-    const query = MufradatRequestSchema.safeParse(input)
+    const query = MufradatPageRequestSchema.safeParse(input)
 
     if (!query.success) return error('Invalid Mufradat request.', 400)
     if (!mufradat) return error('Mufradat temporarily unavailable.', 503)
 
     try {
-      const result = MufradatCompleteResponseSchema.parse(
-        await mufradat.all(query.data, getSignal()),
+      const { cursor, ...lookup } = query.data
+      const { entries, total, nextCursor } = await mufradat.page(
+        lookup,
+        cursor,
+        getSignal(),
       )
 
-      return Response.json(result, { headers })
-    } catch {
-      return error('Mufradat temporarily unavailable.', 503)
+      return Response.json(
+        MufradatCollectionSchema.parse({
+          status:
+            total === 0 ? 'missing' : total === 1 ? 'available' : 'ambiguous',
+          items: entries,
+          nextCursor,
+        }),
+        { headers },
+      )
+    } catch (cause) {
+      if (cause instanceof InvalidMufradatCursor)
+        return error(
+          'Invalid or expired dictionary continuation.',
+          400,
+          headers,
+          'INVALID_CURSOR',
+        )
+
+      return Response.json(
+        MufradatCollectionSchema.parse({
+          status: 'temporarily_unavailable',
+          items: [],
+          nextCursor: null,
+        }),
+        { headers },
+      )
     }
   }
 }

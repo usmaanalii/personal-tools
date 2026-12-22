@@ -80,39 +80,7 @@ export function createLearningStorage({
     return response.json()
   }
 
-  async function listRows(authorization: string, ownerId: string) {
-    const url = new URL(
-      '/rest/v1/prototype_quran_vocabulary__known_words',
-      supabaseUrl,
-    )
-    url.search = new URLSearchParams({
-      select: 'identity_key,occurrence,learned_at',
-      user_id: `eq.${ownerId}`,
-      removal_id: 'is.null',
-      order: 'identity_key.asc',
-    }).toString()
-    let savedWords: z.infer<typeof libraryRows> = []
-
-    while (true) {
-      const response = await fetch(url, {
-        headers: { apikey: publicKey, authorization },
-        redirect: 'error',
-      })
-
-      if (!response.ok) throw new Error('Learning storage unavailable')
-
-      const rows = libraryRows.parse(await response.json())
-      const last = rows.at(-1)
-
-      if (!last) return savedWords
-
-      savedWords = [...savedWords, ...rows]
-      url.searchParams.set('identity_key', `gt.${last.identity_key}`)
-    }
-  }
-
   return {
-    listRows,
     async searchLibrary(
       authorization: string,
       search: VocabularyLibraryQuery & Partial<LibrarySearchBoundary>,

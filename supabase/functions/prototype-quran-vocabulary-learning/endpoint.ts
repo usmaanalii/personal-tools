@@ -22,31 +22,13 @@ import {
   decodeLibraryCursor,
   encodeLibraryCursor,
 } from './library-cursor.ts'
-import { matchLearningResource, vocabularyLearningMethod } from './routes.ts'
+import { matchLearningResource } from './routes.ts'
 import { createLearningStorage } from './storage.ts'
 
 type Configuration = Parameters<typeof createLearningStorage>[0] &
   Parameters<typeof createLearningOperations>[0] & {
     readonly allowedOrigins: readonly string[]
   }
-
-export const vocabularyLearningRequestSchema = z.discriminatedUnion('action', [
-  z.strictObject({ action: z.literal('library') }),
-  VocabularyBatchRequestSchema.extend({ action: z.literal('page') }),
-  z.strictObject({
-    action: z.literal('learn'),
-    occurrence: VocabularyOccurrenceSchema,
-  }),
-  z.strictObject({
-    action: z.literal('remove'),
-    occurrence: VocabularyOccurrenceSchema,
-  }),
-  z.strictObject({
-    action: z.literal('undo'),
-    occurrence: VocabularyOccurrenceSchema,
-    removalId: z.uuid(),
-  }),
-])
 
 const user = z.object({ id: z.uuid(), is_anonymous: z.literal(false) })
 const privateHeaders = { 'cache-control': 'no-store' }
@@ -119,49 +101,6 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
     if (response.status >= 500) throw new Error('Auth unavailable')
 
     return response.ok ? user.safeParse(await response.json()).data : undefined
-  }
-
-  async function handleLegacy(
-    request: Request,
-    authorization: string,
-    ownerId: string,
-  ) {
-    const input = vocabularyLearningRequestSchema.safeParse(
-      await readVocabularyJson(request),
-    )
-
-    if (!input.success) return json({ error: 'invalid_request' }, 400)
-
-    switch (input.data.action) {
-      case 'library':
-        return json(
-          { results: await learning.library(authorization, ownerId) },
-          200,
-        )
-      case 'page':
-        return json(
-          {
-            results: await learning.status(
-              authorization,
-              input.data.occurrences,
-            ),
-          },
-          200,
-        )
-      case 'learn':
-        return json(await learning.learn(ownerId, input.data.occurrence), 200)
-      case 'remove':
-        return json(await learning.remove(ownerId, input.data.occurrence), 200)
-      case 'undo':
-        return json(
-          await learning.undo(
-            ownerId,
-            input.data.occurrence,
-            input.data.removalId,
-          ),
-          200,
-        )
-    }
   }
 
   async function handleStatus(request: Request, authorization: string) {
@@ -296,10 +235,7 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
 
   async function handleResource(
     request: Request,
-    route: Exclude<
-      NonNullable<ReturnType<typeof matchLearningResource>>,
-      { operation: 'legacy' }
-    >,
+    route: NonNullable<ReturnType<typeof matchLearningResource>>,
     authorization: string,
     ownerId: string,
   ) {
@@ -369,19 +305,15 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
       )
     }
 
-    const legacy = route.operation === 'legacy'
-
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: privateHeaders })
     }
 
     if (request.method !== route.method) {
-      const response = legacy
-        ? json({ error: 'method_not_allowed' }, 405)
-        : problem(
-            'METHOD_NOT_ALLOWED',
-            `Use ${route.method} for this operation.`,
-          )
+      const response = problem(
+        'METHOD_NOT_ALLOWED',
+        `Use ${route.method} for this operation.`,
+      )
       response.headers.set('allow', `${route.method}, OPTIONS`)
 
       return response
@@ -395,42 +327,32 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
         : undefined
 
       if (!authorization || !account) {
-        return legacy
-          ? json({ error: 'sign_in_required' }, 401)
-          : problem(
-              'AUTHENTICATION_REQUIRED',
-              'Sign in to access learned words.',
-            )
+        return problem(
+          'AUTHENTICATION_REQUIRED',
+          'Sign in to access learned words.',
+        )
       }
 
-      return legacy
-        ? await handleLegacy(request, authorization, account.id)
-        : await handleResource(request, route, authorization, account.id)
+      return await handleResource(request, route, authorization, account.id)
     } catch (error) {
       if (error instanceof OccurrenceUnavailable) {
-        return legacy
-          ? json({ error: 'word_unavailable' }, 422)
-          : problem(
-              'OCCURRENCE_UNAVAILABLE',
-              'This occurrence is unavailable for the requested operation.',
-            )
+        return problem(
+          'OCCURRENCE_UNAVAILABLE',
+          'This occurrence is unavailable for the requested operation.',
+        )
       }
 
       if (error instanceof RemovalChanged) {
-        return legacy
-          ? json({ error: 'removal_changed' }, 409)
-          : problem(
-              'REMOVAL_CHANGED',
-              'A newer change superseded this removal.',
-            )
+        return problem(
+          'REMOVAL_CHANGED',
+          'A newer change superseded this removal.',
+        )
       }
 
-      return legacy
-        ? json({ error: 'temporarily_unavailable' }, 503)
-        : problem(
-            'LEARNING_UNAVAILABLE',
-            'Vocabulary learning is temporarily unavailable.',
-          )
+      return problem(
+        'LEARNING_UNAVAILABLE',
+        'Vocabulary learning is temporarily unavailable.',
+      )
     }
   }
 
@@ -439,10 +361,10 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
     const origin = request.headers.get('origin')
 
     if (origin && !allowedOrigins.includes(origin)) {
-      const response =
-        route?.operation === 'legacy'
-          ? json({ error: 'origin_not_allowed' }, 403)
-          : problem('ORIGIN_NOT_ALLOWED', 'Use an approved browser origin.')
+      const response = problem(
+        'ORIGIN_NOT_ALLOWED',
+        'Use an approved browser origin.',
+      )
       response.headers.set('vary', 'Origin')
 
       return response
@@ -454,10 +376,11 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
 
     if (origin) {
       response.headers.set('access-control-allow-origin', origin)
-      response.headers.set(
-        'access-control-allow-methods',
-        `${route?.method ?? vocabularyLearningMethod}, OPTIONS`,
-      )
+      if (route)
+        response.headers.set(
+          'access-control-allow-methods',
+          `${route.method}, OPTIONS`,
+        )
       response.headers.set(
         'access-control-allow-headers',
         'authorization, apikey, content-type',

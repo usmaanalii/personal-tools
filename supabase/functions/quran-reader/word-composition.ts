@@ -1,8 +1,10 @@
+import type { z } from 'zod'
 import { dictionaryLookups } from '../../../packages/api-contracts/src/dictionary-lookups.ts'
 import { ExactDictionaryRequestSchema } from '../../../packages/api-contracts/src/quran-dictionary-request.ts'
 import {
-  type WordDetailsQuery,
   WordDetailsResponseSchema,
+  type WordOccurrenceQuerySchema,
+  type WordReference,
 } from '../../../packages/api-contracts/src/quran-word-details.ts'
 import { InvalidLaneCursor } from './bundled-lane.ts'
 import { InvalidMufradatCursor } from './bundled-mufradat.ts'
@@ -13,6 +15,7 @@ import { waitForSource } from './wait-for-source.ts'
 
 export class InvalidWordContinuation extends Error {}
 const dictionaryBudgetMs = 500
+type WordReadInput = WordReference & z.output<typeof WordOccurrenceQuerySchema>
 
 export function createWordReader({
   readWord,
@@ -25,14 +28,14 @@ export function createWordReader({
   readMorphology?: MorphologyReader
   timeoutMs: number
 }) {
-  return async (input: WordDetailsQuery, requestSignal: AbortSignal) => {
+  return async (input: WordReadInput, requestSignal: AbortSignal) => {
     const signal = AbortSignal.any([
       requestSignal,
       AbortSignal.timeout(timeoutMs),
     ])
     signal.throwIfAborted()
     const word = await waitForSource(readWord(input, signal), signal)
-    const requestedWordFields = input.wordFields ?? input.include ?? []
+    const requestedWordFields = input.include ?? []
     const grammar = requestedWordFields.length
       ? await readWordGrammar(word, signal, readMorphology)
       : undefined

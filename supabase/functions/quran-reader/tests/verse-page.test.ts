@@ -8,7 +8,7 @@ import {
   mockProviderRequests,
 } from './test-utils/verse-word-requests'
 
-it('returns attributed plain text in v3 and preserves provider markup in v2', async () => {
+it('returns attributed plain text from the provider translation markup', async () => {
   const markup =
     '<em>In</em> the&nbsp;name<sup>1</sup><style>.note{}</style><script>footnote()</script>'
   const source = buildProviderVerseResponse()
@@ -25,7 +25,6 @@ it('returns attributed plain text in v3 and preserves provider markup in v2', as
 
   const handler = buildQuranHandler()
   const v3 = await handler(buildQuranRequest('v3/chapters/1/verses'))
-  const v2 = await handler(buildQuranRequest('v2/verses?chapter=1'))
 
   expect(v3.status).toBe(200)
   expect(await v3.json()).toEqual({
@@ -33,10 +32,6 @@ it('returns attributed plain text in v3 and preserves provider markup in v2', as
     items: [{ number: 1, arabic: 'بِسْمِ', translation: 'In the\u00a0name' }],
     translationName: 'M.A.S. Abdel Haleem',
     nextPage: null,
-  })
-  expect(v2.status).toBe(200)
-  expect(await v2.json()).toMatchObject({
-    verses: [{ translationHtml: markup }],
   })
 })
 

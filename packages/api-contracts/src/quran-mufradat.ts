@@ -22,33 +22,6 @@ export const MufradatEntrySchema = z.object({
   paragraphs: z.array(z.string().min(1)).min(1),
 })
 export type MufradatEntry = z.infer<typeof MufradatEntrySchema>
-export const MufradatResponseSchema = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('matched'), entry: MufradatEntrySchema }),
-  z.object({ status: z.literal('missing') }),
-  z.object({
-    status: z.literal('ambiguous'),
-    ids: z.array(MufradatEntryIdSchema).min(2).max(12),
-  }),
-])
-export type MufradatResponse = z.infer<typeof MufradatResponseSchema>
-export const MufradatCompleteResponseSchema = z.union([
-  MufradatResponseSchema,
-  z.object({
-    status: z.literal('multiple'),
-    entries: z
-      .array(MufradatEntrySchema)
-      .min(2)
-      .refine(
-        (entries) =>
-          new Set(entries.map((entry) => entry.id)).size === entries.length,
-        'Duplicate entries',
-      ),
-  }),
-])
-export type MufradatCompleteResponse = z.infer<
-  typeof MufradatCompleteResponseSchema
->
-
 export const MUFRADAT_WORD_PAGE_SIZE = 4
 export const MufradatArticleSchema = MufradatEntrySchema.omit({
   raw: true,

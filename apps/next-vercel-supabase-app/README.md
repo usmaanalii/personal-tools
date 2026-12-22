@@ -127,7 +127,7 @@ To confirm a release, check that its workflow completed successfully and its rel
 
 ## Shared API contract
 
-The route validates upstream JSON with `ChaptersResponseSchema`, shared with Prototype and the Edge Function. The route also uses the JSON error response helper from the API contracts package. Install dependencies from the repository root and include workspace files outside the app Root Directory in Vercel builds. [API contracts](../../packages/api-contracts/README.md)
+The route validates Reader v3 with `ChapterCatalogueSchema` and returns `{ chapters }` to the connection check. It uses the shared JSON error response helper. Install dependencies from the repository root and include workspace files outside the app Root Directory in Vercel builds. [API contracts](../../packages/api-contracts/README.md)
 
 ## Shared default guide
 

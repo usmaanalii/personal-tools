@@ -1,15 +1,13 @@
-import { z } from 'zod'
+import type { z } from 'zod'
 import {
   AccountDeletionIntentParamsSchema,
   type AccountDeletionSentSchema,
   VerifyAccountDeletionSchema,
   BeginAccountDeletionSchema,
 } from '../../../packages/api-contracts/src/account-deletion.ts'
-import { buildApiErrorResponse } from '../../../packages/api-contracts/src/error.ts'
 import {
   buildDeletionProblem,
   getDeletionPath,
-  isLegacyDeletionPath,
   matchDeletionIntentRoute,
 } from './http.ts'
 
@@ -45,34 +43,10 @@ type Dependencies = {
 }
 
 export const accountDeletionMethod = 'POST'
-const intentId = AccountDeletionIntentParamsSchema.shape.id
-
-export const accountDeletionRequestSchema = z.discriminatedUnion('action', [
-  z.strictObject({ action: z.literal('confirm'), intent: intentId }),
-  z.strictObject({
-    action: z.literal('begin'),
-    app: z
-      .enum(['prototype', 'playground', 'next'])
-      .transform((app) => (app === 'prototype' ? 'playground' : app)),
-  }),
-  z.strictObject({
-    action: z.literal('verify'),
-    intent: intentId,
-    ...VerifyAccountDeletionSchema.shape,
-  }),
-  z.strictObject({ action: z.literal('cancel'), intent: intentId }),
-])
-
 async function parseDeletionCommand(
   request: Request,
-  route: ReturnType<typeof matchDeletionIntentRoute>,
+  route: NonNullable<ReturnType<typeof matchDeletionIntentRoute>>,
 ) {
-  if (!route) {
-    const body: unknown = await request.json().catch(() => undefined)
-
-    return accountDeletionRequestSchema.safeParse(body).data
-  }
-
   if (route.action === 'begin') {
     const body: unknown = await request.json().catch(() => undefined)
     const { data } = BeginAccountDeletionSchema.safeParse(body)
@@ -106,26 +80,11 @@ export async function accountDeletionHandler(
   dependencies: Dependencies,
 ): Promise<Response> {
   const path = getDeletionPath(request)
-  const legacy = isLegacyDeletionPath(path)
   const route = matchDeletionIntentRoute(path)
-  if (!legacy && !route) return buildDeletionProblem(404)
-
-  const errorResponse = (
-    error: string,
-    init: {
-      status: Parameters<typeof buildDeletionProblem>[0]
-      headers?: HeadersInit
-    },
-  ) =>
-    legacy
-      ? buildApiErrorResponse(error, init)
-      : buildDeletionProblem(init.status, init.headers)
+  if (!route) return buildDeletionProblem(404)
 
   if (request.method !== accountDeletionMethod) {
-    return errorResponse('method_not_allowed', {
-      status: 405,
-      headers: { allow: accountDeletionMethod },
-    })
+    return buildDeletionProblem(405, { allow: accountDeletionMethod })
   }
 
   const token = request.headers
@@ -137,65 +96,58 @@ export async function accountDeletionHandler(
         .catch((): 'unavailable' => 'unavailable')
     : undefined
   if (session === 'unavailable') {
-    return errorResponse('verification_unavailable', { status: 503 })
+    return buildDeletionProblem(503)
   }
   if (!session) {
-    return errorResponse('authentication_required', { status: 401 })
+    return buildDeletionProblem(401)
   }
 
-  if (route && new URL(request.url).search) {
+  if (new URL(request.url).search) {
     return buildDeletionProblem(400)
   }
 
   const command = await parseDeletionCommand(request, route)
   if (!command) {
-    return errorResponse('invalid_request', { status: 400 })
+    return buildDeletionProblem(400)
   }
 
   if (command.action === 'begin') {
     const result = await dependencies
       .begin?.(session, command.app)
       .catch(() => undefined)
-    if (!result)
-      return errorResponse('verification_unavailable', { status: 503 })
+    if (!result) return buildDeletionProblem(503)
     if (result.status === 'sent') return Response.json(result, { status: 201 })
-    return errorResponse(result.status, {
-      status: result.status === 'rate_limited' ? 429 : 409,
-    })
+    return buildDeletionProblem(result.status === 'rate_limited' ? 429 : 409)
   }
 
   if (command.action === 'verify') {
     const result = await dependencies
       .verify?.(session, command.intent, command.code)
       .catch(() => undefined)
-    if (!result)
-      return errorResponse('verification_unavailable', { status: 503 })
+    if (!result) return buildDeletionProblem(503)
     if (result === 'verified') return Response.json({ status: result })
-    if (result === 'rate_limited' && route) return buildDeletionProblem(429)
-
-    return errorResponse('invalid_intent', { status: 409 })
+    return buildDeletionProblem(result === 'rate_limited' ? 429 : 409)
   }
 
   if (command.action === 'cancel') {
     const result = await dependencies
       .cancel?.(session, command.intent)
       .catch(() => undefined)
-    if (!result)
-      return errorResponse('confirmation_unavailable', { status: 503 })
+    if (!result) return buildDeletionProblem(503)
     if (result === 'cancelled') return Response.json({ status: result })
     if (result === 'pending')
       return Response.json({ status: result }, { status: 202 })
-    return errorResponse(result, { status: 409 })
+    return buildDeletionProblem(409)
   }
 
   const result = await dependencies
     .confirm(session, command.intent)
     .catch((): 'unavailable' => 'unavailable')
   if (result === 'unavailable') {
-    return errorResponse('confirmation_unavailable', { status: 503 })
+    return buildDeletionProblem(503)
   }
   if (result === 'deleted') return new Response(null, { status: 204 })
   if (result === 'pending')
     return Response.json({ status: result }, { status: 202 })
-  return errorResponse(result, { status: 409 })
+  return buildDeletionProblem(409)
 }

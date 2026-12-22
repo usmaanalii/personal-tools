@@ -8,7 +8,7 @@ import { accountDeletionHandler, accountDeletionMethod } from './handler.ts'
 import {
   buildDeletionProblem,
   getDeletionPath,
-  isLegacyDeletionPath,
+  matchDeletionIntentRoute,
 } from './http.ts'
 
 type Configuration = {
@@ -226,12 +226,13 @@ export function createAccountDeletionEndpoint({
     const origin = request.headers.get('origin')
     const headers = new Headers({ 'cache-control': 'no-store', vary: 'Origin' })
     if (origin && origin !== readerOrigin) {
-      return isLegacyDeletionPath(getDeletionPath(request))
-        ? new Response(null, { status: 403, headers })
-        : buildDeletionProblem(403, headers)
+      return buildDeletionProblem(403, headers)
     }
     if (origin) headers.set('access-control-allow-origin', origin)
     if (request.method === 'OPTIONS') {
+      if (!matchDeletionIntentRoute(getDeletionPath(request)))
+        return buildDeletionProblem(404, headers)
+
       headers.set('access-control-allow-methods', accountDeletionMethod)
       headers.set(
         'access-control-allow-headers',

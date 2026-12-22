@@ -77,7 +77,7 @@ for (let i = 0; i < 41; i++) {
   const start = performance.now()
   const response = await handler(
     new Request(
-      'https://edge.example/quran-reader/v2/word-details?chapter=1&verse=1&position=1&wordFields=grammar,lane,mufradat',
+      'https://edge.example/quran-reader/v3/chapters/1/verses/1/words/1?include=grammar,lane,mufradat',
       { headers: { Origin: origin } },
     ),
   )

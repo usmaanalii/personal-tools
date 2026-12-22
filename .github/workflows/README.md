@@ -134,7 +134,7 @@ production frontend; it does not prove the hosted Supabase gateway or deployment
 
 Changes to `packages/api-contracts/**` cause Pages, Prototype E2E and Next verification to run, including PR change detection. Runtime changes under an eligible Edge Function directory select that function through the Pages workflow. Changes confined to function test directories select Edge Function checks and Biome. With a verified release baseline, those test changes reuse the deployed bundle and Pages artifact.
 
-The shared integration job and the independent Prototype dispatch install Deno 2.9.6 and run `pnpm --filter edge-functions check:deno` with frozen lockfiles for `quran-reader`, `quran-com-mushaf` and `account-deletion`. The Mushaf check covers the read endpoint and the scheduled sync worker. Each runs the Node/MSW handler tests when function work is selected. The Deno check covers imports and types. Hosted verification and provider credentials belong to the deployment jobs. Deploy and verify the Quran v2 backend before publishing the frontend that uses it.
+The shared integration job and the independent Prototype dispatch install Deno 2.9.6 and run `pnpm --filter edge-functions check:deno` with frozen lockfiles for `quran-reader`, `quran-com-mushaf` and `account-deletion`. The Mushaf check covers the read endpoint and the scheduled sync worker. Each runs the Node/MSW handler tests when function work is selected. The Deno check covers imports and types. Hosted verification and provider credentials belong to the deployment jobs. Deploy and verify the Reader backend before publishing the frontend that uses it.
 
 ## Combined Pages artifact and Storybook
 

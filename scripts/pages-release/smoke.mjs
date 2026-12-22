@@ -65,15 +65,11 @@ export async function verifyHostedFunction(
   }
 
   if (slug === 'prototype-quran-vocabulary-learning') {
-    await check('Vocabulary preflight', '', {
-      method: 'OPTIONS',
-      preflightMethod: 'POST',
-      status: 204,
-    })
-    await check('Vocabulary anonymous access', '', {
+    await check('Retired vocabulary root', '', {
       method: 'POST',
-      status: 401,
-      checkBody: (data) => data?.error === 'sign_in_required',
+      status: 404,
+      privateResponse: true,
+      checkBody: (data) => data?.code === 'ROUTE_NOT_FOUND',
     })
 
     const prefix = '/v1/me/learned-words'
@@ -109,6 +105,13 @@ export async function verifyHostedFunction(
   }
 
   if (slug === 'account-deletion') {
+    await check('Retired account deletion root', '', {
+      method: 'OPTIONS',
+      preflightMethod: 'POST',
+      status: 404,
+      privateResponse: true,
+      checkBody: (data) => data?.code === 'NOT_FOUND',
+    })
     const intents = '/v1/intents'
     await check('Account deletion v1 preflight', intents, {
       method: 'OPTIONS',
@@ -153,74 +156,44 @@ export async function verifyHostedFunction(
 
   if (slug !== 'quran-reader') return passedChecks
 
-  await check('Quran preflight', '/v2/chapters', {
-    method: 'OPTIONS',
-    status: 204,
-  })
-  const hasOpeningChapter = (data) =>
-    data.chapters?.some((chapter) => chapter.id === 1 && chapter.verses === 7)
-  await check('Quran v2 chapters', '/v2/chapters', {
-    checkBody: hasOpeningChapter,
-  })
-  await check('Quran v2 chapters from server', '/v2/chapters', {
-    requestOrigin: null,
-    checkBody: hasOpeningChapter,
-  })
-  await check('Quran v2 verses and morphology', '/v2/verses?chapter=1', {
-    checkBody: (data) =>
-      Boolean(data.translationName) &&
-      data.nextPage === null &&
-      data.verses?.length === 7 &&
-      data.verses.every(
-        (verse, index) =>
-          verse.number === index + 1 && verse.arabic && verse.translationHtml,
-      ) &&
-      data.verses[0].words?.some(
-        (word, index) =>
-          word.position === index + 1 &&
-          word.grammar?.status === 'available' &&
-          word.grammar.segments?.length > 0,
-      ),
-  })
-  await check('Lane dictionary entries', '/v2/dictionary/entries?root=كتب', {
-    checkBody: (data) =>
-      data.entries?.some(({ entry }) => entry?.blocks?.length > 0),
-  })
-  await check('Mufradat dictionary entries', '/v2/mufradat/entries?root=رحم', {
-    checkBody: (data) =>
-      (data.status === 'matched' && Boolean(data.entry?.raw)) ||
-      (data.status === 'multiple' &&
-        data.entries?.some((entry) => Boolean(entry.raw))),
-  })
-  await check(
-    'Quran coverage index',
-    '/v2/coverage/lookup?mode=root&query=كتب',
-    {
-      checkBody: (data) =>
-        data.mode === 'root' && data.root === 'كتب' && data.total > 0,
-    },
-  )
   for (const [label, path] of [
     ['Quran chapters', '/chapters'],
     ['Quran verses', '/verses?chapter=1'],
     ['Lane lookup', '/v2/dictionary?root=كتب'],
     ['Mufradat lookup', '/v2/mufradat?root=رحم'],
+    ['Quran v2 chapters', '/v2/chapters'],
+    ['Quran v2 verses', '/v2/verses?chapter=1'],
+    ['Quran v2 search', '/v2/search?query=mercy&language=english'],
+    ['Quran v2 word details', '/v2/word-details?chapter=1&verse=1&position=1'],
+    ['Quran v2 coverage', '/v2/coverage/lookup?mode=root&query=كتب'],
+    ['Lane v2 entries', '/v2/dictionary/entries?root=كتب'],
+    ['Mufradat v2 entries', '/v2/mufradat/entries?root=رحم'],
   ]) {
     await check(`Retired ${label}`, path, {
       status: 400,
       checkBody: (data) => data?.error === 'Invalid content request.',
     })
   }
-  await check('Quran invalid chapter', '/v2/verses?chapter=115', {
-    status: 400,
-    checkBody: (data) => typeof data.error === 'string',
+  await check('Quran preflight', '/v3/chapters', {
+    method: 'OPTIONS',
+    status: 204,
   })
-  await check('Quran disallowed origin', '/v2/chapters', {
+  const hasOpeningChapter = ({ items }) =>
+    items?.some((chapter) => chapter.id === 1 && chapter.verses === 7)
+  await check('Quran v3 chapters from server', '/v3/chapters', {
+    requestOrigin: null,
+    checkBody: hasOpeningChapter,
+  })
+  await check('Quran invalid chapter', '/v3/chapters/115/verses', {
+    status: 400,
+    checkBody: (data) => data?.code === 'INVALID_QUERY',
+  })
+  await check('Quran disallowed origin', '/v3/chapters', {
     status: 403,
     requestOrigin: 'https://invalid.example',
   })
   await check('Quran v3 chapters', '/v3/chapters', {
-    checkBody: ({ items }) => hasOpeningChapter({ chapters: items }),
+    checkBody: hasOpeningChapter,
   })
   await check(
     'Quran v3 verses and morphology',

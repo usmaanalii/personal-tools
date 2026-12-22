@@ -84,7 +84,7 @@ function runBackend(
     existingReaderIsPublic = false,
     functions = [{ slug: 'quran-reader', verifyJwt: false }],
     absent = [],
-    vocabularyStatus = 401,
+    vocabularyStatus = 404,
   } = {},
 ) {
   const cwd = mkdtempSync(join(tmpdir(), 'pages-release-'))
@@ -120,20 +120,18 @@ function runBackend(
           verify_jwt: ${readerJwtAfterDeploy} || (!updated && !${existingReaderIsPublic}), version: updated ? 17 : 16,
         });
       }),
-      http.options("https://${project}.supabase.co/functions/v1/quran-reader/v2/chapters", () =>
+      http.get("https://${project}.supabase.co/functions/v1/quran-reader/chapters", () =>
         new HttpResponse(null, { status: 503 })),
     );
     server.use(
-      http.options("https://${project}.supabase.co/functions/v1/prototype-quran-vocabulary-learning", () =>
-        new HttpResponse(null, { status: 204, headers: {
-          "Access-Control-Allow-Origin": "https://usmaanalii.github.io",
-          "Access-Control-Allow-Methods": "POST, OPTIONS",
-          "Access-Control-Allow-Headers": "authorization, apikey, content-type",
-        } })),
       http.post("https://${project}.supabase.co/functions/v1/prototype-quran-vocabulary-learning", () =>
-        HttpResponse.json({ error: "sign_in_required" }, {
+        HttpResponse.json({ code: "ROUTE_NOT_FOUND" }, {
           status: ${vocabularyStatus},
-          headers: { "Access-Control-Allow-Origin": "https://usmaanalii.github.io" },
+          headers: {
+            "Access-Control-Allow-Origin": "https://usmaanalii.github.io",
+            "Cache-Control": "no-store",
+            "Content-Type": "application/problem+json",
+          },
         })),
       http.all("https://${project}.supabase.co/functions/v1/prototype-quran-vocabulary-learning/v1/me/learned-words*", ({ request }) => {
         const headers = {
@@ -200,7 +198,7 @@ test('deploys a new target and reports verification for each selected version', 
   assert.match(report, new RegExp(`${second} version 17.*verified`))
 })
 
-test('fails verification when the hosted vocabulary endpoint does not reject anonymous access', (t) => {
+test('fails verification when the retired hosted vocabulary root still responds successfully', (t) => {
   const slug = 'prototype-quran-vocabulary-learning'
   const { result, summary } = runBackend(t, {
     functions: [{ slug, verifyJwt: false }],
@@ -208,10 +206,7 @@ test('fails verification when the hosted vocabulary endpoint does not reject ano
   })
 
   assert.equal(result.status, 1)
-  assert.match(
-    result.stderr,
-    /Hosted smoke failed: Vocabulary anonymous access/,
-  )
+  assert.match(result.stderr, /Hosted smoke failed: Retired vocabulary root/)
   assert.match(
     readFileSync(summary, 'utf8'),
     new RegExp(`${slug} version 17.*verification failed`),
@@ -243,7 +238,7 @@ test('records the deployed Quran reader version before reporting a failed hosted
   const { result, deployed, summary } = runBackend(t)
   assert.equal(readFileSync(deployed, 'utf8'), 'quran-reader\n', result.stderr)
   assert.match(readFileSync(summary, 'utf8'), /quran-reader version 17/)
-  assert.match(result.stderr, /Hosted smoke failed: Quran preflight/)
+  assert.match(result.stderr, /Hosted smoke failed: Retired Quran chapters/)
   assert.equal(result.status, 1)
 })
 
@@ -254,7 +249,7 @@ test('records the existing Quran reader version when the CLI confirms a bundle m
   })
   assert.equal(readFileSync(deployed, 'utf8'), '', result.stderr)
   assert.match(readFileSync(summary, 'utf8'), /quran-reader version 16/)
-  assert.match(result.stderr, /Hosted smoke failed: Quran preflight/)
+  assert.match(result.stderr, /Hosted smoke failed: Retired Quran chapters/)
   assert.equal(result.status, 1)
 })
 

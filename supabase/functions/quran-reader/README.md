@@ -62,24 +62,24 @@ If the production check fails, repeat steps 2–4 with `prelive`.
 
 The entry point is `index.ts`. `handler.ts` owns HTTP policy and calls `quran-foundation.ts` for chapters, verse pages and search. The adapter owns provider hosts, OAuth token state, retries and response acquisition. Its private `provider.ts` and `search.ts` code maps provider responses to the owned schemas in `packages/api-contracts`. Deploy `quran-reader` to the existing `scratch-pages-hello-world` project from the complete repository root using the Supabase CLI so it bundles all relative imports. Keep the function-specific `deno.json` and `deno.lock`. This is a deliberately public reading endpoint; `verify_jwt=false` allows visitors without user sessions. Do not reuse that setting for private data endpoints. The browser sends its public `apikey` header, but the handler does not treat this public value as authentication.
 
-- `GET /functions/v1/quran-reader/v2/chapters`: chapter metadata.
-- `GET /functions/v1/quran-reader/v2/verses?chapter=<1–114>&page=<1–15>`: one page of up to 20 verses with Uthmani text and translation 85 (M.A.S. Abdel Haleem). Page defaults to 1.
+- `GET /functions/v1/quran-reader/v3/chapters` returns chapter metadata and also accepts server requests without an Origin.
+- `GET /functions/v1/quran-reader/v3/chapters/{chapter}/verses?page=1` returns up to 20 verses with Uthmani text and translation 85 (M.A.S. Abdel Haleem).
 - `OPTIONS`: CORS preflight for allowed browser origins.
-- Unknown routes/parameters, duplicate parameters, and out-of-range inputs return 400; other methods return 405. Disallowed or absent Origin returns 403. Missing/invalid server configuration returns 503. Upstream failures return a generic 502, or 429 for upstream throttling.
+- Unknown routes, unknown or duplicate parameters, and out-of-range inputs return 400. Other methods on supported routes return 405. Origin rejection returns 403. Missing or invalid server configuration returns 503. Upstream failures return a generic 502 or 429.
 
 Responses are `no-store`; chapter and verse content are not cached. Access tokens remain server-side, are reused within a warm function instance, and are re-requested 30 seconds before expiry. Concurrent token acquisition shares one promise. A content 401 invalidates that token and retries once; a repeated failure is surfaced safely. Environments have separate function configurations and token state.
 
-`dictionary-http.ts` owns the four Lane and Mufradāt article routes. It validates their queries and responses, applies the article request deadline and maps reader failures to HTTP errors. `handler.ts` applies the shared CORS, method, query parameter and rate limit checks. The bundled readers own lookups, pagination and caching.
+`dictionary-http.ts` owns the Lane and Mufradāt article collections. It validates queries and responses, applies the article deadline and maps source failures. `handler.ts` applies CORS, method, query and rate-limit checks. The bundled readers own lookups, pagination and caching.
 
 When a dictionary file read cannot be aborted, use `waitForSource` with the request
 signal so cancellation or the deadline ends the caller’s wait. For regression
-coverage, stall the read and verify that the route returns its existing `503`
-before releasing it.
+coverage, stall the read and verify that Lane returns 503 or Mufradāt reports a
+temporarily unavailable page before releasing it.
 
 ## Search integration (#67)
 
-`GET /functions/v1/quran-reader/v2/search?query=mercy&language=english` accepts a
-bounded Arabic or English query and an optional numeric `page` token.
+`GET /functions/v1/quran-reader/v3/search?query=mercy&language=english` accepts a
+bounded Arabic or English query and an optional opaque cursor.
 `handler.ts` handles routing, duplicate parameters and the shared request budget.
 `search.ts` builds provider requests and maps the results to the shared contract.
 The function requests a separate OAuth2 `search` token, sends `x-auth-token` and
@@ -173,37 +173,22 @@ A verse page carries plain translation text from Quran Foundation. Words use the
 
 Search continues with a cursor bound to the normalized query and language. The provider does not supply a dataset revision, so the search cursor is versioned by its format. Coverage and dictionary continuations use the pinned index revision. Composed word continuations also bind to the canonical occurrence, source and selected lookup.
 
-Lane pages keep the ordered entry IDs and revision needed to recover from a failed continuation. Mufradāt pages keep Arabic paragraphs, page labels and pinned source links. Each v3 route is documented in the full OpenAPI catalogue. The approved public catalogue still lists its existing operations.
+Lane pages keep the ordered entry IDs and revision needed to recover from a failed continuation. Mufradāt pages keep Arabic paragraphs, page labels and pinned source links. The approved public OpenAPI catalogue documents all seven v3 operations.
 
-Deploy and verify the additive v3 backend before releasing clients that depend on it. Retain legacy and v2 routes until their remaining consumers have been verified and retired.
-
-## Owned v2 contract and migration
-
-Existing v2 clients call `GET /functions/v1/quran-reader/v2/chapters` and `GET /functions/v1/quran-reader/v2/verses?chapter=<1–114>&page=<1–15>`. Page defaults to 1. See the [shared contract package](../../../packages/api-contracts/README.md) for exact schemas. Responses expose application-owned chapter/verse fields, translation attribution, and pagination. Provider field names stay in the Edge Function adapters. `provider.ts` owns the translation resource selection. The explicit `translationHtml` field carries untrusted markup; the frontend extracts inert text.
-
-The handler maps the v2 chapter catalogue directly. For v2 verse pages it validates and maps the upstream response, attaches grammar by word occurrence, and uses that analysis to resolve dictionary availability.
-
-Malformed upstream v2 payloads and nonsequential pagination return a generic 502 without validation details. The earlier provider-shaped endpoints were retired in [#202](https://github.com/usmaanalii/personal-tools/issues/202).
-
-The public `GET /v2/chapters` also accepts server requests without an `Origin` header, including older deployments of the Next.js connection lab. Those responses omit CORS permission headers. Requests with an Origin still use the configured allowlist. The chapter limit, input checks and shared request budget apply to both callers.
-
-Quran v2 was deployed as function version 5 on 2026-10-30 using the Supabase connector with the complete source/import graph, including function-specific Deno configuration and shared schemas. Live checks confirmed two pre-live chapters, Al-Fatihah verses 1–7, Al-Baqarah page 2 (21–40) and page 15 (281–286), translation attribution, legacy response formats, CORS, preflight, and invalid-input rejection. Pages followed the verified backend release.
-
-This release deployed the backend without changing credentials or upgrading provider access; the project remains in pre-live.
+Reader v2 and the earlier provider-shaped routes are retired in [#203](https://github.com/usmaanalii/personal-tools/issues/203) and [#202](https://github.com/usmaanalii/personal-tools/issues/202). The [route matrix](../../../docs/architecture/edge-function-contracts.md#quran-reader-v3) maps those paths to their replacements.
 
 ## Verse includes and word details (#72)
 
-`GET /v2/verses?chapter=1&page=1` keeps the default response. An optional
-comma-separated `wordFields` accepts `words`, `grammar`, `lane`, and `mufradat`.
+`GET /v3/chapters/1/verses?page=1` returns the verse page. The optional
+comma-separated `include` accepts `words`, `grammar`, `lane`, and `mufradat`.
 Duplicate parameters, repeated selectors, empty lists, and unknown selectors
 return 400. All selectors return words. `grammar` exposes Corpus segments.
 `lane` and `mufradat` request their respective availability indexes and
 use Corpus internally to find lookup keys. Unrequested dictionary availability
-can be unknown or already determined by the Corpus result. `wordFields=words`
-skips all optional sources. The previous `include` parameter remains supported as
-an alias. Supplying both parameters returns 400.
+can be unknown or already determined by the Corpus result. `include=words`
+skips all optional sources.
 
-`GET /v2/word-details?chapter=1&verse=1&position=1` resolves one word using
+`GET /v3/chapters/1/verses/1/words/1` resolves one word using
 Quran Foundation's verse-by-key operation. Supply optional `arabic` when
 checking an expected spelling. The API compares NFC spelling exactly when
 provided. The verse key, verse number and sequential one-based word positions
@@ -217,7 +202,7 @@ before displaying a Foundation gloss. This operation does not use the QUL
 translation export.
 
 Word details requests only required content by default. To opt in, use
-`wordFields=grammar,lane,mufradat` or a subset. Grammar retains the Corpus status
+`include=grammar,lane,mufradat` or a subset. Grammar retains the Corpus status
 and segments. Each dictionary returns its own outcome, provenance, and
 the ordered list of distinct lookup keys derived from the verified morphology.
 Each response shows one lookup per requested dictionary, defaulting to index
@@ -253,7 +238,7 @@ translation-only and dictionary cases.
 
 Deploy the backend first. Verify a short verse and first, middle and last
 words of a long verse against available provider content, omitted verse
-selectors and legacy requests, independent dictionary paging, CORS and
+selectors, independent dictionary paging, CORS and
 `no-store` with the normal gateway. Publish a consumer only after verifying
 these calls. Roll back a consuming frontend before restoring the previous
 Edge Function version.
@@ -285,7 +270,7 @@ and disallowed origins also passed. These samples do not establish full-Quran
 coverage; the catalogue still contains only chapters 1 and 2 in pre-live.
 
 For future releases, deploy the complete compatible backend first. Using the existing
-credentials, check v2 Al-Fatihah page 1 and Al-Baqarah pages 1, 2 and 15 for real
+credentials, check Reader v3 Al-Fatihah page 1 and Al-Baqarah pages 1, 2 and 15 for real
 words, positions, English glosses, transliteration, non-selectable end markers and
 translation attribution. Verify legacy responses, CORS and invalid-input
 rejection. If enrichment is absent, inspect the actual provider schema before
@@ -299,7 +284,7 @@ References: [Word fields](https://api-docs.quran.foundation/docs/api/field-refer
 
 ## Grammar enrichment (#19, local implementation)
 
-`verse-composition.ts` owns the `/v2/verses` request deadline. Its budget covers
+`verse-composition.ts` owns the verse page enrichment deadline. Its budget covers
 Quran Foundation, morphology and both dictionary indexes. If the deadline expires
 before the required page is ready, the handler returns the existing `502`
 response. If only an optional source is still pending, the page is returned with
@@ -353,7 +338,7 @@ publication. A local Colima worker check does not replace those live checks.
 
 ## Lane dictionary (#20)
 
-`GET /functions/v1/quran-reader/v2/dictionary/entries?root=سمو&lemma=ٱسْم` serves Lane entries
+`GET /functions/v1/quran-reader/v3/dictionaries/lane/entries?root=سمو&lemma=ٱسْم` serves Lane entries
 on demand through this existing function. The browser supplies verified grammar
 stem annotations. The backend owns exact, reviewed root/lemma mappings and
 exceptions; surface matching is not supported. The route does not contact Quran
@@ -368,8 +353,8 @@ function instance. Adding a new article at capacity evicts the oldest insertion.
 Concurrent lookups share the catalogue read. Each caller
 can cancel its own wait, and a later lookup can retry a failed read.
 Cancellation or the request deadline ends the wait for a pending
-pack read and returns the existing 503 response. A failed article returns
-`entry: null` alongside any successful matches. Index failures produce a safe 503
+pack read and returns 503. A failed article retains its ID with
+`status: temporarily_unavailable` alongside successful matches. Index failures produce a safe 503
 response, and an unmatched lookup returns an empty array.
 
 The 256 largest articles in the audited bundle total 9.8 MB of decoded JSON.
@@ -406,13 +391,13 @@ The #20 route is available in function version 9, recorded below.
 
 ## Mufradāt (#21, local implementation)
 
-`GET /functions/v1/quran-reader/v2/mufradat/entries?root=رحم` serves the inspected original
+`GET /functions/v1/quran-reader/v3/dictionaries/mufradat/entries?root=رحم` serves the inspected original
 Arabic entry through this function’s existing public read-only API pattern.
 It accepts exact root and/or lemma keys with Lane’s request bounds.
 The route requires no Quran Foundation call or credentials.
 It shares the existing CORS, methods, safe errors, timeout and per-instance budget.
 Successful responses distinguish a single match, multiple verified matches and missing results.
-Source/index/entry read failures return a safe 503 and remain retryable.
+Source read failures produce a retryable temporarily unavailable page.
 
 `bundled-mufradat.ts` verifies asset checksums and keeps up to 256 validated
 articles per reader instance. Inserting an article beyond that limit evicts the
@@ -444,7 +429,7 @@ the pinned import output before frontend publication.
 
 ## Dictionary expansion (#44)
 
-The `/v2/dictionary/entries` route accepts exact `root`, `lemma` and optional `cursor` parameters.
+The v3 Lane collection accepts exact `root`, `lemma` and optional `cursor` parameters.
 It returns at most 12 structured entries, the complete ordered `entryIds`, the catalogue checksum as `revision`, and nullable `nextCursor`.
 Send continuation cursors with the same lookup.
 Invalid, mismatched or expired cursors return 400.
@@ -454,8 +439,8 @@ Lane's expanded catalogue uses pinned XML root groups and exact indexed headword
 It contains 18,889 entries in 591 deterministic gzip packs of at most 32 entries.
 The Mufradāt catalogue combines the four original spans with 242 additional inspected spans.
 The reader displays distinct successful stem matches separately and leaves uncertain associations ambiguous.
-The `/v2/mufradat/entries` route returns `multiple` with every verified entry when one lookup has several results.
-The largest inspected Mufradāt group has two entries and needs no continuation.
+The v3 Mufradāt collection reports `ambiguous` when a lookup has several verified results.
+It serves up to four articles per page.
 
 Generate morphology, Lane and Mufradāt together with the commands above before every release.
 Use the Docker bundler so `static_files` are included.
@@ -485,29 +470,27 @@ The hosted catalogue still contains chapters 1–2 only.
 
 ## Lane match provenance (#45)
 
-The complete `/v2/dictionary/entries` route adds optional per-result
+The v3 Lane collection provides optional per-result
 `match: { kind: 'lemma' | 'root', key: string }` metadata to the shared contract.
 Successful results identify the catalogue selection used to produce them.
 Lemma mappings, including empty overrides, take precedence over roots.
 Root matches identify source-group membership and do not select a contextual sense.
-Unresolved associations return no entries. Failed entry reads retain `entry: null`
-without a match claim. Every continuation retains the same lookup provenance.
-
-The legacy route and responses without metadata remain compatible.
+Unresolved associations return no entries. Failed entry reads retain their IDs
+for retry. Every continuation retains the same lookup provenance.
 The reader treats missing provenance as unavailable and never reconstructs it from
 provider fields, query parameters or Arabic spelling.
 See [matching policy and reader states](../../../apps/prototype/data/lane/README.md#match-provenance-45).
 
 Before publishing the frontend, regenerate all three datasets and deploy the
 complete function with the documented Docker bundler. Verify live name/Allah lemma
-selections, root matches across كتب continuations, unresolved roots, legacy routes
+selections, root matches across كتب continuations, unresolved roots, retired routes
 and existing content/grammar. Then publish the frontend and run the narrow
 unmocked deployment smoke. Keep fixture-backed browser evidence separate from
 hosted verification and from full-Quran production access.
 
 ## Word source availability (#46)
 
-`GET /functions/v1/quran-reader/v2/verses` can include an `availability` object on each
+`GET /functions/v1/quran-reader/v3/chapters/{chapter}/verses` can include an `availability` object on each
 selectable word alongside its existing `grammar` field. Clients can treat a
 missing `availability` field as unknown, including on older responses.
 
@@ -550,7 +533,7 @@ grammar and both article endpoints, and measure cold and warm hosted responses.
 
 ## Data coverage lookup (#68)
 
-Use `GET /functions/v1/quran-reader/v2/coverage/lookup?mode=word&query=…` or
+Use `GET /functions/v1/quran-reader/v3/coverage?mode=word&query=…` or
 `mode=root`. The API reads pinned local sources. It requires no Foundation
 credentials. Word results include up to 25 positions per page, the total,
 and a continuation tied to the comparison key and index revision. A cursor

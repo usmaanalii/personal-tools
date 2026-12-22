@@ -136,9 +136,7 @@ Coverage reports stay outside the function's `static_files` selection and browse
 The owner’s implementation direction on #21 adopts the existing Supabase API pattern.
 It supersedes the issue’s proposed static GitHub Pages entry assets.
 The frontend calls `GET /functions/v1/quran-reader/v3/dictionaries/mufradat/entries?root=…&lemma=…` on demand and follows the returned continuation. Each article keeps its Arabic paragraphs, page labels and pinned source link.
-It accepts the original matched/missing/ambiguous shapes plus `multiple` with distinct verified `entries`.
-The original `/v2/mufradat` route and response remain available to older clients.
-The inspected catalogue's largest group has two entries, so it needs no continuation.
+The collection reports available, ambiguous, missing or temporarily unavailable results. A page has up to four distinct verified articles.
 Backend data is bundled through `static_files`, checksum-verified before parsing and cached after successful reads.
 Frontend results are cached while the verse remains mounted.
 Failures remain retryable and isolated from meaning, grammar and Lane.

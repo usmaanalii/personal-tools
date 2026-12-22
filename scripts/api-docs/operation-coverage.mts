@@ -3,32 +3,26 @@ import type { createDocument } from 'zod-openapi'
 import { vocabularyLearningFunction } from '../../packages/api-contracts/src/quran-vocabulary.ts'
 import { accountDeletionMethod } from '../../supabase/functions/account-deletion/handler.ts'
 import { accountDeletionOperationPaths } from '../../supabase/functions/account-deletion/http.ts'
-import {
-  vocabularyLearningMethod,
-  vocabularyLearningPaths,
-} from '../../supabase/functions/prototype-quran-vocabulary-learning/routes.ts'
+import { vocabularyLearningPaths } from '../../supabase/functions/prototype-quran-vocabulary-learning/routes.ts'
 import {
   mushafReadMethod,
   mushafReadPath,
 } from '../../supabase/functions/quran-com-mushaf/read.ts'
 import {
   readerReadMethod,
-  readerReadPaths,
   readerV3Paths,
 } from '../../supabase/functions/quran-reader/routes.ts'
 
 const publicOperations = [
-  ...readerReadPaths.map(
+  ...readerV3Paths.map(
     (path) => `${readerReadMethod} /functions/v1/quran-reader/${path}`,
   ),
   `${mushafReadMethod} /functions/v1/quran-com-mushaf${mushafReadPath}`,
 ]
 const signedInOperations = [
-  `${accountDeletionMethod} /functions/v1/account-deletion`,
   ...Object.values(accountDeletionOperationPaths).map(
     (path) => `${accountDeletionMethod} /functions/v1${path}`,
   ),
-  `${vocabularyLearningMethod} /functions/v1/${vocabularyLearningFunction}`,
   ...Object.values(vocabularyLearningPaths).map(
     ({ method, path }) =>
       `${method} /functions/v1/${vocabularyLearningFunction}${path}`,
@@ -41,14 +35,7 @@ export function assertOperationCoverage(
 ) {
   const routed = new Set([
     ...publicOperations,
-    ...(scope === 'full'
-      ? [
-          ...readerV3Paths.map(
-            (path) => `${readerReadMethod} /functions/v1/quran-reader/${path}`,
-          ),
-          ...signedInOperations,
-        ]
-      : []),
+    ...(scope === 'full' ? signedInOperations : []),
   ])
   const documented = new Set(
     Object.entries(paths).flatMap(([path, item]) =>

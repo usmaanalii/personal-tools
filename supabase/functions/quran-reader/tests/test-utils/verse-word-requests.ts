@@ -84,7 +84,7 @@ export async function mockProviderAndRequestVerses(
   })
   return handler(
     new Request(
-      'https://example.com/functions/v1/quran-reader/v2/verses?chapter=1',
+      'https://example.com/functions/v1/quran-reader/v3/chapters/1/verses?include=words,grammar,lane,mufradat',
       { headers: { Origin: origin } },
     ),
   )

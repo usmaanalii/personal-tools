@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { LanePageResponseSchema } from '../../../../packages/api-contracts/src/quran.ts'
+import { LaneCollectionSchema } from '../../../../packages/api-contracts/src/quran-lane.ts'
 import {
   createBundledLaneReader,
   LaneCatalogueSchema,
@@ -19,13 +19,13 @@ itWithExpandedLane.for([
     const handler = createHandler({ lane: laneReader })
     const response = await handler(
       new Request(
-        `https://example.com/functions/v1/quran-reader/v2/dictionary/entries?${new URLSearchParams({ root, lemma })}`,
+        `https://example.com/functions/v1/quran-reader/v3/dictionaries/lane/entries?${new URLSearchParams({ root, lemma })}`,
         { headers: { Origin: origin } },
       ),
     )
     expect(response.status).toBe(200)
-    const result = LanePageResponseSchema.parse(await response.json())
-    expect(result.entries.map(({ id, match }) => ({ id, match }))).toEqual([
+    const result = LaneCollectionSchema.parse(await response.json())
+    expect(result.items.map(({ id, match }) => ({ id, match }))).toEqual([
       { id, match: { kind: 'lemma', key: lemma } },
     ])
   },
@@ -40,23 +40,23 @@ it('returns empty entry pages for unreviewed roots and explicitly empty lemma ma
         [{ root: 'وقي' }, { root: 'سمو', lemma: 'ٱسْم' }].map(async (query) => {
           const response = await handler(
             new Request(
-              `https://example.com/functions/v1/quran-reader/v2/dictionary/entries?${new URLSearchParams(query)}`,
+              `https://example.com/functions/v1/quran-reader/v3/dictionaries/lane/entries?${new URLSearchParams(query)}`,
               { headers: { Origin: origin } },
             ),
           )
           expect(response.status).toBe(200)
-          return LanePageResponseSchema.parse(await response.json())
+          return LaneCollectionSchema.parse(await response.json())
         }),
       )
       expect(
-        results.map(({ entries, entryIds, nextCursor }) => ({
-          entries,
+        results.map(({ items, entryIds, nextCursor }) => ({
+          items,
           entryIds,
           nextCursor,
         })),
       ).toEqual([
-        { entries: [], entryIds: [], nextCursor: null },
-        { entries: [], entryIds: [], nextCursor: null },
+        { items: [], entryIds: [], nextCursor: null },
+        { items: [], entryIds: [], nextCursor: null },
       ])
     },
     { lemmas: { ٱسْم: [] } },
@@ -89,19 +89,13 @@ itWithExpandedLane(
       await import('../index.ts')
       const response = await (await registered.promise)(
         new Request(
-          'https://example.com/functions/v1/quran-reader/v2/dictionary/entries?root=نفق',
+          'https://example.com/functions/v1/quran-reader/v3/dictionaries/lane/entries?root=نفق',
           { headers: { Origin: origin } },
         ),
       )
       expect(response.status).toBe(200)
-      expect(
-        LanePageResponseSchema.parse(await response.json()).entries,
-      ).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({
-            entry: expect.objectContaining({ root: 'نفق' }),
-          }),
-        ]),
+      expect(LaneCollectionSchema.parse(await response.json()).items).toEqual(
+        expect.arrayContaining([expect.objectContaining({ root: 'نفق' })]),
       )
     } finally {
       vi.unstubAllGlobals()
@@ -116,44 +110,46 @@ itWithExpandedLane(
     const handler = createHandler({ lane: laneReader })
     const firstResponse = await handler(
       new Request(
-        'https://example.com/functions/v1/quran-reader/v2/dictionary/entries?root=كتب&lemma=كِتَٰب',
+        'https://example.com/functions/v1/quran-reader/v3/dictionaries/lane/entries?root=كتب&lemma=كِتَٰب',
         { headers: { Origin: origin } },
       ),
     )
     expect(firstResponse.status).toBe(200)
-    const first = LanePageResponseSchema.parse(await firstResponse.json())
-    expect(first.entries).toHaveLength(12)
+    const first = LaneCollectionSchema.parse(await firstResponse.json())
+    expect(first.items).toHaveLength(12)
     expect(first.entryIds.length).toBeGreaterThan(12)
     expect(first.nextCursor).not.toBeNull()
-    expect(first.entries.map((item) => item.match)).toEqual(
+    expect(first.items.map((item) => item.match)).toEqual(
       Array.from({ length: 12 }, () => ({ kind: 'root', key: 'كتب' })),
     )
     async function remaining(cursor: string | null): Promise<string[]> {
       if (!cursor) return []
       const response = await handler(
         new Request(
-          `https://example.com/functions/v1/quran-reader/v2/dictionary/entries?${new URLSearchParams({ root: 'كتب', lemma: 'كِتَٰب', cursor })}`,
+          `https://example.com/functions/v1/quran-reader/v3/dictionaries/lane/entries?${new URLSearchParams({ root: 'كتب', lemma: 'كِتَٰب', cursor })}`,
           { headers: { Origin: origin } },
         ),
       )
       expect(response.status).toBe(200)
-      const page = LanePageResponseSchema.parse(await response.json())
+      const page = LaneCollectionSchema.parse(await response.json())
       expect(page.revision).toBe(first.revision)
       expect(
-        page.entries.every(
+        page.items.every(
           (item) => item.match?.kind === 'root' && item.match.key === 'كتب',
         ),
       ).toBe(true)
       return [
-        ...page.entries.map((item) => item.id),
+        ...page.items.map((item) => item.id),
         ...(await remaining(page.nextCursor)),
       ]
     }
     expect([
-      ...first.entries.map((item) => item.id),
+      ...first.items.map((item) => item.id),
       ...(await remaining(first.nextCursor)),
     ]).toEqual(first.entryIds)
-    expect(first.entries.every((item) => item.entry?.root === 'كتب')).toBe(true)
+    expect(
+      first.items.every((item) => 'root' in item && item.root === 'كتب'),
+    ).toBe(true)
   },
   30_000,
 )
@@ -164,11 +160,11 @@ itWithExpandedLane(
     const handler = createHandler({ lane: laneReader })
     const response = await handler(
       new Request(
-        'https://example.com/functions/v1/quran-reader/v2/dictionary/entries?root=كتب',
+        'https://example.com/functions/v1/quran-reader/v3/dictionaries/lane/entries?root=كتب',
         { headers: { Origin: origin } },
       ),
     )
-    const first = LanePageResponseSchema.parse(await response.json())
+    const first = LaneCollectionSchema.parse(await response.json())
     const cursor = first.nextCursor
     if (!cursor) throw new Error('The real root must require continuation')
     const responses = await Promise.all(
@@ -181,7 +177,7 @@ itWithExpandedLane(
       ].map((query) =>
         handler(
           new Request(
-            `https://example.com/functions/v1/quran-reader/v2/dictionary/entries?${new URLSearchParams(query)}`,
+            `https://example.com/functions/v1/quran-reader/v3/dictionaries/lane/entries?${new URLSearchParams(query)}`,
             { headers: { Origin: origin } },
           ),
         ),
@@ -325,11 +321,9 @@ it('returns the reviewed Lane entry after an altered source pack is restored', a
 itWithExpandedLane(
   'returns the reviewed Lane name entry in source reading order',
   async ({ laneReader: reader }) => {
-    const result = LanePageResponseSchema.parse(
-      await reader.page(
-        { root: 'سمو', lemma: 'ٱسْم' },
-        new AbortController().signal,
-      ),
+    const result = await reader.page(
+      { root: 'سمو', lemma: 'ٱسْم' },
+      new AbortController().signal,
     )
     expect(result.entries.map((item) => item.id)).toEqual(['n20831'])
     const entry = result.entries[0]?.entry

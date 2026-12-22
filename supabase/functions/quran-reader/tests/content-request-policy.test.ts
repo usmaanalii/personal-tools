@@ -12,6 +12,16 @@ import {
 } from './test-utils/content-requests'
 import { buildProviderChapter } from './test-utils/search-chapters'
 
+it('returns 400 for the retired v2 chapter catalogue', async () => {
+  mockUpstreamChapters()
+  const handler = buildQuranHandler()
+
+  const response = await handler(buildQuranRequest('v2/chapters'))
+
+  expect(response.status).toBe(400)
+  expect(await response.json()).toEqual({ error: 'Invalid content request.' })
+})
+
 it('defaults to the Pages origin only when the allowed origins are unset', async () => {
   const credentials = resolveQuranCredentials({})
   const defaultOrigins = createQuranHandler({
@@ -22,7 +32,7 @@ it('defaults to the Pages origin only when the allowed origins are unset', async
     ...credentials,
     origins: resolveQuranOrigins(''),
   })
-  const preflight = buildQuranRequest('v2/chapters', { method: 'OPTIONS' })
+  const preflight = buildQuranRequest('v3/chapters', { method: 'OPTIONS' })
 
   const allowed = await defaultOrigins(preflight)
   const denied = await emptyOrigins(preflight)
@@ -76,10 +86,10 @@ describe('Quran content proxy', () => {
   it.each([
     {
       reason: 'the client sends POST to a read-only route',
-      path: 'v2/chapters',
+      path: 'v3/chapters',
       method: 'POST',
       status: 405,
-      error: 'Method not allowed.',
+      detail: 'Method not allowed.',
     },
     {
       reason: 'the route is unknown',
@@ -90,52 +100,54 @@ describe('Quran content proxy', () => {
     },
     {
       reason: 'the chapter exceeds 114',
-      path: 'v2/verses?chapter=115',
+      path: 'v3/chapters/115/verses',
       method: 'GET',
       status: 400,
-      error: 'Invalid chapter or page.',
+      detail: 'Invalid chapter, page or include.',
     },
     {
       reason: 'the verse page has more than two digits',
-      path: 'v2/verses?chapter=1&page=999',
+      path: 'v3/chapters/1/verses?page=999',
       method: 'GET',
       status: 400,
-      error: 'Invalid chapter or page.',
+      detail: 'Invalid chapter, page or include.',
     },
     {
       reason: 'a query parameter is unsupported',
-      path: 'v2/chapters?url=https://untrusted.example',
+      path: 'v3/chapters?url=https://untrusted.example',
       method: 'GET',
       status: 400,
-      error: 'Invalid content request.',
+      detail: 'The chapter catalogue accepts no query parameters.',
     },
   ])(
     'returns HTTP $status when $reason',
-    async ({ path, method, status, error }) => {
+    async ({ path, method, status, error, detail }) => {
       const response = await buildQuranHandler()(
         buildQuranRequest(path, { method }),
       )
 
       expect(response.status).toBe(status)
-      expect(await response.json()).toEqual({ error })
+      expect(await response.json()).toMatchObject(
+        error ? { error } : { detail },
+      )
     },
   )
 
   it('rejects an untrusted origin without exposing content or allowing CORS', async () => {
     const response = await buildQuranHandler()(
-      buildQuranRequest('v2/chapters', {
+      buildQuranRequest('v3/chapters', {
         requestOrigin: 'https://untrusted.example',
       }),
     )
 
     expect(response.status).toBe(403)
     expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull()
-    expect(await response.text()).toBe('')
+    expect(await response.json()).toMatchObject({ code: 'ORIGIN_NOT_ALLOWED' })
   })
 
   it('allows a read-only preflight from a trusted origin', async () => {
     const response = await buildQuranHandler()(
-      buildQuranRequest('v2/chapters', { method: 'OPTIONS' }),
+      buildQuranRequest('v3/chapters', { method: 'OPTIONS' }),
     )
 
     expect(response.status).toBe(204)
@@ -156,9 +168,7 @@ describe('Quran content proxy', () => {
     const response = await unconfigured(buildQuranRequest())
 
     expect(response.status).toBe(503)
-    expect(await response.json()).toEqual({
-      error: 'Quran content is not configured yet.',
-    })
+    expect(await response.json()).toMatchObject({ code: 'CONTENT_UNAVAILABLE' })
   })
 
   it('returns a configuration error when the Quran environment is unsupported', async () => {
@@ -172,9 +182,7 @@ describe('Quran content proxy', () => {
     const response = await handler(buildQuranRequest())
 
     expect(response.status).toBe(503)
-    expect(await response.json()).toEqual({
-      error: 'Quran content is not configured yet.',
-    })
+    expect(await response.json()).toMatchObject({ code: 'CONTENT_UNAVAILABLE' })
   })
 })
 
@@ -199,14 +207,14 @@ describe('Quran API recovery and request contracts', () => {
 describe('Quran upstream response contracts', () => {
   it('returns 403 for a verse request with no Origin header', async () => {
     const response = await buildQuranHandler()(
-      new Request(buildQuranRequest('v2/verses?chapter=1').url),
+      new Request(buildQuranRequest('v3/chapters/1/verses').url),
     )
     expect(response.status).toBe(403)
     expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull()
   })
 })
 
-describe('Quran v2 owned contract', () => {
+describe('Quran Reader chapter catalogue', () => {
   it('returns chapters to a server caller without granting browser origin access', async () => {
     mockUpstreamChapters()
     const chapter = buildProviderChapter(1, 'Al-Fatihah', { verseCount: 7 })
@@ -217,14 +225,14 @@ describe('Quran v2 owned contract', () => {
       ),
     )
     const handler = buildQuranHandler()
-    const url = buildQuranRequest('v2/chapters').url
+    const url = buildQuranRequest('v3/chapters').url
     const response = await handler(new Request(url))
 
     expect(response.status).toBe(200)
     expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull()
     expect(response.headers.get('Vary')).toBe('Origin')
     expect(await response.json()).toEqual({
-      chapters: [
+      items: [
         {
           id: chapter.id,
           name: chapter.name_simple,
@@ -237,9 +245,9 @@ describe('Quran v2 owned contract', () => {
     })
   })
 
-  it.each(['quran-reader', 'quran'])(
-    'returns owned chapter metadata for the %s path',
-    async (slug) => {
+  it.each(['/functions/v1/quran-reader', '/quran-reader'])(
+    'returns owned chapter metadata under %s',
+    async (prefix) => {
       mockUpstreamChapters()
       const chapter = buildProviderChapter(1, 'Al-Fatihah', { verseCount: 7 })
       server.use(
@@ -250,14 +258,14 @@ describe('Quran v2 owned contract', () => {
       )
 
       const response = await buildQuranHandler()(
-        new Request(`https://example.com/functions/v1/${slug}/v2/chapters`, {
+        new Request(`https://example.com${prefix}/v3/chapters`, {
           headers: { Origin: origin },
         }),
       )
 
       expect(response.status).toBe(200)
       expect(await response.json()).toEqual({
-        chapters: [
+        items: [
           {
             id: chapter.id,
             name: chapter.name_simple,
@@ -273,32 +281,28 @@ describe('Quran v2 owned contract', () => {
 })
 
 it.each([
-  { reason: 'the chapter is missing', path: 'verses' },
-  { reason: 'the chapter is below one', path: 'verses?chapter=0' },
-  { reason: 'the chapter exceeds 114', path: 'verses?chapter=115' },
-  { reason: 'the verse page is below one', path: 'verses?chapter=1&page=0' },
+  { reason: 'the chapter is missing', path: 'chapters//verses' },
+  { reason: 'the chapter is below one', path: 'chapters/0/verses' },
+  { reason: 'the chapter exceeds 114', path: 'chapters/115/verses' },
+  { reason: 'the verse page is below one', path: 'chapters/1/verses?page=0' },
   {
     reason: 'the verse page exceeds the supported limit',
-    path: 'verses?chapter=1&page=16',
-  },
-  {
-    reason: 'the chapter parameter is repeated',
-    path: 'verses?chapter=1&chapter=2',
+    path: 'chapters/1/verses?page=16',
   },
   {
     reason: 'the page parameter is repeated',
-    path: 'verses?chapter=1&page=1&page=2',
+    path: 'chapters/1/verses?page=1&page=2',
   },
   {
     reason: 'a verse query parameter is unsupported',
-    path: 'verses?chapter=1&extra=1',
+    path: 'chapters/1/verses?extra=1',
   },
   {
     reason: 'a chapter query parameter is unsupported',
     path: 'chapters?extra=1',
   },
-])('returns 400 for a v2 request when $reason', async ({ path }) => {
+])('returns 400 for a v3 request when $reason', async ({ path }) => {
   expect(
-    (await buildQuranHandler()(buildQuranRequest(`v2/${path}`))).status,
+    (await buildQuranHandler()(buildQuranRequest(`v3/${path}`))).status,
   ).toBe(400)
 })

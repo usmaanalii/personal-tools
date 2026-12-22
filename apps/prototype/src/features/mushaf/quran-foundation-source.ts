@@ -116,10 +116,6 @@ function parseEditionPage(payload: unknown, number: number) {
   return { lines, digest: page.fontSha256 }
 }
 
-/**
- * Use the numbered Quran Foundation edition when a hosted URL is configured.
- * Migrate the old page-one setting so existing build configuration still works.
- */
 export function createQuranFoundationSource(
   hostedUrl = import.meta.env.VITE_QURAN_COM_MUSHAF_HOSTED_URL,
   request: typeof fetch = globalThis.fetch,
@@ -129,11 +125,10 @@ export function createQuranFoundationSource(
       `${import.meta.env.BASE_URL}quran-com-mushaf/`,
       window.location.origin,
     )
-  const hostedPage = hostedUrl?.replace(/\/page-1$/, '/pages/1')
-  const pageCount = hostedPage ? qcfV2PageCount : 1
+  const pageCount = hostedUrl ? qcfV2PageCount : 1
 
   return {
-    id: `foundation-1441h:${hostedPage || localDirectory().href}`,
+    id: `foundation-1441h:${hostedUrl || localDirectory().href}`,
     edition: 'foundation-1441h',
     pageCount,
     reuse: 'in-flight',
@@ -144,10 +139,11 @@ export function createQuranFoundationSource(
           'Quran Foundation page unavailable in this delivery mode',
         )
 
-      const pageUrl = hostedPage
-        ? new URL(String(number), hostedPage)
+      const relativePagePath = number === 1 ? '' : String(number)
+      const pageUrl = hostedUrl
+        ? new URL(relativePagePath, hostedUrl)
         : new URL('page-1.json', localDirectory())
-      const fontUrl = hostedPage
+      const fontUrl = hostedUrl
         ? `${fontDirectory}/p${number}.woff2`
         : new URL('page-1.woff2', localDirectory())
       const [pageResponse, fontResponse] = await Promise.all([
@@ -159,7 +155,7 @@ export function createQuranFoundationSource(
         throw new Error('Missing Quran Foundation page assets')
 
       const payload: unknown = await pageResponse.json()
-      const { lines, digest } = hostedPage
+      const { lines, digest } = hostedUrl
         ? parseEditionPage(payload, number)
         : {
             lines: openingLines(parsePageOne(payload)),

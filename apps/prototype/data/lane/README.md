@@ -50,7 +50,7 @@ Root group membership does not establish historical etymology.
 
 ### Match provenance (#45)
 
-The complete `/v2/dictionary/entries` response includes `match` on each successfully loaded result:
+The v3 Lane collection includes `match` on each successfully loaded result:
 
 - `{ "kind": "lemma", "key": "ٱسْم" }` identifies an explicit catalogue lemma selection. The reader labels it **Lemma match**.
 - `{ "kind": "root", "key": "كتب" }` identifies membership in the source group associated with that exact root. The reader labels it **Related to root**.
@@ -110,7 +110,7 @@ No source download, dictionary table, Storage bucket or additional npm package i
 
 Issue #20 originally proposed GitHub Pages entry assets.
 The owner's implementation instruction supersedes that delivery proposal: use the existing Supabase Quran function and its bundled-file pattern.
-`GET /functions/v1/quran-reader/v2/dictionary/entries?root=سمو&lemma=ٱسْم` performs the reviewed lookup and returns structured entries.
+`GET /functions/v1/quran-reader/v3/dictionaries/lane/entries?root=سمو&lemma=ٱسْم` performs the reviewed lookup and returns structured entries.
 It makes no Quran Foundation request and leaves the existing verse response unchanged.
 The public request/response schemas live in `packages/api-contracts`.
 The function verifies checksums before parsing data and caches only successful reads for its instance lifetime.
@@ -119,7 +119,7 @@ Failures remain retryable and do not replace successful entries or contextual wo
 
 The reader uses `GET /functions/v1/quran-reader/v3/dictionaries/lane/entries`. It uses the ordered IDs and index revision to retain loaded entries and retry missing pages. A temporarily unavailable item retains its identifier and match basis.
 
-The additive `GET /functions/v1/quran-reader/v2/dictionary/entries?root=كتب` route returns at most 12 entries per response.
+The collection returns at most 12 entries per response.
 It also returns the complete `entryIds`, a catalogue `revision` and nullable `nextCursor`.
 Send the cursor with the same root/lemma to continue.
 Continuations are bound to the lookup and catalogue checksum; invalid or stale continuations return 400.

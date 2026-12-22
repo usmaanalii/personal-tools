@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { createQuranHandler } from '../handler'
-import { VersesResponseSchema } from '../../../../packages/api-contracts/src/quran.ts'
+import { VersePageSchema } from '../../../../packages/api-contracts/src/quran.ts'
 import { createBundledLaneReader } from '../bundled-lane.ts'
 import { createBundledMufradatReader } from '../bundled-mufradat.ts'
 import { buildIndexAssetReader } from './test-utils/dictionary-index-fixtures'
@@ -41,7 +41,7 @@ it('returns verses with Lane temporarily unavailable and restores Lane coverage 
   )
   expect(response.status).toBe(200)
   expect(
-    VersesResponseSchema.parse(await response.json()).verses[0]?.words?.[0],
+    VersePageSchema.parse(await response.json()).items[0]?.words?.[0],
   ).toMatchObject({
     meaning: 'In (the) name',
     grammar: { status: 'available' },
@@ -62,8 +62,8 @@ it('returns verses with Lane temporarily unavailable and restores Lane coverage 
     },
   )
   expect(
-    VersesResponseSchema.parse(await retry.json()).verses[0]?.words?.[0]
-      ?.availability?.lane,
+    VersePageSchema.parse(await retry.json()).items[0]?.words?.[0]?.availability
+      ?.lane,
   ).toBe('indexed')
 })
 
@@ -105,7 +105,7 @@ it('returns a verses page at the dictionary deadline even if an index read stall
     const response = await Promise.race([pending, Promise.resolve(null)])
     expect(response).not.toBeNull()
     expect(
-      VersesResponseSchema.parse(await response?.json()).verses[0]?.words?.[0]
+      VersePageSchema.parse(await response?.json()).items[0]?.words?.[0]
         ?.availability,
     ).toEqual({
       corpus: 'lexical',
@@ -152,7 +152,7 @@ it('returns verses with available grammar and Lane temporarily unavailable at th
 
     expect(response?.status).toBe(200)
     expect(
-      VersesResponseSchema.parse(await response?.json()).verses[0]?.words?.[0],
+      VersePageSchema.parse(await response?.json()).items[0]?.words?.[0],
     ).toMatchObject({
       meaning: 'In (the) name',
       grammar: { status: 'available' },
@@ -210,7 +210,7 @@ it('returns 502 for a cancelled verses request while another reader can finish l
     const page = (signal?: AbortSignal) =>
       handler(
         new Request(
-          'https://example.com/functions/v1/quran-reader/v2/verses?chapter=1',
+          'https://example.com/functions/v1/quran-reader/v3/chapters/1/verses?include=words,grammar,lane,mufradat',
           {
             headers: { Origin: origin },
             signal,
@@ -233,7 +233,7 @@ it('returns 502 for a cancelled verses request while another reader can finish l
     const response = await remaining
 
     expect(
-      VersesResponseSchema.parse(await response.json()).verses[0]?.words?.[0]
+      VersePageSchema.parse(await response.json()).items[0]?.words?.[0]
         ?.availability,
     ).toMatchObject({ lane: 'indexed', mufradat: 'indexed' })
   } finally {
@@ -267,21 +267,21 @@ it('restores Lane coverage on the next verse request after a stalled catalogue r
   const requestPage = () =>
     handler(
       new Request(
-        'https://example.com/functions/v1/quran-reader/v2/verses?chapter=1',
+        'https://example.com/functions/v1/quran-reader/v3/chapters/1/verses?include=words,grammar,lane,mufradat',
         { headers: { Origin: origin } },
       ),
     )
 
   const first = await requestPage()
   expect(
-    VersesResponseSchema.parse(await first.json()).verses[0]?.words?.[0]
-      ?.availability?.lane,
+    VersePageSchema.parse(await first.json()).items[0]?.words?.[0]?.availability
+      ?.lane,
   ).toBe('temporarily_unavailable')
 
   const retry = await requestPage()
   expect(
-    VersesResponseSchema.parse(await retry.json()).verses[0]?.words?.[0]
-      ?.availability?.lane,
+    VersePageSchema.parse(await retry.json()).items[0]?.words?.[0]?.availability
+      ?.lane,
   ).toBe('indexed')
 })
 
@@ -309,7 +309,7 @@ it('returns 503 for the cancelled lookup and an empty page for the other lookup'
   const requestDictionary = (signal?: AbortSignal) =>
     handler(
       new Request(
-        'https://example.com/functions/v1/quran-reader/v2/dictionary/entries?root=سمو',
+        'https://example.com/functions/v1/quran-reader/v3/dictionaries/lane/entries?root=سمو',
         { headers: { Origin: origin }, signal },
       ),
     )
@@ -329,7 +329,7 @@ it('returns 503 for the cancelled lookup and an empty page for the other lookup'
     const response = await remaining
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({
-      entries: [],
+      items: [],
       nextCursor: null,
     })
   } finally {
@@ -388,7 +388,7 @@ it('shares dictionary index loads between concurrent verse requests and reuses t
   async function expectIndexedWords(response: Response) {
     expect(response.status).toBe(200)
     expect(
-      VersesResponseSchema.parse(await response.json()).verses[0]?.words?.[0]
+      VersePageSchema.parse(await response.json()).items[0]?.words?.[0]
         ?.availability,
     ).toEqual({ corpus: 'lexical', lane: 'indexed', mufradat: 'indexed' })
   }

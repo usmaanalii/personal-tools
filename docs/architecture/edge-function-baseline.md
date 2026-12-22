@@ -25,9 +25,9 @@ All operations are under `/functions/v1/`. The GET/POST table records callers fo
 | Same POST, `cancel`                                          | P and N cancellation flows.                                                                                                                                                             | Preserve cancelled versus pending based on the HTTP status. Payload echoes of the action or intent are redundant on the new path.                                                                                                                                                                                                                                                                                                    |
 | Same POST, `confirm`                                         | P and N final confirmation and sign-out.                                                                                                                                                | Preserve terminal empty 204 and distinguish 202 pending. Preserve active claim, session and replay guards.                                                                                                                                                                                                                                                                                                                           |
 | GET `quran-com-mushaf/pages/{page}`                          | P Quran.com Mushaf page source and publication smoke.                                                                                                                                   | Keep numbered lines, ordered glyphs, canonical word references, Arabic and verse-end positions, decorations and `fontSha256`. Verify font agreement before rendering.                                                                                                                                                                                                                                                                |
-| GET `quran-reader/chapters`, `quran-reader/verses`           | No current source consumer identified outside compatibility checks. Hosted requests observed for both.                                                                                  | Deprecated provider JSON passthrough. Keep v2 replacements and old wire shape until #202 verifies retirement.                                                                                                                                                                                                                                                                                                                        |
-| GET `quran-reader/v2/dictionary`, `quran-reader/v2/mufradat` | No current source consumer identified outside compatibility checks.                                                                                                                     | Keep old single-response shapes through #202. Existing replacement is the corresponding `/entries` route.                                                                                                                                                                                                                                                                                                                            |
-| GET `quran-com-mushaf/page-1`                                | Older build compatibility and checks. Current Prototype local opening-page fixture has a separate static asset path.                                                                    | Keep compatibility shape while #202 evaluates numbered page 1 and deployed clients.                                                                                                                                                                                                                                                                                                                                                  |
+| GET `quran-reader/chapters`, `quran-reader/verses`           | Historical traffic to the provider JSON passthrough.                                                                                                                                    | Retired in #202. Current consumers use the Reader v3 chapter and numbered verse routes.                                                                                                                                                                                                                                                                                                                                              |
+| GET `quran-reader/v2/dictionary`, `quran-reader/v2/mufradat` | Historical single-response lookups.                                                                                                                                                     | Retired in #202. Current consumers use paginated Reader v3 dictionary entries.                                                                                                                                                                                                                                                                                                                                                       |
+| GET `quran-com-mushaf/page-1`                                | Historical opening-page endpoint.                                                                                                                                                       | Retired in #202. Hosted readers use `/pages/1`. The local static preview retains its own JSON and font files.                                                                                                                                                                                                                                                                                                                        |
 
 Paths and aliases to check when migrating
 
@@ -80,6 +80,44 @@ Peak process RSS was 80,445,440 bytes for the baseline and 82,575,360 bytes in a
 A chapter fixture with sequential IDs 1–114, seven verses each, `makkah` as the provider place, Arabic `اسم`, English name `Fixture name <id>` and meaning `Fixture translation` returned 12,908 bytes through v2 and 12,905 through v3. Each new process made one token and 41 content calls in 41 requests. Node 24.22.3 first (including import), warm p50 and warm p95 were 139.71/0.440/0.926 ms for v2 and 138.81/0.517/0.982 ms for v3. The three-byte difference comes from the collection field name. Both responses retained all six item fields.
 
 `deno bundle --frozen --minify --config supabase/functions/quran-reader/deno.json supabase/functions/quran-reader/index.ts --output <temporary-file>` produced 491,330 bytes at the baseline and 492,451 bytes with the reference route. This measures bundled JavaScript, excluding deployment assets and infrastructure. The existing 20-verse and 25-occurrence limits and bounded dictionary pages provide a starting point for comparison. The fixture results do not justify a production latency or cache freshness target.
+
+## Reader cutover comparison
+
+Deno 2.9.6 on macOS arm64 ran the two verse fixtures from
+`scripts/quran/measure-baseline.mts` at `172d52d` and `1bbeae7`. For both
+revisions, omit the legacy Lane route from the harness. For `1bbeae7`, replace
+the two v2 request paths with `v3/chapters/1/verses?page=1&include=words`
+and `v3/chapters/2/verses?page=15&include=words`. Keep the same synthetic
+provider responses and invocation above. Use a fresh handler per route for
+one initial request and 40 warm requests.
+
+| Verse fixture | Body bytes v2 → v3 |  Initial / warm p50 / warm p95 v2 → v3 (ms) |
+| ------------- | -----------------: | ------------------------------------------: |
+| One word      |          255 → 240 | 6.19 / 0.073 / 0.271 → 8.37 / 0.115 / 0.348 |
+| 128 words     |    14,377 → 11,312 | 0.76 / 0.381 / 0.660 → 0.96 / 0.412 / 0.791 |
+
+Each workload made 41 handler requests, one token fetch and 41 content
+fetches, with no dictionary reads. V3 removes repeated occurrence fields
+from word objects. Local timings increased in this run. Peak process RSS
+increased from 72,941,568 to 81,379,328 bytes across the two fixtures. The
+frozen minified Reader JavaScript bundle increased from 491,330 to 672,132
+bytes. The v3 contracts and translation HTML parser contributed to bundle
+growth in the [#198 measurements](https://github.com/usmaanalii/personal-tools/issues/198#issuecomment-7950064401).
+
+The #203 retirement candidate returned identical v3 bodies and call counts.
+Its frozen minified Reader bundle was 669,230 bytes and peak process RSS was
+80,773,120 bytes in one run. Its initial/p50/p95 times were
+19.79/0.110/0.489 ms for the one-word page and 1.02/0.526/2.336 ms for
+the 128-word page. These single-run timings varied between executions.
+The required-only word fixture returned 197 and 201 bytes for the short and
+long verse with zero optional reads. The [enriched word fixture](../../scripts/quran/README.md)
+returned 25,824 bytes with one token fetch, 41 content requests, 41 morphology
+reads and six unique asset reads over 41 handler requests.
+
+The fixture run excludes the hosted gateway, network and full dictionary
+cache. Hosted cold-start latency, provider request counts, worker peak memory
+and complete deployment package size remain unmeasured here. Track full
+dictionary cache occupancy in [#141](https://github.com/usmaanalii/personal-tools/issues/141).
 
 ## Routing trial
 

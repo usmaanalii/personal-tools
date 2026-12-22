@@ -12,13 +12,12 @@ it('publishes validated words with occurrence identity and excludes verse-end ma
   expect(response.status).toBe(200)
   const body = await response.json()
   expect(body).toMatchObject({
-    verses: [
+    chapter: 1,
+    items: [
       {
         number: 1,
         words: [
           {
-            chapter: 1,
-            verse: 1,
             position: 1,
             arabic: 'بِسْمِ',
             meaning: 'In (the) name',
@@ -28,7 +27,7 @@ it('publishes validated words with occurrence identity and excludes verse-end ma
       },
     ],
   })
-  expect(body.verses[0].words).toHaveLength(1)
+  expect(body.items[0].words).toHaveLength(1)
 })
 
 it.each([
@@ -62,7 +61,8 @@ it.each([
     )
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({
-      verses: [{ number: 1, arabic: 'بِسْمِ', translationHtml: 'In the name' }],
+      chapter: 1,
+      items: [{ number: 1, arabic: 'بِسْمِ', translation: 'In the name' }],
       translationName: 'M.A.S. Abdel Haleem',
       nextPage: null,
     })
@@ -80,7 +80,7 @@ it('retains a word with a non-English gloss and returns null for meaning and tra
     ]),
   )
   expect(await response.json()).toMatchObject({
-    verses: [{ words: [{ meaning: null, transliteration: null }] }],
+    items: [{ words: [{ meaning: null, transliteration: null }] }],
   })
 })
 
@@ -94,6 +94,6 @@ it('keeps repeated words as distinct occurrences ordered by provider position', 
     )
   ).json()
   expect(
-    body.verses[0].words.map((item: { position: number }) => item.position),
+    body.items[0].words.map((item: { position: number }) => item.position),
   ).toEqual([1, 2])
 })

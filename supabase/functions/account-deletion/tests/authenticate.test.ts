@@ -23,14 +23,10 @@ function mockAccountAndBuildRequest({ anonymous = false } = {}) {
     accountId,
     sessionId,
     request: new Request(
-      'https://supabase.example/functions/v1/account-deletion',
+      `https://supabase.example/functions/v1/account-deletion/v1/intents/${crypto.randomUUID()}/confirm`,
       {
         method: 'POST',
         headers: { authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          action: 'confirm',
-          intent: crypto.randomUUID(),
-        }),
       },
     ),
   }
@@ -66,7 +62,7 @@ it('returns 401 for an anonymous account with an active session', async () => {
   expect(response.status).toBe(401)
 })
 
-it('returns 503 with verification_unavailable when the auth provider is unavailable', async () => {
+it('returns 503 with DELETION_UNAVAILABLE when the auth provider is unavailable', async () => {
   const { request } = mockAccountAndBuildRequest()
   server.use(
     http.get('https://supabase.example/auth/v1/user', () =>
@@ -87,5 +83,5 @@ it('returns 503 with verification_unavailable when the auth provider is unavaila
   })
 
   expect(response.status).toBe(503)
-  expect(await response.json()).toEqual({ error: 'verification_unavailable' })
+  expect(await response.json()).toMatchObject({ code: 'DELETION_UNAVAILABLE' })
 })

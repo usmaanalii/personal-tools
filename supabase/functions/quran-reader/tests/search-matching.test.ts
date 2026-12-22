@@ -8,41 +8,43 @@ import {
 import { buildProviderChapter } from './test-utils/search-chapters'
 
 it.each([
-  { reason: 'the query is blank', query: ' ', language: 'arabic', page: '1' },
+  { reason: 'the query is blank', query: ' ', language: 'arabic' },
   {
     reason: 'the query exceeds 100 characters',
     query: 'a'.repeat(101),
     language: 'english',
-    page: '1',
   },
   {
     reason: 'the language is unsupported',
     query: 'mercy',
     language: 'en',
-    page: '1',
   },
   {
-    reason: 'the page is zero',
+    reason: 'the cursor is malformed',
     query: 'mercy',
     language: 'english',
-    page: '0',
+    cursor: 'invalid',
   },
   {
-    reason: 'the page starts with a zero',
+    reason: 'the cursor is empty',
     query: 'mercy',
     language: 'english',
-    page: '02',
+    cursor: '',
   },
   {
-    reason: 'the page exceeds three digits',
+    reason: 'the cursor exceeds the supported length',
     query: 'mercy',
     language: 'english',
-    page: '1000',
+    cursor: 'x'.repeat(2049),
   },
 ])(
   'returns 400 without requesting a token when $reason',
-  async ({ query, language, page }) => {
-    const params = new URLSearchParams({ query, language, page })
+  async ({ query, language, cursor }) => {
+    const params = new URLSearchParams({
+      query,
+      language,
+      ...(cursor !== undefined && { cursor }),
+    })
     let tokenRequests = 0
     server.use(
       http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () => {
@@ -53,22 +55,24 @@ it.each([
     )
 
     const response = await buildQuranHandler()(
-      buildQuranRequest(`v2/search?${params}`),
+      buildQuranRequest(`v3/search?${params}`),
     )
 
     expect(response.status).toBe(400)
-    expect(await response.json()).toEqual({ error: 'Invalid search request.' })
+    expect(await response.json()).toMatchObject({ status: 400 })
     expect(tokenRequests).toBe(0)
   },
 )
 
-it('returns 400 for repeated search page parameters', async () => {
+it('returns 400 for repeated search cursor parameters', async () => {
   const response = await buildQuranHandler()(
-    buildQuranRequest('v2/search?query=mercy&language=english&page=1&page=2'),
+    buildQuranRequest(
+      'v3/search?query=mercy&language=english&cursor=a&cursor=b',
+    ),
   )
 
   expect(response.status).toBe(400)
-  expect(await response.json()).toEqual({ error: 'Invalid content request.' })
+  expect(await response.json()).toMatchObject({ code: 'INVALID_QUERY' })
 })
 
 it('returns 429 when a search result verse is throttled', async () => {
@@ -99,12 +103,12 @@ it('returns 429 when a search result verse is throttled', async () => {
   )
 
   const response = await buildQuranHandler()(
-    buildQuranRequest('v2/search?query=العالمين&language=arabic'),
+    buildQuranRequest('v3/search?query=العالمين&language=arabic'),
   )
 
   expect(response.status).toBe(429)
-  expect(await response.json()).toEqual({
-    error: 'Quran search is temporarily unavailable. Please try again.',
+  expect(await response.json()).toMatchObject({
+    code: 'RATE_LIMITED',
   })
 })
 
@@ -155,12 +159,12 @@ it('returns canonical Arabic with a range for a marked phrase', async () => {
 
   const response = await buildQuranHandler()(
     buildQuranRequest(
-      `v2/search?${new URLSearchParams({ query, language: 'arabic' })}`,
+      `v3/search?${new URLSearchParams({ query, language: 'arabic' })}`,
     ),
   )
 
   expect(await response.json()).toMatchObject({
-    results: [
+    items: [
       { arabic, arabicMatches: [{ start: prefix.length, end: arabic.length }] },
     ],
   })
@@ -237,15 +241,15 @@ it.each([
 
     const response = await buildQuranHandler()(
       buildQuranRequest(
-        `v2/search?${new URLSearchParams({ query, language: 'arabic' })}`,
+        `v3/search?${new URLSearchParams({ query, language: 'arabic' })}`,
       ),
     )
 
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({
       status: 'ready',
-      results: [verse],
-      nextPage: null,
+      items: [verse],
+      nextCursor: null,
       coverage: 'limited',
     })
   },
@@ -303,13 +307,13 @@ it.each([
 
     const response = await buildQuranHandler()(
       buildQuranRequest(
-        `v2/search?${new URLSearchParams({ query, language: 'arabic' })}`,
+        `v3/search?${new URLSearchParams({ query, language: 'arabic' })}`,
       ),
     )
 
     expect(await response.json()).toEqual({
       status: 'ready',
-      results: [
+      items: [
         {
           chapter: 17,
           verse: number,
@@ -319,7 +323,7 @@ it.each([
           translationName: 'M.A.S. Abdel Haleem',
         },
       ],
-      nextPage: null,
+      nextCursor: null,
       coverage: 'limited',
     })
   },
@@ -358,14 +362,14 @@ it('returns no results for a reversed Arabic phrase', async () => {
 
   const response = await buildQuranHandler()(
     buildQuranRequest(
-      `v2/search?${new URLSearchParams({ query, language: 'arabic' })}`,
+      `v3/search?${new URLSearchParams({ query, language: 'arabic' })}`,
     ),
   )
 
   expect(await response.json()).toEqual({
     status: 'ready',
-    results: [],
-    nextPage: null,
+    items: [],
+    nextCursor: null,
     coverage: 'limited',
   })
 })
@@ -391,13 +395,13 @@ it('returns no English search results when the provider omits navigation', async
   )
 
   const response = await buildQuranHandler()(
-    buildQuranRequest('v2/search?query=mercy&language=english'),
+    buildQuranRequest('v3/search?query=mercy&language=english'),
   )
 
   expect(await response.json()).toEqual({
     status: 'ready',
-    results: [],
-    nextPage: null,
+    items: [],
+    nextCursor: null,
     coverage: 'limited',
   })
 })

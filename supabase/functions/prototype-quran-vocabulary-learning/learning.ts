@@ -23,7 +23,7 @@ export function createLearningOperations(
   }
 
   async function withMeanings(
-    rows: Awaited<ReturnType<typeof storage.listRows>>,
+    rows: Awaited<ReturnType<typeof storage.libraryPage>>['rows'],
   ) {
     if (rows.length === 0) return []
 
@@ -38,9 +38,6 @@ export function createLearningOperations(
   }
 
   return {
-    async library(authorization: string, ownerId: string) {
-      return withMeanings(await storage.listRows(authorization, ownerId))
-    },
     async libraryPage(
       authorization: string,
       limit: number,

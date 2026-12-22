@@ -23,10 +23,6 @@ export {
   MufradatEntryIdSchema,
   MufradatEntrySchema,
   type MufradatEntry,
-  MufradatResponseSchema,
-  type MufradatResponse,
-  MufradatCompleteResponseSchema,
-  type MufradatCompleteResponse,
 } from './quran-mufradat.ts'
 
 export {

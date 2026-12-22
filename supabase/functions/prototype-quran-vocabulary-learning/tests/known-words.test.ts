@@ -4,6 +4,7 @@ import { vocabularyIdentityVersion } from '../../../../packages/api-contracts/sr
 import { server } from '../../tests/server.ts'
 import {
   authorization,
+  buildResourceRequest,
   createTestLearningEndpoint,
   identity,
   mockSignedInOwner,
@@ -11,20 +12,6 @@ import {
   ownerId,
   supabaseUrl,
 } from '../test-utils/learning.ts'
-
-function buildLearningRequest(
-  body: object,
-  { leadingWhitespace = '' }: { readonly leadingWhitespace?: string } = {},
-) {
-  return new Request(supabaseUrl, {
-    method: 'POST',
-    headers: {
-      authorization,
-      'content-type': 'application/json',
-    },
-    body: leadingWhitespace + JSON.stringify(body),
-  })
-}
 
 test('returns 200 and an undo receipt when the owner removes a word without a translation', async () => {
   const endpoint = createTestLearningEndpoint({ meanings: {} })
@@ -45,7 +32,7 @@ test('returns 200 and an undo receipt when the owner removes a word without a tr
   )
 
   const response = await endpoint(
-    buildLearningRequest({ action: 'remove', occurrence }),
+    buildResourceRequest(`/${occurrence}/removals`, { method: 'POST' }),
   )
 
   expect(response.status).toBe(200)
@@ -57,11 +44,13 @@ test('returns 422 when the selected occurrence lacks a contextual translation', 
   mockSignedInOwner()
 
   const response = await endpoint(
-    buildLearningRequest({ action: 'learn', occurrence }),
+    buildResourceRequest(`/${occurrence}`, { method: 'PUT' }),
   )
 
   expect(response.status).toBe(422)
-  expect(await response.json()).toEqual({ error: 'word_unavailable' })
+  expect(await response.json()).toMatchObject({
+    code: 'OCCURRENCE_UNAVAILABLE',
+  })
 })
 
 test('returns the learned occurrence and timestamp for a translated word', async () => {
@@ -92,7 +81,7 @@ test('returns the learned occurrence and timestamp for a translated word', async
   )
 
   const response = await endpoint(
-    buildLearningRequest({ action: 'learn', occurrence }),
+    buildResourceRequest(`/${occurrence}`, { method: 'PUT' }),
   )
 
   expect(response.status).toBe(200)
@@ -121,7 +110,9 @@ test('undo returns the original occurrence and learning time for the signed-in o
   )
 
   const response = await endpoint(
-    buildLearningRequest({ action: 'undo', occurrence, removalId }),
+    buildResourceRequest(`/${occurrence}/removals/${removalId}/undo`, {
+      method: 'POST',
+    }),
   )
 
   expect(response.status).toBe(200)
@@ -148,11 +139,13 @@ test('returns 409 when PostgREST returns an empty record for a superseded remova
   )
 
   const response = await endpoint(
-    buildLearningRequest({ action: 'undo', occurrence, removalId }),
+    buildResourceRequest(`/${occurrence}/removals/${removalId}/undo`, {
+      method: 'POST',
+    }),
   )
 
   expect(response.status).toBe(409)
-  expect(await response.json()).toEqual({ error: 'removal_changed' })
+  expect(await response.json()).toMatchObject({ code: 'REMOVAL_CHANGED' })
 })
 
 test('page lookup returns known for equivalent occurrences and keeps unresolved words distinct', async () => {
@@ -181,15 +174,17 @@ test('page lookup returns known for equivalent occurrences and keeps unresolved 
   )
 
   const response = await endpoint(
-    buildLearningRequest({
-      action: 'page',
-      occurrences: [occurrence, equivalent, different, unresolved],
+    buildResourceRequest('/status', {
+      method: 'POST',
+      body: JSON.stringify({
+        occurrences: [occurrence, equivalent, different, unresolved],
+      }),
     }),
   )
 
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual({
-    results: [
+    items: [
       { occurrence, status: 'known' },
       { occurrence: equivalent, status: 'known' },
       { occurrence: different, status: 'unknown' },
@@ -203,9 +198,9 @@ test('allows the configured reader origin to preflight an authenticated request'
   const origin = 'https://reader.example'
 
   const response = await endpoint(
-    new Request(supabaseUrl, {
+    buildResourceRequest('/status', {
       method: 'OPTIONS',
-      headers: { origin, 'access-control-request-method': 'POST' },
+      origin,
     }),
   )
 
@@ -216,32 +211,7 @@ test('allows the configured reader origin to preflight an authenticated request'
   )
 })
 
-test('returns 400 for a learning request above the vocabulary body limit', async () => {
-  const endpoint = createTestLearningEndpoint()
-  mockSignedInOwner()
-  server.use(
-    http.post(
-      `${supabaseUrl}/rest/v1/rpc/prototype_quran_vocabulary__learn_word`,
-      () =>
-        HttpResponse.json({
-          occurrence,
-          learned_at: '2026-12-20T14:30:00.000Z',
-        }),
-    ),
-  )
-
-  const response = await endpoint(
-    buildLearningRequest(
-      { action: 'learn', occurrence },
-      { leadingWhitespace: ' '.repeat(4096) },
-    ),
-  )
-
-  expect(response.status).toBe(400)
-  expect(await response.json()).toEqual({ error: 'invalid_request' })
-})
-
-test('returns the original contextual meanings for the owner’s learned words across storage pages', async () => {
+test('returns the original contextual meanings for the owner’s learned words', async () => {
   const anotherOccurrence = '1:1:1'
   const anotherIdentity = 'بِسْم'
   const learnedAt = '2026-12-20T14:30:00.000Z'
@@ -250,41 +220,35 @@ test('returns the original contextual meanings for the owner’s learned words a
   })
   mockSignedInOwner()
   server.use(
-    http.get(
-      `${supabaseUrl}/rest/v1/prototype_quran_vocabulary__known_words`,
+    http.post(
+      `${supabaseUrl}/rest/v1/rpc/prototype_quran_vocabulary__library_page`,
       ({ request }) => {
         if (request.headers.get('authorization') !== authorization) {
           return new HttpResponse(null, { status: 401 })
         }
 
-        const cursor = new URL(request.url).searchParams.get('identity_key')
-
-        if (!cursor) {
-          return HttpResponse.json([
+        return HttpResponse.json({
+          total_learned: 2,
+          rows: [
             {
               occurrence: anotherOccurrence,
               identity_key: anotherIdentity,
               learned_at: learnedAt,
             },
-          ])
-        }
-
-        if (cursor === `gt.${anotherIdentity}`) {
-          return HttpResponse.json([
             { occurrence, identity_key: identity, learned_at: learnedAt },
-          ])
-        }
-
-        return HttpResponse.json([])
+          ],
+        })
       },
     ),
   )
 
-  const response = await endpoint(buildLearningRequest({ action: 'library' }))
+  const response = await endpoint(buildResourceRequest())
 
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual({
-    results: [
+    totalLearned: 2,
+    nextCursor: null,
+    items: [
       {
         occurrence: anotherOccurrence,
         identityKey: anotherIdentity,

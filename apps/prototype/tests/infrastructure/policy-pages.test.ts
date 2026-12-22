@@ -41,7 +41,10 @@ it.each(['true', undefined])(
     onTestFinished(() => rm(outDir, { recursive: true, force: true }))
     vi.stubEnv('VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE', undefined)
     vi.stubEnv('VITE_QURAN_COM_MUSHAF_PREVIEW', previewFlag)
-    vi.stubEnv('VITE_QURAN_COM_MUSHAF_HOSTED_URL', 'https://example.org/page-1')
+    vi.stubEnv(
+      'VITE_QURAN_COM_MUSHAF_HOSTED_URL',
+      'https://example.org/pages/1',
+    )
     onTestFinished(() => {
       vi.unstubAllEnvs()
     })

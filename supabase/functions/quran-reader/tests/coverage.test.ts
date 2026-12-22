@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { createQuranHandler } from '../handler'
 import { createCoverageLookup, type CoverageIndex } from '../coverage'
-import { CoverageLookupResponseSchema } from '../../../../packages/api-contracts/src/quran-coverage'
+import { CoveragePageResponseSchema } from '../../../../packages/api-contracts/src/quran-coverage'
 
 const origin = 'https://usmaanalii.github.io'
 
@@ -12,7 +12,7 @@ function requestCoverage(
   const params = new URLSearchParams(parameters)
   return handler(
     new Request(
-      `https://example.test/functions/v1/quran-reader/v2/coverage/lookup?${params}`,
+      `https://example.test/functions/v1/quran-reader/v3/coverage?${params}`,
       { headers: { Origin: origin } },
     ),
   )
@@ -51,11 +51,11 @@ it('returns ordered word pages and rejects cursors for a different word or corpu
   const firstResponse = await lookup('كان')
 
   expect(firstResponse.status).toBe(200)
-  const first = CoverageLookupResponseSchema.parse(await firstResponse.json())
+  const first = CoveragePageResponseSchema.parse(await firstResponse.json())
   if (first.mode !== 'word' || !first.nextCursor)
     throw new Error('Expected a word continuation')
   expect(first.total).toBe(26)
-  expect(first.occurrences).toEqual(words.slice(0, 25))
+  expect(first.items).toEqual(words.slice(0, 25))
 
   const next = await lookup('كَانَ', first.nextCursor)
 
@@ -63,21 +63,21 @@ it('returns ordered word pages and rejects cursors for a different word or corpu
   expect(await next.json()).toEqual({
     mode: 'word',
     total: 26,
-    occurrences: words.slice(25),
+    items: words.slice(25),
     nextCursor: null,
   })
 
   const differentWord = await lookup('كاتب', first.nextCursor)
   expect(differentWord.status).toBe(400)
-  expect(await differentWord.json()).toEqual({
-    error: 'Restart the lookup to see current results.',
+  expect(await differentWord.json()).toMatchObject({
+    code: 'INVALID_CURSOR',
   })
 
   index = { ...index, revision: 'updated' }
   const staleRevision = await lookup('كان', first.nextCursor)
   expect(staleRevision.status).toBe(400)
-  expect(await staleRevision.json()).toEqual({
-    error: 'Restart the lookup to see current results.',
+  expect(await staleRevision.json()).toMatchObject({
+    code: 'INVALID_CURSOR',
   })
 })
 
@@ -120,7 +120,7 @@ it('returns word-level dictionary coverage without Quran Foundation credentials'
     mode: 'word',
     total: 1,
     nextCursor: null,
-    occurrences: [
+    items: [
       {
         chapter: 1,
         verse: 1,

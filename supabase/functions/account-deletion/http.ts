@@ -11,10 +11,6 @@ export function getDeletionPath(request: Request) {
   return new URL(request.url).pathname.replace(/^\/functions\/v1\//, '/')
 }
 
-export function isLegacyDeletionPath(path: string) {
-  return path === '/' || path === functionPath || path === `${functionPath}/`
-}
-
 export function matchDeletionIntentRoute(path: string) {
   if (path === intentsPath) return { action: 'begin' } as const
   if (!path.startsWith(`${intentsPath}/`)) return undefined

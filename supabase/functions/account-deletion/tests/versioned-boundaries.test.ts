@@ -4,6 +4,45 @@ import { createAccountDeletionEndpoint } from '../endpoint'
 import { server } from '../../tests/server'
 import { mockSignedInAccountAndBuildRequest } from './test-utils/signed-in'
 
+it('returns a private 404 for a confirmation sent to the retired root', async () => {
+  const { request, settings, supabaseUrl } =
+    mockSignedInAccountAndBuildRequest()
+  const claim = vi.fn()
+  server.use(
+    http.post(`${supabaseUrl}/rest/v1/rpc/claim_account_deletion`, () => {
+      claim()
+      return HttpResponse.json('pending')
+    }),
+  )
+
+  const response = await createAccountDeletionEndpoint(settings)(
+    request({ action: 'confirm', intent: crypto.randomUUID() }),
+  )
+
+  expect(response.status).toBe(404)
+  expect(response.headers.get('cache-control')).toBe('no-store')
+  expect(await response.json()).toMatchObject({
+    status: 404,
+    code: 'NOT_FOUND',
+  })
+  expect(claim).not.toHaveBeenCalled()
+})
+
+it('returns 404 for preflight on the retired account deletion root', async () => {
+  const { settings, supabaseUrl } = mockSignedInAccountAndBuildRequest()
+  const origin = new URL(settings.callbacks.playground).origin
+
+  const response = await createAccountDeletionEndpoint(settings)(
+    new Request(`${supabaseUrl}/functions/v1/account-deletion`, {
+      method: 'OPTIONS',
+      headers: { origin, 'access-control-request-method': 'POST' },
+    }),
+  )
+
+  expect(response.status).toBe(404)
+  expect(response.headers.has('access-control-allow-methods')).toBe(false)
+})
+
 it.each([
   '/v1/unknown',
   `/v1/intents/${crypto.randomUUID()}/unknown`,

@@ -9,6 +9,34 @@ export const occurrence = '2:2:2'
 export const identity = 'كِتَٰب'
 export const authorization = 'Bearer user-session'
 
+export function buildResourceRequest(
+  suffix = '',
+  {
+    method = 'GET',
+    body,
+    token = authorization,
+    origin,
+  }: {
+    readonly method?: string
+    readonly body?: string
+    readonly token?: string
+    readonly origin?: string
+  } = {},
+) {
+  return new Request(
+    `${supabaseUrl}/functions/v1/prototype-quran-vocabulary-learning/v1/me/learned-words${suffix}`,
+    {
+      method,
+      headers: {
+        ...(token && { authorization: token }),
+        ...(origin && { origin }),
+        ...(body !== undefined && { 'content-type': 'application/json' }),
+      },
+      body,
+    },
+  )
+}
+
 export function createTestLearningEndpoint({
   meanings = { [occurrence]: 'the Book' },
   entries = { [occurrence]: identity },

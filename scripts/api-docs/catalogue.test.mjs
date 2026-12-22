@@ -23,8 +23,24 @@ function generate(scope) {
   )
 }
 
+test('publishes the seven Reader v3 reads and numbered Mushaf as the public API', () => {
+  const { paths } = JSON.parse(generate('public-candidate'))
+  const reader = '/functions/v1/quran-reader/v3'
+
+  assert.deepEqual(Object.keys(paths).sort(), [
+    '/functions/v1/quran-com-mushaf/pages/{page}',
+    `${reader}/chapters`,
+    `${reader}/chapters/{chapter}/verses`,
+    `${reader}/chapters/{chapter}/verses/{verse}/words/{position}`,
+    `${reader}/coverage`,
+    `${reader}/dictionaries/lane/entries`,
+    `${reader}/dictionaries/mufradat/entries`,
+    `${reader}/search`,
+  ])
+})
+
 test('generates a repeatable, structurally valid OpenAPI 3.1 catalogue with additive chapter fields', async () => {
-  const path = '/functions/v1/quran-reader/v2/chapters'
+  const path = '/functions/v1/quran-reader/v3/chapters'
 
   const output = generate('full')
 
@@ -32,74 +48,32 @@ test('generates a repeatable, structurally valid OpenAPI 3.1 catalogue with addi
   const operation = document.paths[path].get
   const response = operation.responses[200].content['application/json'].schema
   assert.equal(document.openapi, '3.1.0')
-  assert.equal(operation.operationId, 'getQuranChapters')
+  assert.equal(operation.operationId, 'listQuranChapterCatalogue')
   assert.deepEqual(operation.security, [])
-  assert.deepEqual(response.required, ['chapters'])
-  assert.ok(response.properties.chapters.items.required.includes('id'))
+  assert.deepEqual(response.required, ['items'])
+  assert.ok(response.properties.items.items.required.includes('id'))
   assert.notEqual(response.additionalProperties, false)
   await assertOpenApiStructure(output)
   assert.equal(generate('full'), output)
 })
 
-test('documents all retained Quran Reader routes', () => {
-  const prefix = '/functions/v1/quran-reader/'
-
+test('documents the verse page path coordinate and optional query parameters', () => {
   const { paths } = JSON.parse(generate('full'))
-  const reader = Object.fromEntries(
-    Object.entries(paths)
-      .filter(([path]) => path.startsWith(prefix))
-      .map(([path, item]) => [path.slice(prefix.length), item.get]),
-  )
+  const operation =
+    paths['/functions/v1/quran-reader/v3/chapters/{chapter}/verses'].get
 
-  assert.deepEqual(Object.keys(reader).sort(), [
-    'v2/chapters',
-    'v2/coverage/lookup',
-    'v2/dictionary/entries',
-    'v2/mufradat/entries',
-    'v2/search',
-    'v2/verses',
-    'v2/word-details',
-    'v3/chapters',
-    'v3/chapters/{chapter}/verses',
-    'v3/chapters/{chapter}/verses/{verse}/words/{position}',
-    'v3/coverage',
-    'v3/dictionaries/lane/entries',
-    'v3/dictionaries/mufradat/entries',
-    'v3/search',
-  ])
   assert.deepEqual(
-    reader['v2/verses'].parameters.map(({ name, required }) => [
+    operation.parameters.map(({ name, in: location, required }) => [
       name,
+      location,
       Boolean(required),
     ]),
     [
-      ['chapter', true],
-      ['page', false],
-      ['wordFields', false],
-      ['include', false],
+      ['chapter', 'path', true],
+      ['page', 'query', false],
+      ['include', 'query', false],
     ],
   )
-  assert.equal(
-    reader['v2/verses'].parameters.find(({ name }) => name === 'page').schema
-      .default,
-    1,
-  )
-  assert.deepEqual(Object.keys(reader['v2/coverage/lookup'].responses), [
-    '200',
-    '400',
-    '403',
-    '429',
-    '503',
-  ])
-  assert.deepEqual(Object.keys(reader['v2/word-details'].responses), [
-    '200',
-    '400',
-    '403',
-    '404',
-    '429',
-    '502',
-    '503',
-  ])
 })
 
 test('documents only numbered Mushaf pages with page identity and font digest', () => {
@@ -134,75 +108,28 @@ test('documents only numbered Mushaf pages with page identity and font digest', 
   )
 })
 
-test('includes signed-in actions and the v3 reader routes only in the full catalogue', () => {
+test('includes only versioned signed-in operations in the full catalogue', () => {
   const accountPath = '/functions/v1/account-deletion'
   const vocabularyPath = '/functions/v1/prototype-quran-vocabulary-learning'
-  const referencePath = '/functions/v1/quran-reader/v3/chapters'
-
-  const versePagePath =
-    '/functions/v1/quran-reader/v3/chapters/{chapter}/verses'
-
   const full = JSON.parse(generate('full'))
   const candidate = JSON.parse(generate('public-candidate'))
+  const privatePaths = Object.keys(full.paths).filter(
+    (path) => path.startsWith(accountPath) || path.startsWith(vocabularyPath),
+  )
 
-  const account = full.paths[accountPath]?.post
-  const vocabulary = full.paths[vocabularyPath]?.post
-  assert.deepEqual(account?.security, [{ userBearer: [] }])
-  assert.deepEqual(vocabulary?.security, [{ userBearer: [] }])
-  assert.equal(full.components.securitySchemes.userBearer.scheme, 'bearer')
-  assert.deepEqual(
-    account.requestBody.content['application/json'].schema.oneOf.map(
-      ({ properties }) => properties.action.const,
-    ),
-    ['confirm', 'begin', 'verify', 'cancel'],
-  )
-  assert.deepEqual(
-    vocabulary.requestBody.content['application/json'].schema.oneOf.map(
-      ({ properties }) => properties.action.const,
-    ),
-    ['library', 'page', 'learn', 'remove', 'undo'],
-  )
-  assert.deepEqual(Object.keys(account.responses), [
-    '200',
-    '201',
-    '202',
-    '204',
-    '400',
-    '401',
-    '403',
-    '409',
-    '429',
-    '503',
-  ])
-  assert.equal(account.responses[204].content, undefined)
-  assert.deepEqual(Object.keys(vocabulary.responses), [
-    '200',
-    '400',
-    '401',
-    '403',
-    '409',
-    '422',
-    '503',
-  ])
-  assert.ok(full.paths[referencePath]?.get)
-  assert.ok(full.paths[versePagePath]?.get)
-  assert.deepEqual(
-    Object.keys(candidate.paths),
-    Object.keys(full.paths).filter(
-      (path) =>
-        ![accountPath, vocabularyPath].includes(path) &&
-        !path.startsWith(`${vocabularyPath}/`) &&
-        !path.startsWith(`${accountPath}/`) &&
-        !path.startsWith('/functions/v1/quran-reader/v3/'),
-    ),
-  )
-  assert.equal(candidate.components?.securitySchemes?.userBearer, undefined)
+  assert.equal(privatePaths.length, 9)
   assert.ok(
-    candidate.tags.every(
-      ({ name }) =>
-        !account.tags.includes(name) && !vocabulary.tags.includes(name),
+    privatePaths.every(
+      (path) =>
+        path.startsWith(`${accountPath}/v1/`) ||
+        path.startsWith(`${vocabularyPath}/v1/`),
     ),
   )
+  assert.equal(full.paths[accountPath], undefined)
+  assert.equal(full.paths[vocabularyPath], undefined)
+  assert.equal(full.components.securitySchemes.userBearer.scheme, 'bearer')
+  assert.ok(privatePaths.every((path) => candidate.paths[path] === undefined))
+  assert.equal(candidate.components?.securitySchemes?.userBearer, undefined)
 })
 
 test('requires an explicit catalogue scope before writing a specification', () => {
@@ -216,7 +143,7 @@ test('requires an explicit catalogue scope before writing a specification', () =
 })
 
 test('rejects a catalogue missing a routed operation', () => {
-  const path = '/functions/v1/quran-reader/v2/chapters'
+  const path = '/functions/v1/quran-reader/v3/chapters'
   const document = JSON.parse(generate('full'))
   delete document.paths[path]
 
@@ -229,7 +156,7 @@ test('rejects a catalogue that still documents a retired route', () => {
   const path = '/functions/v1/quran-reader/v2/retired-chapters'
   const document = JSON.parse(generate('full'))
   document.paths[path] =
-    document.paths['/functions/v1/quran-reader/v2/chapters']
+    document.paths['/functions/v1/quran-reader/v3/chapters']
 
   assert.throws(() => assertOperationCoverage(document.paths, 'full'), {
     message: `Unrouted OpenAPI operation: GET ${path}`,
@@ -237,7 +164,7 @@ test('rejects a catalogue that still documents a retired route', () => {
 })
 
 test('rejects an OpenAPI response missing its required description', async () => {
-  const path = '/functions/v1/quran-reader/v2/chapters'
+  const path = '/functions/v1/quran-reader/v3/chapters'
   const document = JSON.parse(generate('full'))
   delete document.paths[path].get.responses[200].description
 
@@ -253,7 +180,7 @@ test('rejects an OpenAPI response reference to a separate file', async (t) => {
   const responseFile = join(directory, 'response.json')
   const document = JSON.parse(generate('full'))
   const responses =
-    document.paths['/functions/v1/quran-reader/v2/chapters'].get.responses
+    document.paths['/functions/v1/quran-reader/v3/chapters'].get.responses
   await writeFile(responseFile, JSON.stringify(responses[200]))
 
   responses[200] = { $ref: pathToFileURL(responseFile).href }

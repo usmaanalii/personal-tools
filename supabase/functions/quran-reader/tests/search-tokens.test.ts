@@ -53,13 +53,13 @@ it('renews a rejected Search token and reuses the Content token', async () => {
   const handler = buildQuranHandler()
   expect((await handler(buildQuranRequest())).status).toBe(200)
   const response = await handler(
-    buildQuranRequest('v2/search?query=mercy&language=english'),
+    buildQuranRequest('v3/search?query=mercy&language=english'),
   )
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual({
     status: 'ready',
-    results: [],
-    nextPage: null,
+    items: [],
+    nextCursor: null,
     coverage: 'limited',
   })
   expect((await handler(buildQuranRequest())).status).toBe(200)
@@ -117,12 +117,12 @@ it('renews a rejected Content token while enriching a search result', async () =
     ),
   )
   const response = await buildQuranHandler()(
-    buildQuranRequest('v2/search?query=mercy&language=english'),
+    buildQuranRequest('v3/search?query=mercy&language=english'),
   )
   expect(response.status).toBe(200)
   expect(await response.json()).toMatchObject({
     status: 'ready',
-    results: [{ chapter: 1, verse: 3, translation: 'Merciful' }],
+    items: [{ chapter: 1, verse: 3, translation: 'Merciful' }],
   })
   expect(contentTokens).toBe(2)
 })

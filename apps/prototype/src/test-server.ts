@@ -7,8 +7,6 @@ import { chapters, alFatihah } from '../quran/quran-fixtures.test-data'
 const config = getSupabaseConfig()
 if (!config) throw new Error('Supabase test configuration is missing.')
 
-export const quranEndpoint = `${config.supabaseUrl}/functions/v1/quran-reader/v2`
-
 export const searchEndpoint = `${config.supabaseUrl}/functions/v1/quran-reader/v3/search`
 
 export const chapterCatalogueEndpoint = `${config.supabaseUrl}/functions/v1/quran-reader/v3/chapters`

@@ -9,10 +9,22 @@ export function getDocumentedOperation(request: Request) {
   const { pathname } = new URL(request.url)
   const method = request.method.toLowerCase()
   assert.ok(
-    method === 'get' || method === 'post',
+    method === 'get' || method === 'post' || method === 'put',
     `Unsupported test method ${method}`,
   )
-  const operation = document.paths?.[pathname]?.[method]
+  const segments = pathname.split('/')
+  const paths = document.paths ?? {}
+  const template = Object.keys(paths).find((path) => {
+    const parts = path.split('/')
+
+    return (
+      parts.length === segments.length &&
+      parts.every(
+        (part, index) => part === segments[index] || /^\{[^}]+\}$/.test(part),
+      )
+    )
+  })
+  const operation = (paths[pathname] ?? (template && paths[template]))?.[method]
   assert.ok(
     operation,
     `Missing OpenAPI operation: ${request.method} ${pathname}`,

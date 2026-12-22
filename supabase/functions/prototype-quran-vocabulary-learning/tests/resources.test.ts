@@ -5,6 +5,7 @@ import { vocabularyIdentityVersion } from '../../../../packages/api-contracts/sr
 import { server } from '../../tests/server.ts'
 import {
   authorization,
+  buildResourceRequest,
   createTestLearningEndpoint,
   identity,
   mockSignedInOwner,
@@ -49,34 +50,6 @@ test('POST status returns ordered known, unknown and unresolved occurrences with
     ],
   })
 })
-
-function buildResourceRequest(
-  suffix = '',
-  {
-    method = 'GET',
-    body,
-    token = authorization,
-    origin,
-  }: {
-    readonly method?: string
-    readonly body?: string
-    readonly token?: string
-    readonly origin?: string
-  } = {},
-) {
-  return new Request(
-    `${supabaseUrl}/functions/v1/prototype-quran-vocabulary-learning/v1/me/learned-words${suffix}`,
-    {
-      method,
-      headers: {
-        ...(token && { authorization: token }),
-        ...(origin && { origin }),
-        ...(body !== undefined && { 'content-type': 'application/json' }),
-      },
-      body,
-    },
-  )
-}
 
 test('POST status returns private 400 Problem Details for an oversized JSON body', async () => {
   const endpoint = createTestLearningEndpoint()
@@ -283,6 +256,35 @@ test('an unknown versioned path cannot dispatch a legacy learning action', async
   )
 
   expect(response.status).toBe(404)
+  expect(await response.json()).toMatchObject({
+    status: 404,
+    code: 'ROUTE_NOT_FOUND',
+  })
+})
+
+test('returns a private 404 for a status action sent to the retired vocabulary root', async () => {
+  const endpoint = createTestLearningEndpoint()
+  mockSignedInOwner()
+  server.use(
+    http.post(
+      `${supabaseUrl}/rest/v1/rpc/prototype_quran_vocabulary__known_keys`,
+      () => HttpResponse.json([identity]),
+    ),
+  )
+
+  const response = await endpoint(
+    new Request(
+      `${supabaseUrl}/functions/v1/prototype-quran-vocabulary-learning`,
+      {
+        method: 'POST',
+        headers: { authorization, 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'page', occurrences: [occurrence] }),
+      },
+    ),
+  )
+
+  expect(response.status).toBe(404)
+  expect(response.headers.get('cache-control')).toBe('no-store')
   expect(await response.json()).toMatchObject({
     status: 404,
     code: 'ROUTE_NOT_FOUND',

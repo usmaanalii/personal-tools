@@ -54,6 +54,20 @@ function buildVersesResponse(status = 'available') {
   }
 }
 
+function buildVersePage(status) {
+  const { verses, ...page } = buildVersesResponse(status)
+
+  return {
+    ...page,
+    chapter: 1,
+    items: verses.map(({ translationHtml, words, ...verse }) => ({
+      ...verse,
+      translation: translationHtml,
+      words: words.map(({ chapter, verse, ...word }) => word),
+    })),
+  }
+}
+
 function mockHostedResponsesAndGetRoutes(t, overrides = {}) {
   const coverage = { status: 'indexed', count: 1, basis: 'root' }
   const entry = {
@@ -70,58 +84,18 @@ function mockHostedResponsesAndGetRoutes(t, overrides = {}) {
       },
     ],
   }
+  const retired = { error: 'Invalid content request.' }
   const routes = {
-    '/quran-reader/v2/chapters': [
-      200,
-      {
-        chapters: [
-          {
-            id: 1,
-            name: 'Al-Fatihah',
-            arabic: 'الفاتحة',
-            meaning: 'The Opening',
-            verses: 7,
-            place: 'Meccan',
-          },
-        ],
-      },
+    '/quran-reader/v2/chapters': [400, retired],
+    '/quran-reader/v2/verses?chapter=1': [400, retired],
+    '/quran-reader/v2/search?query=mercy&language=english': [400, retired],
+    '/quran-reader/v2/word-details?chapter=1&verse=1&position=1': [
+      400,
+      retired,
     ],
-    '/quran-reader/v2/verses?chapter=1': [200, buildVersesResponse()],
-    '/quran-reader/v2/dictionary/entries?root=كتب': [
-      200,
-      {
-        entries: [{ id: entry.id, entry }],
-        entryIds: [entry.id],
-        revision: 'b'.repeat(64),
-        nextCursor: null,
-      },
-    ],
-    '/quran-reader/v2/mufradat/entries?root=رحم': [
-      200,
-      {
-        status: 'matched',
-        entry: {
-          id: 'jk-l1',
-          headword: 'رحم',
-          startLine: 1,
-          endLine: 1,
-          raw: 'رحم',
-          paragraphs: ['رحم'],
-          pages: [],
-          sourceUrl: `https://github.com/OpenITI/0525AH/blob/${'c'.repeat(40)}/data/0502RaghibIsbahani/0502RaghibIsbahani.Mufradat/0502RaghibIsbahani.Mufradat.JK001150-ara1#L1-L1`,
-        },
-      },
-    ],
-    '/quran-reader/v2/coverage/lookup?mode=root&query=كتب': [
-      200,
-      {
-        mode: 'root',
-        root: 'كتب',
-        total: 1,
-        lane: coverage,
-        mufradat: coverage,
-      },
-    ],
+    '/quran-reader/v2/dictionary/entries?root=كتب': [400, retired],
+    '/quran-reader/v2/mufradat/entries?root=رحم': [400, retired],
+    '/quran-reader/v2/coverage/lookup?mode=root&query=كتب': [400, retired],
     '/quran-reader/chapters': [400, { error: 'Invalid content request.' }],
     '/quran-reader/verses?chapter=1': [
       400,
@@ -135,34 +109,25 @@ function mockHostedResponsesAndGetRoutes(t, overrides = {}) {
       400,
       { error: 'Invalid content request.' },
     ],
-    '/quran-reader/v2/verses?chapter=115': [
-      400,
-      { error: 'Invalid chapter or page.' },
-    ],
+    '/quran-reader/v3/chapters/115/verses': [400, { code: 'INVALID_QUERY' }],
     ...overrides,
   }
   const v3 = {
-    '/v3/chapters': { items: routes['/quran-reader/v2/chapters'][1].chapters },
-    '/v3/chapters/1/verses?include=words,grammar': {
-      chapter: 1,
-      items: buildVersesResponse().verses.map(
-        ({ translationHtml, words, ...verse }) => ({
-          ...verse,
-          translation: translationHtml,
-          words: words.map(({ chapter, verse, ...word }) => word),
-        }),
-      ),
-      translationName: 'Test attribution',
-      nextPage: null,
-    },
+    '/v3/chapters': { items: [{ id: 1, verses: 7 }] },
+    '/v3/chapters/1/verses?include=words,grammar': buildVersePage(),
     '/v3/search?query=mercy&language=english': {
       status: 'ready',
       items: [],
       coverage: 'limited',
       nextCursor: null,
     },
-    '/v3/coverage?mode=root&query=كتب':
-      routes['/quran-reader/v2/coverage/lookup?mode=root&query=كتب'][1],
+    '/v3/coverage?mode=root&query=كتب': {
+      mode: 'root',
+      root: 'كتب',
+      total: 1,
+      lane: coverage,
+      mufradat: coverage,
+    },
     '/v3/chapters/1/verses/1/words/1?include=grammar': {
       word: { chapter: 1, verse: 1, position: 1, arabic: 'بسم' },
       grammar: { result: { status: 'available' } },
@@ -191,7 +156,7 @@ function mockHostedResponsesAndGetRoutes(t, overrides = {}) {
     overrides,
   )
   const server = setupServer(
-    http.options(`${functionsUrl}/quran-reader/v2/chapters`, ({ request }) => {
+    http.options(`${functionsUrl}/quran-reader/v3/chapters`, ({ request }) => {
       assert.equal(request.headers.get('origin'), origin)
       assert.equal(request.headers.get('access-control-request-method'), 'GET')
       assert.equal(
@@ -208,13 +173,13 @@ function mockHostedResponsesAndGetRoutes(t, overrides = {}) {
         `Unexpected function request ${route}`,
       )
       if (
-        route === '/quran-reader/v2/chapters' &&
+        route === '/quran-reader/v3/chapters' &&
         request.headers.get('origin') === 'https://invalid.example'
       ) {
         return new HttpResponse(null, { status: 403 })
       }
       const serverCaller =
-        route === '/quran-reader/v2/chapters' &&
+        route === '/quran-reader/v3/chapters' &&
         request.headers.get('origin') === null
       if (!serverCaller) assert.equal(request.headers.get('origin'), origin)
       const [status, body] = routes[route]
@@ -243,6 +208,16 @@ test('fails Reader smoke when a retired chapter route still serves its old respo
   })
 })
 
+test('fails Reader smoke when the retired v2 chapter catalogue still serves chapters', async (t) => {
+  mockHostedResponsesAndGetRoutes(t, {
+    '/quran-reader/v2/chapters': [200, { chapters: [{ id: 1, verses: 7 }] }],
+  })
+
+  await assert.rejects(verifyHostedFunction('quran-reader', publicUrl), {
+    message: 'Hosted smoke failed: Retired Quran v2 chapters',
+  })
+})
+
 test('fails Mushaf smoke when the retired opening-page route still serves a payload', async (t) => {
   mockHostedResponsesAndGetRoutes(t, {
     '/quran-com-mushaf/page-1': [200, { lines: [] }],
@@ -264,17 +239,19 @@ test('records and requests only the Quran reader checks against the configured S
   )
 
   const readerChecks = [
-    'Quran preflight',
-    'Quran v2 chapters',
-    'Quran v2 chapters from server',
-    'Quran v2 verses and morphology',
-    'Lane dictionary entries',
-    'Mufradat dictionary entries',
-    'Quran coverage index',
     'Retired Quran chapters',
     'Retired Quran verses',
     'Retired Lane lookup',
     'Retired Mufradat lookup',
+    'Retired Quran v2 chapters',
+    'Retired Quran v2 verses',
+    'Retired Quran v2 search',
+    'Retired Quran v2 word details',
+    'Retired Quran v2 coverage',
+    'Retired Lane v2 entries',
+    'Retired Mufradat v2 entries',
+    'Quran preflight',
+    'Quran v3 chapters from server',
     'Quran invalid chapter',
     'Quran disallowed origin',
     'Quran v3 chapters',
@@ -297,32 +274,32 @@ test('records and requests only the Quran reader checks against the configured S
     requests.sort(),
     [
       ...routes.map((route) => ['GET', route, origin]),
-      ['OPTIONS', '/quran-reader/v2/chapters', origin],
-      ['GET', '/quran-reader/v2/chapters', 'https://invalid.example'],
-      ['GET', '/quran-reader/v2/chapters', undefined],
+      ['OPTIONS', '/quran-reader/v3/chapters', origin],
+      ['GET', '/quran-reader/v3/chapters', 'https://invalid.example'],
+      ['GET', '/quran-reader/v3/chapters', undefined],
     ].sort(),
   )
 })
 
 for (const [label, route, response] of [
   [
-    'Quran v2 verses and morphology',
-    '/quran-reader/v2/verses?chapter=1',
-    [200, buildVersesResponse('temporarily_unavailable')],
+    'Quran v3 verses and morphology',
+    '/quran-reader/v3/chapters/1/verses?include=words,grammar',
+    [200, buildVersePage('temporarily_unavailable')],
   ],
   [
-    'Lane dictionary entries',
-    '/quran-reader/v2/dictionary/entries?root=كتب',
-    [200, { entries: [] }],
+    'Lane v3 entries',
+    '/quran-reader/v3/dictionaries/lane/entries?root=كتب',
+    [200, { items: [] }],
   ],
   [
-    'Mufradat dictionary entries',
-    '/quran-reader/v2/mufradat/entries?root=رحم',
+    'Mufradat v3 entries',
+    '/quran-reader/v3/dictionaries/mufradat/entries?root=رحم',
     [200, { status: 'missing' }],
   ],
   [
-    'Quran coverage index',
-    '/quran-reader/v2/coverage/lookup?mode=root&query=كتب',
+    'Quran v3 coverage',
+    '/quran-reader/v3/coverage?mode=root&query=كتب',
     [503, { error: 'Coverage lookup temporarily unavailable.' }],
   ],
 ]) {
@@ -348,16 +325,19 @@ test('blocks publication when the v3 verse route serves the v2 response', async 
 })
 
 test('blocks a vocabulary release when the hosted learned-words route is absent', async () => {
-  const fetchProbe = async (url, { method }) => {
+  const fetchProbe = async (url) => {
     if (!url.pathname.endsWith('/prototype-quran-vocabulary-learning')) {
       return new Response(null, { status: 404 })
     }
 
-    const headers = { ...cors, 'Access-Control-Allow-Methods': 'POST, OPTIONS' }
-
-    return method === 'OPTIONS'
-      ? new Response(null, { headers, status: 204 })
-      : Response.json({ error: 'sign_in_required' }, { headers, status: 401 })
+    return new Response(JSON.stringify({ code: 'ROUTE_NOT_FOUND' }), {
+      status: 404,
+      headers: {
+        ...cors,
+        'Content-Type': 'application/problem+json',
+        'Cache-Control': 'no-store',
+      },
+    })
   }
 
   await assert.rejects(
@@ -372,6 +352,16 @@ test('blocks a vocabulary release when the hosted learned-words route is absent'
 
 test('blocks an account deletion release when the v1 route returns the legacy origin rejection', async () => {
   const fetchProbe = async (url, request) => {
+    if (url.pathname.endsWith('/account-deletion'))
+      return new Response(JSON.stringify({ code: 'NOT_FOUND' }), {
+        status: 404,
+        headers: {
+          ...cors,
+          'Content-Type': 'application/problem+json',
+          'Cache-Control': 'no-store',
+        },
+      })
+
     assert.match(
       url.pathname,
       /^\/functions\/v1\/account-deletion\/v1\/intents/,

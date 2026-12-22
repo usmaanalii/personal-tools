@@ -119,7 +119,7 @@ it('serves metadata from the pinned corpus and dictionary while isolating a fail
       const params = new URLSearchParams({ mode, query })
       return handle(
         new Request(
-          `https://example.test/functions/v1/quran-reader/v2/coverage/lookup?${params}`,
+          `https://example.test/functions/v1/quran-reader/v3/coverage?${params}`,
           { headers: { Origin: origin } },
         ),
       )
@@ -136,7 +136,7 @@ it('serves metadata from the pinned corpus and dictionary while isolating a fail
     const word = await request('word', 'ٱللَّهِ')
     expect(word.status).toBe(200)
     const result = await word.json()
-    expect(result.occurrences[0]).toEqual({
+    expect(result.items[0]).toEqual({
       chapter: 1,
       verse: 1,
       position: 2,

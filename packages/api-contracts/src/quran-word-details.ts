@@ -7,7 +7,6 @@ import {
   LANE_PAGE_SIZE,
   LaneCollectionItemSchema,
   LaneMatchSchema,
-  LanePageRequestSchema,
   LaneResponseSchema,
 } from './quran-lane.ts'
 import {
@@ -49,12 +48,9 @@ function buildWordFieldsQuerySchema<T extends z.ZodType<string, string>>(
     )
     .optional()
 }
-export const VerseWordFieldsQuerySchema =
-  buildWordFieldsQuerySchema(VerseWordFieldSchema)
-
 export const VersePageQuerySchema = z.strictObject({
   page: VersePageNumberSchema,
-  include: VerseWordFieldsQuerySchema,
+  include: buildWordFieldsQuerySchema(VerseWordFieldSchema),
 })
 
 export { DictionaryContinuationSchema } from './quran-dictionary-request.ts'
@@ -74,31 +70,10 @@ const wordReferenceSchema = WordSchema.pick({
 })
 export type WordReference = z.infer<typeof wordReferenceSchema>
 
-export const WordDetailsQuerySchema = z
-  .strictObject({
-    chapter: coordinateSchema.pipe(wordReferenceSchema.shape.chapter),
-    verse: coordinateSchema.pipe(wordReferenceSchema.shape.verse),
-    position: coordinateSchema.pipe(wordReferenceSchema.shape.position),
-    arabic: z.string().trim().min(1).max(256).optional(),
-    wordFields: buildWordFieldsQuerySchema(WordDetailsFieldSchema),
-    include: buildWordFieldsQuerySchema(WordDetailsFieldSchema),
-    laneLookup: lookupIndexSchema.optional(),
-    laneCursor: LanePageRequestSchema.shape.cursor,
-    mufradatLookup: lookupIndexSchema.optional(),
-    mufradatCursor: DictionaryContinuationSchema.optional(),
-  })
-  .refine(
-    (query) =>
-      !(query.include && query.wordFields) &&
-      ((query.wordFields ?? query.include)?.includes('lane') ||
-        (query.laneLookup === undefined && !query.laneCursor)) &&
-      ((query.wordFields ?? query.include)?.includes('mufradat') ||
-        (query.mufradatLookup === undefined && !query.mufradatCursor)),
-  )
 export const WordOccurrencePathSchema = z.object({
-  chapter: WordDetailsQuerySchema.shape.chapter,
-  verse: WordDetailsQuerySchema.shape.verse,
-  position: WordDetailsQuerySchema.shape.position,
+  chapter: coordinateSchema.pipe(wordReferenceSchema.shape.chapter),
+  verse: coordinateSchema.pipe(wordReferenceSchema.shape.verse),
+  position: coordinateSchema.pipe(wordReferenceSchema.shape.position),
 })
 const WordSourceCursorSchema = z
   .string()
@@ -106,11 +81,11 @@ const WordSourceCursorSchema = z
   .regex(/^[a-f0-9]{64}\.[1-9]\d*\.[a-f0-9]{64}\.[a-f0-9]{64}$/)
 export const WordOccurrenceQuerySchema = z
   .strictObject({
-    arabic: WordDetailsQuerySchema.shape.arabic,
-    include: WordDetailsQuerySchema.shape.include,
-    laneLookup: WordDetailsQuerySchema.shape.laneLookup,
+    arabic: z.string().trim().min(1).max(256).optional(),
+    include: buildWordFieldsQuerySchema(WordDetailsFieldSchema),
+    laneLookup: lookupIndexSchema.optional(),
     laneCursor: WordSourceCursorSchema.optional(),
-    mufradatLookup: WordDetailsQuerySchema.shape.mufradatLookup,
+    mufradatLookup: lookupIndexSchema.optional(),
     mufradatCursor: WordSourceCursorSchema.optional(),
   })
   .refine(
@@ -120,7 +95,6 @@ export const WordOccurrenceQuerySchema = z
       (include?.includes('mufradat') ||
         (mufradatLookup === undefined && !mufradatCursor)),
   )
-export type WordDetailsQuery = z.infer<typeof WordDetailsQuerySchema>
 
 const revisionSchema = z.string().regex(/^[a-f0-9]{64}$/)
 const dictionaryBase = {
@@ -225,12 +199,3 @@ export const WordOccurrenceResponseSchema = WordDetailsResponseSchema.pick({
     )
     .optional(),
 })
-
-/** @deprecated Use VerseWordFieldSchema. */
-export const VerseIncludeSchema = VerseWordFieldSchema
-/** @deprecated Use VerseWordField. */
-export type VerseInclude = VerseWordField
-/** @deprecated Use VerseWordFieldsQuerySchema. */
-export const VerseIncludesQuerySchema = VerseWordFieldsQuerySchema
-/** @deprecated Use WordDetailsField. */
-export type WordInclude = WordDetailsField

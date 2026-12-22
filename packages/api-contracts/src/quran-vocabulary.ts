@@ -60,9 +60,6 @@ const vocabularyStatuses = z
     }),
   )
   .max(vocabularyBatchLimit)
-export const VocabularyPageStatusSchema = z.object({
-  results: vocabularyStatuses,
-})
 export const VocabularyStatusResponseSchema = z.object({
   items: vocabularyStatuses,
 })
@@ -86,9 +83,6 @@ export const VocabularyUndoRemovalPathSchema =
 export const VocabularyLibraryEntrySchema = VocabularyLearnedWordSchema.extend({
   identityKey: VocabularyArabicKeySchema,
   meaning: z.string().min(1).nullable(),
-})
-export const VocabularyLibrarySchema = z.object({
-  results: z.array(VocabularyLibraryEntrySchema),
 })
 export const vocabularyLibraryPageLimit = 100
 const vocabularyCursor = z.string().min(1).max(2048)
