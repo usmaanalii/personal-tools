@@ -2,7 +2,7 @@ import { vocabularyLibrarySearchKeys } from '../paths'
 import { useEffect, useState } from 'react'
 import {
   VocabularyLibraryGrammarSchema,
-  VocabularyLibraryMatchingSchema,
+  VocabularyLibraryGrammarMatchingSourceSchema,
   vocabularyLibraryQueryLength as maxQueryLength,
   vocabularyLibraryRootLength as maxRootLength,
 } from '@scratch-pages/api-contracts/quran-vocabulary'
@@ -25,7 +25,7 @@ type LibrarySearch = {
   sort: 'recent' | 'oldest' | 'arabic'
   group?: 'surah' | 'root'
   grammar?: ReturnType<typeof getGrammarType>
-  matching: ReturnType<typeof getGrammarMatching>
+  grammarMatchingSource: ReturnType<typeof getGrammarMatchingSource>
   root: string
   surah?: number
 }
@@ -34,8 +34,11 @@ export function getGrammarType(value: string | null) {
   return VocabularyLibraryGrammarSchema.safeParse(value).data
 }
 
-export function getGrammarMatching(value: string | null) {
-  return VocabularyLibraryMatchingSchema.safeParse(value).data ?? 'quran-com'
+export function getGrammarMatchingSource(value: string | null) {
+  return (
+    VocabularyLibraryGrammarMatchingSourceSchema.safeParse(value).data ??
+    'quran-com'
+  )
 }
 
 function getSearch(params: URLSearchParams): LibrarySearch {
@@ -48,7 +51,7 @@ function getSearch(params: URLSearchParams): LibrarySearch {
     sort: sort === 'oldest' || sort === 'arabic' ? sort : 'recent',
     group: group === 'surah' || group === 'root' ? group : undefined,
     grammar: getGrammarType(params.get('grammar')),
-    matching: getGrammarMatching(params.get('matching')),
+    grammarMatchingSource: getGrammarMatchingSource(params.get('matching')),
     root: getRootFilter(params.get('root') ?? ''),
     surah:
       Number.isInteger(surah) && surah >= 1 && surah <= surahNames.length
@@ -65,7 +68,8 @@ export function getLibraryQuery(search: LibrarySearch) {
   if (query) params.set('q', query)
   if (search.surah) params.set('chapter', String(search.surah))
   if (search.grammar) params.set('grammar', search.grammar)
-  if (search.matching === 'qul') params.set('matching', search.matching)
+  if (search.grammarMatchingSource === 'qul')
+    params.set('matching', search.grammarMatchingSource)
   if (root) params.set('root', root)
   if (search.group)
     params.set('group', search.group === 'surah' ? 'chapter' : search.group)
@@ -98,7 +102,8 @@ export function useLibrarySearch() {
     if (next.surah) params.set('surah', String(next.surah))
     if (next.group) params.set('group', next.group)
     if (next.grammar) params.set('grammar', next.grammar)
-    if (next.matching === 'qul') params.set('matching', next.matching)
+    if (next.grammarMatchingSource === 'qul')
+      params.set('matching', next.grammarMatchingSource)
     const root = getRootFilter(next.root)
     if (root) params.set('root', root)
 

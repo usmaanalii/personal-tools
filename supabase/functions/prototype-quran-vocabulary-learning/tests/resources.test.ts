@@ -352,9 +352,12 @@ test('GET on the status route returns a 405 with its allowed methods', async () 
   })
 })
 
-test.each([undefined, 'qul'])(
-  'GET root-group continuation resumes the selected membership for the same owner and matching mode %s',
-  async (matching) => {
+test.each([
+  { source: 'Quran.com', grammarMatchingSource: undefined },
+  { source: 'QUL', grammarMatchingSource: 'qul' },
+])(
+  'GET resumes $source root-group pagination and rejects continuations with a different owner, query, or source',
+  async ({ grammarMatchingSource }) => {
     const endpoint = createTestLearningEndpoint()
     const learned_at = '2026-12-20T14:30:00.000Z'
     const firstGroup = { key: 'root:قول', kind: 'root', label: 'قول', total: 1 }
@@ -392,7 +395,7 @@ test.each([undefined, 'qul'])(
           const initial = search.after === undefined
           if (
             search.group !== 'root' ||
-            search.matching !== matching ||
+            search.matching !== grammarMatchingSource ||
             search.sort !== 'recent' ||
             search.limit !== 1 ||
             (!initial &&
@@ -414,39 +417,39 @@ test.each([undefined, 'qul'])(
       ),
     )
 
-    const path = '?group=root&sort=recent&limit=1'
-    const matchingQuery = matching ? '&matching=qul' : ''
-    const page = await endpoint(buildResourceRequest(path + matchingQuery))
+    const defaultPath = '?group=root&sort=recent&limit=1'
+    const qulPath = `${defaultPath}&matching=qul`
+    const path = grammarMatchingSource === 'qul' ? qulPath : defaultPath
+    const otherSourcePath =
+      grammarMatchingSource === 'qul' ? defaultPath : qulPath
+    const page = await endpoint(buildResourceRequest(path))
     expect(page.status).toBe(200)
     const { items, nextCursor } = await page.json()
     const continuation = `&cursor=${encodeURIComponent(nextCursor)}`
-    const [next, foreign, changed, changedMatching] = await Promise.all([
-      endpoint(buildResourceRequest(path + matchingQuery + continuation)),
+    const [
+      nextPage,
+      otherOwnerResponse,
+      changedQueryResponse,
+      changedSourceResponse,
+    ] = await Promise.all([
+      endpoint(buildResourceRequest(path + continuation)),
       endpoint(
-        buildResourceRequest(path + matchingQuery + continuation, {
-          token: otherToken,
-        }),
+        buildResourceRequest(path + continuation, { token: otherToken }),
       ),
-      endpoint(
-        buildResourceRequest(`${path}${matchingQuery}&q=other${continuation}`),
-      ),
-      endpoint(
-        buildResourceRequest(
-          path + (matching ? '' : '&matching=qul') + continuation,
-        ),
-      ),
+      endpoint(buildResourceRequest(`${path}&q=other${continuation}`)),
+      endpoint(buildResourceRequest(otherSourcePath + continuation)),
     ])
 
     expect(items).toMatchObject([{ identityKey: identity, group: firstGroup }])
     expect(nextCursor).toEqual(expect.any(String))
-    expect(await next.json()).toMatchObject({
+    expect(await nextPage.json()).toMatchObject({
       items: [{ identityKey: identity, group: secondGroup }],
       nextCursor: null,
     })
-    expect(foreign.status).toBe(400)
-    expect(changed.status).toBe(400)
-    expect(changedMatching.status).toBe(400)
-    expect(await changedMatching.json()).toMatchObject({
+    expect(otherOwnerResponse.status).toBe(400)
+    expect(changedQueryResponse.status).toBe(400)
+    expect(changedSourceResponse.status).toBe(400)
+    expect(await changedSourceResponse.json()).toMatchObject({
       code: 'INVALID_CURSOR',
     })
   },

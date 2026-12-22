@@ -99,7 +99,10 @@ export const VocabularyLibraryGrammarSchema = z.enum([
   'verb',
   'particle',
 ])
-export const VocabularyLibraryMatchingSchema = z.enum(['quran-com', 'qul'])
+export const VocabularyLibraryGrammarMatchingSourceSchema = z.enum([
+  'quran-com',
+  'qul',
+])
 const libraryChapter = z.number().int().min(1).max(114)
 export const VocabularyLibraryQuerySchema = z.strictObject({
   limit: z.number().int().min(1).max(vocabularyLibraryPageLimit).default(50),
@@ -108,7 +111,7 @@ export const VocabularyLibraryQuerySchema = z.strictObject({
   sort: z.enum(['recent', 'oldest', 'arabic']).optional(),
   chapter: libraryChapter.optional(),
   grammar: VocabularyLibraryGrammarSchema.optional(),
-  matching: VocabularyLibraryMatchingSchema.optional(),
+  matching: VocabularyLibraryGrammarMatchingSourceSchema.optional(),
   root: z
     .string()
     .trim()

@@ -60,7 +60,7 @@ function buildEntry(
 }
 
 function mockLibrary(
-  getResponse: (params: URLSearchParams) => Response,
+  getResponse: (params: URLSearchParams) => Response | Promise<Response>,
   removal?: {
     readonly occurrence: string
     readonly remove: () => Response
@@ -322,6 +322,29 @@ test('retries retrieval after the library fails to load', async () => {
   )
   await user.click(screen.getByRole('button', { name: 'Try again' }))
   expect(await screen.findByText('the Book')).toBeVisible()
+})
+
+test('opens Quran.com results from a QUL link that fails to load', async () => {
+  const word = buildEntry()
+  mockLibrary((params) => {
+    if (params.get('matching') === 'qul')
+      return new HttpResponse(null, { status: 503 })
+
+    if (params.get('q') === 'Book') return libraryResponse([word])
+
+    return new HttpResponse(null, { status: 400 })
+  })
+  const user = userEvent.setup()
+
+  renderLibrary({ auth: readerAuth, search: '?q=Book&matching=qul' })
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Use Quran.com spelling' }),
+  )
+
+  expect(await screen.findByText(word.meaning ?? '')).toBeVisible()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(new URLSearchParams(location.search).has('matching')).toBe(false)
 })
 
 test('shows how to learn the first word when the library is empty', async () => {
@@ -756,19 +779,23 @@ test('switching Grammar matching replaces the loaded results from page one', asy
     identityKey: 'رَيْب',
     meaning: 'Doubt',
   })
-  const all = [book, pen, doubt]
+  const learnedWords = [book, pen, doubt]
 
   mockLibrary((params) => {
-    const matching = params.get('matching')
+    const grammarMatchingSource = params.get('matching')
     const cursor = params.get('cursor')
     const grammar = params.get('grammar')
 
     if (grammar !== 'noun') return new HttpResponse(null, { status: 400 })
-    if (matching === 'qul' && !cursor) return libraryResponse([doubt], { all })
-    if (!matching && cursor === 'default-next')
-      return libraryResponse([pen], { all })
-    if (!matching && !cursor)
-      return libraryResponse([book], { all, nextCursor: 'default-next' })
+    if (grammarMatchingSource === 'qul' && !cursor)
+      return libraryResponse([doubt], { all: learnedWords })
+    if (!grammarMatchingSource && cursor === 'default-next')
+      return libraryResponse([pen], { all: learnedWords })
+    if (!grammarMatchingSource && !cursor)
+      return libraryResponse([book], {
+        all: learnedWords,
+        nextCursor: 'default-next',
+      })
 
     return new HttpResponse(null, { status: 400 })
   })
@@ -781,21 +808,89 @@ test('switching Grammar matching replaces the loaded results from page one', asy
   )
   expect(await screen.findByText(pen.meaning ?? '')).toBeVisible()
   await user.click(screen.getByText('Sort and filter (active)'))
-  const matching = screen.getByRole('combobox', { name: 'Grammar matching' })
-  expect(matching).toHaveDisplayValue('Quran.com spelling')
+  const grammarMatchingSelect = screen.getByRole('combobox', {
+    name: 'Grammar matching',
+  })
+  expect(grammarMatchingSelect).toHaveDisplayValue('Quran.com spelling')
 
-  await user.selectOptions(matching, 'QUL Mushaf spelling')
+  await user.selectOptions(grammarMatchingSelect, 'QUL Mushaf spelling')
 
   expect(await screen.findByText(doubt.meaning ?? '')).toBeVisible()
   expect(screen.queryByText(book.meaning ?? '')).not.toBeInTheDocument()
   expect(screen.queryByText(pen.meaning ?? '')).not.toBeInTheDocument()
-  expect(matching).toHaveFocus()
+  expect(grammarMatchingSelect).toHaveFocus()
   expect(new URLSearchParams(location.search).get('matching')).toBe('qul')
 
-  await user.selectOptions(matching, 'Quran.com spelling')
+  await user.selectOptions(grammarMatchingSelect, 'Quran.com spelling')
   expect(await screen.findByText(book.meaning ?? '')).toBeVisible()
   expect(screen.queryByText(pen.meaning ?? '')).not.toBeInTheDocument()
   expect(screen.queryByText(doubt.meaning ?? '')).not.toBeInTheDocument()
+})
+
+test('switching back before a request finishes keeps old pages out of the results', async () => {
+  const firstWord = buildEntry()
+  const nextWord = buildEntry({
+    occurrence: '2:4:1',
+    identityKey: 'قَلَم',
+    meaning: 'Pen',
+  })
+  const learnedWords = [firstWord, nextWord]
+  const buildDefaultPageResponse = () =>
+    libraryResponse([firstWord], {
+      all: learnedWords,
+      nextCursor: 'default-next',
+    })
+  const releaseDefaultPage = Promise.withResolvers<void>()
+  const releaseQulPage = Promise.withResolvers<void>()
+
+  onTestFinished(() => {
+    releaseDefaultPage.resolve()
+    releaseQulPage.resolve()
+  })
+
+  const respondWithDefaultPage = vi
+    .fn<() => Response | Promise<Response>>()
+    .mockImplementationOnce(buildDefaultPageResponse)
+    .mockImplementation(async () => {
+      await releaseDefaultPage.promise
+
+      return buildDefaultPageResponse()
+    })
+  mockLibrary(async (params) => {
+    if (params.get('matching') === 'qul') {
+      await releaseQulPage.promise
+
+      return libraryResponse([nextWord], { all: learnedWords })
+    }
+
+    if (params.get('cursor') === 'default-next')
+      return libraryResponse([nextWord], { all: learnedWords })
+
+    return respondWithDefaultPage()
+  })
+  const user = userEvent.setup()
+
+  renderLibrary({ auth: readerAuth })
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Load more words' }),
+  )
+  expect(await screen.findByText(nextWord.meaning ?? '')).toBeVisible()
+  await user.click(screen.getByText('Sort and filter'))
+  const grammarMatchingSelect = screen.getByRole('combobox', {
+    name: 'Grammar matching',
+  })
+  await user.selectOptions(grammarMatchingSelect, 'QUL Mushaf spelling')
+  expect(screen.queryByText(nextWord.meaning ?? '')).not.toBeInTheDocument()
+  await user.selectOptions(grammarMatchingSelect, 'Quran.com spelling')
+
+  expect(screen.queryByText(nextWord.meaning ?? '')).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole('button', { name: 'Load more words' }),
+  ).not.toBeInTheDocument()
+
+  releaseDefaultPage.resolve()
+  expect(await screen.findByText(firstWord.meaning ?? '')).toBeVisible()
 })
 
 test('moves keyboard focus to the first newly loaded word when more pages remain', async () => {

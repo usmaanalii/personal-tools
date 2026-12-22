@@ -9,7 +9,7 @@ import { type ReactNode, useId, useRef } from 'react'
 import { surahNames } from '../../src/features/mushaf/surah-names'
 import { getLibraryOrigin } from './library-origin'
 import {
-  getGrammarMatching,
+  getGrammarMatchingSource,
   getGrammarType,
   getRootFilter,
   type useLibrarySearch,
@@ -55,7 +55,7 @@ export function LibraryResults({
     search.sort !== 'recent' ||
     search.surah !== undefined ||
     search.group ||
-    search.matching === 'qul' ||
+    search.grammarMatchingSource === 'qul' ||
     linguisticFilter
   const canReset = Boolean(search.query || activeFilters || search.root)
   const surahs = [
@@ -218,11 +218,13 @@ export function LibraryResults({
                   Grammar matching
                   <select
                     className={selectClassName}
-                    value={search.matching}
+                    value={search.grammarMatchingSource}
                     onChange={({ currentTarget }) =>
                       updateSearch({
                         ...search,
-                        matching: getGrammarMatching(currentTarget.value),
+                        grammarMatchingSource: getGrammarMatchingSource(
+                          currentTarget.value,
+                        ),
                       })
                     }
                   >

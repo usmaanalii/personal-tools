@@ -88,8 +88,10 @@ function AccountLibrary({
   const [changeError, setChangeError] = useState('')
   const searchControls = useLibrarySearch()
   const query = getLibraryQuery(searchControls.search)
-  const [page, setPage] = useState<LibraryPage & { readonly query: string }>()
-  const activePage = page?.query === query ? page : undefined
+  const [page, setPage] = useState<
+    LibraryPage & { readonly resolvedQuery: string | undefined }
+  >()
+  const activePage = page?.resolvedQuery === query ? page : undefined
   const entries = activePage?.items
   const [loadingMore, setLoadingMore] = useState(false)
   const [continuationFailed, setContinuationFailed] = useState(false)
@@ -104,12 +106,22 @@ function AccountLibrary({
     setLoadingMore(false)
     setContinuationFailed(false)
     setRetrievalFailed(false)
+    setPage((previousPage) => {
+      if (
+        previousPage?.resolvedQuery === undefined ||
+        previousPage.resolvedQuery === query
+      )
+        return previousPage
+
+      // Keep the filter controls mounted while replacing the results.
+      return { ...previousPage, resolvedQuery: undefined }
+    })
 
     void client.getLibraryPage(query, request.signal).then(
       (results) => {
         if (request.signal.aborted) return
 
-        setPage({ ...results, query })
+        setPage({ ...results, resolvedQuery: query })
         setRetrievalFailed(false)
       },
       () => {
@@ -153,7 +165,11 @@ function AccountLibrary({
           focusAfterSave.current = 'search'
       }
 
-      setPage({ ...next, query, items: [...activePage.items, ...unseen] })
+      setPage({
+        ...next,
+        resolvedQuery: query,
+        items: [...activePage.items, ...unseen],
+      })
     } catch (error) {
       if (request.signal.aborted) return
       if (error instanceof VocabularyLibraryCursorError) {
@@ -286,15 +302,31 @@ function AccountLibrary({
       {retrievalFailed && (
         <div>
           <p role="alert">Could not load learned words.</p>
-          <Button
-            onClick={() => {
-              entriesRegion.current?.focus()
-              setRetrievalFailed(false)
-              setAttempt((current) => current + 1)
-            }}
-          >
-            Try again
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              onClick={() => {
+                entriesRegion.current?.focus()
+                setRetrievalFailed(false)
+                setAttempt((current) => current + 1)
+              }}
+            >
+              Try again
+            </Button>
+            {!page && searchControls.search.grammarMatchingSource === 'qul' && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  entriesRegion.current?.focus()
+                  searchControls.updateSearch({
+                    ...searchControls.search,
+                    grammarMatchingSource: 'quran-com',
+                  })
+                }}
+              >
+                Use Quran.com spelling
+              </Button>
+            )}
+          </div>
         </div>
       )}
       {!activePage && !retrievalFailed && (

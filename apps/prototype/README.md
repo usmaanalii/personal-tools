@@ -66,7 +66,9 @@ the order or narrow the list by original Surah, grammatical type or exact
 Arabic root. In **Sort and filter**, use **Grammar matching** to switch from the
 default **Quran.com spelling** to **QUL Mushaf spelling**. The selection
 changes grammatical filters and root groups. Switching restarts the results
-at the first page. These settings are kept in the URL.
+at the first page. These settings are kept in the URL. If the library fails
+to load from a QUL link, choose **Use Quran.com spelling** to keep the other
+search settings.
 Use **Reset** beside **Sort and filter** to clear the search and restore the
 default view. Remove a word from the library and use **Undo removal** to restore
 its original learning context.
