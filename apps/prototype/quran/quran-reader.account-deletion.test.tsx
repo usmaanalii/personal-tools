@@ -35,6 +35,18 @@ async function signInForAccountDeletion() {
   return config
 }
 
+function verifiedDeletion(supabaseUrl: string) {
+  return http.post(
+    `${supabaseUrl}/functions/v1/account-deletion/v1/intents/${deletionIntent}/verify`,
+    async ({ request }) => {
+      const body: unknown = await request.json()
+      expect(body).toEqual({ code: 'proof-fixture' })
+
+      return HttpResponse.json({ status: 'verified' })
+    },
+  )
+}
+
 afterEach(() => {
   window.history.replaceState({}, '', '/')
   localStorage.clear()
@@ -45,7 +57,7 @@ it('requests a deletion link for the signed-in account before offering permanent
   const requested = vi.fn()
   server.use(
     http.post(
-      `${config.supabaseUrl}/functions/v1/account-deletion`,
+      `${config.supabaseUrl}/functions/v1/account-deletion/v1/intents`,
       async ({ request }) => {
         requested(request.headers.get('authorization'), await request.json())
         return HttpResponse.json(
@@ -71,8 +83,7 @@ it('requests a deletion link for the signed-in account before offering permanent
     'Open the link in this browser',
   )
   expect(requested).toHaveBeenCalledExactlyOnceWith('Bearer access-fixture', {
-    action: 'begin',
-    app: 'playground',
+    app: 'prototype',
   })
   expect(
     within(dialog).queryByRole('button', {
@@ -84,8 +95,9 @@ it('requests a deletion link for the signed-in account before offering permanent
 it('explains when the reader can request another deletion link after throttling', async () => {
   const config = await signInForAccountDeletion()
   server.use(
-    http.post(`${config.supabaseUrl}/functions/v1/account-deletion`, () =>
-      HttpResponse.json({ error: 'rate_limited' }, { status: 429 }),
+    http.post(
+      `${config.supabaseUrl}/functions/v1/account-deletion/v1/intents`,
+      () => new HttpResponse(null, { status: 429 }),
     ),
   )
   const user = userEvent.setup()
@@ -108,14 +120,18 @@ it('returns as a guest after confirming deletion from a verified link', async ()
   const config = await signInForAccountDeletion()
   const commands = vi.fn()
   server.use(
-    http.post<never, { readonly action: string }>(
-      `${config.supabaseUrl}/functions/v1/account-deletion`,
+    http.post(
+      `${config.supabaseUrl}/functions/v1/account-deletion/v1/intents/${deletionIntent}/verify`,
       async ({ request }) => {
-        const body = await request.json()
-        commands(body)
-        return body?.action === 'verify'
-          ? HttpResponse.json({ status: 'verified' })
-          : new HttpResponse(null, { status: 204 })
+        commands(await request.json())
+        return HttpResponse.json({ status: 'verified' })
+      },
+    ),
+    http.post(
+      `${config.supabaseUrl}/functions/v1/account-deletion/v1/intents/${deletionIntent}/confirm`,
+      async ({ request }) => {
+        commands(await request.text())
+        return new HttpResponse(null, { status: 204 })
       },
     ),
     http.post(
@@ -133,8 +149,6 @@ it('returns as a guest after confirming deletion from a verified link', async ()
 
   const dialog = await screen.findByRole('dialog', { name: 'Delete account' })
   expect(commands).toHaveBeenCalledExactlyOnceWith({
-    action: 'verify',
-    intent: deletionIntent,
     code: 'proof-fixture',
   })
   await user.click(
@@ -147,28 +161,29 @@ it('returns as a guest after confirming deletion from a verified link', async ()
   ).toBeEnabled()
   expect(screen.queryByText('reader@example.test')).not.toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Verses' })).toBeVisible()
-  expect(commands).toHaveBeenLastCalledWith({
-    action: 'confirm',
-    intent: deletionIntent,
-  })
+  expect(commands).toHaveBeenLastCalledWith('')
   expect(commands).toHaveBeenCalledTimes(2)
 })
 
-it('requests cancellation of a sent deletion link', async () => {
+it('reports a sent link as cancelled and keeps the reader signed in', async () => {
   const config = await signInForAccountDeletion()
   const commands = vi.fn()
   server.use(
-    http.post<never, { readonly action: string }>(
-      `${config.supabaseUrl}/functions/v1/account-deletion`,
+    http.post(
+      `${config.supabaseUrl}/functions/v1/account-deletion/v1/intents`,
       async ({ request }) => {
-        const body = await request.json()
-        commands(body)
-        return body?.action === 'begin'
-          ? HttpResponse.json(
-              { status: 'sent', intent: deletionIntent },
-              { status: 201 },
-            )
-          : HttpResponse.json({ status: 'cancelled' })
+        commands(await request.json())
+        return HttpResponse.json(
+          { status: 'sent', intent: deletionIntent },
+          { status: 201 },
+        )
+      },
+    ),
+    http.post(
+      `${config.supabaseUrl}/functions/v1/account-deletion/v1/intents/${deletionIntent}/cancel`,
+      async ({ request }) => {
+        commands(await request.text())
+        return HttpResponse.json({ status: 'cancelled' })
       },
     ),
   )
@@ -190,24 +205,18 @@ it('requests cancellation of a sent deletion link', async () => {
   expect(await screen.findByText('Account deletion cancelled.')).toBeVisible()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(screen.getByText('reader@example.test')).toBeVisible()
-  expect(commands).toHaveBeenLastCalledWith({
-    action: 'cancel',
-    intent: deletionIntent,
-  })
-  expect(commands).toHaveBeenCalledTimes(2)
+  expect(commands.mock.calls).toEqual([[{ app: 'prototype' }], ['']])
 })
 
 it('reports a pending deletion without offering another confirmation', async () => {
   const config = await signInForAccountDeletion()
   const confirmation = vi.fn()
   server.use(
-    http.post<never, { readonly action: string }>(
-      `${config.supabaseUrl}/functions/v1/account-deletion`,
+    verifiedDeletion(config.supabaseUrl),
+    http.post(
+      `${config.supabaseUrl}/functions/v1/account-deletion/v1/intents/${deletionIntent}/confirm`,
       async ({ request }) => {
-        const body = await request.json()
-        if (body?.action === 'verify')
-          return HttpResponse.json({ status: 'verified' })
-        confirmation(body)
+        confirmation(await request.text())
         return HttpResponse.json({ status: 'pending' }, { status: 202 })
       },
     ),
@@ -237,10 +246,7 @@ it('reports a pending deletion without offering another confirmation', async () 
   expect(screen.getByText('Account deletion is still pending.')).toBeVisible()
   expect(screen.getByRole('button', { name: 'Delete account' })).toBeDisabled()
   expect(screen.getByText('reader@example.test')).toBeVisible()
-  expect(confirmation).toHaveBeenCalledExactlyOnceWith({
-    action: 'confirm',
-    intent: deletionIntent,
-  })
+  expect(confirmation).toHaveBeenCalledExactlyOnceWith('')
 })
 
 it('offers a fresh request when a deletion link has expired', async () => {
@@ -268,14 +274,12 @@ it.each(['Permanently delete account', 'Cancel'])(
   async (button) => {
     const config = await signInForAccountDeletion()
     server.use(
-      http.post<never, { readonly action: string }>(
-        `${config.supabaseUrl}/functions/v1/account-deletion`,
-        async ({ request }) => {
-          const { action } = await request.json()
-          return action === 'verify'
-            ? HttpResponse.json({ status: 'verified' })
-            : HttpResponse.json({ error: 'invalid_intent' }, { status: 409 })
-        },
+      verifiedDeletion(config.supabaseUrl),
+      http.post(
+        button === 'Cancel'
+          ? `${config.supabaseUrl}/functions/v1/account-deletion/v1/intents/${deletionIntent}/cancel`
+          : `${config.supabaseUrl}/functions/v1/account-deletion/v1/intents/${deletionIntent}/confirm`,
+        () => new HttpResponse(null, { status: 409 }),
       ),
     )
     window.history.replaceState(
@@ -305,41 +309,37 @@ it.each(['Permanently delete account', 'Cancel'])(
   },
 )
 
-it('lets the reader leave the dialog when the server cannot confirm cancellation', async () => {
-  const config = await signInForAccountDeletion()
-  server.use(
-    http.post<never, { readonly action: string }>(
-      `${config.supabaseUrl}/functions/v1/account-deletion`,
-      async ({ request }) => {
-        const { action } = await request.json()
-        return action === 'verify'
-          ? HttpResponse.json({ status: 'verified' })
-          : HttpResponse.json(
-              { error: 'confirmation_unavailable' },
-              { status: 503 },
-            )
-      },
-    ),
-  )
-  window.history.replaceState(
-    {},
-    '',
-    `/quran/?deletion_intent=${deletionIntent}&code=proof-fixture`,
-  )
-  const user = userEvent.setup()
-  render(<App auth={createSupabaseAuth(config)} />)
+it.each([200, 503])(
+  'lets the reader leave and retry when cancellation returns an unconfirmed response (%s)',
+  async (status) => {
+    const config = await signInForAccountDeletion()
+    server.use(
+      verifiedDeletion(config.supabaseUrl),
+      http.post(
+        `${config.supabaseUrl}/functions/v1/account-deletion/v1/intents/${deletionIntent}/cancel`,
+        () => HttpResponse.json({ status: 'unavailable' }, { status }),
+      ),
+    )
+    window.history.replaceState(
+      {},
+      '',
+      `/quran/?deletion_intent=${deletionIntent}&code=proof-fixture`,
+    )
+    const user = userEvent.setup()
+    render(<App auth={createSupabaseAuth(config)} />)
 
-  const dialog = await screen.findByRole('dialog', { name: 'Delete account' })
-  await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
-  expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-    'The verification link may still be valid.',
-  )
-  await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete account' })
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'The verification link may still be valid.',
+    )
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
 
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  expect(screen.getByRole('region', { name: 'Verses' })).toBeVisible()
-  await user.click(screen.getByRole('button', { name: 'Delete account' }))
-  expect(
-    screen.getByRole('button', { name: 'Retry cancellation' }),
-  ).toBeEnabled()
-})
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Verses' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Delete account' }))
+    expect(
+      screen.getByRole('button', { name: 'Retry cancellation' }),
+    ).toBeEnabled()
+  },
+)

@@ -1,5 +1,8 @@
 import { type NextRequest, NextResponse } from 'next/server'
-import { z } from 'zod'
+import {
+  AccountDeletionVerifiedSchema,
+  VerifyAccountDeletionSchema,
+} from '@scratch-pages/api-contracts/account-deletion'
 import { getAuthOrigin } from '../../provider'
 import {
   authenticateDeletion,
@@ -12,8 +15,6 @@ const headers = {
   'Cache-Control': 'private, no-store',
   'Referrer-Policy': 'no-referrer',
 }
-const verified = z.object({ status: z.literal('verified') })
-const proofCode = z.string().min(1).max(512)
 
 export async function GET(request: NextRequest) {
   const origin = getAuthOrigin()
@@ -28,7 +29,9 @@ export async function GET(request: NextRequest) {
   )
   const query = request.nextUrl.searchParams
   const intent = deletionIntent.safeParse(query.get('deletion_intent'))
-  const code = proofCode.safeParse(query.get('code'))
+  const code = VerifyAccountDeletionSchema.safeParse({
+    code: query.get('code'),
+  })
   if (query.has('error') || !intent.success || !code.success) return failed
 
   try {
@@ -38,10 +41,11 @@ export async function GET(request: NextRequest) {
     const upstream = await auth.request({
       action: 'verify',
       intent: intent.data,
-      code: code.data,
+      code: code.data.code,
     })
     if (upstream.status !== 200) return failed
-    if (!verified.safeParse(await upstream.json()).success) return failed
+    if (!AccountDeletionVerifiedSchema.safeParse(await upstream.json()).success)
+      return failed
 
     const response = NextResponse.redirect(new URL('/profile', origin), {
       status: 303,

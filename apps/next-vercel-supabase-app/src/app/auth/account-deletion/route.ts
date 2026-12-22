@@ -1,19 +1,19 @@
 import { type NextRequest, NextResponse } from 'next/server'
-import { z } from 'zod'
+import {
+  AccountDeletionCancelledSchema,
+  AccountDeletionPendingSchema,
+  AccountDeletionSentSchema,
+} from '@scratch-pages/api-contracts/account-deletion'
 import { getAuthOrigin } from '../provider'
 import { clearSessionCookies } from '../session-cookies'
 import {
   authenticateDeletion,
   clearDeletionProof,
   deletionCommand,
-  deletionIntent,
   isDeletionEnabled,
 } from './service'
 
 const headers = { 'Cache-Control': 'private, no-store' }
-const sent = z.object({ status: z.literal('sent'), intent: deletionIntent })
-const pending = z.object({ status: z.literal('pending') })
-const cancelled = z.object({ status: z.literal('cancelled') })
 
 function empty(status: number) {
   return new NextResponse(null, { status, headers })
@@ -54,19 +54,19 @@ export async function POST(request: NextRequest) {
     }
 
     if (data.action !== 'begin' && upstream.status === 202) {
-      const body = pending.parse(await upstream.json())
+      const body = AccountDeletionPendingSchema.parse(await upstream.json())
       return NextResponse.json(body, { status: 202, headers })
     }
 
     if (data.action === 'cancel' && upstream.status === 200) {
-      const body = cancelled.parse(await upstream.json())
+      const body = AccountDeletionCancelledSchema.parse(await upstream.json())
       const response = NextResponse.json(body, { headers })
       clearDeletionProof(response, origin)
       return response
     }
 
     if (data.action === 'begin' && upstream.status === 201) {
-      const body = sent.parse(await upstream.json())
+      const body = AccountDeletionSentSchema.parse(await upstream.json())
       const response = NextResponse.json(body, { status: 201, headers })
       clearDeletionProof(response, origin)
       return response

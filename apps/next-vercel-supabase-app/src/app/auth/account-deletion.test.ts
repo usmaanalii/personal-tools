@@ -64,16 +64,19 @@ it('returns 401 for guests, 403 for cross-origin requests and 400 for an unexpec
 it('preserves the initiating session and removes proof parameters from the return URL', async () => {
   const command = vi.fn()
   server.use(
-    http.post(endpoint, async ({ request }) => {
-      command(await request.json(), request.headers.get('authorization'))
-      return HttpResponse.json({ status: 'verified' })
-    }),
+    http.post(
+      `${endpoint}/v1/intents/${intent}/verify`,
+      async ({ request }) => {
+        command(await request.json(), request.headers.get('authorization'))
+        return HttpResponse.json({ status: 'verified' })
+      },
+    ),
   )
 
   const response = await followProof()
 
   expect(command).toHaveBeenCalledExactlyOnceWith(
-    { action: 'verify', intent, code: 'proof-code' },
+    { code: 'proof-code' },
     'Bearer original',
   )
   expect(response.status).toBe(303)
@@ -88,11 +91,9 @@ it.each(['different-session', 'replayed'])(
   'redirects to the invalid-link account state when the service rejects proof (%s bearer)',
   async (token) => {
     server.use(
-      http.post(endpoint, () =>
-        HttpResponse.json(
-          { error: { code: 'invalid_intent' } },
-          { status: 409 },
-        ),
+      http.post(
+        `${endpoint}/v1/intents/${intent}/verify`,
+        () => new HttpResponse(null, { status: 409 }),
       ),
     )
 
@@ -105,13 +106,28 @@ it.each(['different-session', 'replayed'])(
   },
 )
 
-it('clears the deletion proof on cancellation and preserves both auth cookies', async () => {
+it('returns a sent intent and clears its proof on cancellation while preserving both auth cookies', async () => {
+  const requests = vi.fn()
   server.use(
-    http.post(endpoint, () => HttpResponse.json({ status: 'cancelled' })),
+    http.post(`${endpoint}/v1/intents`, async ({ request }) => {
+      requests(await request.json())
+      return HttpResponse.json({ status: 'sent', intent }, { status: 201 })
+    }),
+    http.post(
+      `${endpoint}/v1/intents/${intent}/cancel`,
+      async ({ request }) => {
+        requests(await request.text())
+        return HttpResponse.json({ status: 'cancelled' })
+      },
+    ),
   )
 
+  const sent = await submit({ action: 'begin' })
   const response = await submit({ action: 'cancel', intent })
 
+  expect(sent.status).toBe(201)
+  expect(await sent.json()).toEqual({ status: 'sent', intent })
+  expect(requests.mock.calls).toEqual([[{ app: 'next' }], ['']])
   expect(await response.json()).toEqual({ status: 'cancelled' })
   expect(response.cookies.get('next-lab-deletion')?.maxAge).toBe(0)
   expect(response.cookies.has('next-lab-access')).toBe(false)
@@ -121,11 +137,18 @@ it('clears the deletion proof on cancellation and preserves both auth cookies', 
 it('keeps the session for a pending result and clears it only on confirmed deletion', async () => {
   server.use(
     http.post(
-      endpoint,
-      () => HttpResponse.json({ status: 'pending' }, { status: 202 }),
+      `${endpoint}/v1/intents/${intent}/confirm`,
+      async ({ request }) => {
+        expect(await request.text()).toBe('')
+
+        return HttpResponse.json({ status: 'pending' }, { status: 202 })
+      },
       { once: true },
     ),
-    http.post(endpoint, () => new HttpResponse(null, { status: 204 })),
+    http.post(
+      `${endpoint}/v1/intents/${intent}/confirm`,
+      () => new HttpResponse(null, { status: 204 }),
+    ),
   )
 
   const pending = await submit({ action: 'confirm', intent })

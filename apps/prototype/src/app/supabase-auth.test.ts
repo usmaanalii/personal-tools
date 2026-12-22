@@ -230,61 +230,96 @@ it.each([
   },
 )
 
-it('verifies a deletion link with the original session and keeps the reader URL clean', async () => {
-  const verified = vi.fn()
-  const signInExchange = vi.fn()
-  server.use(
-    http.post(`${config.supabaseUrl}/auth/v1/token`, () => {
-      signInExchange()
-      return tokenResponse()
-    }),
-    http.post(
-      `${config.supabaseUrl}/functions/v1/account-deletion`,
-      async ({ request }) => {
-        verified(
-          request.headers.get('authorization'),
-          window.location.search,
-          await request.json(),
-        )
-        return HttpResponse.json({ status: 'verified' })
+it.each([
+  { providerStatus: 'verified', result: 'verified' },
+  { providerStatus: 'pending', result: 'invalid' },
+])(
+  'returns $result from the deletion callback when v1 responds 200 with $providerStatus',
+  async ({ providerStatus, result }) => {
+    const intent = 'fd9f47dd-9ae2-4e04-afbb-f15b3465c24b'
+    const verified = vi.fn()
+    const signInExchange = vi.fn()
+    server.use(
+      http.post(`${config.supabaseUrl}/auth/v1/token`, () => {
+        signInExchange()
+        return tokenResponse()
+      }),
+      http.post(
+        `${config.supabaseUrl}/functions/v1/account-deletion/v1/intents/${intent}/verify`,
+        async ({ request }) => {
+          verified(
+            request.headers.get('authorization'),
+            window.location.search,
+            await request.json(),
+          )
+          return HttpResponse.json({ status: providerStatus })
+        },
+      ),
+    )
+    const outbound = createSupabaseAuth({ ...config, navigate: () => {} })
+    await outbound.signIn()
+    window.history.replaceState(
+      {},
+      '',
+      '/personal-tools/quran/?code=sign-in-fixture',
+    )
+    expect(await createSupabaseAuth(config).callback).toBe('complete')
+    window.history.replaceState(
+      {},
+      '',
+      `/personal-tools/quran/?chapter=2&deletion_intent=${intent}&code=proof-fixture`,
+    )
+
+    const returning = createSupabaseAuth({
+      ...config,
+      accountDeletionEnabled: true,
+    })
+
+    expect(await returning.deletionCallback).toEqual(
+      result === 'verified'
+        ? { status: result, intent, accountId }
+        : { status: result },
+    )
+    expect(signInExchange).toHaveBeenCalledTimes(1)
+    expect(verified).toHaveBeenCalledExactlyOnceWith(
+      'Bearer access-fixture',
+      '?chapter=2',
+      {
+        code: 'proof-fixture',
       },
-    ),
+    )
+  },
+)
+
+it('returns an invalid callback without contacting deletion for a non-UUID intent', async () => {
+  const deletion = vi.fn()
+  server.use(
+    http.post(`${config.supabaseUrl}/auth/v1/token`, tokenResponse),
+    http.post(`${config.supabaseUrl}/functions/v1/account-deletion/*`, () => {
+      deletion()
+      return HttpResponse.json({ status: 'verified' })
+    }),
   )
-  const outbound = createSupabaseAuth({ ...config, navigate: () => {} })
-  await outbound.signIn()
+  await createSupabaseAuth({ ...config, navigate: () => {} }).signIn()
   window.history.replaceState(
     {},
     '',
     '/personal-tools/quran/?code=sign-in-fixture',
   )
   expect(await createSupabaseAuth(config).callback).toBe('complete')
-  const intent = 'fd9f47dd-9ae2-4e04-afbb-f15b3465c24b'
   window.history.replaceState(
     {},
     '',
-    `/personal-tools/quran/?chapter=2&deletion_intent=${intent}&code=proof-fixture`,
+    '/personal-tools/quran/?deletion_intent=..&code=proof-fixture',
   )
 
-  const returning = createSupabaseAuth({
+  const result = await createSupabaseAuth({
     ...config,
     accountDeletionEnabled: true,
-  })
+  }).deletionCallback
 
-  expect(await returning.deletionCallback).toEqual({
-    status: 'verified',
-    intent,
-    accountId,
-  })
-  expect(signInExchange).toHaveBeenCalledTimes(1)
-  expect(verified).toHaveBeenCalledExactlyOnceWith(
-    'Bearer access-fixture',
-    '?chapter=2',
-    {
-      action: 'verify',
-      intent,
-      code: 'proof-fixture',
-    },
-  )
+  expect(result).toEqual({ status: 'invalid' })
+  expect(deletion).not.toHaveBeenCalled()
 })
 
 it('clears the browser session after revoking the current session', async () => {

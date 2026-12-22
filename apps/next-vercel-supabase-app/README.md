@@ -148,7 +148,8 @@ Set the Edge Function's `ACCOUNT_DELETION_NEXT_CALLBACK` to
 `<AUTH_ORIGIN>/auth/account-deletion/callback`. Configure the exact path and
 deletion-intent query pattern in Supabase Auth alongside the ordinary sign-in
 callback. [Backend redirect configuration](../../supabase/functions/README.md#account-deletion) The Next.js server forwards the
-verified session bearer and publishable key. The Edge Function keeps the
+verified session bearer and publishable key to the operations under
+`/functions/v1/account-deletion/v1/intents`. The Edge Function keeps the
 service-role key. Use an isolated hosted project and the disposable-account
 checks in [#113](https://github.com/usmaanalii/personal-tools/issues/113) before
 production enablement. To remove the Next.js deletion controls and disable its

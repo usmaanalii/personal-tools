@@ -1,10 +1,15 @@
+import {
+  type AccountDeletionCommand,
+  AccountDeletionIntentParamsSchema,
+  buildAccountDeletionRequest,
+} from '@scratch-pages/api-contracts/account-deletion'
 import type { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { type AuthCookies, getAuthConfiguration } from '../provider'
 import { readSession } from '../session'
 import { accessCookie, sessionCookieOptions } from '../session-cookies'
 
-export const deletionIntent = z.uuid()
+export const deletionIntent = AccountDeletionIntentParamsSchema.shape.id
 const proofCookie = 'next-lab-deletion'
 const proofState = z.object({
   intent: deletionIntent,
@@ -16,11 +21,6 @@ export const deletionCommand = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('cancel'), intent: deletionIntent }),
   z.strictObject({ action: z.literal('confirm'), intent: deletionIntent }),
 ])
-
-type Command =
-  | Exclude<z.infer<typeof deletionCommand>, { action: 'begin' }>
-  | { action: 'begin'; app: 'next' }
-  | { action: 'verify'; intent: string; code: string }
 
 export function isDeletionEnabled() {
   const { ACCOUNT_DELETION_ENABLED: enabled } = process.env
@@ -37,15 +37,18 @@ export async function authenticateDeletion(cookies: AuthCookies) {
 
   return {
     accountId: session.identity.id,
-    request(command: Command) {
-      return fetch(new URL('/functions/v1/account-deletion', config.data.url), {
+    request(command: AccountDeletionCommand) {
+      const { path, body } = buildAccountDeletionRequest(command)
+      const headers = new Headers({
+        apikey: config.data.key,
+        authorization: `Bearer ${token}`,
+      })
+      if (body !== undefined) headers.set('content-type', 'application/json')
+
+      return fetch(new URL(path, config.data.url), {
         method: 'POST',
-        headers: {
-          apikey: config.data.key,
-          authorization: `Bearer ${token}`,
-          'content-type': 'application/json',
-        },
-        body: JSON.stringify(command),
+        headers,
+        ...(body === undefined ? {} : { body }),
         cache: 'no-store',
         redirect: 'error',
       })

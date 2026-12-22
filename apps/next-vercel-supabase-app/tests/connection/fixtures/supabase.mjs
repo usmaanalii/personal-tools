@@ -10,10 +10,14 @@ const fixtureTokens = {
   user: identity,
 }
 
-async function readJson(request) {
+async function readBody(request) {
   const chunks = []
   for await (const chunk of request) chunks.push(chunk)
-  return JSON.parse(Buffer.concat(chunks).toString())
+  return Buffer.concat(chunks).toString()
+}
+
+async function readJson(request) {
+  return JSON.parse(await readBody(request))
 }
 
 async function exchange(request, response) {
@@ -57,21 +61,40 @@ async function deliverLink(request, response, redirect) {
 
 const deletionIntents = new Map()
 
-async function accountDeletion(request, response) {
-  const { action, intent, code } = await readJson(request)
-  if (action === 'begin') {
+const deletionPath = '/functions/v1/account-deletion/v1/intents'
+
+async function accountDeletion(request, response, pathname) {
+  if (pathname === deletionPath) {
+    const body = await readJson(request)
+    if (body.app !== 'next' || Object.keys(body).length !== 1) {
+      response.writeHead(400).end()
+      return
+    }
+
     const intent = randomUUID()
     deletionIntents.set(intent, 'sent')
     response.writeHead(201).end(JSON.stringify({ status: 'sent', intent }))
     return
   }
 
+  const [, intent, action] = pathname.slice(deletionPath.length).split('/')
   const stage = deletionIntents.get(intent)
-  if (stage === 'sent' && action === 'verify' && code === 'fixture-proof') {
+  if (stage === 'sent' && action === 'verify') {
+    const body = await readJson(request)
+    if (body.code !== 'fixture-proof' || Object.keys(body).length !== 1) {
+      response.writeHead(409).end()
+      return
+    }
+
     deletionIntents.set(intent, 'verified')
     response.end(JSON.stringify({ status: 'verified' }))
     return
   }
+  if (await readBody(request)) {
+    response.writeHead(400).end()
+    return
+  }
+
   if (stage && action === 'cancel') {
     deletionIntents.delete(intent)
     response.end(JSON.stringify({ status: 'cancelled' }))
@@ -133,10 +156,11 @@ const server = createServer((request, response) => {
   }
   if (request.headers.authorization === 'Bearer fixture-access') {
     if (
-      url.pathname === '/functions/v1/account-deletion' &&
-      request.method === 'POST'
+      request.method === 'POST' &&
+      (url.pathname === deletionPath ||
+        url.pathname.startsWith(`${deletionPath}/`))
     ) {
-      void accountDeletion(request, response).catch(() =>
+      void accountDeletion(request, response, url.pathname).catch(() =>
         response.writeHead(400).end(),
       )
       return

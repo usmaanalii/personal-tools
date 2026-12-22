@@ -286,22 +286,26 @@ test('opens the deletion dialog from a static callback and restores keyboard foc
   const reader = new URL('quran/', baseURL).href
   await mockGoogleSignIn(page, reader, 'sign-in-fixture')
   const actions: string[] = []
-  await page.route('**/functions/v1/account-deletion', (route) => {
-    const { action } = route.request().postDataJSON()
-    actions.push(action)
-    return route.fulfill({
-      headers: { 'access-control-allow-origin': '*' },
-      json: { status: action === 'verify' ? 'verified' : 'cancelled' },
-    })
-  })
+  const intent = 'fd9f47dd-9ae2-4e04-afbb-f15b3465c24b'
+  await page.route(
+    `**/functions/v1/account-deletion/v1/intents/${intent}/{verify,cancel}`,
+    (route) => {
+      const action = new URL(route.request().url()).pathname.endsWith('/verify')
+        ? 'verify'
+        : 'cancel'
+      actions.push(action)
+      return route.fulfill({
+        headers: { 'access-control-allow-origin': '*' },
+        json: { status: action === 'verify' ? 'verified' : 'cancelled' },
+      })
+    },
+  )
   await page.goto(reader)
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).press('Enter')
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
 
-  await page.goto(
-    `${reader}?deletion_intent=fd9f47dd-9ae2-4e04-afbb-f15b3465c24b&code=proof-fixture`,
-  )
+  await page.goto(`${reader}?deletion_intent=${intent}&code=proof-fixture`)
   const dialog = page.getByRole('dialog', { name: 'Delete account' })
   const cancel = dialog.getByRole('button', { name: 'Cancel' })
   const confirm = dialog.getByRole('button', {

@@ -1,3 +1,10 @@
+import {
+  type AccountDeletionCommand,
+  AccountDeletionCancelledSchema,
+  AccountDeletionSentSchema,
+  AccountDeletionVerifiedSchema,
+  buildAccountDeletionRequest,
+} from '@scratch-pages/api-contracts/account-deletion'
 import { AuthClient } from '@supabase/auth-js'
 import {
   type Auth,
@@ -62,14 +69,7 @@ export function createSupabaseAuth({
   })
 
   async function requestDeletion(
-    command:
-      | { readonly action: 'begin'; readonly app: 'playground' }
-      | {
-          readonly action: 'verify'
-          readonly intent: string
-          readonly code: string
-        }
-      | { readonly action: 'confirm' | 'cancel'; readonly intent: string },
+    command: AccountDeletionCommand,
     expectedAccount?: string,
   ) {
     const { data, error } = await client.getSession()
@@ -77,18 +77,19 @@ export function createSupabaseAuth({
     const accountId = data.session.user.id
     if (expectedAccount && accountId !== expectedAccount)
       throw new Error('Account session changed.')
-    const response = await fetch(
-      new URL('/functions/v1/account-deletion', endpoint),
-      {
-        method: 'POST',
-        headers: {
-          apikey: supabasePublishableKey,
-          authorization: `Bearer ${data.session.access_token}`,
-          'content-type': 'application/json',
-        },
-        body: JSON.stringify(command),
-      },
-    )
+    const headers = new Headers({
+      apikey: supabasePublishableKey,
+      authorization: `Bearer ${data.session.access_token}`,
+    })
+    const { path, body } = buildAccountDeletionRequest(command)
+    if (body !== undefined) headers.set('content-type', 'application/json')
+
+    const response = await fetch(new URL(path, endpoint), {
+      method: 'POST',
+      headers,
+      ...(body === undefined ? {} : { body }),
+    })
+
     return { response, accountId }
   }
 
@@ -101,22 +102,22 @@ export function createSupabaseAuth({
       intent,
       code,
     })
-    if (response.status === 200)
-      return { status: 'verified', intent, accountId }
-    return { status: 'invalid' }
+    if (response.status !== 200) return { status: 'invalid' }
+
+    AccountDeletionVerifiedSchema.parse(await response.json())
+
+    return { status: 'verified', intent, accountId }
   }
 
   async function beginDeletion() {
     const { response } = await requestDeletion({
       action: 'begin',
-      app: 'playground',
+      app: 'prototype',
     })
     if (response.status === 429) return { status: 'rate-limited' } as const
     if (response.status !== 201)
       throw new Error('Could not send a verification link.')
-    return z
-      .object({ status: z.literal('sent'), intent: z.uuid() })
-      .parse(await response.json())
+    return AccountDeletionSentSchema.parse(await response.json())
   }
 
   async function confirmDeletion(intent: string, accountId: string) {
@@ -143,7 +144,7 @@ export function createSupabaseAuth({
     if (response.status === 409) return 'invalid' as const
     if (response.status !== 200)
       throw new Error('Could not cancel account deletion.')
-    return 'cancelled' as const
+    return AccountDeletionCancelledSchema.parse(await response.json()).status
   }
 
   function resolveCallback(): {
