@@ -11,7 +11,7 @@ import { server } from '../src/test-server'
 import {
   mockVocabularyPage,
   readerAuth,
-  vocabularyLearningUrl,
+  learnedWordsUrl,
 } from './test-utils/vocabulary-learning'
 import {
   buildSecondPageResponse,
@@ -44,9 +44,9 @@ it('shows confirmed page coverage in page controls', async () => {
   const user = userEvent.setup()
   mockVocabularyPage({ meanings: {} })
   server.use(
-    http.post(vocabularyLearningUrl, () =>
+    http.post(`${learnedWordsUrl}/status`, () =>
       HttpResponse.json({
-        results: [{ occurrence: '1:1:1', status: 'known' }],
+        items: [{ occurrence: '1:1:1', status: 'known' }],
       }),
     ),
   )
@@ -64,7 +64,7 @@ it('shows unavailable coverage when page status retrieval fails', async () => {
   mockVocabularyPage({ meanings: {} })
   server.use(
     http.post(
-      vocabularyLearningUrl,
+      `${learnedWordsUrl}/status`,
       () => new HttpResponse(null, { status: 503 }),
     ),
   )
@@ -83,9 +83,9 @@ it('reports unverified occurrences alongside confirmed page coverage', async () 
   mockVocabularyPage({ meanings: {} })
   server.use(
     http.get(getQulAssetUrl('p1.json'), buildCoveragePageResponse),
-    http.post(vocabularyLearningUrl, () =>
+    http.post(`${learnedWordsUrl}/status`, () =>
       HttpResponse.json({
-        results: [
+        items: [
           { occurrence: '1:1:1', status: 'known' },
           { occurrence: '1:1:2', status: 'unresolved' },
         ],
@@ -108,9 +108,9 @@ it('counts occurrences omitted by the service as unverified', async () => {
   mockVocabularyPage({ meanings: {} })
   server.use(
     http.get(getQulAssetUrl('p1.json'), buildCoveragePageResponse),
-    http.post(vocabularyLearningUrl, () =>
+    http.post(`${learnedWordsUrl}/status`, () =>
       HttpResponse.json({
-        results: [{ occurrence: '1:1:1', status: 'known' }],
+        items: [{ occurrence: '1:1:1', status: 'known' }],
       }),
     ),
   )
@@ -130,9 +130,9 @@ it('reports the unverified count when all page occurrences are unresolved', asyn
   mockVocabularyPage({ meanings: {} })
   server.use(
     http.get(getQulAssetUrl('p1.json'), buildCoveragePageResponse),
-    http.post(vocabularyLearningUrl, () =>
+    http.post(`${learnedWordsUrl}/status`, () =>
       HttpResponse.json({
-        results: [
+        items: [
           { occurrence: '1:1:1', status: 'unresolved' },
           { occurrence: '1:1:2', status: 'unresolved' },
         ],
@@ -156,7 +156,7 @@ it('updates page coverage on navigation and keeps it when highlights are disable
   server.use(
     http.get(getQulAssetUrl('p2.json'), buildSecondPageResponse),
     http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
-    http.post(vocabularyLearningUrl, async ({ request }) => {
+    http.post(`${learnedWordsUrl}/status`, async ({ request }) => {
       const body: unknown = await request.json()
       if (
         !body ||
@@ -166,7 +166,7 @@ it('updates page coverage on navigation and keeps it when highlights are disable
       )
         return new HttpResponse(null, { status: 400 })
       return HttpResponse.json({
-        results: body.occurrences.map((occurrence: string) => ({
+        items: body.occurrences.map((occurrence: string) => ({
           occurrence,
           status: occurrence === '1:1:1' ? 'known' : 'unknown',
         })),
@@ -213,13 +213,12 @@ it('counts selectable canonical occurrences and excludes decorative lines and to
         ],
       }),
     ),
-    http.post(vocabularyLearningUrl, async ({ request }) => {
+    http.post(`${learnedWordsUrl}/status`, async ({ request }) => {
       expect(await request.json()).toEqual({
-        action: 'page',
         occurrences: ['1:1:1', '1:1:2', '1:1:3'],
       })
       return HttpResponse.json({
-        results: [
+        items: [
           { occurrence: '1:1:1', status: 'known' },
           { occurrence: '1:1:2', status: 'known' },
           { occurrence: '1:1:3', status: 'unknown' },

@@ -1,8 +1,12 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { HttpResponse } from 'msw'
-import { afterEach, expect, it } from 'vitest'
+import { HttpResponse, http } from 'msw'
+import { afterEach, expect, it, onTestFinished } from 'vitest'
+import { server } from '../src/test-server'
 import {
+  buildRemovalChangedResponse,
+  buildSwitchableReaderAuth,
+  learnedWordsUrl,
   mockVocabularyLearning,
   mockVocabularyPage,
   readerAuth,
@@ -36,6 +40,35 @@ it('offers sign-in with a return link to the translated word', async () => {
     'href',
     `/sign-in/?${new URLSearchParams({ returnTo: wordDetailsPath })}`,
   )
+})
+
+it('clears the previous reader’s known status while the new account loads', async () => {
+  mockVocabularyPage({ meanings: { [occurrence]: meaning } })
+  const { auth, switchAccount } = buildSwitchableReaderAuth()
+  const newStatus = Promise.withResolvers<void>()
+  onTestFinished(() => newStatus.resolve())
+  server.use(
+    http.post(`${learnedWordsUrl}/status`, async ({ request }) => {
+      if (request.headers.get('authorization') === 'Bearer first-session') {
+        return HttpResponse.json({ items: [{ occurrence, status: 'known' }] })
+      }
+
+      await newStatus.promise
+
+      return HttpResponse.json({ items: [{ occurrence, status: 'unknown' }] })
+    }),
+  )
+  renderAtPath(wordDetailsPath, auth)
+  const dialog = await findWordDetails()
+  await dialog.findByText('Known')
+
+  act(switchAccount)
+
+  expect(screen.queryByText('Known')).toBeNull()
+  newStatus.resolve()
+  expect(
+    await screen.findByRole('button', { name: 'Mark as known' }),
+  ).toBeVisible()
 })
 
 it('shows the meaning without a sign-in prompt when learning is disabled', async () => {
@@ -293,7 +326,7 @@ it('withdraws Undo removal and refreshes known status and page coverage after an
       expect(submittedRemovalId).toBe(removalId)
       knownOccurrences.add(occurrence)
 
-      return HttpResponse.json({ error: 'removal_changed' }, { status: 409 })
+      return buildRemovalChangedResponse()
     },
   })
 

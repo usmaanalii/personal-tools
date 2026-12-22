@@ -81,9 +81,12 @@ leave affected words visible, with a separate group when grouping by root.
 The library holds the current annotation results in memory while linguistic
 controls are active. The endpoint serves them with `Cache-Control: no-store`.
 
-The library uses the existing learning feature flag and authenticated Edge
-Function. Update the function before publishing a frontend that calls its
-`library` action. If the QUL edition is replaced, update
+The reader and library use the learning feature flag and authenticated
+`v1/me/learned-words` routes. The library reads all pages before applying search,
+filters, sorting and grouping to the full collection. Apply the library database
+migration and verify the Edge Function before publishing the client.
+
+If the QUL edition is replaced, update
 `quran-vocabulary/library/qul-page-starts.json` with the first word reference of
 each page in page order. The infrastructure test checks origin links against
 every word in the published page files.

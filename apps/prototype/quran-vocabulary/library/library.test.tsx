@@ -1,16 +1,18 @@
 import { HttpResponse, http } from 'msw'
 import type { VocabularyLibraryEntry } from '@scratch-pages/api-contracts/quran-vocabulary'
 import { server } from '../../src/test-server'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { WordGrammar } from '@scratch-pages/api-contracts/quran-reading'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, expect, onTestFinished, test, vi } from 'vitest'
 import App from '../../src/app/app'
 import type { ReaderAuth } from '../../src/app/reader-account'
 import {
   mockVocabularyPage,
   readerAuth,
-  vocabularyLearningUrl,
+  learnedWordsUrl,
+  buildRemovalChangedResponse,
+  buildSwitchableReaderAuth,
 } from '../test-utils/vocabulary-learning'
 
 const libraryPath = `${import.meta.env.BASE_URL}quran-vocabulary/library/`
@@ -64,34 +66,41 @@ function mockLibrary(
   },
 ) {
   server.use(
-    http.post(vocabularyLearningUrl, async ({ request }) => {
-      const body: unknown = await request.json()
-
-      if (request.headers.get('authorization') !== 'Bearer user-session')
-        return new HttpResponse(null, { status: 401 })
-      if (!body || typeof body !== 'object' || !('action' in body))
-        return new HttpResponse(null, { status: 400 })
-      if (body.action === 'library') return getResponse()
-      if (
-        body.action === 'remove' &&
+    http.get(learnedWordsUrl, ({ request }) =>
+      request.headers.get('authorization') === 'Bearer user-session'
+        ? getResponse()
+        : new HttpResponse(null, { status: 401 }),
+    ),
+    http.post(
+      `${learnedWordsUrl}/:occurrence/removals`,
+      async ({ request, params }) =>
+        request.headers.get('authorization') === 'Bearer user-session' &&
         removal &&
-        'occurrence' in body &&
-        body.occurrence === removal.occurrence
-      )
-        return removal.remove()
-      if (
-        body.action === 'undo' &&
+        params.occurrence === removal.occurrence &&
+        (await request.text()) === ''
+          ? removal.remove()
+          : new HttpResponse(null, { status: 400 }),
+    ),
+    http.post(
+      `${learnedWordsUrl}/:occurrence/removals/:removalId/undo`,
+      async ({ request, params }) =>
+        request.headers.get('authorization') === 'Bearer user-session' &&
         removal?.undo &&
-        'occurrence' in body &&
-        body.occurrence === removal.occurrence &&
-        'removalId' in body &&
-        typeof body.removalId === 'string'
-      )
-        return removal.undo(body.removalId)
-
-      return new HttpResponse(null, { status: 400 })
-    }),
+        params.occurrence === removal.occurrence &&
+        typeof params.removalId === 'string' &&
+        (await request.text()) === ''
+          ? removal.undo(params.removalId)
+          : new HttpResponse(null, { status: 400 }),
+    ),
   )
+}
+
+function libraryResponse(items: readonly VocabularyLibraryEntry[]) {
+  return HttpResponse.json({
+    items,
+    totalLearned: items.length,
+    nextCursor: null,
+  })
 }
 
 function mockGrammar(
@@ -162,7 +171,7 @@ test('combines the URL grammar filter with search and original Surah and keeps a
     }),
     buildEntry({ occurrence: '2:4:1', identityKey: 'قَلَم', meaning: 'a pen' }),
   ]
-  mockLibrary(() => HttpResponse.json({ results: entries }))
+  mockLibrary(() => libraryResponse(entries))
   mockGrammar((occurrence) =>
     occurrence === book.occurrence
       ? buildGrammar('Noun', 'Negative particle')
@@ -192,7 +201,7 @@ test('combines the URL grammar filter with search and original Surah and keeps a
 
 test('shows one learned entry with its Arabic and contextual English meaning', async () => {
   const entry = buildEntry()
-  mockLibrary(() => HttpResponse.json({ results: [entry] }))
+  mockLibrary(() => libraryResponse([entry]))
 
   renderLibrary({ auth: readerAuth })
 
@@ -214,7 +223,7 @@ test('shows searchable words while grammar loads and gives missing roots and tem
     meaning: 'a pen',
   })
   const pending = Promise.withResolvers<WordGrammar>()
-  mockLibrary(() => HttpResponse.json({ results: [rootWord, noRoot, failed] }))
+  mockLibrary(() => libraryResponse([rootWord, noRoot, failed]))
   mockGrammar((occurrence) => {
     if (occurrence === rootWord.occurrence) return pending.promise
     if (occurrence === noRoot.occurrence) return { status: 'unavailable' }
@@ -253,7 +262,7 @@ test('shows each root group’s word count', async () => {
     identityKey: 'قَلَم',
     meaning: 'a pen',
   })
-  mockLibrary(() => HttpResponse.json({ results: [book, pen] }))
+  mockLibrary(() => libraryResponse([book, pen]))
   mockGrammar((occurrence) =>
     occurrence === book.occurrence
       ? buildGrammar('Noun')
@@ -273,7 +282,7 @@ test('restores an exact Arabic root filter from the URL and clears it with the o
     identityKey: 'قَلَم',
     meaning: 'a pen',
   })
-  mockLibrary(() => HttpResponse.json({ results: [book, pen] }))
+  mockLibrary(() => libraryResponse([book, pen]))
   mockGrammar((occurrence) =>
     occurrence === book.occurrence
       ? buildGrammar('Noun')
@@ -302,7 +311,7 @@ test('restores an exact Arabic root filter from the URL and clears it with the o
 })
 
 test('keeps invalid root input visible with format guidance and leaves the root filter inactive', async () => {
-  mockLibrary(() => HttpResponse.json({ results: [buildEntry()] }))
+  mockLibrary(() => libraryResponse([buildEntry()]))
   const user = userEvent.setup()
 
   renderLibrary({ auth: readerAuth })
@@ -323,7 +332,7 @@ test('retries retrieval after the library fails to load', async () => {
   const response = vi
     .fn<() => Response>()
     .mockImplementationOnce(() => new HttpResponse(null, { status: 503 }))
-    .mockImplementation(() => HttpResponse.json({ results: [entry] }))
+    .mockImplementation(() => libraryResponse([entry]))
   mockLibrary(response)
   const user = userEvent.setup()
 
@@ -337,7 +346,7 @@ test('retries retrieval after the library fails to load', async () => {
 })
 
 test('shows how to learn the first word when the library is empty', async () => {
-  mockLibrary(() => HttpResponse.json({ results: [] }))
+  mockLibrary(() => libraryResponse([]))
 
   renderLibrary({ auth: readerAuth })
 
@@ -367,7 +376,7 @@ test('restores Arabic search from the URL and matches diacritised forms as separ
       meaning: 'knowledge',
     }),
   ]
-  mockLibrary(() => HttpResponse.json({ results: entries }))
+  mockLibrary(() => libraryResponse(entries))
 
   renderLibrary({
     auth: readerAuth,
@@ -399,7 +408,7 @@ test('combines case-insensitive English search, oldest first and an original Sur
     }),
     buildEntry({ identityKey: 'سَلَام', occurrence: '2:4:1', meaning: 'peace' }),
   ]
-  mockLibrary(() => HttpResponse.json({ results: entries }))
+  mockLibrary(() => libraryResponse(entries))
 
   renderLibrary({ auth: readerAuth, search: '?q=BoOk&sort=oldest&surah=2' })
 
@@ -426,7 +435,7 @@ test('groups Arabic-sorted results by original Surah and clears a search with no
     }),
     buildEntry({ identityKey: 'حَمْد', occurrence: '1:2:1', meaning: 'praise' }),
   ]
-  mockLibrary(() => HttpResponse.json({ results: entries }))
+  mockLibrary(() => libraryResponse(entries))
   const user = userEvent.setup()
 
   renderLibrary({ auth: readerAuth, search: '?sort=unknown&surah=115' })
@@ -468,7 +477,7 @@ test('groups Arabic-sorted results by original Surah and clears a search with no
 })
 
 test('resets filters from the collapsed panel and returns focus to search', async () => {
-  mockLibrary(() => HttpResponse.json({ results: [buildEntry()] }))
+  mockLibrary(() => libraryResponse([buildEntry()]))
   const user = userEvent.setup()
 
   renderLibrary({
@@ -494,37 +503,24 @@ test('removes a learned entry after confirmation and restores it with Undo remov
   const entry = buildEntry()
   const removalId = '18500000-0000-4000-8000-000000000001'
   const stored = new Map([[entry.identityKey, entry]])
-  server.use(
-    http.post(vocabularyLearningUrl, async ({ request }) => {
-      const body: unknown = await request.json()
+  mockLibrary(() => libraryResponse([...stored.values()]), {
+    occurrence: entry.occurrence,
+    remove: () => {
+      stored.delete(entry.identityKey)
 
-      if (!body || typeof body !== 'object' || !('action' in body))
-        return new HttpResponse(null, { status: 400 })
-      if (body.action === 'library')
-        return HttpResponse.json({ results: [...stored.values()] })
-      if (!('occurrence' in body) || body.occurrence !== entry.occurrence)
-        return new HttpResponse(null, { status: 400 })
+      return HttpResponse.json({ removalId })
+    },
+    undo: (receipt) => {
+      if (receipt !== removalId) return new HttpResponse(null, { status: 400 })
 
-      if (body.action === 'remove') {
-        stored.delete(entry.identityKey)
-        return HttpResponse.json({ removalId })
-      }
+      stored.set(entry.identityKey, entry)
 
-      if (
-        body.action === 'undo' &&
-        'removalId' in body &&
-        body.removalId === removalId
-      ) {
-        stored.set(entry.identityKey, entry)
-        return HttpResponse.json({
-          occurrence: entry.occurrence,
-          learnedAt: entry.learnedAt,
-        })
-      }
-
-      return new HttpResponse(null, { status: 400 })
-    }),
-  )
+      return HttpResponse.json({
+        occurrence: entry.occurrence,
+        learnedAt: entry.learnedAt,
+      })
+    },
+  })
   const user = userEvent.setup()
 
   renderLibrary({ auth: readerAuth })
@@ -548,7 +544,7 @@ test('removes a learned entry after confirmation and restores it with Undo remov
 
 test('links a learned word to its original QUL page and word details', async () => {
   const entry = buildEntry({ occurrence: '2:6:3' })
-  mockLibrary(() => HttpResponse.json({ results: [entry] }))
+  mockLibrary(() => libraryResponse([entry]))
 
   renderLibrary({ auth: readerAuth })
 
@@ -572,7 +568,7 @@ test('keeps the entry and offers another removal attempt when saving fails', asy
     .fn<() => Response>()
     .mockImplementationOnce(() => new HttpResponse(null, { status: 503 }))
     .mockImplementation(() => HttpResponse.json({ removalId: null }))
-  mockLibrary(() => HttpResponse.json({ results: [entry] }), {
+  mockLibrary(() => libraryResponse([entry]), {
     occurrence: entry.occurrence,
     remove,
   })
@@ -600,7 +596,7 @@ test('keeps the entry and offers another removal attempt when saving fails', asy
 test('updates the library when returning from a reader visit that learned a word', async () => {
   const entry = buildEntry()
   const stored = new Map<string, VocabularyLibraryEntry>()
-  mockLibrary(() => HttpResponse.json({ results: [...stored.values()] }))
+  mockLibrary(() => libraryResponse([...stored.values()]))
   renderLibrary({ auth: readerAuth })
   await screen.findByText('0 learned words')
   stored.set(entry.identityKey, entry)
@@ -618,7 +614,7 @@ test('refreshes the library when a newer change supersedes Undo removal', async 
   })
   const removalId = '18500000-0000-4000-8000-000000000001'
   const stored = new Map([[entry.identityKey, entry]])
-  mockLibrary(() => HttpResponse.json({ results: [...stored.values()] }), {
+  mockLibrary(() => libraryResponse([...stored.values()]), {
     occurrence: entry.occurrence,
     remove: () => {
       stored.delete(entry.identityKey)
@@ -627,7 +623,7 @@ test('refreshes the library when a newer change supersedes Undo removal', async 
     undo: (receipt) => {
       if (receipt !== removalId) return new HttpResponse(null, { status: 400 })
 
-      return new HttpResponse(null, { status: 409 })
+      return buildRemovalChangedResponse()
     },
   })
   const user = userEvent.setup()
@@ -668,7 +664,7 @@ test('keeps confirmed entries visible when refreshing the library fails', async 
   const entry = buildEntry()
   const response = vi
     .fn<() => Response>()
-    .mockImplementationOnce(() => HttpResponse.json({ results: [entry] }))
+    .mockImplementationOnce(() => libraryResponse([entry]))
     .mockImplementation(() => new HttpResponse(null, { status: 503 }))
   mockLibrary(response)
   renderLibrary({ auth: readerAuth })
@@ -684,7 +680,7 @@ test('keeps confirmed entries visible when refreshing the library fails', async 
 })
 
 test('shows the original Surah selected in the URL even when it has no learned entries', async () => {
-  mockLibrary(() => HttpResponse.json({ results: [buildEntry()] }))
+  mockLibrary(() => libraryResponse([buildEntry()]))
   const user = userEvent.setup()
 
   renderLibrary({ auth: readerAuth, search: '?surah=1' })
@@ -694,4 +690,68 @@ test('shows the original Surah selected in the URL even when it has no learned e
   ).toBeVisible()
   await user.click(screen.getByText('Sort and filter (active)'))
   expect(screen.getByLabelText('Original Surah')).toHaveDisplayValue('الفاتحة')
+})
+
+test('shows the complete library across pages and counts each learned identity once', async () => {
+  const book = buildEntry()
+  const door = buildEntry({
+    identityKey: 'بَاب',
+    occurrence: '2:58:10',
+    meaning: 'door',
+  })
+  const cursor = 'continue-from-book'
+  server.use(
+    http.get(learnedWordsUrl, ({ request }) => {
+      const next = new URL(request.url).searchParams.get('cursor')
+
+      return HttpResponse.json(
+        next === cursor
+          ? { items: [book, door], totalLearned: 2, nextCursor: null }
+          : { items: [book], totalLearned: 2, nextCursor: cursor },
+      )
+    }),
+  )
+
+  renderLibrary({ auth: readerAuth })
+
+  expect(await screen.findByText('the Book')).toBeVisible()
+  expect(screen.getByText('door')).toBeVisible()
+  expect(screen.getByText('2 learned words')).toBeVisible()
+})
+
+test('cancels the prior account’s continuation when the library switches accounts', async () => {
+  const previous = buildEntry({ meaning: 'previous account word' })
+  const current = buildEntry({ meaning: 'current account word' })
+  const { auth, switchAccount } = buildSwitchableReaderAuth()
+  const continuationStarted = Promise.withResolvers<AbortSignal>()
+  const releaseContinuation = Promise.withResolvers<void>()
+  onTestFinished(() => releaseContinuation.resolve())
+  server.use(
+    http.get(learnedWordsUrl, async ({ request }) => {
+      if (request.headers.get('authorization') === 'Bearer second-session') {
+        return libraryResponse([current])
+      }
+
+      if (new URL(request.url).searchParams.has('cursor')) {
+        continuationStarted.resolve(request.signal)
+        await releaseContinuation.promise
+
+        return libraryResponse([])
+      }
+
+      return HttpResponse.json({
+        items: [previous],
+        totalLearned: 1,
+        nextCursor: 'next',
+      })
+    }),
+  )
+  renderLibrary({ auth })
+  const continuationSignal = await continuationStarted.promise
+
+  act(switchAccount)
+
+  expect(continuationSignal.aborted).toBe(true)
+  expect(await screen.findByText(current.meaning ?? '')).toBeVisible()
+  expect(screen.queryByText(previous.meaning ?? '')).toBeNull()
 })

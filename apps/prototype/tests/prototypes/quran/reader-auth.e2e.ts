@@ -374,7 +374,7 @@ test('restores root grouping after refresh and opens the saved word with the key
       }),
   )
   await page.route(
-    '**/functions/v1/prototype-quran-vocabulary-learning',
+    '**/functions/v1/prototype-quran-vocabulary-learning/v1/me/learned-words**',
     async (route) => {
       const request = route.request()
       const headers = { 'access-control-allow-origin': '*' }
@@ -385,13 +385,11 @@ test('restores root grouping after refresh and opens the saved word with the key
       }
 
       const occurrence = '2:6:3'
-      const body = request.postDataJSON()
-
-      if (body.action === 'library') {
+      if (request.method() === 'GET') {
         await route.fulfill({
           headers,
           json: {
-            results: [
+            items: [
               {
                 identityKey: 'كَفَرُواْ',
                 occurrence,
@@ -399,15 +397,19 @@ test('restores root grouping after refresh and opens the saved word with the key
                 learnedAt: '2026-12-20T12:00:00Z',
               },
             ],
+            totalLearned: 1,
+            nextCursor: null,
           },
         })
         return
       }
 
+      const body = request.postDataJSON()
+
       await route.fulfill({
         headers,
         json: {
-          results: body.occurrences?.includes(occurrence)
+          items: body.occurrences?.includes(occurrence)
             ? [{ occurrence, status: 'known' }]
             : [],
         },

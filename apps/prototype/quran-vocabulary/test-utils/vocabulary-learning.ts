@@ -1,4 +1,5 @@
 import { HttpResponse, http } from 'msw'
+import { buildProblemResponse } from '@scratch-pages/api-contracts/error'
 import { onTestFinished, vi } from 'vitest'
 import type { ReaderAuth } from '../../src/app/reader-account'
 import {
@@ -10,7 +11,20 @@ import { server } from '../../src/test-server'
 
 const supabaseUrl = 'https://vocabulary.example'
 export const vocabularyLearningUrl = `${supabaseUrl}/functions/v1/prototype-quran-vocabulary-learning`
+export const learnedWordsUrl = `${vocabularyLearningUrl}/v1/me/learned-words`
 const sessionToken = 'user-session'
+
+export function buildRemovalChangedResponse() {
+  return buildProblemResponse(
+    {
+      status: 409,
+      code: 'REMOVAL_CHANGED',
+      title: 'Conflict',
+      detail: 'A newer change superseded this removal.',
+    },
+    {},
+  )
+}
 
 export const readerAuth = {
   observeSession(listener) {
@@ -25,6 +39,35 @@ export const readerAuth = {
   signOut: async () => {},
   getVocabularyAccessToken: async () => sessionToken,
 } satisfies ReaderAuth
+
+export function buildSwitchableReaderAuth() {
+  const listeners = new Set<Parameters<ReaderAuth['observeSession']>[0]>()
+  const auth = {
+    ...readerAuth,
+    observeSession(listener) {
+      listeners.add(listener)
+      listener({
+        status: 'authenticated',
+        identity: { id: 'first', label: 'First reader' },
+      })
+
+      return () => listeners.delete(listener)
+    },
+    getVocabularyAccessToken: async (ownerId) => `${ownerId}-session`,
+  } satisfies ReaderAuth
+
+  return {
+    auth,
+    switchAccount() {
+      for (const notify of listeners) {
+        notify({
+          status: 'authenticated',
+          identity: { id: 'second', label: 'Second reader' },
+        })
+      }
+    },
+  }
+}
 
 export function mockVocabularyPage({
   learningEnabled = true,
@@ -65,53 +108,70 @@ export function mockVocabularyLearning({
   readonly undo?: (removalId: string) => Response
 }) {
   server.use(
-    http.post(vocabularyLearningUrl, async ({ request }) => {
+    http.post(`${learnedWordsUrl}/status`, async ({ request }) => {
       if (request.headers.get('authorization') !== `Bearer ${sessionToken}`) {
         return new HttpResponse(null, { status: 401 })
       }
 
       const body: unknown = await request.json()
 
-      if (!body || typeof body !== 'object' || !('action' in body)) {
+      if (
+        !body ||
+        typeof body !== 'object' ||
+        !('occurrences' in body) ||
+        !Array.isArray(body.occurrences) ||
+        body.occurrences.length !== 1 ||
+        body.occurrences[0] !== occurrence
+      ) {
         return new HttpResponse(null, { status: 400 })
       }
 
-      if (
-        body.action === 'page' &&
-        'occurrences' in body &&
-        Array.isArray(body.occurrences) &&
-        body.occurrences.length === 1 &&
-        body.occurrences[0] === occurrence
-      ) {
-        const status = getPageStatus()
+      const status = getPageStatus()
 
-        if (status === 'unavailable') {
-          return HttpResponse.json(
-            { error: 'temporarily_unavailable' },
-            { status: 503 },
-          )
+      if (status === 'unavailable') {
+        return new HttpResponse(null, { status: 503 })
+      }
+
+      return HttpResponse.json({ items: [{ occurrence, status }] })
+    }),
+    http.put(`${learnedWordsUrl}/:occurrence`, async ({ request, params }) =>
+      request.headers.get('authorization') === `Bearer ${sessionToken}` &&
+      params.occurrence === occurrence &&
+      (await request.text()) === '' &&
+      learn
+        ? learn()
+        : new HttpResponse(null, { status: 400 }),
+    ),
+    http.post(
+      `${learnedWordsUrl}/:occurrence/removals`,
+      async ({ request, params }) => {
+        if (
+          request.headers.get('authorization') !== `Bearer ${sessionToken}` ||
+          params.occurrence !== occurrence ||
+          (await request.text()) !== '' ||
+          !remove
+        ) {
+          return new HttpResponse(null, { status: 400 })
         }
 
-        return HttpResponse.json({ results: [{ occurrence, status }] })
-      }
+        return remove()
+      },
+    ),
+    http.post(
+      `${learnedWordsUrl}/:occurrence/removals/:removalId/undo`,
+      async ({ request, params }) => {
+        if (
+          request.headers.get('authorization') !== `Bearer ${sessionToken}` ||
+          params.occurrence !== occurrence ||
+          typeof params.removalId !== 'string' ||
+          (await request.text()) !== '' ||
+          !undo
+        ) {
+          return new HttpResponse(null, { status: 400 })
+        }
 
-      if (!('occurrence' in body) || body.occurrence !== occurrence) {
-        return new HttpResponse(null, { status: 400 })
-      }
-
-      if (body.action === 'learn' && learn) return learn()
-      if (body.action === 'remove' && remove) return remove()
-
-      if (
-        body.action === 'undo' &&
-        undo &&
-        'removalId' in body &&
-        typeof body.removalId === 'string'
-      ) {
-        return undo(body.removalId)
-      }
-
-      return new HttpResponse(null, { status: 400 })
-    }),
+        return undo(params.removalId)
+      },
+    ),
   )
 }
