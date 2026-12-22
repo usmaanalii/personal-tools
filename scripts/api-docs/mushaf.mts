@@ -3,7 +3,6 @@ import type { ZodOpenApiPathsObject } from 'zod-openapi'
 import {
   mushafPageNumberSchema,
   mushafPageSchema,
-  pageOneSchema,
 } from '../../packages/api-contracts/src/quran-com-mushaf.ts'
 import { apiError, jsonResponse } from './responses.mts'
 
@@ -28,20 +27,6 @@ export const mushafPaths = {
       responses: {
         200: jsonResponse('Mushaf page', mushafPageSchema),
         404: apiError('The requested page number is out of range or invalid.'),
-        ...errors,
-      },
-    },
-  },
-  '/functions/v1/quran-com-mushaf/page-1': {
-    get: {
-      ...readAccess,
-      operationId: 'getMushafPageOneLegacy',
-      summary: 'Read the retained first page',
-      deprecated: true,
-      description:
-        'Requires an allowed Origin. Use /pages/1 for the numbered page contract.',
-      responses: {
-        200: jsonResponse('First page', pageOneSchema),
         ...errors,
       },
     },

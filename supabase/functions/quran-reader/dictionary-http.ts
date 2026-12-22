@@ -2,8 +2,6 @@ import {
   LaneCollectionSchema,
   LanePageRequestSchema,
   LanePageResponseSchema,
-  LaneRequestSchema,
-  LaneResponseSchema,
   type LanePageResponse,
 } from '../../../packages/api-contracts/src/quran-lane.ts'
 import {
@@ -11,7 +9,6 @@ import {
   MufradatCompleteResponseSchema,
   MufradatPageRequestSchema,
   MufradatRequestSchema,
-  MufradatResponseSchema,
 } from '../../../packages/api-contracts/src/quran-mufradat.ts'
 import {
   InvalidLaneCursor,
@@ -108,21 +105,6 @@ export function createDictionaryHandler({
       }
     }
 
-    if (route === 'v2/dictionary') {
-      const query = LaneRequestSchema.safeParse(input)
-
-      if (!query.success) return error('Invalid dictionary request.', 400)
-      if (!lane) return error('Dictionary temporarily unavailable.', 503)
-
-      try {
-        const result = await lane.legacy(query.data, getSignal())
-
-        return Response.json(LaneResponseSchema.parse(result), { headers })
-      } catch {
-        return error('Dictionary temporarily unavailable.', 503)
-      }
-    }
-
     if (route === mufradatCollectionPath) {
       const query = MufradatPageRequestSchema.safeParse(input)
 
@@ -172,15 +154,9 @@ export function createDictionaryHandler({
     if (!mufradat) return error('Mufradat temporarily unavailable.', 503)
 
     try {
-      const signal = getSignal()
-      const result =
-        route === 'v2/mufradat/entries'
-          ? MufradatCompleteResponseSchema.parse(
-              await mufradat.all(query.data, signal),
-            )
-          : MufradatResponseSchema.parse(
-              await mufradat.legacy(query.data, signal),
-            )
+      const result = MufradatCompleteResponseSchema.parse(
+        await mufradat.all(query.data, getSignal()),
+      )
 
       return Response.json(result, { headers })
     } catch {

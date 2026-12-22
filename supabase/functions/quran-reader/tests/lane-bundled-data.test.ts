@@ -1,22 +1,14 @@
 import { expect, it, vi } from 'vitest'
+import { LanePageResponseSchema } from '../../../../packages/api-contracts/src/quran.ts'
 import {
-  LaneResponseSchema,
-  LanePageResponseSchema,
-} from '../../../../packages/api-contracts/src/quran.ts'
-import { createBundledLaneReader } from '../bundled-lane.ts'
+  createBundledLaneReader,
+  LaneCatalogueSchema,
+} from '../bundled-lane.ts'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import {
-  itWithExpandedLane,
-  itWithLane,
-  withLaneData,
-} from './test-utils/lane-bundle'
-import {
-  buildLaneRequest,
-  createHandler,
-  origin,
-} from './test-utils/lane-requests'
+import { itWithExpandedLane, withLaneData } from './test-utils/lane-bundle'
+import { createHandler, origin } from './test-utils/lane-requests'
 
 itWithExpandedLane.for([
   { root: 'سمو', lemma: 'ٱسْم', id: 'n20831' },
@@ -67,7 +59,7 @@ it('returns empty entry pages for unreviewed roots and explicitly empty lemma ma
         { entries: [], entryIds: [], nextCursor: null },
       ])
     },
-    { expanded: true, lemmas: { ٱسْم: [] } },
+    { lemmas: { ٱسْم: [] } },
   )
 }, 30_000)
 
@@ -119,7 +111,7 @@ itWithExpandedLane(
 )
 
 itWithExpandedLane(
-  'serves every entry in a large expanded root through bounded pages while retaining the legacy response',
+  'serves every entry in a large expanded root through bounded pages',
   async ({ laneReader }) => {
     const handler = createHandler({ lane: laneReader })
     const firstResponse = await handler(
@@ -162,12 +154,6 @@ itWithExpandedLane(
       ...(await remaining(first.nextCursor)),
     ]).toEqual(first.entryIds)
     expect(first.entries.every((item) => item.entry?.root === 'كتب')).toBe(true)
-    const legacy = await handler(buildLaneRequest('root=رحم'))
-    expect(
-      LaneResponseSchema.parse(await legacy.json()).entries.map(
-        (item) => item.id,
-      ),
-    ).toEqual(['n15076', 'n15091', 'n15096'])
   },
   30_000,
 )
@@ -209,7 +195,7 @@ itWithExpandedLane(
 )
 
 itWithExpandedLane(
-  'returns Lane matches from concurrent legacy and paginated lookups with one manifest read',
+  'returns both concurrent Lane matches with one manifest read',
   async ({ expandedLaneDirectory }) => {
     const readAsset = vi.fn((path: URL) => readFile(path))
     const reader = createBundledLaneReader(
@@ -218,12 +204,12 @@ itWithExpandedLane(
     )
     const query = { lemma: 'ٱسْم' }
 
-    const [legacy, page] = await Promise.all([
-      reader.legacy(query, new AbortController().signal),
+    const [first, page] = await Promise.all([
+      reader.page(query, new AbortController().signal),
       reader.page(query, new AbortController().signal),
     ])
 
-    expect(legacy.entries.map(({ entry }) => entry?.id)).toEqual(['n20831'])
+    expect(first.entries.map(({ entry }) => entry?.id)).toEqual(['n20831'])
     expect(page.entries.map(({ entry }) => entry?.id)).toEqual(['n20831'])
     expect(
       readAsset.mock.calls.filter(([path]) =>
@@ -234,9 +220,9 @@ itWithExpandedLane(
   30_000,
 )
 
-itWithLane(
+itWithExpandedLane(
   'rejects the cancelled Lane lookup and returns a match to the other lookup',
-  async ({ laneDirectory: directory }) => {
+  async ({ expandedLaneDirectory: directory }) => {
     const manifestReady = Promise.withResolvers<void>()
     const manifestPath = join(directory, 'manifest.json')
     const readManifest = vi.fn(async () => {
@@ -255,8 +241,8 @@ itWithLane(
     const controller = new AbortController()
     const query = { lemma: 'ٱسْم' }
 
-    const cancelled = reader.legacy(query, controller.signal)
-    const active = reader.legacy(query, new AbortController().signal)
+    const cancelled = reader.page(query, controller.signal)
+    const active = reader.page(query, new AbortController().signal)
     controller.abort()
 
     try {
@@ -273,9 +259,9 @@ itWithLane(
   },
 )
 
-itWithLane(
+itWithExpandedLane(
   'returns a Lane match on the next lookup after a failed manifest read',
-  async ({ laneDirectory: directory }) => {
+  async ({ expandedLaneDirectory: directory }) => {
     const readAsset = vi
       .fn((path: URL) => readFile(path))
       .mockRejectedValueOnce(new Error('Manifest unavailable'))
@@ -287,24 +273,20 @@ itWithLane(
     const query = { lemma: 'ٱسْم' }
 
     await expect(
-      reader.legacy(query, new AbortController().signal),
+      reader.page(query, new AbortController().signal),
     ).rejects.toThrow('Manifest unavailable')
-    const recovered = await reader.legacy(query, new AbortController().signal)
+    const recovered = await reader.page(query, new AbortController().signal)
 
     expect(recovered.entries.map(({ entry }) => entry?.id)).toEqual(['n20831'])
   },
 )
 
-it('reuses validated bundled data within a function instance and returns no match for unreviewed roots', async () => {
+it('reuses a validated catalogue after its file changes and rejects it in a new reader', async () => {
   await withLaneData(async (reader, directory) => {
     const query = { lemma: 'ٱسْم' }
-    const original = await reader.legacy(query, new AbortController().signal)
-    expect(
-      await reader.legacy({ root: 'بسم' }, new AbortController().signal),
-    ).toEqual({ entries: [] })
-    await writeFile(join(directory, 'index.json'), 'changed index')
-    await writeFile(join(directory, 'lane/n20831.json'), 'changed entry')
-    expect(await reader.legacy(query, new AbortController().signal)).toEqual(
+    const original = await reader.page(query, new AbortController().signal)
+    await writeFile(join(directory, 'catalogue.json'), 'changed catalogue')
+    expect(await reader.page(query, new AbortController().signal)).toEqual(
       original,
     )
     const fresh = createBundledLaneReader(
@@ -312,41 +294,39 @@ it('reuses validated bundled data within a function instance and returns no matc
       pathToFileURL(`${directory}/`),
     )
     await expect(
-      fresh.legacy(query, new AbortController().signal),
+      fresh.page(query, new AbortController().signal),
     ).rejects.toThrow('Lane asset checksum mismatch')
   })
-})
+}, 30_000)
 
-it('returns a null article for the altered Lane match and headwords for the other matches', async () => {
+it('returns the reviewed Lane entry after an altered source pack is restored', async () => {
   await withLaneData(async (reader, directory) => {
-    const path = join(directory, 'lane/n15091.json')
-    const source: unknown = JSON.parse(await readFile(path, 'utf8'))
-    const parsed = LaneResponseSchema.parse({
-      entries: [{ id: 'n15091', entry: source }],
-    }).entries[0]?.entry
-    await writeFile(
-      path,
-      JSON.stringify({ ...parsed, headword: 'Changed source text' }),
+    const { entryFiles } = LaneCatalogueSchema.parse(
+      JSON.parse(await readFile(join(directory, 'catalogue.json'), 'utf8')),
     )
-    const result = await reader.legacy(
-      { root: 'رحم' },
-      new AbortController().signal,
-    )
-    expect(
-      result.entries.map((item) => [item.id, item.entry?.headword ?? null]),
-    ).toEqual([
-      ['n15076', 'رَحِمَهُ'],
-      ['n15091', null],
-      ['n15096', 'رَحِيمُ'],
+    const id = 'n20831'
+    const path = join(directory, entryFiles[id])
+    const original = await readFile(path)
+    const query = { lemma: 'ٱسْم' }
+    const { signal } = new AbortController()
+    await writeFile(path, 'changed source pack')
+
+    const failed = await reader.page(query, signal)
+    await writeFile(path, original)
+    const recovered = await reader.page(query, signal)
+
+    expect(failed.entries).toEqual([{ id, entry: null }])
+    expect(recovered.entries).toMatchObject([
+      { id, entry: { headword: 'اِسْمٌ' } },
     ])
   })
-})
+}, 30_000)
 
-itWithLane(
+itWithExpandedLane(
   'returns the reviewed Lane name entry in source reading order',
   async ({ laneReader: reader }) => {
-    const result = LaneResponseSchema.parse(
-      await reader.legacy(
+    const result = LanePageResponseSchema.parse(
+      await reader.page(
         { root: 'سمو', lemma: 'ٱسْم' },
         new AbortController().signal,
       ),

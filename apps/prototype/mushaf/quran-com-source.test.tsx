@@ -119,7 +119,7 @@ it('shows the selected word and restores focus when the reader closes its detail
   expect(words[0]).toHaveAttribute('aria-pressed', 'false')
 })
 
-it('shows a selectable Quran Foundation word from the hosted page response', async ({
+it('shows a selectable word from numbered page 1 with the old hosted URL setting', async ({
   onTestFinished,
 }) => {
   const hostedUrl = 'https://edge.example/functions/v1/quran-com-mushaf/page-1'
@@ -131,8 +131,12 @@ it('shows a selectable Quran Foundation word from the hosted page response', asy
     vi.unstubAllEnvs()
   })
   server.use(
-    http.get(hostedUrl, () =>
-      HttpResponse.json(makeRetainedPageOne(hostedWord)),
+    http.get(hostedUrl.replace('page-1', 'pages/1'), () =>
+      HttpResponse.json({
+        ...makeRetainedPageOne(hostedWord),
+        number: 1,
+        fontSha256: fixtureFontDigest,
+      }),
     ),
     http.get(
       'https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p1.woff2',

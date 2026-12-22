@@ -2,6 +2,7 @@ import { expect } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../tests/server'
 import { createQuranHandler } from '../../handler'
+import { buildProviderChapter } from './search-chapters'
 
 export const origin = 'https://usmaanalii.github.io'
 
@@ -18,7 +19,7 @@ export function buildQuranHandler(
 }
 
 export function buildQuranRequest(
-  path = 'chapters',
+  path = 'v2/chapters',
   {
     method = 'GET',
     requestOrigin = origin,
@@ -42,7 +43,9 @@ export function mockUpstreamChapters() {
       'https://apis-prelive.quran.foundation/content/api/v4/chapters',
       ({ request }) => {
         expect(request.headers.get('x-auth-token')).toBe('private-token')
-        return HttpResponse.json({ chapters: [{ id: 1 }] })
+        return HttpResponse.json({
+          chapters: [buildProviderChapter(1, 'Al-Fatihah', { verseCount: 7 })],
+        })
       },
     ),
   )

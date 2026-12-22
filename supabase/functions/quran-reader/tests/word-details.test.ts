@@ -281,14 +281,12 @@ function setupDictionarySources() {
       readMorphology,
       lane: {
         page: lanePage,
-        legacy: vi.fn(),
         loadIndex: vi.fn(),
         loadCoverageIndex: vi.fn(),
       },
       mufradat: {
         page: mufradatPage,
         all: vi.fn(),
-        legacy: vi.fn(),
         loadIndex: vi.fn(),
         loadCoverageIndex: vi.fn(),
       },
@@ -393,7 +391,6 @@ it('returns the translation and a temporary Lane failure when Lane stalls', asyn
       readMorphology: async () => morphology,
       lane: {
         page: readLanePage,
-        legacy: vi.fn(),
         loadIndex: vi.fn(),
         loadCoverageIndex: vi.fn(),
       },

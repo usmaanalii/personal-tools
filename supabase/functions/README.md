@@ -18,16 +18,16 @@ Keep the full document local. The public reference contains the 13 approved Qura
 
 The full catalogue also documents the `GET /functions/v1/quran-reader/v3/chapters` reference, which returns the bounded chapter collection as `{items}`. The reference shares the current chapter source and accepts server GET requests without an Origin. The public reference uses the previously approved operation list.
 
-| Function                              | Operations under `/functions/v1/<function>`                                                                                                                                                                                      | Access and ownership                                                                                                                                     |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quran-reader`                        | `GET /v2/chapters`, `/v2/verses`, `/v2/search`, `/v2/word-details`, `/v2/coverage/lookup`, `/v2/dictionary/entries`, `/v2/mufradat/entries`. Compatibility reads at `/chapters`, `/verses`, `/v2/dictionary` and `/v2/mufradat`. | Shared, public candidate                                                                                                                                 |
-| `quran-com-mushaf`                    | `GET /pages/{page}` and the retained `/page-1`.                                                                                                                                                                                  | Shared, public candidate                                                                                                                                 |
-| `account-deletion`                    | Root `POST` with the `begin`, `verify`, `cancel` and `confirm` actions.                                                                                                                                                          | Shared, full catalogue only. Gateway JWT verification and an active account session.                                                                     |
-| `prototype-quran-vocabulary-learning` | `GET /v1/me/learned-words`, `POST /v1/me/learned-words/status`, and learn, remove and undo routes under `/v1/me/learned-words/{occurrence}`. Root `POST` remains available for existing clients.                                 | Quran Vocabulary Learning prototype, full catalogue only. The handler verifies a non-anonymous session even though gateway JWT verification is disabled. |
+| Function                              | Operations under `/functions/v1/<function>`                                                                                                                                                      | Access and ownership                                                                                                                                     |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quran-reader`                        | `GET /v2/chapters`, `/v2/verses`, `/v2/search`, `/v2/word-details`, `/v2/coverage/lookup`, `/v2/dictionary/entries`, `/v2/mufradat/entries`.                                                     | Shared, public candidate                                                                                                                                 |
+| `quran-com-mushaf`                    | `GET /pages/{page}`.                                                                                                                                                                             | Shared, public candidate                                                                                                                                 |
+| `account-deletion`                    | Root `POST` with the `begin`, `verify`, `cancel` and `confirm` actions.                                                                                                                          | Shared, full catalogue only. Gateway JWT verification and an active account session.                                                                     |
+| `prototype-quran-vocabulary-learning` | `GET /v1/me/learned-words`, `POST /v1/me/learned-words/status`, and learn, remove and undo routes under `/v1/me/learned-words/{occurrence}`. Root `POST` remains available for existing clients. | Quran Vocabulary Learning prototype, full catalogue only. The handler verifies a non-anonymous session even though gateway JWT verification is disabled. |
 
 The release discovers these four functions from [Supabase config](../config.toml) and their entry points. Documented manual recovery deploys the same function slugs. The disabled `quran` and `quran-mushaf` slugs and the historical `hello` function are retired. The vocabulary identity preview is a localhost tool. Mushaf refresh and publication jobs, internal database calls and browser CORS preflight are outside the catalogue of application operations.
 
-The unversioned chapters and verses routes pass through Quran Foundation JSON. Their published replacement contracts are the corresponding v2 routes. The older dictionary and first-page reads remain available for compatibility with their own response shapes. The catalogue uses the existing shared Zod schemas and the signed-in handlers' request schemas. Operation descriptions record rules that JSON Schema cannot express, such as tied continuation values or cross-field conditions.
+The catalogue uses the shared Zod schemas and the signed-in handlers' request schemas. Operation descriptions record rules that JSON Schema cannot express, such as tied continuation values or cross-field conditions. See [#202](https://github.com/usmaanalii/personal-tools/issues/202) for the retired Reader and Mushaf paths and their replacements.
 
 ### Change an operation
 
@@ -165,7 +165,7 @@ evidence of freshness.
 Disable the workflow to pause it and manually refresh to recover after correcting
 the cause.
 
-The Prototype reads numbered pages from `/functions/v1/quran-com-mushaf/pages/<number>`. The retained page remains available at `GET /functions/v1/quran-com-mushaf/page-1`.
+The Prototype reads numbered pages from `/functions/v1/quran-com-mushaf/pages/<number>`.
 The Edge Function reads the `quran_mushaf_sync` key from Supabase's server-side
 `SUPABASE_SECRET_KEYS`. It serves the page projection without the sync
 checkpoint and returns 503 for missing, withdrawn or invalid publications and
@@ -175,7 +175,7 @@ caching. The function allows the Prototype browser origin by default. Set
 environment. The origin check is browser policy.
 
 The `quran-com-mushaf` directory owns the read entry point, Deno configuration
-and scheduled refresh. It serves `/page-1` and `/pages/<number>` from the shared
+and scheduled refresh. It serves `/pages/<number>` from the shared
 publication store. The Pages workflow selects `quran-com-mushaf` when its release inputs change. Verify the retained page and numbered pages 1, 2,
 3, 302 and 604, including canonical content, page identity and font digests.
 The previous `quran-mushaf` slug was retired after the Pages cutover. The read
@@ -211,7 +211,7 @@ before switching the `quran-mushaf-sync-production` environment variable
 `MUSHAF_SYNC_EDITION` to `full`. The worker uses the same three Quran Foundation
 resources and server credentials. It validates all 604 pages and their canonical
 word joins before replacing the edition. The database updates the edition and
-checkpoint in one transaction and keeps the existing page-one reader current.
+checkpoint in one transaction and keeps the retained opening-page projection current.
 An unchanged poll updates freshness without rewriting the pages. An expired
 checkpoint triggers a new Content Sync bootstrap. A withdrawn resource removes
 the pages and leaves a withdrawal record so a later refresh can detect restoration.
@@ -219,9 +219,7 @@ the pages and leaves a withdrawal record so a later refresh can detect restorati
 Use the manual workflow run for the first publication. Verify numbered reads for
 pages 1, 2, 3, 302 and 604, one scheduled refresh, and the recovery drill before
 changing the Pages hosted URL. On the deployed reader, open page 302 directly,
-select a word, then navigate to page 604 and reload it. If the rollout needs to
-return to page-one coverage, restore the previous hosted URL and keep the worker
-running to keep the retained data current.
+select a word, then navigate to page 604 and reload it.
 [Prototype deployment settings](../../apps/prototype/README.md#qurancom-source)
 
 The full-edition endpoint returns the projection for one requested page under

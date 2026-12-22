@@ -1,15 +1,19 @@
 import { http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
-import { pageOneSchema } from '../../../../packages/api-contracts/src/quran-com-mushaf.ts'
+import { mushafPageSchema } from '../../../../packages/api-contracts/src/quran-com-mushaf.ts'
 import { createMushafReadHandler } from '../read.ts'
 import { server } from '../../tests/server'
 
 const databaseUrl = 'https://db.example'
 const appOrigin = 'https://prototype.example'
-const endpoint = 'https://edge.example/functions/v1/quran-com-mushaf/page-1'
+const base = 'https://edge.example/functions/v1/quran-com-mushaf'
+const endpoint = `${base}/pages/1`
+const store = `${databaseUrl}/rest/v1/rpc/quran_mushaf_read_page`
 
 function buildReadFixture() {
-  const page = pageOneSchema.parse({
+  const page = mushafPageSchema.parse({
+    number: 1,
+    fontSha256: 'OXTiLz6xtzuffE4RjZqRvcPGtei7xMUBuytA1xf/XGo=',
     lines: [
       {
         number: 2,
@@ -28,70 +32,50 @@ function buildReadFixture() {
   return { handle, page }
 }
 
-it.each([endpoint, 'https://edge.example/functions/v1/quran-mushaf/page-1'])(
-  'returns only the retained page to the Prototype origin with caching disabled at %s',
-  async (url) => {
+it('returns 404 for the retired first-page path', async () => {
+  const { handle, page } = buildReadFixture()
+
+  server.use(
+    http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
+      HttpResponse.json({ page, last_synced_at: new Date().toISOString() }),
+    ),
+  )
+
+  const response = await handle(
+    new Request(`${base}/page-1`, { headers: { Origin: appOrigin } }),
+  )
+
+  expect(response.status).toBe(404)
+})
+
+it.each([1, 604])(
+  'returns numbered page %i with CORS and no-store headers and omits the sync checkpoint',
+  async (number) => {
     const { handle, page } = buildReadFixture()
+    const requested = { ...page, number }
+
     server.use(
-      http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
-        HttpResponse.json({
-          page,
+      http.get(store, ({ request }) => {
+        const requestedNumber = new URL(request.url).searchParams.get(
+          'page_number',
+        )
+
+        return HttpResponse.json({
+          page: { ...requested, number: Number(requestedNumber) },
           last_synced_at: new Date().toISOString(),
           checkpoint: 'private-checkpoint',
-        }),
-      ),
+        })
+      }),
     )
 
     const response = await handle(
-      new Request(url, { headers: { Origin: appOrigin } }),
-    )
-
-    expect(response.status).toBe(200)
-    expect(response.headers.get('Access-Control-Allow-Origin')).toBe(appOrigin)
-    expect(response.headers.get('Cache-Control')).toBe('no-store')
-    expect(await response.json()).toEqual(page)
-  },
-)
-
-it.each([
-  'https://edge.example/functions/v1/quran-com-mushaf',
-  'https://edge.example/quran-com-mushaf',
-  'https://edge.example/functions/v1/quran-mushaf',
-])(
-  'returns the requested page of the retained edition without the sync checkpoint at %s',
-  async (baseUrl) => {
-    const { handle, page } = buildReadFixture()
-    const number = 604
-    const requested = {
-      ...page,
-      number,
-      fontSha256: 'OXTiLz6xtzuffE4RjZqRvcPGtei7xMUBuytA1xf/XGo=',
-    }
-
-    server.use(
-      http.get(
-        `${databaseUrl}/rest/v1/rpc/quran_mushaf_read_page`,
-        ({ request }) => {
-          const requestedNumber = new URL(request.url).searchParams.get(
-            'page_number',
-          )
-
-          return HttpResponse.json({
-            page: { ...requested, number: Number(requestedNumber) },
-            last_synced_at: new Date().toISOString(),
-            checkpoint: 'private-checkpoint',
-          })
-        },
-      ),
-    )
-
-    const response = await handle(
-      new Request(`${baseUrl}/pages/${number}`, {
+      new Request(`${base}/pages/${number}`, {
         headers: { Origin: appOrigin },
       }),
     )
 
     expect(response.status).toBe(200)
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe(appOrigin)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
     expect(await response.json()).toEqual(requested)
   },
@@ -112,7 +96,7 @@ it('returns unavailable when storage supplies a different numbered page', async 
   const { handle, page } = buildReadFixture()
 
   server.use(
-    http.get(`${databaseUrl}/rest/v1/rpc/quran_mushaf_read_page`, () =>
+    http.get(store, () =>
       HttpResponse.json({
         page: {
           ...page,
@@ -125,7 +109,7 @@ it('returns unavailable when storage supplies a different numbered page', async 
   )
 
   const response = await handle(
-    new Request(endpoint.replace('page-1', 'pages/302'), {
+    new Request(`${base}/pages/302`, {
       headers: { Origin: appOrigin },
     }),
   )
@@ -139,7 +123,7 @@ it('returns unavailable when storage supplies a different numbered page', async 
 it('returns an unavailable response when the retained page has been withdrawn', async () => {
   const { handle } = buildReadFixture()
   server.use(
-    http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
+    http.get(store, () =>
       HttpResponse.json({
         page: null,
         last_synced_at: new Date().toISOString(),
@@ -161,7 +145,7 @@ it('returns an unavailable response when a saved page reaches its sync deadline'
   const { handle, page } = buildReadFixture()
   const sevenDaysMs = 7 * 24 * 60 * 60 * 1000
   server.use(
-    http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
+    http.get(store, () =>
       HttpResponse.json({
         page,
         last_synced_at: new Date(Date.now() - sevenDaysMs).toISOString(),
@@ -176,16 +160,11 @@ it('returns an unavailable response when a saved page reaches its sync deadline'
   expect(response.status).toBe(503)
 })
 
-it('returns 404 for the /page-2 route', async () => {
-  const { handle, page } = buildReadFixture()
-  server.use(
-    http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
-      HttpResponse.json({ page, last_synced_at: new Date().toISOString() }),
-    ),
-  )
+it('returns 404 for a numbered page outside the edition', async () => {
+  const { handle } = buildReadFixture()
 
   const response = await handle(
-    new Request(endpoint.replace('page-1', 'page-2'), {
+    new Request(`${base}/pages/605`, {
       headers: { Origin: appOrigin },
     }),
   )
@@ -194,12 +173,7 @@ it('returns 404 for the /page-2 route', async () => {
 })
 
 it('rejects POST even when a page is available', async () => {
-  const { handle, page } = buildReadFixture()
-  server.use(
-    http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
-      HttpResponse.json({ page, last_synced_at: new Date().toISOString() }),
-    ),
-  )
+  const { handle } = buildReadFixture()
 
   const response = await handle(
     new Request(endpoint, { method: 'POST', headers: { Origin: appOrigin } }),
@@ -210,15 +184,8 @@ it('rejects POST even when a page is available', async () => {
 })
 
 it('returns an unavailable response when the data store rejects the read', async () => {
-  const { handle, page } = buildReadFixture()
-  server.use(
-    http.get(`${databaseUrl}/rest/v1/quran_mushaf_page_one`, () =>
-      HttpResponse.json(
-        { page, last_synced_at: new Date().toISOString() },
-        { status: 503 },
-      ),
-    ),
-  )
+  const { handle } = buildReadFixture()
+  server.use(http.get(store, () => new HttpResponse(null, { status: 503 })))
 
   const response = await handle(
     new Request(endpoint, { headers: { Origin: appOrigin } }),

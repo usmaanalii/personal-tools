@@ -9,7 +9,7 @@ import {
 } from '../../supabase/functions/prototype-quran-vocabulary-learning/routes.ts'
 import {
   mushafReadMethod,
-  mushafReadPaths,
+  mushafReadPath,
 } from '../../supabase/functions/quran-com-mushaf/read.ts'
 import {
   readerReadMethod,
@@ -21,9 +21,7 @@ const publicOperations = [
   ...readerReadPaths.map(
     (path) => `${readerReadMethod} /functions/v1/quran-reader/${path}`,
   ),
-  ...Object.values(mushafReadPaths).map(
-    (path) => `${mushafReadMethod} /functions/v1/quran-com-mushaf${path}`,
-  ),
+  `${mushafReadMethod} /functions/v1/quran-com-mushaf${mushafReadPath}`,
 ]
 const signedInOperations = [
   `${accountDeletionMethod} /functions/v1/account-deletion`,

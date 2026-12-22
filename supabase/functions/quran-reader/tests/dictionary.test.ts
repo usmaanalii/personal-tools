@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { LaneResponseSchema } from '../../../../packages/api-contracts/src/quran.ts'
+import { LanePageResponseSchema } from '../../../../packages/api-contracts/src/quran.ts'
 import { createBundledLaneReader } from '../bundled-lane.ts'
 import {
   buildLaneRequest,
@@ -7,22 +7,25 @@ import {
   origin,
 } from './test-utils/lane-requests'
 
-function buildLaneReaderWithLegacy(
-  legacy: ReturnType<typeof createBundledLaneReader>['legacy'],
+function buildLaneReaderWithPage(
+  page: ReturnType<typeof createBundledLaneReader>['page'],
 ) {
   return {
     ...createBundledLaneReader(async () => {
       throw new Error('Unexpected bundled data read')
     }),
-    legacy,
+    page,
   }
 }
 
 it('returns the matching Lane entry with CORS and no-store headers', async () => {
   const handler = createHandler({
-    lane: buildLaneReaderWithLegacy(async (query) => {
+    lane: buildLaneReaderWithPage(async (query) => {
       expect(query).toEqual({ root: 'سمو', lemma: 'ٱسْم' })
       return {
+        entryIds: ['n20831'],
+        revision: 'a'.repeat(64),
+        nextCursor: null,
         entries: [
           {
             id: 'n20831',
@@ -57,7 +60,8 @@ it('returns the matching Lane entry with CORS and no-store headers', async () =>
   expect(response.headers.get('Access-Control-Allow-Origin')).toBe(origin)
   expect(response.headers.get('Cache-Control')).toBe('no-store')
   expect(
-    LaneResponseSchema.parse(await response.json()).entries[0]?.entry?.headword,
+    LanePageResponseSchema.parse(await response.json()).entries[0]?.entry
+      ?.headword,
   ).toBe('اِسْمٌ')
 })
 
@@ -111,13 +115,19 @@ it.each([
     status: 400,
   },
 ])('returns HTTP $status when $reason', async ({ query, status }) => {
+  const page = {
+    entries: [],
+    entryIds: [],
+    revision: 'a'.repeat(64),
+    nextCursor: null,
+  }
   const handler = createHandler({
-    lane: buildLaneReaderWithLegacy(async () => ({ entries: [] })),
+    lane: buildLaneReaderWithPage(async () => page),
   })
   const response = await handler(buildLaneRequest(query))
   expect(response.status).toBe(status)
   expect(await response.json()).toEqual(
-    status === 200 ? { entries: [] } : { error: expect.any(String) },
+    status === 200 ? page : { error: expect.any(String) },
   )
 })
 

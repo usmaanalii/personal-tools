@@ -22,7 +22,7 @@ it('defaults to the Pages origin only when the allowed origins are unset', async
     ...credentials,
     origins: resolveQuranOrigins(''),
   })
-  const preflight = buildQuranRequest('chapters', { method: 'OPTIONS' })
+  const preflight = buildQuranRequest('v2/chapters', { method: 'OPTIONS' })
 
   const allowed = await defaultOrigins(preflight)
   const denied = await emptyOrigins(preflight)
@@ -76,7 +76,7 @@ describe('Quran content proxy', () => {
   it.each([
     {
       reason: 'the client sends POST to a read-only route',
-      path: 'chapters',
+      path: 'v2/chapters',
       method: 'POST',
       status: 405,
       error: 'Method not allowed.',
@@ -90,21 +90,21 @@ describe('Quran content proxy', () => {
     },
     {
       reason: 'the chapter exceeds 114',
-      path: 'verses?chapter=115',
+      path: 'v2/verses?chapter=115',
       method: 'GET',
       status: 400,
       error: 'Invalid chapter or page.',
     },
     {
       reason: 'the verse page has more than two digits',
-      path: 'verses?chapter=1&page=999',
+      path: 'v2/verses?chapter=1&page=999',
       method: 'GET',
       status: 400,
       error: 'Invalid chapter or page.',
     },
     {
       reason: 'a query parameter is unsupported',
-      path: 'chapters?url=https://untrusted.example',
+      path: 'v2/chapters?url=https://untrusted.example',
       method: 'GET',
       status: 400,
       error: 'Invalid content request.',
@@ -123,7 +123,7 @@ describe('Quran content proxy', () => {
 
   it('rejects an untrusted origin without exposing content or allowing CORS', async () => {
     const response = await buildQuranHandler()(
-      buildQuranRequest('chapters', {
+      buildQuranRequest('v2/chapters', {
         requestOrigin: 'https://untrusted.example',
       }),
     )
@@ -135,7 +135,7 @@ describe('Quran content proxy', () => {
 
   it('allows a read-only preflight from a trusted origin', async () => {
     const response = await buildQuranHandler()(
-      buildQuranRequest('chapters', { method: 'OPTIONS' }),
+      buildQuranRequest('v2/chapters', { method: 'OPTIONS' }),
     )
 
     expect(response.status).toBe(204)
@@ -197,9 +197,9 @@ describe('Quran API recovery and request contracts', () => {
 })
 
 describe('Quran upstream response contracts', () => {
-  it('returns 403 for a legacy request with no Origin header', async () => {
+  it('returns 403 for a verse request with no Origin header', async () => {
     const response = await buildQuranHandler()(
-      new Request('https://example.com/functions/v1/quran-reader/chapters'),
+      new Request(buildQuranRequest('v2/verses?chapter=1').url),
     )
     expect(response.status).toBe(403)
     expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull()

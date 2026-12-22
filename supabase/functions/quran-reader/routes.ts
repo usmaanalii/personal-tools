@@ -7,9 +7,7 @@ const lookupKeys = ['root', 'lemma'] as const
 export const dictionaryRoutes = [
   { path: mufradatCollectionPath, queryKeys: [...lookupKeys, 'cursor'] },
   { path: laneCollectionPath, queryKeys: [...lookupKeys, 'cursor'] },
-  { path: 'v2/dictionary', queryKeys: lookupKeys },
   { path: 'v2/dictionary/entries', queryKeys: [...lookupKeys, 'cursor'] },
-  { path: 'v2/mufradat', queryKeys: lookupKeys },
   { path: 'v2/mufradat/entries', queryKeys: lookupKeys },
 ] as const
 
@@ -35,8 +33,6 @@ export const readerV3Paths: readonly string[] = [
 ]
 
 export const readerReadPaths: readonly string[] = [
-  'chapters',
-  'verses',
   'v2/chapters',
   'v2/verses',
   'v2/search',

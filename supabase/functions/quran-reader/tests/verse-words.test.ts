@@ -84,15 +84,6 @@ it('retains a word with a non-English gloss and returns null for meaning and tra
   })
 })
 
-it('preserves the legacy provider response including its original word fields', async () => {
-  const payload = buildProviderVerseResponse()
-  expect(
-    await (
-      await mockProviderAndRequestVerses(payload, { legacy: true })
-    ).json(),
-  ).toEqual(payload)
-})
-
 it('keeps repeated words as distinct occurrences ordered by provider position', async () => {
   const body = await (
     await mockProviderAndRequestVerses(

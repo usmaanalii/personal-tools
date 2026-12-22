@@ -120,12 +120,8 @@ export function createQuranFoundation({
     return readJson('content', `content/api/v4/${path}`, signal)
   }
 
-  function readLegacyChapters() {
-    return readContent('chapters?language=en')
-  }
-
   async function readChapters() {
-    return mapChapters(await readLegacyChapters())
+    return mapChapters(await readContent('chapters?language=en'))
   }
 
   function readVerses(
@@ -147,9 +143,6 @@ export function createQuranFoundation({
         ['prelive', 'production'].includes(environment),
     ),
     readChapters,
-    readLegacyChapters,
-    readLegacyVerses: (chapter: number, page: number) =>
-      readVerses(chapter, page, false),
     async readVersePage(
       chapter: number,
       page: number,

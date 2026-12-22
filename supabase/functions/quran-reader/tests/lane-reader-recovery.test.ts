@@ -6,12 +6,12 @@ import { gzipSync } from 'node:zlib'
 import { createHandler, origin } from './test-utils/lane-requests'
 
 function createLaneFixture({ fillerCount = 0 } = {}) {
-  const legacyId = 'n1'
+  const firstId = 'n1'
   const paginatedId = 'n2'
   const extraId = 'n3'
   const packPath = 'packs/n1.json.gz'
   const fillerIds = Array.from({ length: fillerCount }, (_, i) => `n${i + 4}`)
-  const ids = [legacyId, paginatedId, extraId, ...fillerIds]
+  const ids = [firstId, paginatedId, extraId, ...fillerIds]
   const entries = Object.fromEntries(
     ids.map((id) => [
       id,
@@ -26,17 +26,13 @@ function createLaneFixture({ fillerCount = 0 } = {}) {
       } satisfies LaneEntry,
     ]),
   )
-  const index = { roots: {}, lemmas: { ٱسْم: [legacyId] } }
   const catalogue = {
     roots: { سمو: fillerIds, رحم: [extraId] },
-    lemmas: { ...index.lemmas, ٱللَّه: [paginatedId] },
+    lemmas: { ٱسْم: [firstId], ٱللَّه: [paginatedId] },
     entryFiles: Object.fromEntries(ids.map((id) => [id, packPath])),
   }
-  const entryPath = `lane/${legacyId}.json`
   const assets = new Map([
-    ['index.json', Buffer.from(JSON.stringify(index))],
     ['catalogue.json', Buffer.from(JSON.stringify(catalogue))],
-    [entryPath, Buffer.from(JSON.stringify(entries[legacyId]))],
     [packPath, gzipSync(JSON.stringify(entries))],
   ])
   const files = Object.fromEntries(
@@ -54,7 +50,7 @@ function createLaneFixture({ fillerCount = 0 } = {}) {
   })
   const directory = new URL('file:///')
 
-  return { readAsset, directory, entryPath, packPath, legacyId }
+  return { readAsset, directory, packPath, firstId }
 }
 
 it('returns 503 for a cancelled Lane page while its pack read is pending', async () => {
@@ -97,15 +93,15 @@ it('returns 503 for a cancelled Lane page while its pack read is pending', async
   }
 })
 
-it('rereads evicted Lane entries with identical legacy and paginated results', async () => {
-  const { readAsset, directory, entryPath, packPath } = createLaneFixture({
+it('rereads evicted Lane entries with identical results', async () => {
+  const { readAsset, directory, packPath } = createLaneFixture({
     fillerCount: 254,
   })
   const reader = createBundledLaneReader(readAsset, directory)
   const { signal } = new AbortController()
-  const legacyQuery = { lemma: 'ٱسْم' }
+  const firstQuery = { lemma: 'ٱسْم' }
   const pageQuery = { lemma: 'ٱللَّه' }
-  const legacy = await reader.legacy(legacyQuery, signal)
+  const first = await reader.page(firstQuery, signal)
   const page = await reader.page(pageQuery, signal)
 
   const root = 'سمو'
@@ -114,106 +110,24 @@ it('rereads evicted Lane entries with identical legacy and paginated results', a
     filler = await reader.page({ root, cursor: filler.nextCursor }, signal)
   }
   readAsset.mockClear()
-  expect(await reader.legacy(legacyQuery, signal)).toEqual(legacy)
+  expect(await reader.page(firstQuery, signal)).toEqual(first)
   expect(readAsset).not.toHaveBeenCalled()
 
   await reader.page({ root: 'رحم' }, signal)
   readAsset.mockClear()
 
-  expect(await reader.legacy(legacyQuery, signal)).toEqual(legacy)
+  expect(await reader.page(firstQuery, signal)).toEqual(first)
   expect(await reader.page(pageQuery, signal)).toEqual(page)
   expect(readAsset.mock.calls).toEqual([
-    [new URL(entryPath, directory)],
+    [new URL(packPath, directory)],
     [new URL(packPath, directory)],
   ])
 })
 
-it('returns both cold legacy Lane lookups with one index and article read', async () => {
-  const { readAsset, directory, entryPath, legacyId } = createLaneFixture()
-  const reader = createBundledLaneReader(readAsset, directory)
-  const query = { lemma: 'ٱسْم' }
-
-  const results = await Promise.all([
-    reader.legacy(query, new AbortController().signal),
-    reader.legacy(query, new AbortController().signal),
-  ])
-
-  expect(
-    results.map(({ entries }) => entries.map(({ entry }) => entry?.id)),
-  ).toEqual([[legacyId], [legacyId]])
-  expect(readAsset.mock.calls.flat().map((url) => url.pathname)).toEqual([
-    '/manifest.json',
-    '/index.json',
-    new URL(entryPath, directory).pathname,
-  ])
-})
-
-it('rejects the cancelled legacy Lane lookup and returns the article to the other lookup', async () => {
-  const { readAsset, directory, entryPath, legacyId } = createLaneFixture()
-  const started = Promise.withResolvers<void>()
-  const release = Promise.withResolvers<void>()
-  const articleUrl = new URL(entryPath, directory)
-  const read = vi.fn(async (url: URL) => {
-    if (url.href === articleUrl.href) {
-      started.resolve()
-      await release.promise
-    }
-
-    return readAsset(url)
-  })
-  const reader = createBundledLaneReader(read, directory)
-  const controller = new AbortController()
-  const query = { lemma: 'ٱسْم' }
-  const cancelled = reader.legacy(query, controller.signal)
-  const active = reader.legacy(query, new AbortController().signal)
-
-  await started.promise
-  controller.abort()
-  const outcome = await Promise.race([
-    cancelled.catch((reason: unknown) => reason),
-    new Promise<void>((resolve) => setImmediate(resolve)),
-  ])
-  release.resolve()
-  const result = await active
-
-  expect(outcome).toBe(controller.signal.reason)
-  expect(result.entries.map(({ entry }) => entry?.id)).toEqual([legacyId])
-  expect(
-    read.mock.calls.filter(([url]) => url.href === articleUrl.href),
-  ).toHaveLength(1)
-})
-
-it('returns the Lane article on a later lookup after a failed shared article read', async () => {
-  const { readAsset, directory, entryPath, legacyId } = createLaneFixture()
-  const articleUrl = new URL(entryPath, directory)
-  const readArticle = vi
-    .fn((url: URL) => readAsset(url))
-    .mockRejectedValueOnce(new Error('Article unavailable'))
-  const reader = createBundledLaneReader(
-    (url) => (url.href === articleUrl.href ? readArticle(url) : readAsset(url)),
-    directory,
-  )
-  const query = { lemma: 'ٱسْم' }
-  const { signal } = new AbortController()
-
-  const failed = await Promise.all([
-    reader.legacy(query, signal),
-    reader.legacy(query, signal),
-  ])
-  const recovered = await reader.legacy(query, signal)
-
-  expect(failed).toEqual([
-    { entries: [{ id: legacyId, entry: null }] },
-    { entries: [{ id: legacyId, entry: null }] },
-  ])
-  expect(recovered.entries.map(({ entry }) => entry?.id)).toEqual([legacyId])
-  expect(readArticle).toHaveBeenCalledTimes(2)
-})
-
-it('returns a legacy Lane match on a later lookup after a failed shared index read', async () => {
-  const { readAsset, directory, legacyId } = createLaneFixture()
+it('returns a Lane match on a later lookup after a failed shared catalogue read', async () => {
+  const { readAsset, directory, firstId } = createLaneFixture()
   const failure = new Error('Index unavailable')
-  const indexUrl = new URL('index.json', directory)
+  const indexUrl = new URL('catalogue.json', directory)
   const readIndex = vi
     .fn((url: URL) => readAsset(url))
     .mockRejectedValueOnce(failure)
@@ -225,8 +139,8 @@ it('returns a legacy Lane match on a later lookup after a failed shared index re
   const { signal } = new AbortController()
 
   const failed = await Promise.allSettled([
-    reader.legacy(query, signal),
-    reader.legacy(query, signal),
+    reader.page(query, signal),
+    reader.page(query, signal),
   ])
 
   expect(failed).toEqual([
@@ -234,9 +148,9 @@ it('returns a legacy Lane match on a later lookup after a failed shared index re
     { status: 'rejected', reason: failure },
   ])
 
-  const recovered = await reader.legacy(query, signal)
+  const recovered = await reader.page(query, signal)
 
-  expect(recovered.entries.map(({ entry }) => entry?.id)).toEqual([legacyId])
+  expect(recovered.entries.map(({ entry }) => entry?.id)).toEqual([firstId])
   expect(readIndex).toHaveBeenCalledTimes(2)
 })
 

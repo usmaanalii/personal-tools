@@ -39,7 +39,10 @@ export function buildProviderVerseResponse(
   }
 }
 
-export function mockProviderRequests(payload: unknown, legacy = false) {
+export function mockProviderRequests(
+  payload: unknown,
+  { expectWordFields = true } = {},
+) {
   server.use(
     http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
       HttpResponse.json({ access_token: 'test-token', expires_in: 3600 }),
@@ -48,7 +51,7 @@ export function mockProviderRequests(payload: unknown, legacy = false) {
       'https://apis-prelive.quran.foundation/content/api/v4/verses/by_chapter/1',
       ({ request }) => {
         const params = new URL(request.url).searchParams
-        if (!legacy) {
+        if (expectWordFields) {
           expect(params.get('words')).toBe('true')
           expect(params.get('word_fields')).toBe('text_uthmani')
           expect(params.get('language')).toBe('en')
@@ -63,16 +66,14 @@ export function mockProviderRequests(payload: unknown, legacy = false) {
 export async function mockProviderAndRequestVerses(
   payload: unknown,
   {
-    legacy = false,
     readMorphology,
     overrides = {},
   }: {
-    legacy?: boolean
     readMorphology?: (chapter: number, signal: AbortSignal) => Promise<unknown>
     overrides?: Partial<Parameters<typeof createQuranHandler>[0]>
   } = {},
 ) {
-  mockProviderRequests(payload, legacy)
+  mockProviderRequests(payload)
   const handler = createQuranHandler({
     clientId: 'test-client',
     clientSecret: 'test-secret',
@@ -83,7 +84,7 @@ export async function mockProviderAndRequestVerses(
   })
   return handler(
     new Request(
-      `https://example.com/functions/v1/quran-reader/${legacy ? '' : 'v2/'}verses?chapter=1`,
+      'https://example.com/functions/v1/quran-reader/v2/verses?chapter=1',
       { headers: { Origin: origin } },
     ),
   )

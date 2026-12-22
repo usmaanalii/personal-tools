@@ -117,12 +117,11 @@ function parseEditionPage(payload: unknown, number: number) {
 }
 
 /**
- * Use the configured Quran Foundation delivery path. A hosted URL ending in
- * /pages/1 enables the numbered edition. Omit it to use the local preview when
- * no hosted URL is configured.
+ * Use the numbered Quran Foundation edition when a hosted URL is configured.
+ * Migrate the old page-one setting so existing build configuration still works.
  */
 export function createQuranFoundationSource(
-  hostedPage = import.meta.env.VITE_QURAN_COM_MUSHAF_HOSTED_URL,
+  hostedUrl = import.meta.env.VITE_QURAN_COM_MUSHAF_HOSTED_URL,
   request: typeof fetch = globalThis.fetch,
 ): MushafSource {
   const localDirectory = () =>
@@ -130,8 +129,8 @@ export function createQuranFoundationSource(
       `${import.meta.env.BASE_URL}quran-com-mushaf/`,
       window.location.origin,
     )
-  const numbered = hostedPage?.endsWith('/pages/1') ?? false
-  const pageCount = numbered ? qcfV2PageCount : 1
+  const hostedPage = hostedUrl?.replace(/\/page-1$/, '/pages/1')
+  const pageCount = hostedPage ? qcfV2PageCount : 1
 
   return {
     id: `foundation-1441h:${hostedPage || localDirectory().href}`,
@@ -145,9 +144,9 @@ export function createQuranFoundationSource(
           'Quran Foundation page unavailable in this delivery mode',
         )
 
-      const pageUrl = numbered
+      const pageUrl = hostedPage
         ? new URL(String(number), hostedPage)
-        : hostedPage || new URL('page-1.json', localDirectory())
+        : new URL('page-1.json', localDirectory())
       const fontUrl = hostedPage
         ? `${fontDirectory}/p${number}.woff2`
         : new URL('page-1.woff2', localDirectory())
@@ -160,14 +159,10 @@ export function createQuranFoundationSource(
         throw new Error('Missing Quran Foundation page assets')
 
       const payload: unknown = await pageResponse.json()
-      const { lines, digest } = numbered
+      const { lines, digest } = hostedPage
         ? parseEditionPage(payload, number)
         : {
-            lines: openingLines(
-              hostedPage
-                ? parseRetainedPageOne(payload)
-                : parsePageOne(payload),
-            ),
+            lines: openingLines(parsePageOne(payload)),
             digest: pageOneFontDigest,
           }
       const font = await loadVerifiedFont(

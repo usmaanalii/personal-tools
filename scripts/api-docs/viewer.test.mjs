@@ -99,7 +99,7 @@ test('adds only the approved reference to the Pages artifact with its source rev
   assert.equal(document.openapi, '3.1.0')
   assert.ok(document.info.description.includes(revision))
   assert.deepEqual(document.paths, approvedPaths)
-  assert.equal(Object.keys(document.paths).length, 13)
+  assert.equal(Object.keys(document.paths).length, 8)
   assert.ok(
     Object.values(document.paths).every(
       (path) =>

@@ -12,8 +12,25 @@ import {
   mockUpstreamChapters,
   origin,
 } from './test-utils/content-requests'
+import { buildProviderVerseResponse } from './test-utils/verse-word-requests'
 
 describe('Quran content proxy', () => {
+  it('rejects GET requests to the four retired Reader paths', async () => {
+    const handle = buildQuranHandler({ clientId: '', clientSecret: '' })
+    const paths = [
+      'chapters',
+      'verses?chapter=1',
+      'v2/dictionary?root=كتب',
+      'v2/mufradat?root=رحم',
+    ]
+
+    const responses = await Promise.all(
+      paths.map((path) => handle(buildQuranRequest(path))),
+    )
+
+    expect(responses.map(({ status }) => status)).toEqual([400, 400, 400, 400])
+  })
+
   it('returns 502 and aborts an in-flight Quran Foundation verse request when the reader cancels', async () => {
     mockUpstreamChapters()
     const started = Promise.withResolvers<AbortSignal>()
@@ -25,7 +42,10 @@ describe('Quran content proxy', () => {
         async ({ request }) => {
           started.resolve(request.signal)
           await release.promise
-          return HttpResponse.json({ verses: [] })
+          return HttpResponse.json({
+            verses: [],
+            pagination: { next_page: null },
+          })
         },
       ),
     )
@@ -55,12 +75,13 @@ describe('Quran content proxy', () => {
         ({ request }) => {
           translationId =
             new URL(request.url).searchParams.get('translations') ?? ''
-          return HttpResponse.json({ verses: [] })
+          return HttpResponse.json(buildProviderVerseResponse())
         },
       ),
     )
     expect(
-      (await buildQuranHandler()(buildQuranRequest('verses?chapter=1'))).status,
+      (await buildQuranHandler()(buildQuranRequest('v2/verses?chapter=1')))
+        .status,
     ).toBe(200)
     expect(translationId).toBe('85')
   })
@@ -119,7 +140,7 @@ describe('Quran content proxy', () => {
     const response = await buildQuranHandler()(buildQuranRequest())
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ chapters: [{ id: 1 }] })
+    expect(await response.json()).toMatchObject({ chapters: [{ id: 1 }] })
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe(origin)
   })
 })
@@ -129,7 +150,13 @@ describe('Quran API recovery and request contracts', () => {
     mockUpstreamChapters()
     let requestedUrl: URL | undefined
     const content = {
-      verses: [{ verse_number: 41 }],
+      verses: [
+        {
+          verse_number: 41,
+          text_uthmani: 'نص',
+          translations: [{ resource_id: 85, text: 'Translation' }],
+        },
+      ],
       pagination: { next_page: 4 },
     }
     server.use(
@@ -142,15 +169,21 @@ describe('Quran API recovery and request contracts', () => {
       ),
     )
     const response = await buildQuranHandler()(
-      buildQuranRequest('verses?chapter=2&page=3'),
+      buildQuranRequest('v2/verses?chapter=2&page=3'),
     )
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual(content)
+    expect(await response.json()).toMatchObject({
+      verses: [{ number: 41 }],
+      nextPage: 4,
+    })
     expect(Object.fromEntries(requestedUrl?.searchParams ?? [])).toEqual({
       fields: 'text_uthmani',
       translations: '85',
       per_page: '20',
       page: '3',
+      words: 'true',
+      word_fields: 'text_uthmani',
+      language: 'en',
     })
   })
 })
@@ -191,7 +224,7 @@ describe('Quran upstream response contracts', () => {
 })
 
 describe('Quran v2 owned contract', () => {
-  it('returns owned chapter fields while preserving the legacy response', async () => {
+  it('returns only the owned chapter fields', async () => {
     mockUpstreamChapters()
     const provider = {
       chapters: [
@@ -231,7 +264,6 @@ describe('Quran v2 owned contract', () => {
         },
       ],
     })
-    expect(await (await handler(buildQuranRequest())).json()).toEqual(provider)
     expect(getDocumentedOperation(request).security).toEqual([])
     assertDocumentedResponse(request, response, body)
   })

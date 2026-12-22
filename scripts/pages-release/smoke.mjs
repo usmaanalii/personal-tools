@@ -131,6 +131,26 @@ export async function verifyHostedFunction(
     return passedChecks
   }
 
+  if (slug === 'quran-com-mushaf') {
+    await check('Retired Mushaf opening page', '/page-1', {
+      status: 404,
+      checkBody: (data) => data?.error === 'Mushaf page not found.',
+    })
+    await check('Numbered Mushaf opening page', '/pages/1', {
+      checkBody: (data) =>
+        data?.number === 1 &&
+        /^[A-Za-z0-9+/]{43}=$/.test(data.fontSha256) &&
+        data.lines?.some(({ tokens }) =>
+          tokens.some(
+            ({ kind, reference, glyph }) =>
+              kind === 'word' && reference === '1:1:1' && glyph,
+          ),
+        ),
+    })
+
+    return passedChecks
+  }
+
   if (slug !== 'quran-reader') return passedChecks
 
   await check('Quran preflight', '/v2/chapters', {
@@ -180,17 +200,17 @@ export async function verifyHostedFunction(
         data.mode === 'root' && data.root === 'كتب' && data.total > 0,
     },
   )
-  await check('Legacy Quran chapters', '/chapters', {
-    checkBody: (data) =>
-      data.chapters?.some((chapter) => chapter.id === 1 && chapter.name_simple),
-  })
-  await check('Legacy Quran verses', '/verses?chapter=1', {
-    checkBody: (data) =>
-      Boolean(data.pagination) &&
-      data.verses?.some(
-        (verse) => verse.verse_number === 1 && verse.text_uthmani,
-      ),
-  })
+  for (const [label, path] of [
+    ['Quran chapters', '/chapters'],
+    ['Quran verses', '/verses?chapter=1'],
+    ['Lane lookup', '/v2/dictionary?root=كتب'],
+    ['Mufradat lookup', '/v2/mufradat?root=رحم'],
+  ]) {
+    await check(`Retired ${label}`, path, {
+      status: 400,
+      checkBody: (data) => data?.error === 'Invalid content request.',
+    })
+  }
   await check('Quran invalid chapter', '/v2/verses?chapter=115', {
     status: 400,
     checkBody: (data) => typeof data.error === 'string',

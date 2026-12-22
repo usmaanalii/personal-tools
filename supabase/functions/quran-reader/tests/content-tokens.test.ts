@@ -8,6 +8,12 @@ import {
   mockUpstreamChapters,
   origin,
 } from './test-utils/content-requests'
+import { buildProviderChapter } from './test-utils/search-chapters'
+import { buildProviderVerseResponse } from './test-utils/verse-word-requests'
+
+function buildChapterContent(id = 1) {
+  return { chapters: [buildProviderChapter(id, 'Chapter', { verseCount: 7 })] }
+}
 
 function mockTokensAndBuildHandler() {
   let tokens = 0
@@ -25,7 +31,7 @@ function mockTokensAndBuildHandler() {
       'https://apis-prelive.quran.foundation/content/api/v4/chapters',
       ({ request }) =>
         request.headers.get('x-auth-token') === `content-${tokens}`
-          ? HttpResponse.json({ chapters: [{ id: 1 }] })
+          ? HttpResponse.json(buildChapterContent())
           : new HttpResponse(null, { status: 401 }),
     ),
   )
@@ -45,14 +51,14 @@ describe('Quran content proxy', () => {
     expect(responses.map((response) => response.status)).toEqual([200, 200])
     expect(
       await Promise.all(responses.map((response) => response.json())),
-    ).toEqual([{ chapters: [{ id: 1 }] }, { chapters: [{ id: 1 }] }])
+    ).toMatchObject([{ chapters: [{ id: 1 }] }, { chapters: [{ id: 1 }] }])
     expect(tokenCount()).toBe(1)
   })
 
   it('reuses a refreshed token when a delayed request rejects the old token', async () => {
     const delayedRequestStarted = Promise.withResolvers<void>()
     const releaseDelayedRequest = Promise.withResolvers<void>()
-    const chapterContent = { chapters: [{ id: 2 }] }
+    const chapterContent = buildChapterContent(2)
     let issuedTokens = 0
     let staleRequests = 0
 
@@ -86,14 +92,14 @@ describe('Quran content proxy', () => {
       const refreshed = await handler(buildQuranRequest())
 
       expect(refreshed.status).toBe(200)
-      expect(await refreshed.json()).toEqual(chapterContent)
+      expect(await refreshed.json()).toMatchObject({ chapters: [{ id: 2 }] })
     } finally {
       releaseDelayedRequest.resolve()
     }
     const recovered = await delayed
 
     expect(recovered.status).toBe(200)
-    expect(await recovered.json()).toEqual(chapterContent)
+    expect(await recovered.json()).toMatchObject({ chapters: [{ id: 2 }] })
     expect(staleRequests).toBe(2)
     expect(issuedTokens).toBe(2)
   })
@@ -108,7 +114,7 @@ describe('Quran content proxy', () => {
     const response = await handler(buildQuranRequest())
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ chapters: [{ id: 1 }] })
+    expect(await response.json()).toMatchObject({ chapters: [{ id: 1 }] })
     expect(tokenCount()).toBe(2)
   })
 
@@ -122,7 +128,7 @@ describe('Quran content proxy', () => {
     const response = await handler(buildQuranRequest())
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ chapters: [{ id: 1 }] })
+    expect(await response.json()).toMatchObject({ chapters: [{ id: 1 }] })
     expect(tokenCount()).toBe(2)
   })
 
@@ -136,7 +142,7 @@ describe('Quran content proxy', () => {
     const response = await handler(buildQuranRequest())
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ chapters: [{ id: 1 }] })
+    expect(await response.json()).toMatchObject({ chapters: [{ id: 1 }] })
     expect(tokenCount()).toBe(1)
   })
 
@@ -191,7 +197,7 @@ describe('Quran content proxy', () => {
         () => {
           contentRequests++
 
-          return HttpResponse.json({ chapters: [{ id: 1 }] })
+          return HttpResponse.json(buildChapterContent())
         },
       ),
     )
@@ -229,7 +235,7 @@ describe('Quran content proxy', () => {
       http.post('https://prelive-oauth2.quran.foundation/oauth2/token', token),
       http.get(
         'https://apis-prelive.quran.foundation/content/api/v4/verses/by_chapter/1',
-        () => HttpResponse.json({ verses: [] }),
+        () => HttpResponse.json(buildProviderVerseResponse()),
       ),
     )
 
@@ -243,7 +249,7 @@ describe('Quran content proxy', () => {
 
     try {
       await tokenStarted.promise
-      const remaining = handle(buildQuranRequest('verses?chapter=1'))
+      const remaining = handle(buildQuranRequest('v2/verses?chapter=1'))
       controller.abort()
       await vi.advanceTimersByTimeAsync(0)
 
@@ -330,7 +336,7 @@ describe('Quran API recovery and request contracts', () => {
         'https://apis-prelive.quran.foundation/content/api/v4/chapters',
         () => {
           contentRequests++
-          return HttpResponse.json({ chapters: [{ id: 1 }] })
+          return HttpResponse.json(buildChapterContent())
         },
       ),
     )
@@ -366,7 +372,7 @@ describe('Quran API recovery and request contracts', () => {
     )
     const recovered = await handler(buildQuranRequest())
     expect(recovered.status).toBe(200)
-    expect(await recovered.json()).toEqual({ chapters: [{ id: 1 }] })
+    expect(await recovered.json()).toMatchObject({ chapters: [{ id: 1 }] })
   })
 
   it('retries rejected content with a fresh token and returns the recovered content', async () => {
@@ -383,13 +389,13 @@ describe('Quran API recovery and request contracts', () => {
         'https://apis-prelive.quran.foundation/content/api/v4/chapters',
         ({ request }) =>
           request.headers.get('x-auth-token') === 'fresh-token'
-            ? HttpResponse.json({ chapters: [{ id: 2 }] })
+            ? HttpResponse.json(buildChapterContent(2))
             : new HttpResponse(null, { status: 401 }),
       ),
     )
     const response = await buildQuranHandler()(buildQuranRequest())
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ chapters: [{ id: 2 }] })
+    expect(await response.json()).toMatchObject({ chapters: [{ id: 2 }] })
     expect(tokens).toBe(2)
   })
 })

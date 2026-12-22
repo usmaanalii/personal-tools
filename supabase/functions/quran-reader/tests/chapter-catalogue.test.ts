@@ -73,6 +73,12 @@ it('returns a 400 Problem Details response for chapter catalogue query parameter
 it('returns a safe 502 Problem Details response for malformed upstream chapters', async () => {
   const request = buildQuranRequest('v3/chapters')
   mockUpstreamChapters()
+  server.use(
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+      () => HttpResponse.json({ chapters: [{ id: 1 }] }),
+    ),
+  )
 
   const response = await buildQuranHandler()(request)
   const body: unknown = await response.json()

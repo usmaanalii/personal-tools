@@ -227,8 +227,8 @@ opens page 302 and retains page 604 after refresh.
 
 For a hosted preview, build with `VITE_QURAN_COM_MUSHAF_PREVIEW=true` and set
 `VITE_QURAN_COM_MUSHAF_HOSTED_URL` to the deployed
-`/functions/v1/quran-com-mushaf/page-1` URL. The URL is public configuration. The
-reader loads the retained page from that Edge Function and verifies the font
+`/functions/v1/quran-com-mushaf/pages/1` URL. The URL is public configuration. The
+reader loads numbered pages from that Edge Function and verifies the font
 downloaded from Quran Foundation's CDN. Keep the default Pages build in use
 until [the public checkpoint](https://github.com/usmaanalii/personal-tools/issues/115#page-1-public-checkpoint-approved-2026-12-07)
 passes. See the [backend setup](../../supabase/functions/README.md#qurancom-mushaf-page-1-refresh).
@@ -246,9 +246,9 @@ For the full edition, set the hosted URL to `/functions/v1/quran-com-mushaf/page
 after the backend has published all 604 pages. The reader then supports previous
 and next controls, a page number field, and direct links such as `?page=302`.
 It loads the requested page and the matching font and checks the font's SHA-256
-before showing the words. A failed page or font load offers a retry. To restore
-page-one coverage, return the hosted URL to `/functions/v1/quran-com-mushaf/page-1`
-and publish from a new Pages revision. [Full-edition backend setup](../../supabase/functions/README.md#qurancom-mushaf-full-edition)
+before showing the words. A failed page or font load offers a retry. New builds
+resolve the old page-one setting to the numbered endpoint.
+[Full-edition backend setup](../../supabase/functions/README.md#qurancom-mushaf-full-edition)
 
 ## Mushaf layout lab
 
@@ -768,7 +768,7 @@ See the [root README](../../README.md) for live links, repository variables, and
 
 Public schemas and inferred types live in [`@scratch-pages/api-contracts`](../../packages/api-contracts/README.md). The Quran fetch adapter validates successful responses using those schemas. Quran consumes application-owned v2 data and backend attribution; it retains only display-specific conversion of untrusted translation HTML into inert text. No additional environment variables or generation step are needed.
 
-The v2 backend was first deployed and verified on 2026-10-30. The Pages workflow verifies backend changes before publishing the frontend. The current `quran-reader` slug also serves the original unversioned `/chapters` and `/verses` routes. See the [migration instructions](../../supabase/functions/quran-reader/README.md#owned-v2-contract-and-migration).
+The v2 backend was first deployed and verified on 2026-10-30. The Pages workflow verifies backend changes before publishing the frontend. See the [v2 contracts](../../supabase/functions/quran-reader/README.md#owned-v2-contract-and-migration).
 
 ## Lane dictionary (#20)
 

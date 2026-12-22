@@ -12,10 +12,8 @@ export async function withLaneData(
     directory: string,
   ) => Promise<void>,
   {
-    expanded = false,
     lemmas,
   }: {
-    expanded?: boolean
     lemmas?: Record<string, string[]>
   } = {},
 ) {
@@ -42,28 +40,18 @@ export async function withLaneData(
         }),
       )
     }
-    if (expanded)
-      execFileSync(
-        'pnpm',
-        [
-          '--filter',
-          'prototype',
-          'lane:data',
-          '--output',
-          directory,
-          ...(lemmas ? ['--mappings', mappingPath] : []),
-        ],
-        { stdio: 'pipe' },
-      )
-    else
-      execFileSync('python3', [
-        new URL(
-          '../../../../../apps/prototype/scripts/lane-data/import.py',
-          import.meta.url,
-        ).pathname,
+    execFileSync(
+      'pnpm',
+      [
+        '--filter',
+        'prototype',
+        'lane:data',
         '--output',
         directory,
-      ])
+        ...(lemmas ? ['--mappings', mappingPath] : []),
+      ],
+      { stdio: 'pipe' },
+    )
     await run(
       createBundledLaneReader(readFile, pathToFileURL(`${directory}/`)),
       directory,
@@ -73,28 +61,12 @@ export async function withLaneData(
   }
 }
 
-export const itWithLane = it
-  .extend<{ laneDirectory: string }>({
-    laneDirectory: [
-      // biome-ignore lint/correctness/noEmptyPattern: Vitest requires fixture dependencies to be destructured.
-      async ({}, use) => {
-        await withLaneData((_reader, directory) => use(directory))
-      },
-      { scope: 'file' },
-    ],
-  })
-  .extend('laneReader', ({ laneDirectory }) =>
-    createBundledLaneReader(readFile, pathToFileURL(`${laneDirectory}/`)),
-  )
-
 export const itWithExpandedLane = it
   .extend<{ expandedLaneDirectory: string }>({
     expandedLaneDirectory: [
       // biome-ignore lint/correctness/noEmptyPattern: Vitest requires fixture dependencies to be destructured.
       async ({}, use) => {
-        await withLaneData((_reader, directory) => use(directory), {
-          expanded: true,
-        })
+        await withLaneData((_reader, directory) => use(directory))
       },
       { scope: 'file' },
     ],

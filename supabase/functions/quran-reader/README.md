@@ -62,8 +62,8 @@ If the production check fails, repeat steps 2–4 with `prelive`.
 
 The entry point is `index.ts`. `handler.ts` owns HTTP policy and calls `quran-foundation.ts` for chapters, verse pages and search. The adapter owns provider hosts, OAuth token state, retries and response acquisition. Its private `provider.ts` and `search.ts` code maps provider responses to the owned schemas in `packages/api-contracts`. Deploy `quran-reader` to the existing `scratch-pages-hello-world` project from the complete repository root using the Supabase CLI so it bundles all relative imports. Keep the function-specific `deno.json` and `deno.lock`. This is a deliberately public reading endpoint; `verify_jwt=false` allows visitors without user sessions. Do not reuse that setting for private data endpoints. The browser sends its public `apikey` header, but the handler does not treat this public value as authentication.
 
-- `GET /functions/v1/quran-reader/chapters`: chapter metadata, `language=en`.
-- `GET /functions/v1/quran-reader/verses?chapter=<1–114>&page=<1–15>`: one page of up to 20 verses with Uthmani text and translation 85 (M.A.S. Abdel Haleem). Page defaults to 1.
+- `GET /functions/v1/quran-reader/v2/chapters`: chapter metadata.
+- `GET /functions/v1/quran-reader/v2/verses?chapter=<1–114>&page=<1–15>`: one page of up to 20 verses with Uthmani text and translation 85 (M.A.S. Abdel Haleem). Page defaults to 1.
 - `OPTIONS`: CORS preflight for allowed browser origins.
 - Unknown routes/parameters, duplicate parameters, and out-of-range inputs return 400; other methods return 405. Disallowed or absent Origin returns 403. Missing/invalid server configuration returns 503. Upstream failures return a generic 502, or 429 for upstream throttling.
 
@@ -183,7 +183,7 @@ Existing v2 clients call `GET /functions/v1/quran-reader/v2/chapters` and `GET /
 
 The handler maps the v2 chapter catalogue directly. For v2 verse pages it validates and maps the upstream response, attaches grammar by word occurrence, and uses that analysis to resolve dictionary availability.
 
-Existing `/chapters` and `/verses` routes retain their previous upstream-shaped bodies for deployed clients. They are superseded by `/v2/chapters` and `/v2/verses` on the current reader slug. Both versions share the browser origin allowlist, methods, request restrictions, token lifecycle, and per-instance budget. Malformed upstream v2 payloads and nonsequential pagination return a generic 502 without validation details.
+Malformed upstream v2 payloads and nonsequential pagination return a generic 502 without validation details. The earlier provider-shaped endpoints were retired in [#202](https://github.com/usmaanalii/personal-tools/issues/202).
 
 The public `GET /v2/chapters` also accepts server requests without an `Origin` header, including older deployments of the Next.js connection lab. Those responses omit CORS permission headers. Requests with an Origin still use the configured allowlist. The chapter limit, input checks and shared request budget apply to both callers.
 
@@ -353,7 +353,7 @@ publication. A local Colima worker check does not replace those live checks.
 
 ## Lane dictionary (#20)
 
-`GET /functions/v1/quran-reader/v2/dictionary?root=سمو&lemma=ٱسْم` serves Lane entries
+`GET /functions/v1/quran-reader/v2/dictionary/entries?root=سمو&lemma=ٱسْم` serves Lane entries
 on demand through this existing function. The browser supplies verified grammar
 stem annotations. The backend owns exact, reviewed root/lemma mappings and
 exceptions; surface matching is not supported. The route does not contact Quran
@@ -362,12 +362,12 @@ safe JSON errors, `no-store` responses and the per-isolate request budget.
 
 `packages/api-contracts` owns the bounded request and structured response schemas.
 `bundled-lane.ts` hides the mapping/index and file representations behind a single
-lookup operation. It verifies file checksums before parsing. Legacy and paginated
+lookup operation. It verifies file checksums before parsing. Paginated
 lookups share the manifest and a cache of up to 256 validated articles per
 function instance. Adding a new article at capacity evicts the oldest insertion.
-Concurrent legacy lookups share cold index and same-article reads. Each caller
-can cancel its own wait, and a later lookup can retry a failed read. On the
-paginated route, cancellation or the request deadline ends the wait for a pending
+Concurrent lookups share the catalogue read. Each caller
+can cancel its own wait, and a later lookup can retry a failed read.
+Cancellation or the request deadline ends the wait for a pending
 pack read and returns the existing 503 response. A failed article returns
 `entry: null` alongside any successful matches. Index failures produce a safe 503
 response, and an unmatched lookup returns an empty array.
@@ -389,8 +389,8 @@ pnpm --filter prototype lane:data
 ```
 
 The Lane command uses Python 3 and the pinned, unchanged archive offline.
-It writes `lane-data/index.json`, `lane-data/lane/{entryId}.json`, a checksum
-manifest and attribution notices. `supabase/config.toml` includes these files in
+It writes the expanded catalogue, gzip packs, a checksum manifest and attribution
+notices. `supabase/config.toml` includes these files in
 the existing function bundle. Use the Docker bundler, as for morphology; a
 successful server-side upload does not establish static-file inclusion.
 Backend-owned tests cover the HTTP contract, actual source matches, checksum
@@ -406,12 +406,12 @@ The #20 route is available in function version 9, recorded below.
 
 ## Mufradāt (#21, local implementation)
 
-`GET /functions/v1/quran-reader/v2/mufradat?root=رحم` serves the inspected original
+`GET /functions/v1/quran-reader/v2/mufradat/entries?root=رحم` serves the inspected original
 Arabic entry through this function’s existing public read-only API pattern.
 It accepts exact root and/or lemma keys with Lane’s request bounds.
 The route requires no Quran Foundation call or credentials.
 It shares the existing CORS, methods, safe errors, timeout and per-instance budget.
-Successful responses distinguish matched, missing and ambiguous data.
+Successful responses distinguish a single match, multiple verified matches and missing results.
 Source/index/entry read failures return a safe 503 and remain retryable.
 
 `bundled-mufradat.ts` verifies asset checksums and keeps up to 256 validated
@@ -444,19 +444,17 @@ the pinned import output before frontend publication.
 
 ## Dictionary expansion (#44)
 
-The additive `/v2/dictionary/entries` route accepts exact `root`, `lemma` and optional `cursor` parameters.
+The `/v2/dictionary/entries` route accepts exact `root`, `lemma` and optional `cursor` parameters.
 It returns at most 12 structured entries, the complete ordered `entryIds`, the catalogue checksum as `revision`, and nullable `nextCursor`.
 Send continuation cursors with the same lookup.
 Invalid, mismatched or expired cursors return 400.
-The legacy `/v2/dictionary` retains its original eight-entry mapping set and response contract.
 The reader fetches every page and preserves successful entries when continuation fails.
 
 Lane's expanded catalogue uses pinned XML root groups and exact indexed headwords.
 It contains 18,889 entries in 591 deterministic gzip packs of at most 32 entries.
 The Mufradāt catalogue combines the four original spans with 242 additional inspected spans.
-The legacy Mufradāt matched/missing/ambiguous response is preserved.
 The reader displays distinct successful stem matches separately and leaves uncertain associations ambiguous.
-The additive `/v2/mufradat/entries` route also returns `multiple` with every verified entry when one lookup has several results.
+The `/v2/mufradat/entries` route returns `multiple` with every verified entry when one lookup has several results.
 The largest inspected Mufradāt group has two entries and needs no continuation.
 
 Generate morphology, Lane and Mufradāt together with the commands above before every release.

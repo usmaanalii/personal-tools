@@ -58,7 +58,6 @@ The complete `/v2/dictionary/entries` response includes `match` on each successf
 The backend selects the association and entries together, with lemma precedence, including empty overrides.
 Every continuation uses the same selection. Entry-read failures carry no match claim.
 The field is optional for compatibility with older responses; the reader shows **Match basis unavailable** when it is absent and does not infer provenance from the query or headword.
-The legacy `/v2/dictionary` route remains unchanged.
 
 A lemma selection identifies a dictionary headword without selecting a sense in the verse.
 Root-related entries may explain other words and senses in that group.
@@ -111,7 +110,7 @@ No source download, dictionary table, Storage bucket or additional npm package i
 
 Issue #20 originally proposed GitHub Pages entry assets.
 The owner's implementation instruction supersedes that delivery proposal: use the existing Supabase Quran function and its bundled-file pattern.
-`GET /functions/v1/quran-reader/v2/dictionary?root=سمو&lemma=ٱسْم` performs the reviewed lookup and returns structured entries.
+`GET /functions/v1/quran-reader/v2/dictionary/entries?root=سمو&lemma=ٱسْم` performs the reviewed lookup and returns structured entries.
 It makes no Quran Foundation request and leaves the existing verse response unchanged.
 The public request/response schemas live in `packages/api-contracts`.
 The function verifies checksums before parsing data and caches only successful reads for its instance lifetime.
@@ -125,7 +124,6 @@ It also returns the complete `entryIds`, a catalogue `revision` and nullable `ne
 Send the cursor with the same root/lemma to continue.
 Continuations are bound to the lookup and catalogue checksum; invalid or stale continuations return 400.
 The reader fetches all pages and retains successful entries if continuation fails.
-The legacy `/v2/dictionary` response remains unchanged.
 
 `coverage.json` audits all 77,429 QAC word identities before applying source associations.
 Its `sourceOnly` counts use raw source keys, including words without occurrence verification.

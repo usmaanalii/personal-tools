@@ -9,14 +9,14 @@ import { createQuranHandler } from '../handler.ts'
 import { createBundledMufradatReader } from '../bundled-mufradat.ts'
 import {
   MufradatEntrySchema,
-  MufradatResponseSchema,
+  MufradatCompleteResponseSchema,
 } from '../../../../packages/api-contracts/src/quran.ts'
 
 const origin = 'https://usmaanalii.github.io'
 
 function buildMufradatRequest(query = 'root=رحم') {
   return new Request(
-    `https://example.com/functions/v1/quran-reader/v2/mufradat?${query}`,
+    `https://example.com/functions/v1/quran-reader/v2/mufradat/entries?${query}`,
     { headers: { Origin: origin } },
   )
 }
@@ -94,7 +94,7 @@ describe('Mufradat release bundle', () => {
   )
 
   itWithReleaseMufradat(
-    'returns both Mufradat entries in v2 and their IDs as ambiguous in the legacy response',
+    'returns both Mufradat entries for the reviewed root',
     async ({ releaseDirectory }) => {
       const read = buildMufradatHandler(releaseDirectory)
       const response = await read(
@@ -110,12 +110,6 @@ describe('Mufradat release bundle', () => {
           { id: 'jk-l1592', headword: 'بعد' },
           { id: 'jk-l1605', headword: 'بعد' },
         ],
-      })
-      expect(
-        await (await read(buildMufradatRequest('root=بعد'))).json(),
-      ).toEqual({
-        status: 'ambiguous',
-        ids: ['jk-l1592', 'jk-l1605'],
       })
     },
   )
@@ -172,7 +166,7 @@ describe('Mufradat release bundle', () => {
             buildMufradatRequest(new URLSearchParams({ root }).toString()),
           )
           expect(response.status).toBe(200)
-          return MufradatResponseSchema.parse(await response.json())
+          return MufradatCompleteResponseSchema.parse(await response.json())
         }),
       )
 
@@ -193,7 +187,7 @@ it('returns the Arabic entry without Quran Foundation credentials', async () => 
     )
     expect(response.status).toBe(200)
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe(origin)
-    const result = MufradatResponseSchema.parse(await response.json())
+    const result = MufradatCompleteResponseSchema.parse(await response.json())
     expect(result).toMatchObject({
       status: 'matched',
       entry: {
@@ -317,7 +311,9 @@ it('returns the Allah entry when its lemma overrides the root', async () => {
     const response = await buildMufradatHandler(directory)(
       buildMufradatRequest('root=رحم&lemma=ٱللَّه'),
     )
-    expect(MufradatResponseSchema.parse(await response.json())).toMatchObject({
+    expect(
+      MufradatCompleteResponseSchema.parse(await response.json()),
+    ).toMatchObject({
       status: 'matched',
       entry: { id: 'jk-l575', headword: 'اله' },
     })
@@ -356,7 +352,7 @@ it('returns 503 for altered entry text and returns the match after the file is r
     })
     await writeFile(path, original)
     expect(
-      MufradatResponseSchema.parse(
+      MufradatCompleteResponseSchema.parse(
         await (await read(buildMufradatRequest())).json(),
       ),
     ).toMatchObject({ status: 'matched', entry: { id: 'jk-l5840' } })
@@ -382,7 +378,7 @@ it('returns 503 when an entry ID differs from the reviewed mapping', async () =>
 
 it('returns the same match on a repeat lookup after the bundled files change', async () => {
   await withMufradatData(async (directory) => {
-    const { legacy: read } = createBundledMufradatReader(
+    const { all: read } = createBundledMufradatReader(
       readFile,
       pathToFileURL(`${directory}/`),
     )
@@ -440,23 +436,23 @@ it('reloads the oldest Mufradat article after the cache reaches capacity', async
     if (!bytes) throw new Error(`Unexpected fixture path ${path.pathname}`)
     return bytes
   })
-  const { legacy } = createBundledMufradatReader(readFile, directory)
+  const { all } = createBundledMufradatReader(readFile, directory)
   const signal = new AbortController().signal
-  const first = await legacy({ root: 'root-1' }, signal)
+  const first = await all({ root: 'root-1' }, signal)
   expect(first.status).toBe('matched')
 
   for (let line = 2; line <= lineCount; line += 1) {
-    await legacy({ root: `root-${line}` }, signal)
+    await all({ root: `root-${line}` }, signal)
   }
 
-  expect(await legacy({ root: 'root-1' }, signal)).toEqual(first)
+  expect(await all({ root: 'root-1' }, signal)).toEqual(first)
   const oldestArticle = new URL('entries/jk-l1.json', directory)
   expect(
     readFile.mock.calls.filter(([path]) => path.href === oldestArticle.href),
   ).toHaveLength(2)
 })
 
-it('returns ambiguous candidates when a key maps to several entries', async () => {
+it('returns the verified entries in index order when a root maps to several entries', async () => {
   await withMufradatData(async (directory) => {
     await replaceAsset(directory, 'index.json', {
       roots: { رحم: ['jk-l5840', 'jk-l3990'] },
@@ -466,9 +462,9 @@ it('returns ambiguous candidates when a key maps to several entries', async () =
       buildMufradatRequest(),
     )
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({
-      status: 'ambiguous',
-      ids: ['jk-l5840', 'jk-l3990'],
+    expect(await response.json()).toMatchObject({
+      status: 'multiple',
+      entries: [{ id: 'jk-l5840' }, { id: 'jk-l3990' }],
     })
   })
 })

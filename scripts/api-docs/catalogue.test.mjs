@@ -41,7 +41,7 @@ test('generates a repeatable, structurally valid OpenAPI 3.1 catalogue with addi
   assert.equal(generate('full'), output)
 })
 
-test('documents all Quran Reader routes, including provider-owned and compatibility responses', () => {
+test('documents all retained Quran Reader routes', () => {
   const prefix = '/functions/v1/quran-reader/'
 
   const { paths } = JSON.parse(generate('full'))
@@ -52,12 +52,9 @@ test('documents all Quran Reader routes, including provider-owned and compatibil
   )
 
   assert.deepEqual(Object.keys(reader).sort(), [
-    'chapters',
     'v2/chapters',
     'v2/coverage/lookup',
-    'v2/dictionary',
     'v2/dictionary/entries',
-    'v2/mufradat',
     'v2/mufradat/entries',
     'v2/search',
     'v2/verses',
@@ -69,16 +66,7 @@ test('documents all Quran Reader routes, including provider-owned and compatibil
     'v3/dictionaries/lane/entries',
     'v3/dictionaries/mufradat/entries',
     'v3/search',
-    'verses',
   ])
-  for (const path of ['chapters', 'verses']) {
-    assert.equal(reader[path].deprecated, true)
-    assert.equal(
-      reader[path].responses[200].content['application/json'].schema,
-      undefined,
-    )
-    assert.match(reader[path].description, /provider/)
-  }
   assert.deepEqual(
     reader['v2/verses'].parameters.map(({ name, required }) => [
       name,
@@ -112,16 +100,17 @@ test('documents all Quran Reader routes, including provider-owned and compatibil
     '502',
     '503',
   ])
-  assert.equal(reader['v2/mufradat'].deprecated, true)
-  assert.equal(reader['v2/dictionary'].deprecated, true)
 })
 
-test('describes numbered Mushaf pages and the retained first-page response separately', () => {
+test('documents only numbered Mushaf pages with page identity and font digest', () => {
   const prefix = '/functions/v1/quran-com-mushaf'
 
   const { paths } = JSON.parse(generate('full'))
   const current = paths[`${prefix}/pages/{page}`]?.get
-  const legacy = paths[`${prefix}/page-1`]?.get
+  assert.deepEqual(
+    Object.keys(paths).filter((path) => path.startsWith(prefix)),
+    [`${prefix}/pages/{page}`],
+  )
 
   assert.deepEqual(
     current?.parameters.map(({ name, in: location, required }) => [
@@ -138,10 +127,9 @@ test('describes numbered Mushaf pages and the retained first-page response separ
     ),
   )
   assert.deepEqual(Object.keys(current.responses), ['200', '403', '404', '503'])
-  assert.equal(legacy?.deprecated, true)
   assert.ok(
-    !legacy.responses[200].content['application/json'].schema.required.includes(
-      'number',
+    current.responses[200].content['application/json'].schema.required.includes(
+      'fontSha256',
     ),
   )
 })

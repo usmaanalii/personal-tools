@@ -6,7 +6,6 @@ export class InvalidMufradatCursor extends Error {}
 import {
   MufradatEntryIdSchema,
   MufradatEntrySchema,
-  MufradatResponseSchema,
   MufradatCompleteResponseSchema,
   type MufradatEntry,
   type MufradatRequest,
@@ -77,19 +76,13 @@ export function createBundledMufradatReader(
       }),
     )
   }
-  const load = async (
-    query: MufradatRequest,
-    signal: AbortSignal,
-    complete: boolean,
-  ) => {
+  async function all(query: MufradatRequest, signal: AbortSignal) {
     signal.throwIfAborted()
     const index = await loadIndex(signal)
     signal.throwIfAborted()
     const { ids } = selectEntries(query, index)
     if (ids.length === 0)
-      return MufradatResponseSchema.parse({ status: 'missing' })
-    if (ids.length > 1 && !complete)
-      return MufradatResponseSchema.parse({ status: 'ambiguous', ids })
+      return MufradatCompleteResponseSchema.parse({ status: 'missing' })
     const matches = await readEntries(ids, signal)
     return MufradatCompleteResponseSchema.parse(
       matches.length === 1
@@ -98,10 +91,7 @@ export function createBundledMufradatReader(
     )
   }
   return {
-    legacy: async (query: MufradatRequest, signal: AbortSignal) =>
-      MufradatResponseSchema.parse(await load(query, signal, false)),
-    all: (query: MufradatRequest, signal: AbortSignal) =>
-      load(query, signal, true),
+    all,
     async page(
       query: MufradatRequest,
       cursor: string | undefined,

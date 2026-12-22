@@ -3,14 +3,12 @@ import {
   LANE_PAGE_SIZE,
   LaneEntryIdSchema,
   LaneEntrySchema,
-  LaneResponseSchema,
   LanePageResponseSchema,
   type LanePageRequest,
   type LanePageResponse,
   type LaneEntry,
   type LaneMatch,
   type LaneRequest,
-  type LaneResponse,
 } from '../../../packages/api-contracts/src/quran-lane.ts'
 import { cacheIndex, selectEntries } from './dictionary-index.ts'
 import { waitForSource } from './wait-for-source.ts'
@@ -44,9 +42,7 @@ export function createBundledLaneReader(
   directory = new URL('./lane-data/', import.meta.url),
 ) {
   let manifest: Promise<z.infer<typeof ManifestSchema>> | undefined
-  let legacyIndex: Promise<z.infer<typeof LaneIndexSchema>> | undefined
   const cache = new Map<string, LaneEntry>()
-  const pendingLegacyEntries = new Map<string, Promise<LaneEntry>>()
 
   function cacheEntry(id: string, entry: LaneEntry) {
     cache.set(id, entry)
@@ -97,56 +93,6 @@ export function createBundledLaneReader(
     return JSON.parse(text)
   }
 
-  function loadLegacyIndex() {
-    legacyIndex ??= read('index.json')
-      .then((value) => LaneIndexSchema.parse(value))
-      .catch((error) => {
-        legacyIndex = undefined
-        throw error
-      })
-
-    return legacyIndex
-  }
-
-  async function getLegacyEntry(id: string, signal: AbortSignal) {
-    const cached = cache.get(id)
-    if (cached) return cached
-
-    const pending = pendingLegacyEntries.get(id)
-    if (pending) return waitForSource(pending, signal)
-
-    const load = read(`lane/${id}.json`)
-      .then((value) => {
-        const entry = LaneEntrySchema.parse(value)
-        cacheEntry(id, entry)
-
-        return entry
-      })
-      .finally(() => pendingLegacyEntries.delete(id))
-
-    pendingLegacyEntries.set(id, load)
-
-    return waitForSource(load, signal)
-  }
-
-  const legacy = async (
-    query: LaneRequest,
-    signal: AbortSignal,
-  ): Promise<LaneResponse> => {
-    signal.throwIfAborted()
-    const lookup = await waitForSource(loadLegacyIndex(), signal)
-    signal.throwIfAborted()
-    const { ids } = selectEntries(query, lookup)
-    const entries = await Promise.all(
-      ids.map((id) =>
-        getLegacyEntry(id, signal)
-          .then((entry) => ({ id, entry }))
-          .catch(() => ({ id, entry: null })),
-      ),
-    )
-    signal.throwIfAborted()
-    return LaneResponseSchema.parse({ entries })
-  }
   const loadCatalogue = cacheIndex(async () =>
     LaneCatalogueSchema.parse(await read('catalogue.json')),
   )
@@ -216,7 +162,6 @@ export function createBundledLaneReader(
     return { ...result, match }
   }
   return {
-    legacy,
     page,
     loadCoverageIndex: loadCatalogue,
     async loadIndex(signal?: AbortSignal) {

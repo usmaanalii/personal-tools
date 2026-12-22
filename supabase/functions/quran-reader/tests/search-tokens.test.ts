@@ -51,7 +51,7 @@ it('renews a rejected Search token and reuses the Content token', async () => {
     ),
   )
   const handler = buildQuranHandler()
-  expect((await handler(buildQuranRequest('chapters'))).status).toBe(200)
+  expect((await handler(buildQuranRequest())).status).toBe(200)
   const response = await handler(
     buildQuranRequest('v2/search?query=mercy&language=english'),
   )
@@ -62,7 +62,7 @@ it('renews a rejected Search token and reuses the Content token', async () => {
     nextPage: null,
     coverage: 'limited',
   })
-  expect((await handler(buildQuranRequest('chapters'))).status).toBe(200)
+  expect((await handler(buildQuranRequest())).status).toBe(200)
   expect(scopes).toEqual(['content', 'search', 'search'])
 })
 

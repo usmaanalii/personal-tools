@@ -191,19 +191,17 @@ export function createQuranHandler(config: Config) {
     )
       return error('Invalid chapter, page or include.', 400)
 
-    const ownedContract = chapterCatalogue || pathRoute.startsWith('v2/')
-    const route = ownedContract ? pathRoute.slice(3) : pathRoute
+    const verseRead = pathRoute === 'v2/verses'
     const chapter = url.searchParams.get('chapter') ?? ''
     const page = url.searchParams.get('page') ?? '1'
     const dictionary = getDictionaryRoute(pathRoute)
     const versionedCoverage = pathRoute === coveragePath
-    const coverage =
-      versionedCoverage || (ownedContract && route === 'coverage/lookup')
+    const coverage = versionedCoverage || pathRoute === 'v2/coverage/lookup'
     const versionedSearch = pathRoute === searchPagePath
-    const search = ownedContract && route === 'search'
+    const search = pathRoute === 'v2/search'
     const occurrence = wordOccurrenceRoute.exec(pathRoute)
     const isWordDetailsRoute =
-      occurrence !== null || (ownedContract && route === 'word-details')
+      occurrence !== null || pathRoute === 'v2/word-details'
     const allowed: readonly string[] =
       search || versionedSearch
         ? Object.keys(
@@ -220,11 +218,7 @@ export function createQuranHandler(config: Config) {
                   : WordDetailsQuerySchema.shape,
               )
             : (dictionary?.queryKeys ??
-              (route === 'chapters'
-                ? []
-                : ownedContract
-                  ? ['chapter', 'page', 'wordFields', 'include']
-                  : ['chapter', 'page']))
+              (verseRead ? ['chapter', 'page', 'wordFields', 'include'] : []))
     if (
       !versePage &&
       ((!occurrence &&
@@ -237,7 +231,7 @@ export function createQuranHandler(config: Config) {
     )
       return error('Invalid content request.', 400)
     if (
-      route === 'verses' &&
+      verseRead &&
       (!/^[1-9]\d{0,2}$/.test(chapter) ||
         !/^[1-9]\d?$/.test(page) ||
         !VersesRequestSchema.safeParse({
@@ -252,7 +246,7 @@ export function createQuranHandler(config: Config) {
         undefined,
     )
     if (
-      route === 'verses' &&
+      verseRead &&
       (!requestedWordFields.success ||
         (url.searchParams.has('wordFields') && url.searchParams.has('include')))
     )
@@ -428,26 +422,13 @@ export function createQuranHandler(config: Config) {
         )
       }
 
-      if (route === 'chapters') {
-        const chapters = ownedContract
-          ? await foundation.readChapters()
-          : await foundation.readLegacyChapters()
-
-        return Response.json(chapters, { headers })
-      }
-
-      const chapterId = Number(chapter)
-      const pageNumber = Number(page)
-      if (!ownedContract)
-        return Response.json(
-          await foundation.readLegacyVerses(chapterId, pageNumber),
-          { headers },
-        )
+      if (pathRoute === 'v2/chapters')
+        return Response.json(await foundation.readChapters(), { headers })
 
       return Response.json(
         await readVersePage(
-          chapterId,
-          pageNumber,
+          Number(chapter),
+          Number(page),
           request.signal,
           requestedWordFields.data,
         ),

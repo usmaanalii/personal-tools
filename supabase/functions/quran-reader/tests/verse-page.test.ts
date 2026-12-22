@@ -20,7 +20,7 @@ it('returns attributed plain text in v3 and preserves provider markup in v2', as
         translations: [{ resource_id: 85, text: markup }],
       })),
     },
-    true,
+    { expectWordFields: false },
   )
 
   const handler = buildQuranHandler()
@@ -85,7 +85,7 @@ it('rejects a provider page with verses out of canonical order', async () => {
   const first = buildProviderVerseResponse([], { verse: 1 })
   mockProviderRequests(
     { ...second, verses: [...second.verses, ...first.verses] },
-    true,
+    { expectWordFields: false },
   )
 
   const response = await buildQuranHandler()(

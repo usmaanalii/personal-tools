@@ -11,15 +11,12 @@ import {
   LaneCollectionSchema,
   LanePageRequestSchema,
   LanePageResponseSchema,
-  LaneRequestSchema,
-  LaneResponseSchema,
 } from '../../packages/api-contracts/src/quran-lane.ts'
 import {
   MufradatCollectionSchema,
   MufradatCompleteResponseSchema,
   MufradatPageRequestSchema,
   MufradatRequestSchema,
-  MufradatResponseSchema,
 } from '../../packages/api-contracts/src/quran-mufradat.ts'
 import {
   ChapterCatalogueSchema,
@@ -137,11 +134,6 @@ function readerV3Get({ responses, ...operation }: ZodOpenApiOperationObject) {
       ...responses,
     },
   })
-}
-
-const passThrough = {
-  description: 'JSON in the Quran Foundation provider format.',
-  content: { 'application/json': {} },
 }
 
 export const readerReferencePaths = {
@@ -361,15 +353,6 @@ export const readerPaths = {
       200: jsonResponse('Word or root coverage', CoverageLookupResponseSchema),
     },
   }),
-  '/functions/v1/quran-reader/v2/dictionary': readerGet({
-    operationId: 'lookupLaneLegacy',
-    summary: 'Look up Lane dictionary entries in the compatibility format',
-    tags: [tag, dictionaryTag],
-    deprecated: true,
-    description: `${origin} ${queryRules} Supply a root, lemma or both. Use /v2/dictionary/entries for paginated matches.`,
-    requestParams: { query: LaneRequestSchema },
-    responses: { 200: jsonResponse('Lane lookup', LaneResponseSchema) },
-  }),
   '/functions/v1/quran-reader/v2/dictionary/entries': readerGet({
     operationId: 'listLaneEntries',
     summary: 'List paginated Lane dictionary entries',
@@ -377,15 +360,6 @@ export const readerPaths = {
     description: `${origin} ${queryRules} Supply a root, lemma or both. A cursor is tied to its lookup and can expire.`,
     requestParams: { query: LanePageRequestSchema },
     responses: { 200: jsonResponse('Lane entries', LanePageResponseSchema) },
-  }),
-  '/functions/v1/quran-reader/v2/mufradat': readerGet({
-    operationId: 'lookupMufradatLegacy',
-    summary: 'Look up Mufradat in the compatibility format',
-    tags: [tag, dictionaryTag],
-    deprecated: true,
-    description: `${origin} ${queryRules} Supply a root, lemma or both. Use /v2/mufradat/entries for all verified matches.`,
-    requestParams: { query: MufradatRequestSchema },
-    responses: { 200: jsonResponse('Mufradat lookup', MufradatResponseSchema) },
   }),
   '/functions/v1/quran-reader/v2/mufradat/entries': readerGet({
     operationId: 'listMufradatEntries',
@@ -396,20 +370,5 @@ export const readerPaths = {
     responses: {
       200: jsonResponse('Mufradat entries', MufradatCompleteResponseSchema),
     },
-  }),
-  '/functions/v1/quran-reader/chapters': readerGet({
-    operationId: 'getQuranChaptersLegacy',
-    summary: 'List chapters in the provider format',
-    deprecated: true,
-    description: `${origin} Query parameters are rejected. The response keeps the provider schema. Use /v2/chapters for the versioned contract.`,
-    responses: { 200: passThrough, ...providerFailure },
-  }),
-  '/functions/v1/quran-reader/verses': readerGet({
-    operationId: 'getQuranVersesLegacy',
-    summary: 'Read verses in the provider format',
-    deprecated: true,
-    description: `${origin} ${queryRules} ${verseCoordinates} The response keeps the provider schema. Use /v2/verses for the versioned contract.`,
-    requestParams: { query: VersesRequestSchema },
-    responses: { 200: passThrough, ...providerFailure },
   }),
 } satisfies ZodOpenApiPathsObject

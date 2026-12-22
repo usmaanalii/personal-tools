@@ -122,13 +122,18 @@ function mockHostedResponsesAndGetRoutes(t, overrides = {}) {
         mufradat: coverage,
       },
     ],
-    '/quran-reader/chapters': [
-      200,
-      { chapters: [{ id: 1, name_simple: 'Al-Fatihah' }] },
-    ],
+    '/quran-reader/chapters': [400, { error: 'Invalid content request.' }],
     '/quran-reader/verses?chapter=1': [
-      200,
-      { verses: [{ verse_number: 1, text_uthmani: 'بسم' }], pagination: {} },
+      400,
+      { error: 'Invalid content request.' },
+    ],
+    '/quran-reader/v2/dictionary?root=كتب': [
+      400,
+      { error: 'Invalid content request.' },
+    ],
+    '/quran-reader/v2/mufradat?root=رحم': [
+      400,
+      { error: 'Invalid content request.' },
     ],
     '/quran-reader/v2/verses?chapter=115': [
       400,
@@ -225,6 +230,29 @@ function mockHostedResponsesAndGetRoutes(t, overrides = {}) {
   return Object.keys(routes)
 }
 
+test('fails Reader smoke when a retired chapter route still serves its old response', async (t) => {
+  mockHostedResponsesAndGetRoutes(t, {
+    '/quran-reader/chapters': [
+      200,
+      { chapters: [{ id: 1, name_simple: 'Al-Fatihah' }] },
+    ],
+  })
+
+  await assert.rejects(verifyHostedFunction('quran-reader', publicUrl), {
+    message: 'Hosted smoke failed: Retired Quran chapters',
+  })
+})
+
+test('fails Mushaf smoke when the retired opening-page route still serves a payload', async (t) => {
+  mockHostedResponsesAndGetRoutes(t, {
+    '/quran-com-mushaf/page-1': [200, { lines: [] }],
+  })
+
+  await assert.rejects(verifyHostedFunction('quran-com-mushaf', publicUrl), {
+    message: 'Hosted smoke failed: Retired Mushaf opening page',
+  })
+})
+
 test('records and requests only the Quran reader checks against the configured Supabase project', async (t) => {
   const routes = mockHostedResponsesAndGetRoutes(t)
   const fetchProbe = t.mock.fn((url, options) => fetch(url, options))
@@ -243,8 +271,10 @@ test('records and requests only the Quran reader checks against the configured S
     'Lane dictionary entries',
     'Mufradat dictionary entries',
     'Quran coverage index',
-    'Legacy Quran chapters',
-    'Legacy Quran verses',
+    'Retired Quran chapters',
+    'Retired Quran verses',
+    'Retired Lane lookup',
+    'Retired Mufradat lookup',
     'Quran invalid chapter',
     'Quran disallowed origin',
     'Quran v3 chapters',

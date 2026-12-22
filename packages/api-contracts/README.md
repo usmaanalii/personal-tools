@@ -92,7 +92,7 @@ Use the shared schemas at the wire boundary. The [Reader v3 route matrix](../../
 - `quran-reading`: GET `/functions/v1/quran-reader/v2/chapters` returns `{ chapters: Chapter[] }`. Chapter fields are `id`, `name`, `arabic`, `meaning`, `verses`, and `place` (`Meccan` or `Medinan`).
 - `quran-reading`: GET `/functions/v1/quran-reader/v2/verses?chapter=1&page=1` returns `{ verses: [{ number, arabic, translationHtml }], translationName, nextPage }`. Chapter is 1–114; page is 1–15 and defaults to 1. A page contains 1–20 verses. `nextPage` is the next sequential page or null.
 - `error`: `buildApiErrorResponse` writes the validated `{ error: string }` body using the status and headers supplied by the endpoint. Clients can validate incoming JSON with `ApiErrorSchema`. CORS rejection and preflight can have empty bodies. Platform-generated errors are outside this schema.
-- `quran-lane`: GET `/functions/v1/quran-reader/v2/dictionary?root=سمو&lemma=ٱسْم` returns `{ entries: [{ id, entry }] }`. At least one exact root (1–16 characters) or lemma (1–80 characters) is required. Unknown/duplicate query parameters are rejected.
+- `quran-lane`: GET `/functions/v1/quran-reader/v2/dictionary/entries?root=سمو&lemma=ٱسْم` returns `{ entries, entryIds, revision, nextCursor }`. At least one exact root (1–16 characters) or lemma (1–80 characters) is required. Unknown and duplicate query parameters are rejected.
 
 `LaneRequestSchema` and `LaneResponseSchema` own the dictionary contract.
 A lookup returns at most 12 distinct entries. A successful `entry` contains its
@@ -134,9 +134,9 @@ and meaning. See the [status definitions](../../supabase/functions/quran-reader/
 Ordinary Zod objects accept and strip unknown response fields so additive server changes remain compatible. Do not use strict response objects. Removing fields, changing types, requiring new inputs, and expanding exhaustively handled enums require compatibility planning. Keep the legacy Quran routes available until their consumers have migrated; package versions alone do not protect existing browser builds.
 
 Mufradāt uses `MufradatRequestSchema` with the same bounded exact root/lemma
-query contract as Lane. `GET /functions/v1/quran-reader/v2/mufradat` returns a
-`MufradatResponseSchema`: `matched` with one original Arabic entry, `missing`, or
-`ambiguous` with candidate IDs. No candidate is silently selected.
+query contract as Lane. `GET /functions/v1/quran-reader/v2/mufradat/entries`
+serves `MufradatCompleteResponseSchema`, returning a single matched entry,
+all verified entries for multiple matches, or a missing result.
 Entry data includes an ID, Arabic headword, full paragraphs, the original raw span,
 actual page markers and a pinned source link with line numbers.
 Backend read/validation failures use the existing safe JSON error with HTTP 503.
