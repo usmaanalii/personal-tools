@@ -56,8 +56,9 @@ and report words whose identity could not be verified. Coverage is unavailable
 when no words can be verified or the status request fails.
 
 Open **Learned vocabulary** from **More**, or visit
-`/quran-vocabulary/library/` under the Prototype base path. The library shows one
-entry per learned identity, with its English meaning at the original word. Open
+`/quran-vocabulary/library/` under the Prototype base path. The library counts
+learned identities and shows each word with the English meaning at its original
+occurrence. Use **Load more words** to continue through the current view. Open
 the origin link to see that word in the QUL reader. This visit leaves your saved
 reading page in place. Search in Arabic or English and switch between
 **Recent**, **By surah** and **By root**. Open **Sort and filter** to change
@@ -67,24 +68,22 @@ Use **Reset** beside **Sort and filter** to clear the search and restore the
 default view. Remove a word from the library and use **Undo removal** to restore
 its original learning context.
 
-The linguistic controls request Quranic Arabic Corpus annotations, including
-roots and lemmas, through the existing word-details endpoint. Categorisation
-uses all annotated segments at the original learning occurrence. The noun
+The server filters and groups the full library using Quranic Arabic Corpus
+annotations verified at the original learning occurrence. Categorisation
+uses all annotated segments. The noun
 filter includes nominal categories such as pronouns and adjectives. The
 particle filter includes prepositions and conjunctions. A word can match
 several types or appear in several root groups while counting as one learned
-identity. Roots and lemmas never change the saved identity or original meaning.
+identity. The original meaning and saved identity remain tied to the learning record.
 
-Words without a verified root have their own group. Pending annotations leave
-ordinary search and browsing available. Temporarily unavailable annotations
-leave affected words visible, with a separate group when grouping by root.
-The library holds the current annotation results in memory while linguistic
-controls are active. The endpoint serves them with `Cache-Control: no-store`.
+Words without a verified root have their own group. Words whose annotations are
+temporarily unavailable stay visible in linguistic searches and appear in a
+separate root group. The endpoint serves private results with `Cache-Control: no-store`.
 
 The reader and library use the learning feature flag and authenticated
-`v1/me/learned-words` routes. The library reads all pages before applying search,
-filters, sorting and grouping to the full collection. Apply the library database
-migration and verify the Edge Function before publishing the client.
+`v1/me/learned-words` routes. Apply the search migration and load the private
+catalogue before deploying the Edge Function. Verify the search route before
+publishing the client. [Catalogue preparation and release](../../docs/architecture/quran-vocabulary-identities.md#publish-the-private-library-catalogue)
 
 If the QUL edition is replaced, update
 `quran-vocabulary/library/qul-page-starts.json` with the first word reference of

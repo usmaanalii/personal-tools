@@ -1,36 +1,35 @@
 import { vocabularyLibrarySearchKeys } from '../paths'
 import { useEffect, useState } from 'react'
-import type { VocabularyLibraryEntry } from '@scratch-pages/api-contracts/quran-vocabulary'
+import {
+  VocabularyLibraryGrammarSchema,
+  vocabularyLibraryQueryLength as maxQueryLength,
+  vocabularyLibraryRootLength as maxRootLength,
+} from '@scratch-pages/api-contracts/quran-vocabulary'
 import { surahNames } from '../../src/features/mushaf/surah-names'
-import { getGrammarType, type GrammarType } from './library-grammar'
 
-export const maxQueryLength = 120
-export const maxRootLength = 12
-const arabicRoot = /^(?:(?=\p{Script_Extensions=Arabic})\p{L}){1,12}$/u
+const arabicRoot = /^(?:(?=\p{Script_Extensions=Arabic})\p{L})+$/u
 
 export function getRootFilter(value: string) {
   const root = getSearchArabic(value.trim())
 
-  return arabicRoot.test(root) ? root : ''
+  return root.length <= maxRootLength && arabicRoot.test(root) ? root : ''
 }
 
 function getSearchArabic(value: string) {
   return value.normalize('NFC').replace(/\p{M}/gu, '')
 }
 
-export function getOriginSurah(entry: VocabularyLibraryEntry) {
-  return Number(entry.occurrence.split(':', 1)[0])
-}
-
-const arabicCollator = new Intl.Collator('ar', { sensitivity: 'base' })
-
 type LibrarySearch = {
   query: string
   sort: 'recent' | 'oldest' | 'arabic'
   group?: 'surah' | 'root'
-  grammar?: GrammarType
+  grammar?: ReturnType<typeof getGrammarType>
   root: string
   surah?: number
+}
+
+export function getGrammarType(value: string | null) {
+  return VocabularyLibraryGrammarSchema.safeParse(value).data
 }
 
 function getSearch(params: URLSearchParams): LibrarySearch {
@@ -51,30 +50,19 @@ function getSearch(params: URLSearchParams): LibrarySearch {
   }
 }
 
-export function getSearchResults(
-  entries: readonly VocabularyLibraryEntry[],
-  { query, sort, surah }: LibrarySearch,
-) {
-  const arabic = getSearchArabic(query.trim())
-  const english = query.trim().toLowerCase()
-  const order = sort === 'oldest' ? 1 : -1
+export function getLibraryQuery(search: LibrarySearch) {
+  const params = new URLSearchParams({ sort: search.sort })
+  const root = getRootFilter(search.root)
+  const query = search.query.trim()
 
-  return entries
-    .filter((entry) => !surah || getOriginSurah(entry) === surah)
-    .filter(
-      (entry) =>
-        !english ||
-        (arabic && getSearchArabic(entry.identityKey).includes(arabic)) ||
-        entry.meaning?.toLowerCase().includes(english),
-    )
-    .sort((first, second) => {
-      if (sort === 'arabic')
-        return arabicCollator.compare(first.identityKey, second.identityKey)
+  if (query) params.set('q', query)
+  if (search.surah) params.set('chapter', String(search.surah))
+  if (search.grammar) params.set('grammar', search.grammar)
+  if (root) params.set('root', root)
+  if (search.group)
+    params.set('group', search.group === 'surah' ? 'chapter' : search.group)
 
-      return (
-        order * (Date.parse(first.learnedAt) - Date.parse(second.learnedAt))
-      )
-    })
+  return params.toString()
 }
 
 export function useLibrarySearch() {

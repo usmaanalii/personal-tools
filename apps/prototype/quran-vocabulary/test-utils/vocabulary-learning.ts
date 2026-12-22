@@ -54,6 +54,11 @@ export function buildSwitchableReaderAuth() {
       return () => listeners.delete(listener)
     },
     getVocabularyAccessToken: async (ownerId) => `${ownerId}-session`,
+    async signOut() {
+      for (const notify of listeners) {
+        notify({ status: 'guest' })
+      }
+    },
   } satisfies ReaderAuth
 
   return {

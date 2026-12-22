@@ -1,23 +1,17 @@
-import type { VocabularyLibraryEntry } from '@scratch-pages/api-contracts/quran-vocabulary'
+import {
+  type VocabularyLibraryEntry,
+  type VocabularyLibrarySearchPage,
+  vocabularyLibraryQueryLength as maxQueryLength,
+  vocabularyLibraryRootLength as maxRootLength,
+} from '@scratch-pages/api-contracts/quran-vocabulary'
 import { Button, Input } from '@scratch-pages/ui'
 import { type ReactNode, useId, useRef } from 'react'
 import { surahNames } from '../../src/features/mushaf/surah-names'
-import type { getWordGrammar } from '../../src/features/quran/quran-api'
 import { getLibraryOrigin } from './library-origin'
 import {
   getGrammarType,
-  getRootGroups,
-  getRoots,
-  matchesGrammar,
-  useLibraryGrammar,
-} from './library-grammar'
-import {
-  getOriginSurah,
   getRootFilter,
-  getSearchResults,
-  maxQueryLength,
-  maxRootLength,
-  useLibrarySearch,
+  type useLibrarySearch,
 } from './library-search'
 
 const libraryViews = [
@@ -27,68 +21,53 @@ const libraryViews = [
 ] as const
 
 export function LibraryResults({
-  entries,
+  items,
+  page,
+  searchControls,
   pending,
   onRemove,
-  readGrammar,
   children,
 }: {
-  readonly entries: readonly VocabularyLibraryEntry[]
+  readonly items:
+    | readonly VocabularyLibrarySearchPage['items'][number][]
+    | undefined
+  readonly page: VocabularyLibrarySearchPage
+  readonly searchControls: ReturnType<typeof useLibrarySearch>
   readonly pending: boolean
   readonly onRemove: (
     entry: VocabularyLibraryEntry,
     button: HTMLButtonElement,
   ) => void
   readonly children?: ReactNode
-  readonly readGrammar?: typeof getWordGrammar
 }) {
-  const { search, updateSearch, clearSearch } = useLibrarySearch()
+  const { search, updateSearch, clearSearch } = searchControls
   const searchInput = useRef<HTMLInputElement>(null)
   const searchId = useId()
   const rootId = useId()
   const rootHelpId = useId()
 
-  const rootGrouping = search.group === 'root'
+  const { totalLearned, chapters, hasUnavailableAnnotations } = page
   const root = getRootFilter(search.root)
   const invalidRoot = Boolean(search.root.trim() && !root)
   const linguisticFilter = Boolean(search.grammar || root)
-  const annotationsRequested =
-    entries.length > 0 && (linguisticFilter || rootGrouping)
-  const grammar = useLibraryGrammar(entries, annotationsRequested, readGrammar)
-  const results = getSearchResults(entries, search).filter((entry) => {
-    const annotation = grammar?.get(entry.occurrence)
-
-    if (!annotation || annotation.status === 'temporarily_unavailable')
-      return true
-
-    return (
-      (!search.grammar || matchesGrammar(annotation, search.grammar)) &&
-      (!root ||
-        getRoots(annotation).some(
-          (entryRoot) => getRootFilter(entryRoot) === root,
-        ))
-    )
-  })
-  const rootGroups =
-    rootGrouping && grammar ? getRootGroups(results, grammar) : []
   const activeFilters =
     search.sort !== 'recent' ||
     search.surah !== undefined ||
     search.group ||
     linguisticFilter
   const canReset = Boolean(search.query || activeFilters || search.root)
-  const originSurahs = entries.map(getOriginSurah)
   const surahs = [
-    ...new Set(search.surah ? [...originSurahs, search.surah] : originSurahs),
+    ...new Set(search.surah ? [...chapters, search.surah] : chapters),
   ].sort((first, second) => first - second)
+  const groups = getGroups(items ?? [])
 
   return (
     <div className="grid w-full gap-4">
       <p role="status" className="m-0 text-sm text-ui-muted">
-        {entries.length} learned {entries.length === 1 ? 'word' : 'words'}
+        {totalLearned} learned {totalLearned === 1 ? 'word' : 'words'}
       </p>
       {children}
-      {entries.length === 0 ? (
+      {totalLearned === 0 ? (
         <p className="m-0">
           No learned words yet. In the reader, open a word and choose Mark as
           known.
@@ -250,38 +229,29 @@ export function LibraryResults({
               </Button>
             )}
           </div>
-          {annotationsRequested && !grammar && (
-            <p role="status">Loading linguistic annotations…</p>
-          )}
-          {linguisticFilter &&
-            !rootGrouping &&
-            results.some(
-              ({ occurrence }) =>
-                grammar?.get(occurrence)?.status === 'temporarily_unavailable',
-            ) && (
+          {items &&
+            linguisticFilter &&
+            search.group !== 'root' &&
+            hasUnavailableAnnotations && (
               <p role="status">
                 Some annotations are temporarily unavailable. Words with
                 unavailable annotations are still shown.
               </p>
             )}
-          {results.length === 0 && (
+          {items?.length === 0 && (
             <p role="status">No words match your search or filters.</p>
           )}
-          {results.length > 0 &&
-            search.group !== 'surah' &&
-            rootGroups.length === 0 && (
-              <EntryList
-                entries={results}
-                pending={pending}
-                onRemove={onRemove}
-              />
-            )}
-          {rootGroups.map(({ label, entries, arabic }) => {
-            const labelId = `${searchId}-root-${label.replaceAll(' ', '-')}`
+          {items && items.length > 0 && groups.length === 0 && (
+            <EntryList entries={items} pending={pending} onRemove={onRemove} />
+          )}
+          {groups.map(({ group, entries }) => {
+            const labelId = `${searchId}-${group.key}`
+            const arabic = group.kind === 'root' || group.kind === 'chapter'
+            const label = getGroupLabel(group)
 
             return (
               <section
-                key={label}
+                key={group.key}
                 aria-labelledby={labelId}
                 className="grid gap-2 not-first:mt-2"
               >
@@ -296,12 +266,14 @@ export function LibraryResults({
                   >
                     {label}
                   </h2>
-                  <span
-                    dir="ltr"
-                    className="shrink-0 text-sm text-ui-muted tabular-nums"
-                  >
-                    {entries.length} {entries.length === 1 ? 'word' : 'words'}
-                  </span>
+                  {group.kind !== 'chapter' && (
+                    <span
+                      dir="ltr"
+                      className="shrink-0 text-sm text-ui-muted tabular-nums"
+                    >
+                      {group.total} {group.total === 1 ? 'word' : 'words'}
+                    </span>
+                  )}
                 </header>
                 <EntryList
                   labelledBy={labelId}
@@ -312,39 +284,43 @@ export function LibraryResults({
               </section>
             )
           })}
-          {search.group === 'surah' &&
-            surahs.map((surah) => {
-              const group = results.filter(
-                (entry) => getOriginSurah(entry) === surah,
-              )
-
-              if (group.length === 0) return null
-
-              const labelId = `library-surah-${surah}`
-
-              return (
-                <section key={surah} className="grid gap-1">
-                  <h2
-                    id={labelId}
-                    lang="ar"
-                    dir="rtl"
-                    className="m-0 justify-self-start text-xl"
-                  >
-                    {surahNames[surah - 1]}
-                  </h2>
-                  <EntryList
-                    labelledBy={labelId}
-                    entries={group}
-                    pending={pending}
-                    onRemove={onRemove}
-                  />
-                </section>
-              )
-            })}
         </>
       )}
     </div>
   )
+}
+
+type SearchEntry = VocabularyLibrarySearchPage['items'][number]
+type LibraryGroup = NonNullable<SearchEntry['group']>
+
+function getGroups(items: readonly SearchEntry[]) {
+  const groups = new Map<
+    string,
+    { group: LibraryGroup; entries: SearchEntry[] }
+  >()
+
+  for (const entry of items) {
+    if (!entry.group) continue
+
+    const membership = groups.get(entry.group.key)
+    if (membership) membership.entries.push(entry)
+    else groups.set(entry.group.key, { group: entry.group, entries: [entry] })
+  }
+
+  return [...groups.values()]
+}
+
+function getGroupLabel(group: LibraryGroup) {
+  switch (group.kind) {
+    case 'chapter':
+      return surahNames[group.chapter - 1]
+    case 'root':
+      return group.label
+    case 'no-root':
+      return 'No verified root'
+    case 'unavailable':
+      return 'Annotations temporarily unavailable'
+  }
 }
 
 const selectClassName =
@@ -356,7 +332,7 @@ function EntryList({
   pending,
   onRemove,
 }: {
-  readonly entries: readonly VocabularyLibraryEntry[]
+  readonly entries: readonly SearchEntry[]
   readonly labelledBy?: string
   readonly pending: boolean
   readonly onRemove: (
@@ -390,6 +366,8 @@ function EntryList({
             <div className="flex flex-wrap items-center justify-between gap-x-3">
               <a
                 href={origin.href}
+                data-learned-origin={entry.occurrence}
+                data-learned-group={entry.group?.key}
                 aria-label={`Original word at ${origin.verse}, page ${origin.page}`}
                 className="inline-flex min-h-11 items-center text-sm text-ui-primary underline focus-visible:outline-3 focus-visible:outline-ui-focus"
               >

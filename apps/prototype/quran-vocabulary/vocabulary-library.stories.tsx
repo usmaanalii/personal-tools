@@ -1,7 +1,9 @@
 import '@scratch-pages/design-tokens/catalogue.css'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import type { VocabularyLibraryEntry } from '@scratch-pages/api-contracts/quran-vocabulary'
+import type { VocabularyLibrarySearchPage } from '@scratch-pages/api-contracts/quran-vocabulary'
+import type { ComponentProps } from 'react'
 import { LibraryResults } from './library/library-results'
+import { useLibrarySearch } from './library/library-search'
 
 const examples = [
   {
@@ -22,16 +24,59 @@ const examples = [
     meaning: 'those who are mindful of Allah',
     learnedAt: '2026-12-18T12:00:00Z',
   },
-] satisfies readonly VocabularyLibraryEntry[]
+] as const satisfies VocabularyLibrarySearchPage['items']
+
+type LibraryStoryProps = Pick<
+  ComponentProps<typeof LibraryResults>,
+  'pending' | 'onRemove' | 'children'
+> & {
+  readonly entries: VocabularyLibrarySearchPage['items']
+  readonly rootItems?: VocabularyLibrarySearchPage['items'] | null
+}
+
+function LibraryStory({
+  entries,
+  rootItems,
+  children,
+  ...actions
+}: LibraryStoryProps) {
+  const searchControls = useLibrarySearch()
+  const rootGrouping = searchControls.search.group === 'root'
+  const items =
+    rootGrouping && rootItems !== undefined ? (rootItems ?? undefined) : entries
+  const page = {
+    items: entries,
+    chapters: entries.length ? [1, 2] : [],
+    totalLearned: entries.length,
+    nextCursor: null,
+    hasUnavailableAnnotations: false,
+  }
+
+  return (
+    <LibraryResults
+      items={items}
+      page={page}
+      searchControls={searchControls}
+      {...actions}
+    >
+      {children}
+      {!items && <p role="status">Loading learned words…</p>}
+    </LibraryResults>
+  )
+}
 
 const meta = {
   title: 'Prototypes/Quran vocabulary/Learned vocabulary',
-  component: LibraryResults,
+  component: LibraryStory,
   tags: ['autodocs'],
   parameters: { layout: 'fullscreen' },
   argTypes: {
     entries: {
       description: 'Confirmed words with their original learning context.',
+    },
+    rootItems: {
+      description:
+        'Root memberships supplied by the server. Null represents a pending page.',
     },
     pending: { description: 'Whether a change is awaiting confirmation.' },
     onRemove: { description: 'Requests removal of the selected entry.' },
@@ -53,7 +98,7 @@ const meta = {
       </main>
     ),
   ],
-} satisfies Meta<typeof LibraryResults>
+} satisfies Meta<typeof LibraryStory>
 
 export default meta
 type Story = StoryObj<typeof meta>
@@ -90,24 +135,17 @@ const groupByRoot: Story['play'] = async ({ canvas, userEvent }) => {
 export const RootGroups: Story = {
   args: {
     entries: examples,
-    readGrammar: async ({ chapter, position }) => {
-      if (position === 7) return { status: 'temporarily_unavailable' }
-      if (chapter === 1) return { status: 'unavailable' }
-
-      return {
-        status: 'available',
-        segments: [
-          {
-            kind: 'stem',
-            arabic: 'ٱلْكِتَٰب',
-            partOfSpeech: 'Noun',
-            root: 'كتب',
-            lemma: 'كِتَاب',
-            features: [],
-          },
-        ],
-      }
-    },
+    rootItems: [
+      {
+        ...examples[1],
+        group: { kind: 'root', key: 'root:كتب', label: 'كتب', total: 1 },
+      },
+      { ...examples[0], group: { kind: 'no-root', key: 'no-root', total: 1 } },
+      {
+        ...examples[2],
+        group: { kind: 'unavailable', key: 'unavailable', total: 1 },
+      },
+    ],
   },
   play: groupByRoot,
 }
@@ -115,14 +153,7 @@ export const RootGroups: Story = {
 export const LoadingAnnotations: Story = {
   args: {
     entries: examples,
-    readGrammar: (_, signal) =>
-      new Promise((resolve) => {
-        signal.addEventListener(
-          'abort',
-          () => resolve({ status: 'temporarily_unavailable' }),
-          { once: true },
-        )
-      }),
+    rootItems: null,
   },
   play: groupByRoot,
 }

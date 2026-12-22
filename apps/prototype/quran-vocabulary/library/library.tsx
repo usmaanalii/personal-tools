@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReaderAuth } from '../../src/app/reader-account'
 import {
   createLearningClient,
+  VocabularyLibraryCursorError,
   VocabularyRemovalChangedError,
 } from '../learning-client'
 import { AccountLink, Button } from '@scratch-pages/ui'
@@ -11,6 +12,7 @@ import { getSignInHref } from '../../src/app/account-location'
 import { usePrototypeSession } from '../../src/app/prototype-layout'
 import { prototypeShellClassName } from '../../src/app/prototype-shell'
 import { vocabularyReaderPath } from '../paths'
+import { getLibraryQuery, useLibrarySearch } from './library-search'
 
 type Removal = {
   readonly entry: VocabularyLibraryEntry
@@ -18,6 +20,9 @@ type Removal = {
 }
 
 type GetAccessToken = NonNullable<ReaderAuth['getVocabularyAccessToken']>
+type LibraryPage = Awaited<
+  ReturnType<ReturnType<typeof createLearningClient>['getLibraryPage']>
+>
 
 export default function VocabularyLibrary({
   getAccessToken,
@@ -74,13 +79,20 @@ function AccountLibrary({
   const entriesRegion = useRef<HTMLDivElement>(null)
   const undoButton = useRef<HTMLButtonElement>(null)
   const focusAfterSave = useRef<string | 'undo' | undefined>(undefined)
+  const focusAfterLoad = useRef<LibraryPage['items'][number]>(undefined)
   const inFlight = useRef(false)
   const libraryRequest = useRef<AbortController>(null)
   const [pending, setPending] = useState(false)
   const [removal, setRemoval] = useState<Removal>()
   const [changeStatus, setChangeStatus] = useState('')
   const [changeError, setChangeError] = useState('')
-  const [entries, setEntries] = useState<readonly VocabularyLibraryEntry[]>()
+  const searchControls = useLibrarySearch()
+  const query = getLibraryQuery(searchControls.search)
+  const [page, setPage] = useState<LibraryPage & { readonly query: string }>()
+  const activePage = page?.query === query ? page : undefined
+  const entries = activePage?.items
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [continuationFailed, setContinuationFailed] = useState(false)
   const [retrievalFailed, setRetrievalFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
@@ -89,11 +101,15 @@ function AccountLibrary({
     const request = new AbortController()
     libraryRequest.current = request
 
-    void client.getLibrary(request.signal).then(
+    setLoadingMore(false)
+    setContinuationFailed(false)
+    setRetrievalFailed(false)
+
+    void client.getLibraryPage(query, request.signal).then(
       (results) => {
         if (request.signal.aborted) return
 
-        setEntries(results)
+        setPage({ ...results, query })
         setRetrievalFailed(false)
       },
       () => {
@@ -101,8 +117,57 @@ function AccountLibrary({
       },
     )
 
-    return () => request.abort()
-  }, [client, attempt])
+    return () => libraryRequest.current?.abort()
+  }, [client, attempt, query])
+
+  async function loadMore(button: HTMLButtonElement) {
+    if (!activePage?.nextCursor || loadingMore || inFlight.current) return
+
+    const request = new AbortController()
+    libraryRequest.current?.abort()
+    libraryRequest.current = request
+    setLoadingMore(true)
+    setContinuationFailed(false)
+
+    try {
+      const next = await client.getLibraryPage(
+        query,
+        request.signal,
+        activePage.nextCursor,
+      )
+      if (request.signal.aborted) return
+
+      const shown = new Set(
+        activePage.items.map(({ identityKey, group }) =>
+          JSON.stringify([identityKey, group?.key]),
+        ),
+      )
+      const unseen = next.items.filter(
+        (entry) =>
+          !shown.has(JSON.stringify([entry.identityKey, entry.group?.key])),
+      )
+
+      if (button === document.activeElement) {
+        focusAfterLoad.current = unseen[0]
+        if (!unseen.length && !next.nextCursor)
+          focusAfterSave.current = 'search'
+      }
+
+      setPage({ ...next, query, items: [...activePage.items, ...unseen] })
+    } catch (error) {
+      if (request.signal.aborted) return
+      if (error instanceof VocabularyLibraryCursorError) {
+        if (button === document.activeElement) entriesRegion.current?.focus()
+        setAttempt((current) => current + 1)
+
+        return
+      }
+
+      setContinuationFailed(true)
+    } finally {
+      if (!request.signal.aborted) setLoadingMore(false)
+    }
+  }
 
   useEffect(() => {
     const refreshOnReturn = (event: PageTransitionEvent) => {
@@ -116,9 +181,22 @@ function AccountLibrary({
 
   useEffect(() => {
     const destination = focusAfterSave.current
-    if (!entries || !destination) return
+    const newEntry = focusAfterLoad.current
+    if (!entries || (!destination && !newEntry)) return
 
     focusAfterSave.current = undefined
+    focusAfterLoad.current = undefined
+    const newOrigin =
+      newEntry &&
+      Array.from(
+        entriesRegion.current?.querySelectorAll<HTMLAnchorElement>(
+          '[data-learned-origin]',
+        ) ?? [],
+      ).find(
+        ({ dataset }) =>
+          dataset.learnedOrigin === newEntry.occurrence &&
+          dataset.learnedGroup === newEntry.group?.key,
+      )
     const target =
       destination === 'undo'
         ? undoButton.current
@@ -127,6 +205,7 @@ function AccountLibrary({
           )
 
     const focusTarget =
+      newOrigin ??
       target ??
       entriesRegion.current?.querySelector('input[type="search"]') ??
       entriesRegion.current
@@ -138,6 +217,7 @@ function AccountLibrary({
 
     inFlight.current = true
     libraryRequest.current?.abort()
+    setLoadingMore(false)
     setPending(true)
     setChangeError('')
 
@@ -156,10 +236,19 @@ function AccountLibrary({
       if (document.activeElement === button) focusAfterSave.current = 'undo'
 
       setRemoval(removalId ? { entry, removalId } : undefined)
-      setEntries((current) =>
-        current?.filter((item) => item.identityKey !== entry.identityKey),
+      setPage(
+        (current) =>
+          current && {
+            ...current,
+            items: current.items.filter(
+              (item) => item.identityKey !== entry.identityKey,
+            ),
+            totalLearned: Math.max(0, current.totalLearned - 1),
+            nextCursor: null,
+          },
       )
       setChangeStatus('Removed from known words.')
+      setAttempt((current) => current + 1)
     }).catch(() => setChangeError('Could not remove this word. Try again.'))
   }
 
@@ -173,28 +262,9 @@ function AccountLibrary({
       if (document.activeElement === undoButton.current)
         focusAfterSave.current = restored.occurrence
 
-      setEntries((current) =>
-        current
-          ? [
-              ...current.filter(
-                (item) => item.identityKey !== entry.identityKey,
-              ),
-              {
-                ...entry,
-                ...restored,
-                meaning:
-                  entry.occurrence === restored.occurrence
-                    ? entry.meaning
-                    : null,
-              },
-            ]
-          : current,
-      )
       setRemoval(undefined)
       setChangeStatus('Restored to known words.')
-
-      if (restored.occurrence !== entry.occurrence)
-        setAttempt((current) => current + 1)
+      setAttempt((current) => current + 1)
     }).catch((error: unknown) => {
       if (error instanceof VocabularyRemovalChangedError) {
         if (document.activeElement === undoButton.current)
@@ -227,11 +297,17 @@ function AccountLibrary({
           </Button>
         </div>
       )}
-      {!entries && !retrievalFailed && (
+      {!activePage && !retrievalFailed && (
         <p role="status">Loading learned words…</p>
       )}
-      {entries && (
-        <LibraryResults entries={entries} pending={pending} onRemove={remove}>
+      {page && (
+        <LibraryResults
+          page={page}
+          items={activePage?.items}
+          searchControls={searchControls}
+          pending={pending}
+          onRemove={remove}
+        >
           <div
             className={
               changeStatus || pending
@@ -259,6 +335,18 @@ function AccountLibrary({
             </p>
           )}
         </LibraryResults>
+      )}
+      {continuationFailed && (
+        <p role="alert">Could not load more learned words.</p>
+      )}
+      {activePage?.nextCursor && (
+        <Button
+          variant="outline"
+          aria-disabled={loadingMore || pending}
+          onClick={(event) => void loadMore(event.currentTarget)}
+        >
+          {loadingMore ? 'Loading more words…' : 'Load more words'}
+        </Button>
       )}
     </div>
   )

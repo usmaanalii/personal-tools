@@ -341,43 +341,6 @@ test('restores root grouping after refresh and opens the saved word with the key
     'library-fixture',
   )
   await page.route(
-    '**/quran-reader/v3/chapters/2/verses/6/words/3?**',
-    (route) =>
-      route.fulfill({
-        headers: { 'access-control-allow-origin': '*' },
-        json: {
-          word: {
-            chapter: 2,
-            verse: 6,
-            position: 3,
-            arabic: 'كَفَرُواْ',
-            transliteration: null,
-          },
-          translation: {
-            status: 'missing',
-            source: 'Quran Foundation',
-            language: 'en',
-          },
-          grammar: {
-            source: 'Quranic Arabic Corpus 0.4',
-            result: {
-              status: 'available',
-              segments: [
-                {
-                  kind: 'stem',
-                  arabic: 'كَفَرُواْ',
-                  partOfSpeech: 'Verb',
-                  root: 'كفر',
-                  lemma: 'كَفَرَ',
-                  features: [],
-                },
-              ],
-            },
-          },
-        },
-      }),
-  )
-  await page.route(
     '**/functions/v1/prototype-quran-vocabulary-learning/v1/me/learned-words**',
     async (route) => {
       const request = route.request()
@@ -390,6 +353,12 @@ test('restores root grouping after refresh and opens the saved word with the key
 
       const occurrence = '2:6:3'
       if (request.method() === 'GET') {
+        const params = new URL(request.url()).searchParams
+        if (params.get('sort') !== 'recent') {
+          await route.fulfill({ status: 400, headers })
+          return
+        }
+
         await route.fulfill({
           headers,
           json: {
@@ -399,10 +368,20 @@ test('restores root grouping after refresh and opens the saved word with the key
                 occurrence,
                 meaning: 'disbelieve',
                 learnedAt: '2026-12-20T12:00:00Z',
+                ...(params.get('group') === 'root' && {
+                  group: {
+                    key: 'root:كفر',
+                    kind: 'root',
+                    label: 'كفر',
+                    total: 1,
+                  },
+                }),
               },
             ],
             totalLearned: 1,
             nextCursor: null,
+            chapters: [2],
+            hasUnavailableAnnotations: false,
           },
         })
         return

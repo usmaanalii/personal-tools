@@ -1,9 +1,11 @@
 import { HttpResponse, http } from 'msw'
-import type { VocabularyLibraryEntry } from '@scratch-pages/api-contracts/quran-vocabulary'
+import type {
+  VocabularyLibraryEntry,
+  VocabularyLibrarySearchPage,
+} from '@scratch-pages/api-contracts/quran-vocabulary'
 import { server } from '../../src/test-server'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { WordGrammar } from '@scratch-pages/api-contracts/quran-reading'
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest'
 import App from '../../src/app/app'
 import type { ReaderAuth } from '../../src/app/reader-account'
@@ -58,7 +60,7 @@ function buildEntry(
 }
 
 function mockLibrary(
-  getResponse: () => Response,
+  getResponse: (params: URLSearchParams) => Response,
   removal?: {
     readonly occurrence: string
     readonly remove: () => Response
@@ -68,7 +70,7 @@ function mockLibrary(
   server.use(
     http.get(learnedWordsUrl, ({ request }) =>
       request.headers.get('authorization') === 'Bearer user-session'
-        ? getResponse()
+        ? getResponse(new URL(request.url).searchParams)
         : new HttpResponse(null, { status: 401 }),
     ),
     http.post(
@@ -95,67 +97,28 @@ function mockLibrary(
   )
 }
 
-function libraryResponse(items: readonly VocabularyLibraryEntry[]) {
+function libraryResponse(
+  items: readonly VocabularyLibrarySearchPage['items'][number][],
+  {
+    all = items,
+    nextCursor = null,
+  }: {
+    readonly all?: readonly VocabularyLibraryEntry[]
+    readonly nextCursor?: string | null
+  } = {},
+) {
   return HttpResponse.json({
     items,
-    totalLearned: items.length,
-    nextCursor: null,
+    totalLearned: all.length,
+    nextCursor,
+    chapters: [
+      ...new Set(all.map(({ occurrence }) => Number(occurrence.split(':')[0]))),
+    ].sort((a, b) => a - b),
+    hasUnavailableAnnotations: false,
   })
 }
 
-function mockGrammar(
-  grammarFor: (occurrence: string) => WordGrammar | Promise<WordGrammar>,
-) {
-  server.use(
-    http.get(
-      'https://vocabulary.example/functions/v1/quran-reader/v3/chapters/:chapter/verses/:verse/words/:position',
-      async ({ request, params }) => {
-        const query = new URL(request.url).searchParams
-        const chapter = Number(params.chapter)
-        const verse = Number(params.verse)
-        const position = Number(params.position)
-
-        if (query.get('include') !== 'grammar')
-          return new HttpResponse(null, { status: 400 })
-
-        return HttpResponse.json({
-          word: {
-            chapter,
-            verse,
-            position,
-            arabic: 'كِتَاب',
-            transliteration: null,
-          },
-          translation: {
-            status: 'missing',
-            source: 'Quran Foundation',
-            language: 'en',
-          },
-          grammar: {
-            source: 'Quranic Arabic Corpus 0.4',
-            result: await grammarFor(`${chapter}:${verse}:${position}`),
-          },
-        })
-      },
-    ),
-  )
-}
-
-function buildGrammar(...partsOfSpeech: string[]): WordGrammar {
-  return {
-    status: 'available',
-    segments: partsOfSpeech.map((partOfSpeech) => ({
-      kind: 'stem',
-      arabic: 'كِتَاب',
-      partOfSpeech,
-      root: 'كتب',
-      lemma: 'كِتَاب',
-      features: [],
-    })),
-  }
-}
-
-test('combines the URL grammar filter with search and original Surah and keeps a word in each annotated type', async () => {
+test('shows the results of the selected grammatical type with the original search and Surah', async () => {
   const book = buildEntry()
   const entries = [
     book,
@@ -171,14 +134,23 @@ test('combines the URL grammar filter with search and original Surah and keeps a
     }),
     buildEntry({ occurrence: '2:4:1', identityKey: 'قَلَم', meaning: 'a pen' }),
   ]
-  mockLibrary(() => libraryResponse(entries))
-  mockGrammar((occurrence) =>
-    occurrence === book.occurrence
-      ? buildGrammar('Noun', 'Negative particle')
-      : occurrence === '2:3:1'
-        ? buildGrammar('Verb')
-        : buildGrammar('Noun'),
-  )
+  const categories = {
+    noun: [book],
+    particle: [book],
+    verb: entries.slice(1, 2),
+  }
+  mockLibrary((params) => {
+    const type = params.get('grammar')
+    if (
+      params.get('q') !== 'BOOK' ||
+      params.get('chapter') !== '2' ||
+      (type !== 'noun' && type !== 'particle' && type !== 'verb')
+    ) {
+      return new HttpResponse(null, { status: 400 })
+    }
+
+    return libraryResponse(categories[type], { all: entries })
+  })
   const user = userEvent.setup()
 
   renderLibrary({ auth: readerAuth, search: '?q=BOOK&surah=2&grammar=noun' })
@@ -191,11 +163,10 @@ test('combines the URL grammar filter with search and original Surah and keeps a
     expect(screen.getByText(book.meaning ?? '')).toBeVisible()
   })
   await user.selectOptions(grammar, 'particle')
-  expect(screen.getAllByRole('listitem')).toHaveLength(1)
-  expect(screen.getByText(book.meaning ?? '')).toBeVisible()
+  expect(await screen.findByText(book.meaning ?? '')).toBeVisible()
   expect(new URLSearchParams(location.search).get('grammar')).toBe('particle')
   await user.selectOptions(grammar, 'verb')
-  expect(screen.getByText('read a book')).toBeVisible()
+  expect(await screen.findByText('read a book')).toBeVisible()
   expect(screen.queryByText(book.meaning ?? '')).not.toBeInTheDocument()
 })
 
@@ -210,7 +181,7 @@ test('shows one learned entry with its Arabic and contextual English meaning', a
   expect(screen.getByText('the Book')).toBeVisible()
 })
 
-test('shows searchable words while grammar loads and gives missing roots and temporary failures different groups', async () => {
+test('shows missing roots and temporary annotation failures in distinct groups', async () => {
   const rootWord = buildEntry()
   const noRoot = buildEntry({
     occurrence: '2:3:1',
@@ -222,26 +193,28 @@ test('shows searchable words while grammar loads and gives missing roots and tem
     identityKey: 'قَلَم',
     meaning: 'a pen',
   })
-  const pending = Promise.withResolvers<WordGrammar>()
-  mockLibrary(() => libraryResponse([rootWord, noRoot, failed]))
-  mockGrammar((occurrence) => {
-    if (occurrence === rootWord.occurrence) return pending.promise
-    if (occurrence === noRoot.occurrence) return { status: 'unavailable' }
-
-    return { status: 'temporarily_unavailable' }
-  })
+  mockLibrary((params) =>
+    params.get('group') === 'root'
+      ? libraryResponse([
+          {
+            ...rootWord,
+            group: { key: 'root:كتب', kind: 'root', label: 'كتب', total: 1 },
+          },
+          { ...noRoot, group: { key: 'no-root', kind: 'no-root', total: 1 } },
+          {
+            ...failed,
+            group: { key: 'unavailable', kind: 'unavailable', total: 1 },
+          },
+        ])
+      : new HttpResponse(null, { status: 400 }),
+  )
 
   renderLibrary({ auth: readerAuth, search: '?group=root' })
 
-  expect(
-    await screen.findByText('Loading linguistic annotations…'),
-  ).toBeVisible()
+  const rootGroup = await screen.findByRole('list', { name: 'كتب' })
   expect(
     screen.getByRole('searchbox', { name: 'Search learned words' }),
   ).toBeEnabled()
-  expect(screen.getByText('a pen')).toBeVisible()
-  pending.resolve(buildGrammar('Noun'))
-  const rootGroup = await screen.findByRole('list', { name: 'كتب' })
   expect(within(rootGroup).getByText('the Book')).toBeVisible()
   expect(
     within(screen.getByRole('list', { name: 'No verified root' })).getByText(
@@ -255,24 +228,31 @@ test('shows searchable words while grammar loads and gives missing roots and tem
   ).toBeVisible()
 })
 
-test('shows each root group’s word count', async () => {
+test('shows the full root group count before loading its remaining members', async () => {
   const book = buildEntry()
-  const pen = buildEntry({
-    occurrence: '2:3:1',
-    identityKey: 'قَلَم',
-    meaning: 'a pen',
+  mockLibrary((params) => {
+    if (params.get('group') !== 'root')
+      return new HttpResponse(null, { status: 400 })
+
+    return HttpResponse.json({
+      items: [
+        {
+          ...book,
+          group: { key: 'root:كتب', kind: 'root', label: 'كتب', total: 3 },
+        },
+      ],
+      nextCursor: 'next-root-members',
+      totalLearned: 3,
+      chapters: [2],
+      hasUnavailableAnnotations: false,
+    })
   })
-  mockLibrary(() => libraryResponse([book, pen]))
-  mockGrammar((occurrence) =>
-    occurrence === book.occurrence
-      ? buildGrammar('Noun')
-      : { status: 'unavailable' },
-  )
 
   renderLibrary({ auth: readerAuth, search: '?group=root' })
 
   const root = await screen.findByRole('region', { name: 'كتب' })
-  expect(within(root).getByText('1 word', { exact: true })).toBeVisible()
+  expect(within(root).getByText('3 words', { exact: true })).toBeVisible()
+  expect(within(root).getAllByRole('listitem')).toHaveLength(1)
 })
 
 test('restores an exact Arabic root filter from the URL and clears it with the other filters', async () => {
@@ -282,11 +262,10 @@ test('restores an exact Arabic root filter from the URL and clears it with the o
     identityKey: 'قَلَم',
     meaning: 'a pen',
   })
-  mockLibrary(() => libraryResponse([book, pen]))
-  mockGrammar((occurrence) =>
-    occurrence === book.occurrence
-      ? buildGrammar('Noun')
-      : { status: 'unavailable' },
+  mockLibrary((params) =>
+    params.get('root') === 'كتب'
+      ? libraryResponse([book], { all: [book, pen] })
+      : libraryResponse([book, pen]),
   )
   const user = userEvent.setup()
 
@@ -306,7 +285,7 @@ test('restores an exact Arabic root filter from the URL and clears it with the o
   await user.click(
     screen.getByRole('button', { name: 'Reset search and filters' }),
   )
-  expect(screen.getByText('a pen')).toBeVisible()
+  expect(await screen.findByText('a pen')).toBeVisible()
   expect(new URLSearchParams(location.search).has('root')).toBe(false)
 })
 
@@ -376,7 +355,11 @@ test('restores Arabic search from the URL and matches diacritised forms as separ
       meaning: 'knowledge',
     }),
   ]
-  mockLibrary(() => libraryResponse(entries))
+  mockLibrary((params) =>
+    params.get('q') === 'كتب'
+      ? libraryResponse(entries.slice(1, 3), { all: entries })
+      : new HttpResponse(null, { status: 400 }),
+  )
 
   renderLibrary({
     auth: readerAuth,
@@ -408,7 +391,13 @@ test('combines case-insensitive English search, oldest first and an original Sur
     }),
     buildEntry({ identityKey: 'سَلَام', occurrence: '2:4:1', meaning: 'peace' }),
   ]
-  mockLibrary(() => libraryResponse(entries))
+  mockLibrary((params) =>
+    params.get('q') === 'BoOk' &&
+    params.get('sort') === 'oldest' &&
+    params.get('chapter') === '2'
+      ? libraryResponse(entries.slice(0, 2).reverse(), { all: entries })
+      : new HttpResponse(null, { status: 400 }),
+  )
 
   renderLibrary({ auth: readerAuth, search: '?q=BoOk&sort=oldest&surah=2' })
 
@@ -435,7 +424,25 @@ test('groups Arabic-sorted results by original Surah and clears a search with no
     }),
     buildEntry({ identityKey: 'حَمْد', occurrence: '1:2:1', meaning: 'praise' }),
   ]
-  mockLibrary(() => libraryResponse(entries))
+  mockLibrary((params) => {
+    if (params.get('q')) return libraryResponse([], { all: entries })
+    if (params.get('group') !== 'chapter') return libraryResponse(entries)
+    if (params.get('sort') !== 'arabic')
+      return new HttpResponse(null, { status: 400 })
+
+    const group = {
+      key: 'chapter:2',
+      kind: 'chapter',
+      chapter: 2,
+      total: 2,
+    } as const
+    const ordered = entries
+      .slice(0, 2)
+      .reverse()
+      .map((entry) => ({ ...entry, group }))
+
+    return libraryResponse(ordered, { all: entries })
+  })
   const user = userEvent.setup()
 
   renderLibrary({ auth: readerAuth, search: '?sort=unknown&surah=115' })
@@ -448,7 +455,7 @@ test('groups Arabic-sorted results by original Surah and clears a search with no
   expect(
     screen.getByRole('button', { name: 'By surah', pressed: true }),
   ).toBeVisible()
-  const group = screen.getByRole('list', { name: 'البقرة' })
+  const group = await screen.findByRole('list', { name: 'البقرة' })
   expect(
     within(group)
       .getAllByRole('listitem')
@@ -467,17 +474,20 @@ test('groups Arabic-sorted results by original Surah and clears a search with no
     'nomatch',
   )
   expect(
-    screen.getByText('No words match your search or filters.'),
+    await screen.findByText('No words match your search or filters.'),
   ).toBeVisible()
   await user.click(
     screen.getByRole('button', { name: 'Reset search and filters' }),
   )
-  expect(screen.getByText('praise')).toBeVisible()
+  expect(await screen.findByText('praise')).toBeVisible()
   expect(window.location.search).toBe('')
 })
 
 test('resets filters from the collapsed panel and returns focus to search', async () => {
-  mockLibrary(() => libraryResponse([buildEntry()]))
+  const entry = buildEntry()
+  mockLibrary((params) =>
+    libraryResponse(params.get('q') ? [] : [entry], { all: [entry] }),
+  )
   const user = userEvent.setup()
 
   renderLibrary({
@@ -495,7 +505,7 @@ test('resets filters from the collapsed panel and returns focus to search', asyn
   const search = screen.getByRole('searchbox', { name: 'Search learned words' })
   expect(search).toHaveFocus()
   expect(search).toHaveValue('')
-  expect(screen.getByText('the Book')).toBeVisible()
+  expect(await screen.findByText('the Book')).toBeVisible()
   expect(location.search).toBe('')
 })
 
@@ -564,11 +574,16 @@ test('links a learned word to its original QUL page and word details', async () 
 
 test('keeps the entry and offers another removal attempt when saving fails', async () => {
   const entry = buildEntry()
+  const stored = new Map([[entry.identityKey, entry]])
   const remove = vi
     .fn<() => Response>()
     .mockImplementationOnce(() => new HttpResponse(null, { status: 503 }))
-    .mockImplementation(() => HttpResponse.json({ removalId: null }))
-  mockLibrary(() => libraryResponse([entry]), {
+    .mockImplementation(() => {
+      stored.delete(entry.identityKey)
+
+      return HttpResponse.json({ removalId: null })
+    })
+  mockLibrary(() => libraryResponse([...stored.values()]), {
     occurrence: entry.occurrence,
     remove,
   })
@@ -680,7 +695,12 @@ test('keeps confirmed entries visible when refreshing the library fails', async 
 })
 
 test('shows the original Surah selected in the URL even when it has no learned entries', async () => {
-  mockLibrary(() => libraryResponse([buildEntry()]))
+  const entry = buildEntry()
+  mockLibrary((params) =>
+    params.get('chapter') === '1'
+      ? libraryResponse([], { all: [entry] })
+      : new HttpResponse(null, { status: 400 }),
+  )
   const user = userEvent.setup()
 
   renderLibrary({ auth: readerAuth, search: '?surah=1' })
@@ -692,7 +712,7 @@ test('shows the original Surah selected in the URL even when it has no learned e
   expect(screen.getByLabelText('Original Surah')).toHaveDisplayValue('الفاتحة')
 })
 
-test('shows the complete library across pages and counts each learned identity once', async () => {
+test('shows the global count and loads the next library page on request', async () => {
   const book = buildEntry()
   const door = buildEntry({
     identityKey: 'بَاب',
@@ -702,56 +722,105 @@ test('shows the complete library across pages and counts each learned identity o
   const cursor = 'continue-from-book'
   server.use(
     http.get(learnedWordsUrl, ({ request }) => {
-      const next = new URL(request.url).searchParams.get('cursor')
+      const params = new URL(request.url).searchParams
+      const next = params.get('cursor')
+      if (params.get('sort') !== 'recent')
+        return new HttpResponse(null, { status: 400 })
 
-      return HttpResponse.json(
-        next === cursor
-          ? { items: [book, door], totalLearned: 2, nextCursor: null }
-          : { items: [book], totalLearned: 2, nextCursor: cursor },
-      )
+      return next === cursor
+        ? libraryResponse([book, door])
+        : libraryResponse([book], { all: [book, door], nextCursor: cursor })
     }),
   )
+  const user = userEvent.setup()
 
   renderLibrary({ auth: readerAuth })
 
   expect(await screen.findByText('the Book')).toBeVisible()
-  expect(screen.getByText('door')).toBeVisible()
+  expect(screen.queryByText('door')).not.toBeInTheDocument()
   expect(screen.getByText('2 learned words')).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Load more words' }))
+  expect(await screen.findByText('door')).toBeVisible()
+  expect(screen.getAllByText('the Book')).toHaveLength(1)
 })
 
-test('cancels the prior account’s continuation when the library switches accounts', async () => {
-  const previous = buildEntry({ meaning: 'previous account word' })
-  const current = buildEntry({ meaning: 'current account word' })
-  const { auth, switchAccount } = buildSwitchableReaderAuth()
-  const continuationStarted = Promise.withResolvers<AbortSignal>()
-  const releaseContinuation = Promise.withResolvers<void>()
-  onTestFinished(() => releaseContinuation.resolve())
-  server.use(
-    http.get(learnedWordsUrl, async ({ request }) => {
-      if (request.headers.get('authorization') === 'Bearer second-session') {
-        return libraryResponse([current])
-      }
-
-      if (new URL(request.url).searchParams.has('cursor')) {
-        continuationStarted.resolve(request.signal)
-        await releaseContinuation.promise
-
-        return libraryResponse([])
-      }
-
-      return HttpResponse.json({
-        items: [previous],
-        totalLearned: 1,
-        nextCursor: 'next',
-      })
-    }),
+test('moves keyboard focus to the first newly loaded word when more pages remain', async () => {
+  const book = buildEntry()
+  const nextWord = buildEntry({
+    identityKey: 'بَاب',
+    occurrence: '2:58:10',
+    meaning: 'door',
+  })
+  const remaining = buildEntry({
+    identityKey: 'عِلْم',
+    occurrence: '2:59:1',
+    meaning: 'knowledge',
+  })
+  const all = [book, nextWord, remaining]
+  mockLibrary((params) =>
+    params.get('cursor') === 'next-page'
+      ? libraryResponse([nextWord], { all, nextCursor: 'last-page' })
+      : libraryResponse([book], { all, nextCursor: 'next-page' }),
   )
-  renderLibrary({ auth })
-  const continuationSignal = await continuationStarted.promise
+  const user = userEvent.setup()
 
-  act(switchAccount)
+  renderLibrary({ auth: readerAuth })
+  const loadMore = await screen.findByRole('button', {
+    name: 'Load more words',
+  })
+  loadMore.focus()
+  await user.keyboard('{Enter}')
 
-  expect(continuationSignal.aborted).toBe(true)
-  expect(await screen.findByText(current.meaning ?? '')).toBeVisible()
-  expect(screen.queryByText(previous.meaning ?? '')).toBeNull()
+  expect(
+    await screen.findByRole('link', { name: /Original word at 2:58/ }),
+  ).toHaveFocus()
 })
+
+test.each(['switching accounts', 'signing out'] as const)(
+  'cancels the prior account’s continuation on %s',
+  async (action) => {
+    const previous = buildEntry({ meaning: 'previous account word' })
+    const current = buildEntry({ meaning: 'current account word' })
+    const { auth, switchAccount } = buildSwitchableReaderAuth()
+    const continuationStarted = Promise.withResolvers<AbortSignal>()
+    const releaseContinuation = Promise.withResolvers<void>()
+    onTestFinished(() => releaseContinuation.resolve())
+    server.use(
+      http.get(learnedWordsUrl, async ({ request }) => {
+        if (request.headers.get('authorization') === 'Bearer second-session') {
+          return libraryResponse([current])
+        }
+
+        if (new URL(request.url).searchParams.has('cursor')) {
+          continuationStarted.resolve(request.signal)
+          await releaseContinuation.promise
+
+          return libraryResponse([])
+        }
+
+        return libraryResponse([previous], { nextCursor: 'next' })
+      }),
+    )
+    renderLibrary({ auth })
+    const user = userEvent.setup()
+    await user.click(
+      await screen.findByRole('button', { name: 'Load more words' }),
+    )
+    const continuationSignal = await continuationStarted.promise
+
+    if (action === 'switching accounts') {
+      act(switchAccount)
+      expect(await screen.findByText(current.meaning ?? '')).toBeVisible()
+    } else {
+      await act(() => auth.signOut())
+      expect(
+        await screen.findByRole('link', {
+          name: 'Sign in to view learned words',
+        }),
+      ).toBeVisible()
+    }
+
+    expect(continuationSignal.aborted).toBe(true)
+    expect(screen.queryByText(previous.meaning ?? '')).toBeNull()
+  },
+)

@@ -1,8 +1,7 @@
 import {
   VocabularyLearnedWordSchema,
   vocabularyLearnedWordsPath,
-  VocabularyLibraryPageSchema,
-  type VocabularyLibraryEntry,
+  VocabularyLibrarySearchPageSchema,
   vocabularyLearningFunction,
   VocabularyRemovalReceiptSchema,
   VocabularyStatusResponseSchema,
@@ -11,6 +10,7 @@ import { ProblemDetailsSchema } from '@scratch-pages/api-contracts/error'
 import { getSupabaseConfig } from '../src/app/supabase-config'
 
 export class VocabularyRemovalChangedError extends Error {}
+export class VocabularyLibraryCursorError extends Error {}
 
 export function createLearningClient(getToken: () => Promise<string>) {
   async function request({
@@ -49,8 +49,18 @@ export function createLearningClient(getToken: () => Promise<string>) {
       },
     )
 
-    if (response.status === 409) {
+    if (response.status === 400 || response.status === 409) {
       const problem = ProblemDetailsSchema.safeParse(await response.json())
+
+      if (
+        problem.success &&
+        problem.data.code === 'INVALID_CURSOR' &&
+        response.status === 400
+      ) {
+        throw new VocabularyLibraryCursorError(
+          'The library page is no longer available.',
+        )
+      }
 
       if (
         problem.success &&
@@ -67,31 +77,13 @@ export function createLearningClient(getToken: () => Promise<string>) {
   }
 
   return {
-    async getLibrary(signal: AbortSignal) {
-      const entries = new Map<string, VocabularyLibraryEntry>()
-      const seenCursors = new Set<string>()
-      let cursor: string | null = null
+    async getLibraryPage(query: string, signal: AbortSignal, cursor?: string) {
+      const params = new URLSearchParams(query)
+      if (cursor) params.set('cursor', cursor)
 
-      do {
-        const query = cursor ? `?${new URLSearchParams({ cursor })}` : ''
-        const page = VocabularyLibraryPageSchema.parse(
-          await request({ method: 'GET', path: query, signal }),
-        )
-
-        for (const item of page.items) {
-          entries.set(item.identityKey, item)
-        }
-
-        cursor = page.nextCursor
-
-        if (cursor && seenCursors.has(cursor)) {
-          throw new Error('Vocabulary library continuation repeated.')
-        }
-
-        if (cursor) seenCursors.add(cursor)
-      } while (cursor)
-
-      return [...entries.values()]
+      return VocabularyLibrarySearchPageSchema.parse(
+        await request({ method: 'GET', path: `?${params}`, signal }),
+      )
     },
     async getPageStatus(occurrences: readonly string[], signal: AbortSignal) {
       return VocabularyStatusResponseSchema.parse(
