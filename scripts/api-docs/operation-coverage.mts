@@ -1,7 +1,11 @@
 import { METHODS } from 'node:http'
 import type { createDocument } from 'zod-openapi'
+import { vocabularyLearningFunction } from '../../packages/api-contracts/src/quran-vocabulary.ts'
 import { accountDeletionMethod } from '../../supabase/functions/account-deletion/handler.ts'
-import { vocabularyLearningMethod } from '../../supabase/functions/prototype-quran-vocabulary-learning/endpoint.ts'
+import {
+  vocabularyLearningMethod,
+  vocabularyLearningPaths,
+} from '../../supabase/functions/prototype-quran-vocabulary-learning/routes.ts'
 import {
   mushafReadMethod,
   mushafReadPaths,
@@ -22,7 +26,11 @@ const publicOperations = [
 ]
 const signedInOperations = [
   `${accountDeletionMethod} /functions/v1/account-deletion`,
-  `${vocabularyLearningMethod} /functions/v1/prototype-quran-vocabulary-learning`,
+  `${vocabularyLearningMethod} /functions/v1/${vocabularyLearningFunction}`,
+  ...Object.values(vocabularyLearningPaths).map(
+    ({ method, path }) =>
+      `${method} /functions/v1/${vocabularyLearningFunction}${path}`,
+  ),
 ]
 
 export function assertOperationCoverage(

@@ -316,3 +316,26 @@ test('blocks publication when the v3 verse route serves the v2 response', async 
     message: 'Hosted smoke failed: Quran v3 verses and morphology',
   })
 })
+
+test('blocks a vocabulary release when the hosted learned-words route is absent', async () => {
+  const fetchProbe = async (url, { method }) => {
+    if (!url.pathname.endsWith('/prototype-quran-vocabulary-learning')) {
+      return new Response(null, { status: 404 })
+    }
+
+    const headers = { ...cors, 'Access-Control-Allow-Methods': 'POST, OPTIONS' }
+
+    return method === 'OPTIONS'
+      ? new Response(null, { headers, status: 204 })
+      : Response.json({ error: 'sign_in_required' }, { headers, status: 401 })
+  }
+
+  await assert.rejects(
+    verifyHostedFunction(
+      'prototype-quran-vocabulary-learning',
+      publicUrl,
+      fetchProbe,
+    ),
+    { message: 'Hosted smoke failed: Vocabulary library preflight' },
+  )
+})

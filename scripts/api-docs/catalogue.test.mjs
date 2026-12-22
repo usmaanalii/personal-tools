@@ -203,6 +203,7 @@ test('includes signed-in actions and the v3 reader routes only in the full catal
     Object.keys(full.paths).filter(
       (path) =>
         ![accountPath, vocabularyPath].includes(path) &&
+        !path.startsWith(vocabularyPath + '/') &&
         !path.startsWith('/functions/v1/quran-reader/v3/'),
     ),
   )
@@ -285,4 +286,36 @@ test('documents the active configured Edge Functions', async () => {
     new Set(Object.keys(paths).map((path) => path.split('/')[3])),
     new Set(targets.map(({ slug }) => slug)),
   )
+})
+
+test('documents each learned-word operation with private access and operation-specific wire shapes', () => {
+  const path =
+    '/functions/v1/prototype-quran-vocabulary-learning/v1/me/learned-words'
+  const full = JSON.parse(generate('full'))
+  const publicCandidate = JSON.parse(generate('public-candidate'))
+  const operations = [
+    ['', 'get', ['items', 'totalLearned', 'nextCursor']],
+    ['/status', 'post', ['items']],
+    ['/{occurrence}', 'put', ['occurrence', 'learnedAt']],
+    ['/{occurrence}/removals', 'post', ['removalId']],
+    [
+      '/{occurrence}/removals/{removalId}/undo',
+      'post',
+      ['occurrence', 'learnedAt'],
+    ],
+  ]
+
+  for (const [suffix, method, fields] of operations) {
+    const operation = full.paths[path + suffix]?.[method]
+
+    assert.deepEqual(operation?.security, [{ userBearer: [] }])
+    assert.deepEqual(
+      operation.responses[200].content['application/json'].schema.required,
+      fields,
+    )
+    assert.ok(operation.responses[401].content['application/problem+json'])
+    assert.equal(publicCandidate.paths[path + suffix], undefined)
+  }
+
+  assert.ok(full.paths[path + operations.at(-1)[0]].post.responses[409])
 })

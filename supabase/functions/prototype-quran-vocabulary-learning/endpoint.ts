@@ -1,23 +1,30 @@
 import { z } from 'zod'
+import { buildProblemResponse } from '../../../packages/api-contracts/src/error.ts'
 import {
-  VocabularyArabicKeySchema,
   VocabularyBatchRequestSchema,
+  VocabularyLearnedWordSchema,
+  VocabularyLibraryPageSchema,
+  VocabularyLibraryQuerySchema,
   VocabularyOccurrenceSchema,
-  type VocabularyLibraryEntry,
+  VocabularyRemovalIdSchema,
+  VocabularyRemovalReceiptSchema,
+  VocabularyStatusResponseSchema,
 } from '../../../packages/api-contracts/src/quran-vocabulary.ts'
-import type { loadVocabularyIndex } from '../prototype-vocabulary-identities/batch.ts'
 import { readVocabularyJson } from '../_shared/quran-vocabulary-request.ts'
+import {
+  createLearningOperations,
+  OccurrenceUnavailable,
+  RemovalChanged,
+} from './learning.ts'
+import { decodeLibraryCursor, encodeLibraryCursor } from './library-cursor.ts'
+import { matchLearningResource, vocabularyLearningMethod } from './routes.ts'
+import { createLearningStorage } from './storage.ts'
 
-type Configuration = {
-  readonly supabaseUrl: string
-  readonly publicKey: string
-  readonly serviceRoleKey: string
-  readonly allowedOrigins: readonly string[]
-  readonly loadIndex: () => ReturnType<typeof loadVocabularyIndex>
-  readonly loadMeanings: () => Promise<Readonly<Record<string, string>>>
-}
+type Configuration = Parameters<typeof createLearningStorage>[0] &
+  Parameters<typeof createLearningOperations>[0] & {
+    readonly allowedOrigins: readonly string[]
+  }
 
-export const vocabularyLearningMethod = 'POST'
 export const vocabularyLearningRequestSchema = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('library') }),
   VocabularyBatchRequestSchema.extend({ action: z.literal('page') }),
@@ -35,241 +42,337 @@ export const vocabularyLearningRequestSchema = z.discriminatedUnion('action', [
     removalId: z.uuid(),
   }),
 ])
+
 const user = z.object({ id: z.uuid(), is_anonymous: z.literal(false) })
-const learnedWord = z.object({
-  occurrence: VocabularyOccurrenceSchema,
-  learned_at: z.iso.datetime({ offset: true }),
-})
-const libraryRows = z.array(
-  learnedWord.extend({ identity_key: VocabularyArabicKeySchema }),
-)
-// PostgREST serializes a null composite as a row whose fields are all null.
-const undoResult = learnedWord
-  .or(z.object({ occurrence: z.null(), learned_at: z.null() }))
-  .nullable()
+const privateHeaders = { 'cache-control': 'no-store' }
 
 function json(body: unknown, status: number) {
-  return Response.json(body, {
-    status,
-    headers: { 'cache-control': 'no-store' },
-  })
+  return Response.json(body, { status, headers: privateHeaders })
 }
 
-export function createVocabularyLearningEndpoint({
-  supabaseUrl,
-  publicKey,
-  serviceRoleKey,
-  allowedOrigins,
-  loadIndex,
-  loadMeanings,
-}: Configuration) {
-  async function rpc(
-    operation: string,
-    args: Readonly<Record<string, string | number | readonly string[]>>,
-    userAuthorization?: string,
-  ): Promise<unknown> {
-    const response = await fetch(
-      new URL(
-        `/rest/v1/rpc/prototype_quran_vocabulary__${operation}`,
-        supabaseUrl,
-      ),
-      {
-        method: 'POST',
-        headers: {
-          apikey: userAuthorization ? publicKey : serviceRoleKey,
-          authorization: userAuthorization ?? `Bearer ${serviceRoleKey}`,
-          'content-type': 'application/json',
-        },
-        redirect: 'error',
-        body: JSON.stringify(args),
-      },
-    )
+function decodePathSegment(segment: string) {
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return undefined
+  }
+}
 
-    if (!response.ok) throw new Error('Learning storage unavailable')
+async function hasEmptyBody(request: Request) {
+  const reader = request.body?.getReader()
 
-    return response.json()
+  if (!reader) return true
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+
+      if (done) return true
+
+      if (value.byteLength > 0) {
+        void reader.cancel().catch(() => {})
+
+        return false
+      }
+    }
+  } catch {
+    return false
+  } finally {
+    reader.releaseLock()
+  }
+}
+
+const problemStatuses = {
+  INVALID_REQUEST: { status: 400, title: 'Invalid request' },
+  AUTHENTICATION_REQUIRED: { status: 401, title: 'Authentication required' },
+  ORIGIN_NOT_ALLOWED: { status: 403, title: 'Origin not allowed' },
+  ROUTE_NOT_FOUND: { status: 404, title: 'Route not found' },
+  METHOD_NOT_ALLOWED: { status: 405, title: 'Method not allowed' },
+  REMOVAL_CHANGED: { status: 409, title: 'Conflict' },
+  OCCURRENCE_UNAVAILABLE: { status: 422, title: 'Occurrence unavailable' },
+  LEARNING_UNAVAILABLE: { status: 503, title: 'Service unavailable' },
+}
+
+function problem(code: keyof typeof problemStatuses, detail: string) {
+  const { status, title } = problemStatuses[code]
+
+  return buildProblemResponse({ status, code, title, detail }, privateHeaders)
+}
+
+export function createVocabularyLearningEndpoint(config: Configuration) {
+  const { supabaseUrl, publicKey, allowedOrigins } = config
+  const learning = createLearningOperations(
+    config,
+    createLearningStorage(config),
+  )
+
+  async function authenticate(authorization: string) {
+    const response = await fetch(new URL('/auth/v1/user', supabaseUrl), {
+      headers: { apikey: publicKey, authorization },
+      redirect: 'error',
+    })
+
+    if (response.status >= 500) throw new Error('Auth unavailable')
+
+    return response.ok ? user.safeParse(await response.json()).data : undefined
   }
 
-  async function getLibrary(
+  async function handleLegacy(
+    request: Request,
     authorization: string,
     ownerId: string,
-  ): Promise<readonly VocabularyLibraryEntry[]> {
-    const url = new URL(
-      '/rest/v1/prototype_quran_vocabulary__known_words',
-      supabaseUrl,
+  ) {
+    const input = vocabularyLearningRequestSchema.safeParse(
+      await readVocabularyJson(request),
     )
-    url.search = new URLSearchParams({
-      select: 'identity_key,occurrence,learned_at',
-      user_id: `eq.${ownerId}`,
-      removal_id: 'is.null',
-      order: 'identity_key.asc',
-    }).toString()
-    let savedWords: z.infer<typeof libraryRows> = []
 
-    while (true) {
-      const response = await fetch(url, {
-        headers: { apikey: publicKey, authorization },
-        redirect: 'error',
-      })
+    if (!input.success) return json({ error: 'invalid_request' }, 400)
 
-      if (!response.ok) throw new Error('Learning storage unavailable')
-
-      const rows = libraryRows.parse(await response.json())
-      const last = rows.at(-1)
-
-      if (!last) break
-
-      savedWords = [...savedWords, ...rows]
-      url.searchParams.set('identity_key', `gt.${last.identity_key}`)
+    switch (input.data.action) {
+      case 'library':
+        return json(
+          { results: await learning.library(authorization, ownerId) },
+          200,
+        )
+      case 'page':
+        return json(
+          {
+            results: await learning.status(
+              authorization,
+              input.data.occurrences,
+            ),
+          },
+          200,
+        )
+      case 'learn':
+        return json(await learning.learn(ownerId, input.data.occurrence), 200)
+      case 'remove':
+        return json(await learning.remove(ownerId, input.data.occurrence), 200)
+      case 'undo':
+        return json(
+          await learning.undo(
+            ownerId,
+            input.data.occurrence,
+            input.data.removalId,
+          ),
+          200,
+        )
     }
-
-    if (savedWords.length === 0) return []
-
-    const meanings = await loadMeanings()
-
-    return savedWords.map(({ identity_key, occurrence, learned_at }) => ({
-      identityKey: identity_key,
-      occurrence,
-      learnedAt: learned_at,
-      meaning: meanings[occurrence]?.trim() || null,
-    }))
   }
 
-  async function handleLearningPost(request: Request) {
-    const authorization = request.headers.get('authorization')
+  async function handleStatus(request: Request, authorization: string) {
+    const input = VocabularyBatchRequestSchema.safeParse(
+      await readVocabularyJson(request),
+    )
 
-    if (!authorization?.startsWith('Bearer ')) {
-      return json({ error: 'sign_in_required' }, 401)
+    if (!input.success || new URL(request.url).search) {
+      return problem('INVALID_REQUEST', 'Send a valid occurrence batch.')
     }
 
-    try {
-      const verification = await fetch(new URL('/auth/v1/user', supabaseUrl), {
-        headers: { apikey: publicKey, authorization },
-        redirect: 'error',
-      })
+    const items = await learning.status(authorization, input.data.occurrences)
 
-      if (verification.status >= 500) throw new Error('Auth unavailable')
+    return json(VocabularyStatusResponseSchema.parse({ items }), 200)
+  }
 
-      const account = verification.ok
-        ? user.safeParse(await verification.json()).data
-        : undefined
+  async function handleLibrary(
+    request: Request,
+    authorization: string,
+    ownerId: string,
+  ) {
+    const params = new URL(request.url).searchParams
+    const query = Object.fromEntries(params)
+    const limit = query.limit
+    const input = VocabularyLibraryQuerySchema.safeParse({
+      ...query,
+      limit:
+        limit !== undefined && /^[1-9]\d{0,2}$/.test(limit)
+          ? Number(limit)
+          : limit,
+    })
 
-      if (!account) return json({ error: 'sign_in_required' }, 401)
+    if (!input.success || params.size !== Object.keys(query).length) {
+      return problem('INVALID_REQUEST', 'Use a valid library query.')
+    }
 
-      const input = vocabularyLearningRequestSchema.safeParse(
-        await readVocabularyJson(request),
+    const { cursor, limit: pageLimit } = input.data
+    const after = cursor
+      ? await decodeLibraryCursor(ownerId, pageLimit, cursor)
+      : null
+
+    if (after === undefined) {
+      return problem(
+        'INVALID_REQUEST',
+        'Use a continuation from this library and page size.',
       )
+    }
 
-      if (!input.success) return json({ error: 'invalid_request' }, 400)
+    const { nextKey, ...page } = await learning.libraryPage(
+      authorization,
+      pageLimit,
+      after,
+    )
+    const nextCursor = nextKey
+      ? await encodeLibraryCursor(ownerId, pageLimit, nextKey)
+      : null
 
-      if (input.data.action === 'library') {
-        return json(
-          { results: await getLibrary(authorization, account.id) },
-          200,
-        )
-      }
+    return json(VocabularyLibraryPageSchema.parse({ ...page, nextCursor }), 200)
+  }
 
-      const index = await loadIndex()
+  async function handleResource(
+    request: Request,
+    route: Exclude<
+      NonNullable<ReturnType<typeof matchLearningResource>>,
+      { operation: 'legacy' }
+    >,
+    authorization: string,
+    ownerId: string,
+  ) {
+    if (route.operation === 'status')
+      return handleStatus(request, authorization)
 
-      if (input.data.action === 'page') {
-        const occurrences = input.data.occurrences.map((occurrence) => ({
-          occurrence,
-          key: index.entries[occurrence],
-        }))
-        const candidates = [
-          ...new Set(occurrences.flatMap(({ key }) => (key ? [key] : []))),
-        ]
-        const knownIdentityKeys = new Set(
-          z
-            .array(VocabularyArabicKeySchema)
-            .parse(await rpc('known_keys', { candidates }, authorization)),
-        )
-        const results = occurrences.map(({ occurrence, key }) => {
-          if (!key) return { occurrence, status: 'unresolved' }
+    if (route.operation === 'library')
+      return handleLibrary(request, authorization, ownerId)
 
-          const status = knownIdentityKeys.has(key) ? 'known' : 'unknown'
+    const occurrence = VocabularyOccurrenceSchema.safeParse(
+      decodePathSegment(route.occurrence),
+    )
 
-          return { occurrence, status }
-        })
-
-        return json({ results }, 200)
-      }
-
-      const { action, occurrence } = input.data
-      const key = index.entries[occurrence]
-
-      if (!key) return json({ error: 'word_unavailable' }, 422)
-
-      const ownerAndIdentityArgs = { owner_id: account.id, word_key: key }
-
-      if (action === 'remove') {
-        const receipt = z
-          .uuid()
-          .nullable()
-          .parse(await rpc('remove_word', ownerAndIdentityArgs))
-
-        return json({ removalId: receipt }, 200)
-      }
-
-      if (action === 'undo') {
-        const restored = undoResult.parse(
-          await rpc('undo_remove_word', {
-            ...ownerAndIdentityArgs,
-            expected_removal_id: input.data.removalId,
-          }),
-        )
-
-        if (!restored || restored.occurrence === null) {
-          return json({ error: 'removal_changed' }, 409)
-        }
-
-        return json(
-          { occurrence: restored.occurrence, learnedAt: restored.learned_at },
-          200,
-        )
-      }
-
-      const meanings = await loadMeanings()
-
-      if (!meanings[occurrence]?.trim())
-        return json({ error: 'word_unavailable' }, 422)
-
-      const record = learnedWord.parse(
-        await rpc('learn_word', {
-          ...ownerAndIdentityArgs,
-          word_version: index.identityVersion,
-          word_occurrence: occurrence,
-        }),
+    if (
+      !occurrence.success ||
+      new URL(request.url).search ||
+      !(await hasEmptyBody(request))
+    ) {
+      return problem(
+        'INVALID_REQUEST',
+        'Use a canonical occurrence and an empty body.',
       )
+    }
 
+    if (route.operation === 'remove') {
       return json(
-        { occurrence: record.occurrence, learnedAt: record.learned_at },
+        VocabularyRemovalReceiptSchema.parse(
+          await learning.remove(ownerId, occurrence.data),
+        ),
         200,
       )
-    } catch {
-      return json({ error: 'temporarily_unavailable' }, 503)
     }
+
+    if (route.operation === 'undo') {
+      const removalId = VocabularyRemovalIdSchema.safeParse(
+        decodePathSegment(route.removalId),
+      )
+
+      if (!removalId.success) {
+        return problem('INVALID_REQUEST', 'Use a valid removal receipt.')
+      }
+
+      return json(
+        VocabularyLearnedWordSchema.parse(
+          await learning.undo(ownerId, occurrence.data, removalId.data),
+        ),
+        200,
+      )
+    }
+
+    return json(
+      VocabularyLearnedWordSchema.parse(
+        await learning.learn(ownerId, occurrence.data),
+      ),
+      200,
+    )
   }
 
-  async function respondToLearningMethod(request: Request) {
-    switch (request.method) {
-      case 'OPTIONS':
-        return new Response(null, { status: 204 })
-      case vocabularyLearningMethod:
-        return handleLearningPost(request)
-      default:
-        return json({ error: 'method_not_allowed' }, 405)
+  async function respond(
+    request: Request,
+    route: ReturnType<typeof matchLearningResource>,
+  ) {
+    if (!route) {
+      return problem(
+        'ROUTE_NOT_FOUND',
+        'Use a documented vocabulary learning route.',
+      )
+    }
+
+    const legacy = route.operation === 'legacy'
+
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: privateHeaders })
+    }
+
+    if (request.method !== route.method) {
+      const response = legacy
+        ? json({ error: 'method_not_allowed' }, 405)
+        : problem(
+            'METHOD_NOT_ALLOWED',
+            `Use ${route.method} for this operation.`,
+          )
+      response.headers.set('allow', `${route.method}, OPTIONS`)
+
+      return response
+    }
+
+    const authorization = request.headers.get('authorization')
+
+    try {
+      const account = authorization?.startsWith('Bearer ')
+        ? await authenticate(authorization)
+        : undefined
+
+      if (!authorization || !account) {
+        return legacy
+          ? json({ error: 'sign_in_required' }, 401)
+          : problem(
+              'AUTHENTICATION_REQUIRED',
+              'Sign in to access learned words.',
+            )
+      }
+
+      return legacy
+        ? await handleLegacy(request, authorization, account.id)
+        : await handleResource(request, route, authorization, account.id)
+    } catch (error) {
+      if (error instanceof OccurrenceUnavailable) {
+        return legacy
+          ? json({ error: 'word_unavailable' }, 422)
+          : problem(
+              'OCCURRENCE_UNAVAILABLE',
+              'This occurrence is unavailable for the requested operation.',
+            )
+      }
+
+      if (error instanceof RemovalChanged) {
+        return legacy
+          ? json({ error: 'removal_changed' }, 409)
+          : problem(
+              'REMOVAL_CHANGED',
+              'A newer change superseded this removal.',
+            )
+      }
+
+      return legacy
+        ? json({ error: 'temporarily_unavailable' }, 503)
+        : problem(
+            'LEARNING_UNAVAILABLE',
+            'Vocabulary learning is temporarily unavailable.',
+          )
     }
   }
 
   return async (request: Request) => {
+    const route = matchLearningResource(new URL(request.url).pathname)
     const origin = request.headers.get('origin')
 
     if (origin && !allowedOrigins.includes(origin)) {
-      return json({ error: 'origin_not_allowed' }, 403)
+      const response =
+        route?.operation === 'legacy'
+          ? json({ error: 'origin_not_allowed' }, 403)
+          : problem('ORIGIN_NOT_ALLOWED', 'Use an approved browser origin.')
+      response.headers.set('vary', 'Origin')
+
+      return response
     }
 
-    const response = await respondToLearningMethod(request)
+    const response = await respond(request, route)
 
     response.headers.set('vary', 'Origin')
 
@@ -277,7 +380,7 @@ export function createVocabularyLearningEndpoint({
       response.headers.set('access-control-allow-origin', origin)
       response.headers.set(
         'access-control-allow-methods',
-        `${vocabularyLearningMethod}, OPTIONS`,
+        `${route?.method ?? vocabularyLearningMethod}, OPTIONS`,
       )
       response.headers.set(
         'access-control-allow-headers',

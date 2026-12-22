@@ -15,6 +15,7 @@ export async function verifyHostedFunction(
       checkBody,
       requestOrigin = origin,
       preflightMethod = 'GET',
+      privateResponse = false,
     } = {},
   ) {
     try {
@@ -37,6 +38,13 @@ export async function verifyHostedFunction(
         response.status !== status ||
         response.headers.get('Access-Control-Allow-Origin') !==
           (requestOrigin === origin ? origin : null) ||
+        (privateResponse &&
+          response.headers.get('Cache-Control') !== 'no-store') ||
+        (privateResponse &&
+          method !== 'OPTIONS' &&
+          !response.headers
+            .get('Content-Type')
+            ?.startsWith('application/problem+json')) ||
         (method === 'OPTIONS' &&
           (!response.headers
             .get('Access-Control-Allow-Methods')
@@ -66,6 +74,35 @@ export async function verifyHostedFunction(
       status: 401,
       checkBody: (data) => data?.error === 'sign_in_required',
     })
+
+    const prefix = '/v1/me/learned-words'
+    const removal = '/1:1:1/removals'
+    const receipt = '00000000-0000-4000-8000-000000000001'
+    const routes = [
+      ['library', 'GET', ''],
+      ['status', 'POST', '/status'],
+      ['learn', 'PUT', '/1:1:1'],
+      ['remove', 'POST', removal],
+      ['undo', 'POST', `${removal}/${receipt}/undo`],
+    ]
+
+    for (const [operation, method, suffix] of routes) {
+      await check(`Vocabulary ${operation} preflight`, prefix + suffix, {
+        method: 'OPTIONS',
+        preflightMethod: method,
+        status: 204,
+        privateResponse: true,
+      })
+      await check(`Vocabulary ${operation} authentication`, prefix + suffix, {
+        method,
+        status: 401,
+        privateResponse: true,
+        checkBody: (data) =>
+          data?.type === 'about:blank' &&
+          data?.status === 401 &&
+          data?.code === 'AUTHENTICATION_REQUIRED',
+      })
+    }
 
     return passedChecks
   }

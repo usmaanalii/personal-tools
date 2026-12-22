@@ -2,33 +2,15 @@ import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { vocabularyIdentityVersion } from '../../../../packages/api-contracts/src/quran-vocabulary.ts'
 import { server } from '../../tests/server.ts'
-import { createVocabularyLearningEndpoint } from '../endpoint.ts'
-
-const supabaseUrl = 'https://vocabulary.example'
-const ownerId = '18300000-0000-4000-8000-000000000001'
-const occurrence = '2:2:2'
-const identity = 'كِتَٰب'
-const authorization = 'Bearer user-session'
-
-function createTestLearningEndpoint({
-  meanings = { [occurrence]: 'the Book' },
-  entries = { [occurrence]: identity },
-}: {
-  readonly meanings?: Readonly<Record<string, string>>
-  readonly entries?: Readonly<Record<string, string>>
-} = {}) {
-  return createVocabularyLearningEndpoint({
-    supabaseUrl,
-    publicKey: 'test-public-key',
-    serviceRoleKey: 'test-service-key',
-    allowedOrigins: ['https://reader.example'],
-    loadIndex: async () => ({
-      identityVersion: vocabularyIdentityVersion,
-      entries,
-    }),
-    loadMeanings: async () => meanings,
-  })
-}
+import {
+  authorization,
+  createTestLearningEndpoint,
+  identity,
+  mockSignedInOwner,
+  occurrence,
+  ownerId,
+  supabaseUrl,
+} from '../test-utils/learning.ts'
 
 function buildLearningRequest(
   body: object,
@@ -42,16 +24,6 @@ function buildLearningRequest(
     },
     body: leadingWhitespace + JSON.stringify(body),
   })
-}
-
-function mockSignedInOwner() {
-  server.use(
-    http.get(`${supabaseUrl}/auth/v1/user`, ({ request }) =>
-      request.headers.get('authorization') === authorization
-        ? HttpResponse.json({ id: ownerId, is_anonymous: false })
-        : new HttpResponse(null, { status: 401 }),
-    ),
-  )
 }
 
 test('returns 200 and an undo receipt when the owner removes a word without a translation', async () => {

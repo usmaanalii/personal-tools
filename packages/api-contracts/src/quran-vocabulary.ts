@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+export const vocabularyLearningFunction = 'prototype-quran-vocabulary-learning'
+export const vocabularyLearnedWordsPath = '/v1/me/learned-words'
+
 export const vocabularyIdentityVersion = 1
 export const vocabularyBatchLimit = 200
 export const VocabularyOccurrenceSchema = z
@@ -49,21 +52,36 @@ export type VocabularyBatchResponse = z.infer<
   typeof VocabularyBatchResponseSchema
 >
 
+const vocabularyStatuses = z
+  .array(
+    z.object({
+      occurrence: VocabularyOccurrenceSchema,
+      status: z.enum(['known', 'unknown', 'unresolved']),
+    }),
+  )
+  .max(vocabularyBatchLimit)
 export const VocabularyPageStatusSchema = z.object({
-  results: z
-    .array(
-      z.object({
-        occurrence: VocabularyOccurrenceSchema,
-        status: z.enum(['known', 'unknown', 'unresolved']),
-      }),
-    )
-    .max(vocabularyBatchLimit),
+  results: vocabularyStatuses,
+})
+export const VocabularyStatusResponseSchema = z.object({
+  items: vocabularyStatuses,
 })
 
 export const VocabularyLearnedWordSchema = z.object({
   occurrence: VocabularyOccurrenceSchema,
   learnedAt: z.iso.datetime({ offset: true }),
 })
+export const VocabularyRemovalIdSchema = z.uuid()
+export const VocabularyRemovalReceiptSchema = z.object({
+  removalId: VocabularyRemovalIdSchema.nullable(),
+})
+export const VocabularyLearnedWordPathSchema = z.object({
+  occurrence: VocabularyOccurrenceSchema,
+})
+export const VocabularyUndoRemovalPathSchema =
+  VocabularyLearnedWordPathSchema.extend({
+    removalId: VocabularyRemovalIdSchema,
+  })
 
 export const VocabularyLibraryEntrySchema = VocabularyLearnedWordSchema.extend({
   identityKey: VocabularyArabicKeySchema,
@@ -71,6 +89,17 @@ export const VocabularyLibraryEntrySchema = VocabularyLearnedWordSchema.extend({
 })
 export const VocabularyLibrarySchema = z.object({
   results: z.array(VocabularyLibraryEntrySchema),
+})
+export const vocabularyLibraryPageLimit = 100
+const vocabularyCursor = z.string().min(1).max(2048)
+export const VocabularyLibraryQuerySchema = z.strictObject({
+  limit: z.number().int().min(1).max(vocabularyLibraryPageLimit).default(50),
+  cursor: vocabularyCursor.optional(),
+})
+export const VocabularyLibraryPageSchema = z.object({
+  items: z.array(VocabularyLibraryEntrySchema).max(vocabularyLibraryPageLimit),
+  totalLearned: z.number().int().nonnegative(),
+  nextCursor: vocabularyCursor.nullable(),
 })
 export type VocabularyLibraryEntry = z.infer<
   typeof VocabularyLibraryEntrySchema

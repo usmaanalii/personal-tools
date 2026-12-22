@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(17);
 
 insert into auth.users (id) values
   ('18300000-0000-4000-8000-000000000001'),
@@ -126,6 +126,17 @@ select throws_ok(
   '42501', null, 'The owner cannot call the service-only learning operation'
 );
 
+select throws_ok(
+  $$ select public.prototype_quran_vocabulary__remove_word(auth.uid(), 'كِتَٰب') $$,
+  '42501', null, 'The owner cannot call the service-only removal operation'
+);
+
+select throws_ok(
+  $$ select public.prototype_quran_vocabulary__undo_remove_word(
+     auth.uid(), 'كِتَٰب', current_setting('test.removal_id')::uuid) $$,
+  '42501', null, 'The owner cannot call the service-only restoration operation'
+);
+
 reset role;
 set local role service_role;
 create temporary table confirmed_learning as
@@ -142,6 +153,44 @@ select results_eq(
   $$ select occurrence, learned_at from public.prototype_quran_vocabulary__known_words $$,
   $$ select occurrence, learned_at from confirmed_learning $$,
   'Learning an equivalent occurrence again preserves the saved origin and time'
+);
+
+do $$
+begin
+  perform set_config('test.new_removal_id', public.prototype_quran_vocabulary__remove_word(
+    '18300000-0000-4000-8000-000000000001', 'كِتَٰب'
+  )::text, true);
+end;
+$$;
+
+select is(
+  public.prototype_quran_vocabulary__remove_word('18300000-0000-4000-8000-000000000001', 'كِتَٰب'),
+  current_setting('test.new_removal_id')::uuid,
+  'Repeating a removal returns the same receipt'
+);
+
+select is(
+  (public.prototype_quran_vocabulary__undo_remove_word(
+    '18300000-0000-4000-8000-000000000001', 'بَاب', current_setting('test.new_removal_id')::uuid
+  )).occurrence,
+  null::text,
+  'The current receipt cannot restore another identity'
+);
+
+select is(
+  (public.prototype_quran_vocabulary__undo_remove_word(
+    '18300000-0000-4000-8000-000000000002', 'كِتَٰب', current_setting('test.new_removal_id')::uuid
+  )).occurrence,
+  null::text,
+  'The current receipt cannot restore another owner’s word'
+);
+
+select is(
+  (public.prototype_quran_vocabulary__undo_remove_word(
+    '18300000-0000-4000-8000-000000000001', 'كِتَٰب', current_setting('test.removal_id')::uuid
+  )).occurrence,
+  null::text,
+  'An older receipt cannot restore a more recent removal'
 );
 
 reset role;

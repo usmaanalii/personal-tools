@@ -135,6 +135,23 @@ function runBackend(
           status: ${vocabularyStatus},
           headers: { "Access-Control-Allow-Origin": "https://usmaanalii.github.io" },
         })),
+      http.all("https://${project}.supabase.co/functions/v1/prototype-quran-vocabulary-learning/v1/me/learned-words*", ({ request }) => {
+        const headers = {
+          "Access-Control-Allow-Origin": "https://usmaanalii.github.io",
+          "Cache-Control": "no-store",
+        };
+        if (request.method === "OPTIONS") {
+          return new HttpResponse(null, { status: 204, headers: {
+            ...headers,
+            "Access-Control-Allow-Methods": request.headers.get("Access-Control-Request-Method"),
+            "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+          } });
+        }
+        return HttpResponse.json({ type: "about:blank", status: 401, code: "AUTHENTICATION_REQUIRED" }, {
+          status: 401,
+          headers: { ...headers, "Content-Type": "application/problem+json" },
+        });
+      }),
     );
     server.listen({ onUnhandledFrame: "error" });
     process.argv[2] = "backend";
