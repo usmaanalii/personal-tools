@@ -744,6 +744,60 @@ test('shows the global count and loads the next library page on request', async 
   expect(screen.getAllByText('the Book')).toHaveLength(1)
 })
 
+test('switching Grammar matching replaces the loaded results from page one', async () => {
+  const book = buildEntry({ meaning: 'Book' })
+  const pen = buildEntry({
+    occurrence: '2:4:1',
+    identityKey: 'قَلَم',
+    meaning: 'Pen',
+  })
+  const doubt = buildEntry({
+    occurrence: '2:2:4',
+    identityKey: 'رَيْب',
+    meaning: 'Doubt',
+  })
+  const all = [book, pen, doubt]
+
+  mockLibrary((params) => {
+    const matching = params.get('matching')
+    const cursor = params.get('cursor')
+    const grammar = params.get('grammar')
+
+    if (grammar !== 'noun') return new HttpResponse(null, { status: 400 })
+    if (matching === 'qul' && !cursor) return libraryResponse([doubt], { all })
+    if (!matching && cursor === 'default-next')
+      return libraryResponse([pen], { all })
+    if (!matching && !cursor)
+      return libraryResponse([book], { all, nextCursor: 'default-next' })
+
+    return new HttpResponse(null, { status: 400 })
+  })
+  const user = userEvent.setup()
+
+  renderLibrary({ auth: readerAuth, search: '?grammar=noun' })
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Load more words' }),
+  )
+  expect(await screen.findByText(pen.meaning ?? '')).toBeVisible()
+  await user.click(screen.getByText('Sort and filter (active)'))
+  const matching = screen.getByRole('combobox', { name: 'Grammar matching' })
+  expect(matching).toHaveDisplayValue('Quran.com spelling')
+
+  await user.selectOptions(matching, 'QUL Mushaf spelling')
+
+  expect(await screen.findByText(doubt.meaning ?? '')).toBeVisible()
+  expect(screen.queryByText(book.meaning ?? '')).not.toBeInTheDocument()
+  expect(screen.queryByText(pen.meaning ?? '')).not.toBeInTheDocument()
+  expect(matching).toHaveFocus()
+  expect(new URLSearchParams(location.search).get('matching')).toBe('qul')
+
+  await user.selectOptions(matching, 'Quran.com spelling')
+  expect(await screen.findByText(book.meaning ?? '')).toBeVisible()
+  expect(screen.queryByText(pen.meaning ?? '')).not.toBeInTheDocument()
+  expect(screen.queryByText(doubt.meaning ?? '')).not.toBeInTheDocument()
+})
+
 test('moves keyboard focus to the first newly loaded word when more pages remain', async () => {
   const book = buildEntry()
   const nextWord = buildEntry({

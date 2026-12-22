@@ -115,8 +115,30 @@ The command refuses to overwrite existing output. It checks coverage against
 the Corpus and creates a transaction that replaces the catalogue and its
 revision. Keep the previous SQL artifact for rollback.
 
-1. Apply the library search migration. Use an authorised Postgres connection
-   with `psql -X -v ON_ERROR_STOP=1 -f /private/path/vocabulary-catalogue.sql`.
+Prepare the optional QUL matching data from the pinned Mushaf pages and the
+same Corpus archive. The command uses the vocabulary identity generator's
+verified occurrence, aayah word count and spelling alignment. It writes
+Corpus roots and grammatical categories by occurrence. Both modes read
+English meanings and learning records from the same tables.
+
+```sh
+node apps/prototype/scripts/vocabulary/library-catalogue.ts \
+  --qul /private/path/vocabulary-qul-annotations.sql
+```
+
+The QUL load replaces its rows and sets the revision in one transaction.
+Replaying the Foundation SQL preserves the QUL rows. A Foundation catalogue
+update invalidates both modes' continuations because they share meanings. A
+QUL annotation update invalidates QUL continuations.
+
+1. Apply the library search and grammar matching migrations. With an
+   authorised Postgres connection, load the Foundation catalogue if it has
+   not been published, then load the QUL annotations.
+
+   ```sh
+   psql -X -v ON_ERROR_STOP=1 -f /private/path/vocabulary-catalogue.sql
+   psql -X -v ON_ERROR_STOP=1 -f /private/path/vocabulary-qul-annotations.sql
+   ```
 2. Push the backend-only revision after the catalogue is ready. A push to
    `main` triggers the release workflow. Verify ordinal enumeration and
    private search with a signed-in test account while the previous browser
@@ -124,7 +146,7 @@ revision. Keep the previous SQL artifact for rollback.
    removal and undo.
 3. Push the Prototype revision after the hosted backend check passes. Check
    the signed-in library on the hosted revision, including Load more, filters,
-   groups, removal, undo and sign-out.
+   groups, both Grammar matching modes, removal, undo and sign-out.
 4. To roll back the backend, restore the previous Prototype client first and
    verify ordinal enumeration. For a catalogue-only rollback, replay the
    previous catalogue transaction. Open searches restart from the first page

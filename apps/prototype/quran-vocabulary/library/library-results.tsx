@@ -9,6 +9,7 @@ import { type ReactNode, useId, useRef } from 'react'
 import { surahNames } from '../../src/features/mushaf/surah-names'
 import { getLibraryOrigin } from './library-origin'
 import {
+  getGrammarMatching,
   getGrammarType,
   getRootFilter,
   type useLibrarySearch,
@@ -54,6 +55,7 @@ export function LibraryResults({
     search.sort !== 'recent' ||
     search.surah !== undefined ||
     search.group ||
+    search.matching === 'qul' ||
     linguisticFilter
   const canReset = Boolean(search.query || activeFilters || search.root)
   const surahs = [
@@ -212,6 +214,22 @@ export function LibraryResults({
                     </span>
                   )}
                 </div>
+                <label className="grid min-w-0 gap-1 text-sm font-semibold">
+                  Grammar matching
+                  <select
+                    className={selectClassName}
+                    value={search.matching}
+                    onChange={({ currentTarget }) =>
+                      updateSearch({
+                        ...search,
+                        matching: getGrammarMatching(currentTarget.value),
+                      })
+                    }
+                  >
+                    <option value="quran-com">Quran.com spelling</option>
+                    <option value="qul">QUL Mushaf spelling</option>
+                  </select>
+                </label>
               </div>
             </details>
             {canReset && (

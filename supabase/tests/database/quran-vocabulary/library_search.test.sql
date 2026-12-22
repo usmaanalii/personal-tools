@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(14);
 
 insert into quran_vocabulary_private.library_catalogue (revision) values (repeat('a', 64));
 
@@ -20,6 +20,12 @@ insert into public.prototype_quran_vocabulary__known_words (
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"20100000-0000-4000-8000-000000000001","is_anonymous":false}';
+
+select is(
+  public.prototype_quran_vocabulary__library_search('{"matching":"qul"}'),
+  '{"catalogue_unavailable":true}'::jsonb,
+  'QUL search reports an unavailable catalogue before QUL annotations are published'
+);
 
 select results_eq(
   $$ select page->'rows'->0->>'identity_key', page->'rows'->1->>'identity_key',
@@ -101,6 +107,30 @@ insert into quran_vocabulary_private.library_occurrences (occurrence, annotation
 values ('2:2:3', true, array['قول']);
 
 set local role authenticated;
+
+reset role;
+
+update quran_vocabulary_private.library_catalogue set qul_revision = repeat('b', 64);
+
+insert into quran_vocabulary_private.library_qul_annotations (occurrence, roots, grammar)
+values ('1:1:1', array['قول'], array['noun']), ('2:2:1', array['حكم'], array['verb']),
+  ('2:2:2', array['قول'], array['verb']);
+
+insert into quran_vocabulary_private.library_occurrences (occurrence, meaning)
+values ('2:2:2', 'the saying');
+
+set local role authenticated;
+
+select results_eq(
+  $$ select page->'rows'->0->>'identity_key', page->'rows'->0->>'meaning',
+      page->'rows'->0->'group'->>'key', jsonb_array_length(page->'rows'),
+      (page->>'total_learned')::int, (page->>'has_unavailable_annotations')::boolean
+    from public.prototype_quran_vocabulary__library_search(
+      '{"matching":"qul","root":"قَوْل","grammar":"verb","group":"root","q":"the"}'
+    ) as page $$,
+  $$ values ('ت'::text, 'the saying'::text, 'root:قول'::text, 1, 4, false) $$,
+  'QUL root and grammar filters return the QUL root group with the shared English meaning'
+);
 
 select results_eq(
   $$ select page->'rows'->0->'group', page->'rows'->1->'group', page->'rows'->2->'group', page->'rows'->3->'group'

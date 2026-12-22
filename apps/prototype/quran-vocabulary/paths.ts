@@ -11,5 +11,6 @@ export const vocabularyLibrarySearchKeys = [
   'sort',
   'group',
   'grammar',
+  'matching',
   'root',
 ]

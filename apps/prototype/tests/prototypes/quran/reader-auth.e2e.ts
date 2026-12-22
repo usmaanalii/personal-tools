@@ -330,7 +330,7 @@ test('opens the deletion dialog from a static callback and restores keyboard foc
   expect(actions).toEqual(['verify', 'cancel'])
 })
 
-test('restores root grouping after refresh and opens the saved word with the keyboard', async ({
+test('restores root grouping and grammar matching after refresh and opens the saved word with the keyboard', async ({
   page,
   baseURL,
 }) => {
@@ -418,6 +418,14 @@ test('restores root grouping after refresh and opens the saved word with the key
   await expect(page).toHaveURL(/q=DISBELIEVE/)
   await page.getByRole('button', { name: 'By root' }).press('Enter')
   await expect(page).toHaveURL(/group=root/)
+
+  const filters = page.getByText('Sort and filter (active)')
+  await filters.press('Enter')
+  const matching = page.getByRole('combobox', { name: 'Grammar matching' })
+  await page.getByRole('textbox', { name: 'Arabic root' }).press('Tab')
+  await expect(matching).toBeFocused()
+  await matching.selectOption('qul')
+  await expect(page).toHaveURL(/matching=qul/)
   await page.reload()
   await expect(
     page.getByRole('searchbox', { name: 'Search learned words' }),
@@ -425,6 +433,8 @@ test('restores root grouping after refresh and opens the saved word with the key
 
   await page.setViewportSize({ width: 320, height: 568 })
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  await filters.press('Enter')
+  await expect(matching).toHaveValue('qul')
   const origin = page.getByRole('list', { name: 'كفر' }).getByRole('link', {
     name: 'Original word at 2:6, page 3',
   })

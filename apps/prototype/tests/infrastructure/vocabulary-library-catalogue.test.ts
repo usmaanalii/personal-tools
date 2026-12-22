@@ -1,9 +1,13 @@
 import { spawnSync } from 'node:child_process'
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from 'vitest'
 import {
   buildLibraryCatalogueRows,
   buildLibraryCatalogueSql,
+  buildQulLibraryAnnotations,
 } from '../../scripts/vocabulary/library-catalogue.ts'
 import { importCorpus } from '../../scripts/quran-data/corpus.ts'
 
@@ -83,4 +87,49 @@ test('catalogue publication rejects a Foundation snapshot missing an entire aaya
   expect(() =>
     buildLibraryCatalogueSql(words, { '1:1:1': 'In the name' }, corpus),
   ).toThrow('Foundation snapshot is missing aayah 1:2')
+})
+
+test('QUL catalogue includes every pinned occurrence and only assigns grammar to aligned words', async () => {
+  const rows = await buildQulLibraryAnnotations()
+  const byOccurrence = new Map(rows.map((row) => [row.occurrence, row]))
+
+  expect(byOccurrence.size).toBe(77_432)
+  expect(byOccurrence.get('2:2:4')).toEqual({
+    occurrence: '2:2:4',
+    roots: ['ريب'],
+    grammar: ['noun'],
+  })
+  expect(byOccurrence.get('2:2:6')).toEqual({
+    occurrence: '2:2:6',
+    roots: [],
+    grammar: [],
+  })
+  expect(byOccurrence.get('2:181:1')).toEqual({
+    occurrence: '2:181:1',
+    roots: [],
+    grammar: [],
+  })
+})
+
+test('the QUL catalogue command creates private annotation publication SQL', async ({
+  onTestFinished,
+}) => {
+  const directory = await mkdtemp(join(tmpdir(), 'qul-catalogue-'))
+  onTestFinished(() => rm(directory, { recursive: true, force: true }))
+  const output = join(directory, 'qul.sql')
+  const script = fileURLToPath(
+    new URL('../../scripts/vocabulary/library-catalogue.ts', import.meta.url),
+  )
+
+  const result = spawnSync(
+    process.execPath,
+    ['--experimental-transform-types', script, '--qul', output],
+    { encoding: 'utf8', env: { PATH: process.env.PATH } },
+  )
+
+  expect(result.status, result.stderr).toBe(0)
+  expect((await stat(output)).mode & 0o777).toBe(0o600)
+  expect(await readFile(output, 'utf8')).toContain(
+    '{"occurrence":"2:2:4","roots":["ريب"],"grammar":["noun"]}',
+  )
 })

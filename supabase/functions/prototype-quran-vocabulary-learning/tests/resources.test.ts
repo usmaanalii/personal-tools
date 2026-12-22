@@ -352,79 +352,105 @@ test('GET on the status route returns a 405 with its allowed methods', async () 
   })
 })
 
-test('GET root-group continuation resumes the selected membership for the same owner and query', async () => {
-  const endpoint = createTestLearningEndpoint()
-  const learned_at = '2026-12-20T14:30:00.000Z'
-  const firstGroup = { key: 'root:قول', kind: 'root', label: 'قول', total: 1 }
-  const secondGroup = { key: 'root:كتب', kind: 'root', label: 'كتب', total: 1 }
-  const word = {
-    identity_key: identity,
-    occurrence,
-    learned_at,
-    meaning: 'the Book',
-  }
-  const first = { ...word, group: firstGroup }
-  const second = { ...word, group: secondGroup }
-  const otherToken = 'Bearer other-search-owner'
-  const revision = '5'
-  mockSignedInOwner()
-  server.use(
-    http.get(`${supabaseUrl}/auth/v1/user`, ({ request }) =>
-      HttpResponse.json({
-        id:
-          request.headers.get('authorization') === otherToken
-            ? '00000000-0000-4000-8000-000000000012'
-            : ownerId,
-        is_anonymous: false,
-      }),
-    ),
-    http.post(
-      `${supabaseUrl}/rest/v1/rpc/prototype_quran_vocabulary__library_search`,
-      async ({ request }) => {
-        const { search } = searchRpcRequest.parse(await request.json())
-        const initial = search.after === undefined
-        if (
-          search.group !== 'root' ||
-          search.sort !== 'recent' ||
-          search.limit !== 1 ||
-          (!initial &&
-            (search.after !== identity ||
-              search.afterGroup !== firstGroup.key ||
-              search.revision !== revision))
-        ) {
-          return new HttpResponse(null, { status: 400 })
-        }
+test.each([undefined, 'qul'])(
+  'GET root-group continuation resumes the selected membership for the same owner and matching mode %s',
+  async (matching) => {
+    const endpoint = createTestLearningEndpoint()
+    const learned_at = '2026-12-20T14:30:00.000Z'
+    const firstGroup = { key: 'root:قول', kind: 'root', label: 'قول', total: 1 }
+    const secondGroup = {
+      key: 'root:كتب',
+      kind: 'root',
+      label: 'كتب',
+      total: 1,
+    }
+    const word = {
+      identity_key: identity,
+      occurrence,
+      learned_at,
+      meaning: 'the Book',
+    }
+    const first = { ...word, group: firstGroup }
+    const second = { ...word, group: secondGroup }
+    const otherToken = 'Bearer other-search-owner'
+    const revision = '5'
+    mockSignedInOwner()
+    server.use(
+      http.get(`${supabaseUrl}/auth/v1/user`, ({ request }) =>
+        HttpResponse.json({
+          id:
+            request.headers.get('authorization') === otherToken
+              ? '00000000-0000-4000-8000-000000000012'
+              : ownerId,
+          is_anonymous: false,
+        }),
+      ),
+      http.post(
+        `${supabaseUrl}/rest/v1/rpc/prototype_quran_vocabulary__library_search`,
+        async ({ request }) => {
+          const { search } = searchRpcRequest.parse(await request.json())
+          const initial = search.after === undefined
+          if (
+            search.group !== 'root' ||
+            search.matching !== matching ||
+            search.sort !== 'recent' ||
+            search.limit !== 1 ||
+            (!initial &&
+              (search.after !== identity ||
+                search.afterGroup !== firstGroup.key ||
+                search.revision !== revision))
+          ) {
+            return new HttpResponse(null, { status: 400 })
+          }
 
-        return HttpResponse.json({
-          rows: initial ? [first, second] : [second],
-          total_learned: 1,
-          chapters: [2],
-          has_unavailable_annotations: false,
-          revision,
-        })
-      },
-    ),
-  )
+          return HttpResponse.json({
+            rows: initial ? [first, second] : [second],
+            total_learned: 1,
+            chapters: [2],
+            has_unavailable_annotations: false,
+            revision,
+          })
+        },
+      ),
+    )
 
-  const path = '?group=root&sort=recent&limit=1'
-  const page = await endpoint(buildResourceRequest(path))
-  const { items, nextCursor } = await page.json()
-  const continuation = `&cursor=${encodeURIComponent(nextCursor)}`
-  const [next, foreign, changed] = await Promise.all([
-    endpoint(buildResourceRequest(path + continuation)),
-    endpoint(buildResourceRequest(path + continuation, { token: otherToken })),
-    endpoint(buildResourceRequest(path + '&q=other' + continuation)),
-  ])
+    const path = '?group=root&sort=recent&limit=1'
+    const matchingQuery = matching ? '&matching=qul' : ''
+    const page = await endpoint(buildResourceRequest(path + matchingQuery))
+    expect(page.status).toBe(200)
+    const { items, nextCursor } = await page.json()
+    const continuation = `&cursor=${encodeURIComponent(nextCursor)}`
+    const [next, foreign, changed, changedMatching] = await Promise.all([
+      endpoint(buildResourceRequest(path + matchingQuery + continuation)),
+      endpoint(
+        buildResourceRequest(path + matchingQuery + continuation, {
+          token: otherToken,
+        }),
+      ),
+      endpoint(
+        buildResourceRequest(`${path}${matchingQuery}&q=other${continuation}`),
+      ),
+      endpoint(
+        buildResourceRequest(
+          path + (matching ? '' : '&matching=qul') + continuation,
+        ),
+      ),
+    ])
 
-  expect(items).toMatchObject([{ identityKey: identity, group: firstGroup }])
-  expect(nextCursor).toEqual(expect.any(String))
-  expect(await next.json()).toMatchObject({
-    items: [{ identityKey: identity, group: secondGroup }],
-    nextCursor: null,
-  })
-  expect(foreign.status).toBe(400)
-  expect(changed.status).toBe(400)
-})
+    expect(items).toMatchObject([{ identityKey: identity, group: firstGroup }])
+    expect(nextCursor).toEqual(expect.any(String))
+    expect(await next.json()).toMatchObject({
+      items: [{ identityKey: identity, group: secondGroup }],
+      nextCursor: null,
+    })
+    expect(foreign.status).toBe(400)
+    expect(changed.status).toBe(400)
+    expect(changedMatching.status).toBe(400)
+    expect(await changedMatching.json()).toMatchObject({
+      code: 'INVALID_CURSOR',
+    })
+  },
+)
 
 test('PUT resolves a URL-encoded canonical occurrence and returns 422 if its meaning is unavailable', async () => {
   const endpoint = createTestLearningEndpoint({ meanings: {} })

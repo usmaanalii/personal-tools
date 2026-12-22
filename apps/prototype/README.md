@@ -63,7 +63,10 @@ the origin link to see that word in the QUL reader. This visit leaves your saved
 reading page in place. Search in Arabic or English and switch between
 **Recent**, **By surah** and **By root**. Open **Sort and filter** to change
 the order or narrow the list by original Surah, grammatical type or exact
-Arabic root. These settings are kept in the URL.
+Arabic root. In **Sort and filter**, use **Grammar matching** to switch from the
+default **Quran.com spelling** to **QUL Mushaf spelling**. The selection
+changes grammatical filters and root groups. Switching restarts the results
+at the first page. These settings are kept in the URL.
 Use **Reset** beside **Sort and filter** to clear the search and restore the
 default view. Remove a word from the library and use **Undo removal** to restore
 its original learning context.
@@ -81,8 +84,8 @@ temporarily unavailable stay visible in linguistic searches and appear in a
 separate root group. The endpoint serves private results with `Cache-Control: no-store`.
 
 The reader and library use the learning feature flag and authenticated
-`v1/me/learned-words` routes. Apply the search migration and load the private
-catalogue before deploying the Edge Function. Verify the search route before
+`v1/me/learned-words` routes. Apply the search migrations and load the private
+catalogue and QUL annotations before deploying the Edge Function. Verify the search route before
 publishing the client. [Catalogue preparation and release](../../docs/architecture/quran-vocabulary-identities.md#publish-the-private-library-catalogue)
 
 If the QUL edition is replaced, update

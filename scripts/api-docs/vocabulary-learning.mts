@@ -49,7 +49,7 @@ export const learnedWordPaths = {
       requestParams: { query: VocabularyLibraryQuerySchema },
       responses: {
         200: jsonResponse(
-          'Send sort=recent to request the searchable library with global chapter options. Grouped items carry a group key and full filtered membership count. Continue with the same options and nextCursor. Existing clients without search options retain ordinal enumeration.',
+          'Send sort=recent to request the searchable library with global chapter options. Grouped items carry a group key and full filtered membership count. Quran.com spelling is the default for grammar and roots. Use matching=qul for QUL Mushaf spelling. Continue with the same options and nextCursor. Existing clients without search options retain ordinal enumeration.',
           VocabularyLibrarySearchPageSchema.partial({
             chapters: true,
             hasUnavailableAnnotations: true,

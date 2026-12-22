@@ -8,12 +8,14 @@ import {
 } from '@scratch-pages/api-contracts/quran-vocabulary'
 import {
   lookupMorphology,
+  type MorphologySegment,
   WordOccurrenceSchema,
   type WordOccurrence,
 } from 'edge-functions/quran-reader/morphology-data'
 import { z } from 'zod'
 import { importCorpus } from '../quran-data/corpus.ts'
 import { readPinnedCorpus, sha256 } from '../quran-data/source.ts'
+import { alignMushafToCorpus, readMushaf } from './mushaf-alignment.ts'
 
 const grammarTags = {
   noun: /(?:noun|adjective|adverb)$/i,
@@ -23,6 +25,30 @@ const grammarTags = {
 
 type Grammar = NonNullable<VocabularyLibraryQuery['grammar']>
 const grammarTypes: readonly Grammar[] = ['noun', 'verb', 'particle']
+
+function getAnnotationTags(segments: readonly MorphologySegment[]) {
+  const roots = new Set(segments.flatMap(({ root }) => (root ? [root] : [])))
+
+  return {
+    roots: [...roots],
+    grammar: grammarTypes.filter((type) =>
+      segments.some(({ partOfSpeech }) => grammarTags[type].test(partOfSpeech)),
+    ),
+  }
+}
+
+export async function buildQulLibraryAnnotations() {
+  const [source, mushaf] = await Promise.all([readPinnedCorpus(), readMushaf()])
+
+  return alignMushafToCorpus(mushaf, importCorpus(source.text)).map(
+    ({ occurrence, alignment, morphology }) => ({
+      occurrence,
+      ...getAnnotationTags(
+        alignment === 'verified' ? (morphology?.segments ?? []) : [],
+      ),
+    }),
+  )
+}
 
 export function buildLibraryCatalogueRows(
   words: readonly WordOccurrence[],
@@ -41,19 +67,11 @@ export function buildLibraryCatalogueRows(
     const word = wordsByOccurrence.get(occurrence)
     const chapter = word && corpus.chapters[word.chapter]
     const analysis = word && chapter && lookupMorphology(chapter, word)
-    const segments = analysis ? analysis.segments : []
-    const roots = new Set(segments.flatMap(({ root }) => (root ? [root] : [])))
-
     return {
       occurrence,
       meaning: meanings[occurrence]?.trim() || null,
       annotations_available: Boolean(chapter),
-      roots: [...roots],
-      grammar: grammarTypes.filter((type) =>
-        segments.some(({ partOfSpeech }) =>
-          grammarTags[type].test(partOfSpeech),
-        ),
-      ),
+      ...getAnnotationTags(analysis ? analysis.segments : []),
     }
   })
 }
@@ -114,8 +132,42 @@ commit;
 `
 }
 
+async function writeQulCatalogue(outputPath: string) {
+  const rows = await buildQulLibraryAnnotations()
+  const data = JSON.stringify(rows)
+  const revision = sha256(data)
+  const sql = `begin;
+set local standard_conforming_strings = on;
+lock table quran_vocabulary_private.library_catalogue in share row exclusive mode;
+do $publication$
+begin
+  if not exists (select 1 from quran_vocabulary_private.library_catalogue) then
+    raise exception 'Publish the Foundation library catalogue before QUL annotations';
+  end if;
+end;
+$publication$;
+delete from quran_vocabulary_private.library_qul_annotations;
+insert into quran_vocabulary_private.library_qul_annotations (occurrence, roots, grammar)
+select occurrence, roots, grammar
+from jsonb_to_recordset('${data.replaceAll("'", "''")}'::jsonb)
+  as words(occurrence text, roots text[], grammar text[]);
+update quran_vocabulary_private.library_catalogue set qul_revision = '${revision}';
+commit;
+`
+
+  await writeFile(outputPath, sql, { flag: 'wx', mode: 0o600 })
+}
+
 async function writeCatalogue(args: readonly string[]) {
   const [foundationPath, meaningsPath, outputPath] = args
+
+  if (foundationPath === '--qul') {
+    if (!meaningsPath || outputPath)
+      throw new Error('Supply a QUL output SQL path')
+    await writeQulCatalogue(meaningsPath)
+
+    return
+  }
 
   if (!foundationPath || !meaningsPath || !outputPath) {
     throw new Error(
