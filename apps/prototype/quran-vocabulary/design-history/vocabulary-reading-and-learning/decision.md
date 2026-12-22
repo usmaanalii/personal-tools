@@ -10,6 +10,50 @@ Usmaan published the five choices below in the Storybook decision history. The i
 
 Compact lookup, persistent navigation and keeping the current layouts remain available for comparison. The selected screenshots were captured at [914fab5](https://github.com/usmaanalii/personal-tools/commit/914fab55f67ec255be912fc55836017720a4cb0e). The decision links show publication dates and any rationale supplied by the owner.
 
+## Shipped implementation and verification
+
+The accepted design shipped in [172d52d](https://github.com/usmaanalii/personal-tools/commit/172d52d9a9f092b7550f009937145aae8d437f6b). The [release checkpoint](https://github.com/usmaanalii/personal-tools/issues/196#issuecomment-7929725318) records the hosted guest checks. The [implementation issue](https://github.com/usmaanalii/personal-tools/issues/196) tracks acceptance and the remaining evidence limits.
+
+### Word details on page 19
+
+Both pairs use the same Arabic word and gloss. The portrait panel keeps the lookup controls visible and covers the selected line in this example. At 844 × 390, the edge panel leaves the word visible and shows the learning action and word navigation together. Escape returned focus to the selected word in both Chromium viewports.
+
+{{evidence: phone-word-details, final-phone-word-details}}
+
+{{evidence: landscape-word-details, final-landscape-word-details}}
+
+### Reader controls
+
+Browse chapters, Search Quran and More sit in the header. Previous page, the page jump and Next page share the footer. The 390 × 844 view keeps the printed lines clear with controls open. Landscape retains vertical scrolling.
+
+{{evidence: phone-reader-hidden, final-phone-reader-hidden}}
+
+{{evidence: phone-reader-controls, final-phone-reader-controls}}
+
+{{evidence: landscape-reader-hidden, final-landscape-reader-hidden}}
+
+{{evidence: landscape-reader-controls, final-landscape-reader-controls}}
+
+### Find and chapters
+
+Find opens inside the reader. Selecting a result marks the exact aayah, and **Back to results** restores the query and list position in the browser checks. The direct Search route remains available. The chapter index leads with Arabic and keeps chapter numbers in a consistent column.
+
+{{evidence: phone-search, final-phone-search, final-phone-find}}
+
+{{evidence: phone-surahs, final-phone-surahs}}
+
+### Learned Words
+
+Guest access still offers sign-in and a return to reading. Recent, By surah and By root are visible above the saved list. In By root, Arabic headings sit on the right and counts on the left. The populated and grouped captures use sample words.
+
+{{evidence: phone-library-guest, final-phone-library-guest}}
+
+{{evidence: phone-library-populated, final-phone-library-populated, final-phone-library-roots}}
+
+### Reassessment evidence
+
+The baseline and final local captures use the same phone dimensions, page, word, and matching chapter, search and learned-word fixtures where applicable. The grouped-root capture uses the hosted Storybook fixture. The short visual viewport and CSS safe-area tests emulate browser conditions. The owner confirmed the requested zoom and physical-device checks. Device models, browser versions, and screen-reader observations were not supplied for this record. Those checks are owner-reported.
+
 ## Exploration before approval
 
 **Explore the bottom sheet as the default word lookup.** The owner prefers the sheet and asked to resolve how it works with in-reader search. The earlier experiments below explain where the sheet can cover a selected word. The interactive concepts use the first two QUL pages and sample data. They are ready for design review.
