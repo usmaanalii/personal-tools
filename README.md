@@ -77,7 +77,7 @@ The reader loads Quran Foundation content through a Supabase Edge Function. It l
 
 [`packages/auth`](packages/auth/src/index.ts) owns the shared identity and session contract. Prototype manages its browser session through its Supabase adapter. The Next.js server verifies sessions and manages credential cookies before passing the shared identity to its account controls.
 
-Quran `/v2/` routes were first deployed and checked on 2026-10-30 as backend version 5. The Pages workflow verifies the `quran-reader` backend before publishing the frontend. The current slug also serves the original unversioned `/chapters` and `/verses` routes. See [release order](supabase/functions/quran-reader/README.md#owned-v2-contract-and-migration).
+The reader uses the `quran-reader/v3` contracts. The Pages workflow verifies the backend before publishing the frontend. The function also serves the v2 and legacy routes for existing consumers. See [release order](supabase/functions/quran-reader/README.md#quran-reader-v3).
 
 ## Test strategy
 
@@ -148,7 +148,7 @@ For local work on the Supabase example, copy `apps/prototype/.env.example` to `a
 
 Values prefixed with `VITE_` are included in the browser build. Use only the Supabase publishable key there; it is intentionally public and must be paired with appropriate Row Level Security policies. Never put a Supabase secret or service-role key in a `VITE_` variable or frontend code.
 
-The demo uses the same read-only `GET /functions/v1/quran-reader/v2/chapters` operation as the Quran reader.
+The demo uses the same read-only `GET /functions/v1/quran-reader/v3/chapters` operation as the Quran reader.
 
 ## GitHub Pages
 
