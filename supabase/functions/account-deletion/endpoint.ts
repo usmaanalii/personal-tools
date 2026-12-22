@@ -5,6 +5,11 @@ import {
 } from './authenticate.ts'
 import { confirmAccountDeletion } from './confirm.ts'
 import { accountDeletionHandler, accountDeletionMethod } from './handler.ts'
+import {
+  buildDeletionProblem,
+  getDeletionPath,
+  isLegacyDeletionPath,
+} from './http.ts'
 
 type Configuration = {
   readonly supabaseUrl: string
@@ -171,6 +176,7 @@ export function createAccountDeletionEndpoint({
         )
         if (exchange.status >= 500)
           throw new Error('Deletion proof exchange is unavailable')
+        if (exchange.status === 429) return 'rate_limited'
         if (!exchange.ok) return 'invalid_intent'
 
         const proof = proofSession.parse(await exchange.json())
@@ -220,7 +226,9 @@ export function createAccountDeletionEndpoint({
     const origin = request.headers.get('origin')
     const headers = new Headers({ 'cache-control': 'no-store', vary: 'Origin' })
     if (origin && origin !== readerOrigin) {
-      return new Response(null, { status: 403, headers })
+      return isLegacyDeletionPath(getDeletionPath(request))
+        ? new Response(null, { status: 403, headers })
+        : buildDeletionProblem(403, headers)
     }
     if (origin) headers.set('access-control-allow-origin', origin)
     if (request.method === 'OPTIONS') {

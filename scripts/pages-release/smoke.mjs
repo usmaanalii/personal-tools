@@ -41,11 +41,12 @@ export async function verifyHostedFunction(
         (privateResponse &&
           response.headers.get('Cache-Control') !== 'no-store') ||
         (privateResponse &&
-          method !== 'OPTIONS' &&
+          status !== 204 &&
           !response.headers
             .get('Content-Type')
             ?.startsWith('application/problem+json')) ||
         (method === 'OPTIONS' &&
+          status === 204 &&
           (!response.headers
             .get('Access-Control-Allow-Methods')
             ?.includes(preflightMethod) ||
@@ -103,6 +104,29 @@ export async function verifyHostedFunction(
           data?.code === 'AUTHENTICATION_REQUIRED',
       })
     }
+
+    return passedChecks
+  }
+
+  if (slug === 'account-deletion') {
+    const intents = '/v1/intents'
+    await check('Account deletion v1 preflight', intents, {
+      method: 'OPTIONS',
+      preflightMethod: 'POST',
+      status: 204,
+      privateResponse: true,
+    })
+    await check('Account deletion v1 origin policy', intents, {
+      method: 'OPTIONS',
+      preflightMethod: 'POST',
+      requestOrigin: 'https://invalid.example',
+      status: 403,
+      privateResponse: true,
+      checkBody: (data) =>
+        data?.type === 'about:blank' &&
+        data?.status === 403 &&
+        data?.code === 'ORIGIN_NOT_ALLOWED',
+    })
 
     return passedChecks
   }

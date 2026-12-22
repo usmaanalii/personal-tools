@@ -3,41 +3,23 @@ import { expect, it, vi } from 'vitest'
 import { createAccountDeletionEndpoint } from '../endpoint'
 import { server } from '../../tests/server'
 
-function mockSignedInAccountAndBuildRequest() {
-  const account = crypto.randomUUID()
-  const session = crypto.randomUUID()
-  const supabaseUrl = 'https://supabase.example'
-  const settings = {
-    supabaseUrl,
-    publicKey: 'publishable-key',
-    serviceRoleKey: 'service-role',
-    callbacks: { playground: 'https://reader.example/quran/' },
-  }
-  const claims = Buffer.from(
-    JSON.stringify({ sub: account, session_id: session }),
-  ).toString('base64url')
-  const token = `header.${claims}.signature`
-  server.use(
-    http.get(`${supabaseUrl}/auth/v1/user`, () =>
-      HttpResponse.json({ id: account }),
-    ),
-    http.post(
-      `${supabaseUrl}/rest/v1/rpc/account_deletion_session_active`,
-      () => HttpResponse.json(true),
-    ),
-  )
-  const request = (body: unknown) =>
-    new Request(`${supabaseUrl}/functions/v1/account-deletion`, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${token}` },
-      body: JSON.stringify(body),
-    })
-  return { account, session, settings, supabaseUrl, request }
-}
+import { mockSignedInAccountAndBuildRequest } from './test-utils/signed-in'
 
-it.each(['playground', 'prototype'])(
-  'returns 201 with the intent from the emailed proof link for the %s app identifier',
-  async (app) => {
+it.each([
+  {
+    caller: 'legacy Playground',
+    suffix: '',
+    body: { action: 'begin', app: 'playground' },
+  },
+  {
+    caller: 'legacy Prototype',
+    suffix: '',
+    body: { action: 'begin', app: 'prototype' },
+  },
+  { caller: 'v1 Prototype', suffix: '/v1/intents', body: { app: 'prototype' } },
+])(
+  'returns 201 with the intent from the emailed proof link for $caller',
+  async ({ body, suffix }) => {
     const { account, session, settings, supabaseUrl, request } =
       mockSignedInAccountAndBuildRequest()
     const email = 'verified@example.test'
@@ -85,7 +67,7 @@ it.each(['playground', 'prototype'])(
     )
 
     const response = await createAccountDeletionEndpoint(settings)(
-      request({ action: 'begin', app }),
+      request(body, suffix),
     )
 
     expect(response.status).toBe(201)
@@ -97,126 +79,152 @@ it.each(['playground', 'prototype'])(
   },
 )
 
-it('returns verified after revoking the proof session and recording identity proof', async () => {
-  const { account, session, settings, supabaseUrl, request } =
-    mockSignedInAccountAndBuildRequest()
-  const intent = crypto.randomUUID()
-  const code = crypto.randomUUID()
-  const verifier = 'a'.repeat(64)
-  const claims = Buffer.from(
-    JSON.stringify({
-      sub: account,
-      session_id: crypto.randomUUID(),
-    }),
-  ).toString('base64url')
-  const proofToken = `header.${claims}.signature`
-  const activeProofSessions = new Set([proofToken])
-  const verified = new Set<string>()
-  server.use(
-    http.post(
-      `${supabaseUrl}/rest/v1/rpc/account_deletion_proof`,
-      async ({ request }) => {
-        const body = (await request.json()) as Record<string, string>
-        if (
-          body.intent !== intent ||
-          body.account !== account ||
-          body.session !== session
-        ) {
+it.each(['legacy', 'v1'])(
+  'returns verified after revoking the proof session and recording identity proof ($0)',
+  async (version) => {
+    const { account, session, settings, supabaseUrl, request } =
+      mockSignedInAccountAndBuildRequest()
+    const intent = crypto.randomUUID()
+    const code = crypto.randomUUID()
+    const verifier = 'a'.repeat(64)
+    const claims = Buffer.from(
+      JSON.stringify({
+        sub: account,
+        session_id: crypto.randomUUID(),
+      }),
+    ).toString('base64url')
+    const proofToken = `header.${claims}.signature`
+    const activeProofSessions = new Set([proofToken])
+    const verified = new Set<string>()
+    server.use(
+      http.post(
+        `${supabaseUrl}/rest/v1/rpc/account_deletion_proof`,
+        async ({ request }) => {
+          const body = (await request.json()) as Record<string, string>
+          if (
+            body.intent !== intent ||
+            body.account !== account ||
+            body.session !== session
+          ) {
+            return HttpResponse.json({ status: 'invalid_intent' })
+          }
+          if (body.operation === 'exchange')
+            return HttpResponse.json({ status: 'exchange', verifier })
+          if (
+            body.operation === 'verified' &&
+            !activeProofSessions.has(proofToken)
+          ) {
+            verified.add(intent)
+            return HttpResponse.json({ status: 'verified' })
+          }
           return HttpResponse.json({ status: 'invalid_intent' })
-        }
-        if (body.operation === 'exchange')
-          return HttpResponse.json({ status: 'exchange', verifier })
+        },
+      ),
+      http.post(`${supabaseUrl}/auth/v1/token`, async ({ request }) => {
+        expect(new URL(request.url).searchParams.get('grant_type')).toBe('pkce')
+        expect(await request.json()).toEqual({
+          auth_code: code,
+          code_verifier: verifier,
+        })
+        return HttpResponse.json({
+          access_token: proofToken,
+          user: { id: account },
+        })
+      }),
+      http.post(`${supabaseUrl}/auth/v1/logout`, ({ request }) => {
+        const token =
+          request.headers.get('authorization')?.replace('Bearer ', '') ?? ''
         if (
-          body.operation === 'verified' &&
-          !activeProofSessions.has(proofToken)
+          new URL(request.url).searchParams.get('scope') !== 'local' ||
+          !activeProofSessions.delete(token)
         ) {
-          verified.add(intent)
-          return HttpResponse.json({ status: 'verified' })
+          return new HttpResponse(null, { status: 403 })
         }
-        return HttpResponse.json({ status: 'invalid_intent' })
-      },
-    ),
-    http.post(`${supabaseUrl}/auth/v1/token`, async ({ request }) => {
-      expect(new URL(request.url).searchParams.get('grant_type')).toBe('pkce')
-      expect(await request.json()).toEqual({
-        auth_code: code,
-        code_verifier: verifier,
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+
+    const response = await createAccountDeletionEndpoint(settings)(
+      version === 'v1'
+        ? request({ code }, `/v1/intents/${intent}/verify`)
+        : request({ action: 'verify', intent, code }),
+    )
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ status: 'verified' })
+    expect(verified.has(intent)).toBe(true)
+  },
+)
+
+it.each(['legacy', 'v1'])(
+  "returns cancelled and removes the initiating session's unclaimed intent ($0)",
+  async (version) => {
+    const { account, session, settings, supabaseUrl, request } =
+      mockSignedInAccountAndBuildRequest()
+    const intent = crypto.randomUUID()
+    const activeIntents = new Set([intent])
+    server.use(
+      http.post(
+        `${supabaseUrl}/rest/v1/rpc/account_deletion_proof`,
+        async ({ request }) => {
+          const body = (await request.json()) as Record<string, string>
+          if (
+            body.operation === 'cancel' &&
+            body.account === account &&
+            body.session === session &&
+            activeIntents.delete(body.intent)
+          ) {
+            return HttpResponse.json({ status: 'cancelled' })
+          }
+          return HttpResponse.json({ status: 'invalid_intent' })
+        },
+      ),
+    )
+
+    const response = await createAccountDeletionEndpoint(settings)(
+      version === 'v1'
+        ? request(undefined, `/v1/intents/${intent}/cancel`)
+        : request({ action: 'cancel', intent }),
+    )
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ status: 'cancelled' })
+    expect(activeIntents.has(intent)).toBe(false)
+  },
+)
+
+it.each(['legacy', 'v1'])(
+  'returns 429 with the verification limit error when the email send limit is reached ($0)',
+  async (version) => {
+    const { settings, supabaseUrl, request } =
+      mockSignedInAccountAndBuildRequest()
+    server.use(
+      http.post(`${supabaseUrl}/rest/v1/rpc/account_deletion_proof`, () =>
+        HttpResponse.json({ status: 'rate_limited' }),
+      ),
+    )
+
+    const response = await createAccountDeletionEndpoint(settings)(
+      version === 'v1'
+        ? request({ app: 'prototype' }, '/v1/intents')
+        : request({ action: 'begin', app: 'playground' }),
+    )
+
+    expect(response.status).toBe(429)
+    if (version === 'v1') {
+      expect(response.headers.get('content-type')).toBe(
+        'application/problem+json',
+      )
+      expect(await response.json()).toMatchObject({
+        type: 'about:blank',
+        status: 429,
+        code: 'VERIFICATION_LIMITED',
       })
-      return HttpResponse.json({
-        access_token: proofToken,
-        user: { id: account },
-      })
-    }),
-    http.post(`${supabaseUrl}/auth/v1/logout`, ({ request }) => {
-      const token =
-        request.headers.get('authorization')?.replace('Bearer ', '') ?? ''
-      if (
-        new URL(request.url).searchParams.get('scope') !== 'local' ||
-        !activeProofSessions.delete(token)
-      ) {
-        return new HttpResponse(null, { status: 403 })
-      }
-      return new HttpResponse(null, { status: 204 })
-    }),
-  )
-
-  const response = await createAccountDeletionEndpoint(settings)(
-    request({ action: 'verify', intent, code }),
-  )
-
-  expect(response.status).toBe(200)
-  expect(await response.json()).toEqual({ status: 'verified' })
-  expect(verified.has(intent)).toBe(true)
-})
-
-it("returns cancelled and removes the initiating session's unclaimed intent", async () => {
-  const { account, session, settings, supabaseUrl, request } =
-    mockSignedInAccountAndBuildRequest()
-  const intent = crypto.randomUUID()
-  const activeIntents = new Set([intent])
-  server.use(
-    http.post(
-      `${supabaseUrl}/rest/v1/rpc/account_deletion_proof`,
-      async ({ request }) => {
-        const body = (await request.json()) as Record<string, string>
-        if (
-          body.operation === 'cancel' &&
-          body.account === account &&
-          body.session === session &&
-          activeIntents.delete(body.intent)
-        ) {
-          return HttpResponse.json({ status: 'cancelled' })
-        }
-        return HttpResponse.json({ status: 'invalid_intent' })
-      },
-    ),
-  )
-
-  const response = await createAccountDeletionEndpoint(settings)(
-    request({ action: 'cancel', intent }),
-  )
-
-  expect(response.status).toBe(200)
-  expect(await response.json()).toEqual({ status: 'cancelled' })
-  expect(activeIntents.has(intent)).toBe(false)
-})
-
-it('returns 429 with rate_limited when the email send limit is reached', async () => {
-  const { settings, supabaseUrl, request } =
-    mockSignedInAccountAndBuildRequest()
-  server.use(
-    http.post(`${supabaseUrl}/rest/v1/rpc/account_deletion_proof`, () =>
-      HttpResponse.json({ status: 'rate_limited' }),
-    ),
-  )
-
-  const response = await createAccountDeletionEndpoint(settings)(
-    request({ action: 'begin', app: 'playground' }),
-  )
-
-  expect(response.status).toBe(429)
-  expect(await response.json()).toEqual({ error: 'rate_limited' })
-})
+    } else {
+      expect(await response.json()).toEqual({ error: 'rate_limited' })
+    }
+  },
+)
 
 it('returns 202 when cancellation reports a pending deletion', async () => {
   const { settings, supabaseUrl, request } =
@@ -346,83 +354,92 @@ it.each([
   },
 )
 
-it('returns 204 and deletes the signed-in account after claiming its intent', async () => {
-  const account = crypto.randomUUID()
-  const session = crypto.randomUUID()
-  const intent = crypto.randomUUID()
-  const claims = Buffer.from(
-    JSON.stringify({ sub: account, session_id: session }),
-  ).toString('base64url')
-  const token = `header.${claims}.signature`
-  const supabaseUrl = 'https://supabase.example'
-  const auth = 'Bearer service-role'
-  const accounts = new Set([account])
-  let intentClaimed = false
+it.each(['legacy', 'v1'])(
+  'returns an empty 204 and deletes the signed-in account after claiming its intent ($0)',
+  async (version) => {
+    const account = crypto.randomUUID()
+    const session = crypto.randomUUID()
+    const intent = crypto.randomUUID()
+    const claims = Buffer.from(
+      JSON.stringify({ sub: account, session_id: session }),
+    ).toString('base64url')
+    const token = `header.${claims}.signature`
+    const supabaseUrl = 'https://supabase.example'
+    const auth = 'Bearer service-role'
+    const accounts = new Set([account])
+    let intentClaimed = false
 
-  server.use(
-    http.get(`${supabaseUrl}/auth/v1/user`, ({ request }) =>
-      request.headers.get('authorization') === `Bearer ${token}`
-        ? HttpResponse.json({ id: account })
-        : new HttpResponse(null, { status: 401 }),
-    ),
-    http.post(
-      `${supabaseUrl}/rest/v1/rpc/account_deletion_session_active`,
-      async ({ request }) => {
-        const body = (await request.json()) as {
-          account?: string
-          session?: string
-        }
-        return HttpResponse.json(
-          request.headers.get('authorization') === auth &&
+    server.use(
+      http.get(`${supabaseUrl}/auth/v1/user`, ({ request }) =>
+        request.headers.get('authorization') === `Bearer ${token}`
+          ? HttpResponse.json({ id: account })
+          : new HttpResponse(null, { status: 401 }),
+      ),
+      http.post(
+        `${supabaseUrl}/rest/v1/rpc/account_deletion_session_active`,
+        async ({ request }) => {
+          const body = (await request.json()) as {
+            account?: string
+            session?: string
+          }
+          return HttpResponse.json(
+            request.headers.get('authorization') === auth &&
+              body.account === account &&
+              body.session === session,
+          )
+        },
+      ),
+      http.post(
+        `${supabaseUrl}/rest/v1/rpc/claim_account_deletion`,
+        async ({ request }) => {
+          const body = (await request.json()) as {
+            account?: string
+            session?: string
+            intent?: string
+          }
+          intentClaimed =
+            request.headers.get('authorization') === auth &&
             body.account === account &&
-            body.session === session,
-        )
-      },
-    ),
-    http.post(
-      `${supabaseUrl}/rest/v1/rpc/claim_account_deletion`,
-      async ({ request }) => {
-        const body = (await request.json()) as {
-          account?: string
-          session?: string
-          intent?: string
-        }
-        intentClaimed =
+            body.session === session &&
+            body.intent === intent
+
+          return HttpResponse.json(intentClaimed ? 'claimed' : 'invalid_intent')
+        },
+      ),
+      http.delete(
+        `${supabaseUrl}/auth/v1/admin/users/:id`,
+        ({ params, request }) =>
+          intentClaimed &&
           request.headers.get('authorization') === auth &&
-          body.account === account &&
-          body.session === session &&
-          body.intent === intent
+          typeof params.id === 'string' &&
+          accounts.delete(params.id)
+            ? HttpResponse.json({})
+            : new HttpResponse(null, { status: 403 }),
+      ),
+    )
+    const endpoint = createAccountDeletionEndpoint({
+      supabaseUrl,
+      publicKey: 'publishable-key',
+      serviceRoleKey: 'service-role',
+    })
+    const response = await endpoint(
+      new Request(
+        `${supabaseUrl}/functions/v1/account-deletion${version === 'v1' ? `/v1/intents/${intent}/confirm` : ''}`,
+        {
+          method: 'POST',
+          headers: { authorization: `Bearer ${token}` },
+          ...(version === 'legacy'
+            ? { body: JSON.stringify({ action: 'confirm', intent }) }
+            : {}),
+        },
+      ),
+    )
 
-        return HttpResponse.json(intentClaimed ? 'claimed' : 'invalid_intent')
-      },
-    ),
-    http.delete(
-      `${supabaseUrl}/auth/v1/admin/users/:id`,
-      ({ params, request }) =>
-        intentClaimed &&
-        request.headers.get('authorization') === auth &&
-        typeof params.id === 'string' &&
-        accounts.delete(params.id)
-          ? HttpResponse.json({})
-          : new HttpResponse(null, { status: 403 }),
-    ),
-  )
-  const endpoint = createAccountDeletionEndpoint({
-    supabaseUrl,
-    publicKey: 'publishable-key',
-    serviceRoleKey: 'service-role',
-  })
-  const response = await endpoint(
-    new Request(`${supabaseUrl}/functions/v1/account-deletion`, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${token}` },
-      body: JSON.stringify({ action: 'confirm', intent }),
-    }),
-  )
-
-  expect(response.status).toBe(204)
-  expect(accounts.has(account)).toBe(false)
-})
+    expect(response.status).toBe(204)
+    expect(await response.text()).toBe('')
+    expect(accounts.has(account)).toBe(false)
+  },
+)
 
 it.each([
   {

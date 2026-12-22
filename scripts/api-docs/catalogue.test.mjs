@@ -203,7 +203,8 @@ test('includes signed-in actions and the v3 reader routes only in the full catal
     Object.keys(full.paths).filter(
       (path) =>
         ![accountPath, vocabularyPath].includes(path) &&
-        !path.startsWith(vocabularyPath + '/') &&
+        !path.startsWith(`${vocabularyPath}/`) &&
+        !path.startsWith(`${accountPath}/`) &&
         !path.startsWith('/functions/v1/quran-reader/v3/'),
     ),
   )
@@ -318,4 +319,54 @@ test('documents each learned-word operation with private access and operation-sp
   }
 
   assert.ok(full.paths[path + operations.at(-1)[0]].post.responses[409])
+})
+
+test('documents private account deletion operations with narrow request and response shapes', () => {
+  const prefix = '/functions/v1/account-deletion/v1/intents'
+  const full = JSON.parse(generate('full'))
+  const publicCandidate = JSON.parse(generate('public-candidate'))
+  const operations = [
+    {
+      suffix: '',
+      requestFields: ['app'],
+      status: 201,
+      responseFields: ['status', 'intent'],
+    },
+    {
+      suffix: '/{id}/verify',
+      requestFields: ['code'],
+      status: 200,
+      responseFields: ['status'],
+    },
+    { suffix: '/{id}/cancel', status: 200, responseFields: ['status'] },
+    { suffix: '/{id}/confirm', status: 204 },
+  ]
+
+  for (const { suffix, requestFields, status, responseFields } of operations) {
+    const operation = full.paths[prefix + suffix]?.post
+
+    assert.deepEqual(operation?.security, [{ userBearer: [] }])
+    assert.deepEqual(
+      operation.requestBody?.content['application/json'].schema.required,
+      requestFields,
+    )
+    assert.deepEqual(
+      operation.responses[status].content?.['application/json'].schema.required,
+      responseFields,
+    )
+    assert.ok(operation.responses[401].content['application/problem+json'])
+    assert.equal(publicCandidate.paths[prefix + suffix], undefined)
+
+    if (suffix) {
+      assert.ok(
+        operation.parameters.some(
+          ({ name, in: location, schema }) =>
+            name === 'id' && location === 'path' && schema.format === 'uuid',
+        ),
+      )
+    }
+  }
+
+  assert.ok(full.paths[`${prefix}/{id}/cancel`].post.responses[202])
+  assert.ok(full.paths[`${prefix}/{id}/confirm`].post.responses[202])
 })

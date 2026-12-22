@@ -339,3 +339,32 @@ test('blocks a vocabulary release when the hosted learned-words route is absent'
     { message: 'Hosted smoke failed: Vocabulary library preflight' },
   )
 })
+
+test('blocks an account deletion release when the v1 route returns the legacy origin rejection', async () => {
+  const fetchProbe = async (url, request) => {
+    assert.match(
+      url.pathname,
+      /^\/functions\/v1\/account-deletion\/v1\/intents/,
+    )
+    assert.equal(request.method, 'OPTIONS')
+
+    return request.headers.Origin === origin
+      ? new Response(null, {
+          status: 204,
+          headers: {
+            ...cors,
+            'Access-Control-Allow-Methods': 'POST',
+            'Cache-Control': 'no-store',
+          },
+        })
+      : new Response(null, {
+          status: 403,
+          headers: { 'Cache-Control': 'no-store' },
+        })
+  }
+
+  await assert.rejects(
+    verifyHostedFunction('account-deletion', publicUrl, fetchProbe),
+    { message: 'Hosted smoke failed: Account deletion v1 origin policy' },
+  )
+})

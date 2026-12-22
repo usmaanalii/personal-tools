@@ -7,6 +7,7 @@ import {
 } from '../../packages/api-contracts/src/quran-vocabulary.ts'
 import { accountDeletionRequestSchema } from '../../supabase/functions/account-deletion/handler.ts'
 import { vocabularyLearningRequestSchema } from '../../supabase/functions/prototype-quran-vocabulary-learning/endpoint.ts'
+import { accountDeletionPaths } from './account-deletion.mts'
 import { learnedWordPaths } from './vocabulary-learning.mts'
 import { apiError, jsonResponse } from './responses.mts'
 
@@ -14,6 +15,7 @@ const userAccess = { security: [{ userBearer: [] }] }
 
 export const signedInPaths = {
   ...learnedWordPaths,
+  ...accountDeletionPaths,
   '/functions/v1/account-deletion': {
     post: {
       ...userAccess,

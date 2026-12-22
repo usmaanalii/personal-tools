@@ -14,6 +14,7 @@
     "./quran-com-mushaf": "./src/quran-com-mushaf.ts",
     "./quran-mushaf": "./src/quran-com-mushaf.ts",
     "./dictionary-lookups": "./src/dictionary-lookups.ts",
+    "./account-deletion": "./src/account-deletion.ts",
     "./error": "./src/error.ts",
     "./quran-vocabulary": "./src/quran-vocabulary.ts"
   },

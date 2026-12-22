@@ -2,6 +2,7 @@ import { METHODS } from 'node:http'
 import type { createDocument } from 'zod-openapi'
 import { vocabularyLearningFunction } from '../../packages/api-contracts/src/quran-vocabulary.ts'
 import { accountDeletionMethod } from '../../supabase/functions/account-deletion/handler.ts'
+import { accountDeletionOperationPaths } from '../../supabase/functions/account-deletion/http.ts'
 import {
   vocabularyLearningMethod,
   vocabularyLearningPaths,
@@ -26,6 +27,9 @@ const publicOperations = [
 ]
 const signedInOperations = [
   `${accountDeletionMethod} /functions/v1/account-deletion`,
+  ...Object.values(accountDeletionOperationPaths).map(
+    (path) => `${accountDeletionMethod} /functions/v1${path}`,
+  ),
   `${vocabularyLearningMethod} /functions/v1/${vocabularyLearningFunction}`,
   ...Object.values(vocabularyLearningPaths).map(
     ({ method, path }) =>
