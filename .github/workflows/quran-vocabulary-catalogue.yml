@@ -1,0 +1,80 @@
+name: Quran Vocabulary / Prepare private catalogue
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: quran-mushaf-sync-production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-release-node
+        with:
+          node-version: "24"
+          install-scope: prototype-functions
+      - name: Prepare import from Quran Foundation Content Sync
+        env:
+          QF_PRODUCTION_CLIENT_ID: ${{ secrets.QF_PRODUCTION_CLIENT_ID }}
+          QF_PRODUCTION_CLIENT_SECRET: ${{ secrets.QF_PRODUCTION_CLIENT_SECRET }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          MUSHAF_SUPABASE_SECRET_KEY: ${{ secrets.MUSHAF_SUPABASE_SECRET_KEY }}
+        shell: bash
+        run: |
+          umask 077
+          catalogue_dir=$(mktemp -d)
+          trap 'rm -rf "$catalogue_dir"' EXIT
+
+          token=$(
+            curl --fail --silent --show-error \
+              --user "$QF_PRODUCTION_CLIENT_ID:$QF_PRODUCTION_CLIENT_SECRET" \
+              --data-urlencode grant_type=client_credentials \
+              --data-urlencode 'scope=content.quran.read content.sync.read' \
+              https://oauth2.quran.foundation/oauth2/token |
+              jq -er '.access_token | strings | select(length > 0)'
+          )
+          echo "::add-mask::$token"
+
+          for resource in quran_core/1 mushafs/4; do
+            curl --fail --silent --show-error --header @- \
+              "https://apis.quran.foundation/content/api/v4/resources/snapshots/$resource" \
+              --output "$catalogue_dir/${resource%/*}.json" \
+              <<< "x-client-id: $QF_PRODUCTION_CLIENT_ID"$'\nx-auth-token: '"$token"
+          done
+
+          node --input-type=module - "$catalogue_dir" <<'JS'
+          import { readFile, writeFile } from 'node:fs/promises'
+          import { buildContentSyncWords } from './apps/prototype/scripts/vocabulary/content-sync.ts'
+          import { occurrenceKey } from './packages/api-contracts/src/quran-reading.ts'
+
+          const directory = process.argv[2]
+          const [core, uthmani, reference] = await Promise.all([
+            readFile(`${directory}/quran_core.json`, 'utf8').then(JSON.parse),
+            readFile(`${directory}/mushafs.json`, 'utf8').then(JSON.parse),
+            readFile('apps/prototype/data/quran/foundation-chapters-1-2.json', 'utf8').then(JSON.parse),
+          ])
+          const words = buildContentSyncWords(core, uthmani)
+          const byOccurrence = new Map(words.map((word) => [occurrenceKey(word), word.arabic]))
+          const matches = reference.words.filter((word) => byOccurrence.get(occurrenceKey(word)) === word.arabic)
+          console.log(`Content Sync words: ${words.length}. Exact reader spelling matches in pinned sample: ${matches.length}/${reference.words.length}.`)
+          await writeFile(`${directory}/words.json`, JSON.stringify({ words }))
+          JS
+
+          node apps/prototype/scripts/vocabulary/library-catalogue.ts \
+            "$catalogue_dir/words.json" \
+            apps/prototype/public/qul/english-wbw-translation.json \
+            "$catalogue_dir/catalogue.sql"
+
+          object="catalogues/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.sql"
+          curl --fail --silent --show-error --header @- \
+            --request POST --data-binary "@$catalogue_dir/catalogue.sql" --output /dev/null \
+            "https://${SUPABASE_PROJECT_REF}.supabase.co/storage/v1/object/quran-vocabulary-private/$object" \
+            <<< "apikey: $MUSHAF_SUPABASE_SECRET_KEY"$'\nContent-Type: text/plain'
+          echo "Prepared private vocabulary catalogue at $object."
