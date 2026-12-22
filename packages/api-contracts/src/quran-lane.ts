@@ -73,3 +73,25 @@ export const LanePageResponseSchema = LaneResponseSchema.safeExtend({
   nextCursor: LaneCursorSchema.nullable(),
 })
 export type LanePageResponse = z.infer<typeof LanePageResponseSchema>
+
+export const LaneCollectionItemSchema = z.union([
+  LaneEntrySchema.extend({ match: LaneMatchSchema.optional() }),
+  z.object({
+    id: LaneEntryIdSchema,
+    status: z.literal('temporarily_unavailable'),
+    match: LaneMatchSchema.optional(),
+  }),
+])
+export const LaneCollectionSchema = z.object({
+  status: z.enum([
+    'available',
+    'ambiguous',
+    'missing',
+    'temporarily_unavailable',
+  ]),
+  items: z.array(LaneCollectionItemSchema).max(LANE_PAGE_SIZE),
+  entryIds: LanePageResponseSchema.shape.entryIds,
+  revision: LanePageResponseSchema.shape.revision,
+  total: z.number().int().nonnegative(),
+  nextCursor: LanePageResponseSchema.shape.nextCursor,
+})

@@ -239,3 +239,34 @@ it('returns a legacy Lane match on a later lookup after a failed shared index re
   expect(recovered.entries.map(({ entry }) => entry?.id)).toEqual([legacyId])
   expect(readIndex).toHaveBeenCalledTimes(2)
 })
+
+it('returns the failed Lane entry identity and match basis with a retryable v3 status', async () => {
+  const { readAsset, directory, packPath } = createLaneFixture()
+  const lane = createBundledLaneReader(async (url) => {
+    if (url.pathname === `/${packPath}`)
+      throw new Error('Lane pack unavailable')
+
+    return readAsset(url)
+  }, directory)
+  const request = new Request(
+    'https://example.com/functions/v1/quran-reader/v3/dictionaries/lane/entries?lemma=ٱللَّه',
+    { headers: { Origin: origin } },
+  )
+
+  const response = await createHandler({ lane })(request)
+
+  expect(response.status).toBe(200)
+  expect(await response.json()).toMatchObject({
+    status: 'temporarily_unavailable',
+    items: [
+      {
+        id: 'n2',
+        status: 'temporarily_unavailable',
+        match: { kind: 'lemma', key: 'ٱللَّه' },
+      },
+    ],
+    entryIds: ['n2'],
+    total: 1,
+    nextCursor: null,
+  })
+})

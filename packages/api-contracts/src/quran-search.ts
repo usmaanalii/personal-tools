@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { VERSES_PER_PAGE } from './quran-reading.ts'
 
 export const SearchRequestSchema = z.object({
   query: z.string().trim().min(1),
@@ -60,3 +61,21 @@ export const SearchResponseSchema = z.discriminatedUnion('status', [
   }),
 ])
 export type SearchResponse = z.infer<typeof SearchResponseSchema>
+
+const SearchCursorSchema = z.string().min(1).max(160)
+export const SearchPageQuerySchema = SearchQuerySchema.omit({
+  page: true,
+}).extend({
+  cursor: SearchCursorSchema.optional(),
+})
+export const SearchPageResponseSchema = z.discriminatedUnion('status', [
+  SearchResponseSchema.options[0],
+  SearchResponseSchema.options[1]
+    .omit({ results: true, nextPage: true })
+    .extend({
+      items: z.array(SearchResultSchema).max(VERSES_PER_PAGE),
+      nextCursor: SearchCursorSchema.nullable(),
+    }),
+])
+
+export type SearchPageResponse = z.infer<typeof SearchPageResponseSchema>

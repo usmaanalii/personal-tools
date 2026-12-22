@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { mockQuranContent } from './content-fixture'
+import { mockQuranContent, versePagePattern } from './content-fixture'
 
 function documentTop(locator: Locator) {
   return locator.evaluate(
@@ -15,7 +15,7 @@ test('stops loading animation when reduced motion is requested', async ({
   await mockQuranContent(page)
   const pending = Promise.withResolvers<void>()
   await page.route(
-    '**/functions/v1/quran-reader/v2/chapters',
+    '**/functions/v1/quran-reader/v3/chapters',
     async (route) => {
       await pending.promise
       await route.fallback()
@@ -49,13 +49,10 @@ test('keeps the verse region at the same document position when scripture loads'
 }) => {
   await mockQuranContent(page)
   const pending = Promise.withResolvers<void>()
-  await page.route(
-    '**/functions/v1/quran-reader/v2/verses?*',
-    async (route) => {
-      await pending.promise
-      await route.fallback()
-    },
-  )
+  await page.route(versePagePattern, async (route) => {
+    await pending.promise
+    await route.fallback()
+  })
   await page.goto('./quran/')
   await expect(page.getByRole('status')).toHaveText('Loading verses…')
   const verses = page.getByRole('region', { name: 'Verses' })

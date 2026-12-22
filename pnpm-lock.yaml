@@ -249,6 +249,9 @@ importers:
       '@scratch-pages/api-contracts':
         specifier: workspace:*
         version: link:../../packages/api-contracts
+      parse5:
+        specifier: 8.1.1
+        version: 8.1.1
       zod:
         specifier: 4.6.7
         version: 4.6.7

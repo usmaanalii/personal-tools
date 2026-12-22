@@ -1,9 +1,10 @@
-import type { Page } from '@playwright/test'
+import type { Page, Route } from '@playwright/test'
 import type { VersesResponse } from '@scratch-pages/api-contracts/quran'
 import {
   chapters,
   alFatihah,
   buildOpeningVerse,
+  buildVersePageFixture,
 } from '@prototype/quran/quran-fixtures.test-data'
 import { importCorpus } from '@prototype/scripts/quran-data/corpus'
 import { enrichGrammar } from 'edge-functions/quran-reader/morphology'
@@ -33,12 +34,12 @@ export async function mockQuranContent(
     new AbortController().signal,
     async () => source,
   )
-  await page.route('**/functions/v1/quran-reader/v2/chapters', (route) =>
-    route.fulfill({ json: { chapters } }),
+  await page.route('**/functions/v1/quran-reader/v3/chapters', (route) =>
+    route.fulfill({ json: { items: chapters } }),
   )
-  await page.route('**/functions/v1/quran-reader/v2/verses?*', (route) => {
+  await page.route(versePagePattern, (route) => {
     const params = new URL(route.request().url()).searchParams
-    if (params.get('chapter') !== '1' || params.get('page') !== '1') {
+    if (getVersePageChapter(route) !== 1 || params.get('page') !== '1') {
       return route.fulfill({
         status: 404,
         json: { error: 'No fixture for this chapter and page' },
@@ -51,12 +52,25 @@ export async function mockQuranContent(
             ...verse,
             words: verse.words?.map((word) => ({
               ...word,
-              grammar: { status: 'temporarily_unavailable' },
+              grammar: { status: 'temporarily_unavailable' as const },
             })),
           })),
         }
       : response
-    return route.fulfill({ json })
+    return fulfillVersePage(route, json)
   })
   return response
+}
+
+export const versePagePattern =
+  '**/functions/v1/quran-reader/v3/chapters/*/verses?*'
+
+export function getVersePageChapter(route: Route) {
+  return Number(new URL(route.request().url()).pathname.split('/').at(-2))
+}
+
+export function fulfillVersePage(route: Route, response: VersesResponse) {
+  return route.fulfill({
+    json: buildVersePageFixture(getVersePageChapter(route), response),
+  })
 }

@@ -1,4 +1,4 @@
-import type { CoverageLookupResponse } from '@scratch-pages/api-contracts/quran-coverage'
+import type { CoveragePageResponse } from '@scratch-pages/api-contracts/quran-coverage'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -6,10 +6,10 @@ import { expect, it } from 'vitest'
 import { server } from '../src/test-server'
 import QuranDataCoverage from './quran-data-coverage'
 
-const lookupUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/quran-reader/v2/coverage/lookup`
+const lookupUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/quran-reader/v3/coverage`
 
 function serveLookup(
-  mode: CoverageLookupResponse['mode'],
+  mode: CoveragePageResponse['mode'],
   query: string,
   response: (cursor: string | null) => Response,
 ) {
@@ -24,7 +24,7 @@ function serveLookup(
   )
 }
 
-function initialResult(result: CoverageLookupResponse) {
+function initialResult(result: CoveragePageResponse) {
   return (cursor: string | null) =>
     cursor === null
       ? HttpResponse.json(result)
@@ -55,7 +55,7 @@ it('looks up a word with the keyboard and shows separate occurrences', async () 
       mode: 'word',
       total: 2,
       nextCursor: null,
-      occurrences: [
+      items: [
         {
           chapter: 2,
           verse: 20,
@@ -127,7 +127,7 @@ it('shows the dictionary evidence for each analysis at one word position', async
       mode: 'word',
       total: 1,
       nextCursor: null,
-      occurrences: [
+      items: [
         {
           chapter: 8,
           verse: 57,
@@ -186,8 +186,8 @@ it('keeps results after a failed continuation and retries the submitted word', a
         mode: 'word',
         total: 26,
         nextCursor: continuation,
-        occurrences: firstPage,
-      } satisfies CoverageLookupResponse)
+        items: firstPage,
+      } satisfies CoveragePageResponse)
     if (cursor !== continuation) return new HttpResponse(null, { status: 400 })
     if (++attempts === 1) return new HttpResponse(null, { status: 503 })
 
@@ -195,10 +195,10 @@ it('keeps results after a failed continuation and retries the submitted word', a
       mode: 'word',
       total: 26,
       nextCursor: null,
-      occurrences: [
+      items: [
         { chapter: 2, verse: 27, position: 2, spelling: 'كَانَ', analyses: [] },
       ],
-    } satisfies CoverageLookupResponse)
+    } satisfies CoveragePageResponse)
   })
   const user = userEvent.setup()
   render(<QuranDataCoverage />)
@@ -249,7 +249,7 @@ it('shows a validation message for an empty query and no occurrences for a valid
       mode: 'word',
       total: 0,
       nextCursor: null,
-      occurrences: [],
+      items: [],
     }),
   )
   const user = userEvent.setup()

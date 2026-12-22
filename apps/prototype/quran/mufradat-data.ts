@@ -1,19 +1,21 @@
 import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
-import type { MufradatCompleteResponse } from '@scratch-pages/api-contracts/quran-mufradat'
 import { dictionaryLookups } from '@scratch-pages/api-contracts/dictionary-lookups'
-import { getMufradatEntry } from '../src/features/quran/quran-api'
+import { getMufradatEntries } from '../src/features/quran/quran-api'
+
+type MufradatResult = Awaited<ReturnType<typeof getMufradatEntries>>
 
 export function createMufradatReader() {
-  const cache = new Map<string, MufradatCompleteResponse>()
+  const cache = new Map<string, MufradatResult>()
 
   return async (
     word: QuranWord,
     signal: AbortSignal,
-  ): Promise<MufradatCompleteResponse> => {
+  ): Promise<MufradatResult> => {
     const results = await Promise.all(
       dictionaryLookups(word.grammar).map(async (query) => {
         const key = JSON.stringify(query)
-        const result = cache.get(key) ?? (await getMufradatEntry(query, signal))
+        const result =
+          cache.get(key) ?? (await getMufradatEntries(query, signal))
 
         signal.throwIfAborted()
         cache.set(key, result)
@@ -21,42 +23,19 @@ export function createMufradatReader() {
         return result
       }),
     )
-    if (results.some((result) => result.status === 'ambiguous')) {
-      const ids = [
-        ...new Set(
-          results.flatMap((result) =>
-            result.status === 'matched'
-              ? [result.entry.id]
-              : result.status === 'ambiguous'
-                ? result.ids
-                : [],
-          ),
-        ),
-      ]
+    const unresolved = results.find(
+      ({ status, items }) => status === 'ambiguous' && items.length === 0,
+    )
+    if (unresolved) return unresolved
 
-      return { status: 'ambiguous', ids }
-    }
-
-    const entries = [
+    const items = [
       ...new Map(
         results
-          .flatMap((result) =>
-            result.status === 'matched'
-              ? [result.entry]
-              : result.status === 'multiple'
-                ? result.entries
-                : [],
-          )
+          .flatMap((result) => result.items)
           .map((entry) => [entry.id, entry]),
       ).values(),
     ]
 
-    if (entries.length > 1) return { status: 'multiple', entries }
-
-    return (
-      results.find((result) => result.status === 'matched') ?? {
-        status: 'missing',
-      }
-    )
+    return { status: items.length ? 'available' : 'missing', items }
   }
 }

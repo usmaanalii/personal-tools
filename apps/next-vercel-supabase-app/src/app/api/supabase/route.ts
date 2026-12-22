@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { buildApiErrorResponse } from '@scratch-pages/api-contracts/error'
-import { ChaptersResponseSchema } from '@scratch-pages/api-contracts/quran-reading'
+import { ChapterCatalogueSchema } from '@scratch-pages/api-contracts/quran-reading'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,7 +20,7 @@ export async function GET() {
 
   try {
     const response = await fetch(
-      new URL('/functions/v1/quran-reader/v2/chapters', configuration.data.url),
+      new URL('/functions/v1/quran-reader/v3/chapters', configuration.data.url),
       {
         headers: { apikey: configuration.data.key, Accept: 'application/json' },
         cache: 'no-store',
@@ -29,7 +29,9 @@ export async function GET() {
     )
     if (!response.ok) throw new Error('Upstream request failed')
     const payload: unknown = await response.json()
-    return Response.json(ChaptersResponseSchema.parse(payload))
+    const { items } = ChapterCatalogueSchema.parse(payload)
+
+    return Response.json({ chapters: items })
   } catch {
     return buildApiErrorResponse(
       'Could not reach Supabase. Please try again.',

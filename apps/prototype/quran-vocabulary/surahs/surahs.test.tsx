@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import App from '../../src/app/app'
 import { mockVocabularyPage } from '../test-utils/vocabulary-learning'
 import { http, HttpResponse } from 'msw'
-import { quranEndpoint, server } from '../../src/test-server'
+import { server, chapterCatalogueEndpoint } from '../../src/test-server'
 import { chapters } from '../../quran/quran-fixtures.test-data'
 
 afterEach(() => window.history.replaceState({}, '', '/'))
@@ -185,7 +185,7 @@ test('announces when no chapter matches the search', async () => {
 test('retries loading chapters after a request fails', async () => {
   server.use(
     http.get(
-      `${quranEndpoint}/chapters`,
+      chapterCatalogueEndpoint,
       () => new HttpResponse(null, { status: 503 }),
       { once: true },
     ),
@@ -207,8 +207,8 @@ test('retries loading chapters after a request fails', async () => {
 
 test('shows chapters in canonical order when the response is unordered', async () => {
   server.use(
-    http.get(`${quranEndpoint}/chapters`, () =>
-      HttpResponse.json({ chapters: [...chapters].reverse() }),
+    http.get(chapterCatalogueEndpoint, () =>
+      HttpResponse.json({ items: [...chapters].reverse() }),
     ),
   )
   window.history.replaceState(
@@ -264,8 +264,8 @@ test('shows 114 chapter links with the first and last in order', async () => {
     name: `Chapter ${index + 1}`,
   }))
   server.use(
-    http.get(`${quranEndpoint}/chapters`, () =>
-      HttpResponse.json({ chapters: completeChapters }),
+    http.get(chapterCatalogueEndpoint, () =>
+      HttpResponse.json({ items: completeChapters }),
     ),
   )
   window.history.replaceState(

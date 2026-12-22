@@ -1,13 +1,13 @@
 /// <reference lib="es2024.promise" />
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { HttpResponse } from 'msw'
 import type {
   QuranWord,
   VersesResponse,
 } from '@scratch-pages/api-contracts/quran'
 import App from '../../src/app/app'
-import { server, quranEndpoint } from '../../src/test-server'
+import { server, mockVersePage } from '../../src/test-server'
 import { buildWord, chapters } from '../quran-fixtures.test-data'
 
 function buildSelectableWords() {
@@ -56,9 +56,9 @@ export async function renderWords({
     [`${chapter}:1`, buildPage(chapter, verseNumber, chapter === 2 ? 2 : null)],
   ])
   server.use(
-    http.get(`${quranEndpoint}/verses`, ({ request }) => {
+    mockVersePage(({ request, params: { chapter } }) => {
       const params = new URL(request.url).searchParams
-      const page = pages.get(`${params.get('chapter')}:${params.get('page')}`)
+      const page = pages.get(`${chapter}:${params.get('page')}`)
       return page
         ? HttpResponse.json(page)
         : HttpResponse.json(

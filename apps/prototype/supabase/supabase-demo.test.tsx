@@ -10,7 +10,7 @@ import { server } from '../src/test-server'
 const config = getSupabaseConfig()
 if (!config) throw new Error('Supabase test configuration is missing.')
 
-const chaptersEndpoint = `${config.supabaseUrl}/functions/v1/quran-reader/v2/chapters`
+const chaptersEndpoint = `${config.supabaseUrl}/functions/v1/quran-reader/v3/chapters`
 
 function renderAtPath(path: string) {
   window.history.pushState({}, '', path)
@@ -18,7 +18,9 @@ function renderAtPath(path: string) {
 }
 
 beforeEach(() => {
-  server.use(http.get(chaptersEndpoint, () => HttpResponse.json({ chapters })))
+  server.use(
+    http.get(chaptersEndpoint, () => HttpResponse.json({ items: chapters })),
+  )
 })
 
 afterEach(() => {
@@ -47,7 +49,7 @@ describe('Supabase demo', () => {
     server.use(
       http.get(chaptersEndpoint, async () => {
         await pending.promise
-        return HttpResponse.json({ chapters })
+        return HttpResponse.json({ items: chapters })
       }),
     )
 
@@ -118,7 +120,7 @@ describe('Supabase demo', () => {
     ).toBeVisible()
 
     server.use(
-      http.get(chaptersEndpoint, () => HttpResponse.json({ chapters })),
+      http.get(chaptersEndpoint, () => HttpResponse.json({ items: chapters })),
     )
 
     await userEvent.click(button)
@@ -137,9 +139,7 @@ describe('Supabase demo', () => {
 })
 
 it('shows an error when Call the API receives an invalid chapter catalogue', async () => {
-  server.use(
-    http.get(chaptersEndpoint, () => HttpResponse.json({ chapters: [] })),
-  )
+  server.use(http.get(chaptersEndpoint, () => HttpResponse.json({ items: [] })))
 
   renderAtPath('/supabase/')
 

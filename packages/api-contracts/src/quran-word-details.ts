@@ -1,12 +1,25 @@
 import { z } from 'zod'
-import { ExactDictionaryRequestSchema } from './quran-dictionary-request.ts'
 import {
+  DictionaryContinuationSchema,
+  ExactDictionaryRequestSchema,
+} from './quran-dictionary-request.ts'
+import {
+  LANE_PAGE_SIZE,
+  LaneCollectionItemSchema,
   LaneMatchSchema,
   LanePageRequestSchema,
   LaneResponseSchema,
 } from './quran-lane.ts'
-import { MufradatEntrySchema } from './quran-mufradat.ts'
-import { WordGrammarSchema, WordSchema } from './quran-reading.ts'
+import {
+  MUFRADAT_WORD_PAGE_SIZE,
+  MufradatArticleSchema,
+  MufradatEntrySchema,
+} from './quran-mufradat.ts'
+import {
+  VersePageNumberSchema,
+  WordGrammarSchema,
+  WordSchema,
+} from './quran-reading.ts'
 
 export const VerseWordFieldSchema = z.enum([
   'words',
@@ -39,10 +52,13 @@ function buildWordFieldsQuerySchema<T extends z.ZodType<string, string>>(
 export const VerseWordFieldsQuerySchema =
   buildWordFieldsQuerySchema(VerseWordFieldSchema)
 
-export const DictionaryContinuationSchema = z
-  .string()
-  .max(200)
-  .regex(/^[a-f0-9]{64}\.[1-9]\d*\.[a-f0-9]{64}$/)
+export const VersePageQuerySchema = z.strictObject({
+  page: VersePageNumberSchema,
+  include: VerseWordFieldsQuerySchema,
+})
+
+export { DictionaryContinuationSchema } from './quran-dictionary-request.ts'
+
 const lookupIndexSchema = z
   .string()
   .regex(/^(?:0|[1-9]\d{0,2})$/)
@@ -79,6 +95,31 @@ export const WordDetailsQuerySchema = z
       ((query.wordFields ?? query.include)?.includes('mufradat') ||
         (query.mufradatLookup === undefined && !query.mufradatCursor)),
   )
+export const WordOccurrencePathSchema = z.object({
+  chapter: WordDetailsQuerySchema.shape.chapter,
+  verse: WordDetailsQuerySchema.shape.verse,
+  position: WordDetailsQuerySchema.shape.position,
+})
+const WordSourceCursorSchema = z
+  .string()
+  .max(200)
+  .regex(/^[a-f0-9]{64}\.[1-9]\d*\.[a-f0-9]{64}\.[a-f0-9]{64}$/)
+export const WordOccurrenceQuerySchema = z
+  .strictObject({
+    arabic: WordDetailsQuerySchema.shape.arabic,
+    include: WordDetailsQuerySchema.shape.include,
+    laneLookup: WordDetailsQuerySchema.shape.laneLookup,
+    laneCursor: WordSourceCursorSchema.optional(),
+    mufradatLookup: WordDetailsQuerySchema.shape.mufradatLookup,
+    mufradatCursor: WordSourceCursorSchema.optional(),
+  })
+  .refine(
+    ({ include, laneLookup, laneCursor, mufradatLookup, mufradatCursor }) =>
+      (include?.includes('lane') ||
+        (laneLookup === undefined && !laneCursor)) &&
+      (include?.includes('mufradat') ||
+        (mufradatLookup === undefined && !mufradatCursor)),
+  )
 export type WordDetailsQuery = z.infer<typeof WordDetailsQuerySchema>
 
 const revisionSchema = z.string().regex(/^[a-f0-9]{64}$/)
@@ -99,7 +140,7 @@ const dictionaryEmptySchema = z.object({
   status: z.enum(['missing', 'unknown', 'temporarily_unavailable']),
   lookup: z.number().int().nonnegative().optional(),
 })
-export const MUFRADAT_WORD_PAGE_SIZE = 4
+export { MUFRADAT_WORD_PAGE_SIZE } from './quran-mufradat.ts'
 export const WordDetailsResponseSchema = z.object({
   word: WordSchema.pick({
     chapter: true,
@@ -152,6 +193,38 @@ export const WordDetailsResponseSchema = z.object({
     .optional(),
 })
 export type WordDetailsResponse = z.infer<typeof WordDetailsResponseSchema>
+
+const occurrenceDictionaryPageSchema = dictionaryPageSchema.extend({
+  nextCursor: WordSourceCursorSchema.nullable(),
+})
+export const WordOccurrenceResponseSchema = WordDetailsResponseSchema.pick({
+  word: true,
+  translation: true,
+  grammar: true,
+}).extend({
+  lane: z
+    .object({ source: z.literal('Lane’s Arabic-English Lexicon') })
+    .and(
+      z.union([
+        occurrenceDictionaryPageSchema.extend({
+          items: z.array(LaneCollectionItemSchema).max(LANE_PAGE_SIZE),
+        }),
+        dictionaryEmptySchema,
+      ]),
+    )
+    .optional(),
+  mufradat: z
+    .object({ source: z.literal('Al-Mufradāt (OpenITI)') })
+    .and(
+      z.union([
+        occurrenceDictionaryPageSchema.extend({
+          items: z.array(MufradatArticleSchema).max(MUFRADAT_WORD_PAGE_SIZE),
+        }),
+        dictionaryEmptySchema,
+      ]),
+    )
+    .optional(),
+})
 
 /** @deprecated Use VerseWordFieldSchema. */
 export const VerseIncludeSchema = VerseWordFieldSchema

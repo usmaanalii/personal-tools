@@ -1,20 +1,26 @@
 import {
   WordSchema,
-  LanePageResponseSchema,
   type LanePageResponse,
   type QuranWord,
 } from '@scratch-pages/api-contracts/quran'
+import { LaneCollectionSchema } from '@scratch-pages/api-contracts/quran-lane'
 import type { Chapter, Ayah } from '../src/features/quran/quran-api'
 
-export function buildLanePage(
-  overrides: Partial<LanePageResponse> = {},
-): LanePageResponse {
-  return LanePageResponseSchema.parse({
-    entries: [],
-    entryIds: overrides.entries?.map((item) => item.id) ?? [],
-    revision: 'a'.repeat(64),
-    nextCursor: null,
-    ...overrides,
+export function buildLanePage(overrides: Partial<LanePageResponse> = {}) {
+  const entries = overrides.entries ?? []
+  const entryIds = overrides.entryIds ?? entries.map((item) => item.id)
+
+  return LaneCollectionSchema.parse({
+    status: entryIds.length ? 'available' : 'missing',
+    entryIds,
+    total: entryIds.length,
+    revision: overrides.revision ?? 'a'.repeat(64),
+    nextCursor: overrides.nextCursor ?? null,
+    items: entries.map(({ id, entry, match }) =>
+      entry
+        ? { ...entry, match }
+        : { id, status: 'temporarily_unavailable', match },
+    ),
   })
 }
 
@@ -210,5 +216,25 @@ export function buildOpeningVerse(meaning = 'In (the) name'): Ayah {
         transliteration: 'l-rahimi',
       }),
     ],
+  }
+}
+
+export function buildVersePageFixture(
+  chapter: number,
+  {
+    verses,
+    ...page
+  }: import('@scratch-pages/api-contracts/quran-reading').VersesResponse,
+) {
+  return {
+    ...page,
+    chapter,
+    items: verses.map(({ translationHtml, words, ...verse }) => ({
+      ...verse,
+      translation: translationHtml,
+      words: words?.map(
+        ({ chapter: _chapter, verse: _verse, ...word }) => word,
+      ),
+    })),
   }
 }

@@ -2,7 +2,12 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { buildWord } from '@prototype/quran/quran-fixtures.test-data'
 import { availabilitySnapshots } from '@prototype/quran-word-availability/word-availability-snapshots'
-import { mockQuranContent } from './content-fixture'
+import {
+  mockQuranContent,
+  versePagePattern,
+  getVersePageChapter,
+  fulfillVersePage,
+} from './content-fixture'
 
 test('fits dense Arabic and restores focus to the last selected word', async ({
   page,
@@ -23,22 +28,19 @@ test('fits dense Arabic and restores focus to the last selected word', async ({
     }),
   )
   await mockQuranContent(page)
-  await page.route('**/functions/v1/quran-reader/v2/verses?*', (route) => {
-    if (new URL(route.request().url()).searchParams.get('chapter') !== '2')
-      return route.fallback()
-    return route.fulfill({
-      json: {
-        verses: [
-          {
-            number: 20,
-            arabic: words.map((word) => word.arabic).join(' '),
-            words,
-            translationHtml: 'Dense verse fixture.',
-          },
-        ],
-        nextPage: null,
-        translationName: 'Fixture translator',
-      },
+  await page.route(versePagePattern, (route) => {
+    if (getVersePageChapter(route) !== 2) return route.fallback()
+    return fulfillVersePage(route, {
+      verses: [
+        {
+          number: 20,
+          arabic: words.map((word) => word.arabic).join(' '),
+          words,
+          translationHtml: 'Dense verse fixture.',
+        },
+      ],
+      nextPage: null,
+      translationName: 'Fixture translator',
     })
   })
 

@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
-import type { MufradatEntry } from '@scratch-pages/api-contracts/quran-mufradat'
+import type { MufradatArticle } from '@scratch-pages/api-contracts/quran-mufradat'
 import { createMufradatReader } from './mufradat-data'
 import {
   dictionaryPanelKey,
@@ -35,12 +35,8 @@ function MufradatPanel({
     initialStatus: 'loading',
   })
 
-  const entries =
-    result?.status === 'matched'
-      ? [result.entry]
-      : result?.status === 'multiple'
-        ? result.entries
-        : []
+  const entries = result?.items ?? []
+
   return (
     <div className="my-5 text-base leading-relaxed wrap-anywhere">
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: The dictionary receives focus after retry and supports keyboard scrolling. */}
@@ -69,14 +65,14 @@ function MufradatPanel({
           </Button>
         )}
         {entries.map((entry) => (
-          <MufradatArticle key={entry.id} entry={entry} />
+          <MufradatEntryArticle key={entry.id} entry={entry} />
         ))}
       </section>
     </div>
   )
 }
 
-function MufradatArticle({ entry }: { readonly entry: MufradatEntry }) {
+function MufradatEntryArticle({ entry }: { readonly entry: MufradatArticle }) {
   const id = useId()
   const [full, setFull] = useState(false)
   const excerpt = entry.paragraphs[0] ?? ''

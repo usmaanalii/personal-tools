@@ -165,15 +165,27 @@ Before running a cache saturation benchmark, calculate the minimum requests need
 
 No tables or database privileges are introduced. If private bookmarks or progress are added later, they need separate user authorization and RLS policies.
 
+## Quran Reader v3
+
+The Prototype reader, vocabulary and coverage explorer use the [v3 shared contracts](../../../docs/architecture/edge-function-contracts.md#quran-reader-v3). The Next.js connection check reads the chapter catalogue from v3 and keeps its existing application response.
+
+A verse page carries plain translation text from Quran Foundation. Words use their enclosing chapter and verse for identity. An optional include list controls words, grammar and source availability. Reading uses dictionary indexes for availability. Article loading starts on demand.
+
+Search continues with a cursor bound to the normalized query and language. The provider does not supply a dataset revision, so the search cursor is versioned by its format. Coverage and dictionary continuations use the pinned index revision. Composed word continuations also bind to the canonical occurrence, source and selected lookup.
+
+Lane pages keep the ordered entry IDs and revision needed to recover from a failed continuation. Mufradāt pages keep Arabic paragraphs, page labels and pinned source links. Each v3 route is documented in the full OpenAPI catalogue. The approved public catalogue still lists its existing operations.
+
+Deploy and verify the additive v3 backend before releasing clients that depend on it. Retain legacy and v2 routes until their remaining consumers have been verified and retired.
+
 ## Owned v2 contract and migration
 
-The current frontend calls `GET /functions/v1/quran-reader/v2/chapters` and `GET /functions/v1/quran-reader/v2/verses?chapter=<1–114>&page=<1–15>`. Page defaults to 1. See the [shared contract package](../../../packages/api-contracts/README.md) for exact schemas. Responses expose application-owned chapter/verse fields, translation attribution, and pagination. Provider field names stay in the Edge Function adapters. `provider.ts` owns the translation resource selection. The explicit `translationHtml` field carries untrusted markup; the frontend extracts inert text.
+Existing v2 clients call `GET /functions/v1/quran-reader/v2/chapters` and `GET /functions/v1/quran-reader/v2/verses?chapter=<1–114>&page=<1–15>`. Page defaults to 1. See the [shared contract package](../../../packages/api-contracts/README.md) for exact schemas. Responses expose application-owned chapter/verse fields, translation attribution, and pagination. Provider field names stay in the Edge Function adapters. `provider.ts` owns the translation resource selection. The explicit `translationHtml` field carries untrusted markup; the frontend extracts inert text.
 
 The handler maps the v2 chapter catalogue directly. For v2 verse pages it validates and maps the upstream response, attaches grammar by word occurrence, and uses that analysis to resolve dictionary availability.
 
 Existing `/chapters` and `/verses` routes retain their previous upstream-shaped bodies for deployed clients. They are superseded by `/v2/chapters` and `/v2/verses` on the current reader slug. Both versions share the browser origin allowlist, methods, request restrictions, token lifecycle, and per-instance budget. Malformed upstream v2 payloads and nonsequential pagination return a generic 502 without validation details.
 
-The public `GET /v2/chapters` also accepts server requests without an `Origin` header, including requests from the Next.js connection lab. Those responses omit CORS permission headers. Requests with an Origin still use the configured allowlist. The chapter limit, input checks and shared request budget apply to both callers.
+The public `GET /v2/chapters` also accepts server requests without an `Origin` header, including older deployments of the Next.js connection lab. Those responses omit CORS permission headers. Requests with an Origin still use the configured allowlist. The chapter limit, input checks and shared request budget apply to both callers.
 
 Quran v2 was deployed as function version 5 on 2026-10-30 using the Supabase connector with the complete source/import graph, including function-specific Deno configuration and shared schemas. Live checks confirmed two pre-live chapters, Al-Fatihah verses 1–7, Al-Baqarah page 2 (21–40) and page 15 (281–286), translation attribution, legacy response formats, CORS, preflight, and invalid-input rejection. Pages followed the verified backend release.
 

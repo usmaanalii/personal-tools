@@ -1,9 +1,9 @@
 /// <reference lib="es2024.promise" />
 import { screen, within } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
-import { http, HttpResponse } from 'msw'
+import { HttpResponse } from 'msw'
 import { WordGrammarSchema } from '@scratch-pages/api-contracts/quran'
-import { server, quranEndpoint } from '../src/test-server'
+import { server, mockVersePage } from '../src/test-server'
 import { buildWord } from './quran-fixtures.test-data'
 import { importCorpus } from '../scripts/quran-data/corpus'
 import { renderWords } from './test-utils/render-word-study'
@@ -77,7 +77,7 @@ it('cancels the grammar retry when the next word is selected', async ({
   await user.click(word)
   const details = within(screen.getByRole('dialog'))
   server.use(
-    http.get(`${quranEndpoint}/verses`, ({ request }) => {
+    mockVersePage(({ request }) => {
       started.resolve(request)
       return pending.promise
     }),
@@ -113,9 +113,9 @@ it('retains recovered grammar when the same word is reopened', async () => {
   await user.click(word)
   const details = within(screen.getByRole('dialog'))
   server.use(
-    http.get(`${quranEndpoint}/verses`, ({ request }) => {
+    mockVersePage(({ request, params: { chapter } }) => {
       const params = new URL(request.url).searchParams
-      if (params.get('chapter') !== '1' || params.get('page') !== '1')
+      if (chapter !== '1' || params.get('page') !== '1')
         return HttpResponse.json(
           { error: 'Unexpected verse page' },
           { status: 404 },
@@ -150,7 +150,7 @@ it('shows unavailable analysis and the original meaning when a retry changes the
   await user.click(word)
   const details = within(screen.getByRole('dialog'))
   server.use(
-    http.get(`${quranEndpoint}/verses`, () =>
+    mockVersePage(() =>
       HttpResponse.json({
         verses: [
           {
@@ -192,9 +192,9 @@ it('retains recovered grammar for the selected occurrence when moving between wo
   const details = within(screen.getByRole('dialog'))
   await user.click(details.getByRole('button', { name: 'Next word' }))
   server.use(
-    http.get(`${quranEndpoint}/verses`, ({ request }) => {
+    mockVersePage(({ request, params: { chapter } }) => {
       const params = new URL(request.url).searchParams
-      if (params.get('chapter') !== '1' || params.get('page') !== '1')
+      if (chapter !== '1' || params.get('page') !== '1')
         return HttpResponse.json(
           { error: 'Unexpected verse page' },
           { status: 404 },

@@ -5,7 +5,6 @@ import type {
   SearchResponse,
   SearchResult,
 } from '@scratch-pages/api-contracts/quran-search'
-import { readTranslationText } from '../src/features/quran/translation-text'
 
 function renderArabic({ arabic, arabicMatches }: SearchResult) {
   if (!arabicMatches?.length) return arabic
@@ -103,9 +102,7 @@ export function SearchResults({
               >
                 {renderArabic(result)}
               </span>
-              <span className="block wrap-anywhere">
-                {readTranslationText(result.translation)}
-              </span>
+              <span className="block wrap-anywhere">{result.translation}</span>
               <span className="mt-2 block text-sm text-ui-muted">
                 {result.translationName}
               </span>

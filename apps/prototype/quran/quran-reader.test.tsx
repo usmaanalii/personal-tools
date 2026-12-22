@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import App from '../src/app/app'
 import { http, HttpResponse } from 'msw'
-import { server, quranEndpoint } from '../src/test-server'
+import { server, chapterCatalogueEndpoint } from '../src/test-server'
 import { renderReader } from './quran-reader.test-render'
 
 afterEach(() => window.history.pushState({}, '', '/'))
@@ -34,7 +34,7 @@ it('keeps the reader shell visible and shows chapter loading', async ({
 }) => {
   const pending = Promise.withResolvers<Response>()
   onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
-  server.use(http.get(`${quranEndpoint}/chapters`, () => pending.promise))
+  server.use(http.get(chapterCatalogueEndpoint, () => pending.promise))
   window.history.pushState({}, '', '/quran/')
   render(<App />)
 

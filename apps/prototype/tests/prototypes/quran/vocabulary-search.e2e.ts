@@ -57,10 +57,10 @@ test('returns to the reader search button on cancelling Find', async ({
 test('returns to the same Find results after opening an aayah', async ({
   page,
 }) => {
-  await page.route('**/v2/chapters', (route) =>
+  await page.route('**/v3/chapters', (route) =>
     route.fulfill({
       json: {
-        chapters: [
+        items: [
           {
             id: 1,
             name: 'Al-Fatihah',
@@ -73,14 +73,14 @@ test('returns to the same Find results after opening an aayah', async ({
       },
     }),
   )
-  await page.route('**/v2/search?*', (route) => {
+  await page.route('**/v3/search?*', (route) => {
     const query = new URL(route.request().url()).searchParams.get('query')
     if (query !== 'mercy') return route.fulfill({ status: 400 })
 
     return route.fulfill({
       json: {
         status: 'ready',
-        results: [
+        items: [
           {
             chapter: 1,
             verse: 3,
@@ -90,7 +90,7 @@ test('returns to the same Find results after opening an aayah', async ({
             translationName: 'Translation',
           },
         ],
-        nextPage: null,
+        nextCursor: null,
         coverage: 'complete',
       },
     })
@@ -161,10 +161,10 @@ test('reveals the start of a deep-linked aayah in short landscape', async ({
 test('opens a search result on its Mushaf page using the keyboard', async ({
   page,
 }) => {
-  await page.route('**/v2/chapters', (route) =>
+  await page.route('**/v3/chapters', (route) =>
     route.fulfill({
       json: {
-        chapters: [
+        items: [
           {
             id: 1,
             name: 'Al-Fatihah',
@@ -177,11 +177,11 @@ test('opens a search result on its Mushaf page using the keyboard', async ({
       },
     }),
   )
-  await page.route('**/v2/search?*', (route) =>
+  await page.route('**/v3/search?*', (route) =>
     route.fulfill({
       json: {
         status: 'ready',
-        results: [
+        items: [
           {
             chapter: 1,
             verse: 1,
@@ -191,7 +191,7 @@ test('opens a search result on its Mushaf page using the keyboard', async ({
             translationName: 'Translation',
           },
         ],
-        nextPage: null,
+        nextCursor: null,
         coverage: 'complete',
       },
     }),
@@ -240,10 +240,10 @@ test('has no axe violations and fits the viewport with reduced motion', async ({
 test('returns focus to the search heading when chapter loading is retried', async ({
   page,
 }) => {
-  await page.route('**/v2/chapters', (route) =>
+  await page.route('**/v3/chapters', (route) =>
     route.fulfill({
       json: {
-        chapters: [
+        items: [
           {
             id: 1,
             name: 'Al-Fatihah',
@@ -257,7 +257,7 @@ test('returns focus to the search heading when chapter loading is retried', asyn
     }),
   )
   await page.route(
-    '**/v2/chapters',
+    '**/v3/chapters',
     (route) => route.fulfill({ status: 503 }),
     { times: 1 },
   )

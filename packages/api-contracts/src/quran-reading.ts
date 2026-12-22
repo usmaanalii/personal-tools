@@ -113,6 +113,50 @@ export const VersesResponseSchema = z.object({
 })
 export type VersesResponse = z.infer<typeof VersesResponseSchema>
 
+export const VersePagePathSchema = z.object({
+  chapter: z
+    .string()
+    .regex(/^[1-9]\d{0,2}$/)
+    .transform(Number)
+    .pipe(VersesRequestSchema.shape.chapter),
+})
+export const VersePageNumberSchema = z
+  .string()
+  .regex(/^[1-9]\d?$/)
+  .transform(Number)
+  .pipe(VersesRequestSchema.shape.page.unwrap())
+  .optional()
+
+const VersePageWordSchema = WordSchema.omit({ chapter: true, verse: true })
+export const VersePageSchema = VersesResponseSchema.omit({
+  verses: true,
+}).extend({
+  chapter: VersesRequestSchema.shape.chapter,
+  items: z
+    .array(
+      VerseSchema.omit({ translationHtml: true, words: true }).extend({
+        translation: z.string().trim().min(1),
+        words: z
+          .array(VersePageWordSchema)
+          .min(1)
+          .refine((words) =>
+            words.every((word, index) => word.position === index + 1),
+          )
+          .optional()
+          .catch(undefined),
+      }),
+    )
+    .min(1)
+    .max(VERSES_PER_PAGE)
+    .refine(
+      (items) =>
+        items.every(
+          ({ number }, index) => number > (items[index - 1]?.number ?? 0),
+        ),
+      'Verses must be in canonical order',
+    ),
+})
+
 export function isSequentialVersePagination(
   page: number,
   nextPage: VersesResponse['nextPage'],

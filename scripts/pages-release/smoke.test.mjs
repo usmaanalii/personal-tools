@@ -136,6 +136,55 @@ function mockHostedResponsesAndGetRoutes(t, overrides = {}) {
     ],
     ...overrides,
   }
+  const v3 = {
+    '/v3/chapters': { items: routes['/quran-reader/v2/chapters'][1].chapters },
+    '/v3/chapters/1/verses?include=words,grammar': {
+      chapter: 1,
+      items: buildVersesResponse().verses.map(
+        ({ translationHtml, words, ...verse }) => ({
+          ...verse,
+          translation: translationHtml,
+          words: words.map(({ chapter, verse, ...word }) => word),
+        }),
+      ),
+      translationName: 'Test attribution',
+      nextPage: null,
+    },
+    '/v3/search?query=mercy&language=english': {
+      status: 'ready',
+      items: [],
+      coverage: 'limited',
+      nextCursor: null,
+    },
+    '/v3/coverage?mode=root&query=كتب':
+      routes['/quran-reader/v2/coverage/lookup?mode=root&query=كتب'][1],
+    '/v3/chapters/1/verses/1/words/1?include=grammar': {
+      word: { chapter: 1, verse: 1, position: 1, arabic: 'بسم' },
+      grammar: { result: { status: 'available' } },
+    },
+    '/v3/dictionaries/lane/entries?root=كتب': {
+      status: 'available',
+      items: [entry],
+      nextCursor: null,
+    },
+    '/v3/dictionaries/mufradat/entries?root=رحم': {
+      status: 'available',
+      items: [
+        { paragraphs: ['رحم'], sourceUrl: 'https://github.com/OpenITI/source' },
+      ],
+      nextCursor: null,
+    },
+  }
+  Object.assign(
+    routes,
+    Object.fromEntries(
+      Object.entries(v3).map(([path, body]) => [
+        `/quran-reader${path}`,
+        [200, body],
+      ]),
+    ),
+    overrides,
+  )
   const server = setupServer(
     http.options(`${functionsUrl}/quran-reader/v2/chapters`, ({ request }) => {
       assert.equal(request.headers.get('origin'), origin)
@@ -198,6 +247,13 @@ test('records and requests only the Quran reader checks against the configured S
     'Legacy Quran verses',
     'Quran invalid chapter',
     'Quran disallowed origin',
+    'Quran v3 chapters',
+    'Quran v3 verses and morphology',
+    'Quran v3 search',
+    'Quran v3 coverage',
+    'Quran v3 word occurrence',
+    'Lane v3 entries',
+    'Mufradat v3 entries',
   ]
   assert.deepEqual(checks, readerChecks)
   const requests = fetchProbe.mock.calls.map(
@@ -247,3 +303,16 @@ for (const [label, route, response] of [
     })
   })
 }
+
+test('blocks publication when the v3 verse route serves the v2 response', async (t) => {
+  mockHostedResponsesAndGetRoutes(t, {
+    '/quran-reader/v3/chapters/1/verses?include=words,grammar': [
+      200,
+      buildVersesResponse(),
+    ],
+  })
+
+  await assert.rejects(verifyHostedFunction('quran-reader', publicUrl), {
+    message: 'Hosted smoke failed: Quran v3 verses and morphology',
+  })
+})

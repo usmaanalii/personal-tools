@@ -8,6 +8,7 @@ import {
   type LanePageRequest,
   type LanePageResponse,
   type LaneEntry,
+  type LaneMatch,
   type LaneRequest,
   type LaneResponse,
 } from '../../../packages/api-contracts/src/quran-lane.ts'
@@ -152,7 +153,7 @@ export function createBundledLaneReader(
   const page = async (
     query: LanePageRequest,
     signal: AbortSignal,
-  ): Promise<LanePageResponse> => {
+  ): Promise<LanePageResponse & { match?: LaneMatch }> => {
     signal.throwIfAborted()
     const lookup = await loadCatalogue(signal)
     signal.throwIfAborted()
@@ -202,7 +203,7 @@ export function createBundledLaneReader(
       }),
     )
     signal.throwIfAborted()
-    return LanePageResponseSchema.parse({
+    const result = LanePageResponseSchema.parse({
       entries,
       entryIds: ids,
       revision,
@@ -211,6 +212,8 @@ export function createBundledLaneReader(
           ? `${revision}.${offset + LANE_PAGE_SIZE}.${binding}`
           : null,
     })
+
+    return { ...result, match }
   }
   return {
     legacy,

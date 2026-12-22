@@ -1,16 +1,21 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { mockQuranContent } from './content-fixture'
+import {
+  mockQuranContent,
+  versePagePattern,
+  getVersePageChapter,
+  fulfillVersePage,
+} from './content-fixture'
 
 test('keeps focused search results below the reader controls after advancing a long page', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 812, height: 375 })
   await mockQuranContent(page)
-  await page.route('**/functions/v1/quran-reader/v2/search?*', (route) => {
+  await page.route('**/functions/v1/quran-reader/v3/search?*', (route) => {
     const params = new URL(route.request().url()).searchParams
-    const secondPage = params.get('page') === '2'
-    const results = Array.from({ length: secondPage ? 1 : 20 }, (_, index) => ({
+    const secondPage = params.get('cursor') === '2'
+    const items = Array.from({ length: secondPage ? 1 : 20 }, (_, index) => ({
       chapter: 2,
       verse: secondPage ? 21 : index + 1,
       chapterName: 'Al-Baqarah',
@@ -22,8 +27,8 @@ test('keeps focused search results below the reader controls after advancing a l
     return route.fulfill({
       json: {
         status: 'ready',
-        results,
-        nextPage: secondPage ? null : '2',
+        items,
+        nextCursor: secondPage ? null : '2',
         coverage: 'complete',
         matchingAyahs: 21,
       },
@@ -107,21 +112,18 @@ test('positions a long unloaded verse below navigation', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await mockQuranContent(page)
-  await page.route('**/functions/v1/quran-reader/v2/verses?*', (route) => {
-    const params = new URL(route.request().url()).searchParams
-    if (params.get('chapter') !== '2') return route.fallback()
-    return route.fulfill({
-      json: {
-        verses: [
-          {
-            number: 255,
-            arabic: 'نص '.repeat(200),
-            translationHtml: 'Translation '.repeat(200),
-          },
-        ],
-        translationName: 'Translator',
-        nextPage: null,
-      },
+  await page.route(versePagePattern, (route) => {
+    if (getVersePageChapter(route) !== 2) return route.fallback()
+    return fulfillVersePage(route, {
+      verses: [
+        {
+          number: 255,
+          arabic: 'نص '.repeat(200),
+          translationHtml: 'Translation '.repeat(200),
+        },
+      ],
+      translationName: 'Translator',
+      nextPage: null,
     })
   })
   await page.goto('./quran/')

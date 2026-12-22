@@ -118,6 +118,8 @@ The function verifies checksums before parsing data and caches only successful r
 The browser caches successful results while the verse remains mounted, including closing/reopening word details.
 Failures remain retryable and do not replace successful entries or contextual word meaning.
 
+The reader uses `GET /functions/v1/quran-reader/v3/dictionaries/lane/entries`. It uses the ordered IDs and index revision to retain loaded entries and retry missing pages. A temporarily unavailable item retains its identifier and match basis.
+
 The additive `GET /functions/v1/quran-reader/v2/dictionary/entries?root=كتب` route returns at most 12 entries per response.
 It also returns the complete `entryIds`, a catalogue `revision` and nullable `nextCursor`.
 Send the cursor with the same root/lemma to continue.

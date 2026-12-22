@@ -7,15 +7,15 @@ import {
   mushafReadPaths,
 } from '../../supabase/functions/quran-com-mushaf/read.ts'
 import {
-  chapterCataloguePath,
   readerReadMethod,
   readerReadPaths,
+  readerV3Paths,
 } from '../../supabase/functions/quran-reader/routes.ts'
 
 const publicOperations = [
-  ...readerReadPaths
-    .filter((path) => path !== chapterCataloguePath)
-    .map((path) => `${readerReadMethod} /functions/v1/quran-reader/${path}`),
+  ...readerReadPaths.map(
+    (path) => `${readerReadMethod} /functions/v1/quran-reader/${path}`,
+  ),
   ...Object.values(mushafReadPaths).map(
     (path) => `${mushafReadMethod} /functions/v1/quran-com-mushaf${path}`,
   ),
@@ -33,7 +33,9 @@ export function assertOperationCoverage(
     ...publicOperations,
     ...(scope === 'full'
       ? [
-          `${readerReadMethod} /functions/v1/quran-reader/${chapterCataloguePath}`,
+          ...readerV3Paths.map(
+            (path) => `${readerReadMethod} /functions/v1/quran-reader/${path}`,
+          ),
           ...signedInOperations,
         ]
       : []),

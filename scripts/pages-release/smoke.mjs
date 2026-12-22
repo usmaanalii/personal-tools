@@ -138,5 +138,64 @@ export async function verifyHostedFunction(
     status: 403,
     requestOrigin: 'https://invalid.example',
   })
+  await check('Quran v3 chapters', '/v3/chapters', {
+    checkBody: ({ items }) => hasOpeningChapter({ chapters: items }),
+  })
+  await check(
+    'Quran v3 verses and morphology',
+    '/v3/chapters/1/verses?include=words,grammar',
+    {
+      checkBody: (data) =>
+        data.chapter === 1 &&
+        Boolean(data.translationName) &&
+        data.nextPage === null &&
+        data.items?.length === 7 &&
+        data.items.every(
+          (verse, index) =>
+            verse.number === index + 1 && verse.arabic && verse.translation,
+        ) &&
+        data.items[0].words?.some(
+          (word) =>
+            word.position === 1 &&
+            !Object.hasOwn(word, 'chapter') &&
+            !Object.hasOwn(word, 'verse') &&
+            word.grammar?.status === 'available' &&
+            word.grammar.segments?.length > 0,
+        ),
+    },
+  )
+  await check('Quran v3 search', '/v3/search?query=mercy&language=english', {
+    checkBody: (data) =>
+      data.status === 'ready' &&
+      Array.isArray(data.items) &&
+      (data.nextCursor === null || typeof data.nextCursor === 'string'),
+  })
+  await check('Quran v3 coverage', '/v3/coverage?mode=root&query=كتب', {
+    checkBody: (data) =>
+      data.mode === 'root' && data.root === 'كتب' && data.total > 0,
+  })
+  await check(
+    'Quran v3 word occurrence',
+    '/v3/chapters/1/verses/1/words/1?include=grammar',
+    {
+      checkBody: ({ word, grammar }) =>
+        word?.chapter === 1 &&
+        word.verse === 1 &&
+        word.position === 1 &&
+        Boolean(word.arabic) &&
+        grammar?.result?.status === 'available',
+    },
+  )
+  await check('Lane v3 entries', '/v3/dictionaries/lane/entries?root=كتب', {
+    checkBody: ({ items }) => items?.some((entry) => entry.blocks?.length > 0),
+  })
+  await check(
+    'Mufradat v3 entries',
+    '/v3/dictionaries/mufradat/entries?root=رحم',
+    {
+      checkBody: ({ items }) =>
+        items?.some((entry) => entry.paragraphs?.length > 0 && entry.sourceUrl),
+    },
+  )
   return passedChecks
 }

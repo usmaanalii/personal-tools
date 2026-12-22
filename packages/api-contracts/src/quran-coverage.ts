@@ -49,6 +49,14 @@ export const CoverageLookupResponseSchema = z.discriminatedUnion('mode', [
   CoverageWordResponseSchema,
   CoverageRootResponseSchema,
 ])
+export const CoveragePageResponseSchema = z.discriminatedUnion('mode', [
+  CoverageWordResponseSchema.omit({ occurrences: true }).extend({
+    items: CoverageWordResponseSchema.shape.occurrences,
+  }),
+  CoverageRootResponseSchema,
+])
+export type CoveragePageResponse = z.infer<typeof CoveragePageResponseSchema>
+
 export const CoverageLookupRequestSchema = z
   .strictObject({
     mode: z.enum(['word', 'root']),

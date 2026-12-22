@@ -1,6 +1,9 @@
 import {
+  VersePageQuerySchema,
   VerseWordFieldsQuerySchema,
   WordDetailsQuerySchema,
+  WordOccurrencePathSchema,
+  WordOccurrenceQuerySchema,
 } from '../../../packages/api-contracts/src/quran-word-details.ts'
 import { InvalidWordOccurrence } from './provider.ts'
 import {
@@ -9,13 +12,18 @@ import {
 } from './word-composition.ts'
 import {
   ChapterCatalogueSchema,
+  VersePagePathSchema,
   VersesRequestSchema,
 } from '../../../packages/api-contracts/src/quran-reading.ts'
 import {
   CoverageLookupRequestSchema,
+  CoveragePageResponseSchema,
   CoverageLookupResponseSchema,
 } from '../../../packages/api-contracts/src/quran-coverage.ts'
-import { SearchQuerySchema } from '../../../packages/api-contracts/src/quran-search.ts'
+import {
+  SearchPageQuerySchema,
+  SearchQuerySchema,
+} from '../../../packages/api-contracts/src/quran-search.ts'
 import {
   buildApiErrorResponse,
   buildProblemResponse,
@@ -30,12 +38,20 @@ import {
   type DictionaryReaders,
   getDictionaryRoute,
 } from './dictionary-http.ts'
+import { InvalidSearchCursor, readSearchPage } from './search-page.ts'
+import { readWordOccurrence } from './word-occurrence.ts'
+import { buildVersePage } from './verse-page.ts'
 import { createVerseReader } from './verse-composition.ts'
 import { InvalidCoverageCursor, type createCoverageLookup } from './coverage.ts'
 import {
   chapterCataloguePath,
+  coveragePath,
   readerReadMethod,
   readerReadPaths,
+  readerV3Paths,
+  searchPagePath,
+  versePageRoute,
+  wordOccurrenceRoute,
 } from './routes.ts'
 
 type Config = DictionaryReaders & {
@@ -48,9 +64,10 @@ type Config = DictionaryReaders & {
   lookupCoverage?: ReturnType<typeof createCoverageLookup>
 }
 
-const chapterCatalogueProblems = new Map([
+const readerProblems = new Map([
   [400, { title: 'Bad Request', code: 'INVALID_QUERY' }],
   [403, { title: 'Forbidden', code: 'ORIGIN_NOT_ALLOWED' }],
+  [404, { title: 'Not Found', code: 'OCCURRENCE_NOT_FOUND' }],
   [405, { title: 'Method Not Allowed', code: 'METHOD_NOT_ALLOWED' }],
   [429, { title: 'Too Many Requests', code: 'RATE_LIMITED' }],
   [502, { title: 'Bad Gateway', code: 'UPSTREAM_UNAVAILABLE' }],
@@ -102,6 +119,8 @@ export function createQuranHandler(config: Config) {
         url.pathname,
       )?.[1] ?? ''
     const chapterCatalogue = pathRoute === chapterCataloguePath
+    const versePage = versePageRoute.exec(pathRoute)
+    const versioned = pathRoute.startsWith('v3/')
     const serverChapterRead =
       origin === null &&
       request.method === readerReadMethod &&
@@ -125,16 +144,20 @@ export function createQuranHandler(config: Config) {
       detail: string,
       status: number,
       responseHeaders: HeadersInit = headers,
+      code?: string,
     ) => {
-      const problem = chapterCatalogue && chapterCatalogueProblems.get(status)
+      const problem = versioned && readerProblems.get(status)
 
       return problem
-        ? buildProblemResponse({ ...problem, status, detail }, responseHeaders)
+        ? buildProblemResponse(
+            { ...problem, status, detail, code: code ?? problem.code },
+            responseHeaders,
+          )
         : buildApiErrorResponse(detail, { status, headers: responseHeaders })
     }
 
     if (originRejected)
-      return chapterCatalogue
+      return versioned
         ? error('The request origin is not allowed.', 403)
         : new Response(null, { status: 403 })
 
@@ -144,39 +167,73 @@ export function createQuranHandler(config: Config) {
       return error(
         'Method not allowed.',
         405,
-        chapterCatalogue
+        versioned
           ? { ...headers, Allow: `${readerReadMethod}, OPTIONS` }
           : headers,
       )
     if (chapterCatalogue && url.searchParams.size)
       return error('The chapter catalogue accepts no query parameters.', 400)
 
+    const verseCoordinates = versePage
+      ? VersePagePathSchema.safeParse({ chapter: versePage[1] })
+      : undefined
+    const verseQuery = versePage
+      ? VersePageQuerySchema.safeParse(Object.fromEntries(url.searchParams))
+      : undefined
+
+    if (
+      versePage &&
+      (!verseCoordinates?.success ||
+        !verseQuery?.success ||
+        [...url.searchParams.keys()].some(
+          (key) => url.searchParams.getAll(key).length !== 1,
+        ))
+    )
+      return error('Invalid chapter, page or include.', 400)
+
     const ownedContract = chapterCatalogue || pathRoute.startsWith('v2/')
     const route = ownedContract ? pathRoute.slice(3) : pathRoute
     const chapter = url.searchParams.get('chapter') ?? ''
     const page = url.searchParams.get('page') ?? '1'
     const dictionary = getDictionaryRoute(pathRoute)
-    const coverage = ownedContract && route === 'coverage/lookup'
+    const versionedCoverage = pathRoute === coveragePath
+    const coverage =
+      versionedCoverage || (ownedContract && route === 'coverage/lookup')
+    const versionedSearch = pathRoute === searchPagePath
     const search = ownedContract && route === 'search'
-    const isWordDetailsRoute = ownedContract && route === 'word-details'
-    const allowed: readonly string[] = search
-      ? Object.keys(SearchQuerySchema.shape)
-      : coverage
-        ? ['mode', 'query', 'cursor']
-        : isWordDetailsRoute
-          ? Object.keys(WordDetailsQuerySchema.shape)
-          : (dictionary?.queryKeys ??
-            (route === 'chapters'
-              ? []
-              : ownedContract
-                ? ['chapter', 'page', 'wordFields', 'include']
-                : ['chapter', 'page']))
+    const occurrence = wordOccurrenceRoute.exec(pathRoute)
+    const isWordDetailsRoute =
+      occurrence !== null || (ownedContract && route === 'word-details')
+    const allowed: readonly string[] =
+      search || versionedSearch
+        ? Object.keys(
+            versionedSearch
+              ? SearchPageQuerySchema.shape
+              : SearchQuerySchema.shape,
+          )
+        : coverage
+          ? ['mode', 'query', 'cursor']
+          : isWordDetailsRoute
+            ? Object.keys(
+                occurrence
+                  ? WordOccurrenceQuerySchema.shape
+                  : WordDetailsQuerySchema.shape,
+              )
+            : (dictionary?.queryKeys ??
+              (route === 'chapters'
+                ? []
+                : ownedContract
+                  ? ['chapter', 'page', 'wordFields', 'include']
+                  : ['chapter', 'page']))
     if (
-      !readerReadPaths.includes(pathRoute) ||
-      [...url.searchParams.keys()].some(
-        (key) =>
-          !allowed.includes(key) || url.searchParams.getAll(key).length !== 1,
-      )
+      !versePage &&
+      ((!occurrence &&
+        !readerReadPaths.includes(pathRoute) &&
+        !readerV3Paths.includes(pathRoute)) ||
+        [...url.searchParams.keys()].some(
+          (key) =>
+            !allowed.includes(key) || url.searchParams.getAll(key).length !== 1,
+        ))
     )
       return error('Invalid content request.', 400)
     if (
@@ -200,12 +257,35 @@ export function createQuranHandler(config: Config) {
         (url.searchParams.has('wordFields') && url.searchParams.has('include')))
     )
       return error('Invalid verse include.', 400)
-    const wordQuery = isWordDetailsRoute
-      ? WordDetailsQuerySchema.safeParse(Object.fromEntries(url.searchParams))
+    const wordQuery =
+      isWordDetailsRoute && !occurrence
+        ? WordDetailsQuerySchema.safeParse(Object.fromEntries(url.searchParams))
+        : undefined
+    const occurrencePath = occurrence
+      ? WordOccurrencePathSchema.safeParse({
+          chapter: occurrence[1],
+          verse: occurrence[2],
+          position: occurrence[3],
+        })
       : undefined
-    if (wordQuery && !wordQuery.success)
+    const occurrenceQuery = occurrence
+      ? WordOccurrenceQuerySchema.safeParse(
+          Object.fromEntries(url.searchParams),
+        )
+      : undefined
+
+    if (
+      (wordQuery && !wordQuery.success) ||
+      (occurrence && (!occurrencePath?.success || !occurrenceQuery?.success))
+    )
       return error('Invalid word request.', 400)
-    if (!coverage && !dictionary && !foundation.isConfigured)
+
+    if (
+      !coverage &&
+      !dictionary &&
+      !versionedSearch &&
+      !foundation.isConfigured
+    )
       return error('Quran content is not configured yet.', 503)
     if (Date.now() - windowStartMs >= 60_000) {
       windowStartMs = Date.now()
@@ -217,6 +297,36 @@ export function createQuranHandler(config: Config) {
         ...headers,
         'Retry-After': '60',
       })
+    if (versionedSearch) {
+      const query = SearchPageQuerySchema.safeParse(
+        Object.fromEntries(url.searchParams),
+      )
+
+      if (!query.success) return error('Invalid search request.', 400)
+      if (!foundation.isConfigured)
+        return Response.json({ status: 'unavailable' }, { headers })
+
+      try {
+        return Response.json(
+          await readSearchPage(query.data, foundation.search),
+          { headers },
+        )
+      } catch (cause) {
+        if (cause instanceof InvalidSearchCursor)
+          return error(
+            'Restart the search to see current results.',
+            400,
+            headers,
+            'INVALID_CURSOR',
+          )
+
+        return error(
+          'Quran search is temporarily unavailable. Please try again.',
+          providerStatus(cause),
+        )
+      }
+    }
+
     if (search) {
       const input = SearchQuerySchema.safeParse(
         Object.fromEntries(url.searchParams),
@@ -243,15 +353,24 @@ export function createQuranHandler(config: Config) {
           request.signal,
           AbortSignal.timeout(timeoutMs),
         ])
-        return Response.json(
-          CoverageLookupResponseSchema.parse(
-            await config.lookupCoverage(query.data, signal),
-          ),
-          { headers },
-        )
+        const result = await config.lookupCoverage(query.data, signal)
+        const body = versionedCoverage
+          ? CoveragePageResponseSchema.parse(
+              result.mode === 'word'
+                ? { ...result, items: result.occurrences }
+                : result,
+            )
+          : CoverageLookupResponseSchema.parse(result)
+
+        return Response.json(body, { headers })
       } catch (cause) {
         if (cause instanceof InvalidCoverageCursor)
-          return error('Restart the lookup to see current results.', 400)
+          return error(
+            'Restart the lookup to see current results.',
+            400,
+            headers,
+            'INVALID_CURSOR',
+          )
         return error('Coverage lookup temporarily unavailable.', 503)
       }
     }
@@ -261,13 +380,42 @@ export function createQuranHandler(config: Config) {
         url.searchParams,
         request.signal,
         headers,
+        error,
       )
 
     try {
+      if (occurrencePath?.success && occurrenceQuery?.success)
+        return Response.json(
+          await readWordOccurrence(
+            occurrencePath.data,
+            occurrenceQuery.data,
+            readWord,
+            request.signal,
+          ),
+          { headers },
+        )
+
       if (wordQuery?.success)
         return Response.json(await readWord(wordQuery.data, request.signal), {
           headers,
         })
+
+      if (verseCoordinates?.success && verseQuery?.success) {
+        const { chapter } = verseCoordinates.data
+        const { page = 1, include } = verseQuery.data
+        const content = include
+          ? await readVersePage(chapter, page, request.signal, include)
+          : await foundation.readVersePage(
+              chapter,
+              page,
+              AbortSignal.any([request.signal, AbortSignal.timeout(timeoutMs)]),
+              false,
+            )
+
+        return Response.json(buildVersePage(chapter, content, include), {
+          headers,
+        })
+      }
 
       if (chapterCatalogue) {
         const { chapters } = await foundation.readChapters()
@@ -307,7 +455,12 @@ export function createQuranHandler(config: Config) {
       )
     } catch (cause) {
       if (cause instanceof InvalidWordContinuation)
-        return error('Invalid or expired word continuation.', 400)
+        return error(
+          'Invalid or expired word continuation.',
+          400,
+          headers,
+          'INVALID_CURSOR',
+        )
       if (
         isWordDetailsRoute &&
         (cause instanceof InvalidWordOccurrence ||

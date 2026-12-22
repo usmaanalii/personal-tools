@@ -4,7 +4,7 @@ import { vocabularyReaderPath } from '../paths'
 import { useEffect, useRef, useState } from 'react'
 import { useChapters } from '../../quran/use-reader'
 import { ChapterRequestStatus } from '../../quran/chapter-browser'
-import { SearchQuerySchema } from '@scratch-pages/api-contracts/quran-search'
+import { SearchPageQuerySchema } from '@scratch-pages/api-contracts/quran-search'
 import { AccountLink } from '@scratch-pages/ui'
 import { prototypeShellClassName } from '../../src/app/prototype-shell'
 
@@ -28,12 +28,18 @@ export default function VocabularySearch() {
     return () => window.removeEventListener('popstate', restoreSearch)
   }, [])
   const params = new URLSearchParams(locationSearch)
-  const parsed = SearchQuerySchema.safeParse({
+  const parsed = SearchPageQuerySchema.safeParse({
     query: params.get('q'),
     language: params.get('language'),
-    page: params.get('page') ?? undefined,
+    cursor: params.get('page') ?? undefined,
   })
-  const initialSearch = parsed.success ? parsed.data : undefined
+  const initialSearch = parsed.success
+    ? {
+        query: parsed.data.query,
+        language: parsed.data.language,
+        page: parsed.data.cursor ?? null,
+      }
+    : undefined
   const { state, retry } = useChapters()
   const [reference, setReference] = useState<{
     chapter: number

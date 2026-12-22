@@ -7,7 +7,7 @@ import {
   SearchResponseSchema,
 } from '@scratch-pages/api-contracts/quran-search'
 
-it('returns attributed results and the next page for a search request', async () => {
+it('returns attributed results and the next cursor from v3 search', async () => {
   vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co')
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'public-test-key')
   onTestFinished(() => {
@@ -16,17 +16,17 @@ it('returns attributed results and the next page for a search request', async ()
 
   server.use(
     http.get(
-      'https://example.supabase.co/functions/v1/quran-reader/v2/search',
+      'https://example.supabase.co/functions/v1/quran-reader/v3/search',
       ({ request }) => {
         expect(request.headers.get('apikey')).toBe('public-test-key')
         expect(Object.fromEntries(new URL(request.url).searchParams)).toEqual({
           query: 'mercy',
           language: 'english',
-          page: '2',
+          cursor: 'previous-cursor',
         })
         return HttpResponse.json({
           status: 'ready',
-          results: [
+          items: [
             {
               chapter: 1,
               verse: 3,
@@ -36,7 +36,7 @@ it('returns attributed results and the next page for a search request', async ()
               translationName: 'M.A.S. Abdel Haleem',
             },
           ],
-          nextPage: '3',
+          nextCursor: 'following-cursor',
           coverage: 'limited',
         })
       },
@@ -45,13 +45,13 @@ it('returns attributed results and the next page for a search request', async ()
 
   await expect(
     getSearchResults(
-      { query: 'mercy', language: 'english', page: '2' },
+      { query: 'mercy', language: 'english', page: 'previous-cursor' },
       new AbortController().signal,
     ),
   ).resolves.toMatchObject({
     status: 'ready',
     results: [{ chapter: 1, verse: 3, translationName: 'M.A.S. Abdel Haleem' }],
-    nextPage: '3',
+    nextPage: 'following-cursor',
   })
 })
 

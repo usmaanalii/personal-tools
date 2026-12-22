@@ -10,3 +10,8 @@ export const ExactDictionaryRequestSchema = z
 export type ExactDictionaryRequest = z.infer<
   typeof ExactDictionaryRequestSchema
 >
+
+export const DictionaryContinuationSchema = z
+  .string()
+  .max(200)
+  .regex(/^[a-f0-9]{64}\.[1-9]\d*\.[a-f0-9]{64}$/)

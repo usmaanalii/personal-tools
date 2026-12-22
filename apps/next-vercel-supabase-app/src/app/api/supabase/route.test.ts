@@ -16,16 +16,16 @@ it('returns 503 when both Supabase settings are missing', async () => {
   })
 })
 
-it('returns 200 with the Supabase chapter catalogue', async () => {
+it('returns 200 with chapters from the v3 Supabase catalogue', async () => {
   vi.stubEnv('SUPABASE_URL', 'https://demo.supabase.co')
   vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test')
   server.use(
     http.get(
-      'https://demo.supabase.co/functions/v1/quran-reader/v2/chapters',
+      'https://demo.supabase.co/functions/v1/quran-reader/v3/chapters',
       ({ request }) => {
         expect(request.headers.get('apikey')).toBe('sb_publishable_test')
         expect(request.headers.get('origin')).toBeNull()
-        return HttpResponse.json({ chapters: [opening] })
+        return HttpResponse.json({ items: [opening] })
       },
     ),
   )
@@ -41,7 +41,7 @@ it('returns 200 with the Supabase chapter catalogue', async () => {
 it.each([
   [
     'a 500 response with a valid chapter catalogue',
-    () => HttpResponse.json({ chapters: [opening] }, { status: 500 }),
+    () => HttpResponse.json({ items: [opening] }, { status: 500 }),
   ],
   [
     'a 500 response with a plain-text body',
@@ -49,10 +49,10 @@ it.each([
   ],
   [
     'a chapter with zero verses',
-    () => HttpResponse.json({ chapters: [{ ...opening, verses: 0 }] }),
+    () => HttpResponse.json({ items: [{ ...opening, verses: 0 }] }),
   ],
-  ['an empty chapter catalogue', () => HttpResponse.json({ chapters: [] })],
-  ['JSON without chapters', () => HttpResponse.json({ message: 42 })],
+  ['an empty chapter catalogue', () => HttpResponse.json({ items: [] })],
+  ['JSON without chapter items', () => HttpResponse.json({ message: 42 })],
   ['non-JSON content', () => new HttpResponse('not JSON')],
   ['a network failure', () => HttpResponse.error()],
 ])('returns a generic 502 for %s', async (_scenario, upstreamResponse) => {
@@ -60,7 +60,7 @@ it.each([
   vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test')
   server.use(
     http.get(
-      'https://demo.supabase.co/functions/v1/quran-reader/v2/chapters',
+      'https://demo.supabase.co/functions/v1/quran-reader/v3/chapters',
       upstreamResponse,
     ),
   )

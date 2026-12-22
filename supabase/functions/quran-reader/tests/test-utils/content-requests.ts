@@ -5,12 +5,15 @@ import { createQuranHandler } from '../../handler'
 
 export const origin = 'https://usmaanalii.github.io'
 
-export function buildQuranHandler() {
+export function buildQuranHandler(
+  options: Partial<Parameters<typeof createQuranHandler>[0]> = {},
+) {
   return createQuranHandler({
     clientId: 'test-client',
     clientSecret: 'test-secret',
     environment: 'prelive',
     origins: [origin],
+    ...options,
   })
 }
 

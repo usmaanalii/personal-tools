@@ -412,9 +412,9 @@ it('returns the translation and a temporary Lane failure when Lane stalls', asyn
   })
 })
 
-it('returns successive Mufradat entries and rejects a stale cursor', async () => {
+function setupMufradatWordPages() {
   const morphology = importCorpus(
-    '(1:1:1:1)\tbi\tP\tPREFIX|bi+\n(1:1:1:2)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw|M|GEN',
+    '(1:1:1:1)\tbi\tP\tPREFIX|bi+\n(1:1:1:2)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw|M|GEN\n(1:1:2:1)\tbi\tP\tPREFIX|bi+\n(1:1:2:2)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw|M|GEN',
   ).chapters['1']
   const files = new Map<string, Uint8Array>()
   const ids = Array.from({ length: 5 }, (_, index) => `jk-l${index + 1}`)
@@ -449,7 +449,21 @@ it('returns successive Mufradat entries and rejects a stale cursor', async () =>
   }, new URL('file:///'))
   const { requestQuranReader } = setupWordDetailsHandler({
     overrides: { readMorphology: async () => morphology, mufradat },
+    upstreamVerse: {
+      ...providerVerse,
+      words: [
+        firstProviderWord,
+        { ...firstProviderWord, position: 2 },
+        { ...endMarker, position: 3 },
+      ],
+    },
   })
+
+  return { requestQuranReader, ids }
+}
+
+it('returns successive Mufradat entries and rejects a stale cursor', async () => {
+  const { requestQuranReader, ids } = setupMufradatWordPages()
 
   const firstResponse = await requestQuranReader(
     `${wordDetailsPath}&wordFields=mufradat`,
@@ -485,4 +499,52 @@ it('returns successive Mufradat entries and rejects a stale cursor', async () =>
       )
     ).status,
   ).toBe(400)
+})
+
+it('returns v3 occurrence identity and the requested attributed grammar', async () => {
+  const { requestQuranReader } = setupWordDetailsHandler()
+  const response = await requestQuranReader(
+    'v3/chapters/1/verses/1/words/1?include=grammar',
+  )
+
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual({
+    word: {
+      chapter: 1,
+      verse: 1,
+      position: 1,
+      arabic: 'بِسْمِ',
+      transliteration: null,
+    },
+    translation: {
+      status: 'available',
+      source: 'Quran Foundation',
+      language: 'en',
+      meaning: 'In the name',
+    },
+    grammar: {
+      source: 'Quranic Arabic Corpus 0.4',
+      result: { status: 'temporarily_unavailable' },
+    },
+  })
+})
+
+it('follows a v3 Mufradat continuation only for the same occurrence', async () => {
+  const { requestQuranReader, ids } = setupMufradatWordPages()
+  const path = 'v3/chapters/1/verses/1/words'
+
+  const initial = await requestQuranReader(`${path}/1?include=mufradat`)
+  const { mufradat } = await initial.json()
+  const continuation = `?include=mufradat&mufradatCursor=${mufradat.nextCursor}`
+
+  const next = await requestQuranReader(`${path}/1${continuation}`)
+  const otherWord = await requestQuranReader(`${path}/2${continuation}`)
+
+  expect(next.status).toBe(200)
+  expect((await next.json()).mufradat).toMatchObject({
+    items: [{ id: ids[4], paragraphs: ['سمو'] }],
+    nextCursor: null,
+  })
+  expect(otherWord.status).toBe(400)
+  expect(await otherWord.json()).toMatchObject({ code: 'INVALID_CURSOR' })
 })

@@ -95,13 +95,19 @@ export function createWordReader({
             input.laneCursor,
             lane &&
               (async (query, sourceSignal) => {
-                const { entries, entryIds, revision, nextCursor } =
-                  await lane.page(
-                    { ...query, cursor: input.laneCursor },
-                    sourceSignal,
-                  )
+                const {
+                  entries,
+                  entryIds,
+                  revision,
+                  nextCursor,
+                  match: pageMatch,
+                } = await lane.page(
+                  { ...query, cursor: input.laneCursor },
+                  sourceSignal,
+                )
                 if (!entryIds.length) return { status: 'missing' }
-                const match = entries.find((entry) => entry.match)?.match
+                const match =
+                  entries.find((entry) => entry.match)?.match ?? pageMatch
                 if (!match) return { status: 'temporarily_unavailable' }
                 return {
                   entries,

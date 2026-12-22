@@ -99,14 +99,14 @@ function mockGrammar(
 ) {
   server.use(
     http.get(
-      'https://vocabulary.example/functions/v1/quran-reader/v2/word-details',
-      async ({ request }) => {
-        const params = new URL(request.url).searchParams
-        const chapter = Number(params.get('chapter'))
-        const verse = Number(params.get('verse'))
-        const position = Number(params.get('position'))
+      'https://vocabulary.example/functions/v1/quran-reader/v3/chapters/:chapter/verses/:verse/words/:position',
+      async ({ request, params }) => {
+        const query = new URL(request.url).searchParams
+        const chapter = Number(params.chapter)
+        const verse = Number(params.verse)
+        const position = Number(params.position)
 
-        if (params.get('wordFields') !== 'grammar')
+        if (query.get('include') !== 'grammar')
           return new HttpResponse(null, { status: 400 })
 
         return HttpResponse.json({

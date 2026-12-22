@@ -3,22 +3,26 @@ import { afterEach, expect, test } from 'vitest'
 import App from '../../src/app/app'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { quranEndpoint, server } from '../../src/test-server'
+import { server, searchEndpoint } from '../../src/test-server'
 
 afterEach(() => window.history.replaceState({}, '', '/'))
 
-test('restores a search from the address', async () => {
+test.each([
+  { label: 'the first page', cursor: null },
+  { label: 'an opaque continuation', cursor: 'saved-v3-cursor' },
+])('restores results from an address for $label', async ({ cursor }) => {
   server.use(
-    http.get(`${quranEndpoint}/search`, ({ request }) => {
+    http.get(searchEndpoint, ({ request }) => {
       const params = new URL(request.url).searchParams
       if (
         params.get('query') !== 'mercy' ||
-        params.get('language') !== 'english'
+        params.get('language') !== 'english' ||
+        params.get('cursor') !== cursor
       )
         return new HttpResponse(null, { status: 400 })
       return HttpResponse.json({
         status: 'ready',
-        results: [
+        items: [
           {
             chapter: 1,
             verse: 3,
@@ -28,7 +32,7 @@ test('restores a search from the address', async () => {
             translationName: 'Translation',
           },
         ],
-        nextPage: null,
+        nextCursor: null,
         coverage: 'complete',
       })
     }),
@@ -36,7 +40,7 @@ test('restores a search from the address', async () => {
   window.history.replaceState(
     {},
     '',
-    `${import.meta.env.BASE_URL}quran-vocabulary/search/?q=mercy&language=english`,
+    `${import.meta.env.BASE_URL}quran-vocabulary/search/?q=mercy&language=english${cursor ? `&page=${cursor}` : ''}`,
   )
 
   render(<App />)
@@ -47,11 +51,11 @@ test('restores a search from the address', async () => {
 
 test('restores the previous search when browser history changes', async () => {
   server.use(
-    http.get(`${quranEndpoint}/search`, ({ request }) => {
+    http.get(searchEndpoint, ({ request }) => {
       const query = new URL(request.url).searchParams.get('query')
       return HttpResponse.json({
         status: 'ready',
-        results: [
+        items: [
           {
             chapter: 1,
             verse: 3,
@@ -61,7 +65,7 @@ test('restores the previous search when browser history changes', async () => {
             translationName: 'Translation',
           },
         ],
-        nextPage: null,
+        nextCursor: null,
         coverage: 'complete',
       })
     }),
@@ -100,11 +104,11 @@ test('restores an ayah reference from the address', async () => {
 
 test('removes an ayah destination when history returns to a text search', async () => {
   server.use(
-    http.get(`${quranEndpoint}/search`, () =>
+    http.get(searchEndpoint, () =>
       HttpResponse.json({
         status: 'ready',
-        results: [],
-        nextPage: null,
+        items: [],
+        nextCursor: null,
         coverage: 'complete',
         matchingAyahs: 0,
       }),
@@ -129,11 +133,11 @@ test('removes an ayah destination when history returns to a text search', async 
 
 test('restores the original search after a later search', async () => {
   server.use(
-    http.get(`${quranEndpoint}/search`, ({ request }) => {
+    http.get(searchEndpoint, ({ request }) => {
       const query = new URL(request.url).searchParams.get('query')
       return HttpResponse.json({
         status: 'ready',
-        results: [
+        items: [
           {
             chapter: 1,
             verse: 3,
@@ -143,7 +147,7 @@ test('restores the original search after a later search', async () => {
             translationName: 'Translation',
           },
         ],
-        nextPage: null,
+        nextCursor: null,
         coverage: 'complete',
       })
     }),

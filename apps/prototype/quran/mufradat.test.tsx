@@ -1,13 +1,13 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
-import { server, quranEndpoint } from '../src/test-server'
+import { server } from '../src/test-server'
 import { buildWord } from './quran-fixtures.test-data'
 import { WordMufradat } from './word-mufradat'
 import { buildMufradatEntry } from './mufradat-fixtures.test-data'
 import userEvent from '@testing-library/user-event'
 
-const endpoint = `${quranEndpoint}/mufradat/entries`
+const endpoint = '*/functions/v1/quran-reader/v3/dictionaries/mufradat/entries'
 function buildMufradatWord() {
   return buildWord({
     position: 4,
@@ -40,8 +40,9 @@ function mockMufradatEntry() {
       )
         return new HttpResponse(null, { status: 400 })
       return HttpResponse.json({
-        status: 'matched',
-        entry: buildMufradatEntry(),
+        status: 'available',
+        items: [buildMufradatEntry()],
+        nextCursor: null,
       })
     }),
   )
@@ -70,15 +71,22 @@ it('shows the Arabic entry and its source', async () => {
   expect(screen.getByRole('link', { name: 'CC BY-NC-SA 4.0' })).toBeVisible()
 })
 
-it('renders every verified entry returned by the complete-result API', async () => {
+it('shows verified Mufradat articles from both pages with their source links', async () => {
+  const cursor = `${'a'.repeat(64)}.4.${'b'.repeat(64)}`
   server.use(
-    http.get(`${quranEndpoint}/mufradat/entries`, () =>
-      HttpResponse.json({
-        status: 'multiple',
-        entries: [buildMufradatEntry(), buildMufradatEntry('jk-l3990')],
-      }),
-    ),
+    http.get(endpoint, ({ request }) => {
+      const continuation = new URL(request.url).searchParams.get('cursor')
+      if (continuation !== null && continuation !== cursor)
+        return new HttpResponse(null, { status: 400 })
+
+      return HttpResponse.json({
+        status: 'ambiguous',
+        items: [buildMufradatEntry(continuation ? 'jk-l3990' : undefined)],
+        nextCursor: continuation ? null : cursor,
+      })
+    }),
   )
+
   render(<WordMufradat word={buildMufradatWord()} />)
   expect(await screen.findByRole('article', { name: 'رحم' })).toBeVisible()
   expect(screen.getByRole('article', { name: 'حمد' })).toBeVisible()
@@ -96,13 +104,15 @@ it('shows distinct verified entries when a word has different stem matches', asy
       const root = new URL(request.url).searchParams.get('root')
       if (root === 'حمد')
         return HttpResponse.json({
-          status: 'matched',
-          entry: buildMufradatEntry('jk-l3990'),
+          status: 'available',
+          items: [buildMufradatEntry('jk-l3990')],
+          nextCursor: null,
         })
       if (root === 'رحم')
         return HttpResponse.json({
-          status: 'matched',
-          entry: buildMufradatEntry(),
+          status: 'available',
+          items: [buildMufradatEntry()],
+          nextCursor: null,
         })
       return new HttpResponse(null, { status: 400 })
     }),
@@ -184,7 +194,9 @@ it('cancels Mufradāt for the previous occurrence even when both words share a s
 }) => {
   const pending = Promise.withResolvers<Response>()
   onTestFinished(() =>
-    pending.resolve(HttpResponse.json({ status: 'missing' })),
+    pending.resolve(
+      HttpResponse.json({ status: 'missing', items: [], nextCursor: null }),
+    ),
   )
   const started = Promise.withResolvers<Request>()
   server.use(
@@ -207,7 +219,9 @@ it('cancels Mufradāt for the previous occurrence even when both words share a s
     expect(await screen.findByRole('article', { name: 'رحم' })).toBeVisible()
     expect(previousRequest.signal.aborted).toBe(true)
   } finally {
-    pending.resolve(HttpResponse.json({ status: 'missing' }))
+    pending.resolve(
+      HttpResponse.json({ status: 'missing', items: [], nextCursor: null }),
+    )
   }
 })
 
@@ -235,7 +249,7 @@ it('shows the load error and focuses the dictionary after retry', async () => {
 it('shows an ambiguous match message without displaying an Arabic entry', async () => {
   server.use(
     http.get(endpoint, () =>
-      HttpResponse.json({ status: 'ambiguous', ids: ['jk-l5840', 'jk-l3990'] }),
+      HttpResponse.json({ status: 'ambiguous', items: [], nextCursor: null }),
     ),
   )
   render(<WordMufradat word={buildMufradatWord()} />)
@@ -252,7 +266,11 @@ it('shows no verified entry without making a request when grammar is unavailable
   server.use(
     http.get(endpoint, ({ request }) => {
       requests.push(request.url)
-      return HttpResponse.json({ status: 'missing' })
+      return HttpResponse.json({
+        status: 'missing',
+        items: [],
+        nextCursor: null,
+      })
     }),
   )
   render(
@@ -267,7 +285,11 @@ it('shows no verified entry without making a request when grammar is unavailable
 })
 
 it('shows that no verified entry is available', async () => {
-  server.use(http.get(endpoint, () => HttpResponse.json({ status: 'missing' })))
+  server.use(
+    http.get(endpoint, () =>
+      HttpResponse.json({ status: 'missing', items: [], nextCursor: null }),
+    ),
+  )
   render(<WordMufradat word={buildMufradatWord()} />)
   expect(
     await screen.findByText(

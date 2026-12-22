@@ -1,30 +1,30 @@
-import type { SearchResponse } from '@scratch-pages/api-contracts/quran-search'
+import type { SearchPageResponse } from '@scratch-pages/api-contracts/quran-search'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
-import { quranEndpoint, server } from '../src/test-server'
+import { server, searchEndpoint } from '../src/test-server'
 import { SearchPanel } from './search-panel'
 import { alFatihah, chapters } from './quran-fixtures.test-data'
 
 const ready = {
   status: 'ready',
-  results: [],
-  nextPage: null,
+  items: [],
+  nextCursor: null,
   coverage: 'limited',
-} satisfies SearchResponse
+} satisfies SearchPageResponse
 
 const [opening] = chapters
 
-function buildSearchPage(index: number, nextPage: string | null = null) {
+function buildSearchPage(index: number, nextCursor: string | null = null) {
   const ayah = alFatihah[index]
 
   if (!ayah) throw new Error('The search fixture ayah is missing.')
 
   return {
     ...ready,
-    nextPage,
-    results: [
+    nextCursor,
+    items: [
       {
         chapter: opening.id,
         verse: ayah.number,
@@ -34,7 +34,7 @@ function buildSearchPage(index: number, nextPage: string | null = null) {
         translationName: 'Dr. Mustafa Khattab, The Clear Quran',
       },
     ],
-  } satisfies SearchResponse
+  } satisfies SearchPageResponse
 }
 
 function mockSearch(
@@ -44,7 +44,7 @@ function mockSearch(
   ) => Response | Promise<Response>,
 ) {
   server.use(
-    http.get(`${quranEndpoint}/search`, ({ request }) =>
+    http.get(searchEndpoint, ({ request }) =>
       resolve(request, new URL(request.url).searchParams),
     ),
   )
@@ -176,7 +176,7 @@ it('displays results after retrying a failed search', async () => {
 it('offers a retry when the response contains an invalid verse number', async () => {
   const page = buildSearchPage(2)
   mockSearch(() =>
-    HttpResponse.json({ ...page, results: [{ ...page.results[0], verse: 0 }] }),
+    HttpResponse.json({ ...page, items: [{ ...page.items[0], verse: 0 }] }),
   )
   const { user, input, submit } = renderSearchPanel()
 
@@ -190,8 +190,8 @@ it('offers a retry when the response contains an invalid verse number', async ()
 
 it('continues from an empty search page to results on the next page', async () => {
   mockSearch((_request, params) => {
-    const page = params.get('page')
-    if (page === null) return HttpResponse.json({ ...ready, nextPage: '2' })
+    const page = params.get('cursor')
+    if (page === null) return HttpResponse.json({ ...ready, nextCursor: '2' })
     if (page === '2') return HttpResponse.json(buildSearchPage(2))
     return new HttpResponse(null, { status: 400 })
   })
@@ -211,7 +211,7 @@ it('continues from an empty search page to results on the next page', async () =
 
 it('replaces the current results after loading the next page', async () => {
   mockSearch((_request, params) => {
-    const page = params.get('page')
+    const page = params.get('cursor')
 
     if (page === null) return HttpResponse.json(buildSearchPage(1, '2'))
     if (page === '2') return HttpResponse.json(buildSearchPage(2))
@@ -232,12 +232,12 @@ it('replaces the current results after loading the next page', async () => {
 })
 
 it('displays the failed result page when a retry succeeds', async () => {
-  let nextPageAvailable = false
+  let nextCursorAvailable = false
   mockSearch((_request, params) => {
-    const page = params.get('page')
+    const page = params.get('cursor')
 
     if (page === null) return HttpResponse.json(buildSearchPage(1, '2'))
-    if (page === '2' && nextPageAvailable)
+    if (page === '2' && nextCursorAvailable)
       return HttpResponse.json(buildSearchPage(2))
 
     return new HttpResponse(null, { status: 502 })
@@ -247,7 +247,7 @@ it('displays the failed result page when a retry succeeds', async () => {
   await submit()
   await user.click(await screen.findByRole('button', { name: 'Next results' }))
   const retry = await screen.findByRole('button', { name: 'Retry search' })
-  nextPageAvailable = true
+  nextCursorAvailable = true
 
   await user.click(retry)
 
@@ -324,4 +324,37 @@ it('clears the loading state and cancels the request when the query changes', as
   expect(
     screen.queryByRole('button', { name: /Al-Fātiḥah 1:3/ }),
   ).not.toBeInTheDocument()
+})
+
+it('restarts at the first results page when a stale continuation is retried', async () => {
+  mockSearch((_request, params) =>
+    params.has('cursor')
+      ? HttpResponse.json(
+          {
+            type: 'about:blank',
+            title: 'Bad Request',
+            status: 400,
+            code: 'INVALID_CURSOR',
+            detail: 'Restart the search to see current results.',
+          },
+          {
+            status: 400,
+            headers: { 'Content-Type': 'application/problem+json' },
+          },
+        )
+      : HttpResponse.json(buildSearchPage(1)),
+  )
+  render(
+    <SearchPanel
+      onOpenVerse={() => {}}
+      initialSearch={{ query: 'mercy', language: 'english', page: 'expired' }}
+    />,
+  )
+  const user = userEvent.setup()
+
+  await user.click(await screen.findByRole('button', { name: 'Retry search' }))
+
+  expect(
+    await screen.findByRole('button', { name: /Al-Fātiḥah 1:2/ }),
+  ).toBeVisible()
 })

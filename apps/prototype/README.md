@@ -514,7 +514,9 @@ The reader auth browser tests check the callback at the static Pages path, keybo
 
 ## Quran API setup
 
-The browser calls `/functions/v1/quran-reader/v2/chapters` and `/functions/v1/quran-reader/v2/verses?chapter=1&page=1` on `VITE_SUPABASE_URL`. Each verse page contains at most 20 verses. Previous/Next verses navigate pages; opening a saved verse restores its page. Chapter search uses the chapter list returned by the API.
+The browser uses `/functions/v1/quran-reader/v3` on `VITE_SUPABASE_URL`. It loads the `/chapters` catalogue and reads up to 20 verses per page from `/chapters/{chapter}/verses`. The reader requests words, grammar and dictionary availability with `include=words,grammar,lane,mufradat`. Opening a saved verse restores its page. Translation text and attribution come from the verse page response.
+
+The reader and vocabulary Find screen use `/search`. Search addresses retain the query and opaque continuation. Retrying an expired continuation starts the search from the first results page. The vocabulary library requests grammar from the canonical word occurrence route. Lane and Mufradāt articles load from their paginated dictionary routes when their tabs open.
 
 The reader shows three circles under each selectable Arabic word. Their order is always Corpus, Lane and Mufradāt from left to right. A filled circle indicates Corpus analysis (including grammar-only analysis) or one or more indexed dictionary matches. A hollow circle can mean a missing match, unknown coverage or a temporary source failure. When the verse response omits availability, the circles are hollow and the word’s accessible description says availability was not reported. Otherwise, the description gives the status for each source.
 
@@ -524,7 +526,7 @@ The **Quran word availability** Prototype page (`/quran-word-availability/`) sho
 
 ## Qur’an data coverage
 
-Open `/quran-data-coverage/` under the Prototype base path. The overview compares pinned Corpus positions, direct dictionary roots, and historical Quran Foundation joins. Coverage counts reproduce with `pnpm --filter prototype exec python3 scripts/quran-data/coverage-summary.py quran-data-coverage/quran-coverage-counts.json`. Only the aggregate and source notices enter the browser build.
+Open `/quran-data-coverage/` under the Prototype base path. The lookup uses the v3 `/coverage` route. The overview compares pinned Corpus positions, direct dictionary roots, and historical Quran Foundation joins. Coverage counts reproduce with `pnpm --filter prototype exec python3 scripts/quran-data/coverage-summary.py quran-data-coverage/quran-coverage-counts.json`. Only the aggregate and source notices enter the browser build.
 
 Word form lookup uses NFC, removes tatweel and Arabic marks U+064B–U+0652, and collapses whitespace. It preserves hamza, weak letters, alif wasla, and the source spelling in results. Root lookup uses NFC and exact root spelling. Dictionary selection uses the exact imported lemma and root, with an explicit lemma override taking precedence even when empty.
 

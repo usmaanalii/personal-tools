@@ -74,6 +74,21 @@ ignore this additive field. Invalid optional word enrichment is discarded while
 the base verse remains validated; the reader also checks occurrence chapter and
 verse against the requested reading context. Provider models remain backend-only.
 
+### Quran Reader v3
+
+Use the shared schemas at the wire boundary. The [Reader v3 route matrix](../../docs/architecture/edge-function-contracts.md#quran-reader-v3) lists the paths, limits and source statuses.
+
+| Export                            | v3 contract                                                                                                                                                                        |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quran-reading`                   | `ChapterCatalogueSchema` for chapters and `VersePageSchema` for verse pages with attributed translation text. Word identities inherit chapter and verse from their enclosing page. |
+| `quran-search`                    | `SearchPageQuerySchema` and `SearchPageResponseSchema` for bounded search results with opaque continuation.                                                                        |
+| `quran-coverage`                  | `CoverageLookupRequestSchema` and `CoveragePageResponseSchema` for canonical word occurrences and root coverage.                                                                   |
+| `quran-word-details`              | `WordOccurrencePathSchema`, `WordOccurrenceQuerySchema` and `WordOccurrenceResponseSchema` for canonical occurrence and requested dictionary or grammar sections.                  |
+| `quran-lane` and `quran-mufradat` | `LaneCollectionSchema` and `MufradatCollectionSchema` for paginated articles with source provenance.                                                                               |
+| `error`                           | `ProblemDetailsSchema` for v3 errors.                                                                                                                                              |
+
+### Quran Reader v2 compatibility
+
 - `quran-reading`: GET `/functions/v1/quran-reader/v2/chapters` returns `{ chapters: Chapter[] }`. Chapter fields are `id`, `name`, `arabic`, `meaning`, `verses`, and `place` (`Meccan` or `Medinan`).
 - `quran-reading`: GET `/functions/v1/quran-reader/v2/verses?chapter=1&page=1` returns `{ verses: [{ number, arabic, translationHtml }], translationName, nextPage }`. Chapter is 1–114; page is 1–15 and defaults to 1. A page contains 1–20 verses. `nextPage` is the next sequential page or null.
 - `error`: `buildApiErrorResponse` writes the validated `{ error: string }` body using the status and headers supplied by the endpoint. Clients can validate incoming JSON with `ApiErrorSchema`. CORS rejection and preflight can have empty bodies. Platform-generated errors are outside this schema.
@@ -99,7 +114,7 @@ The backend rejects invalid, mismatched or stale cursors with 400.
 Clients fetch every page and keep successful entries retryable when continuation fails.
 The original dictionary route remains compatible with existing browser builds.
 
-`translationHtml` is explicitly untrusted provider markup. Prototype extracts inert text and removes script, style, and footnote nodes; never insert this field directly into HTML. Attribution and translation selection belong to the backend. Component display models may differ from wire DTOs.
+`translationHtml` is explicitly untrusted provider markup. The v3 backend extracts inert text and removes script, style and footnote nodes. Attribution and translation selection belong to the backend. Component display models may differ from wire DTOs.
 
 Quran v2 verses may include selectable `words`. Each word carries its chapter,
 verse and position, Arabic, nullable meaning and transliteration. Optional

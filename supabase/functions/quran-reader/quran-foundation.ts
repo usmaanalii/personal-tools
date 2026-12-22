@@ -150,9 +150,14 @@ export function createQuranFoundation({
     readLegacyChapters,
     readLegacyVerses: (chapter: number, page: number) =>
       readVerses(chapter, page, false),
-    async readVersePage(chapter: number, page: number, signal: AbortSignal) {
+    async readVersePage(
+      chapter: number,
+      page: number,
+      signal: AbortSignal,
+      includeWords = true,
+    ) {
       return mapVerses(
-        await readVerses(chapter, page, true, signal),
+        await readVerses(chapter, page, includeWords, signal),
         page,
         chapter,
       )

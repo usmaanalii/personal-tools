@@ -171,3 +171,52 @@ it('returns dictionary coverage for the exact root spelling using root matches',
     mufradat: { status: 'missing' },
   })
 })
+
+it('returns v3 word coverage with canonical coordinates and source counts', async () => {
+  const word = {
+    chapter: 2,
+    verse: 1,
+    position: 1,
+    spelling: 'كَانَ',
+    analyses: [{ segment: 1, root: 'كون', lemma: null }],
+  }
+  const handler = createQuranHandler({
+    clientId: '',
+    clientSecret: '',
+    environment: '',
+    origins: [origin],
+    lookupCoverage: createCoverageLookup(
+      async () => ({ revision: 'fixture', words: { كان: [word] }, roots: {} }),
+      {
+        lane: async () => ({ roots: { كون: ['n1'] }, lemmas: {} }),
+        mufradat: async () => ({ roots: {}, lemmas: {} }),
+      },
+    ),
+  })
+
+  const response = await handler(
+    new Request(
+      'https://example.test/functions/v1/quran-reader/v3/coverage?mode=word&query=كان',
+      { headers: { Origin: origin } },
+    ),
+  )
+
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual({
+    mode: 'word',
+    total: 1,
+    items: [
+      {
+        ...word,
+        analyses: [
+          {
+            ...word.analyses[0],
+            lane: { status: 'indexed', count: 1, basis: 'root' },
+            mufradat: { status: 'missing' },
+          },
+        ],
+      },
+    ],
+    nextCursor: null,
+  })
+})

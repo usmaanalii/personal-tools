@@ -3,17 +3,14 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
-import { server, quranEndpoint } from '../src/test-server'
+import { server } from '../src/test-server'
 import { buildLanePage, buildWord } from './quran-fixtures.test-data'
 import { importCorpus } from '../scripts/quran-data/corpus'
-import {
-  WordGrammarSchema,
-  LanePageResponseSchema,
-} from '@scratch-pages/api-contracts/quran'
+import { WordGrammarSchema } from '@scratch-pages/api-contracts/quran'
 import { WordDictionary } from './word-dictionary'
 import { buildLaneEntry } from './test-utils/lane-entry'
 
-const endpoint = `${quranEndpoint}/dictionary/entries`
+const endpoint = '*/functions/v1/quran-reader/v3/dictionaries/lane/entries'
 
 function buildDictionaryWord() {
   const segments = importCorpus(
@@ -44,14 +41,16 @@ it('shows every Lane entry by following the supplied continuation', async () => 
         return new HttpResponse(null, { status: 400 })
       }
 
-      return HttpResponse.json(
-        LanePageResponseSchema.parse({
-          entries: continued ? entries.slice(12) : entries.slice(0, 12),
-          entryIds: entries.map((item) => item.id),
-          revision,
-          nextCursor: continued ? null : cursor,
-        }),
-      )
+      return HttpResponse.json({
+        status: 'ambiguous',
+        total: entries.length,
+        items: (continued ? entries.slice(12) : entries.slice(0, 12)).map(
+          ({ entry }) => entry,
+        ),
+        entryIds: entries.map((item) => item.id),
+        revision,
+        nextCursor: continued ? null : cursor,
+      })
     }),
   )
 
@@ -172,4 +171,38 @@ it('stops a repeated continuation instead of requesting it indefinitely', async 
   ).toBeVisible()
   expect(screen.getAllByRole('article')).toHaveLength(12)
   expect(requests).toHaveLength(2)
+})
+
+it('keeps entries from both loaded Lane pages when the third page fails', async () => {
+  const entries = Array.from({ length: 25 }, (_, index) => ({
+    id: `n${100 + index}`,
+    entry: buildLaneEntry(`n${100 + index}`),
+  }))
+  const revision = 'a'.repeat(64)
+  const secondCursor = `${revision}.12.${'b'.repeat(64)}`
+  const thirdCursor = `${revision}.24.${'b'.repeat(64)}`
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      const cursor = new URL(request.url).searchParams.get('cursor')
+      if (cursor === thirdCursor) return new HttpResponse(null, { status: 503 })
+
+      return HttpResponse.json(
+        buildLanePage({
+          entries:
+            cursor === secondCursor
+              ? entries.slice(12, 24)
+              : entries.slice(0, 12),
+          entryIds: entries.map(({ id }) => id),
+          nextCursor: cursor === secondCursor ? thirdCursor : secondCursor,
+        }),
+      )
+    }),
+  )
+
+  render(<WordDictionary word={buildDictionaryWord()} />)
+
+  expect(await screen.findAllByRole('article')).toHaveLength(24)
+  expect(
+    screen.getByText('Entry n124 is temporarily unavailable.'),
+  ).toBeVisible()
 })

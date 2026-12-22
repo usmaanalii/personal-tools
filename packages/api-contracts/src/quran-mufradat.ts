@@ -1,5 +1,8 @@
 import { z } from 'zod'
-import { ExactDictionaryRequestSchema } from './quran-dictionary-request.ts'
+import {
+  DictionaryContinuationSchema,
+  ExactDictionaryRequestSchema,
+} from './quran-dictionary-request.ts'
 
 export const MufradatRequestSchema = ExactDictionaryRequestSchema
 export type MufradatRequest = z.infer<typeof MufradatRequestSchema>
@@ -45,3 +48,24 @@ export const MufradatCompleteResponseSchema = z.union([
 export type MufradatCompleteResponse = z.infer<
   typeof MufradatCompleteResponseSchema
 >
+
+export const MUFRADAT_WORD_PAGE_SIZE = 4
+export const MufradatArticleSchema = MufradatEntrySchema.omit({
+  raw: true,
+  startLine: true,
+  endLine: true,
+})
+export type MufradatArticle = z.infer<typeof MufradatArticleSchema>
+export const MufradatPageRequestSchema = MufradatRequestSchema.safeExtend({
+  cursor: DictionaryContinuationSchema.optional(),
+})
+export const MufradatCollectionSchema = z.object({
+  status: z.enum([
+    'available',
+    'ambiguous',
+    'missing',
+    'temporarily_unavailable',
+  ]),
+  items: z.array(MufradatArticleSchema).max(MUFRADAT_WORD_PAGE_SIZE),
+  nextCursor: DictionaryContinuationSchema.nullable(),
+})

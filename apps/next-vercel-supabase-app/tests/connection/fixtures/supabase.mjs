@@ -151,7 +151,7 @@ const server = createServer((request, response) => {
     }
   }
   if (
-    request.url !== '/functions/v1/quran-reader/v2/chapters' ||
+    request.url !== '/functions/v1/quran-reader/v3/chapters' ||
     request.method !== 'GET'
   ) {
     response.writeHead(404).end()
@@ -169,7 +169,7 @@ const server = createServer((request, response) => {
   }
   response.end(
     JSON.stringify({
-      chapters: [
+      items: [
         {
           id: 1,
           name: 'Al-Fatihah',

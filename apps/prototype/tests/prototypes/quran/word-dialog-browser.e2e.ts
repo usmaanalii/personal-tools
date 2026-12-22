@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { mockQuranContent } from './content-fixture'
+import {
+  mockQuranContent,
+  versePagePattern,
+  getVersePageChapter,
+  fulfillVersePage,
+} from './content-fixture'
 import { buildWord } from '@prototype/quran/quran-fixtures.test-data'
 
 test('keeps keyboard focus in the word dialog and returns it to the last selected word', async ({
@@ -24,7 +29,7 @@ test('keeps keyboard focus in the word dialog and returns it to the last selecte
   await expect(grammar).toHaveAttribute('aria-selected', 'true')
   const dictionaryRequests: string[] = []
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname.endsWith('/dictionary/entries'))
+    if (new URL(request.url()).pathname.endsWith('/dictionaries/lane/entries'))
       dictionaryRequests.push(request.url())
   })
   await page.keyboard.press('ArrowRight')
@@ -55,30 +60,25 @@ test('keeps the same dialog and keyboard focus across an unloaded reader page', 
   page,
 }) => {
   await mockQuranContent(page)
-  await page.route(
-    '**/functions/v1/quran-reader/v2/verses?*',
-    async (route) => {
-      const query = new URL(route.request().url()).searchParams
-      if (query.get('chapter') !== '2') return route.fallback()
-      const firstPage = query.get('page') === '1'
-      const number = firstPage ? 20 : 21
-      const word = buildWord({ chapter: 2, verse: number })
-      return route.fulfill({
-        json: {
-          verses: [
-            {
-              number,
-              arabic: word.arabic,
-              translationHtml: `Translation 2:${number}`,
-              words: [word],
-            },
-          ],
-          translationName: 'Fixture translation',
-          nextPage: firstPage ? 2 : null,
+  await page.route(versePagePattern, async (route) => {
+    const query = new URL(route.request().url()).searchParams
+    if (getVersePageChapter(route) !== 2) return route.fallback()
+    const firstPage = query.get('page') === '1'
+    const number = firstPage ? 20 : 21
+    const word = buildWord({ chapter: 2, verse: number })
+    return fulfillVersePage(route, {
+      verses: [
+        {
+          number,
+          arabic: word.arabic,
+          translationHtml: `Translation 2:${number}`,
+          words: [word],
         },
-      })
-    },
-  )
+      ],
+      translationName: 'Fixture translation',
+      nextPage: firstPage ? 2 : null,
+    })
+  })
   await page.goto('./quran/')
   await page.getByRole('button', { name: 'Chapters' }).click()
   await page.getByRole('button', { name: /^2\s*Al-Baqarah/ }).click()
@@ -164,13 +164,10 @@ test('retains keyboard focus during a grammar retry and restores it after recove
   const pending = new Promise<void>((resolve) => {
     complete = resolve
   })
-  await page.route(
-    '**/functions/v1/quran-reader/v2/verses?*',
-    async (route) => {
-      await pending
-      await route.fulfill({ json: recovered })
-    },
-  )
+  await page.route(versePagePattern, async (route) => {
+    await pending
+    await fulfillVersePage(route, recovered)
+  })
   const retry = dialog.getByRole('button', { name: 'Retry grammar' })
   const beforeRetry = await dialog.boundingBox()
   await retry.focus()

@@ -3,8 +3,8 @@ import AxeBuilder from '@axe-core/playwright'
 import { chapters } from '../../../quran/quran-fixtures.test-data'
 
 test('browses chapters without leaving the reader', async ({ page }) => {
-  await page.route('**/quran-reader/v2/chapters', (route) =>
-    route.fulfill({ json: { chapters } }),
+  await page.route('**/quran-reader/v3/chapters', (route) =>
+    route.fulfill({ json: { items: chapters } }),
   )
   await page.goto('quran-vocabulary/?page=1')
   await page
@@ -23,8 +23,8 @@ test('browses chapters without leaving the reader', async ({ page }) => {
 test('keeps the chapter query when switching between Browse and Search', async ({
   page,
 }) => {
-  await page.route('**/quran-reader/v2/chapters', (route) =>
-    route.fulfill({ json: { chapters } }),
+  await page.route('**/quran-reader/v3/chapters', (route) =>
+    route.fulfill({ json: { items: chapters } }),
   )
   await page.goto('quran-vocabulary/?page=1')
   await page
@@ -47,8 +47,8 @@ test('keeps the chapter query when switching between Browse and Search', async (
 })
 
 test('opens and refreshes the Surah browser', async ({ page }) => {
-  await page.route('**/quran-reader/v2/chapters', (route) =>
-    route.fulfill({ json: { chapters } }),
+  await page.route('**/quran-reader/v3/chapters', (route) =>
+    route.fulfill({ json: { items: chapters } }),
   )
   await page.goto('quran-vocabulary/surahs/')
   await expect(page.getByRole('link', { name: /Al-Fātiḥah/ })).toBeVisible()
@@ -59,8 +59,8 @@ test('opens and refreshes the Surah browser', async ({ page }) => {
 test('opens a chapter and returns to the list with browser Back', async ({
   page,
 }) => {
-  await page.route('**/quran-reader/v2/chapters', (route) =>
-    route.fulfill({ json: { chapters } }),
+  await page.route('**/quran-reader/v3/chapters', (route) =>
+    route.fulfill({ json: { items: chapters } }),
   )
   await page.goto('quran-vocabulary/surahs/')
   await page.getByRole('link', { name: /Al-Baqarah/ }).click()
@@ -82,8 +82,8 @@ test('explains and marks a chapter beginning in the middle of a Mushaf page', as
     meaning: 'The Daybreak',
     verses: 5,
   }
-  await page.route('**/quran-reader/v2/chapters', (route) =>
-    route.fulfill({ json: { chapters: [lastChapter] } }),
+  await page.route('**/quran-reader/v3/chapters', (route) =>
+    route.fulfill({ json: { items: [lastChapter] } }),
   )
   await page.goto('quran-vocabulary/surahs/')
 
@@ -103,8 +103,8 @@ test('keeps chapter browsing usable at a narrow viewport with reduced motion', a
 }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.route('**/quran-reader/v2/chapters', (route) =>
-    route.fulfill({ json: { chapters } }),
+  await page.route('**/quran-reader/v3/chapters', (route) =>
+    route.fulfill({ json: { items: chapters } }),
   )
   await page.goto('quran-vocabulary/surahs/')
   const search = page.getByRole('searchbox', { name: 'Search chapters' })

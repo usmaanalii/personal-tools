@@ -2,10 +2,10 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it } from 'vitest'
-import { http, HttpResponse } from 'msw'
+import { HttpResponse } from 'msw'
 import type { VersesResponse } from '@scratch-pages/api-contracts/quran'
 import App from '../src/app/app'
-import { server, quranEndpoint } from '../src/test-server'
+import { server, mockVersePage } from '../src/test-server'
 import { buildWord } from './quran-fixtures.test-data'
 import { renderWords } from './test-utils/render-word-study'
 
@@ -52,9 +52,9 @@ function mockNavigationPages(
   loadNextPage: (signal: AbortSignal) => Response | Promise<Response>,
 ) {
   server.use(
-    http.get(`${quranEndpoint}/verses`, ({ request }) => {
+    mockVersePage(({ request, params: { chapter } }) => {
       const query = new URL(request.url).searchParams
-      if (query.get('chapter') !== '2') return
+      if (chapter !== '2') return
       if (query.get('page') === '1')
         return HttpResponse.json(buildNavigationPage(1))
       return loadNextPage(request.signal)
@@ -203,7 +203,7 @@ it('discards a pending transition after Escape and a chapter change', async ({
 
 it('keeps the selected tab open when Next moves to the following āyah', async () => {
   server.use(
-    http.get(`${quranEndpoint}/verses`, () =>
+    mockVersePage(() =>
       HttpResponse.json({
         verses: [
           buildNavigationVerse(1, 1, 'Opening word'),

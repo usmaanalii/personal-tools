@@ -2,7 +2,9 @@ import { render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { SearchResults } from './search-results'
 
-it('shows translation text without provider markup', () => {
+it('shows literal translation text when it contains angle brackets', () => {
+  const translation = 'Merciful <example>'
+
   render(
     <SearchResults
       state={{
@@ -13,8 +15,7 @@ it('shows translation text without provider markup', () => {
             verse: 3,
             chapterName: 'Al-Fātiḥah',
             arabic: 'نص',
-            translation:
-              'Merciful<sup>1</sup><img src=x alt="Unexpected translation image" onerror=alert(1)>',
+            translation,
             translationName: 'Translator',
           },
         ],
@@ -26,9 +27,6 @@ it('shows translation text without provider markup', () => {
       onNextPage={() => {}}
     />,
   )
-  expect(screen.getByText('Merciful')).toBeVisible()
-  expect(screen.queryByText(/onerror/)).not.toBeInTheDocument()
-  expect(
-    screen.queryByRole('img', { name: 'Unexpected translation image' }),
-  ).not.toBeInTheDocument()
+
+  expect(screen.getByText(translation)).toBeVisible()
 })

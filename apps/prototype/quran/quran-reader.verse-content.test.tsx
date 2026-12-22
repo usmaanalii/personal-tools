@@ -3,14 +3,18 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import App from '../src/app/app'
 import { http, HttpResponse } from 'msw'
-import { server, quranEndpoint } from '../src/test-server'
+import {
+  server,
+  chapterCatalogueEndpoint,
+  mockVersePage,
+} from '../src/test-server'
 import { renderReader } from './quran-reader.test-render'
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
 it('shows the Bismillah before chapter 2 only on its first page and omits it for chapters 1 and 9', async () => {
   server.use(
-    http.get(`${quranEndpoint}/verses`, ({ request }) => {
+    mockVersePage(({ request }) => {
       const page = Number(new URL(request.url).searchParams.get('page'))
       return HttpResponse.json({
         verses: [
@@ -49,7 +53,7 @@ it('shows verse loading when changing chapters and the new translation when read
   const { user } = await renderReader()
   const pending = Promise.withResolvers<Response>()
   onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
-  server.use(http.get(`${quranEndpoint}/verses`, () => pending.promise))
+  server.use(mockVersePage(() => pending.promise))
   await user.click(screen.getByRole('button', { name: /^NEXT/ }))
 
   expect(screen.getByRole('status')).toHaveTextContent('Loading verses…')
@@ -82,9 +86,9 @@ it('shows verse loading when changing chapters and the new translation when read
 describe('Quran API content', () => {
   it('shows the API chapter and its verses with translation attribution', async () => {
     server.use(
-      http.get(`${quranEndpoint}/chapters`, () =>
+      http.get(chapterCatalogueEndpoint, () =>
         HttpResponse.json({
-          chapters: [
+          items: [
             {
               id: 112,
               name: 'Al-Ikhlas',
@@ -96,7 +100,7 @@ describe('Quran API content', () => {
           ],
         }),
       ),
-      http.get(`${quranEndpoint}/verses`, () =>
+      mockVersePage(() =>
         HttpResponse.json({
           verses: [
             {
@@ -127,8 +131,7 @@ describe('Quran request recovery and pagination', () => {
   it('cancels the previous verse request when another chapter is opened', async () => {
     const olderRequest = new Promise<AbortSignal>((started) => {
       server.use(
-        http.get(`${quranEndpoint}/verses`, async ({ request }) => {
-          const chapter = new URL(request.url).searchParams.get('chapter')
+        mockVersePage(async ({ request, params: { chapter } }) => {
           if (chapter === '1') {
             started(request.signal)
             await new Promise<void>((resolve) =>
@@ -168,7 +171,7 @@ describe('Quran request recovery and pagination', () => {
 
   it('lets readers retry chapter loading after an unavailable response', async () => {
     server.use(
-      http.get(`${quranEndpoint}/chapters`, () =>
+      http.get(chapterCatalogueEndpoint, () =>
         HttpResponse.json({ error: 'private server detail' }, { status: 503 }),
       ),
     )
@@ -195,9 +198,9 @@ describe('Quran request recovery and pagination', () => {
     const secondPageText = 'Al-Baqarah page 2 translation.'
 
     server.use(
-      http.get(`${quranEndpoint}/verses`, ({ request }) => {
+      mockVersePage(({ request, params: { chapter } }) => {
         const query = new URL(request.url).searchParams
-        if (query.get('chapter') !== '2') return
+        if (chapter !== '2') return
 
         const page = Number(query.get('page'))
         if (page !== 1 && page !== 2)
@@ -264,11 +267,7 @@ describe('Quran request recovery and pagination', () => {
 
   it('hides old verses when a new chapter fails and lets readers retry', async () => {
     const { user } = await renderReader()
-    server.use(
-      http.get(`${quranEndpoint}/verses`, () =>
-        HttpResponse.json({}, { status: 502 }),
-      ),
-    )
+    server.use(mockVersePage(() => HttpResponse.json({}, { status: 502 })))
     await user.click(screen.getByRole('button', { name: /NEXT/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'temporarily unavailable',
@@ -287,7 +286,7 @@ describe('Quran request recovery and pagination', () => {
 describe('Translation attribution', () => {
   it('shows the supplied translation and translator attribution', async () => {
     server.use(
-      http.get(`${quranEndpoint}/verses`, () =>
+      mockVersePage(() =>
         HttpResponse.json({
           verses: [
             {

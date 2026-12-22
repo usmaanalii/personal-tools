@@ -5,7 +5,12 @@ import { z } from 'zod'
 import { WordSchema } from '@scratch-pages/api-contracts/quran'
 import { importCorpus } from '@prototype/scripts/quran-data/corpus'
 import { enrichGrammar } from 'edge-functions/quran-reader/morphology'
-import { mockQuranContent } from './content-fixture'
+import {
+  mockQuranContent,
+  versePagePattern,
+  getVersePageChapter,
+  fulfillVersePage,
+} from './content-fixture'
 
 // Pinned verse/reference fixture; both dictionaries use the actual local Deno
 // entry point and generated source assets. This proves browser continuation
@@ -47,14 +52,14 @@ test('reads expanded Lane pages and original Mufradāt for an Al-Baqarah word', 
   )
   expect(verses.verses[0]?.words?.[1]?.grammar?.status).toBe('available')
   await mockQuranContent(page)
-  await page.route('**/functions/v1/quran-reader/v2/verses?*', (route) =>
-    new URL(route.request().url()).searchParams.get('chapter') === '2'
-      ? route.fulfill({ json: verses })
+  await page.route(versePagePattern, (route) =>
+    getVersePageChapter(route) === 2
+      ? fulfillVersePage(route, verses)
       : route.fallback(),
   )
   const requests: string[] = []
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname.endsWith('/dictionary/entries'))
+    if (new URL(request.url()).pathname.endsWith('/dictionaries/lane/entries'))
       requests.push(request.url())
   })
   await page.goto('./quran/')

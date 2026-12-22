@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { mockQuranContent } from './content-fixture'
+import {
+  mockQuranContent,
+  versePagePattern,
+  fulfillVersePage,
+} from './content-fixture'
 import { importCorpus } from '@prototype/scripts/quran-data/corpus'
 import { WordGrammarSchema } from '@scratch-pages/api-contracts/quran'
 
@@ -131,29 +135,25 @@ test('shows the beginning of the next word after reading to the end of an analys
   const morphology = importCorpus(
     '(1:1:3:1)\t{l\tDET\tPREFIX|Al+\n(1:1:3:2)\tr~aHoma`ni\tADJ\tSTEM|POS:ADJ|LEM:r~aHoma`n|ROOT:rHm|MS|GEN\n(1:1:4:1)\t{l\tDET\tPREFIX|Al+\n(1:1:4:2)\tr~aHiymi\tADJ\tSTEM|POS:ADJ|LEM:raHiym|ROOT:rHm|MS|GEN',
   ).chapters['1']
-  await page.route('**/functions/v1/quran-reader/v2/verses?*', (route) =>
-    route.fulfill({
-      json: {
-        ...response,
-        verses: response.verses.map((verse) => ({
-          ...verse,
-          words: verse.words?.map((word) => {
-            const record =
-              morphology?.words[
-                `${word.chapter}:${word.verse}:${word.position}`
-              ]
-            if (!record) return word
-            return {
-              ...word,
-              arabic: record.arabic,
-              grammar: WordGrammarSchema.parse({
-                status: 'available',
-                segments: record.segments,
-              }),
-            }
-          }),
-        })),
-      },
+  await page.route(versePagePattern, (route) =>
+    fulfillVersePage(route, {
+      ...response,
+      verses: response.verses.map((verse) => ({
+        ...verse,
+        words: verse.words?.map((word) => {
+          const record =
+            morphology?.words[`${word.chapter}:${word.verse}:${word.position}`]
+          if (!record) return word
+          return {
+            ...word,
+            arabic: record.arabic,
+            grammar: WordGrammarSchema.parse({
+              status: 'available',
+              segments: record.segments,
+            }),
+          }
+        }),
+      })),
     }),
   )
   await page.goto('./quran/')

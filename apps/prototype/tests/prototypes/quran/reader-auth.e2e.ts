@@ -336,40 +336,42 @@ test('restores root grouping after refresh and opens the saved word with the key
     new URL('quran/', baseURL).href,
     'library-fixture',
   )
-  await page.route('**/quran-reader/v2/word-details?**', (route) =>
-    route.fulfill({
-      headers: { 'access-control-allow-origin': '*' },
-      json: {
-        word: {
-          chapter: 2,
-          verse: 6,
-          position: 3,
-          arabic: 'كَفَرُواْ',
-          transliteration: null,
-        },
-        translation: {
-          status: 'missing',
-          source: 'Quran Foundation',
-          language: 'en',
-        },
-        grammar: {
-          source: 'Quranic Arabic Corpus 0.4',
-          result: {
-            status: 'available',
-            segments: [
-              {
-                kind: 'stem',
-                arabic: 'كَفَرُواْ',
-                partOfSpeech: 'Verb',
-                root: 'كفر',
-                lemma: 'كَفَرَ',
-                features: [],
-              },
-            ],
+  await page.route(
+    '**/quran-reader/v3/chapters/2/verses/6/words/3?**',
+    (route) =>
+      route.fulfill({
+        headers: { 'access-control-allow-origin': '*' },
+        json: {
+          word: {
+            chapter: 2,
+            verse: 6,
+            position: 3,
+            arabic: 'كَفَرُواْ',
+            transliteration: null,
+          },
+          translation: {
+            status: 'missing',
+            source: 'Quran Foundation',
+            language: 'en',
+          },
+          grammar: {
+            source: 'Quranic Arabic Corpus 0.4',
+            result: {
+              status: 'available',
+              segments: [
+                {
+                  kind: 'stem',
+                  arabic: 'كَفَرُواْ',
+                  partOfSpeech: 'Verb',
+                  root: 'كفر',
+                  lemma: 'كَفَرَ',
+                  features: [],
+                },
+              ],
+            },
           },
         },
-      },
-    }),
+      }),
   )
   await page.route(
     '**/functions/v1/prototype-quran-vocabulary-learning',

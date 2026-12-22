@@ -16,39 +16,36 @@ test('fits the built coverage page and supports keyboard lookup on a narrow scre
   expectNoAxeViolations,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 })
-  await page.route(
-    '**/functions/v1/quran-reader/v2/coverage/lookup?*',
-    (route) => {
-      const params = new URL(route.request().url()).searchParams
-      if (params.get('mode') !== 'word' || params.get('query') !== 'أظلم')
-        return route.fulfill({ status: 404 })
+  await page.route('**/functions/v1/quran-reader/v3/coverage?*', (route) => {
+    const params = new URL(route.request().url()).searchParams
+    if (params.get('mode') !== 'word' || params.get('query') !== 'أظلم')
+      return route.fulfill({ status: 404 })
 
-      return route.fulfill({
-        json: {
-          mode: 'word',
-          total: 1,
-          nextCursor: null,
-          occurrences: [
-            {
-              chapter: 2,
-              verse: 20,
-              position: 11,
-              spelling: 'أَظْلَمَ',
-              analyses: [
-                {
-                  segment: 1,
-                  root: 'ظلم',
-                  lemma: 'أَظْلَمَ',
-                  lane: { status: 'indexed', basis: 'root', count: 2 },
-                  mufradat: { status: 'missing' },
-                },
-              ],
-            },
-          ],
-        },
-      })
-    },
-  )
+    return route.fulfill({
+      json: {
+        mode: 'word',
+        total: 1,
+        nextCursor: null,
+        items: [
+          {
+            chapter: 2,
+            verse: 20,
+            position: 11,
+            spelling: 'أَظْلَمَ',
+            analyses: [
+              {
+                segment: 1,
+                root: 'ظلم',
+                lemma: 'أَظْلَمَ',
+                lane: { status: 'indexed', basis: 'root', count: 2 },
+                mufradat: { status: 'missing' },
+              },
+            ],
+          },
+        ],
+      },
+    })
+  })
   await page.goto('./quran-data-coverage/')
   const query = page.getByRole('textbox', { name: 'Arabic query' })
   await query.fill('أظلم')

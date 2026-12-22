@@ -1,7 +1,7 @@
 import { act, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { http, HttpResponse } from 'msw'
-import { server, quranEndpoint } from '../src/test-server'
+import { HttpResponse } from 'msw'
+import { server, mockVersePage } from '../src/test-server'
 import { renderReader } from './quran-reader.test-render'
 
 afterEach(() => window.history.pushState({}, '', '/'))
@@ -13,9 +13,8 @@ it('cancels the earlier request and focuses the latest verse selection', async (
   onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   const started = Promise.withResolvers<Request>()
   server.use(
-    http.get(`${quranEndpoint}/verses`, ({ request }) => {
-      const params = new URL(request.url).searchParams
-      if (params.get('chapter') === '2') {
+    mockVersePage(({ request, params: { chapter } }) => {
+      if (chapter === '2') {
         started.resolve(request)
         return pending.promise
       }
@@ -63,8 +62,8 @@ it('cancels a pending verse jump when a chapter is selected', async ({
   onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   const started = Promise.withResolvers<Request>()
   server.use(
-    http.get(`${quranEndpoint}/verses`, ({ request }) => {
-      if (new URL(request.url).searchParams.get('chapter') === '2') {
+    mockVersePage(({ request, params: { chapter } }) => {
+      if (chapter === '2') {
         started.resolve(request)
         return pending.promise
       }
@@ -109,8 +108,8 @@ it('does not highlight a verse from a cancelled jump in another chapter', async 
   onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   const started = Promise.withResolvers<Request>()
   server.use(
-    http.get(`${quranEndpoint}/verses`, ({ request }) => {
-      if (new URL(request.url).searchParams.get('chapter') === '2') {
+    mockVersePage(({ request, params: { chapter } }) => {
+      if (chapter === '2') {
         started.resolve(request)
 
         return pending.promise
@@ -157,7 +156,7 @@ it('cancels a pending verse jump when the reader changes page', async ({
   onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   const started = Promise.withResolvers<Request>()
   server.use(
-    http.get(`${quranEndpoint}/verses`, ({ request }) => {
+    mockVersePage(({ request }) => {
       const params = new URL(request.url).searchParams
       if (params.get('page') === '13') {
         started.resolve(request)
@@ -217,7 +216,7 @@ it('does not restore a cancelled highlight when the reader later opens that page
       }),
     )
   server.use(
-    http.get(`${quranEndpoint}/verses`, ({ request }) => {
+    mockVersePage(({ request }) => {
       const params = new URL(request.url).searchParams
       if (params.get('page') === '2') return secondPage()
       return HttpResponse.json({
@@ -260,8 +259,8 @@ it('cancels a pending search jump when a bookmark is opened', async ({
   onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   const started = Promise.withResolvers<Request>()
   server.use(
-    http.get(`${quranEndpoint}/verses`, ({ request }) => {
-      if (new URL(request.url).searchParams.get('chapter') === '2') {
+    mockVersePage(({ request, params: { chapter } }) => {
+      if (chapter === '2') {
         started.resolve(request)
         return pending.promise
       }

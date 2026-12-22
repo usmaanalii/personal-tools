@@ -4,7 +4,10 @@ import type {
   SearchRequest,
   SearchResponse,
 } from '@scratch-pages/api-contracts/quran-search'
-import { getSearchResults } from '../src/features/quran/quran-api'
+import {
+  getSearchResults,
+  InvalidQuranCursor,
+} from '../src/features/quran/quran-api'
 import { SearchResults } from './search-results'
 
 type SearchPanelProps = {
@@ -39,7 +42,7 @@ export function SearchPanel({
   const [response, setResponse] = useState<
     | SearchResponse
     | { status: 'loading' }
-    | { status: 'error'; input: SearchRequest }
+    | { status: 'error'; input: SearchRequest; restart: boolean }
     | null
   >(null)
   const request = useRef<AbortController | null>(null)
@@ -59,8 +62,13 @@ export function SearchPanel({
       const result = await getSearchResults(input, controller.signal)
 
       if (!controller.signal.aborted) setResponse(result)
-    } catch {
-      if (!controller.signal.aborted) setResponse({ status: 'error', input })
+    } catch (cause) {
+      if (!controller.signal.aborted)
+        setResponse({
+          status: 'error',
+          input,
+          restart: cause instanceof InvalidQuranCursor,
+        })
     } finally {
       if (request.current === controller) request.current = null
     }
@@ -178,7 +186,13 @@ export function SearchPanel({
           onSelect={onSelectResult ?? onOpenVerse}
           getVerseHref={getVerseHref}
           onRetry={() => {
-            if (response.status === 'error') void search(response.input)
+            if (response.status !== 'error') return
+            if (response.restart) {
+              searchPage(null)
+              return
+            }
+
+            void search(response.input)
           }}
           onNextPage={searchPage}
         />

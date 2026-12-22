@@ -4,7 +4,11 @@ import App from '../../src/app/app'
 import { mockVocabularyPage } from '../test-utils/vocabulary-learning'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { quranEndpoint, server } from '../../src/test-server'
+import {
+  server,
+  chapterCatalogueEndpoint,
+  searchEndpoint,
+} from '../../src/test-server'
 
 afterEach(() => window.history.replaceState({}, '', '/'))
 
@@ -24,7 +28,7 @@ test('shows Quran search at its direct address', async () => {
 
 test('shows an English result linked to its ayah', async () => {
   server.use(
-    http.get(`${quranEndpoint}/search`, ({ request }) => {
+    http.get(searchEndpoint, ({ request }) => {
       const params = new URL(request.url).searchParams
       if (
         params.get('query') !== 'mercy' ||
@@ -34,7 +38,7 @@ test('shows an English result linked to its ayah', async () => {
 
       return HttpResponse.json({
         status: 'ready',
-        results: [
+        items: [
           {
             chapter: 1,
             verse: 3,
@@ -44,7 +48,7 @@ test('shows an English result linked to its ayah', async () => {
             translationName: 'Translation',
           },
         ],
-        nextPage: null,
+        nextCursor: null,
         coverage: 'complete',
       })
     }),
@@ -114,11 +118,11 @@ test('offers the requested ayah in the reader', async () => {
 
 test('puts the submitted query and language in the address', async () => {
   server.use(
-    http.get(`${quranEndpoint}/search`, () =>
+    http.get(searchEndpoint, () =>
       HttpResponse.json({
         status: 'ready',
-        results: [],
-        nextPage: null,
+        items: [],
+        nextCursor: null,
         coverage: 'complete',
         matchingAyahs: 0,
       }),
@@ -184,7 +188,7 @@ test('shows an error for an invalid ayah reference', async () => {
 test('retries loading chapter data for a reference', async () => {
   server.use(
     http.get(
-      `${quranEndpoint}/chapters`,
+      chapterCatalogueEndpoint,
       () => new HttpResponse(null, { status: 503 }),
       { once: true },
     ),
@@ -227,14 +231,14 @@ test('offers a return to the reader from Quran search', async () => {
 
 test('continues a restored search using its language and next page', async () => {
   server.use(
-    http.get(`${quranEndpoint}/search`, ({ request }) => {
+    http.get(searchEndpoint, ({ request }) => {
       const params = new URL(request.url).searchParams
       if (params.get('language') !== 'english')
         return new HttpResponse(null, { status: 400 })
-      const nextPage = params.get('page') === '2'
+      const nextPage = params.get('cursor') === '2'
       return HttpResponse.json({
         status: 'ready',
-        results: [
+        items: [
           {
             chapter: 1,
             verse: nextPage ? 4 : 3,
@@ -244,7 +248,7 @@ test('continues a restored search using its language and next page', async () =>
             translationName: 'Translation',
           },
         ],
-        nextPage: nextPage ? null : '2',
+        nextCursor: nextPage ? null : '2',
         coverage: 'complete',
       })
     }),
@@ -311,7 +315,7 @@ test('shows chapter loading while checking a reference', async ({
   onTestFinished(() =>
     response.resolve(new HttpResponse(null, { status: 503 })),
   )
-  server.use(http.get(`${quranEndpoint}/chapters`, () => response.promise))
+  server.use(http.get(chapterCatalogueEndpoint, () => response.promise))
   window.history.replaceState(
     {},
     '',
@@ -331,10 +335,10 @@ test('shows chapter loading while checking a reference', async ({
 
 test('rejects a search result whose ayah is outside the chapter', async () => {
   server.use(
-    http.get(`${quranEndpoint}/search`, () =>
+    http.get(searchEndpoint, () =>
       HttpResponse.json({
         status: 'ready',
-        results: [
+        items: [
           {
             chapter: 1,
             verse: 99,
@@ -344,7 +348,7 @@ test('rejects a search result whose ayah is outside the chapter', async () => {
             translationName: 'Translation',
           },
         ],
-        nextPage: null,
+        nextCursor: null,
         coverage: 'complete',
       }),
     ),
@@ -389,7 +393,7 @@ test('sets automatic direction for the search input', async () => {
 test('moves focus to search when retrying chapter data', async () => {
   server.use(
     http.get(
-      `${quranEndpoint}/chapters`,
+      chapterCatalogueEndpoint,
       () => new HttpResponse(null, { status: 503 }),
       { once: true },
     ),
@@ -411,14 +415,14 @@ test('moves focus to search when retrying chapter data', async () => {
 
 test('shows an Arabic search result linked to its ayah', async () => {
   server.use(
-    http.get(`${quranEndpoint}/search`, ({ request }) => {
+    http.get(searchEndpoint, ({ request }) => {
       const params = new URL(request.url).searchParams
       if (params.get('query') !== 'رحمة' || params.get('language') !== 'arabic')
         return new HttpResponse(null, { status: 400 })
 
       return HttpResponse.json({
         status: 'ready',
-        results: [
+        items: [
           {
             chapter: 1,
             verse: 3,
@@ -428,7 +432,7 @@ test('shows an Arabic search result linked to its ayah', async () => {
             translationName: 'Translation',
           },
         ],
-        nextPage: null,
+        nextCursor: null,
         coverage: 'complete',
       })
     }),

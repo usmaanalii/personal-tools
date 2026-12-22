@@ -20,7 +20,7 @@ Fill in `.env.local`, then open http://localhost:3000 to check the connection. Y
 
 Use `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from the existing Supabase project. These are server-only variables in this app. Do not use `NEXT_PUBLIC_`, secret keys, or service-role keys. Local environment files are ignored by Git. No new database tables or schema changes are needed.
 
-The server calls `/functions/v1/quran-reader/v2/chapters` with the configured publishable key and validates the JSON with Zod. The reader accepts a GET without an Origin header on this operation. The browser calls only the same-origin Next route. The route returns 503 for missing configuration and a safe 502 for upstream failures, timeouts or invalid JSON. Requests bypass the cache.
+The server calls `/functions/v1/quran-reader/v3/chapters` with the configured publishable key and validates the JSON with Zod. The reader accepts a GET without an Origin header on this operation. The browser calls only the same-origin Next route. The route returns 503 for missing configuration and a safe 502 for upstream failures, timeouts or invalid JSON. Requests bypass the cache.
 
 ## Google sign-in
 

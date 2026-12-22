@@ -1,12 +1,12 @@
 /// <reference lib="es2024.promise" />
 import { screen, within } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
-import { http, HttpResponse } from 'msw'
+import { HttpResponse } from 'msw'
 import {
   WordGrammarSchema,
   type VersesResponse,
 } from '@scratch-pages/api-contracts/quran'
-import { server, quranEndpoint } from '../src/test-server'
+import { server, mockVersePage } from '../src/test-server'
 import { buildWord } from './quran-fixtures.test-data'
 import { importCorpus } from '../scripts/quran-data/corpus'
 import { renderWords } from './test-utils/render-word-study'
@@ -39,9 +39,9 @@ it('retries grammar on the current verse page and keeps the verse, meaning and k
   onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   const requests: string[] = []
   server.use(
-    http.get(`${quranEndpoint}/verses`, ({ request }) => {
+    mockVersePage(({ request, params: { chapter } }) => {
       const params = new URL(request.url).searchParams
-      requests.push(`${params.get('chapter')}:${params.get('page')}`)
+      requests.push(`${chapter}:${params.get('page')}`)
       return pending.promise
     }),
   )
@@ -101,9 +101,9 @@ it('updates the selected word indicators when grammar retry returns fresh availa
   await user.click(word)
   const details = within(screen.getByRole('dialog'))
   server.use(
-    http.get(`${quranEndpoint}/verses`, ({ request }) => {
+    mockVersePage(({ request, params: { chapter } }) => {
       const params = new URL(request.url).searchParams
-      if (params.get('chapter') !== '1' || params.get('page') !== '1')
+      if (chapter !== '1' || params.get('page') !== '1')
         return new HttpResponse(null, { status: 404 })
 
       return HttpResponse.json({
@@ -156,9 +156,9 @@ it('clears the old source outage when grammar recovers without availability meta
   await user.click(word)
   const details = within(screen.getByRole('dialog'))
   server.use(
-    http.get(`${quranEndpoint}/verses`, ({ request }) => {
+    mockVersePage(({ request, params: { chapter } }) => {
       const params = new URL(request.url).searchParams
-      if (params.get('chapter') !== '1' || params.get('page') !== '1')
+      if (chapter !== '1' || params.get('page') !== '1')
         return new HttpResponse(null, { status: 404 })
       return HttpResponse.json({
         verses: [
@@ -191,7 +191,7 @@ it('keeps the meaning visible when a verse-based grammar retry fails and can rec
   })
   await user.click(word)
   const details = within(screen.getByRole('dialog'))
-  server.use(http.get(`${quranEndpoint}/verses`, () => pending.promise))
+  server.use(mockVersePage(() => pending.promise))
   await user.click(details.getByRole('button', { name: 'Retry grammar' }))
   expect(details.getByRole('status')).toHaveTextContent('Loading grammar…')
   expect(details.getByText('In (the) name')).toBeVisible()
@@ -201,7 +201,7 @@ it('keeps the meaning visible when a verse-based grammar retry fails and can rec
   ).toBeVisible()
   expect(details.getByText('In (the) name')).toBeVisible()
   server.use(
-    http.get(`${quranEndpoint}/verses`, () =>
+    mockVersePage(() =>
       HttpResponse.json({
         verses: [
           {

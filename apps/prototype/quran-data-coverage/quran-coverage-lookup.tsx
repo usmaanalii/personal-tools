@@ -3,12 +3,12 @@ import {
   CoverageLookupRequestSchema,
   type CoverageDictionaryStatus,
   type CoverageLookupRequest,
-  type CoverageLookupResponse,
+  type CoveragePageResponse,
 } from '@scratch-pages/api-contracts/quran-coverage'
 import { lookupCoverage } from '../src/features/quran/quran-api'
 
 type LookupQuery = Pick<CoverageLookupRequest, 'mode' | 'query'>
-type WordResult = Extract<CoverageLookupResponse, { mode: 'word' }>
+type WordResult = Extract<CoveragePageResponse, { mode: 'word' }>
 type Continuation = {
   request: { mode: 'word'; query: string; cursor: string }
   previous: WordResult
@@ -18,13 +18,13 @@ type LookupAttempt = { request: LookupQuery; previous?: never } | Continuation
 type LookupState =
   | { status: 'idle' | 'invalid' }
   | { status: 'pending'; attempt: LookupAttempt }
-  | { status: 'ready'; result: CoverageLookupResponse; submitted: LookupQuery }
+  | { status: 'ready'; result: CoveragePageResponse; submitted: LookupQuery }
   | { status: 'page_failed'; attempt: Continuation }
   | { status: 'failed'; submitted: LookupQuery }
 
 function appendOccurrences(
   { request, previous }: Continuation,
-  next: CoverageLookupResponse,
+  next: CoveragePageResponse,
 ): WordResult {
   if (
     next.mode !== 'word' ||
@@ -36,7 +36,7 @@ function appendOccurrences(
 
   return {
     ...next,
-    occurrences: [...previous.occurrences, ...next.occurrences],
+    items: [...previous.items, ...next.items],
   }
 }
 
@@ -53,8 +53,8 @@ function lookupStatus(state: LookupState) {
       if (result.total === 0) return 'No Corpus occurrences found.'
 
       const count = `${result.total} Corpus occurrences`
-      if (result.mode === 'word' && result.occurrences.length < result.total)
-        return `${count}, showing ${result.occurrences.length}`
+      if (result.mode === 'word' && result.items.length < result.total)
+        return `${count}, showing ${result.items.length}`
       return count
     }
     case 'failed':
@@ -236,12 +236,12 @@ export function QuranCoverageLookup() {
   )
 }
 
-function CoverageResults({ result }: { result: CoverageLookupResponse }) {
+function CoverageResults({ result }: { result: CoveragePageResponse }) {
   return (
     <>
       {result.mode === 'word' && (
         <ol className="space-y-2 pl-5">
-          {result.occurrences.map(
+          {result.items.map(
             ({ chapter, verse, position, spelling, analyses }) => (
               <li key={`${chapter}:${verse}:${position}`}>
                 <bdi lang="ar" dir="rtl">

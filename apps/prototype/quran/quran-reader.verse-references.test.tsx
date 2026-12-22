@@ -1,7 +1,11 @@
 import { screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
-import { server, quranEndpoint } from '../src/test-server'
+import {
+  server,
+  chapterCatalogueEndpoint,
+  mockVersePage,
+} from '../src/test-server'
 import { renderReader } from './quran-reader.test-render'
 
 afterEach(() => window.history.pushState({}, '', '/'))
@@ -139,9 +143,9 @@ it('reports a malformed reference', async () => {
 
 it('explains when the requested chapter is unavailable', async () => {
   server.use(
-    http.get(`${quranEndpoint}/chapters`, () =>
+    http.get(chapterCatalogueEndpoint, () =>
       HttpResponse.json({
-        chapters: [
+        items: [
           {
             id: 1,
             name: 'Al-Fātiḥah',
@@ -168,9 +172,9 @@ it('explains when the requested chapter is unavailable', async () => {
 
 it('rejects verse zero even when the chapter is unavailable', async () => {
   server.use(
-    http.get(`${quranEndpoint}/chapters`, () =>
+    http.get(chapterCatalogueEndpoint, () =>
       HttpResponse.json({
-        chapters: [
+        items: [
           {
             id: 1,
             name: 'Al-Fātiḥah',
@@ -213,9 +217,9 @@ it.each(['0:1', '115:1', '1:0', '1:287'])(
 
 it('loads and focuses a verse on an unloaded page', async () => {
   server.use(
-    http.get(`${quranEndpoint}/verses`, ({ request }) => {
+    mockVersePage(({ request, params: { chapter } }) => {
       const params = new URL(request.url).searchParams
-      if (params.get('chapter') === '2' && params.get('page') === '13') {
+      if (chapter === '2' && params.get('page') === '13') {
         return HttpResponse.json({
           verses: [
             {
@@ -249,7 +253,7 @@ it('loads and focuses a verse on an unloaded page', async () => {
 
 it('reports when a requested verse is missing from the loaded page', async () => {
   server.use(
-    http.get(`${quranEndpoint}/verses`, () =>
+    mockVersePage(() =>
       HttpResponse.json({
         verses: [{ number: 1, arabic: 'نص', translationHtml: 'Opening.' }],
         translationName: 'Translator',

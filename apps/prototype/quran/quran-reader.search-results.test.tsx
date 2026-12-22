@@ -1,7 +1,11 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
-import { server, quranEndpoint } from '../src/test-server'
+import {
+  server,
+  chapterCatalogueEndpoint,
+  searchEndpoint,
+} from '../src/test-server'
 import { renderReader } from './quran-reader.test-render'
 
 afterEach(() => window.history.pushState({}, '', '/'))
@@ -73,11 +77,11 @@ it('restores the saved Search scroll offset when returning from Read', async () 
 
 it('shows attributed, limited results without displaying the broader provider total', async () => {
   server.use(
-    http.get(`${quranEndpoint}/search`, ({ request }) => {
+    http.get(searchEndpoint, ({ request }) => {
       expect(new URL(request.url).searchParams.get('query')).toBe('mercy')
       return HttpResponse.json({
         status: 'ready',
-        results: [
+        items: [
           {
             chapter: 1,
             verse: 3,
@@ -87,7 +91,7 @@ it('shows attributed, limited results without displaying the broader provider to
             translationName: 'M.A.S. Abdel Haleem',
           },
         ],
-        nextPage: null,
+        nextCursor: null,
         coverage: 'limited',
         matchingAyahs: 95,
       })
@@ -114,11 +118,11 @@ it('shows attributed, limited results without displaying the broader provider to
 
 it('identifies unknown coverage when a search page is empty', async () => {
   server.use(
-    http.get(`${quranEndpoint}/search`, () =>
+    http.get(searchEndpoint, () =>
       HttpResponse.json({
         status: 'ready',
-        results: [],
-        nextPage: null,
+        items: [],
+        nextCursor: null,
         coverage: 'unknown',
         matchingAyahs: 95,
       }),
@@ -141,11 +145,11 @@ it('identifies unknown coverage when a search page is empty', async () => {
 
 it('reports no matching ayat without a limited-coverage notice for a complete search', async () => {
   server.use(
-    http.get(`${quranEndpoint}/search`, () =>
+    http.get(searchEndpoint, () =>
       HttpResponse.json({
         status: 'ready',
-        results: [],
-        nextPage: null,
+        items: [],
+        nextCursor: null,
         coverage: 'complete',
         matchingAyahs: 0,
       }),
@@ -171,7 +175,7 @@ it('reports no matching ayat without a limited-coverage notice for a complete se
 it('shows the matching ayah total and restores the Arabic query and result focus on return', async () => {
   const query = 'العالمين'
   server.use(
-    http.get(`${quranEndpoint}/search`, ({ request }) => {
+    http.get(searchEndpoint, ({ request }) => {
       const params = new URL(request.url).searchParams
       const results =
         params.get('query') === query && params.get('language') === 'arabic'
@@ -188,8 +192,8 @@ it('shows the matching ayah total and restores the Arabic query and result focus
           : []
       return HttpResponse.json({
         status: 'ready',
-        results,
-        nextPage: null,
+        items: results,
+        nextCursor: null,
         coverage: 'complete',
         matchingAyahs: results.length,
       })
@@ -221,12 +225,12 @@ it('marks the matching Arabic word with its diacritics and keeps the full ayah t
   const word = 'ٱلْعَـٰلَمِينَ'
   const arabic = `${prefix}${word}`
   server.use(
-    http.get(`${quranEndpoint}/search`, () =>
+    http.get(searchEndpoint, () =>
       HttpResponse.json({
         status: 'ready',
-        nextPage: null,
+        nextCursor: null,
         coverage: 'limited',
-        results: [
+        items: [
           {
             chapter: 1,
             verse: 2,
@@ -260,12 +264,12 @@ it('marks the matching Arabic word with its diacritics and keeps the full ayah t
 it('keeps an ayah unmarked when a match range cuts through a word', async () => {
   const arabic = 'ٱلرَّحْمَٰنُ'
   server.use(
-    http.get(`${quranEndpoint}/search`, () =>
+    http.get(searchEndpoint, () =>
       HttpResponse.json({
         status: 'ready',
-        nextPage: null,
+        nextCursor: null,
         coverage: 'limited',
-        results: [
+        items: [
           {
             chapter: 55,
             verse: 1,
@@ -296,10 +300,10 @@ it('keeps an ayah unmarked when a match range cuts through a word', async () => 
 it('opens a search result in a later chapter and restores focus to the result on return', async () => {
   const resultName = /Ar-Raḥmān 55:1/
   server.use(
-    http.get(`${quranEndpoint}/search`, () =>
+    http.get(searchEndpoint, () =>
       HttpResponse.json({
         status: 'ready',
-        results: [
+        items: [
           {
             chapter: 55,
             verse: 1,
@@ -309,7 +313,7 @@ it('opens a search result in a later chapter and restores focus to the result on
             translationName: 'M.A.S. Abdel Haleem',
           },
         ],
-        nextPage: null,
+        nextCursor: null,
         coverage: 'complete',
       }),
     ),
@@ -334,15 +338,15 @@ it('opens a search result in a later chapter and restores focus to the result on
 it('keeps the ayah total and keyboard focus through pagination and return from Read', async () => {
   const query = 'الرحمن'
   server.use(
-    http.get(`${quranEndpoint}/search`, ({ request }) => {
-      const secondPage = new URL(request.url).searchParams.get('page') === '2'
+    http.get(searchEndpoint, ({ request }) => {
+      const secondPage = new URL(request.url).searchParams.get('cursor') === '2'
 
       return HttpResponse.json({
         status: 'ready',
         coverage: 'complete',
         matchingAyahs: 21,
-        nextPage: secondPage ? null : '2',
-        results: [
+        nextCursor: secondPage ? null : '2',
+        items: [
           {
             chapter: 1,
             verse: secondPage ? 3 : 2,
@@ -391,9 +395,9 @@ it('keeps the ayah total and keyboard focus through pagination and return from R
 
 it('clears a result navigation error after selecting an available verse', async () => {
   server.use(
-    http.get(`${quranEndpoint}/chapters`, () =>
+    http.get(chapterCatalogueEndpoint, () =>
       HttpResponse.json({
-        chapters: [
+        items: [
           {
             id: 1,
             name: 'Al-Fātiḥah',
@@ -405,10 +409,10 @@ it('clears a result navigation error after selecting an available verse', async 
         ],
       }),
     ),
-    http.get(`${quranEndpoint}/search`, () =>
+    http.get(searchEndpoint, () =>
       HttpResponse.json({
         status: 'ready',
-        results: [
+        items: [
           {
             chapter: 2,
             verse: 255,
@@ -426,7 +430,7 @@ it('clears a result navigation error after selecting an available verse', async 
             translationName: 'Translator',
           },
         ],
-        nextPage: null,
+        nextCursor: null,
         coverage: 'limited',
       }),
     ),

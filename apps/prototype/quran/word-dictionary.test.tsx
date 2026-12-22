@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
-import { server, quranEndpoint } from '../src/test-server'
+import { server } from '../src/test-server'
 import { buildLanePage, buildWord } from './quran-fixtures.test-data'
 import { importCorpus } from '../scripts/quran-data/corpus'
 import {
@@ -13,7 +13,7 @@ import {
 import { WordDictionary } from './word-dictionary'
 import { buildLaneEntry } from './test-utils/lane-entry'
 
-const endpoint = `${quranEndpoint}/dictionary/entries`
+const endpoint = '*/functions/v1/quran-reader/v3/dictionaries/lane/entries'
 
 function buildDictionaryWord() {
   const segments = importCorpus(

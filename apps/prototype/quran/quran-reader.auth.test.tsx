@@ -6,7 +6,7 @@ import App from '../src/app/app'
 import type { Auth, EmailLinkAuth, Session } from '@scratch-pages/auth'
 import type { CallbackResult } from '../src/app/auth-callback'
 import { createSupabaseAuth } from '../src/app/supabase-auth'
-import { quranEndpoint, server } from '../src/test-server'
+import { server, chapterCatalogueEndpoint } from '../src/test-server'
 
 function renderWithSession(
   initial: Session,
@@ -215,7 +215,7 @@ it('keeps the current account and offers retry when sign-out fails', async ({
 
 it('offers a fresh sign-in when the callback fails even if chapters are unavailable', async () => {
   server.use(
-    http.get(`${quranEndpoint}/chapters`, () =>
+    http.get(chapterCatalogueEndpoint, () =>
       HttpResponse.json({}, { status: 503 }),
     ),
   )

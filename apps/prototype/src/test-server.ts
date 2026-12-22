@@ -1,4 +1,6 @@
 import { http, HttpResponse } from 'msw'
+import { VersesResponseSchema } from '@scratch-pages/api-contracts/quran-reading'
+import { buildVersePageFixture } from '../quran/quran-fixtures.test-data'
 import { setupServer } from 'msw/node'
 import { getSupabaseConfig } from './app/supabase-config'
 import { chapters, alFatihah } from '../quran/quran-fixtures.test-data'
@@ -7,10 +9,36 @@ if (!config) throw new Error('Supabase test configuration is missing.')
 
 export const quranEndpoint = `${config.supabaseUrl}/functions/v1/quran-reader/v2`
 
+export const searchEndpoint = `${config.supabaseUrl}/functions/v1/quran-reader/v3/search`
+
+export const chapterCatalogueEndpoint = `${config.supabaseUrl}/functions/v1/quran-reader/v3/chapters`
+
+export function mockVersePage(
+  respond: (input: {
+    request: Request
+    params: { chapter: string }
+  }) => Response | undefined | Promise<Response | undefined>,
+) {
+  return http.get<{ chapter: string }>(
+    `${config?.supabaseUrl}/functions/v1/quran-reader/v3/chapters/:chapter/verses`,
+    async ({ request, params }) => {
+      const response = await respond({ request, params })
+      if (!response?.ok) return response
+
+      const page = VersesResponseSchema.parse(await response.json())
+
+      return HttpResponse.json(
+        buildVersePageFixture(Number(params.chapter), page),
+      )
+    },
+  )
+}
+
 export const server = setupServer(
-  http.get(`${quranEndpoint}/chapters`, () => HttpResponse.json({ chapters })),
-  http.get(`${quranEndpoint}/verses`, ({ request }) => {
-    const chapter = new URL(request.url).searchParams.get('chapter')
+  http.get(chapterCatalogueEndpoint, () =>
+    HttpResponse.json({ items: chapters }),
+  ),
+  mockVersePage(({ params: { chapter } }) => {
     const verses =
       chapter === '1'
         ? alFatihah

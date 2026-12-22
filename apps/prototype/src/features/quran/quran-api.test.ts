@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
-import { quranEndpoint, server } from '../../test-server'
+import { server } from '../../test-server'
 import { getChapters, getVerses } from './quran-api'
 
-it('returns the v2 chapter list and ignores extra response fields', async () => {
+it('returns the v3 chapter catalogue and ignores extra response fields', async () => {
   const chapters = [
     {
       id: 1,
@@ -16,8 +16,8 @@ it('returns the v2 chapter list and ignores extra response fields', async () => 
   ]
 
   server.use(
-    http.get(`${quranEndpoint}/chapters`, () =>
-      HttpResponse.json({ chapters, futureField: true }),
+    http.get('*/functions/v1/quran-reader/v3/chapters', () =>
+      HttpResponse.json({ items: chapters, futureField: true }),
     ),
   )
 
@@ -27,12 +27,12 @@ it('returns the v2 chapter list and ignores extra response fields', async () => 
 })
 
 it.each([
-  { reason: 'the chapter list is empty', payload: { chapters: [] } },
-  { reason: 'chapter details are missing', payload: { chapters: [{ id: 1 }] } },
+  { reason: 'the chapter list is empty', payload: { items: [] } },
+  { reason: 'chapter details are missing', payload: { items: [{ id: 1 }] } },
   {
     reason: 'a chapter has an unknown revelation place',
     payload: {
-      chapters: [
+      items: [
         {
           id: 1,
           name: 'Name',
@@ -46,7 +46,7 @@ it.each([
   },
 ])('rejects the response when $reason', async ({ payload }) => {
   server.use(
-    http.get('*/functions/v1/quran-reader/v2/chapters', () =>
+    http.get('*/functions/v1/quran-reader/v3/chapters', () =>
       HttpResponse.json(payload),
     ),
   )
@@ -55,23 +55,19 @@ it.each([
   )
 })
 
-it('returns the supplied translator attribution and inert translation text', async () => {
+it('returns v3 verse text and translator attribution', async () => {
   server.use(
-    http.get('*/functions/v1/quran-reader/v2/verses', () =>
+    http.get('*/functions/v1/quran-reader/v3/chapters/1/verses', () =>
       HttpResponse.json({
-        verses: [
-          {
-            number: 1,
-            arabic: 'نص',
-            translationHtml: 'Translation<sup>1</sup><script>unsafe()</script>',
-          },
-        ],
+        chapter: 1,
+        items: [{ number: 1, arabic: 'نص', translation: 'Translation' }],
         translationName: 'An independently selected translation',
         nextPage: null,
         futureField: true,
       }),
     ),
   )
+
   expect(await getVerses(1, 1, new AbortController().signal)).toEqual({
     verses: [{ number: 1, arabic: 'نص', translation: 'Translation' }],
     translationName: 'An independently selected translation',
@@ -82,26 +78,33 @@ it('returns the supplied translator attribution and inert translation text', asy
 it.each([
   {
     reason: 'the verse list is empty',
-    payload: { verses: [], translationName: 'Translator', nextPage: null },
+    payload: {
+      chapter: 1,
+      items: [],
+      translationName: 'Translator',
+      nextPage: null,
+    },
   },
   {
     reason: 'translator attribution is missing',
     payload: {
-      verses: [{ number: 1, arabic: 'نص', translationHtml: 'Text' }],
+      chapter: 1,
+      items: [{ number: 1, arabic: 'نص', translation: 'Text' }],
       nextPage: null,
     },
   },
   {
     reason: 'the next page exceeds the supported page limit',
     payload: {
-      verses: [{ number: 1, arabic: 'نص', translationHtml: 'Text' }],
+      chapter: 1,
+      items: [{ number: 1, arabic: 'نص', translation: 'Text' }],
       translationName: 'Translator',
       nextPage: 16,
     },
   },
 ])('rejects the response when $reason', async ({ payload }) => {
   server.use(
-    http.get('*/functions/v1/quran-reader/v2/verses', () =>
+    http.get('*/functions/v1/quran-reader/v3/chapters/1/verses', () =>
       HttpResponse.json(payload),
     ),
   )
@@ -112,9 +115,10 @@ it.each([
 
 it('rejects nonsequential verse pagination', async () => {
   server.use(
-    http.get('*/functions/v1/quran-reader/v2/verses', () =>
+    http.get('*/functions/v1/quran-reader/v3/chapters/1/verses', () =>
       HttpResponse.json({
-        verses: [{ number: 1, arabic: 'نص', translationHtml: 'Text' }],
+        chapter: 1,
+        items: [{ number: 1, arabic: 'نص', translation: 'Text' }],
         translationName: 'Translator',
         nextPage: 3,
       }),
@@ -135,17 +139,16 @@ it('rejects a chapter request with an already aborted signal', async () => {
 
 it('preserves valid word meanings when only their grammar response is malformed', async () => {
   server.use(
-    http.get('*/functions/v1/quran-reader/v2/verses', () =>
+    http.get('*/functions/v1/quran-reader/v3/chapters/1/verses', () =>
       HttpResponse.json({
-        verses: [
+        chapter: 1,
+        items: [
           {
             number: 1,
             arabic: 'بِسْمِ',
-            translationHtml: 'In the name',
+            translation: 'In the name',
             words: [
               {
-                chapter: 1,
-                verse: 1,
                 position: 1,
                 arabic: 'بِسْمِ',
                 meaning: 'In (the) name',
@@ -179,37 +182,9 @@ it.each([
   { reason: 'the word list is empty', words: [] },
   { reason: 'word details are missing', words: [{ position: 1 }] },
   {
-    reason: 'a word belongs to another chapter',
-    words: [
-      {
-        chapter: 2,
-        verse: 1,
-        position: 1,
-        arabic: 'نص',
-        meaning: null,
-        transliteration: null,
-      },
-    ],
-  },
-  {
-    reason: 'a word belongs to another verse',
-    words: [
-      {
-        chapter: 1,
-        verse: 2,
-        position: 1,
-        arabic: 'نص',
-        meaning: null,
-        transliteration: null,
-      },
-    ],
-  },
-  {
     reason: 'word positions do not start at one',
     words: [
       {
-        chapter: 1,
-        verse: 1,
         position: 2,
         arabic: 'نص',
         meaning: null,
@@ -219,9 +194,10 @@ it.each([
   },
 ])('returns verse text without words when $reason', async ({ words }) => {
   server.use(
-    http.get('*/functions/v1/quran-reader/v2/verses', () =>
+    http.get('*/functions/v1/quran-reader/v3/chapters/1/verses', () =>
       HttpResponse.json({
-        verses: [{ number: 1, arabic: 'نص', translationHtml: 'Text', words }],
+        chapter: 1,
+        items: [{ number: 1, arabic: 'نص', translation: 'Text', words }],
         translationName: 'Translator',
         nextPage: null,
       }),
