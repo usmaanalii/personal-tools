@@ -2,6 +2,22 @@
 
 23 December 2026 · Proposed
 
+## Visual revision
+
+The first proposal gave too many controls the same outlined treatment. This revision gives the Arabic, its meaning and the next action distinct visual priorities. Desktop has a deep green navigation rail and a separate annotation column. On phones, named navigation stays at the bottom and the meaning sits under the selected passage. The same lime highlight marks the Arabic word and its reference in the annotation.
+
+{{evidence: revision-wide-lookup}}
+
+{{evidence: proposal-phone, revision-lookup-guest}}
+
+The revised palette pairs ink `#152821` and reading paper `#fcfdf9` with annotation tint `#edf3ea`, navigation `#142a22` and selection `#d9ed9e`. A text label, placement and contrast work alongside the highlight. The annotation has one filled action. Word stepping, close and details use lower emphasis with 44 CSS px design targets. The library groups words with spacing and ruled rows.
+
+Geist provides the interface type. Noto Naskh Arabic is used in the review frames to show Arabic hierarchy and line membership. Production Mushaf still requires the approved QUL page glyphs and layout. Both review fonts are distributed under the SIL Open Font License. [Geist](https://github.com/google/fonts/tree/main/ofl/geist) · [Noto Naskh Arabic](https://github.com/google/fonts/tree/main/ofl/notonaskharabic)
+
+{{evidence: revision-landscape-lookup, revision-large-targets, revision-vocabulary-library}}
+
+The next choice is the visual direction. Preserve the existing journey and state requirements whichever visual treatment is approved. The audit scores remain attached to the baseline. The revised review sheet was rendered in Chrome at 320 × 640, 390 × 844, 844 × 390 and 1440 × 900. Checked overflowing containers and links at all four sizes and ran automated WCAG A/AA checks on the static design sheet at phone and desktop widths. These checks cover the review artifact.
+
 ## Decision
 
 Keep the Mushaf as the default entry and preserve the selected Arabic line while showing its contextual meaning. Give **Read**, **Find** and **Vocabulary** permanent, named destinations in the normal reading mode. A reader can inspect meanings without signing in. Offer an aayah-by-aayah word view with larger controls for readers who need easier targeting, text scaling or linear navigation.
@@ -21,7 +37,7 @@ This proposal covers the current product functions. A short, self-directed revie
 
 {{evidence: baseline-phone-read, baseline-phone-more, baseline-phone-word}}
 
-{{evidence: baseline-landscape-word, proposal-landscape}}
+{{evidence: baseline-landscape-word, revision-landscape-lookup}}
 
 {{evidence: baseline-320-controls}}
 
@@ -63,7 +79,7 @@ The current reader provides a recognisable Mushaf, traceable meanings, exact wor
 
 All three show the same reading and lookup task.
 
-{{evidence: alternative-page, alternative-aayah, alternative-word}}
+{{evidence: revision-alternative-page, revision-alternative-aayah, revision-alternative-word}}
 
 | Direction              | Advantages                                                                                                                                                                         | Trade-offs                                                                                                                                                     |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -73,9 +89,9 @@ All three show the same reading and lookup task.
 
 The direction exercise drew on publication margins, bilingual reference typography, index cards, botanical labels, annotated scores, map overlays and a field-guide annotation system. The last was assigned by the Impeccable seed `seed:7abb90fd67fab589` and appears here as a margin beside a stable reading surface. Orienteering's independent overlay held on clarity and informed the selected-word marker, applied only to the word's visual state. Dense web modules contributed aligned groups for the library. Crouwel's grid contributed a consistent alignment system. The gardens map reinforced distinct regions for reading and tools. Ornamental contour lines, tiny typography, constructed Arabic and map-like shapes were unsuitable for the task. The owner has yet to choose a direction.
 
-### Proposed visual and interaction rules
+### First iteration visual and interaction rules
 
-{{evidence: proposal-phone, proposal-wide, large-targets}}
+{{evidence: proposal-wide}}
 
 - A cool indigo shell frames a neutral reading surface. Use ink `#171e31`, shell `#202a48`, action `#303d72`, panel `#eef1f8`, selected-word tint `#ffecad` and distinct error and known treatments. Give high contrast to labels, focus and state. Use text or underline as well as colour for learned status.
 - Use one workhorse sans for the interface and the approved QUL glyphs and fonts for production Mushaf. Use shaping-safe, language-tagged Arabic for aayah text and glossary views. The visual frames use locally available fonts and QUL Unicode text as review material. Production must verify attribution and exact page/font pairing.
@@ -87,15 +103,15 @@ The direction exercise drew on publication margins, bilingual reference typograp
 
 ### Read and find
 
-{{evidence: read-guest, find-chapter, find-search, find-empty}}
+{{evidence: revision-read-guest, revision-find-chapter, revision-find-search, revision-find-empty}}
 
 ### Track known words
 
-{{evidence: vocabulary-guest, vocabulary-library, known-coverage, sign-in, save-failure, known-undo}}
+{{evidence: revision-vocabulary-guest, revision-vocabulary-library, revision-known-coverage, revision-sign-in, revision-save-failure, revision-known-undo}}
 
 ### Optional recall
 
-{{evidence: review}}
+{{evidence: revision-review}}
 
 Every entry below lists the visible result and how the reader reaches or leaves it. Page references and progress examples in the screen designs are fixtures.
 
