@@ -47,6 +47,27 @@ it('requests a magic link with a fixed callback and sets a private proof cookie'
   )
 })
 
+it('returns 403 without sending a magic link for a cross-origin request', async () => {
+  vi.stubEnv('AUTH_ORIGIN', site)
+  vi.stubEnv('SUPABASE_URL', provider)
+  vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_fixture')
+  const send = vi.fn(() => HttpResponse.json({}))
+  server.use(http.post(`${provider}/auth/v1/otp`, send))
+  const request = new NextRequest(`${site}/auth/email-link`, {
+    method: 'POST',
+    headers: {
+      origin: 'https://outside.example',
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ email: 'reader@example.test' }),
+  })
+
+  const response = await POST(request)
+
+  expect(response.status).toBe(403)
+  expect(send).not.toHaveBeenCalled()
+})
+
 it('reports throttling without exposing the provider response or setting cookies', async () => {
   vi.stubEnv('AUTH_ORIGIN', site)
   vi.stubEnv('SUPABASE_URL', provider)
