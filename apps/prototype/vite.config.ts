@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { isBuiltin } from 'node:module'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
@@ -8,6 +9,9 @@ import { z } from 'zod'
 const includeQuranComMushafPreview =
   process.env.VITE_QURAN_COM_MUSHAF_PREVIEW === 'true'
 const appRoot = fileURLToPath(new URL('.', import.meta.url))
+const edgeFunctionsRoot = fileURLToPath(
+  new URL('../../supabase/functions/', import.meta.url),
+)
 const policyEffectiveDate = process.env.VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE
 
 const policyContactSchema = z.object({
@@ -54,6 +58,19 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    {
+      name: 'prototype-browser-dependencies',
+      apply: 'build',
+      generateBundle() {
+        if (this.environment.config.consumer !== 'client') return
+
+        for (const id of this.getModuleIds()) {
+          const external = id.replace(/^\0?__vite-browser-external:/u, '')
+          if (id.startsWith(edgeFunctionsRoot) || isBuiltin(external))
+            this.error(`Prototype browser build cannot import ${id}`)
+        }
+      },
+    },
     {
       name: 'prototype-policy-contact',
       transformIndexHtml(html) {
