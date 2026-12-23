@@ -64,6 +64,38 @@ function buildReview() {
   return { question, store }
 }
 
+test('shows the same image letter on the answer and its selected screenshot', async () => {
+  const user = userEvent.setup()
+  const { question, store } = buildReview()
+
+  render(
+    <DesignReview
+      recordId={recordId}
+      questions={[{ ...question, options: [...question.options].reverse() }]}
+      store={store}
+    />,
+  )
+
+  const answerLabel = 'Image B · Keep full-screen details'
+  await user.click(await screen.findByRole('radio', { name: answerLabel }))
+  await user.click(screen.getByRole('button', { name: 'Publish decision' }))
+
+  const selected = await screen.findByRole('figure', {
+    name: 'Selected design',
+  })
+  expect(
+    within(selected).getByRole('link', {
+      name: 'Open screenshot: Image B · Full-screen details',
+    }),
+  ).toHaveAttribute('href', '/full-screen.png')
+  expect(within(selected).getByText('Image B')).toBeVisible()
+  expect(
+    within(
+      screen.getByRole('list', { name: 'Word details decision history' }),
+    ).getByText(answerLabel),
+  ).toBeVisible()
+})
+
 test('shows the published answer and its permanent link after reopening the design record', async () => {
   const user = userEvent.setup()
   const { question, store } = buildReview()
@@ -73,7 +105,9 @@ test('shows the published answer and its permanent link after reopening the desi
   const review = within(screen.getByRole('region', { name: 'Word details' }))
 
   await user.click(
-    await review.findByRole('radio', { name: 'Approve the bottom sheet' }),
+    await review.findByRole('radio', {
+      name: 'Image A · Approve the bottom sheet',
+    }),
   )
   await user.type(
     review.getByRole('textbox', { name: 'Rationale (optional)' }),
@@ -120,7 +154,7 @@ test('asks a signed-out reviewer to sign in and keeps the choices readable', asy
   expect(
     await screen.findByRole('link', { name: 'Sign in to publish a decision' }),
   ).toHaveAttribute('href', expect.stringMatching(/\/sign-in\/$/))
-  expect(screen.getByText('Approve the bottom sheet')).toBeVisible()
+  expect(screen.getByText('Image A · Approve the bottom sheet')).toBeVisible()
   expect(
     screen.queryByRole('button', { name: 'Publish decision' }),
   ).not.toBeInTheDocument()
@@ -135,7 +169,9 @@ test('collapses an answered question and lets the owner reopen it to change the 
   )
 
   await user.click(
-    await screen.findByRole('radio', { name: 'Approve the bottom sheet' }),
+    await screen.findByRole('radio', {
+      name: 'Image A · Approve the bottom sheet',
+    }),
   )
   await user.click(screen.getByRole('button', { name: 'Publish decision' }))
 
@@ -145,7 +181,7 @@ test('collapses an answered question and lets the owner reopen it to change the 
   expect(
     screen.getByRole('link', { name: 'Link to this decision' }),
   ).toBeVisible()
-  const answer = screen.getByLabelText('Approve the bottom sheet')
+  const answer = screen.getByLabelText('Image A · Approve the bottom sheet')
   expect(answer).not.toBeVisible()
 
   await user.click(change)
@@ -162,13 +198,15 @@ test('shows the latest selected screenshot and tucks away the other option', asy
   )
 
   await user.click(
-    await screen.findByRole('radio', { name: 'Approve the bottom sheet' }),
+    await screen.findByRole('radio', {
+      name: 'Image A · Approve the bottom sheet',
+    }),
   )
   await user.click(screen.getByRole('button', { name: 'Publish decision' }))
   const change = await screen.findByText('Change decision', { exact: true })
   await user.click(change)
   await user.click(
-    screen.getByRole('radio', { name: 'Keep full-screen details' }),
+    screen.getByRole('radio', { name: 'Image B · Keep full-screen details' }),
   )
   await user.click(screen.getByRole('button', { name: 'Publish decision' }))
 

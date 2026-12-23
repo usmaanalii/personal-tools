@@ -32,11 +32,30 @@ type ReviewQuestion = {
   }[]
 }
 
+function getQuestionWithImageLabels(question: ReviewQuestion) {
+  const figures = question.figures.map((figure, index) => ({
+    ...figure,
+    imageLabel: `Image ${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[index] ?? index + 1}`,
+  }))
+  const options = question.options.map((option) => ({
+    ...option,
+    imageLabel: figures.find(({ id }) => id === option.evidence)?.imageLabel,
+  }))
+
+  return { ...question, figures, options }
+}
+
+type LabelledReviewQuestion = ReturnType<typeof getQuestionWithImageLabels>
+
+function getAnswerLabel(label: string, imageLabel?: string) {
+  return imageLabel ? `${imageLabel} · ${label}` : label
+}
+
 function ReviewFigures({
   figures,
   selected = false,
 }: {
-  readonly figures: ReviewQuestion['figures']
+  readonly figures: LabelledReviewQuestion['figures']
   readonly selected?: boolean
 }) {
   if (figures.length === 0) return null
@@ -55,8 +74,10 @@ function ReviewFigures({
             href={figure.src}
             target="_blank"
             rel="noreferrer"
-            aria-label={`Open screenshot: ${figure.state}`}
+            aria-label={`Open screenshot: ${figure.imageLabel} · ${figure.state}`}
+            className="block"
           >
+            <strong className="mb-1 block text-sm">{figure.imageLabel}</strong>
             <img
               src={figure.src}
               alt={figure.alt}
@@ -83,12 +104,18 @@ function getDecisionHref(recordId: string, decisionId: string) {
   return url.href
 }
 
-function DecisionEntry({ decision }: { readonly decision: SavedDecision }) {
+function DecisionEntry({
+  decision,
+  imageLabel,
+}: {
+  readonly decision: SavedDecision
+  readonly imageLabel?: string
+}) {
   const anchor = `decision-${decision.id}`
 
   return (
     <li id={anchor} className="my-3 break-words">
-      <strong>{decision.answer_label}</strong>
+      <strong>{getAnswerLabel(decision.answer_label, imageLabel)}</strong>
       {' · '}
       <time dateTime={decision.decided_at}>
         {decision.decided_at.slice(0, 10)}
@@ -113,7 +140,7 @@ function ReviewAnswer({
   store,
   onSaved,
 }: {
-  readonly question: ReviewQuestion
+  readonly question: LabelledReviewQuestion
   readonly recordId: string
   readonly store: DesignReviewStore
   readonly onSaved: (decision: SavedDecision) => void
@@ -175,7 +202,7 @@ function ReviewAnswer({
         >
           {question.question}
         </legend>
-        {question.options.map(({ id, label }) => (
+        {question.options.map(({ id, label, imageLabel }) => (
           <label
             key={id}
             className="flex min-h-11 cursor-pointer items-center gap-3 rounded-ui-control border border-ui-border px-3"
@@ -187,7 +214,7 @@ function ReviewAnswer({
               required
               className="size-4 accent-ui-primary"
             />
-            {label}
+            {getAnswerLabel(label, imageLabel)}
           </label>
         ))}
         <label className="mt-2 grid gap-1">
@@ -304,7 +331,8 @@ export function DesignReview({
           Could not load published decisions. Reload this page to try again.
         </p>
       )}
-      {questions.map((question) => {
+      {questions.map((reviewQuestion) => {
+        const question = getQuestionWithImageLabels(reviewQuestion)
         const answers = entries.filter(
           ({ question_id }) => question_id === question.id,
         )
@@ -339,8 +367,8 @@ export function DesignReview({
           <>
             <p className="font-semibold">{question.question}</p>
             <ul>
-              {question.options.map(({ id, label }) => (
-                <li key={id}>{label}</li>
+              {question.options.map(({ id, label, imageLabel }) => (
+                <li key={id}>{getAnswerLabel(label, imageLabel)}</li>
               ))}
             </ul>
           </>
@@ -356,7 +384,15 @@ export function DesignReview({
             {answers.length > 0 && (
               <ol aria-label={`${question.title} decision history`}>
                 {answers.map((decision) => (
-                  <DecisionEntry key={decision.id} decision={decision} />
+                  <DecisionEntry
+                    key={decision.id}
+                    decision={decision}
+                    imageLabel={
+                      decision === latest
+                        ? selectedFigures[0]?.imageLabel
+                        : undefined
+                    }
+                  />
                 ))}
               </ol>
             )}
