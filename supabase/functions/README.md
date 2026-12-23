@@ -31,7 +31,7 @@ The catalogue uses the shared Zod schemas and the signed-in handlers' request sc
 
 Update the route declarations used by the handler and the matching operation in `scripts/api-docs/`. Reuse the handler's request and response schemas. Remove the catalogue entry when removing a route, and keep a deprecated entry while its compatibility route still serves requests. Changes to the public subset require owner approval.
 
-Regenerate the reference with the commands above. Run `pnpm test:api-docs` (Node 24, Python 3.11 or later, and the frozen viewer install below) and `pnpm test:functions`. The first checks the OpenAPI structure and routes against the active deployment configuration. The existing handler tests compare representative chapter and account-deletion exchanges with the generated request and response schemas, statuses, and bearer requirements. Hosted gateway behavior is verified separately.
+Regenerate the reference with the commands above. Run `pnpm test:api-docs` (Node 24, Python 3.11 or later, and the frozen viewer install below) and `pnpm test:functions`. The first checks the OpenAPI structure and routes against the active deployment configuration. For each added or changed operation, use a representative handler test to check the status, response body and relevant headers against the generated OpenAPI document. Include a no-body response or an alternate outcome when callers depend on that distinction. Hosted gateway behavior is verified separately.
 
 The downloadable OpenAPI 3.1 JSON can be used with another viewer. Scalar is installed separately from the generator, and Redocly validates the document in the test suite.
 
