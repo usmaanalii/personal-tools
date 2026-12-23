@@ -2,6 +2,8 @@
 
 23 December 2026 · Proposed
 
+[Browse the screen and UI state demonstrations](#screen-and-ui-state-demonstrations).
+
 ## Current design
 
 The reader uses one uninterrupted reading surface, a quiet navigation rail on wide screens and a separate word annotation. One action leads the annotation. In narrow layouts, Aayah view gives the selected passage a stable reference and larger word controls. The on-page cue introduces both word lookup and the larger-target view.
@@ -118,34 +120,120 @@ The direction exercise drew on publication margins, bilingual reference typograp
 
 ## Journey and state inventory
 
-### Read and find
+Every entry below lists the visible result and how the reader reaches or leaves it. Page references and progress examples in the screen designs are fixtures.
 
-{{evidence: interaction-read-guest, interaction-find-chapter, interaction-find-search, interaction-find-empty}}
+| Surface                  | Entry, states and visible result                                                                                                                                                                                                                                                                                     | Transition or exit                                                                                                                                                                                                                  | Screen evidence                                                                                                               |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Read or resume           | First open starts at page 1, with an optional cue to tap Arabic. A known checkpoint opens the saved page and names its location. Direct page, aayah and word links take precedence over the checkpoint for that visit.                                                                                               | Deliberate reading pagination or page jump updates the checkpoint. Returning from Library or Search restores its own origin.                                                                                                        | [Read or resume](#read-or-resume)                                                                                             |
+| Reader load and format   | Reserve canonical page geometry during load. Show page-level Retry and Browse on failure. If the canonical font or page asset fails, offer accessible aayah text when available. Dense pages retain canonical lines.                                                                                                 | Retry only the failed content. Change reading layout at the same aayah. Test short landscape and larger text on real pages.                                                                                                         | [Reader loading and fallback](#reader-loading-and-fallback)                                                                   |
+| Paging and jump          | Previous, labelled current page and Next are accessible without swipe. Page jump shows the valid 1–604 range, uses a numeric input, and displays an in-place error when invalid. Start and end disable impossible directions.                                                                                        | A successful jump commits the location. Cancel changes neither the page nor the checkpoint. Gesture is an optional shortcut with equivalent controls.                                                                               | [Page jump](#page-jump)                                                                                                       |
+| Find a Surah             | Show Arabic, number, transliteration and opening page. Narrow by supported name or number. Show independent loading, no-match, load failure and retry.                                                                                                                                                               | Open the exact Surah start aayah, including Surahs starting partway through a page. Back restores the browse list, text and focus.                                                                                                  | [Browse Surahs](#browse-surahs)                                                                                               |
+| Search Quran             | Accept Arabic, English and references. Show the scope, query, result count when available, and matching Arabic or source excerpt. For empty results, suggest testing spelling or the reference format. For coverage limitations, label partial results.                                                              | Reset clears the query and returns focus to input. Retry preserves text. Opening a result shows its aayah and a return action with scroll and focus restoration.                                                                    | [Search Quran](#search-quran)                                                                                                 |
+| Inspect a word           | Inline pending state holds the selected occurrence, with contextual gloss and source when available. No gloss: “A meaning is unavailable for this word.” Network error: keep Arabic with Retry. Include exact aayah and word position.                                                                               | Next or previous changes word and updates the location, crossing page boundaries when possible. Close and Back restore focus to the word, or to the aayah control if the word is gone.                                              | [Word lookup and details](#word-lookup-and-details)                                                                           |
+| Sign in                  | Guest can read and inspect a gloss. From a save intent, show the reference, Google and email flows, and a cancel path. Validation is inline. Submitted email opens check-email status and resend if supported. Expired confirmation links get a restart path.                                                        | Success returns to the original word or Library. Cancel returns to the previous state. Expired sessions preserve the intended context without promising a save.                                                                     | [Sign in and return](#sign-in-and-return)                                                                                     |
+| Mark known and undo      | Eligible signed-in word offers “Mark as known”. Pending disables repeat submits. Confirmed status changes to Known with removal available. Save failure keeps prior confirmed state. Removal offers an inline Undo and an accessible status.                                                                         | Failure can retry the affected word. A conflicting newer update reloads the authoritative state and explains the outcome. Library row removal focuses the next surviving row or the list summary when empty.                        | [Mark known, remove and Undo](#mark-known-remove-and-undo)                                                                    |
+| Coverage and preferences | Known highlighting toggle, per-page coverage denominator, excluded occurrence count. Ineligible identity cannot be marked known. If coverage cannot be verified, show unavailable with Retry where applicable.                                                                                                       | Preference stays set when page changes. Coverage updates after confirmed mutations. A failed coverage fetch leaves the Arabic and word meaning usable.                                                                              | [Reading settings and coverage](#reading-settings-and-coverage)                                                               |
+| Vocabulary library       | Guest prompt, signed-in empty prompt, loading with stable layout, full list, zero filtered matches, failure, more results and pagination failure. Search Arabic or English. Group Recent, Surah or Root. Support chronological sorting, original Surah, grammatical type, exact root and annotation spelling choice. | Reset restores defaults and focuses search. Filter changes restart results and shareable settings persist. Failed pagination keeps loaded items. A grammar-source failure offers the supported alternate and retains other choices. | [Vocabulary library states](#vocabulary-library-states) · [Vocabulary filters and grouping](#vocabulary-filters-and-grouping) |
+| Origins and unknown data | Word rows show known identity, gloss at the original occurrence and origin reference. No verified root and temporarily unavailable annotations have separate explanations. A word in multiple root groups counts once.                                                                                               | Opening an origin anchors to the exact word and keeps the reading checkpoint. Back restores state in the library. A stale origin can still show the saved entry with an explanation.                                                | [Saved words and their origins](#saved-words-and-their-origins)                                                               |
+| Optional review          | Start a finite queue from known vocabulary, show position and prompt, reveal the gloss, then self-rate. Keep aayah context within reach. Show completion, empty queue and interrupted-session return.                                                                                                                | Resume an unfinished session with the same position. “Review again” and “I remembered” record the session result if approved. Known status changes through an explicit user action.                                                 | [Optional recall](#optional-recall)                                                                                           |
 
-### Track known words
+## Screen and UI state demonstrations
 
-{{evidence: interaction-vocabulary-guest, interaction-vocabulary-library, interaction-known-coverage, interaction-sign-in, interaction-save-failure, interaction-known-undo}}
+Each journey in the [inventory](#journey-and-state-inventory) has rendered examples. The figures show proposed screens and UI states with sample data. Figures that extend below a phone viewport show the full scrollable design. Use the groups below to find the relevant controls, transitions and recovery states.
+
+- [Read or resume](#read-or-resume) · [Reader loading and fallback](#reader-loading-and-fallback) · [Page jump](#page-jump)
+- [Browse Surahs](#browse-surahs) · [Search Quran](#search-quran) · [Word lookup and details](#word-lookup-and-details)
+- [Sign in and return](#sign-in-and-return) · [Mark known, remove and Undo](#mark-known-remove-and-undo) · [Reading settings and coverage](#reading-settings-and-coverage)
+- [Vocabulary library states](#vocabulary-library-states) · [Vocabulary filters and grouping](#vocabulary-filters-and-grouping) · [Saved words and their origins](#saved-words-and-their-origins)
+- [Optional recall](#optional-recall)
+
+### Read or resume
+
+{{evidence: interaction-read-guest, coverage-resume-reading, coverage-return-to-search}}
+
+{{evidence: coverage-direct-word}}
+
+### Reader loading and fallback
+
+{{evidence: interaction-large-targets, coverage-reader-loading, coverage-reader-failure}}
+
+{{evidence: coverage-reader-fallback}}
+
+### Page jump
+
+{{evidence: coverage-page-jump, coverage-page-invalid, coverage-paging-boundaries}}
+
+### Browse Surahs
+
+{{evidence: interaction-find-chapter, coverage-surah-filtered, coverage-surah-loading}}
+
+{{evidence: coverage-surah-empty, coverage-surah-failure}}
+
+### Search Quran
+
+{{evidence: interaction-find-search, interaction-find-empty, coverage-search-ready}}
+
+{{evidence: coverage-search-arabic, coverage-search-keyboard, coverage-search-loading}}
+
+{{evidence: coverage-search-no-results, coverage-search-partial, coverage-search-failure}}
+
+### Word lookup and details
+
+{{evidence: interaction-lookup-guest, interaction-wide-lookup, interaction-landscape-lookup}}
+
+{{evidence: coverage-word-details, coverage-word-loading, coverage-word-no-gloss}}
+
+{{evidence: coverage-word-failure, coverage-word-ineligible}}
+
+### Sign in and return
+
+{{evidence: interaction-sign-in, coverage-sign-in-invalid, coverage-sign-in-sending}}
+
+{{evidence: coverage-sign-in-email, coverage-sign-in-failure, coverage-sign-in-expired}}
+
+{{evidence: coverage-session-expired, coverage-sign-in-library}}
+
+### Mark known, remove and Undo
+
+{{evidence: coverage-known-ready, coverage-known-pending, coverage-known-confirmed}}
+
+{{evidence: coverage-known-save-failure, coverage-known-undo, coverage-known-removing}}
+
+{{evidence: coverage-known-remove-failure, coverage-known-conflict}}
+
+### Reading settings and coverage
+
+{{evidence: interaction-known-coverage, coverage-coverage-unavailable, coverage-coverage-off}}
+
+{{evidence: coverage-reader-known-mark}}
+
+### Vocabulary library states
+
+{{evidence: interaction-vocabulary-guest, coverage-library-empty, coverage-library-loading}}
+
+{{evidence: coverage-library-no-matches, coverage-library-failure, coverage-library-loading-more}}
+
+{{evidence: coverage-library-pagination-failure}}
+
+### Vocabulary filters and grouping
+
+{{evidence: interaction-vocabulary-library, coverage-library-filters, coverage-library-recent}}
+
+{{evidence: coverage-library-surah, coverage-grammar-unavailable}}
+
+### Saved words and their origins
+
+{{evidence: coverage-library-roots-partial, coverage-origin-stale, coverage-library-remove}}
+
+{{evidence: coverage-library-remove-last, coverage-origin-return}}
 
 ### Optional recall
 
-{{evidence: interaction-review}}
+This is a separate proposal for owner review.
 
-Every entry below lists the visible result and how the reader reaches or leaves it. Page references and progress examples in the screen designs are fixtures.
+{{evidence: coverage-review-prompt, coverage-review-answer, coverage-review-complete}}
 
-| Surface                  | Entry, states and visible result                                                                                                                                                                                                                                                                                     | Transition or exit                                                                                                                                                                                                                  | Screen evidence                   |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| Read or resume           | First open starts at page 1, with an optional cue to tap Arabic. A known checkpoint opens the saved page and names its location. Direct page, aayah and word links take precedence over the checkpoint for that visit.                                                                                               | Deliberate reading pagination or page jump updates the checkpoint. Returning from Library or Search restores its own origin.                                                                                                        | Read                              |
-| Reader load and format   | Reserve canonical page geometry during load. Show page-level Retry and Browse on failure. If the canonical font or page asset fails, offer accessible aayah text when available. Dense pages retain canonical lines.                                                                                                 | Retry only the failed content. Change reading layout at the same aayah. Test short landscape and larger text on real pages.                                                                                                         | Reading settings · Aayah view     |
-| Paging and jump          | Previous, labelled current page and Next are accessible without swipe. Page jump shows the valid 1–604 range, uses a numeric input, and displays an in-place error when invalid. Start and end disable impossible directions.                                                                                        | A successful jump commits the location. Cancel changes neither the page nor the checkpoint. Gesture is an optional shortcut with equivalent controls.                                                                               | Read · Find                       |
-| Find a Surah             | Show Arabic, number, transliteration and opening page. Narrow by supported name or number. Show independent loading, no-match, load failure and retry.                                                                                                                                                               | Open the exact Surah start aayah, including Surahs starting partway through a page. Back restores the browse list, text and focus.                                                                                                  | Find a Surah                      |
-| Search Quran             | Accept Arabic, English and references. Show the scope, query, result count when available, and matching Arabic or source excerpt. For empty results, suggest testing spelling or the reference format. For coverage limitations, label partial results.                                                              | Reset clears the query and returns focus to input. Retry preserves text. Opening a result shows its aayah and a return action with scroll and focus restoration.                                                                    | Search result · Invalid reference |
-| Inspect a word           | Inline pending state holds the selected occurrence, with contextual gloss and source when available. No gloss: “A meaning is unavailable for this word.” Network error: keep Arabic with Retry. Include exact aayah and word position.                                                                               | Next or previous changes word and updates the location, crossing page boundaries when possible. Close and Back restore focus to the word, or to the aayah control if the word is gone.                                              | Phone lookup · Wide lookup        |
-| Sign in                  | Guest can read and inspect a gloss. From a save intent, show the reference, Google and email flows, and a cancel path. Validation is inline. Submitted email opens check-email status and resend if supported. Expired confirmation links get a restart path.                                                        | Success returns to the original word or Library. Cancel returns to the previous state. Expired sessions preserve the intended context without promising a save.                                                                     | Sign-in                           |
-| Mark known and undo      | Eligible signed-in word offers “Mark as known”. Pending disables repeat submits. Confirmed status changes to Known with removal available. Save failure keeps prior confirmed state. Removal offers an inline Undo and an accessible status.                                                                         | Failure can retry the affected word. A conflicting newer update reloads the authoritative state and explains the outcome. Library row removal focuses the next surviving row or the list summary when empty.                        | Word panel · Save failure · Undo  |
-| Coverage and preferences | Known highlighting toggle, per-page coverage denominator, excluded occurrence count. Ineligible identity cannot be marked known. If coverage cannot be verified, show unavailable with Retry where applicable.                                                                                                       | Preference stays set when page changes. Coverage updates after confirmed mutations. A failed coverage fetch leaves the Arabic and word meaning usable.                                                                              | Coverage                          |
-| Vocabulary library       | Guest prompt, signed-in empty prompt, loading with stable layout, full list, zero filtered matches, failure, more results and pagination failure. Search Arabic or English. Group Recent, Surah or Root. Support chronological sorting, original Surah, grammatical type, exact root and annotation spelling choice. | Reset restores defaults and focuses search. Filter changes restart results and shareable settings persist. Failed pagination keeps loaded items. A grammar-source failure offers the supported alternate and retains other choices. | Guest · Populated                 |
-| Origins and unknown data | Word rows show known identity, gloss at the original occurrence and origin reference. No verified root and temporarily unavailable annotations have separate explanations. A word in multiple root groups counts once.                                                                                               | Opening an origin anchors to the exact word and keeps the reading checkpoint. Back restores state in the library. A stale origin can still show the saved entry with an explanation.                                                | Library                           |
-| Optional review          | Start a finite queue from known vocabulary, show position and prompt, reveal the gloss, then self-rate. Keep aayah context within reach. Show completion, empty queue and interrupted-session return.                                                                                                                | Resume an unfinished session with the same position. “Review again” and “I remembered” record the session result if approved. Known status changes through an explicit user action.                                                 | Optional review                   |
+{{evidence: coverage-review-empty, coverage-review-resume}}
 
 ## Acceptance for the next design round
 
@@ -160,6 +248,6 @@ The current visual and interaction direction is proposed. The next design review
 
 ## Verification of the design artifact
 
-Opened the local HTML in Chrome at 320 × 640, 390 × 844, 844 × 390 and 1440 × 900 CSS px. Checked layout boundaries, Arabic line placement in the mockups, internal navigation and axe WCAG A/AA rules on the static design sheet at phone and desktop widths. Frames are visual specifications. Their illustrative controls do not demonstrate production interaction, accessibility conformance or performance. Captures are browser emulation.
+Opened the local HTML in Chrome at 320 × 640, 390 × 844, 844 × 390 and 1440 × 900 CSS px. Checked layout boundaries, Arabic line placement in the mockups, internal navigation and axe WCAG A/AA rules on the static design sheet at phone and desktop widths. The screen and UI state gallery extends the 390 × 844 concept with full scrollable frames where needed. Frames are visual specifications. Their illustrative controls do not demonstrate production interaction, accessibility conformance or performance. Captures are browser emulation.
 
 Design history records this as a proposed design review related to the existing reading-and-learning decision in issue #195. It is not an implementation commitment on that issue.
