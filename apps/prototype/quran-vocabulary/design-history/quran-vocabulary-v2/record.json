@@ -1,0 +1,419 @@
+{
+  "id": "quran-vocabulary-v2",
+  "title": "Quran Vocabulary v2 independent design review",
+  "domain": "Quran",
+  "owner": "Vocabulary reader",
+  "target": "Reader, word details, Find and Vocabulary",
+  "date": "2026-12-23",
+  "status": "proposed",
+  "issue": "https://github.com/usmaanalii/personal-tools/issues/195",
+  "publication": "approved",
+  "evidence": [
+    {
+      "id": "baseline-phone-read",
+      "kind": "screenshot",
+      "phase": "baseline",
+      "capturedAt": "2026-12-23T16:11:30.530107Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "viewport": "390 × 844",
+      "state": "First guest reading",
+      "alt": "Mushaf and the Show page controls cue.",
+      "fixture": "Served guest QA preview, Chrome 159.0.8154.113 on macOS. Revision is the local reference only.",
+      "file": "evidence/baseline-phone-read.png",
+      "publication": "approved"
+    },
+    {
+      "id": "baseline-phone-more",
+      "kind": "screenshot",
+      "phase": "baseline",
+      "capturedAt": "2026-12-23T16:11:32.134811Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "viewport": "390 × 844",
+      "state": "Hidden vocabulary destination",
+      "alt": "More menu showing learned vocabulary.",
+      "fixture": "Served guest QA preview, Chrome 159.0.8154.113 on macOS. Revision is the local reference only.",
+      "file": "evidence/baseline-phone-more.png",
+      "publication": "approved"
+    },
+    {
+      "id": "baseline-phone-word",
+      "kind": "screenshot",
+      "phase": "baseline",
+      "capturedAt": "2026-12-23T16:12:40.001107Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "viewport": "390 × 844",
+      "state": "Selected word is covered",
+      "alt": "Dense page 19 with the lower word hidden behind the meaning panel.",
+      "fixture": "Served guest QA preview, Chrome 159.0.8154.113 on macOS. Revision is the local reference only.",
+      "file": "evidence/baseline-phone-word.png",
+      "publication": "approved"
+    },
+    {
+      "id": "baseline-landscape-word",
+      "kind": "screenshot",
+      "phase": "baseline",
+      "capturedAt": "2026-12-23T16:13:28.755584Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "viewport": "844 × 390",
+      "state": "Selected word covered in landscape",
+      "alt": "The side panel covers the right edge of the Mushaf on page 19.",
+      "fixture": "Served guest QA preview, Chrome 159.0.8154.113 on macOS. Revision is the local reference only.",
+      "file": "evidence/baseline-landscape-word.png",
+      "publication": "approved"
+    },
+    {
+      "id": "baseline-320-controls",
+      "kind": "screenshot",
+      "phase": "baseline",
+      "capturedAt": "2026-12-23T16:14:32.639464Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "viewport": "320 × 640",
+      "state": "Controls cover the reading area",
+      "alt": "Fixed page controls cover lines of the Mushaf.",
+      "fixture": "Served guest QA preview, Chrome 159.0.8154.113 on macOS. Revision is the local reference only.",
+      "file": "evidence/baseline-320-controls.png",
+      "publication": "approved"
+    },
+    {
+      "id": "proposal-phone",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-23T16:20:23.157924Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "viewport": "390 × 844",
+      "state": "Phone with contextual lookup",
+      "alt": "Word meaning beneath the selected line of Al-Fatihah.",
+      "fixture": "Static proposed design, Chrome on macOS, with QUL Unicode reading text and illustrative meanings and counts.",
+      "file": "evidence/proposal-phone.png",
+      "publication": "approved",
+      "caption": "Word meaning beneath the selected line of Al-Fatihah."
+    },
+    {
+      "id": "proposal-wide",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-23T16:20:24.066439Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "viewport": "1440 × 900",
+      "state": "Wide reader and word lookup",
+      "alt": "The Mushaf and meaning have reserved columns.",
+      "fixture": "Static proposed design, Chrome on macOS, with QUL Unicode reading text and illustrative meanings and counts.",
+      "file": "evidence/proposal-wide.png",
+      "publication": "approved",
+      "caption": "The Mushaf and meaning have reserved columns."
+    },
+    {
+      "id": "proposal-landscape",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-23T16:20:23.489809Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "viewport": "844 × 390",
+      "state": "Short landscape dense-page lookup",
+      "alt": "The selected word on page 19 stays visible next to its meaning.",
+      "fixture": "Static proposed design, Chrome on macOS, with QUL Unicode reading text and illustrative meanings and counts.",
+      "file": "evidence/proposal-landscape.png",
+      "publication": "approved",
+      "caption": "The selected word on page 19 stays visible next to its meaning."
+    },
+    {
+      "id": "baseline-audit",
+      "kind": "audit",
+      "phase": "baseline",
+      "capturedAt": "2026-12-23T16:17:36Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "viewport": "Phone, desktop and targeted short landscape",
+      "state": "Independent guest audit",
+      "fixture": "Served guest QA preview, Chrome 159.0.8154.113 on macOS. Revision is the local reference only.",
+      "file": "evidence/native-audit.md",
+      "publication": "approved",
+      "command": "impeccable audit-storage write apps/prototype/quran-vocabulary/",
+      "skillVersion": "4.13.16"
+    },
+    {
+      "id": "baseline-critique",
+      "kind": "critique",
+      "phase": "baseline",
+      "capturedAt": "2026-12-23T16:17:36Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "viewport": "Phone, desktop and targeted short landscape",
+      "state": "Independent guest critique",
+      "fixture": "Served guest QA preview, Chrome 159.0.8154.113 on macOS. Revision is the local reference only.",
+      "file": "evidence/native-critique.md",
+      "publication": "approved",
+      "command": "impeccable critique-storage write apps/prototype/quran-vocabulary/",
+      "skillVersion": "4.13.16"
+    },
+    {
+      "id": "read-guest",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-23T16:38:52.058764Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "state": "First reading",
+      "viewport": "390 × 844",
+      "fixture": "Static web concept in Chrome phone emulation. QUL Unicode content and illustrative study and progress data.",
+      "file": "evidence/read-guest.png",
+      "publication": "approved",
+      "alt": "The reader shows Al-Fatihah, page navigation and the cue to tap a word.",
+      "caption": "The reader shows Al-Fatihah, page navigation and the cue to tap a word."
+    },
+    {
+      "id": "find-chapter",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-23T16:38:52.133688Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "state": "Find a Surah",
+      "viewport": "390 × 844",
+      "fixture": "Static web concept in Chrome phone emulation. QUL Unicode content and illustrative study and progress data.",
+      "file": "evidence/find-chapter.png",
+      "publication": "approved",
+      "alt": "A bilingual Surah list with entry points for search and page jump.",
+      "caption": "A bilingual Surah list with entry points for search and page jump."
+    },
+    {
+      "id": "find-search",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-23T16:38:52.215223Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "state": "Exact reference search",
+      "viewport": "390 × 844",
+      "fixture": "Static web concept in Chrome phone emulation. QUL Unicode content and illustrative study and progress data.",
+      "file": "evidence/find-search.png",
+      "publication": "approved",
+      "alt": "The 1:3 result gives the aayah and an action to open it.",
+      "caption": "The 1:3 result gives the aayah and an action to open it."
+    },
+    {
+      "id": "find-empty",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-23T16:38:52.279404Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "state": "Invalid aayah reference",
+      "viewport": "390 × 844",
+      "fixture": "Static web concept in Chrome phone emulation. QUL Unicode content and illustrative study and progress data.",
+      "file": "evidence/find-empty.png",
+      "publication": "approved",
+      "alt": "The entered reference stays visible beside a correction.",
+      "caption": "The entered reference stays visible beside a correction."
+    },
+    {
+      "id": "vocabulary-guest",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-23T16:38:52.347802Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "state": "Guest Vocabulary",
+      "viewport": "390 × 844",
+      "fixture": "Static web concept in Chrome phone emulation. QUL Unicode content and illustrative study and progress data.",
+      "file": "evidence/vocabulary-guest.png",
+      "publication": "approved",
+      "alt": "One prompt explains the benefit of signing in and links back to reading.",
+      "caption": "One prompt explains the benefit of signing in and links back to reading."
+    },
+    {
+      "id": "vocabulary-library",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-23T16:38:52.415554Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "state": "Known vocabulary by root",
+      "viewport": "390 × 844",
+      "fixture": "Static web concept in Chrome phone emulation. QUL Unicode content and illustrative study and progress data.",
+      "file": "evidence/vocabulary-library.png",
+      "publication": "approved",
+      "alt": "Arabic words, origin references, contextual meanings and filters in the library.",
+      "caption": "Arabic words, origin references, contextual meanings and filters in the library."
+    },
+    {
+      "id": "known-coverage",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-23T16:38:52.484078Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "state": "Reading preferences and coverage",
+      "viewport": "390 × 844",
+      "fixture": "Static web concept in Chrome phone emulation. QUL Unicode content and illustrative study and progress data.",
+      "file": "evidence/known-coverage.png",
+      "publication": "approved",
+      "alt": "Controls for highlighting and layout with verified-known and excluded occurrence counts.",
+      "caption": "Controls for highlighting and layout with verified-known and excluded occurrence counts."
+    },
+    {
+      "id": "sign-in",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-23T16:38:52.562786Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "state": "Sign in from a word",
+      "viewport": "390 × 844",
+      "fixture": "Static web concept in Chrome phone emulation. QUL Unicode content and illustrative study and progress data.",
+      "file": "evidence/sign-in.png",
+      "publication": "approved",
+      "alt": "Sign-in options with the selected word and a return path.",
+      "caption": "Sign-in options with the selected word and a return path."
+    },
+    {
+      "id": "save-failure",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-23T16:38:52.630441Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "state": "Known status could not be confirmed",
+      "viewport": "390 × 844",
+      "fixture": "Static web concept in Chrome phone emulation. QUL Unicode content and illustrative study and progress data.",
+      "file": "evidence/save-failure.png",
+      "publication": "approved",
+      "alt": "The current Arabic and gloss stay visible with an action to retry saving.",
+      "caption": "The current Arabic and gloss stay visible with an action to retry saving."
+    },
+    {
+      "id": "known-undo",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-23T16:38:52.695747Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "state": "Undo known-word removal",
+      "viewport": "390 × 844",
+      "fixture": "Static web concept in Chrome phone emulation. QUL Unicode content and illustrative study and progress data.",
+      "file": "evidence/known-undo.png",
+      "publication": "approved",
+      "alt": "A confirmation with Undo remains in the meaning panel.",
+      "caption": "A confirmation with Undo remains in the meaning panel."
+    },
+    {
+      "id": "large-targets",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-23T16:38:52.765128Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "state": "Aayah view with larger word targets",
+      "viewport": "390 × 844",
+      "fixture": "Static web concept in Chrome phone emulation. QUL Unicode content and illustrative study and progress data.",
+      "file": "evidence/large-targets.png",
+      "publication": "approved",
+      "alt": "Full-height word rows leave the aayah and selected meaning readable.",
+      "caption": "Full-height word rows leave the aayah and selected meaning readable."
+    },
+    {
+      "id": "review",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-23T16:38:52.830604Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "state": "Optional vocabulary recall",
+      "viewport": "390 × 844",
+      "fixture": "Static web concept in Chrome phone emulation. QUL Unicode content and illustrative study and progress data.",
+      "file": "evidence/review.png",
+      "publication": "approved",
+      "alt": "A recall prompt and the answers available after reveal for a finite session.",
+      "caption": "A recall prompt and the answers available after reveal for a finite session."
+    },
+    {
+      "id": "alternative-page",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-23T16:38:52.900202Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "state": "Page with a word panel",
+      "viewport": "390 × 844",
+      "fixture": "Static web concept in Chrome phone emulation. QUL Unicode content and illustrative study and progress data.",
+      "file": "evidence/alternative-page.png",
+      "publication": "approved",
+      "alt": "The canonical reading area and a separately allocated meaning panel.",
+      "caption": "The canonical reading area and a separately allocated meaning panel."
+    },
+    {
+      "id": "alternative-aayah",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-23T16:38:52.981471Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "state": "Aayah study",
+      "viewport": "390 × 844",
+      "fixture": "Static web concept in Chrome phone emulation. QUL Unicode content and illustrative study and progress data.",
+      "file": "evidence/alternative-aayah.png",
+      "publication": "approved",
+      "alt": "A vertical aayah list with a contextual meaning alongside the selected aayah.",
+      "caption": "A vertical aayah list with a contextual meaning alongside the selected aayah."
+    },
+    {
+      "id": "alternative-word",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-23T16:38:53.044973Z",
+      "revision": "ab6b9d47a0c65b806218a7b348402791f0b30c6a",
+      "state": "Dedicated word page",
+      "viewport": "390 × 844",
+      "fixture": "Static web concept in Chrome phone emulation. QUL Unicode content and illustrative study and progress data.",
+      "file": "evidence/alternative-word.png",
+      "publication": "approved",
+      "alt": "An expanded word view with the meaning, reference and next study actions.",
+      "caption": "An expanded word view with the meaning, reference and next study actions."
+    }
+  ],
+  "review": [
+    {
+      "id": "reading-and-lookup",
+      "title": "Reading and word lookup",
+      "question": "Which layout should the team develop for quick word lookup?",
+      "evidence": ["alternative-page", "alternative-aayah", "alternative-word"],
+      "options": [
+        {
+          "id": "page-and-panel",
+          "label": "Keep the Mushaf and meaning together",
+          "evidence": "alternative-page"
+        },
+        {
+          "id": "aayah-study",
+          "label": "Use aayah-by-aayah study",
+          "evidence": "alternative-aayah"
+        },
+        {
+          "id": "word-page",
+          "label": "Open a dedicated word page",
+          "evidence": "alternative-word"
+        }
+      ]
+    },
+    {
+      "id": "larger-word-targets",
+      "title": "Accessible reading view",
+      "question": "Should the aayah view with larger word targets be part of the first v2 release?",
+      "evidence": ["large-targets", "proposal-phone"],
+      "options": [
+        {
+          "id": "include-aayah-view",
+          "label": "Include the aayah view in v2",
+          "evidence": "large-targets"
+        },
+        {
+          "id": "explore-equivalent",
+          "label": "Explore another accessible word-selection pattern",
+          "evidence": "proposal-phone"
+        }
+      ]
+    },
+    {
+      "id": "initial-vocabulary-scope",
+      "title": "Vocabulary and recall",
+      "question": "Should the first v2 release include a short recall session?",
+      "evidence": ["vocabulary-library", "review"],
+      "options": [
+        {
+          "id": "known-word-tracking",
+          "label": "Start with known-word tracking",
+          "evidence": "vocabulary-library"
+        },
+        {
+          "id": "include-recall",
+          "label": "Design the optional recall session for v2",
+          "evidence": "review"
+        }
+      ]
+    }
+  ]
+}
