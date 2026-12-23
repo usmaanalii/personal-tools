@@ -436,23 +436,30 @@ test.describe('touch navigation', () => {
     const reading = page.getByRole('region', { name: 'Mushaf page 19' })
     await page.getByRole('button', { name: 'Dismiss word lookup hint' }).tap()
     await expect(reading.getByRole('button').first()).toBeVisible()
-    const before = await reading.boundingBox()
+    const scrollArea = page.getByRole('main')
+    const before = await scrollArea.evaluate((element) => element.scrollTop)
     const touch = await page.context().newCDPSession(page)
 
-    expect(before?.y).toBeGreaterThanOrEqual(0)
-    await touch.send('Input.synthesizeScrollGesture', {
-      x: 422,
-      y: 300,
-      xDistance: 0,
-      yDistance: -200,
-      speed: 600,
-      preventFling: true,
-      gestureSourceType: 'touch',
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: 422, y: 240 }],
+    })
+
+    for (const distance of [24, 48, 72, 96, 120, 144]) {
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: 422, y: 240 - distance }],
+      })
+    }
+
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
     })
 
     await expect
-      .poll(async () => (await reading.boundingBox())?.y)
-      .toBeLessThan(before?.y ?? 0)
+      .poll(() => scrollArea.evaluate((element) => element.scrollTop))
+      .toBeGreaterThan(before)
     await expect(page).toHaveURL(/page=19/)
   })
 
