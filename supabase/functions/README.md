@@ -68,8 +68,6 @@ pnpm --filter edge-functions check:deno # requires Deno 2.9.6
 
 Vitest runs in Node with real Web Request/Response objects. Quran Foundation OAuth/content responses are intercepted by MSW at the HTTP boundary; application handlers remain real. Unexpected outbound requests fail the suite. No hosted credentials or running Supabase project are required.
 
-If the Lane or Mufradat fixture tests report a Python script path containing `%20`, rerun `pnpm test:functions` from a checkout whose full path contains no spaces. These fixtures pass URL-encoded script paths directly to Python.
-
 ```text
 quran-reader/handler.ts            # composed reader HTTP contract
 quran-reader/index.ts              # Deno environment and server registration
@@ -197,7 +195,13 @@ expected page numbers and font digests. The recovery drill confirmed that a
 blocked Content Sync request preserved the publication and that a normal retry
 advanced its revision. The 11 December manual full-edition refresh advanced
 the sync timestamp and left all 604 pages published. Pages switched to numbered
-navigation after that check. Verification of the scheduled refresh is pending.
+navigation after that check. For routine operation, the daily refresh workflow checks the selected full
+edition after a refresh succeeds or fails. The read-only check fails the
+step when the last sync is at least five days old or the edition is withdrawn.
+Investigate the workflow result and refresh provider access before the
+seven-day read cutoff. The existing manual recovery drill proves that a
+blocked provider refresh preserves the current publication and a successful
+retry advances it.
 [Bootstrap run](https://github.com/usmaanalii/personal-tools/actions/runs/48675213271)
 · [Recovery drill](https://github.com/usmaanalii/personal-tools/actions/runs/48675430106)
 · [Manual full-edition refresh](https://github.com/usmaanalii/personal-tools/actions/runs/48739361186)

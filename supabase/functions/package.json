@@ -16,7 +16,7 @@
   "scripts": {
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "check:deno": "deno check --frozen --config quran-reader/deno.json quran-reader/index.ts prototype-vocabulary-identities/preview.ts prototype-quran-vocabulary-learning/index.ts && deno check --frozen --config quran-com-mushaf/deno.json quran-com-mushaf/index.ts quran-com-mushaf/run.ts && deno check --frozen --config account-deletion/deno.json account-deletion/index.ts"
+    "check:deno": "deno check --frozen --config quran-reader/deno.json quran-reader/index.ts prototype-vocabulary-identities/preview.ts prototype-quran-vocabulary-learning/index.ts && deno check --frozen --config quran-com-mushaf/deno.json quran-com-mushaf/index.ts quran-com-mushaf/run.ts quran-com-mushaf/freshness.ts && deno check --frozen --config account-deletion/deno.json account-deletion/index.ts"
   },
   "devDependencies": {
     "vitest": "5.1.0",

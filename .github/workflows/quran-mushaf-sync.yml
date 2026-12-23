@@ -35,6 +35,7 @@ jobs:
         with:
           deno-version: "2.9.6"
       - name: Refresh the private Mushaf projection
+        id: refresh
         env:
           RECOVERY_DRILL: ${{ github.event_name == 'workflow_dispatch' && inputs.recovery_drill }}
           MUSHAF_SYNC_EDITION: ${{ vars.MUSHAF_SYNC_EDITION || 'page-one' }}
@@ -90,3 +91,16 @@ jobs:
               '$after.revision == ($before.revision + 1) and $after.last_synced_at > $before.last_synced_at' >/dev/null
             echo 'The normal retry recorded a new publication'
           fi
+
+      - name: Check full-edition freshness before the read cutoff
+        if: ${{ vars.MUSHAF_SYNC_EDITION == 'full' && !cancelled() && (steps.refresh.outcome == 'success' || steps.refresh.outcome == 'failure') }}
+        env:
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          MUSHAF_SUPABASE_SECRET_KEY: ${{ secrets.MUSHAF_SUPABASE_SECRET_KEY }}
+        run: |
+          deno run --no-prompt --frozen \
+            --config=supabase/functions/quran-com-mushaf/deno.json \
+            --lock=supabase/functions/quran-com-mushaf/deno.lock \
+            --allow-env=SUPABASE_PROJECT_REF,MUSHAF_SUPABASE_SECRET_KEY \
+            --allow-net="${SUPABASE_PROJECT_REF}.supabase.co" \
+            supabase/functions/quran-com-mushaf/freshness.ts
