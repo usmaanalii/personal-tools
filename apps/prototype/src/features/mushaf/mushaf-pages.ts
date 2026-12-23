@@ -40,22 +40,15 @@ export const qulPageSchema = z.object({
   lines: z.array(lineSchema).min(1),
 })
 
-async function loadPage(
+async function loadPageData(
   number: number,
   directory: string,
-  reload: boolean,
-  signal: AbortSignal,
-): Promise<MushafPageAssets> {
+  options: RequestInit,
+) {
   if (!validPage(number)) throw new Error('Invalid Mushaf page number')
 
-  const options: RequestInit = { signal, cache: reload ? 'reload' : 'default' }
-
-  const [response, fontResponse] = await Promise.all([
-    fetch(new URL(`p${number}.json`, directory), options),
-    fetch(new URL(`p${number}.woff2`, directory), options),
-  ])
+  const response = await fetch(new URL(`p${number}.json`, directory), options)
   if (!response.ok) throw new Error('Mushaf page data unavailable')
-  if (!fontResponse.ok) throw new Error('Mushaf page font unavailable')
 
   const page = qulPageSchema.parse(await response.json())
   if (page.page !== number)
@@ -68,6 +61,24 @@ async function loadPage(
   )
   if (new Set(refs).size !== refs.length)
     throw new Error('Duplicate word reference on QUL page')
+  return page
+}
+
+async function loadPage(
+  number: number,
+  directory: string,
+  reload: boolean,
+  signal: AbortSignal,
+): Promise<MushafPageAssets> {
+  if (!validPage(number)) throw new Error('Invalid Mushaf page number')
+
+  const options: RequestInit = { signal, cache: reload ? 'reload' : 'default' }
+  const [page, fontResponse] = await Promise.all([
+    loadPageData(number, directory, options),
+    fetch(new URL(`p${number}.woff2`, directory), options),
+  ])
+  if (!fontResponse.ok) throw new Error('Mushaf page font unavailable')
+
   const font = await loadVerifiedFont(
     `QulPage${number}`,
     fontResponse,
@@ -91,7 +102,7 @@ async function loadPage(
   }
 }
 
-export function createQulSource(assetBaseUrl?: string): MushafSource {
+export function createQulSource(assetBaseUrl?: string) {
   const directory = assetBaseUrl
     ? new URL(assetBaseUrl, document.baseURI).href
     : new URL(`${import.meta.env.BASE_URL}qul/`, window.location.origin).href
@@ -103,5 +114,19 @@ export function createQulSource(assetBaseUrl?: string): MushafSource {
     reuse: 'static',
     load: (number, signal, reload) =>
       loadPage(number, directory, reload, signal),
+    async loadWords(number, options) {
+      const page = await loadPageData(number, directory, options)
+
+      return page.lines.flatMap((line) =>
+        line.type === 'ayah'
+          ? line.tokens.filter((token) => token.ref !== null)
+          : [],
+      )
+    },
+  } satisfies MushafSource & {
+    loadWords: (
+      number: number,
+      options: RequestInit,
+    ) => Promise<readonly z.infer<typeof tokenSchema>[]>
   }
 }

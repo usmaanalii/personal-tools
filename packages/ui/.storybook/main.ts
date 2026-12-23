@@ -26,9 +26,12 @@ const config: StorybookConfig = {
     '../../../apps/prototype/src/features/**/*.stories.@(ts|tsx)',
     ...designHistory,
   ],
-  staticDirs: embedded
-    ? []
-    : [{ from: '../../../apps/prototype/public/qul', to: '/qul' }],
+  staticDirs: [
+    { from: '../../../apps/prototype/public/fonts', to: '/fonts' },
+    ...(embedded
+      ? []
+      : [{ from: '../../../apps/prototype/public/qul', to: '/qul' }]),
+  ],
   framework: '@storybook/react-vite',
   addons: ['@storybook/addon-docs'],
   viteFinal: async (config) => {

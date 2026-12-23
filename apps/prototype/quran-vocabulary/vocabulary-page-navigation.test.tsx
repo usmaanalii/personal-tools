@@ -43,10 +43,10 @@ describe('Vocabulary reader', () => {
 
     renderAtPath('/personal-tools/quran-vocabulary/?page=1')
     await user.click(
-      await screen.findByRole('button', { name: 'Show page controls' }),
+      await screen.findByRole('button', { name: 'Show controls' }),
     )
 
-    await user.click(screen.getByRole('button', { name: 'Page 1 of 604' }))
+    await user.click(screen.getByRole('button', { name: 'Page 1 / 604' }))
     const dialog = screen.getByRole('dialog', { name: 'Go to page' })
     const input = within(dialog).getByRole('spinbutton', {
       name: 'Page number',
@@ -57,7 +57,35 @@ describe('Vocabulary reader', () => {
     expect(
       await screen.findByRole('region', { name: 'Mushaf page 2' }),
     ).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Page 2 of 604' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Page 2 / 604' })).toHaveFocus()
+  })
+
+  it('keeps an out-of-range page in the jump field and explains the valid range', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+    renderAtPath('/personal-tools/quran-vocabulary/?page=1')
+    await user.click(
+      await screen.findByRole('button', { name: 'Page 1 / 604' }),
+    )
+    const dialog = within(screen.getByRole('dialog', { name: 'Go to page' }))
+    const input = dialog.getByRole('spinbutton', { name: 'Page number' })
+    await user.clear(input)
+
+    await user.type(input, '605{Enter}')
+
+    expect(dialog.getByRole('alert')).toHaveTextContent(
+      'Enter a page number from 1 to 604.',
+    )
+    expect(input).toHaveValue(605)
+    expect(input).toHaveAccessibleDescription(
+      'Enter a page number from 1 to 604.',
+    )
   })
 
   it('does not navigate after the reader unmounts during a word move', async () => {
@@ -191,7 +219,7 @@ describe('Vocabulary reader', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('turns to the next page and hides the account toolbar when swiping right', async () => {
+  it('turns to the next page and closes reading controls when swiping right', async () => {
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
       vi.unstubAllGlobals()
@@ -219,9 +247,10 @@ describe('Vocabulary reader', () => {
     renderAtPath('/personal-tools/quran-vocabulary/?page=1')
     const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show page controls' }))
-    fireEvent.click(screen.getByRole('button', { name: 'More' }))
-    expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Show controls' }))
+    expect(
+      screen.getByRole('region', { name: 'Reading controls' }),
+    ).toBeVisible()
     fireEvent.touchStart(page, { touches: [{ clientX: 100, clientY: 100 }] })
     fireEvent.touchEnd(page, {
       touches: [],
@@ -232,7 +261,7 @@ describe('Vocabulary reader', () => {
       await screen.findByRole('region', { name: 'Mushaf page 2' }),
     ).toBeVisible()
     expect(
-      screen.queryByRole('link', { name: 'Sign in' }),
+      screen.queryByRole('region', { name: 'Reading controls' }),
     ).not.toBeInTheDocument()
   })
 
@@ -297,7 +326,7 @@ describe('Vocabulary reader', () => {
     renderAtPath('/personal-tools/quran-vocabulary/')
 
     await user.click(
-      await screen.findByRole('button', { name: 'Show page controls' }),
+      await screen.findByRole('button', { name: 'Show controls' }),
     )
 
     expect(
@@ -334,7 +363,7 @@ describe('Vocabulary reader', () => {
     renderAtPath('/personal-tools/quran-vocabulary/?page=2')
     await screen.findByLabelText('Mushaf page 2')
 
-    await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+    await user.click(screen.getByRole('button', { name: 'Show controls' }))
     await user.click(screen.getByRole('button', { name: 'Previous page' }))
 
     expect(await screen.findByLabelText('Mushaf page 1')).toBeVisible()
@@ -369,7 +398,7 @@ describe('Vocabulary reader', () => {
     renderAtPath('/personal-tools/quran-vocabulary/?page=604')
 
     await user.click(
-      await screen.findByRole('button', { name: 'Show page controls' }),
+      await screen.findByRole('button', { name: 'Show controls' }),
     )
 
     expect(
@@ -406,7 +435,7 @@ describe('Vocabulary reader', () => {
     renderAtPath('/personal-tools/quran-vocabulary/')
     await screen.findByLabelText('Mushaf page 1')
 
-    await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+    await user.click(screen.getByRole('button', { name: 'Show controls' }))
     await user.click(screen.getByRole('button', { name: 'Next page' }))
 
     expect(await screen.findByLabelText('Mushaf page 2')).toBeVisible()
@@ -443,7 +472,7 @@ describe('Vocabulary reader', () => {
     renderAtPath('/personal-tools/quran-vocabulary/?page=1')
     await screen.findByLabelText('Mushaf page 1')
 
-    await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+    await user.click(screen.getByRole('button', { name: 'Show controls' }))
     await user.click(screen.getByRole('button', { name: 'Next page' }))
     await screen.findByLabelText('Mushaf page 2')
 

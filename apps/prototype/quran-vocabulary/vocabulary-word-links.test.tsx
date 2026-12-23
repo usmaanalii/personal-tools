@@ -55,7 +55,9 @@ describe('Vocabulary reader', () => {
     await waitFor(() => expect(request).toHaveBeenCalled())
     await user.click(screen.getByRole('button', { name: 'Close word details' }))
     await user.tab()
-    const control = screen.getByRole('button', { name: 'Show page controls' })
+    const control = screen.getByRole('button', {
+      name: 'Dismiss word lookup hint',
+    })
     expect(control).toHaveFocus()
 
     await act(async () => response.resolve(buildQulPageResponse()))
@@ -205,7 +207,63 @@ describe('Vocabulary reader', () => {
 
     expect(await screen.findByText('In the name')).toBeVisible()
     expect(
-      screen.getByRole('dialog', { name: 'Word details' }),
+      screen.getByRole('dialog', { name: 'Word meaning' }),
     ).toHaveTextContent('بِسۡمِ')
   })
+})
+
+it('returns from a shared word to the saved Mushaf page without replacing the checkpoint', async () => {
+  const user = userEvent.setup()
+  mockPageFontAndGetRegistry()
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+    Reflect.deleteProperty(document, 'fonts')
+    localStorage.removeItem('quran-vocabulary-page')
+  })
+
+  localStorage.setItem('quran-vocabulary-page', '2')
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(getQulAssetUrl('p2.json'), buildSecondPageResponse),
+    http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
+    http.get('*/qul/english-wbw-translation.json', () => HttpResponse.json({})),
+  )
+  renderAtPath(
+    '/personal-tools/quran-vocabulary/?page=1&view=word&word=1%3A1%3A1',
+  )
+  await screen.findByRole('dialog', { name: 'Word meaning' })
+
+  await user.click(
+    screen.getByRole('button', { name: 'Return to saved place' }),
+  )
+
+  expect(
+    await screen.findByRole('region', { name: 'Mushaf page 2' }),
+  ).toBeVisible()
+  expect(
+    screen.queryByRole('dialog', { name: 'Word meaning' }),
+  ).not.toBeInTheDocument()
+})
+
+it('explains an unavailable saved occurrence and offers a route back to Vocabulary', async () => {
+  mockPageFontAndGetRegistry()
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+    Reflect.deleteProperty(document, 'fonts')
+  })
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+
+  renderAtPath(
+    '/personal-tools/quran-vocabulary/?page=1&view=word&word=1%3A1%3A2&origin=1',
+  )
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Original occurrence unavailable. Your known word is still saved.',
+  )
+  expect(
+    screen.getByRole('link', { name: 'Back to Vocabulary' }),
+  ).toHaveAttribute(
+    'href',
+    `${import.meta.env.BASE_URL}quran-vocabulary/library/`,
+  )
 })

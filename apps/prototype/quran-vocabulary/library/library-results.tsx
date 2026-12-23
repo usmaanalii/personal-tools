@@ -7,6 +7,7 @@ import {
 import { Button, Input } from '@scratch-pages/ui'
 import { type ReactNode, useId, useRef } from 'react'
 import { surahNames } from '../../src/features/mushaf/surah-names'
+import { LibraryLoading } from './library-feedback'
 import { getLibraryOrigin } from './library-origin'
 import {
   getGrammarMatchingSource,
@@ -26,13 +27,15 @@ export function LibraryResults({
   page,
   searchControls,
   pending,
+  loading,
   onRemove,
   children,
 }: {
   readonly items:
     | readonly VocabularyLibrarySearchPage['items'][number][]
     | undefined
-  readonly page: VocabularyLibrarySearchPage
+  readonly page: VocabularyLibrarySearchPage | undefined
+  readonly loading?: boolean
   readonly searchControls: ReturnType<typeof useLibrarySearch>
   readonly pending: boolean
   readonly onRemove: (
@@ -47,7 +50,7 @@ export function LibraryResults({
   const rootId = useId()
   const rootHelpId = useId()
 
-  const { totalLearned, chapters, hasUnavailableAnnotations } = page
+  const { totalLearned, chapters = [], hasUnavailableAnnotations } = page ?? {}
   const root = getRootFilter(search.root)
   const invalidRoot = Boolean(search.root.trim() && !root)
   const linguisticFilter = Boolean(search.grammar || root)
@@ -65,9 +68,11 @@ export function LibraryResults({
 
   return (
     <div className="grid w-full gap-4">
-      <p role="status" className="m-0 text-sm text-ui-muted">
-        {totalLearned} learned {totalLearned === 1 ? 'word' : 'words'}
-      </p>
+      {totalLearned !== undefined && (
+        <p role="status" className="m-0 text-sm text-ui-muted">
+          {totalLearned} learned {totalLearned === 1 ? 'word' : 'words'}
+        </p>
+      )}
       {children}
       {totalLearned === 0 ? (
         <p className="m-0">
@@ -258,6 +263,7 @@ export function LibraryResults({
                 unavailable annotations are still shown.
               </p>
             )}
+          {loading && <LibraryLoading />}
           {items?.length === 0 && (
             <p role="status">No words match your search or filters.</p>
           )}
@@ -373,17 +379,23 @@ function EntryList({
         return (
           <li
             key={entry.identityKey}
-            className="grid gap-x-4 gap-y-1 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 py-2"
           >
-            <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-              <bdi lang="ar" dir="rtl" className="text-2xl leading-relaxed">
-                {entry.identityKey}
-              </bdi>
-              <span lang="en" dir="ltr" className="wrap-anywhere">
-                {entry.meaning ?? 'Meaning unavailable'}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-x-3">
+            <span
+              lang="en"
+              dir="ltr"
+              className="min-w-0 wrap-anywhere font-semibold"
+            >
+              {entry.meaning ?? 'Meaning unavailable'}
+            </span>
+            <bdi
+              lang="ar"
+              dir="rtl"
+              className="text-end text-2xl leading-relaxed"
+            >
+              {entry.identityKey}
+            </bdi>
+            <div className="col-span-2 flex flex-wrap items-center justify-between gap-x-3">
               <a
                 href={origin.href}
                 data-learned-origin={entry.occurrence}

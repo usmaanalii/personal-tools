@@ -1,4 +1,5 @@
 import { Button } from '@scratch-pages/ui'
+import { ReaderAlert } from './reader-alert'
 
 const labels = {
   learn: 'Mark as known',
@@ -28,22 +29,22 @@ export function LearningActions({
   action,
   canUndo,
   pending,
-  failed,
+  retryAction,
   onAction,
 }: {
   readonly action: LearningAction
   readonly canUndo: boolean
   readonly pending: boolean
-  readonly failed: boolean
+  readonly retryAction?: LearningAction | undefined
   readonly onAction: (action: LearningAction) => void
 }) {
   return (
     <>
       <p role="status">{getLearningStatus({ action, canUndo, pending })}</p>
-      {failed && <p role="alert">Could not save this change. Try again.</p>}
+      {retryAction && <ReaderAlert>Could not save this change.</ReaderAlert>}
       <div className="flex flex-wrap justify-center gap-2">
         <Button aria-disabled={pending} onClick={() => onAction(action)}>
-          {labels[action]}
+          {retryAction === action ? 'Try again' : labels[action]}
         </Button>
         {canUndo && action === 'learn' && (
           <Button
@@ -51,7 +52,7 @@ export function LearningActions({
             aria-disabled={pending}
             onClick={() => onAction('undo')}
           >
-            Undo removal
+            {retryAction === 'undo' ? 'Try again' : labels.undo}
           </Button>
         )}
       </div>

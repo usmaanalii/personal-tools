@@ -1,0 +1,13 @@
+@font-face {
+  font-family: Geist;
+  src: url("./fonts/Geist-Variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.vocabulary-type {
+  --theme-font-body: Geist, system-ui, sans-serif;
+  --theme-font-heading: Geist, system-ui, sans-serif;
+  font-family: var(--theme-font-body);
+}

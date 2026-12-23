@@ -3,59 +3,59 @@
 ## Quran vocabulary reader (work in progress)
 
 Open `/quran-vocabulary/` under the Prototype base path to inspect the current
-reader. It uses the QUL Mushaf and the supplied [English Word by Word Translation](https://qul.tarteel.ai/resources/translation/english-word-by-word-translation) via QUL;
-select a word to see its meaning and reference in a bottom panel. On wide
-landscape screens it opens at the edge, with a full-height view in narrow
-landscape. Previous and next move between words, including across pages. Closing returns focus to
-the selected word. Word links include the page and selected reference; browser
-Back restores the previous selection. The selected page is saved in local browser storage. Swipe
-right for the next page or left for the previous page. Tap the reading
-background or use **Show page controls** to reveal Browse, Search and More.
-The footer has previous and next controls. Select the page number to jump to
-another page. **More** contains the account toolbar and learning options.
-**Close page controls** returns focus to the reading surface.
-In landscape, the enlarged page scrolls vertically while its lines stay aligned.
-Word details link to the QUL resource's source and licence information. The
-project owner confirmed redistribution rights; the translator and cache terms
-still need verification.
+reader. Select an Arabic word to see its reference and meaning. The **Word meaning** panel
+sit below the Mushaf in portrait and beside it on wider landscape screens.
+Previous and next move between words, including across pages. Use Tab to enter
+the Mushaf and the arrow keys to move between words. Close the panel or press
+Escape inside it to return focus to the selected word. Direct
+word links open the same occurrence. The reader saves the current page locally.
 
-Open **Browse chapters** in the page controls to use the Arabic-first list in Find, or visit
+The footer keeps Previous, Page, Next and Show controls available while reading.
+Select the page number to jump. Open **Show controls** to browse, search, open
+Vocabulary or switch between the Mushaf and **Aayah view**. Aayah view uses
+larger word buttons and supports Up and Down within an aayah. Switching layouts
+retains the selected passage and word. **Reading settings** contains the layout
+and highlighting controls, coverage and account links.
+
+Word details link to the QUL translation source and licence. Release of uses
+that depend on permission is tracked in [#204](https://github.com/usmaanalii/personal-tools/issues/204).
+
+Open **Find**, then **Surahs**, to use the Arabic-first chapter list, or visit
 `/quran-vocabulary/surahs/`, to find a Surah by number, Arabic name or
 transliteration. Selecting a chapter opens its QUL page and highlights its
 first word. Browser Back returns to the chapter list. Chapter browsing uses the
 Quran reader's chapter service and retries if that request fails.
 
-Open **Search Quran** from the page controls or word panel to find Arabic or
+Open **Search Quran** in Find or from the word panel to find Arabic or
 English text or enter a reference such as `1:3`. A result opens its QUL page and
-marks the aayah’s number. **Back to results** restores the in-reader search.
+marks the aayah’s number. **Back to results** and browser Back restore the in-reader query and focus the chosen result.
 The direct `/quran-vocabulary/search/` route supports shareable search addresses.
 Both use the Quran reader service and show its coverage and retry states.
 
-This is a QA preview for issue #182. Direct page and word links, refresh, and
-Back and Forward work in the local static preview. Remaining accessibility and
-responsive checks are not yet complete.
-Storybook's **Prototypes / Quran vocabulary / Word details** includes loading,
-missing-meaning, failure and long-meaning examples.
+Storybook's **Prototypes / Quran vocabulary** includes the focused reader,
+Aayah view, Reading settings, Word details, Find, chapter browsing, sign-in and Vocabulary.
+The examples use local pages and sample glosses.
 
 The Prototype home, Mushaf lab and vocabulary preview link to the dedicated
 `/sign-in/` entry. In the vocabulary reader, reveal the controls and open
-**More** to reach sign-in. Use **Return to reader** to go back without signing in. Google and
-email use the existing Quran callback. After a successful sign-in in the same
-tab, the reader opens at the previous page.
+**Reading settings** to reach sign-in. Sign-in from the word panel preserves the
+exact word and offers **Back to the word**. Google and email use the existing
+Quran callback. After signing in, use the word panel to explicitly mark the word as known.
 
 Signed-in readers can mark a translated word as known from Word details.
 Equivalent occurrences share that status across pages. **Highlight known
-words** controls the background tint while the word keeps its accessible Known
+words** controls the underline while the word keeps its accessible Known
 description. Remove a word to reveal **Undo removal**, or mark it again to save
 a new learning occurrence. If a newer change prevents undo, the reader explains
 what happened and refreshes the word's status. Progress also refreshes when the
 reader regains focus.
 
-**More** shows the percentage of selectable words confirmed as known,
-and report words whose identity could not be verified. Coverage is unavailable
+**Reading settings** shows the known and verified counts alongside the percentage
+of verified words confirmed as known. It reports occurrences whose identity
+could not be verified. Coverage is unavailable
 when no words can be verified or the status request fails.
 
-Open **Learned vocabulary** from **More**, or visit
+Open **Vocabulary** from the reading controls, or visit
 `/quran-vocabulary/library/` under the Prototype base path. The library counts
 learned identities and shows each word with the English meaning at its original
 occurrence. Use **Load more words** to continue through the current view. Open

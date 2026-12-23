@@ -18,7 +18,7 @@ test('returns from Find to the word panel on cancel', async ({ page }) => {
   await page.goto('quran-vocabulary/?page=1')
   const word = page.getByRole('button', { name: 'بِسۡمِ' })
   await word.click()
-  const details = page.getByRole('dialog', { name: 'Word details' })
+  const details = page.getByRole('dialog', { name: 'Word meaning' })
   const search = details.getByRole('button', { name: 'Search Quran' })
 
   await search.click({ timeout: 3000 })
@@ -26,7 +26,9 @@ test('returns from Find to the word panel on cancel', async ({ page }) => {
   await expect(
     find.getByRole('textbox', { name: 'Search the Quran' }),
   ).toBeFocused()
-  await find.getByRole('button', { name: 'Close Find' }).click()
+  await find
+    .getByRole('button', { name: 'Back to reading, close Find' })
+    .click()
 
   await expect(
     details.getByText('In (the) name', { exact: true }),
@@ -39,13 +41,13 @@ test('returns to the reader search button on cancelling Find', async ({
 }) => {
   await page.goto('quran-vocabulary/?page=19')
   await page
-    .getByRole('button', { name: 'Show page controls' })
+    .getByRole('button', { name: 'Show controls' })
     .click({ position: { x: 5, y: 5 } })
-  const search = page.getByRole('button', { name: 'Search Quran' })
+  const search = page.getByRole('button', { name: 'Find', exact: true })
 
   await search.press('Enter')
   await page
-    .getByRole('button', { name: 'Close Find' })
+    .getByRole('button', { name: 'Back to reading, close Find' })
     .click({ timeout: 3000 })
 
   await expect(
@@ -97,15 +99,16 @@ test('returns to the same Find results after opening an aayah', async ({
   })
   await page.goto('quran-vocabulary/?page=1')
   await page
-    .getByRole('button', { name: 'Show page controls' })
+    .getByRole('button', { name: 'Show controls' })
     .click({ position: { x: 5, y: 5 } })
-  await page.getByRole('button', { name: 'Search Quran' }).click()
+  await page.getByRole('button', { name: 'Find', exact: true }).click()
   const find = page.getByRole('dialog', { name: 'Find' })
+  await find.getByRole('button', { name: 'Search Quran tab' }).click()
   const input = find.getByRole('textbox', { name: 'Search the Quran' })
   await input.fill('mercy')
-  await find.getByRole('button', { name: 'Search Quran' }).click()
+  await find.getByRole('button', { name: 'Search Quran', exact: true }).click()
 
-  await find.getByText('The Most Merciful', { exact: true }).click()
+  await find.getByText('Open aayah', { exact: true }).click({ timeout: 3000 })
   await expect(
     page.getByRole('img', { name: 'Search result: 1:3' }),
   ).toBeVisible()
@@ -117,7 +120,9 @@ test('returns to the same Find results after opening an aayah', async ({
   await expect(
     find.getByText('The Most Merciful', { exact: true }),
   ).toBeVisible()
-  await expect(find.getByRole('button', { name: 'Close Find' })).toBeFocused()
+  await expect(
+    find.getByRole('button', { name: /Al-Fatihah 1:3/ }),
+  ).toBeFocused()
 })
 
 test('fits Find inside a shortened visual viewport', async ({ page }) => {

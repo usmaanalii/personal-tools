@@ -5,6 +5,7 @@ import {
   VersesRequestSchema,
   VersePageSchema,
   type Chapter,
+  type WordGrammar,
   type VersesResponse,
 } from '@scratch-pages/api-contracts/quran-reading'
 import {
@@ -34,6 +35,7 @@ import {
   WordOccurrenceResponseSchema,
   type WordReference,
 } from '@scratch-pages/api-contracts/quran-word-details'
+import { normalizeArabic } from './normalize-arabic'
 
 export type { Chapter }
 export type Ayah = Pick<
@@ -100,7 +102,8 @@ export async function getChapters(
 export async function getWordGrammar(
   { chapter, verse, position }: WordReference,
   signal: AbortSignal,
-) {
+  expectedSpelling?: string,
+): Promise<WordGrammar> {
   const { word, grammar } = WordOccurrenceResponseSchema.parse(
     await getContent(
       `v3/chapters/${chapter}/verses/${verse}/words/${position}?include=grammar`,
@@ -115,6 +118,12 @@ export async function getWordGrammar(
     !grammar
   )
     throw new Error(formatError)
+
+  if (
+    expectedSpelling !== undefined &&
+    normalizeArabic(word.arabic) !== normalizeArabic(expectedSpelling)
+  )
+    return { status: 'unavailable' }
 
   return grammar.result
 }

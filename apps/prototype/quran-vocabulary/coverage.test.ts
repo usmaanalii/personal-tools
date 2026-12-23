@@ -2,7 +2,12 @@ import { expect, it } from 'vitest'
 import { getPageCoverage } from './coverage'
 
 it('returns zero percent when all occurrences are unknown', () => {
-  expect(getPageCoverage(['unknown'])).toEqual({ percent: 0, unverified: 0 })
+  expect(getPageCoverage(['unknown'])).toEqual({
+    percent: 0,
+    known: 0,
+    verified: 1,
+    unverified: 0,
+  })
 })
 
 it('reports coverage unavailable when no occurrence is verified', () => {
@@ -25,6 +30,6 @@ it.each([
         ...Array<'unknown'>(unknown).fill('unknown'),
         ...Array<'unresolved'>(unverified).fill('unresolved'),
       ]),
-    ).toEqual({ percent, unverified })
+    ).toEqual({ percent, known, verified: known + unknown, unverified })
   },
 )

@@ -295,7 +295,7 @@ describe('Vocabulary reader', () => {
 
     expect(await screen.findByText('Alif Lam Meem')).toBeVisible()
     expect(
-      screen.getByRole('dialog', { name: 'Word details' }),
+      screen.getByRole('dialog', { name: 'Word meaning' }),
     ).toHaveTextContent('الم')
     expect(window.location.search).toContain('page=2')
   })
@@ -316,12 +316,12 @@ describe('Vocabulary reader', () => {
     await user.click(screen.getByRole('button', { name: 'Close word details' }))
 
     expect(
-      screen.queryByRole('dialog', { name: 'Word details' }),
+      screen.queryByRole('dialog', { name: 'Word meaning' }),
     ).not.toBeInTheDocument()
     expect(word).toHaveFocus()
   })
 
-  it('opens the selected Arabic word in a details dialog', async () => {
+  it('keeps the selected Mushaf word accessible while its details are open', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -332,14 +332,17 @@ describe('Vocabulary reader', () => {
     server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
     renderAtPath('/personal-tools/quran-vocabulary/')
 
-    await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+    const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
+
+    await user.click(word)
 
     expect(
-      screen.getByRole('dialog', { name: 'Word details' }),
+      screen.getByRole('dialog', { name: 'Word meaning' }),
     ).toHaveTextContent('بِسۡمِ')
+    expect(screen.getByRole('button', { name: 'بِسۡمِ' })).toBe(word)
   })
 
-  it('shows the selected word’s surah and ayah reference', async () => {
+  it('shows the selected word’s Surah, aayah and word position', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -353,7 +356,7 @@ describe('Vocabulary reader', () => {
     await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
 
     expect(
-      screen.getByRole('dialog', { name: 'Word details' }),
-    ).toHaveTextContent('Surah 1, aayah 1')
+      screen.getByRole('dialog', { name: 'Word meaning' }),
+    ).toHaveTextContent('Surah 1, aayah 1 · Word 1')
   })
 })

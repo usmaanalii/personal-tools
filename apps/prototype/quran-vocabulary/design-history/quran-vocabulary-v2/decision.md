@@ -1,8 +1,37 @@
 # Quran Vocabulary v2 design audit and proposal
 
-23 December 2026 · Proposed
+23 December 2026 · Accepted
 
 [See the reading-first designs](#mushaf-reading-first) · [Browse the screen and UI state demonstrations](#screen-and-ui-state-demonstrations).
+
+## Accepted scope
+
+The owner approved the focused Mushaf, an annotation region outside the print and an Aayah view with larger word targets. Find and Vocabulary remain part of the reader. Recall needs a separate specification for queue eligibility, self-rating and interrupted sessions. Implementation and release checks are tracked in [#205](https://github.com/usmaanalii/personal-tools/issues/205).
+
+- [Reader and annotation design](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-quran-vocabulary-v2--docs&viewMode=docs#decision-e1b95097-82f7-4d4e-bcc9-5ed72bb07a59)
+- [Reading and word lookup](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-quran-vocabulary-v2--docs&viewMode=docs#decision-d8b3af8c-4da1-485c-8a10-c8c52bb5b6f0)
+- [Accessible reading view](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-quran-vocabulary-v2--docs&viewMode=docs#decision-e205835e-4f7c-4b10-9d0f-e43d0b95c0e3)
+- [Vocabulary and recall](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-quran-vocabulary-v2--docs&viewMode=docs#decision-80782f5d-9b33-4774-90f1-862f69eb1051)
+
+## Implementation verification
+
+The local build starts from `c890e6e`. The baseline on page 19 covered the final word of 2:126 at 320 × 640 and 390 × 844. With the annotation in its own pane, the word and sample gloss stay visible at those sizes and at 844 × 390 and 1440 × 900. Escape restores the previous scroll position and focus. The viewport checks use the real route, local QUL assets and a sample gloss.
+
+Local and Linux Chromium preserved relative word positions when resizing the opening and dense pages. Chromium and WebKit mobile emulations exercised Aayah navigation and inspected the accessibility tree at larger text size. The browser journeys also covered touch scrolling, the landscape safe-area overrides, Find dismissal and return to a result. Physical-device and screen-reader checks remain open.
+
+The route uses the report’s full-screen study destinations on phones. Find supports Surah browsing, Arabic and English search, an exact aayah preview and page jump. Reading settings holds the reading layout, known-word highlight and coverage controls. Vocabulary shares the study navigation and preserves the library’s filters on return from an original occurrence. Contextual sign-in, email confirmation and expired-session recovery retain the selected word.
+
+The local verification ran 565 Prototype tests, 111 Storybook catalogue checks and 34 Pages browser checks. The Pages suite skipped three checks for features outside this build. The focused reader passed eight checks in both iPhone WebKit emulation and Linux Chromium. The Linux test also compared normalised word positions on opening and dense pages. The mobile captures used sample meanings and browser emulation. Automated accessibility checks covered lookup, Find, Reading settings and Vocabulary.
+
+- [Focused reader and Aayah view](./?path=/story/prototypes-quran-vocabulary-focused-reader--reading)
+- [Reading settings](./?path=/story/prototypes-quran-vocabulary-focused-reader--reading-settings)
+- [Find and aayah preview](./?path=/story/prototypes-quran-vocabulary-find--reference-preview)
+- [Find results](./?path=/story/prototypes-quran-vocabulary-search-results--return-to-result)
+- [Word details](./?path=/story/prototypes-quran-vocabulary-word-details--retry-save)
+- [Email confirmation](./?path=/story/prototypes-quran-vocabulary-sign-in--check-email)
+- [Learned vocabulary](./?path=/story/prototypes-quran-vocabulary-learned-vocabulary--remove-and-undo)
+
+These results describe a local build. The release revision, hosted checks and translation permission are still pending. [Implementation #205](https://github.com/usmaanalii/personal-tools/issues/205) · [Translation permission #204](https://github.com/usmaanalii/personal-tools/issues/204)
 
 ## Mushaf reading first
 
@@ -130,7 +159,7 @@ All three show the same reading and lookup task.
 | Aayah study            | A clear vertical order at larger text sizes. Aayah and word targets can grow with the viewport, and keyboard scanning has fewer steps.                                             | It introduces a change of reading format. Use as an explicit accessible view linked to the same aayah rather than silently replacing the Mushaf.               |
 | Dedicated word page    | Gives long glosses, attribution and grammar room. Deep links can open here when the user intends to study one occurrence.                                                          | Moving to a different page after each lookup increases round trips. Reserve the expanded view for deliberate study.                                            |
 
-The direction exercise drew on publication margins, bilingual reference typography, index cards, botanical labels, annotated scores, map overlays and a field-guide annotation system. The last was assigned by the Impeccable seed `seed:7abb90fd67fab589` and appears here as a margin beside a stable reading surface. Orienteering's independent overlay held on clarity and informed the selected-word marker, applied only to the word's visual state. Dense web modules contributed aligned groups for the library. Crouwel's grid contributed a consistent alignment system. The gardens map reinforced distinct regions for reading and tools. Ornamental contour lines, tiny typography, constructed Arabic and map-like shapes were unsuitable for the task. The owner has yet to choose a direction.
+The direction exercise drew on publication margins, bilingual reference typography, index cards, botanical labels, annotated scores, map overlays and a field-guide annotation system. The last was assigned by the Impeccable seed `seed:7abb90fd67fab589` and appears here as a margin beside a stable reading surface. Orienteering's independent overlay held on clarity and informed the selected-word marker, applied only to the word's visual state. Dense web modules contributed aligned groups for the library. Crouwel's grid contributed a consistent alignment system. The gardens map reinforced distinct regions for reading and tools. Ornamental contour lines, tiny typography, constructed Arabic and map-like shapes were unsuitable for the task. The owner approved the reader scope recorded above.
 
 ## Journey and state inventory
 
@@ -259,7 +288,7 @@ This is a separate proposal for owner review.
 6. At rest, keep only the compact navigation strip and the dismissible first-use hint outside the page. At 320 × 640, 390 × 844, 844 × 390 and 1440 × 900, confirm zero overlap between the page and controls or meanings, including while scrolling and with safe-area insets. Open and close both panels. Keep the Arabic scale and line geometry stable, keep the selected line visible, and verify the original scroll position and focus return.
 7. Decide whether the owner wants the v2 review feature. If so, define who can review, how the queue is chosen, whether sessions persist across devices, what outcomes are stored and how return to the Mushaf works.
 
-The current visual and interaction direction is proposed. The next design review should confirm the reader layout, the accessible format and the scope of review. The audit can inform a future issue once those choices are made. The critique and audit are in the evidence appendix. Their saved scores and findings are preserved. The published copy uses a repository-relative path in the native report metadata.
+The evidence appendix preserves the critique, audit scores and findings from the design review. The published copy uses a repository-relative path in the native report metadata.
 
 ## Verification of the design artifact
 

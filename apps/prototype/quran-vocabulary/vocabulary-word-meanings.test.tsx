@@ -8,6 +8,7 @@ import {
   getQulAssetUrl,
   mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
+import { buildGrammarFixture } from '../quran/test-utils/word-study-grammar'
 import userEvent from '@testing-library/user-event'
 import {
   renderAtPath,
@@ -53,7 +54,7 @@ describe('Vocabulary reader', () => {
     await waitFor(() => expect(request).toHaveBeenCalledTimes(1))
     await user.click(screen.getByRole('button', { name: 'Next word' }))
     await within(
-      screen.getByRole('dialog', { name: 'Word details' }),
+      screen.getByRole('dialog', { name: 'Word meaning' }),
     ).findByText('ٱللَّهِ')
 
     expect(request).toHaveBeenCalledTimes(1)
@@ -183,6 +184,48 @@ describe('Vocabulary reader', () => {
     await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
 
     expect(await screen.findByText('In the name')).toBeVisible()
+  })
+
+  it('shows the verified root when opening details for the selected word', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(
+      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+      http.get('*/qul/english-wbw-translation.json', () =>
+        HttpResponse.json({ '1:1:1': 'In the name' }),
+      ),
+      http.get('*/v3/chapters/1/verses/1/words/1', () =>
+        HttpResponse.json({
+          word: {
+            chapter: 1,
+            verse: 1,
+            position: 1,
+            arabic: 'بِسۡمِ',
+            transliteration: null,
+          },
+          translation: {
+            status: 'missing',
+            source: 'Quran Foundation',
+            language: 'en',
+          },
+          grammar: {
+            source: 'Quranic Arabic Corpus 0.4',
+            result: buildGrammarFixture(),
+          },
+        }),
+      ),
+    )
+    renderAtPath('/personal-tools/quran-vocabulary/')
+    await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+
+    await user.click(screen.getByText('Word details', { selector: 'summary' }))
+
+    expect(await screen.findByText('سمو')).toBeVisible()
   })
 
   it('links to the source of the English word translation', async () => {

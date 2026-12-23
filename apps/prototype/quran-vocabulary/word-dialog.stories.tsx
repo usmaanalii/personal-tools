@@ -1,9 +1,10 @@
+import './vocabulary-type.css'
 import { AccountLink, Button } from '@scratch-pages/ui'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { MushafWordActivation } from '../src/features/mushaf/mushaf-page'
 import { WordDialog } from './word-dialog'
-import { LearningActions } from './learning-actions'
+import { LearningActions, type LearningAction } from './learning-actions'
 
 const words: readonly (Pick<MushafWordActivation, 'ref' | 'text'> & {
   readonly meaning: string
@@ -16,22 +17,41 @@ const words: readonly (Pick<MushafWordActivation, 'ref' | 'text'> & {
   { ref: '2:125:21', text: 'وَٱلرُّكَّعِ', meaning: 'and those who bow down' },
 ]
 
-type LearningState = 'guest' | 'known' | 'unknown' | 'pending' | 'error'
+type LearningState =
+  | 'guest'
+  | 'known'
+  | 'unknown'
+  | 'pending'
+  | 'error'
+  | 'removed'
+  | 'unverified'
 
-function renderLearningControls(state: LearningState | undefined) {
-  if (!state) return null
+function WordLearningExample({
+  initialState,
+}: {
+  readonly initialState: LearningState
+}) {
+  const [state, setState] = useState(initialState)
+  const [retryAction, setRetryAction] = useState<LearningAction | undefined>(
+    initialState === 'error' ? 'learn' : undefined,
+  )
 
   if (state === 'guest') {
-    return <AccountLink href="/sign-in/">Sign in to learn</AccountLink>
+    return <AccountLink href="#sign-in">Sign in to track words</AccountLink>
   }
 
   return (
     <LearningActions
       action={state === 'known' ? 'remove' : 'learn'}
-      canUndo={false}
+      canUndo={state === 'removed'}
       pending={state === 'pending'}
-      failed={state === 'error'}
-      onAction={() => {}}
+      retryAction={retryAction}
+      onAction={(action) => {
+        if (state === 'pending') return
+
+        setRetryAction(undefined)
+        setState(action === 'remove' ? 'removed' : 'known')
+      }}
     />
   )
 }
@@ -45,7 +65,8 @@ function WordDialogExample({
   readonly loadingWord: boolean
   readonly learningState?: LearningState
 }) {
-  const [open, setOpen] = useState(Boolean(learningState))
+  const [open, setOpen] = useState(true)
+  const trigger = useRef<HTMLButtonElement>(null)
   const [index, setIndex] = useState(0)
   const [meaning, setMeaning] = useState(initialMeaning)
 
@@ -59,23 +80,34 @@ function WordDialogExample({
   }
 
   return (
-    <>
-      <Button onClick={() => setOpen(true)}>Open word details</Button>
+    <div className="vocabulary-type bg-ui-surface text-ui-foreground">
+      <Button ref={trigger} onClick={() => setOpen(true)}>
+        Open word details
+      </Button>
       <WordDialog
         selected={open ? (words[index] ?? null) : null}
         loadingWord={loadingWord}
         meaning={meaning}
-        learning={renderLearningControls(learningState)}
+        learning={
+          learningState &&
+          learningState !== 'unverified' && (
+            <WordLearningExample initialState={learningState} />
+          )
+        }
+        learningUnverified={learningState === 'unverified'}
+        loadGrammar={async () => ({ status: 'unavailable' })}
         navigationError={null}
-        onOpenChange={setOpen}
-        onCloseAutoFocus={undefined}
+        onDismiss={() => {
+          setOpen(false)
+          trigger.current?.focus()
+        }}
         onPrevious={() => moveWord(-1)}
         onNext={() => moveWord(1)}
         onRetryMeaning={() =>
           setMeaning(words[index]?.meaning ?? 'Meaning unavailable')
         }
       />
-    </>
+    </div>
   )
 }
 
@@ -90,6 +122,16 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
+
+export const ExpandedDetails: Story = {
+  args: { learningState: 'guest' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByText('Word details', { selector: 'summary' }),
+    )
+    await canvas.findByText('No verified root for this word.')
+  },
+}
 
 export const LongMeaning: Story = { args: { learningState: 'guest' } }
 export const Loading: Story = { args: { initialMeaning: 'Loading meaning…' } }
@@ -106,3 +148,23 @@ export const KnownWord: Story = { args: { learningState: 'known' } }
 export const UnknownWord: Story = { args: { learningState: 'unknown' } }
 export const SavingLearning: Story = { args: { learningState: 'pending' } }
 export const LearningFailure: Story = { args: { learningState: 'error' } }
+export const UnverifiedWord: Story = { args: { learningState: 'unverified' } }
+
+export const RetrySave: Story = {
+  args: { learningState: 'error' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Try again' }))
+    await canvas.findByText('Known')
+  },
+}
+
+export const UndoRemoval: Story = {
+  args: { learningState: 'known' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Remove from known words' }),
+    )
+    await userEvent.click(canvas.getByRole('button', { name: 'Undo removal' }))
+    await canvas.findByText('Known')
+  },
+}

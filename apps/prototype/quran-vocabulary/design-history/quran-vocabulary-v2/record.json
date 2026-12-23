@@ -5,7 +5,8 @@
   "owner": "Vocabulary reader",
   "target": "Reader, word details, Find and Vocabulary",
   "date": "2026-12-23",
-  "status": "proposed",
+  "status": "accepted",
+  "approval": "https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-quran-vocabulary-v2--docs&viewMode=docs#decision-e1b95097-82f7-4d4e-bcc9-5ed72bb07a59",
   "issue": "https://github.com/usmaanalii/personal-tools/issues/195",
   "publication": "approved",
   "evidence": [

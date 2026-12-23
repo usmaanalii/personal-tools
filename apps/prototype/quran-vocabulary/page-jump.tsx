@@ -1,13 +1,14 @@
+import './vocabulary-type.css'
 import {
   Button,
-  DialogClose,
   DialogContent,
   DialogRoot,
   DialogTitle,
   DialogTrigger,
   Input,
 } from '@scratch-pages/ui'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import { ReaderAlert } from './reader-alert'
 import { pageCount, validPage } from '../src/features/mushaf/mushaf-page'
 
 export function PageJump({
@@ -18,55 +19,97 @@ export function PageJump({
   readonly onJump: (page: number) => void
 }) {
   const [open, setOpen] = useState(false)
-  const inputId = useId()
 
   return (
     <DialogRoot open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button
-          variant="outline"
+          variant="ghost"
           size="compact"
           className="min-h-11 tabular-nums"
-          aria-label={`Page ${page} of ${pageCount}`}
+          aria-label={`Page ${page} / ${pageCount}`}
         >
-          Page {page}
+          <span aria-hidden="true">
+            <strong>{page}</strong> / {pageCount}
+          </span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="p-4">
+      <DialogContent className="vocabulary-type p-4">
         <DialogTitle>Go to page</DialogTitle>
-        <form
-          className="grid gap-3"
-          onSubmit={(event) => {
-            event.preventDefault()
-            const nextPage = Number(
-              new FormData(event.currentTarget).get('page'),
-            )
-
-            if (!validPage(nextPage)) return
-
-            onJump(nextPage)
+        <PageNumberForm
+          page={page}
+          onCancel={() => setOpen(false)}
+          onJump={(page) => {
+            onJump(page)
             setOpen(false)
           }}
-        >
-          <label htmlFor={inputId}>Page number</label>
-          <Input
-            id={inputId}
-            name="page"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={pageCount}
-            required
-            defaultValue={page}
-          />
-          <div className="flex flex-wrap justify-end gap-2">
-            <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
-            </DialogClose>
-            <Button type="submit">Go</Button>
-          </div>
-        </form>
+        />
       </DialogContent>
     </DialogRoot>
+  )
+}
+
+export function PageNumberForm({
+  page,
+  onJump,
+  onCancel,
+}: {
+  readonly page: number
+  readonly onJump: (page: number) => void
+  readonly onCancel: () => void
+}) {
+  const inputId = useId()
+  const rangeId = useId()
+  const input = useRef<HTMLInputElement>(null)
+  const [invalid, setInvalid] = useState(false)
+
+  return (
+    <form
+      className="grid gap-3"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault()
+        const nextPage = Number(new FormData(event.currentTarget).get('page'))
+
+        if (!validPage(nextPage)) {
+          setInvalid(true)
+          input.current?.focus()
+          return
+        }
+
+        onJump(nextPage)
+      }}
+    >
+      <label htmlFor={inputId}>Page number</label>
+      <Input
+        ref={input}
+        id={inputId}
+        aria-describedby={rangeId}
+        aria-invalid={invalid || undefined}
+        onChange={() => setInvalid(false)}
+        name="page"
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={pageCount}
+        required
+        defaultValue={page}
+      />
+      {invalid ? (
+        <ReaderAlert id={rangeId}>
+          Enter a page number from 1 to {pageCount}.
+        </ReaderAlert>
+      ) : (
+        <p id={rangeId} className="m-0 text-sm text-ui-muted">
+          Pages 1–{pageCount}
+        </p>
+      )}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit">Go</Button>
+      </div>
+    </form>
   )
 }

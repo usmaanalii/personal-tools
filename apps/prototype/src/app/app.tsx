@@ -1,4 +1,10 @@
-import { vocabularyLibraryPath } from '../../quran-vocabulary/paths'
+import {
+  vocabularyLibraryPath,
+  vocabularyReaderPath,
+} from '../../quran-vocabulary/paths'
+import { VocabularySignIn } from '../../quran-vocabulary/vocabulary-sign-in'
+import { validPage } from '../features/mushaf/mushaf-pages'
+import { wordReferenceSchema } from '../features/mushaf/mushaf-source'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import type { Session } from '@scratch-pages/auth'
 import {
@@ -18,6 +24,9 @@ import { ReaderLoading } from '../../quran/reader-loading'
 import { ReaderAccount, type ReaderAuth } from './reader-account'
 import { prototypeShellClassName } from './prototype-shell'
 
+const VocabularySignInContext = lazy(
+  () => import('../../quran-vocabulary/vocabulary-sign-in-context'),
+)
 const VocabularyLibrary = lazy(
   () => import('../../quran-vocabulary/library/library'),
 )
@@ -51,7 +60,33 @@ export function getPrototypeRoute() {
   return pathname.split('/').filter(Boolean).at(-1)
 }
 
-function getToolbarPlacement(route: string | undefined) {
+function getVocabularySignIn(returnTo: ReturnType<typeof getAccountReturn>) {
+  if (!returnTo) return undefined
+
+  const destination = new URL(returnTo.href, window.location.origin)
+  if (destination.pathname === vocabularyLibraryPath)
+    return { kind: 'library' } as const
+  if (
+    destination.pathname !== vocabularyReaderPath ||
+    destination.searchParams.get('view') !== 'word'
+  )
+    return undefined
+
+  const word = wordReferenceSchema.safeParse(
+    destination.searchParams.get('word'),
+  )
+  const page = Number(destination.searchParams.get('page'))
+
+  return word.success && validPage(page)
+    ? ({ kind: 'word', word: word.data, page } as const)
+    : undefined
+}
+
+function getToolbarPlacement(
+  route: string | undefined,
+  vocabularySignIn: boolean,
+) {
+  if (vocabularySignIn || route === 'vocabulary-library') return 'reader'
   if (route === 'sign-in' || route === 'profile') return 'account'
 
   if (
@@ -78,6 +113,12 @@ export default function App({
 
   const session = auth || authLoading ? observedSession : guestSession
   const route = getPrototypeRoute()
+  const returnTo =
+    route === 'sign-in' || route === 'profile'
+      ? getAccountReturn(window.location.search)
+      : undefined
+  const vocabularySignIn =
+    route === 'sign-in' ? getVocabularySignIn(returnTo) : undefined
   const guestProfile = route === 'profile' && session?.status === 'guest'
   const profileSignInHref = guestProfile
     ? getSignInHref(new URL(window.location.href))
@@ -90,7 +131,7 @@ export default function App({
   return (
     <PrototypeLayout
       session={session}
-      toolbarPlacement={getToolbarPlacement(route)}
+      toolbarPlacement={getToolbarPlacement(route, Boolean(vocabularySignIn))}
     >
       {profileSignInHref ? (
         <main className="mx-auto max-w-md px-6 py-10">
@@ -98,7 +139,13 @@ export default function App({
           <a href={profileSignInHref}>Continue to sign in</a>
         </main>
       ) : (
-        <PrototypeRoute route={route} auth={auth} session={session} />
+        <PrototypeRoute
+          route={route}
+          auth={auth}
+          session={session}
+          returnTo={returnTo}
+          vocabularySignIn={vocabularySignIn}
+        />
       )}
     </PrototypeLayout>
   )
@@ -108,16 +155,60 @@ function PrototypeRoute({
   route,
   auth,
   session,
+  returnTo,
+  vocabularySignIn,
 }: {
   readonly route: string | undefined
   readonly auth: ReaderAuth | undefined
   readonly session: Session | undefined
+  readonly returnTo: ReturnType<typeof getAccountReturn>
+  readonly vocabularySignIn: ReturnType<typeof getVocabularySignIn>
 }) {
   if (route === 'privacy' || route === 'terms') return null
 
   if (route === 'sign-in' || route === 'profile') {
-    const returnTo = getAccountReturn(window.location.search)
-    const signedIn = session?.status === 'authenticated'
+    const vocabularyWord =
+      vocabularySignIn?.kind === 'word' ? vocabularySignIn : undefined
+    const reauthenticate =
+      vocabularyWord &&
+      new URLSearchParams(window.location.search).get('reason') === 'expired'
+    const accountSession = reauthenticate ? guestSession : session
+    const signedIn = accountSession?.status === 'authenticated'
+    const returnHref = returnTo?.href ?? import.meta.env.BASE_URL
+    const returnLabel = vocabularyWord
+      ? 'Back to the word'
+      : (returnTo?.label ?? 'Back to prototypes')
+
+    if (vocabularySignIn) {
+      return (
+        <VocabularySignIn
+          title={
+            reauthenticate
+              ? 'Sign in again'
+              : signedIn
+                ? 'Account'
+                : 'Sign in to track words'
+          }
+          auth={auth}
+          session={accountSession}
+          returnHref={returnHref}
+          returnLabel={returnLabel}
+          context={
+            vocabularyWord && (
+              <Suspense
+                fallback={<p role="status">Loading the selected word…</p>}
+              >
+                <VocabularySignInContext
+                  page={vocabularyWord.page}
+                  word={vocabularyWord.word}
+                />
+              </Suspense>
+            )
+          }
+        />
+      )
+    }
+
     const title =
       route === 'profile' ? 'Profile' : signedIn ? 'Account' : 'Sign in'
 
@@ -128,7 +219,7 @@ function PrototypeRoute({
         <h1 className="m-0 text-3xl font-bold">{title}</h1>
         {route === 'profile' && signedIn && (
           <p className="mt-2 mb-6 wrap-anywhere text-ui-muted">
-            {session.identity.label}
+            {accountSession.identity.label}
           </p>
         )}
         {session?.status === 'guest' && (
@@ -137,20 +228,24 @@ function PrototypeRoute({
             enabled, either option can create an account.
           </p>
         )}
-        {!session ? (
+        {!accountSession ? (
           <p role="status">
             {route === 'profile' ? 'Loading profile…' : 'Loading sign-in…'}
           </p>
         ) : auth ? (
-          <ReaderAccount auth={auth} session={session} presentation={route} />
+          <ReaderAccount
+            auth={auth}
+            session={accountSession}
+            presentation={route}
+          />
         ) : (
           <p role="status">Sign-in is currently unavailable.</p>
         )}
         <a
           className="inline-flex min-h-11 items-center text-ui-primary underline focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-3 focus-visible:outline-ui-focus"
-          href={returnTo?.href ?? import.meta.env.BASE_URL}
+          href={returnHref}
         >
-          {returnTo?.label ?? 'Back to prototypes'}
+          {returnLabel}
         </a>
       </main>
     )

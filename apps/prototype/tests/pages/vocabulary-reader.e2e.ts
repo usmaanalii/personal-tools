@@ -1,0 +1,145 @@
+import { expect, test } from '@playwright/test'
+
+for (const viewport of [
+  { width: 320, height: 640 },
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+  { width: 1440, height: 900 },
+]) {
+  test(`keeps the selected line and gloss visible at ${viewport.width} × ${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport)
+    await page.route('**/qul/english-wbw-translation.json', (route) =>
+      route.fulfill({ json: { '2:126:30': 'the destination' } }),
+    )
+    await page.goto('quran-vocabulary/?page=19')
+    await page.getByRole('button', { name: 'Dismiss word lookup hint' }).click()
+    const print = page.getByRole('region', { name: 'Mushaf page 19' })
+    const word = print.getByRole('button', { name: 'ٱلۡمَصِيرُ', exact: true })
+    const reading = page.getByRole('main')
+    await word.scrollIntoViewIfNeeded()
+    const initialScroll = await reading.evaluate((element) => element.scrollTop)
+    const before = await print.boundingBox()
+
+    await word.click()
+
+    const details = page.getByRole('dialog', { name: 'Word meaning' })
+    await expect(details.getByText('the destination')).toBeInViewport({
+      ratio: 1,
+    })
+    await expect(word).toBeInViewport({ ratio: 1 })
+    await expect(word).toHaveCSS('background-color', 'rgb(217, 237, 158)')
+    const line = await word.boundingBox()
+    const annotation = await details.boundingBox()
+    const after = await print.boundingBox()
+
+    if (!before || !after || !line || !annotation) {
+      throw new Error('The Mushaf word or annotation has no rendered bounds')
+    }
+
+    expect(after.width).toBeCloseTo(before.width, 1)
+    expect(
+      line.x + line.width <= annotation.x ||
+        line.y + line.height <= annotation.y,
+    ).toBe(true)
+
+    await page.keyboard.press('Escape')
+
+    await expect(details).toBeHidden()
+    await expect(word).toBeFocused()
+    await expect
+      .poll(() => reading.evaluate((element) => element.scrollTop))
+      .toBe(initialScroll)
+  })
+}
+
+test('loads Geist for the reader controls while keeping the page in its QUL font', async ({
+  page,
+}) => {
+  await page.goto('quran-vocabulary/?page=19')
+  const controls = page.getByRole('button', { name: 'Show controls' })
+  const print = page.getByRole('region', { name: 'Mushaf page 19' })
+
+  await expect(controls).toHaveCSS('font-family', /^Geist,/)
+  expect(
+    await page.evaluate(
+      async () => (await document.fonts.load('600 14px Geist')).length,
+    ),
+  ).toBeGreaterThan(0)
+  await expect(print).toHaveCSS('font-family', /QulPage19/)
+})
+
+test('opens Find as a full-screen destination and returns to reading', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('quran-vocabulary/?page=19')
+
+  await page.getByRole('button', { name: 'Show controls' }).click()
+  await page.getByRole('button', { name: 'Find', exact: true }).click()
+
+  const find = page.getByRole('dialog', { name: 'Find' })
+  await expect(find).toHaveCSS('height', '844px')
+  const destinations = find.getByRole('navigation', {
+    name: 'Study destinations',
+  })
+  await expect(destinations.getByText('Find')).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await destinations.getByRole('button', { name: 'Read' }).click()
+
+  await expect(find).toBeHidden()
+  await expect(
+    page.getByRole('region', { name: 'Mushaf page 19' }),
+  ).toBeVisible()
+})
+
+test('opens Find from the Vocabulary navigation and closes it at the saved place', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('quran-vocabulary-page', '19'),
+  )
+  await page.goto('quran-vocabulary/library/')
+
+  await expect(page.getByRole('banner')).toHaveCount(1, { timeout: 3000 })
+  const destinations = page.getByRole('navigation', {
+    name: 'Study destinations',
+  })
+  await destinations
+    .getByRole('link', { name: 'Find' })
+    .click({ timeout: 3000 })
+
+  const find = page.getByRole('dialog', { name: 'Find' })
+  await expect(find).toBeVisible()
+  await find.getByRole('button', { name: 'Read', exact: true }).click()
+  await expect(find).toBeHidden()
+  await expect(
+    page.getByRole('region', { name: 'Mushaf page 19' }),
+  ).toBeVisible()
+  await page.reload()
+  await expect(find).toBeHidden()
+})
+
+test('shows reading layout in Settings and opens Aayah view', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('quran-vocabulary/?page=19')
+
+  await page.getByRole('button', { name: 'Show controls' }).click()
+  await page.getByRole('button', { name: 'Reading settings' }).click()
+
+  const settings = page.getByRole('dialog', { name: 'Reading settings' })
+  await expect(settings.getByText('Reading layout')).toBeVisible({
+    timeout: 3000,
+  })
+  await settings.getByRole('button', { name: 'Aayah view' }).click()
+
+  await expect(settings).toBeHidden()
+  await expect(
+    page.getByRole('region', { name: 'Aayah 2:126', exact: true }),
+  ).toBeVisible()
+})

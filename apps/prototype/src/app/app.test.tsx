@@ -1,5 +1,12 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { http } from 'msw'
+import { server } from '../test-server'
+import {
+  buildQulPageResponse,
+  getQulAssetUrl,
+} from '../features/mushaf/mushaf.test-data'
 import App from './app'
 
 function renderAtPath(path: string) {
@@ -214,6 +221,111 @@ describe('Prototype navigation', () => {
       'href',
       name === 'Return to reader' ? returnTo : base,
     )
+  })
+
+  it('shows the selected Arabic word and its return link during vocabulary sign-in', async () => {
+    const base = import.meta.env.BASE_URL
+    const returnTo = `${base}quran-vocabulary/?page=1&view=word&word=1%3A1%3A1`
+    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+
+    renderAtPath(`${base}sign-in/?${new URLSearchParams({ returnTo })}`)
+
+    expect(
+      await screen.findByRole('heading', { name: 'Sign in to track words' }),
+    ).toBeVisible()
+    expect(await screen.findByText('بِسۡمِ')).toBeVisible()
+    expect(
+      await screen.findByText('Al-Fātiḥah', { exact: false }),
+    ).toHaveTextContent('Al-Fātiḥah · 1:1')
+    expect(
+      screen.getByRole('link', { name: 'Back to the word' }),
+    ).toHaveAttribute('href', returnTo)
+  })
+
+  it('shows the submitted address and lets the reader change it after requesting a sign-in link', async () => {
+    const user = userEvent.setup()
+    const base = import.meta.env.BASE_URL
+    const returnTo = `${base}quran-vocabulary/?page=1&view=word&word=1%3A1%3A1`
+    const address = 'reader@example.test'
+    const requestEmailLink = vi.fn(async () => 'accepted' as const)
+    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+    window.history.pushState(
+      {},
+      '',
+      `${base}sign-in/?${new URLSearchParams({ returnTo })}`,
+    )
+    render(
+      <App
+        auth={{
+          observeSession(listener) {
+            listener({ status: 'guest' })
+            return () => {}
+          },
+          signIn: async () => {},
+          signOut: async () => {},
+          requestEmailLink,
+        }}
+      />,
+    )
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'Email address' }),
+      address,
+    )
+    await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Check your email' }),
+    ).toBeVisible()
+    expect(
+      screen.queryByRole('heading', { name: 'Sign in to track words' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Sign in with Google' }),
+    ).not.toBeInTheDocument()
+    expect(await screen.findByText('بِسۡمِ')).toBeVisible()
+    expect(screen.getByText(address)).toBeVisible()
+    expect(requestEmailLink).toHaveBeenCalledWith(address)
+
+    await user.click(screen.getByRole('button', { name: 'Change email' }))
+
+    expect(screen.getByRole('textbox', { name: 'Email address' })).toHaveFocus()
+  })
+
+  it('keeps an invalid email address in place and explains what to fix', async () => {
+    const user = userEvent.setup()
+    const base = import.meta.env.BASE_URL
+    const returnTo = `${base}quran-vocabulary/library/`
+    const requestEmailLink = vi.fn(async () => 'accepted' as const)
+    window.history.pushState(
+      {},
+      '',
+      `${base}sign-in/?${new URLSearchParams({ returnTo })}`,
+    )
+    render(
+      <App
+        auth={{
+          observeSession(listener) {
+            listener({ status: 'guest' })
+            return () => {}
+          },
+          signIn: async () => {},
+          signOut: async () => {},
+          requestEmailLink,
+        }}
+      />,
+    )
+    const email = screen.getByRole('textbox', { name: 'Email address' })
+
+    await user.type(email, 'reader@')
+    await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Enter a valid email address.',
+    )
+    expect(email).toHaveValue('reader@')
+    expect(email).toHaveFocus()
+    expect(requestEmailLink).not.toHaveBeenCalled()
   })
 
   it('links back to vocabulary page 42 with only the page parameter', () => {

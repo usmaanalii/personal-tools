@@ -1,37 +1,28 @@
+import { Button } from '@scratch-pages/ui'
 import {
-  Button,
-  DialogClose,
-  DialogContent,
-  DialogRoot,
-  DialogTitle,
-} from '@scratch-pages/ui'
-import {
-  type ComponentProps,
   type ReactNode,
-  type Ref,
+  type ComponentProps,
+  useId,
   useLayoutEffect,
   useRef,
 } from 'react'
 import type { MushafWordActivation } from '../src/features/mushaf/mushaf-page'
+import { WordFacts } from './word-facts'
 
 type WordDialogProps = {
   readonly selected: Pick<MushafWordActivation, 'ref' | 'text'> | null
   readonly meaning: string
   readonly learning?: ReactNode
   readonly learningLookupFailed?: boolean
+  readonly learningUnverified?: boolean
   readonly learningRemovalChanged?: boolean
   readonly onRetryLearning?: () => void
+  readonly loadGrammar?: ComponentProps<typeof WordFacts>['loadGrammar']
   readonly navigationError: string | null
   readonly loadingWord: boolean
   readonly onFind?: () => void
-  readonly findButtonRef?: Ref<HTMLButtonElement>
-  readonly onOpenChange: (open: boolean) => void
-  readonly onOpenAutoFocus?: ComponentProps<
-    typeof DialogContent
-  >['onOpenAutoFocus']
-  readonly onCloseAutoFocus: ComponentProps<
-    typeof DialogContent
-  >['onCloseAutoFocus']
+  readonly onDismiss: () => void
+  readonly focusSearchOnOpen?: boolean
   readonly onPrevious: () => void
   readonly onNext: () => void
   readonly onRetryMeaning: () => void
@@ -42,19 +33,22 @@ export function WordDialog({
   meaning,
   learning,
   learningLookupFailed,
+  learningUnverified,
   learningRemovalChanged,
   onRetryLearning,
+  loadGrammar,
   navigationError,
   loadingWord,
   onFind,
-  findButtonRef,
-  onOpenChange,
-  onOpenAutoFocus,
-  onCloseAutoFocus,
+  onDismiss,
+  focusSearchOnOpen,
   onPrevious,
   onNext,
   onRetryMeaning,
 }: WordDialogProps) {
+  const titleId = useId()
+  const isOpen = selected !== null
+  const panel = useRef<HTMLElement>(null)
   const previousButton = useRef<HTMLButtonElement | null>(null)
   const nextButton = useRef<HTMLButtonElement | null>(null)
   const dialogHeading = useRef<HTMLHeadingElement>(null)
@@ -108,144 +102,173 @@ export function WordDialog({
     nextTarget?.focus()
   })
 
-  return (
-    <DialogRoot open={selected !== null} onOpenChange={onOpenChange}>
-      <DialogContent
-        overlayClassName="bg-black/20!"
-        className="flex max-h-dvh! flex-col overflow-hidden! pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] portrait:top-auto! portrait:my-0! portrait:max-h-[50dvh]! portrait:w-full! portrait:max-w-lg portrait:rounded-b-none max-md:landscape:m-0! max-md:landscape:h-dvh! max-md:landscape:w-full! max-md:landscape:rounded-none! max-md:landscape:border-0! md:landscape:start-auto! md:landscape:w-96! md:landscape:rounded-e-none"
-        onOpenAutoFocus={onOpenAutoFocus}
-        onCloseAutoFocus={onCloseAutoFocus}
-        onFocusCapture={(event) => {
-          const button = event.target
+  useLayoutEffect(() => {
+    if (!isOpen) return
 
-          focusedLearningControl.current =
-            button instanceof HTMLButtonElement &&
-            (button === retryKnownWordsButton.current ||
-              learningActions.current?.contains(button))
-              ? button
-              : null
-        }}
-      >
-        <header className="flex shrink-0 items-center justify-between gap-4 pt-[max(1rem,env(safe-area-inset-top))]">
-          <div className="grid gap-1">
-            <DialogTitle
-              ref={dialogHeading}
-              tabIndex={-1}
-              className="m-0 text-base"
-            >
-              Word details
-            </DialogTitle>
-            {selected && !loadingWord && (
-              <p className="m-0 text-sm text-ui-muted">
-                Surah {selected.ref.split(':')[0]}, aayah{' '}
-                {selected.ref.split(':')[1]}
-              </p>
-            )}
-          </div>
-          <DialogClose asChild>
-            <Button variant="outline" size="compact">
-              Close word details
-            </Button>
-          </DialogClose>
-        </header>
-        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain py-3">
-          {loadingWord ? (
-            <p role="status">Loading word…</p>
-          ) : (
-            selected && (
-              <>
+    const target = focusSearchOnOpen
+      ? panel.current?.querySelector('[data-word-search]')
+      : dialogHeading.current
+
+    if (target instanceof HTMLElement) target.focus({ preventScroll: true })
+  }, [focusSearchOnOpen, isOpen])
+
+  if (!selected) return null
+
+  const [surah, aayah, position] = selected.ref.split(':')
+
+  return (
+    <section
+      ref={panel}
+      role="dialog"
+      aria-labelledby={titleId}
+      className="px-4 py-3"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return
+
+        event.preventDefault()
+        onDismiss()
+      }}
+      onFocusCapture={(event) => {
+        const button = event.target
+
+        focusedLearningControl.current =
+          button instanceof HTMLButtonElement &&
+          (button === retryKnownWordsButton.current ||
+            learningActions.current?.contains(button))
+            ? button
+            : null
+      }}
+    >
+      <header className="flex shrink-0 items-center justify-between gap-4 pb-2">
+        <h2
+          id={titleId}
+          ref={dialogHeading}
+          tabIndex={-1}
+          className="m-0 text-base font-semibold"
+        >
+          Word meaning
+        </h2>
+        <Button
+          variant="ghost"
+          size="compact"
+          aria-label="Close word details"
+          onClick={onDismiss}
+        >
+          Close
+        </Button>
+      </header>
+      <div className="flex flex-col gap-2 pb-3">
+        {loadingWord ? (
+          <p role="status">Loading word…</p>
+        ) : (
+          selected && (
+            <>
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <p className="m-0 rounded-sm bg-[#d9ed9e] px-2 py-1 text-xs font-semibold text-[#152821]">
+                  <span>
+                    Surah {surah}, aayah {aayah}
+                  </span>
+                  {' · '}
+                  <span>Word {position}</span>
+                </p>
                 <p
                   lang="ar"
                   dir="rtl"
-                  className="m-0 text-start text-4xl leading-relaxed"
+                  className="m-0 ml-auto text-right text-3xl leading-normal"
                 >
                   {selected.text}
                 </p>
-                <p
-                  className="m-0 wrap-anywhere text-lg font-semibold"
-                  role="status"
-                >
-                  {meaning}
-                </p>
-                <p className="m-0 text-sm text-ui-muted">
-                  <a
-                    className="text-ui-primary underline focus-visible:outline-3 focus-visible:outline-ui-focus"
-                    href="https://qul.tarteel.ai/resources/translation/english-word-by-word-translation?tab=licence"
-                  >
-                    English Word by Word Translation, via QUL
-                  </a>
-                </p>
-                {navigationError && <p role="alert">{navigationError}</p>}
-                {meaning === 'Unable to load meaning' && (
-                  <Button onClick={onRetryMeaning}>Retry meaning</Button>
-                )}
-                <div className="flex flex-wrap items-end gap-2 pt-1">
-                  <div ref={learningActions} className="empty:hidden">
-                    {learning}
-                  </div>
-                  {onFind && (
-                    <Button
-                      ref={findButtonRef}
-                      variant="outline"
-                      onClick={onFind}
-                    >
-                      Search Quran
-                    </Button>
+              </div>
+              <p
+                className="m-0 wrap-anywhere text-xl font-semibold"
+                role="status"
+              >
+                {meaning}
+              </p>
+              {navigationError && <p role="alert">{navigationError}</p>}
+              {meaning === 'Unable to load meaning' && (
+                <Button onClick={onRetryMeaning}>Retry meaning</Button>
+              )}
+              <div className="flex flex-wrap items-end gap-2 pt-1">
+                <div ref={learningActions} className="empty:hidden">
+                  {learning}
+                  {learningUnverified && (
+                    <p className="m-0 text-sm text-ui-muted">
+                      Word identity cannot be verified.
+                    </p>
                   )}
                 </div>
-                {learningRemovalChanged && (
-                  <p role="alert">
-                    This word changed. The removal can no longer be undone.
-                  </p>
+                {onFind && (
+                  <Button
+                    data-word-search=""
+                    variant="outline"
+                    onClick={onFind}
+                  >
+                    Search Quran
+                  </Button>
                 )}
-                {learningLookupFailed && (
-                  <>
-                    <p role="alert">Could not load known words.</p>
-                    <Button
-                      ref={retryKnownWordsButton}
-                      variant="outline"
-                      onClick={onRetryLearning}
-                    >
-                      Retry known words
-                    </Button>
-                  </>
-                )}
-              </>
-            )
-          )}
-        </div>
-        <nav
-          aria-label="Word navigation"
-          className="flex shrink-0 justify-between gap-4 border-t border-ui-border pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
+              </div>
+              <WordFacts
+                key={selected.ref}
+                word={selected}
+                loadGrammar={loadGrammar}
+              />
+              {learningRemovalChanged && (
+                <p role="alert">
+                  This word changed. The removal can no longer be undone.
+                </p>
+              )}
+              {learningLookupFailed && (
+                <>
+                  <p role="alert">Could not load known words.</p>
+                  <Button
+                    ref={retryKnownWordsButton}
+                    variant="outline"
+                    onClick={onRetryLearning}
+                  >
+                    Retry known words
+                  </Button>
+                </>
+              )}
+            </>
+          )
+        )}
+      </div>
+      <nav
+        aria-label="Word navigation"
+        className="flex flex-wrap justify-between gap-2 border-t border-ui-border pt-2"
+      >
+        <Button
+          ref={previousButton}
+          variant="ghost"
+          size="compact"
+          disabled={!loadingWord && selected?.ref === '1:1:1'}
+          aria-disabled={loadingWord || undefined}
+          onClick={() => {
+            if (loadingWord || !selected) return
+            if (document.activeElement === previousButton.current)
+              pendingMove.current = { direction: -1, ref: selected.ref }
+            onPrevious()
+          }}
         >
-          <Button
-            ref={previousButton}
-            disabled={!loadingWord && selected?.ref === '1:1:1'}
-            aria-disabled={loadingWord || undefined}
-            onClick={() => {
-              if (loadingWord || !selected) return
-              if (document.activeElement === previousButton.current)
-                pendingMove.current = { direction: -1, ref: selected.ref }
-              onPrevious()
-            }}
-          >
-            Previous word
-          </Button>
-          <Button
-            ref={nextButton}
-            disabled={!loadingWord && selected?.ref === '114:6:3'}
-            aria-disabled={loadingWord || undefined}
-            onClick={() => {
-              if (loadingWord || !selected) return
-              if (document.activeElement === nextButton.current)
-                pendingMove.current = { direction: 1, ref: selected.ref }
-              onNext()
-            }}
-          >
-            Next word
-          </Button>
-        </nav>
-      </DialogContent>
-    </DialogRoot>
+          Previous word
+        </Button>
+        <Button
+          ref={nextButton}
+          variant="ghost"
+          size="compact"
+          disabled={!loadingWord && selected?.ref === '114:6:3'}
+          aria-disabled={loadingWord || undefined}
+          onClick={() => {
+            if (loadingWord || !selected) return
+            if (document.activeElement === nextButton.current)
+              pendingMove.current = { direction: 1, ref: selected.ref }
+            onNext()
+          }}
+        >
+          Next word
+        </Button>
+      </nav>
+    </section>
   )
 }

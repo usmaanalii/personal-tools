@@ -26,7 +26,7 @@ const removalId = '18300000-0000-4000-8000-000000000099'
 afterEach(resetVocabularyReader)
 
 async function findWordDetails() {
-  return within(await screen.findByRole('dialog', { name: 'Word details' }))
+  return within(await screen.findByRole('dialog', { name: 'Word meaning' }))
 }
 
 it('offers sign-in with a return link to the translated word', async () => {
@@ -34,7 +34,9 @@ it('offers sign-in with a return link to the translated word', async () => {
   renderAtPath(wordDetailsPath)
   await screen.findByText(meaning)
 
-  const link = await screen.findByRole('link', { name: 'Sign in to learn' })
+  const link = await screen.findByRole('link', {
+    name: 'Sign in to track words',
+  })
 
   expect(link).toHaveAttribute(
     'href',
@@ -80,7 +82,23 @@ it('shows the meaning without a sign-in prompt when learning is disabled', async
   renderAtPath(wordDetailsPath)
 
   expect(await screen.findByText(meaning)).toBeVisible()
-  expect(screen.queryByRole('link', { name: 'Sign in to learn' })).toBeNull()
+  expect(
+    screen.queryByRole('link', { name: 'Sign in to track words' }),
+  ).toBeNull()
+})
+
+it('shows why an unverified word cannot be marked as known', async () => {
+  mockVocabularyPage({ meanings: { [occurrence]: meaning } })
+  mockVocabularyLearning({ occurrence, getPageStatus: () => 'unresolved' })
+
+  renderAtPath(wordDetailsPath, readerAuth)
+  const dialog = await findWordDetails()
+
+  expect(await dialog.findByText(meaning)).toBeVisible()
+  expect(
+    await dialog.findByText('Word identity cannot be verified.'),
+  ).toBeVisible()
+  expect(dialog.queryByRole('button', { name: 'Mark as known' })).toBeNull()
 })
 
 it('keeps word details open and shows Known after the server confirms learning', async () => {
@@ -107,28 +125,63 @@ it('keeps word details open and shows Known after the server confirms learning',
   expect(await dialog.findByText('Known')).toBeVisible()
 })
 
-it('shows a save error and keeps Mark as known available', async () => {
+it('marks the word known when retrying a failed save succeeds', async () => {
+  const user = userEvent.setup()
+  const learned = new Set<string>()
+  mockVocabularyPage({ meanings: { [occurrence]: meaning } })
+  mockVocabularyLearning({
+    occurrence,
+    getPageStatus: () => (learned.has(occurrence) ? 'known' : 'unknown'),
+    learn: () => {
+      return HttpResponse.json(
+        { error: 'temporarily_unavailable' },
+        { status: 503 },
+      )
+    },
+  })
+
+  renderAtPath(wordDetailsPath, readerAuth)
+  const dialog = await findWordDetails()
+  await user.click(await dialog.findByRole('button', { name: 'Mark as known' }))
+  expect(await dialog.findByRole('alert')).toHaveTextContent(
+    'Could not save this change.',
+  )
+  expect(dialog.queryByText('Known')).not.toBeInTheDocument()
+
+  server.use(
+    http.put(`${learnedWordsUrl}/${occurrence}`, () => {
+      learned.add(occurrence)
+
+      return HttpResponse.json({ occurrence, learnedAt })
+    }),
+  )
+  await user.click(dialog.getByRole('button', { name: 'Try again' }))
+
+  expect(await dialog.findByText('Known')).toBeVisible()
+  expect(dialog.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+it('offers sign-in back to the same word when the session expires during a save', async () => {
   const user = userEvent.setup()
   mockVocabularyPage({ meanings: { [occurrence]: meaning } })
   mockVocabularyLearning({
     occurrence,
     getPageStatus: () => 'unknown',
-    learn: () =>
-      HttpResponse.json({ error: 'temporarily_unavailable' }, { status: 503 }),
+    learn: () => new HttpResponse(null, { status: 401 }),
   })
-
   renderAtPath(wordDetailsPath, readerAuth)
   const dialog = await findWordDetails()
 
   await user.click(await dialog.findByRole('button', { name: 'Mark as known' }))
 
   expect(await dialog.findByRole('alert')).toHaveTextContent(
-    'Could not save this change.',
+    'Your session expired. This word is still unmarked.',
   )
-  expect(dialog.getByRole('button', { name: 'Mark as known' })).toHaveAttribute(
-    'aria-disabled',
-    'false',
+  expect(dialog.getByRole('link', { name: 'Sign in again' })).toHaveAttribute(
+    'href',
+    `/sign-in/?${new URLSearchParams({ returnTo: wordDetailsPath, reason: 'expired' })}`,
   )
+  expect(dialog.getByText(meaning)).toBeVisible()
 })
 
 it('restores the Known state through Undo after removing a word with no translation', async () => {
@@ -173,10 +226,10 @@ it('keeps the Known description when the reader turns off highlighting', async (
     name: 'بِسۡمِ',
     description: 'Known',
   })
-  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
-  await user.click(screen.getByRole('button', { name: 'More' }))
+  await user.click(screen.getByRole('button', { name: 'Show controls' }))
+  await user.click(screen.getByRole('button', { name: 'Reading settings' }))
   const toggle = screen.getByRole('button', {
-    name: 'Highlight known words',
+    name: /^Highlight known words/,
     pressed: true,
   })
 
@@ -305,7 +358,7 @@ it('focuses the dialog heading after Retry known words finds no learning action'
   await user.keyboard('{Enter}')
 
   await waitFor(() =>
-    expect(dialog.getByRole('heading', { name: 'Word details' })).toHaveFocus(),
+    expect(dialog.getByRole('heading', { name: 'Word meaning' })).toHaveFocus(),
   )
 })
 
@@ -345,8 +398,8 @@ it('withdraws Undo removal and refreshes known status and page coverage after an
   expect(dialog.queryByRole('button', { name: 'Undo removal' })).toBeNull()
 
   await user.click(dialog.getByRole('button', { name: 'Close word details' }))
-  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
-  await user.click(screen.getByRole('button', { name: 'More' }))
+  await user.click(screen.getByRole('button', { name: 'Show controls' }))
+  await user.click(screen.getByRole('button', { name: 'Reading settings' }))
 
   expect(screen.getByText('Page coverage: 100% confirmed')).toBeVisible()
 })
@@ -402,13 +455,8 @@ it('links to learned vocabulary from the reader’s page controls', async () => 
 
   renderAtPath(readerPath)
 
-  await user.click(
-    await screen.findByRole('button', { name: 'Show page controls' }),
-  )
-  await user.click(screen.getByRole('button', { name: 'More' }))
-  expect(
-    screen.getByRole('link', { name: 'Learned vocabulary' }),
-  ).toHaveAttribute(
+  await user.click(await screen.findByRole('button', { name: 'Show controls' }))
+  expect(screen.getByRole('link', { name: 'Vocabulary' })).toHaveAttribute(
     'href',
     `${import.meta.env.BASE_URL}quran-vocabulary/library/`,
   )

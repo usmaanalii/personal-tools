@@ -1,3 +1,4 @@
+import '../vocabulary-type.css'
 import { SearchPanel } from '../../quran/search-panel'
 import { getLibraryOrigin } from '../library/library-origin'
 import { vocabularyReaderPath } from '../paths'
@@ -7,6 +8,8 @@ import { ChapterRequestStatus } from '../../quran/chapter-browser'
 import { SearchPageQuerySchema } from '@scratch-pages/api-contracts/quran-search'
 import { AccountLink } from '@scratch-pages/ui'
 import { prototypeShellClassName } from '../../src/app/prototype-shell'
+import { getAayahRangeError } from './aayah-reference'
+import { ReaderAlert } from '../reader-alert'
 
 function getVerseHref(chapter: number, verse: number) {
   const ayah = `${chapter}:${verse}`
@@ -55,11 +58,11 @@ export default function VocabularySearch() {
     (!selectedChapter ||
       reference.verse < 1 ||
       reference.verse > selectedChapter.verses)
-      ? 'Enter a valid chapter and aayah.'
+      ? getAayahRangeError(reference.chapter, state.chapters)
       : undefined
   return (
     <main
-      className={`${prototypeShellClassName} mx-auto min-h-dvh max-w-2xl bg-ui-background px-4 py-8 font-ui-body text-ui-foreground sm:px-6`}
+      className={`${prototypeShellClassName} vocabulary-type mx-auto min-h-dvh max-w-2xl bg-ui-background px-4 py-8 font-ui-body text-ui-foreground sm:px-6`}
     >
       <AccountLink href={vocabularyReaderPath} variant="outline">
         Back to reader
@@ -87,6 +90,10 @@ export default function VocabularySearch() {
       <SearchPanel
         key={historyRevision}
         queryDirection="auto"
+        ErrorMessage={ReaderAlert}
+        getResultPage={(chapter, verse) =>
+          getLibraryOrigin(`${chapter}:${verse}:1`).page
+        }
         referenceError={referenceError}
         onOpenVerse={(chapter, verse) => setReference({ chapter, verse })}
         getVerseHref={(chapter, verse) => {
@@ -106,6 +113,9 @@ export default function VocabularySearch() {
           window.history.pushState({}, '', `?${params}`)
         }}
         onEdit={() => setReference(undefined)}
+        onReset={() =>
+          window.history.pushState({}, '', window.location.pathname)
+        }
       />
       {reference &&
         selectedChapter &&

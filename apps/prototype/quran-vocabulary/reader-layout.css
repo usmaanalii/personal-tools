@@ -1,0 +1,107 @@
+.vocabulary-reader-layout {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  container-type: size;
+  --mushaf-available-height: max(18rem, calc(100cqh - 3.25rem));
+  --reader-paper: #fcfdf9;
+  --reader-ink: #152821;
+  --reader-annotation: #edf3ea;
+  --reader-selected: #d9ed9e;
+}
+
+.vocabulary-reader-column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+  padding-block-start: env(safe-area-inset-top);
+  background: var(--reader-paper);
+  color: var(--reader-ink);
+}
+
+.vocabulary-reader-print {
+  display: grid;
+  flex: 1;
+  min-block-size: 0;
+  align-items: safe center;
+  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 0.5rem;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+
+.vocabulary-reader-print .mushaf-sheet {
+  background: var(--reader-paper);
+  color: var(--reader-ink);
+}
+
+.vocabulary-reader-tools {
+  flex: none;
+  max-block-size: 48%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-block-start: 1px solid var(--theme-border);
+  background: var(--reader-annotation);
+  color: var(--reader-ink);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  padding-block-end: env(safe-area-inset-bottom);
+}
+
+@media (orientation: landscape) {
+  .vocabulary-reader-print {
+    align-items: start;
+  }
+}
+
+@media (min-width: 40rem) and (orientation: landscape) {
+  .vocabulary-reader-layout {
+    flex-direction: row;
+    --reader-tools-width: clamp(14rem, 29cqw, 23rem);
+  }
+
+  .vocabulary-reader-print .mushaf-sheet {
+    max-inline-size: min(
+      44rem,
+      calc(
+        100cqw -
+        var(--reader-tools-width) -
+        env(safe-area-inset-left) -
+        env(safe-area-inset-right)
+      )
+    );
+  }
+
+  .vocabulary-reader-tools {
+    box-sizing: border-box;
+    inline-size: var(--reader-tools-width);
+    max-block-size: none;
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--theme-border);
+    padding-block-start: env(safe-area-inset-top);
+  }
+}
+
+.vocabulary-navigation {
+  --theme-foreground: #142a22;
+  --theme-muted: #142a22;
+  background: var(--reader-paper);
+}
+
+.vocabulary-reader-print
+  button:is([data-known-highlight="true"], [data-known="true"]) {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.vocabulary-reader-print button[aria-pressed="true"] {
+  border-radius: 0.15rem;
+  background: var(--reader-selected);
+  color: var(--reader-ink);
+  -webkit-tap-highlight-color: transparent;
+}

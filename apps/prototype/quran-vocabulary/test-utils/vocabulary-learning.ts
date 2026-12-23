@@ -107,7 +107,11 @@ export function mockVocabularyLearning({
   undo,
 }: {
   readonly occurrence: string
-  readonly getPageStatus: () => 'known' | 'unknown' | 'unavailable'
+  readonly getPageStatus: () =>
+    | 'known'
+    | 'unknown'
+    | 'unresolved'
+    | 'unavailable'
   readonly learn?: () => Response
   readonly remove?: () => Response
   readonly undo?: (removalId: string) => Response

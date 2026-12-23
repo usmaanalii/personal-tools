@@ -15,20 +15,18 @@ test.describe('landscape reader', () => {
     await expect(mushaf.getByRole('button').last()).toBeInViewport()
   })
 
-  test('shows the page controls hint before scrolling', async ({ page }) => {
+  test('shows the page controls before scrolling', async ({ page }) => {
     await page.goto('quran-vocabulary/?page=19')
     await expect(
       page.getByRole('region', { name: 'Mushaf page 19' }),
     ).toBeVisible()
 
     await expect(
-      page.getByText('Show page controls', { exact: true }),
+      page.getByRole('button', { name: 'Show controls', exact: true }),
     ).toBeInViewport()
   })
 
-  test('opens page controls from the hint on a wide screen', async ({
-    page,
-  }) => {
+  test('opens page controls on a wide screen', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 })
     await page.goto('quran-vocabulary/?page=19')
     await expect(
@@ -36,10 +34,12 @@ test.describe('landscape reader', () => {
     ).toBeVisible()
 
     await page
-      .getByText('Show page controls', { exact: true })
+      .getByRole('button', { name: 'Show controls', exact: true })
       .click({ timeout: 2000 })
 
-    await expect(page.getByRole('button', { name: 'More' })).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Reading settings' }),
+    ).toBeVisible()
   })
 
   test('shows a larger Mushaf in the interaction lab', async ({ page }) => {
@@ -126,7 +126,7 @@ test('moves focus to next word when previous reaches the beginning', async ({
 
 test('opens and refreshes a direct word link', async ({ page }) => {
   await page.goto('quran-vocabulary/?page=1&view=word&word=1%3A1%3A1')
-  const dialog = page.getByRole('dialog', { name: 'Word details' })
+  const dialog = page.getByRole('dialog', { name: 'Word meaning' })
   await expect(dialog).toContainText('In (the) name')
 
   await page.reload()
@@ -138,10 +138,10 @@ test('returns to the same vocabulary page after visiting sign-in as a guest', as
   page,
 }) => {
   await page.goto('quran-vocabulary/?page=19')
-  await page.getByRole('button', { name: 'Show page controls' }).click({
+  await page.getByRole('button', { name: 'Show controls' }).click({
     position: { x: 5, y: 5 },
   })
-  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('button', { name: 'Reading settings' }).click()
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page.reload()
 
@@ -153,7 +153,7 @@ test('returns to the same vocabulary page after visiting sign-in as a guest', as
   ).toBeVisible()
 })
 
-test('keeps the Mushaf page in place when revealing the controls', async ({
+test('restores the Mushaf position after closing the controls', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 700 })
@@ -165,12 +165,21 @@ test('keeps the Mushaf page in place when revealing the controls', async ({
   expect(before).not.toBeNull()
   expect((before?.y ?? 0) + (before?.height ?? 0)).toBeLessThanOrEqual(700)
 
-  await page.getByRole('button', { name: 'Show page controls' }).click({
+  await page.getByRole('button', { name: 'Show controls' }).click({
     position: { x: 5, y: 5 },
   })
 
-  await expect(page.getByRole('button', { name: 'More' })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Reading settings' }),
+  ).toBeVisible()
+  expect((await mushaf.boundingBox())?.width).toBe(before?.width)
+
+  await page.getByRole('button', { name: 'Read', exact: true }).click()
+
   expect(await mushaf.boundingBox()).toEqual(before)
+  await expect(
+    page.getByRole('button', { name: 'Show controls' }),
+  ).toBeFocused()
 })
 
 test('keeps the Mushaf page in place when the reader heading receives focus', async ({
@@ -200,7 +209,7 @@ test('restores selected words through history across pages', async ({
 
   await expect(page).toHaveURL(/page=1/)
   await expect(
-    page.getByRole('dialog', { name: 'Word details' }),
+    page.getByRole('dialog', { name: 'Word meaning' }),
   ).toContainText('ٱلضَّآلِّينَ')
 
   await page.goForward()
@@ -209,16 +218,15 @@ test('restores selected words through history across pages', async ({
   await expect(page.getByText('Surah 2, aayah 1')).toBeVisible()
 })
 
-test('contains keyboard focus and returns it to the selected word on Escape', async ({
+test('returns focus to the selected word on Escape from Word details', async ({
   page,
 }) => {
   await page.goto('quran-vocabulary/?page=1')
   const word = page.getByRole('button', { name: 'بِسۡمِ' })
   await word.focus()
   await page.keyboard.press('Enter')
-  const dialog = page.getByRole('dialog', { name: 'Word details' })
+  const dialog = page.getByRole('dialog', { name: 'Word meaning' })
   const next = dialog.getByRole('button', { name: 'Next word' })
-  const close = dialog.getByRole('button', { name: 'Close word details' })
   const accessibility = await new AxeBuilder({ page })
     .include('[role="dialog"]')
     .analyze()
@@ -226,8 +234,6 @@ test('contains keyboard focus and returns it to the selected word on Escape', as
   expect(accessibility.violations).toEqual([])
 
   await next.focus()
-  await page.keyboard.press('Tab')
-  await expect(close).toBeFocused()
   await page.keyboard.press('Escape')
 
   await expect(dialog).toBeHidden()
@@ -245,17 +251,20 @@ test('shows an edge panel with controls inside the landscape safe area', async (
 
   await page.goto('quran-vocabulary/?page=1&view=word&word=1%3A1%3A2')
 
-  const dialog = page.getByRole('dialog', { name: 'Word details' })
+  const dialog = page.getByRole('dialog', { name: 'Word meaning' })
   await expect(dialog).toBeVisible()
   const panel = await dialog.boundingBox()
 
   if (!panel) throw new Error('Word details did not open')
 
   expect.soft(panel.x).toBeGreaterThan(viewport.width / 2)
-  expect.soft(panel.x + panel.width).toBe(viewport.width)
+  expect
+    .soft(panel.x + panel.width)
+    .toBeLessThanOrEqual(viewport.width - insets.right)
 
   for (const name of ['Close word details', 'Previous word', 'Next word']) {
     const control = dialog.getByRole('button', { name, exact: true })
+    await control.scrollIntoViewIfNeeded()
     await expect(control).toBeInViewport({ ratio: 1 })
     const bounds = await control.evaluate((element) => {
       const { top, left, right, bottom } = element.getBoundingClientRect()
@@ -274,7 +283,7 @@ test('shows an edge panel with controls inside the landscape safe area', async (
   }
 })
 
-test('keeps word navigation visible with a long meaning in landscape', async ({
+test('keeps word navigation reachable with a long meaning in landscape', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 640, height: 240 })
@@ -284,12 +293,9 @@ test('keeps word navigation visible with a long meaning in landscape', async ({
     page.getByText('and those who seclude themselves for devotion and prayer'),
   ).toBeVisible()
 
-  const bounds = await page
-    .getByRole('button', { name: 'Next word' })
-    .boundingBox()
-
-  expect(bounds).not.toBeNull()
-  expect((bounds?.y ?? 0) + (bounds?.height ?? 0)).toBeLessThanOrEqual(240)
+  const next = page.getByRole('button', { name: 'Next word' })
+  await next.scrollIntoViewIfNeeded()
+  await expect(next).toBeInViewport({ ratio: 1 })
 })
 
 test('shows the long meaning above word navigation in landscape', async ({
@@ -320,7 +326,7 @@ test('gives the selected Arabic word more space than the reference', async ({
   await page.goto('quran-vocabulary/?page=1')
   await page.getByRole('button', { name: 'بِسۡمِ' }).click()
 
-  const dialog = page.getByRole('dialog', { name: 'Word details' })
+  const dialog = page.getByRole('dialog', { name: 'Word meaning' })
   const word = await dialog.locator('[lang="ar"]').boundingBox()
   const reference = await dialog.getByText('Surah 1, aayah 1').boundingBox()
 
@@ -336,7 +342,7 @@ test('keeps a long word meaning in a bottom panel that leaves half the portrait 
 
   await page.getByRole('button', { name: 'وَٱلۡعَٰكِفِينَ' }).click()
 
-  const details = page.getByRole('dialog', { name: 'Word details' })
+  const details = page.getByRole('dialog', { name: 'Word meaning' })
   await expect(
     details.getByText(
       'and those who seclude themselves for devotion and prayer',
@@ -365,29 +371,6 @@ test('restores focus to the next page word after closing details', async ({
 
   const secondPage = page.getByRole('region', { name: 'Mushaf page 2' })
   await expect(secondPage.getByRole('button').first()).toBeFocused()
-})
-
-test('lightly dims the Mushaf behind word details', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('quran-vocabulary/?page=1')
-
-  await page.getByRole('button', { name: 'بِسۡمِ' }).click()
-  await expect(page.getByRole('dialog', { name: 'Word details' })).toBeVisible()
-
-  const opacity = await page.evaluate(() => {
-    const backdrop = document.elementFromPoint(195, 100)
-    const pixel = document.createElement('canvas').getContext('2d')
-
-    if (!backdrop || !pixel)
-      throw new Error('Cannot sample the visible backdrop')
-
-    pixel.fillStyle = getComputedStyle(backdrop).backgroundColor
-    pixel.fillRect(0, 0, 1, 1)
-
-    return pixel.getImageData(0, 0, 1, 1).data[3] / 255
-  })
-
-  expect(opacity).toBeCloseTo(0.2)
 })
 
 test('highlights only the current word as lookup moves through the Mushaf', async ({
@@ -431,26 +414,18 @@ test.describe('touch navigation', () => {
     viewport: { width: 390, height: 844 },
   })
 
-  test('opens page controls when the landscape hint overlaps a word', async ({
+  test('opens the reading controls from the strip on touch', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 667, height: 375 })
     await page.goto('quran-vocabulary/?page=19')
     const mushaf = page.getByRole('region', { name: 'Mushaf page 19' })
     await expect(mushaf.getByRole('button').first()).toBeVisible()
-    const hint = page.getByText('Show page controls', { exact: true })
-    const bounds = await hint.boundingBox()
-
-    if (!bounds) throw new Error('The page controls hint has no bounds')
-
-    await page.touchscreen.tap(
-      bounds.x + bounds.width / 2,
-      bounds.y + bounds.height / 2,
-    )
+    await page.getByRole('button', { name: 'Show controls' }).tap()
 
     await expect(
-      page.getByRole('navigation', { name: 'Page navigation' }),
-    ).toBeVisible()
+      page.getByRole('region', { name: 'Reading controls' }),
+    ).toBeInViewport()
   })
 
   test('scrolls the landscape page vertically without turning it', async ({
@@ -459,26 +434,20 @@ test.describe('touch navigation', () => {
     await page.setViewportSize({ width: 844, height: 390 })
     await page.goto('quran-vocabulary/?page=19')
     const reading = page.getByRole('region', { name: 'Mushaf page 19' })
+    await page.getByRole('button', { name: 'Dismiss word lookup hint' }).tap()
     await expect(reading.getByRole('button').first()).toBeVisible()
     const before = await reading.boundingBox()
     const touch = await page.context().newCDPSession(page)
 
     expect(before?.y).toBeGreaterThanOrEqual(0)
-    await touch.send('Input.dispatchTouchEvent', {
-      type: 'touchStart',
-      touchPoints: [{ x: 422, y: 300 }],
-    })
-    await touch.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [{ x: 422, y: 200 }],
-    })
-    await touch.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [{ x: 422, y: 100 }],
-    })
-    await touch.send('Input.dispatchTouchEvent', {
-      type: 'touchEnd',
-      touchPoints: [],
+    await touch.send('Input.synthesizeScrollGesture', {
+      x: 422,
+      y: 300,
+      xDistance: 0,
+      yDistance: -200,
+      speed: 600,
+      preventFling: true,
+      gestureSourceType: 'touch',
     })
 
     await expect
@@ -518,7 +487,7 @@ test.describe('touch navigation', () => {
     await secondPage.getByRole('button').first().tap()
 
     await expect(
-      page.getByRole('dialog', { name: 'Word details' }),
+      page.getByRole('dialog', { name: 'Word meaning' }),
     ).toBeVisible()
   })
 })

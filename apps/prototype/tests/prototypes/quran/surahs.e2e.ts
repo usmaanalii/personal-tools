@@ -8,10 +8,10 @@ test('browses chapters without leaving the reader', async ({ page }) => {
   )
   await page.goto('quran-vocabulary/?page=1')
   await page
-    .getByRole('button', { name: 'Show page controls' })
+    .getByRole('button', { name: 'Show controls' })
     .click({ position: { x: 5, y: 5 } })
 
-  await page.getByRole('link', { name: 'Browse chapters' }).press('Enter')
+  await page.getByRole('button', { name: 'Find', exact: true }).press('Enter')
 
   const find = page.getByRole('dialog', { name: 'Find' })
   await expect(find.getByRole('link', { name: /Al-Baqarah/ })).toBeVisible({
@@ -28,20 +28,20 @@ test('keeps the chapter query when switching between Browse and Search', async (
   )
   await page.goto('quran-vocabulary/?page=1')
   await page
-    .getByRole('button', { name: 'Show page controls' })
+    .getByRole('button', { name: 'Show controls' })
     .click({ position: { x: 5, y: 5 } })
-  await page.getByRole('link', { name: 'Browse chapters' }).press('Enter')
+  await page.getByRole('button', { name: 'Find', exact: true }).press('Enter')
   const find = page.getByRole('dialog', { name: 'Find' })
   const chapterSearch = find.getByRole('searchbox', { name: 'Search chapters' })
   await chapterSearch.fill('baqarah')
 
   await find
-    .getByRole('button', { name: 'Search', exact: true })
+    .getByRole('button', { name: 'Search Quran tab' })
     .click({ timeout: 3000 })
   await expect(
     find.getByRole('textbox', { name: 'Search the Quran' }),
   ).toBeFocused()
-  await find.getByRole('button', { name: 'Browse', exact: true }).click()
+  await find.getByRole('button', { name: 'Surahs', exact: true }).click()
 
   await expect(chapterSearch).toHaveValue('baqarah')
 })

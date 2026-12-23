@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { type ComponentProps, useEffect, useRef, useState } from 'react'
 import type { Auth, EmailLinkAuth, Session } from '@scratch-pages/auth'
 import {
   AccountDeletionDialog,
@@ -35,10 +35,16 @@ export function ReaderAccount({
   auth,
   session,
   presentation = 'callback',
+  emailConfirmation,
+  emailConfirmed = false,
 }: {
   readonly auth: ReaderAuth
   readonly session: Session | undefined
   readonly presentation?: 'callback' | 'sign-in' | 'profile'
+  readonly emailConfirmation?: ComponentProps<
+    typeof EmailLinkForm
+  >['confirmation']
+  readonly emailConfirmed?: boolean
 }) {
   const { callback, deletionCallback } = auth
   const profile = presentation === 'profile'
@@ -107,9 +113,15 @@ export function ReaderAccount({
   return (
     <section
       aria-label={profile ? 'Account configuration' : 'Reader account'}
-      className="bg-ui-surface text-ui-foreground"
+      className={
+        emailConfirmation ? undefined : 'bg-ui-surface text-ui-foreground'
+      }
     >
-      <div className="mx-auto max-w-3xl px-3 py-3 sm:px-8">
+      <div
+        className={
+          emailConfirmation ? undefined : 'mx-auto max-w-3xl px-3 py-3 sm:px-8'
+        }
+      >
         {session?.status === 'authenticated' && callbackState !== 'pending' && (
           <>
             {!profile && (
@@ -187,21 +199,23 @@ export function ReaderAccount({
         )}
         {session?.status === 'guest' && callbackState !== 'pending' && (
           <>
-            <Button
-              variant="ghost"
-              size="compact"
-              className="max-w-full"
-              disabled={signInState === 'pending'}
-              onClick={() => void run('sign-in')}
-            >
-              <img
-                className="h-auto min-w-0"
-                src={googleSignInArtwork}
-                width={180}
-                height={40}
-                alt="Sign in with Google"
-              />
-            </Button>
+            {!emailConfirmed && (
+              <Button
+                variant="ghost"
+                size="compact"
+                className="max-w-full"
+                disabled={signInState === 'pending'}
+                onClick={() => void run('sign-in')}
+              >
+                <img
+                  className="h-auto min-w-0"
+                  src={googleSignInArtwork}
+                  width={180}
+                  height={40}
+                  alt="Sign in with Google"
+                />
+              </Button>
+            )}
             {signInState === 'pending' && (
               <p role="status">Opening Google sign-in…</p>
             )}
@@ -215,6 +229,7 @@ export function ReaderAccount({
                 presentation={
                   presentation === 'sign-in' ? 'inline' : 'disclosure'
                 }
+                confirmation={emailConfirmation}
               />
             )}
           </>

@@ -58,11 +58,15 @@ export function SearchResults({
   onRetry,
   onNextPage,
   getVerseHref,
+  getResultPage,
+  onRetryPartial,
 }: {
   state: ResultsState
-  onSelect: (chapter: number, verse: number) => void
+  onSelect: (chapter: number, verse: number, trigger: HTMLButtonElement) => void
   onRetry: () => void
   onNextPage: (page: string) => void
+  getResultPage?: ((chapter: number, verse: number) => number) | undefined
+  onRetryPartial?: (() => void) | undefined
   getVerseHref?:
     | ((chapter: number, verse: number) => string | undefined)
     | undefined
@@ -81,6 +85,33 @@ export function SearchResults({
       <p role="status" className={status ? undefined : 'sr-only'}>
         {status}
       </p>
+      {state.status === 'ready' && state.coverage === 'limited' && (
+        <div
+          className={
+            onRetryPartial
+              ? 'grid justify-items-start gap-2 rounded-ui-control bg-[#f1edda] p-3 text-[#494222]'
+              : undefined
+          }
+        >
+          <p className="m-0">
+            Search is limited to chapters available in the reader.
+          </p>
+          {onRetryPartial && (
+            <Button size="compact" onClick={onRetryPartial}>
+              Retry search for complete results
+            </Button>
+          )}
+        </div>
+      )}
+      {getResultPage &&
+        state.status === 'ready' &&
+        !state.results.length &&
+        !state.nextPage && (
+          <p className="m-0 text-sm text-ui-muted">
+            Try a different spelling, an English term or a reference such as
+            1:3.
+          </p>
+        )}
       {state.status === 'error' && (
         <>
           <p role="alert">Search is temporarily unavailable.</p>
@@ -91,11 +122,33 @@ export function SearchResults({
         state.results.map((result) => {
           const content = (
             <>
-              <span className="block font-semibold">
-                {result.chapterName} {result.chapter}:{result.verse}
-              </span>
               <span
-                className={`${verseArabicClassName} block wrap-anywhere`}
+                className={
+                  getResultPage
+                    ? 'flex flex-wrap items-center justify-between gap-x-3 gap-y-1'
+                    : 'block'
+                }
+              >
+                <span className="block font-semibold">
+                  {result.chapterName} {result.chapter}:{result.verse}
+                </span>
+                {getResultPage && (
+                  <span className="text-sm font-semibold text-ui-primary">
+                    Open aayah
+                  </span>
+                )}
+              </span>
+              {getResultPage && (
+                <span className="block text-sm text-ui-muted">
+                  Page {getResultPage(result.chapter, result.verse)}
+                </span>
+              )}
+              <span
+                className={
+                  getResultPage
+                    ? 'mt-2 mb-2 block wrap-anywhere text-right text-xl leading-relaxed'
+                    : `${verseArabicClassName} block wrap-anywhere`
+                }
                 lang="ar"
                 dir="rtl"
                 translate="no"
@@ -108,8 +161,7 @@ export function SearchResults({
               </span>
             </>
           )
-          const className =
-            'block min-h-11 w-full rounded-ui-control border border-solid border-ui-border bg-ui-surface p-4 text-left text-ui-foreground no-underline hover:border-ui-primary focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-ui-focus'
+          const className = `block min-h-11 w-full text-left text-ui-foreground no-underline hover:border-ui-primary focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-ui-focus ${getResultPage ? 'border-0 border-t border-solid border-ui-border bg-transparent px-0 py-3 text-base' : 'rounded-ui-control border border-solid border-ui-border bg-ui-surface p-4'}`
           const href = getVerseHref?.(result.chapter, result.verse)
           if (href)
             return (
@@ -126,7 +178,9 @@ export function SearchResults({
               className={className}
               type="button"
               key={`${result.chapter}:${result.verse}`}
-              onClick={() => onSelect(result.chapter, result.verse)}
+              onClick={(event) =>
+                onSelect(result.chapter, result.verse, event.currentTarget)
+              }
             >
               {content}
             </button>

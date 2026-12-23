@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, useState, type Ref } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentType,
+  type Ref,
+} from 'react'
 import { Button, Input } from '@scratch-pages/ui'
 import type {
   SearchRequest,
@@ -13,13 +20,23 @@ import { SearchResults } from './search-results'
 type SearchPanelProps = {
   readonly headingRef?: Ref<HTMLHeadingElement>
   readonly onOpenVerse: (chapter: number, verse: number) => void
-  readonly onSelectResult?: (chapter: number, verse: number) => void
+  readonly onSelectResult?: (
+    chapter: number,
+    verse: number,
+    trigger: HTMLButtonElement,
+  ) => void
   readonly referenceError?: string
+  readonly ErrorMessage?: ComponentType<{
+    readonly id: string
+    readonly children: string
+  }>
   readonly onEdit?: () => void
+  readonly onReset?: () => void
   readonly getVerseHref?: (chapter: number, verse: number) => string | undefined
   readonly initialSearch?: SearchRequest
   readonly onSearch?: (input: SearchRequest) => void
   readonly queryDirection?: 'auto'
+  readonly getResultPage?: (chapter: number, verse: number) => number
   readonly queryRef?: Ref<HTMLInputElement>
 }
 
@@ -28,12 +45,15 @@ export function SearchPanel({
   onOpenVerse,
   onSelectResult,
   referenceError,
+  ErrorMessage,
   onEdit,
+  onReset,
   getVerseHref,
   initialSearch,
   onSearch,
   queryDirection,
   queryRef,
+  getResultPage,
 }: SearchPanelProps) {
   const [query, setQuery] = useState(initialSearch?.query ?? '')
   const [inputError, setInputError] = useState('')
@@ -105,6 +125,14 @@ export function SearchPanel({
     void search(input)
   }
 
+  function editQuery(value: string) {
+    request.current?.abort()
+    setQuery(value)
+    setInputError('')
+    onEdit?.()
+    setResponse(null)
+  }
+
   return (
     <section>
       {headingRef && (
@@ -147,38 +175,54 @@ export function SearchPanel({
           Search the Quran
           <Input
             id={inputId}
+            name="query"
             ref={queryRef}
             dir={queryDirection}
-            className="mt-2"
+            className={
+              getResultPage ? 'mt-2 !rounded-full !bg-[#eef2eb]' : 'mt-2'
+            }
             value={query}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? errorId : undefined}
-            onChange={(event) => {
-              request.current?.abort()
-              setQuery(event.target.value)
-              setInputError('')
-              onEdit?.()
-              setResponse(null)
-            }}
+            onChange={(event) => editQuery(event.target.value)}
           />
         </label>
         <p className="text-sm text-ui-muted">
-          Enter a chapter and verse, such as 1:3.
+          {getResultPage
+            ? 'Search Arabic, English or a reference like 1:3.'
+            : 'Enter a chapter and verse, such as 1:3.'}
         </p>
-        <Button type="submit">Search Quran</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit">Search Quran</Button>
+          {onReset && (query || error) && (
+            <Button
+              variant="ghost"
+              onClick={(event) => {
+                const input =
+                  event.currentTarget.form?.elements.namedItem('query')
+                lastSearch.current = null
+                editQuery('')
+                onReset()
+                if (input instanceof HTMLInputElement) input.focus()
+              }}
+            >
+              Reset search
+            </Button>
+          )}
+        </div>
       </form>
-      {error && (
-        <p id={errorId} role="alert" className="text-ui-error">
-          {error}
-        </p>
-      )}
+      {error &&
+        (ErrorMessage ? (
+          <ErrorMessage id={errorId}>{error}</ErrorMessage>
+        ) : (
+          <p id={errorId} role="alert" className="text-ui-error">
+            {error}
+          </p>
+        ))}
       {response?.status === 'unavailable' && (
         <p role="status" className="text-ui-muted">
           Quran text search is not available yet.
         </p>
-      )}
-      {response?.status === 'ready' && response.coverage === 'limited' && (
-        <p>Search is limited to chapters available in the reader.</p>
       )}
       {response && response.status !== 'unavailable' && (
         <SearchResults
@@ -195,6 +239,15 @@ export function SearchPanel({
             void search(response.input)
           }}
           onNextPage={searchPage}
+          getResultPage={getResultPage}
+          onRetryPartial={
+            getResultPage
+              ? () => {
+                  const previous = lastSearch.current
+                  if (previous) void search(previous)
+                }
+              : undefined
+          }
         />
       )}
     </section>

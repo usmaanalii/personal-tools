@@ -49,6 +49,7 @@ export type MushafPageProps = {
   readonly knownWords?: ReadonlySet<WordReference> | undefined
   readonly showKnownHighlights?: boolean | undefined
   /** Enables word activation and receives readable Arabic and the canonical reference. */
+  readonly arrowKeyNavigation?: boolean
   readonly onWordActivate?: ((word: MushafWordActivation) => void) | undefined
   readonly onWordElement?:
     | ((ref: WordReference, element: HTMLButtonElement | null) => void)
@@ -59,6 +60,7 @@ export type MushafPageProps = {
   readonly children?: ReactNode
   /** Optional focus restoration for a consumer that owns a stable heading. */
   readonly onRetry?: (() => void) | undefined
+  readonly recoveryActions?: ReactNode
 }
 
 type State =
@@ -71,6 +73,7 @@ export function MushafPage({
   assetBaseUrl,
   source,
   onRetry,
+  recoveryActions,
   children,
   highlightedWords,
   highlightedAyah,
@@ -79,6 +82,7 @@ export function MushafPage({
   onWordActivate,
   onWordElement,
   onPageSwipe,
+  arrowKeyNavigation,
 }: MushafPageProps) {
   const knownDescriptionId = useId()
   const selected = useMemo(
@@ -186,11 +190,13 @@ export function MushafPage({
         number={number}
         source={selected}
         onRetry={onRetry}
+        recoveryActions={recoveryActions}
         highlightedWords={highlightedWords}
         highlightedAyah={highlightedAyah}
         knownWords={knownWords}
         knownDescriptionId={knownDescriptionId}
         showKnownHighlights={showKnownHighlights}
+        arrowKeyNavigation={arrowKeyNavigation}
         onWordActivate={onWordActivate}
         onWordElement={onWordElement}
       />
@@ -210,11 +216,13 @@ function PageContent({
   number,
   source,
   onRetry,
+  recoveryActions,
   highlightedWords,
   highlightedAyah,
   knownWords,
   knownDescriptionId,
   showKnownHighlights,
+  arrowKeyNavigation,
   onWordActivate,
   onWordElement,
 }: Pick<
@@ -224,15 +232,18 @@ function PageContent({
   | 'highlightedAyah'
   | 'knownWords'
   | 'showKnownHighlights'
+  | 'arrowKeyNavigation'
   | 'onWordActivate'
   | 'onWordElement'
   | 'onRetry'
+  | 'recoveryActions'
 > & {
   readonly source: MushafSource
   readonly knownDescriptionId: string
 }) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  const [focusedWord, setFocusedWord] = useState<WordReference>()
 
   useEffect(() => {
     let current = true
@@ -251,6 +262,14 @@ function PageContent({
       lease.release()
     }
   }, [number, source, attempt])
+
+  const firstWord =
+    state.status === 'ready' &&
+    state.lines
+      .flatMap((line) => (line.type === 'ayah' ? line.tokens : []))
+      .find((token) => token.ref)?.ref
+  const tabStop =
+    focusedWord ?? highlightedWords?.[0] ?? (firstWord || undefined)
 
   return (
     <>
@@ -284,12 +303,39 @@ function PageContent({
           >
             Retry
           </Button>
+          {recoveryActions}
         </div>
       )}
       {state.status === 'ready' && (
         <section
           className="mushaf-lines box-border pointer-events-none relative"
           aria-label={`Mushaf page ${number}`}
+          onKeyDown={
+            arrowKeyNavigation
+              ? (event) => {
+                  const direction =
+                    event.key === 'ArrowLeft' || event.key === 'ArrowDown'
+                      ? 1
+                      : event.key === 'ArrowRight' || event.key === 'ArrowUp'
+                        ? -1
+                        : 0
+                  if (
+                    !direction ||
+                    !(event.target instanceof HTMLButtonElement)
+                  )
+                    return
+
+                  const words = Array.from(
+                    event.currentTarget.querySelectorAll('button'),
+                  )
+                  const next = words[words.indexOf(event.target) + direction]
+                  if (!next) return
+
+                  event.preventDefault()
+                  next.focus()
+                }
+              : undefined
+          }
           style={
             {
               fontFamily: state.font.family,
@@ -322,6 +368,8 @@ function PageContent({
                 knownWords={knownWords}
                 knownDescriptionId={knownDescriptionId}
                 showKnownHighlights={showKnownHighlights}
+                tabStop={arrowKeyNavigation ? tabStop : undefined}
+                onWordFocus={arrowKeyNavigation ? setFocusedWord : undefined}
                 onWordActivate={onWordActivate}
                 onWordElement={onWordElement}
               />
@@ -341,6 +389,8 @@ function MushafLineContent({
   knownWords,
   knownDescriptionId,
   showKnownHighlights,
+  tabStop,
+  onWordFocus,
   onWordActivate,
   onWordElement,
 }: {
@@ -351,6 +401,8 @@ function MushafLineContent({
   readonly knownWords: MushafPageProps['knownWords']
   readonly knownDescriptionId: string
   readonly showKnownHighlights: MushafPageProps['showKnownHighlights']
+  readonly tabStop: WordReference | undefined
+  readonly onWordFocus: ((ref: WordReference) => void) | undefined
   readonly onWordActivate: MushafPageProps['onWordActivate']
   readonly onWordElement: MushafPageProps['onWordElement']
 }) {
@@ -422,6 +474,8 @@ function MushafLineContent({
         data-known-highlight={known && showKnownHighlights}
         aria-describedby={known ? knownDescriptionId : undefined}
         aria-pressed={highlighted}
+        tabIndex={onWordFocus ? (ref === tabStop ? 0 : -1) : undefined}
+        onFocus={onWordFocus ? () => onWordFocus(ref) : undefined}
         onClick={(event) =>
           onWordActivate({
             ref,

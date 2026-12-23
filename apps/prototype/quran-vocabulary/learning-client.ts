@@ -10,6 +10,7 @@ import { ProblemDetailsSchema } from '@scratch-pages/api-contracts/error'
 import { getSupabaseConfig } from '../src/app/supabase-config'
 
 export class VocabularyRemovalChangedError extends Error {}
+export class VocabularySessionExpiredError extends Error {}
 export class VocabularyLibraryCursorError extends Error {}
 
 export function createLearningClient(getToken: () => Promise<string>) {
@@ -70,6 +71,11 @@ export function createLearningClient(getToken: () => Promise<string>) {
         throw new VocabularyRemovalChangedError('The removal was superseded.')
       }
     }
+
+    if (response.status === 401)
+      throw new VocabularySessionExpiredError(
+        'Sign in again to update known words.',
+      )
 
     if (!response.ok) throw new Error('Vocabulary request failed.')
 

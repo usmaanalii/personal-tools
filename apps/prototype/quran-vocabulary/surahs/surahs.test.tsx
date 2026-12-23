@@ -95,7 +95,7 @@ test('finds chapters by transliterated and Arabic names', async () => {
   expect(screen.queryByText('Al-Baqarah')).not.toBeInTheDocument()
 })
 
-test('links a chapter to its start on the correct Mushaf page', async () => {
+test('shows the opening page and links to the exact chapter start', async () => {
   window.history.replaceState(
     {},
     '',
@@ -105,6 +105,7 @@ test('links a chapter to its start on the correct Mushaf page', async () => {
 
   const chapter = await screen.findByRole('link', { name: /Al-Baqarah/ })
 
+  expect(within(chapter).getByText('Page 2')).toBeVisible()
   expect(chapter).toHaveAttribute(
     'href',
     `${import.meta.env.BASE_URL}quran-vocabulary/?page=2&start=2%3A1%3A1`,
@@ -153,13 +154,11 @@ test('offers chapter browsing from the reader controls', async () => {
   const user = userEvent.setup()
   render(<App />)
 
-  await user.click(
-    await screen.findByRole('button', { name: 'Show page controls' }),
-  )
+  await user.click(await screen.findByRole('button', { name: 'Show controls' }))
 
-  expect(screen.getByRole('link', { name: 'Browse chapters' })).toHaveAttribute(
-    'href',
-    `${import.meta.env.BASE_URL}quran-vocabulary/surahs/`,
+  expect(screen.getByRole('button', { name: 'Find' })).toHaveAttribute(
+    'aria-haspopup',
+    'dialog',
   )
 })
 

@@ -1,4 +1,12 @@
+import '../vocabulary-type.css'
 import { LibraryResults } from './library-results'
+import {
+  LibraryFeedback,
+  LibraryGuest,
+  LibraryLoadFailure,
+  LibraryPagination,
+} from './library-feedback'
+import { LibraryLayout } from './library-layout'
 import type { VocabularyLibraryEntry } from '@scratch-pages/api-contracts/quran-vocabulary'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReaderAuth } from '../../src/app/reader-account'
@@ -7,11 +15,9 @@ import {
   VocabularyLibraryCursorError,
   VocabularyRemovalChangedError,
 } from '../learning-client'
-import { AccountLink, Button } from '@scratch-pages/ui'
-import { getSignInHref } from '../../src/app/account-location'
+import { getProfileHref, getSignInHref } from '../../src/app/account-location'
 import { usePrototypeSession } from '../../src/app/prototype-layout'
 import { prototypeShellClassName } from '../../src/app/prototype-shell'
-import { vocabularyReaderPath } from '../paths'
 import { getLibraryQuery, useLibrarySearch } from './library-search'
 
 type Removal = {
@@ -31,18 +37,26 @@ export default function VocabularyLibrary({
 }) {
   const session = usePrototypeSession()
   const enabled = import.meta.env.VITE_QURAN_VOCABULARY_LEARNING === 'true'
+  const location = new URL(window.location.href)
 
   return (
-    <main
-      className={`${prototypeShellClassName} min-h-dvh bg-ui-background px-4 py-8 font-ui-body text-ui-foreground sm:px-6`}
-    >
-      <div className="mx-auto grid max-w-2xl justify-items-start gap-4">
-        <AccountLink href={vocabularyReaderPath} variant="outline">
-          Back to reader
-        </AccountLink>
-        <h1 className="m-0 font-ui-heading text-3xl font-bold">
-          Learned vocabulary
-        </h1>
+    <div className={prototypeShellClassName}>
+      <LibraryLayout
+        account={
+          session && (
+            <a
+              className="inline-flex min-h-11 items-center text-sm text-inherit no-underline hover:underline focus-visible:outline-3 focus-visible:outline-ui-focus"
+              href={
+                session.status === 'authenticated'
+                  ? getProfileHref(location)
+                  : getSignInHref(location)
+              }
+            >
+              Account
+            </a>
+          )
+        }
+      >
         {enabled && !session && <p role="status">Loading learned words…</p>}
         {enabled && session?.status === 'authenticated' && getAccessToken && (
           <AccountLibrary
@@ -53,15 +67,10 @@ export default function VocabularyLibrary({
         )}
         {!enabled && <p>Vocabulary learning is currently unavailable.</p>}
         {enabled && session?.status === 'guest' && (
-          <div>
-            <p>Sign in to see the words you’ve learned in the reader.</p>
-            <AccountLink href={getSignInHref(new URL(window.location.href))}>
-              Sign in to view learned words
-            </AccountLink>
-          </div>
+          <LibraryGuest signInHref={getSignInHref(location)} />
         )}
-      </div>
-    </main>
+      </LibraryLayout>
+    </div>
   )
 }
 
@@ -300,85 +309,48 @@ function AccountLibrary({
   return (
     <div ref={entriesRegion} tabIndex={-1} className="grid w-full gap-4">
       {retrievalFailed && (
-        <div>
-          <p role="alert">Could not load learned words.</p>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              onClick={() => {
-                entriesRegion.current?.focus()
-                setRetrievalFailed(false)
-                setAttempt((current) => current + 1)
-              }}
-            >
-              Try again
-            </Button>
-            {!page && searchControls.search.grammarMatchingSource === 'qul' && (
-              <Button
-                variant="outline"
-                onClick={() => {
+        <LibraryLoadFailure
+          onRetry={() => {
+            entriesRegion.current?.focus()
+            setRetrievalFailed(false)
+            setAttempt((current) => current + 1)
+          }}
+          onUseAlternate={
+            !page && searchControls.search.grammarMatchingSource === 'qul'
+              ? () => {
                   entriesRegion.current?.focus()
                   searchControls.updateSearch({
                     ...searchControls.search,
                     grammarMatchingSource: 'quran-com',
                   })
-                }}
-              >
-                Use Quran.com spelling
-              </Button>
-            )}
-          </div>
-        </div>
+                }
+              : undefined
+          }
+        />
       )}
-      {!activePage && !retrievalFailed && (
-        <p role="status">Loading learned words…</p>
-      )}
-      {page && (
-        <LibraryResults
-          page={page}
-          items={activePage?.items}
-          searchControls={searchControls}
+      <LibraryResults
+        page={page}
+        items={activePage?.items}
+        loading={!activePage && !retrievalFailed}
+        searchControls={searchControls}
+        pending={pending}
+        onRemove={remove}
+      >
+        <LibraryFeedback
+          status={changeStatus}
+          error={changeError}
           pending={pending}
-          onRemove={remove}
-        >
-          <div
-            className={
-              changeStatus || pending
-                ? 'flex flex-wrap items-center gap-3'
-                : 'sr-only'
-            }
-          >
-            <p className="m-0" role="status">
-              {pending ? 'Saving…' : changeStatus}
-            </p>
-            {removal && (
-              <Button
-                ref={undoButton}
-                variant="outline"
-                aria-disabled={pending}
-                onClick={undo}
-              >
-                Undo removal
-              </Button>
-            )}
-          </div>
-          {changeError && (
-            <p className="m-0" role="alert">
-              {changeError}
-            </p>
-          )}
-        </LibraryResults>
-      )}
-      {continuationFailed && (
-        <p role="alert">Could not load more learned words.</p>
-      )}
+          onUndo={removal ? undo : undefined}
+          undoRef={undoButton}
+        />
+      </LibraryResults>
       {activePage?.nextCursor && (
-        <Button
-          variant="outline"
-          aria-disabled={loadingMore || pending}
-          onClick={(event) => void loadMore(event.currentTarget)}
-        >
-          {loadingMore ? 'Loading more words…' : 'Load more words'}
-        </Button>
+        <LibraryPagination
+          loading={loadingMore}
+          failed={continuationFailed}
+          saving={pending}
+          onLoadMore={(button) => void loadMore(button)}
+        />
       )}
     </div>
   )

@@ -34,16 +34,45 @@ function renderLibrary({
 
 afterEach(() => window.history.replaceState({}, '', '/'))
 
+test('shows the saved filters and a loading status before the first library page arrives', async () => {
+  const first = buildEntry()
+  const response = Promise.withResolvers<Response>()
+  onTestFinished(() => response.resolve(libraryResponse([first])))
+  mockLibrary(() => response.promise)
+
+  renderLibrary({ auth: readerAuth })
+
+  expect(
+    await screen.findByRole('searchbox', { name: 'Search learned words' }),
+  ).toBeVisible()
+  expect(screen.getByText('Loading learned words…')).toBeVisible()
+  expect(screen.queryByText('0 learned words')).not.toBeInTheDocument()
+  response.resolve(libraryResponse([first]))
+  expect(await screen.findByText('the Book')).toBeVisible()
+})
+
 test('offers guests a sign-in link that returns to their vocabulary library', async () => {
   renderLibrary()
 
   const signIn = await screen.findByRole('link', {
-    name: 'Sign in to view learned words',
+    name: 'Sign in',
   })
 
   expect(signIn).toHaveAttribute(
     'href',
     `${import.meta.env.BASE_URL}sign-in/?${new URLSearchParams({ returnTo: libraryPath })}`,
+  )
+})
+
+test('offers a guest a way to keep reading from the Vocabulary welcome screen', async () => {
+  renderLibrary()
+
+  expect(
+    await screen.findByRole('heading', { name: 'Keep the words you know' }),
+  ).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Keep reading' })).toHaveAttribute(
+    'href',
+    `${import.meta.env.BASE_URL}quran-vocabulary/`,
   )
 })
 
@@ -357,7 +386,7 @@ test('shows how to learn the first word when the library is empty', async () => 
       'No learned words yet. In the reader, open a word and choose Mark as known.',
     ),
   ).toBeVisible()
-  expect(screen.getByRole('link', { name: 'Back to reader' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Read' })).toHaveAttribute(
     'href',
     `${import.meta.env.BASE_URL}quran-vocabulary/`,
   )
@@ -392,7 +421,7 @@ test('restores Arabic search from the URL and matches diacritised forms as separ
   expect(
     await screen.findByRole('searchbox', { name: 'Search learned words' }),
   ).toHaveValue('كتب')
-  expect(screen.getByText('he wrote')).toBeVisible()
+  expect(await screen.findByText('he wrote')).toBeVisible()
   expect(screen.getByText('books')).toBeVisible()
   expect(screen.queryByText('the Book')).not.toBeInTheDocument()
   expect(screen.getByText('4 learned words')).toBeVisible()
@@ -893,6 +922,42 @@ test('switching back before a request finishes keeps old pages out of the result
   expect(await screen.findByText(firstWord.meaning ?? '')).toBeVisible()
 })
 
+test('keeps loaded words after a pagination failure and appends the next page on retry', async () => {
+  const first = buildEntry({ meaning: 'first saved word' })
+  const next = buildEntry({
+    identityKey: 'بَاب',
+    occurrence: '2:58:10',
+    meaning: 'another saved word',
+  })
+  const all = [first, next]
+  mockLibrary((params) =>
+    params.get('cursor') === 'next'
+      ? new HttpResponse(null, { status: 503 })
+      : libraryResponse([first], { all, nextCursor: 'next' }),
+  )
+  const user = userEvent.setup()
+  renderLibrary({ auth: readerAuth })
+  await user.click(
+    await screen.findByRole('button', { name: 'Load more words' }),
+  )
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Could not load more learned words.',
+  )
+  expect(screen.getByText('first saved word')).toBeVisible()
+  mockLibrary((params) =>
+    params.get('cursor') === 'next'
+      ? libraryResponse([next], { all })
+      : libraryResponse([first], { all, nextCursor: 'next' }),
+  )
+
+  await user.click(
+    screen.getByRole('button', { name: 'Retry loading more words' }),
+  )
+
+  expect(await screen.findByText('another saved word')).toBeVisible()
+  expect(screen.getByText('first saved word')).toBeVisible()
+})
+
 test('moves keyboard focus to the first newly loaded word when more pages remain', async () => {
   const book = buildEntry()
   const nextWord = buildEntry({
@@ -964,7 +1029,7 @@ test.each(['switching accounts', 'signing out'] as const)(
       await act(() => auth.signOut())
       expect(
         await screen.findByRole('link', {
-          name: 'Sign in to view learned words',
+          name: 'Sign in',
         }),
       ).toBeVisible()
     }

@@ -11,5 +11,10 @@ export function getPageCoverage(statuses: readonly Status[]) {
 
   if (statuses.length === unverified) return undefined
 
-  return { percent: Math.round((known / statuses.length) * 100), unverified }
+  return {
+    percent: Math.round((known / statuses.length) * 100),
+    known,
+    verified: statuses.length - unverified,
+    unverified,
+  }
 }

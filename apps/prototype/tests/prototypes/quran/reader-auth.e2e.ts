@@ -94,11 +94,11 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
 
   await mockGoogleSignIn(page, reader, 'vocabulary-fixture')
   await page.goto(vocabulary)
-  await page.getByRole('button', { name: 'Show page controls' }).click({
+  await page.getByRole('button', { name: 'Show controls' }).click({
     position: { x: 5, y: 5 },
   })
   const readingLocation = page.url()
-  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('button', { name: 'Reading settings' }).click()
   await page.getByRole('link', { name: 'Sign in' }).click()
 
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
@@ -108,10 +108,10 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
     page.getByRole('region', { name: 'Mushaf page 19' }),
   ).toBeVisible()
 
-  await page.getByRole('button', { name: 'Show page controls' }).click({
+  await page.getByRole('button', { name: 'Show controls' }).click({
     position: { x: 5, y: 5 },
   })
-  await page.getByRole('button', { name: 'More' }).press('Enter')
+  await page.getByRole('button', { name: 'Reading settings' }).press('Enter')
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
   await page.getByRole('link', { name: 'Profile' }).press('Enter')
   await expect(page).toHaveURL(/\/profile\//)
@@ -122,10 +122,10 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
 
   await page.getByRole('link', { name: 'Return to reader' }).click()
   await expect(page).toHaveURL(readingLocation)
-  await page.getByRole('button', { name: 'Show page controls' }).click({
+  await page.getByRole('button', { name: 'Show controls' }).click({
     position: { x: 5, y: 5 },
   })
-  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('button', { name: 'Reading settings' }).click()
   await page.getByRole('link', { name: 'Home', exact: true }).click()
 
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
@@ -402,13 +402,10 @@ test('restores root grouping and grammar matching selection after refresh and op
 
   await page.goto('quran-vocabulary/?page=19')
   await page
-    .getByRole('button', { name: 'Show page controls' })
+    .getByRole('button', { name: 'Show controls' })
     .click({ position: { x: 5, y: 5 } })
-  await page.getByRole('button', { name: 'More' }).press('Enter')
-  await page.getByRole('link', { name: 'Learned vocabulary' }).press('Enter')
-  await page
-    .getByRole('link', { name: 'Sign in to view learned words' })
-    .click()
+  await page.getByRole('link', { name: 'Vocabulary' }).press('Enter')
+  await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
   await expect(page.getByText('1 learned word')).toBeVisible()
 
@@ -448,11 +445,11 @@ test('restores root grouping and grammar matching selection after refresh and op
   expect(violations).toEqual([])
 
   await origin.press('Enter')
-  await expect(page.getByRole('dialog', { name: 'Word details' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Word meaning' })).toBeVisible()
   await expect(page).toHaveURL(/page=3&view=word/)
   await page.goBack()
   await expect(origin).toBeVisible()
-  await page.getByRole('link', { name: 'Back to reader' }).press('Enter')
+  await page.getByRole('link', { name: 'Read' }).press('Enter')
   await expect(
     page.getByRole('region', { name: 'Mushaf page 19' }),
   ).toBeVisible()

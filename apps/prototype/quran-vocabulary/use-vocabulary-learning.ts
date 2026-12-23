@@ -6,6 +6,7 @@ import type { LearningAction } from './learning-actions'
 import {
   type createLearningClient,
   VocabularyRemovalChangedError,
+  VocabularySessionExpiredError,
 } from './learning-client'
 
 type LearningClient = ReturnType<typeof createLearningClient>
@@ -51,7 +52,10 @@ export function useVocabularyLearning({
   const [pendingLearning, setPendingLearning] = useState(false)
   const [learningActionFailure, setLearningActionFailure] = useState<{
     occurrence: WordReference
-    kind: 'save_failed' | 'removal_changed'
+    outcome:
+      | { readonly kind: 'save_failed'; readonly action: LearningAction }
+      | { readonly kind: 'removal_changed' }
+      | { readonly kind: 'session_expired'; readonly action: LearningAction }
   }>()
   const [removalReceipt, setRemovalReceipt] = useState<{
     ref: WordReference
@@ -180,14 +184,23 @@ export function useVocabularyLearning({
         setRemovalReceipt(undefined)
         setLearningActionFailure({
           occurrence: selectedRef,
-          kind: 'removal_changed',
+          outcome: { kind: 'removal_changed' },
         })
         setPageStatusRefreshVersion((version) => version + 1)
 
         return
       }
 
-      setLearningActionFailure({ occurrence: selectedRef, kind: 'save_failed' })
+      setLearningActionFailure({
+        occurrence: selectedRef,
+        outcome: {
+          kind:
+            error instanceof VocabularySessionExpiredError
+              ? 'session_expired'
+              : 'save_failed',
+          action,
+        },
+      })
     } finally {
       learningInFlight.current = false
       setPendingLearning(false)
@@ -197,7 +210,7 @@ export function useVocabularyLearning({
   const canUndo = Boolean(undoReceipt)
   const failure =
     learningActionFailure?.occurrence === selectedRef
-      ? learningActionFailure?.kind
+      ? learningActionFailure?.outcome
       : undefined
   const lookupFailed = failedLearningPage === page
   const coverageStatuses = lookupFailed
@@ -208,6 +221,7 @@ export function useVocabularyLearning({
     coverage: getPageCoverage(coverageStatuses),
     unverified: coverageStatuses.filter((status) => status === 'unresolved')
       .length,
+    selectedUnverified: !lookupFailed && selectedStatus === 'unresolved',
     action: getLearningAction({
       status: selectedStatus,
       hasTranslation,
@@ -215,8 +229,10 @@ export function useVocabularyLearning({
     }),
     canUndo,
     saveWordLearningAction,
-    failed: failure === 'save_failed',
-    removalChanged: failure === 'removal_changed',
+    retryAction: failure?.kind === 'save_failed' ? failure.action : undefined,
+    removalChanged: failure?.kind === 'removal_changed',
+    expiredAction:
+      failure?.kind === 'session_expired' ? failure.action : undefined,
     knownWords,
     lookupFailed,
     pending: pendingLearning,

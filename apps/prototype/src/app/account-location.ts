@@ -10,7 +10,10 @@ const mushafParams = ['page', 'source']
 const readerParams = new Map<string, readonly string[]>([
   [`${base}quran/`, []],
   [vocabularyLibraryPath, vocabularyLibrarySearchKeys],
-  [`${base}quran-vocabulary/`, ['page', 'view', 'word', 'origin']],
+  [
+    `${base}quran-vocabulary/`,
+    ['page', 'view', 'word', 'origin', 'layout', 'ayah'],
+  ],
   [`${base}mushaf/`, mushafParams],
 ])
 const prototypePaths = new Set(

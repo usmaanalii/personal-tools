@@ -1,58 +1,64 @@
+import './vocabulary-type.css'
 import '@scratch-pages/design-tokens/catalogue.css'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { ChapterBrowser, ChapterRequestStatus } from '../quran/chapter-browser'
-import { ChapterIndexLink } from './surahs/chapter-index-link'
+import { ChapterIndex } from './surahs/surahs'
 import { chapters } from '../quran/quran-fixtures.test-data'
 
 const meta = {
   title: 'Prototypes/Quran vocabulary/Chapter browsing',
-  component: ChapterBrowser,
+  component: ChapterIndex,
   parameters: { layout: 'centered' },
-  args: { total: chapters.length, search: null },
+  args: { retry: () => {} },
   decorators: [
     (Story) => (
-      <main className="w-full max-w-2xl bg-ui-background p-4 font-ui-body text-ui-foreground">
+      <main className="vocabulary-type w-full max-w-2xl bg-ui-background p-4 font-ui-body text-ui-foreground">
         <Story />
       </main>
     ),
   ],
-} satisfies Meta<typeof ChapterBrowser>
+} satisfies Meta<typeof ChapterIndex>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
 export const Chapters: Story = {
-  args: {
-    children: chapters.map((chapter) => (
-      <ChapterIndexLink key={chapter.id} chapter={chapter} href="#" />
-    )),
+  args: { state: { status: 'ready', chapters } },
+}
+
+export const Filtered: Story = {
+  ...Chapters,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(
+      canvas.getByRole('searchbox', { name: 'Search chapters' }),
+      'Al-Baqarah',
+    )
+    await canvas.findByRole('link', { name: /Al-Baqarah/ })
   },
 }
 
-export const Loading: Story = {
-  args: { children: <ChapterRequestStatus message="Loading chapters…" /> },
+export const Loading: Story = { args: { state: { status: 'loading' } } }
+
+export const NoMatchingSurahs: Story = {
+  ...Chapters,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(
+      canvas.getByRole('searchbox', { name: 'Search chapters' }),
+      '999',
+    )
+  },
 }
 
 export const Failure: Story = {
-  args: {
-    children: (
-      <ChapterRequestStatus
-        message="Could not load chapters."
-        failed
-        onRetry={() => {}}
-      />
-    ),
-  },
+  args: { state: { status: 'error', message: 'Could not load chapters.' } },
 }
 
 export const Slate: Story = {
-  args: {
-    children: (
+  ...Chapters,
+  decorators: [
+    (Story) => (
       <div data-theme="catalogue-slate">
-        {chapters.map((chapter) => (
-          <ChapterIndexLink key={chapter.id} chapter={chapter} href="#" />
-        ))}
+        <Story />
       </div>
     ),
-  },
+  ],
 }
