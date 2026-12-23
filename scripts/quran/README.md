@@ -69,3 +69,50 @@ real generated dictionary assets. It checks source outcomes, provider and
 morphology call counts, and asset reads over one initial and 40 warm requests.
 It reports body bytes and latency but does not establish a production budget.
 Delete both generated asset directories when finished.
+
+## Search request budget
+
+Run the same synthetic workload from an installed checkout against any
+installed comparison checkout:
+
+```sh
+node --experimental-transform-types scripts/quran/measure-search.mts /absolute/path/to/baseline
+node --experimental-transform-types scripts/quran/measure-search.mts "$PWD"
+```
+
+The harness intercepts all requests in process. A normal 20-hit page used
+22 provider data calls, an empty page used two, and both fetched two tokens
+on a fresh handler. On a 30-hit fixture, data calls dropped from 32 to 22.
+The response remained 2,938 bytes. With two provider stages delayed by
+150 ms each and a 250 ms request budget, the baseline returned 200 after
+312 ms. The new handler returned 502 after 255 ms and cancelled the
+request-owned work. These are controlled fixture results. Upstream auth retries
+can add calls, and the timings do not represent Supabase or Quran Foundation.
+
+## Learned vocabulary query work
+
+Start an isolated Supabase local database with the repository migrations
+applied. Run the SQL benchmark with `psql` against that database only:
+
+```sh
+psql "$LOCAL_DATABASE_URL" -X -f scripts/quran/measure-vocabulary-library.sql
+```
+
+The script inserts three synthetic owners and two annotation catalogues within
+a transaction that it rolls back. It calls the same RPC under the
+authenticated owner policy at 50, 500 and 5,000 saved words. It records database
+JSON bytes and warm statement timings for recent, oldest with an English
+filter, chapter grouping with Arabic sort, Foundation root grouping, and QUL
+root grouping with linguistic filters. It also exercises a QUL grouped
+continuation and expands the installed SQL body to show the full Foundation
+root grouping plan under the same role.
+
+The Postgres 17.11 fixture run returned at most 51 rows including lookahead.
+At 5,000 words, recent used 441 warm buffer hits for a 6,241-byte RPC result.
+Foundation root grouping used 15,441 buffer hits for a 10,466-byte result.
+In the expanded plan, root grouping produced 5,476 memberships from 5,000
+words and sorted only the leading 51 for the page. The measured cost lies in
+joining annotations and calculating global facets and memberships. The
+bounded response alone cannot reveal that work. These measurements do not
+establish a hosted latency target or exercise a cold cache or concurrent
+workload.
