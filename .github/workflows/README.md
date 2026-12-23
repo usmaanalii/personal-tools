@@ -66,7 +66,7 @@ Changes in `packages/auth/**` trigger Prototype E2E and select the Pages and Nex
 
 To check an existing deployment against real services, run the workflow manually with `deployment_url`. Include the path prefix and trailing slash. That input runs `test:smoke`; the E2E workflow does not deploy anything.
 
-The Pages workflow deploys and verifies required Supabase changes before publishing the site. Quran Foundation credentials belong in Supabase function secrets. The Pages build uses the existing public Supabase variables. See [Edge Function releases](#edge-function-releases) and the [Quran function README](../../supabase/functions/quran-reader/README.md).
+The Pages workflow deploys and verifies required Supabase changes before publishing the site. Backend-only recovery still runs the selected integration suites and release policy checks. It builds the Pages artifact when a changed input selects Pages verification or the release will publish Pages. Quran Foundation credentials belong in Supabase function secrets. The Pages build uses the existing public Supabase variables. See [Edge Function releases](#edge-function-releases) and the [Quran function README](../../supabase/functions/quran-reader/README.md).
 
 ### Database verification
 

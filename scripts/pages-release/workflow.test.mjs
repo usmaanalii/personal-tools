@@ -389,24 +389,17 @@ function buildSelectionRepository(t) {
   return { cwd, git }
 }
 
-test('the production selector emits the configured targets from the checked-out commit', (t) => {
-  const { cwd, git } = buildSelectionRepository(t)
-  const slug = 'report-export'
-  const entrypoint = 'functions/report-export/serve.mjs'
+function getProductionSelection({
+  cwd,
+  sha,
+  event,
+  verifiedSha,
+  failedBackendSha,
+}) {
   const output = join(cwd, 'output')
   const summary = join(cwd, 'summary')
-  mkdirSync(join(cwd, 'supabase', dirname(entrypoint)), { recursive: true })
-  writeFileSync(
-    join(cwd, 'supabase/config.toml'),
-    `[functions."${slug}"]\nentrypoint = "./${entrypoint}"\n`,
-  )
-  writeFileSync(
-    join(cwd, 'supabase', entrypoint),
-    'Deno.serve(() => new Response())',
-  )
-  git('add', '.')
-  git('commit', '-m', 'Configure a new release target')
-  const sha = git('rev-parse', 'HEAD')
+  const baseline = JSON.stringify(verifiedSha ?? null)
+  const backendAttempt = JSON.stringify(failedBackendSha ?? null)
 
   const result = spawnSync(
     process.execPath,
@@ -417,10 +410,22 @@ test('the production selector emits the configured targets from the checked-out 
     import { http, HttpResponse } from "msw";
     import { setupServer } from "msw/node";
     const repository = "https://api.github.com/repos/example/site";
+    const baseline = ${baseline};
+    const backendAttempt = ${backendAttempt};
     const server = setupServer(
       http.get(repository + "/git/ref/heads/main", () =>
         HttpResponse.json({ object: { sha: "${sha}" } })),
-      http.get(repository + "/deployments", () => HttpResponse.json([])),
+      http.get(repository + "/deployments", ({ request }) => {
+        const pages = new URL(request.url).searchParams.get("environment") === "github-pages";
+        const sha = pages ? baseline : backendAttempt;
+        return HttpResponse.json(sha ? [{ id: pages ? 1 : 2, sha }] : []);
+      }),
+      http.get(repository + "/deployments/:id/statuses", ({ params }) =>
+        HttpResponse.json([{ state: params.id === "1" ? "success" : "failure" }])),
+      http.get(repository + "/actions/workflows/deploy-pages.yml/runs", () =>
+        HttpResponse.json({ workflow_runs: [{ id: 1, head_sha: baseline, conclusion: "success" }] })),
+      http.get(repository + "/actions/runs/1/jobs", () =>
+        HttpResponse.json({ jobs: [{ name: "playwright", conclusion: "success" }] })),
     );
     server.listen({ onUnhandledFrame: "error" });
     process.argv[2] = "select";
@@ -434,9 +439,10 @@ test('the production selector emits the configured targets from the checked-out 
         PATH: process.env.PATH,
         GIT_DIR: join(cwd, '.git'),
         GIT_WORK_TREE: cwd,
-        GITHUB_EVENT_NAME: 'workflow_dispatch',
+        GITHUB_EVENT_NAME: event,
         GITHUB_REF: 'refs/heads/main',
         GITHUB_RUN_ATTEMPT: '1',
+        GITHUB_RUN_ID: '2',
         GITHUB_SHA: sha,
         GITHUB_REPOSITORY: 'example/site',
         GH_TOKEN: 'fixture-github-token',
@@ -453,14 +459,81 @@ test('the production selector emits the configured targets from the checked-out 
       .split('\n')
       .map((line) => line.split('=')),
   )
+
+  return { selection, summary: readFileSync(summary, 'utf8') }
+}
+
+function configureReleaseTarget({ cwd, git }) {
+  const slug = 'report-export'
+  const entrypoint = 'functions/report-export/serve.mjs'
+
+  mkdirSync(join(cwd, 'supabase', dirname(entrypoint)), { recursive: true })
+  writeFileSync(
+    join(cwd, 'supabase/config.toml'),
+    `[functions."${slug}"]\nentrypoint = "./${entrypoint}"\n`,
+  )
+  writeFileSync(
+    join(cwd, 'supabase', entrypoint),
+    'Deno.serve(() => new Response())',
+  )
+  git('add', '.')
+  git('commit', '-m', 'Configure a new release target')
+
+  return { slug, entrypoint }
+}
+
+test('the production selector emits the configured targets from the checked-out commit', (t) => {
+  const { cwd, git } = buildSelectionRepository(t)
+  const { slug } = configureReleaseTarget({ cwd, git })
+  const sha = git('rev-parse', 'HEAD')
+
+  const { selection, summary } = getProductionSelection({
+    cwd,
+    sha,
+    event: 'workflow_dispatch',
+  })
+
   assert.equal(selection.get('backend'), 'true')
   assert.deepEqual(JSON.parse(selection.get('backend_functions')), [
     { slug, verifyJwt: true },
   ])
-  assert.match(
-    readFileSync(summary, 'utf8'),
-    new RegExp(`Edge Functions selected.*${slug}`),
+  assert.equal(selection.get('verify_pages'), 'true')
+  assert.match(summary, new RegExp(`Edge Functions selected.*${slug}`))
+})
+
+test('a revert and documentation push after a failed backend release select backend verification without building Pages', (t) => {
+  const { cwd, git } = buildSelectionRepository(t)
+  const { slug, entrypoint } = configureReleaseTarget({ cwd, git })
+  const verifiedSha = git('rev-parse', 'HEAD')
+  writeFileSync(
+    join(cwd, 'supabase', entrypoint),
+    'Deno.serve(() => new Response("Changed response"))',
   )
+
+  git('add', 'supabase')
+  git('commit', '-m', 'Change the backend response')
+  const failedBackendSha = git('rev-parse', 'HEAD')
+  git('revert', '--no-edit', failedBackendSha)
+  writeFileSync(join(cwd, 'README.md'), 'Update repository documentation\n')
+  git('add', 'README.md')
+  git('commit', '-m', 'Update documentation after the backend attempt')
+  const sha = git('rev-parse', 'HEAD')
+
+  const { selection } = getProductionSelection({
+    cwd,
+    sha,
+    event: 'push',
+    verifiedSha,
+    failedBackendSha,
+  })
+
+  assert.deepEqual(JSON.parse(selection.get('backend_functions')), [
+    { slug, verifyJwt: true },
+  ])
+  assert.equal(selection.get('quality'), 'true')
+  assert.equal(selection.get('verify_functions'), 'true')
+  assert.equal(selection.get('pages'), 'false')
+  assert.equal(selection.get('verify_pages'), 'false')
 })
 
 function getPullRequestSelection(t, paths, { baseOverride } = {}) {

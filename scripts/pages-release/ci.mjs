@@ -96,18 +96,18 @@ async function select() {
     `quality=${quality}\nquality_suites=${qualitySuites}\nbrowser=${browser}\ne2e=${e2e}\nbackend=${backendRequired}\nbackend_functions=${JSON.stringify(result.functions)}\npages=${result.pages}\n`,
   )
   for (const task of ['pages', 'prototype', 'functions', 'database']) {
-    // An unrelated release should not start Supabase.
-    const selected = tasks.has(task) || (task !== 'database' && release)
+    const selectedByRelease =
+      task === 'pages' ? result.pages : task !== 'database' && release
+    const selected = tasks.has(task) || selectedByRelease
     appendFileSync(env.GITHUB_OUTPUT, `verify_${task}=${selected}\n`)
     reportComparison({
       task: `Main verification / ${task}`,
       base,
       revision: revision.sha,
       paths,
-      reason:
-        release && task !== 'database'
-          ? 'Required by the selected production release.'
-          : reason,
+      reason: selectedByRelease
+        ? 'Required by the selected production release.'
+        : reason,
       selected,
       summary: env.GITHUB_STEP_SUMMARY,
     })
