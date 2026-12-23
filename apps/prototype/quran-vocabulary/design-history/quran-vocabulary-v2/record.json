@@ -1159,6 +1159,118 @@
       "fixture": "Proposed v2 concept rendered with Playwright in Chrome 159.0.8154.113 on macOS using QUL Unicode text and illustrative data. Revision identifies the prior concept this extends.",
       "file": "evidence/coverage-review-resume.png",
       "publication": "approved"
+    },
+    {
+      "id": "mushaf-phone-first",
+      "kind": "mockup",
+      "phase": "review",
+      "capturedAt": "2026-12-23T18:37:22.517148Z",
+      "revision": "819a491f7796eda230c05b38dc84a476f1078248",
+      "viewport": "390 × 844",
+      "state": "First reading and word lookup cue",
+      "alt": "Al-Fatihah fills the reading area. A dismissible lookup hint sits outside the print directly above the page controls.",
+      "caption": "Al-Fatihah fills the reading area. A dismissible lookup hint sits outside the print directly above the page controls.",
+      "fixture": "Playwright capture in Chrome 159.0.8154.113 on macOS. QUL Unicode fixture with canonical line membership and a sample gloss. Revision identifies the preceding public audit.",
+      "file": "evidence/mushaf-phone-first.png",
+      "publication": "approved"
+    },
+    {
+      "id": "mushaf-phone-read",
+      "kind": "mockup",
+      "phase": "review",
+      "capturedAt": "2026-12-23T18:37:21.792701Z",
+      "revision": "819a491f7796eda230c05b38dc84a476f1078248",
+      "viewport": "390 × 844",
+      "state": "Focused Mushaf on a phone",
+      "alt": "Dense page 19 receives the space above one compact strip with Previous, page jump, Next and Show controls.",
+      "caption": "Dense page 19 receives the space above one compact strip with Previous, page jump, Next and Show controls.",
+      "fixture": "Playwright capture in Chrome 159.0.8154.113 on macOS. QUL Unicode fixture with canonical line membership and a sample gloss. Revision identifies the preceding public audit.",
+      "file": "evidence/mushaf-phone-read.png",
+      "publication": "approved"
+    },
+    {
+      "id": "mushaf-small-read",
+      "kind": "mockup",
+      "phase": "review",
+      "capturedAt": "2026-12-23T18:37:21.603183Z",
+      "revision": "819a491f7796eda230c05b38dc84a476f1078248",
+      "viewport": "320 × 640",
+      "state": "Focused Mushaf on a narrow phone",
+      "alt": "The compact strip stays out of the Arabic. Page 19 keeps its line membership with minimal side margins.",
+      "caption": "The compact strip stays out of the Arabic. Page 19 keeps its line membership with minimal side margins.",
+      "fixture": "Playwright capture in Chrome 159.0.8154.113 on macOS. QUL Unicode fixture with canonical line membership and a sample gloss. Revision identifies the preceding public audit.",
+      "file": "evidence/mushaf-small-read.png",
+      "publication": "approved"
+    },
+    {
+      "id": "mushaf-landscape-read",
+      "kind": "mockup",
+      "phase": "review",
+      "capturedAt": "2026-12-23T18:37:22.087699Z",
+      "revision": "819a491f7796eda230c05b38dc84a476f1078248",
+      "viewport": "844 × 390",
+      "state": "Focused Mushaf in short landscape",
+      "alt": "The Arabic spans the available reading width at a readable size. The page scrolls within the region above the navigation strip.",
+      "caption": "The Arabic spans the available reading width at a readable size. The page scrolls within the region above the navigation strip.",
+      "fixture": "Playwright capture in Chrome 159.0.8154.113 on macOS. QUL Unicode fixture with canonical line membership and a sample gloss. Revision identifies the preceding public audit.",
+      "file": "evidence/mushaf-landscape-read.png",
+      "publication": "approved"
+    },
+    {
+      "id": "mushaf-wide-read",
+      "kind": "mockup",
+      "phase": "review",
+      "capturedAt": "2026-12-23T18:37:22.322659Z",
+      "revision": "819a491f7796eda230c05b38dc84a476f1078248",
+      "viewport": "1440 × 900",
+      "state": "Focused Mushaf on desktop",
+      "alt": "The full sample page fits above one compact strip. Navigation and annotations leave the reading area when closed.",
+      "caption": "The full sample page fits above one compact strip. Navigation and annotations leave the reading area when closed.",
+      "fixture": "Playwright capture in Chrome 159.0.8154.113 on macOS. QUL Unicode fixture with canonical line membership and a sample gloss. Revision identifies the preceding public audit.",
+      "file": "evidence/mushaf-wide-read.png",
+      "publication": "approved"
+    },
+    {
+      "id": "mushaf-phone-controls",
+      "kind": "mockup",
+      "phase": "review",
+      "capturedAt": "2026-12-23T18:37:21.888196Z",
+      "revision": "819a491f7796eda230c05b38dc84a476f1078248",
+      "viewport": "390 × 844",
+      "state": "Reading controls opened on demand",
+      "alt": "Read, Find, Vocabulary, settings and Aayah view appear in a separate region below the Arabic at the reader’s request.",
+      "caption": "Read, Find, Vocabulary, settings and Aayah view appear in a separate region below the Arabic at the reader’s request.",
+      "fixture": "Playwright capture in Chrome 159.0.8154.113 on macOS. QUL Unicode fixture with canonical line membership and a sample gloss. Revision identifies the preceding public audit.",
+      "file": "evidence/mushaf-phone-controls.png",
+      "publication": "approved"
+    },
+    {
+      "id": "mushaf-phone-lookup",
+      "kind": "mockup",
+      "phase": "review",
+      "capturedAt": "2026-12-23T18:37:21.987985Z",
+      "revision": "819a491f7796eda230c05b38dc84a476f1078248",
+      "viewport": "390 × 844",
+      "state": "Word lookup below the print",
+      "alt": "The meaning opens in a separate region with the selected word and its line still visible. Close gives the space back.",
+      "caption": "The meaning opens in a separate region with the selected word and its line still visible. Close gives the space back.",
+      "fixture": "Playwright capture in Chrome 159.0.8154.113 on macOS. QUL Unicode fixture with canonical line membership and a sample gloss. Revision identifies the preceding public audit.",
+      "file": "evidence/mushaf-phone-lookup.png",
+      "publication": "approved"
+    },
+    {
+      "id": "mushaf-landscape-lookup",
+      "kind": "mockup",
+      "phase": "review",
+      "capturedAt": "2026-12-23T18:37:22.237421Z",
+      "revision": "819a491f7796eda230c05b38dc84a476f1078248",
+      "viewport": "844 × 390",
+      "state": "Word lookup beside the print",
+      "alt": "The final word of 2:126 and the matching gloss remain visible in separate side-by-side regions.",
+      "caption": "The final word of 2:126 and the matching gloss remain visible in separate side-by-side regions.",
+      "fixture": "Playwright capture in Chrome 159.0.8154.113 on macOS. QUL Unicode fixture with canonical line membership and a sample gloss. Revision identifies the preceding public audit.",
+      "file": "evidence/mushaf-landscape-lookup.png",
+      "publication": "approved"
     }
   ],
   "review": [
@@ -1188,7 +1300,9 @@
       "title": "Reading and word lookup",
       "question": "Which layout should the team develop for quick word lookup?",
       "evidence": [
-        "interaction-alternative-page",
+        "mushaf-phone-read",
+        "mushaf-phone-lookup",
+        "mushaf-landscape-lookup",
         "interaction-alternative-aayah",
         "interaction-alternative-word"
       ],
@@ -1196,7 +1310,7 @@
         {
           "id": "page-and-panel",
           "label": "Keep the Mushaf and meaning together",
-          "evidence": "interaction-alternative-page"
+          "evidence": "mushaf-phone-lookup"
         },
         {
           "id": "aayah-study",
