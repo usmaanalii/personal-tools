@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
@@ -6,10 +7,9 @@ import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { reviewedMufradatEntries } from '../../data/mufradat/reviewed-entries.test-data'
 
-const importer = new URL(
-  '../../scripts/mufradat-data/import.py',
-  import.meta.url,
-).pathname
+const importer = fileURLToPath(
+  new URL('../../scripts/mufradat-data/import.py', import.meta.url),
+)
 
 async function importedFiles(
   directory: string,

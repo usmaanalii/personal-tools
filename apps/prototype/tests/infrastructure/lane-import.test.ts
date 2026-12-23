@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -10,8 +11,9 @@ import {
   LaneCatalogueSchema,
 } from 'edge-functions/quran-reader/bundled-lane'
 
-const importer = new URL('../../scripts/lane-data/import.py', import.meta.url)
-  .pathname
+const importer = fileURLToPath(
+  new URL('../../scripts/lane-data/import.py', import.meta.url),
+)
 
 async function readExpandedEntry(output: string, id: string) {
   const catalogue = LaneCatalogueSchema.parse(

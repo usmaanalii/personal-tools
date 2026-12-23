@@ -11,16 +11,15 @@ import {
   createBundledMorphologyReader,
   MorphologyAssetManifestSchema,
 } from 'edge-functions/quran-reader/bundled-morphology'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { writePublication } from './test-utils/morphology-publication'
 
 it('releases browser notices using the recorded published terms without distributing corpus chapter assets', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'morphology-notices-'))
   try {
-    const command = new URL(
-      '../../scripts/quran-data/import.mjs',
-      import.meta.url,
-    ).pathname
+    const command = fileURLToPath(
+      new URL('../../scripts/quran-data/import.mjs', import.meta.url),
+    )
     execFileSync(
       process.execPath,
       [
@@ -178,10 +177,9 @@ it('records the pinned Foundation snapshot checksum in the backend manifest', as
 it('runs backend preview packaging from its documented command', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'morphology-backend-command-'))
   try {
-    const command = new URL(
-      '../../scripts/quran-data/package.mjs',
-      import.meta.url,
-    ).pathname
+    const command = fileURLToPath(
+      new URL('../../scripts/quran-data/package.mjs', import.meta.url),
+    )
     const output = execFileSync(
       process.execPath,
       [command, '--preview', '--output', directory],

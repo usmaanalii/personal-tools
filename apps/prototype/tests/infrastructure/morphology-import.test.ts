@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { importCorpus } from '../../scripts/quran-data/corpus.ts'
@@ -62,10 +63,12 @@ it('imports the complete pinned corpus with Arabic conversion and readable annot
     'unzip',
     [
       '-p',
-      new URL(
-        '../../data/quran/source/quranic-corpus-morphology-0.4.zip',
-        import.meta.url,
-      ).pathname,
+      fileURLToPath(
+        new URL(
+          '../../data/quran/source/quranic-corpus-morphology-0.4.zip',
+          import.meta.url,
+        ),
+      ),
     ],
     { maxBuffer: 10_000_000 },
   ).toString()

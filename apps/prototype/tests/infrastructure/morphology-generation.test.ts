@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -12,10 +13,12 @@ it('exports the full lexicon inventory while distinguishing verified words from 
   try {
     await generateData({
       outputDirectory: directory,
-      referenceFile: new URL(
-        '../../data/quran/foundation-chapters-1-2.json',
-        import.meta.url,
-      ).pathname,
+      referenceFile: fileURLToPath(
+        new URL(
+          '../../data/quran/foundation-chapters-1-2.json',
+          import.meta.url,
+        ),
+      ),
     })
     const inventory: unknown = JSON.parse(
       await readFile(join(directory, 'lexicon-inventory.json'), 'utf8'),
@@ -156,10 +159,9 @@ it('records the exact reference snapshot checksum and reports its alignment gaps
 it('runs the documented offline import command into a chosen output directory', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'morphology-command-'))
   try {
-    const command = new URL(
-      '../../scripts/quran-data/import.mjs',
-      import.meta.url,
-    ).pathname
+    const command = fileURLToPath(
+      new URL('../../scripts/quran-data/import.mjs', import.meta.url),
+    )
     const output = execFileSync(
       process.execPath,
       [command, '--output', directory],

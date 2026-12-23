@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -6,10 +7,13 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { expect, it } from 'vitest'
 
-const audit = new URL('../../scripts/qul/audit.py', import.meta.url).pathname
+const audit = fileURLToPath(
+  new URL('../../scripts/qul/audit.py', import.meta.url),
+)
 const samples = [1, 2, 3, 302, 604]
-const prepare = new URL('../../scripts/qul/prepare.py', import.meta.url)
-  .pathname
+const prepare = fileURLToPath(
+  new URL('../../scripts/qul/prepare.py', import.meta.url),
+)
 
 function writeFixtureFonts(
   path: string,

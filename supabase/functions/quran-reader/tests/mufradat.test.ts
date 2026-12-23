@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { createQuranHandler } from '../handler.ts'
@@ -25,10 +25,12 @@ async function withMufradatData(run: (directory: string) => Promise<void>) {
   const directory = await mkdtemp(join(tmpdir(), 'mufradat-backend-'))
   try {
     execFileSync('python3', [
-      new URL(
-        '../../../../apps/prototype/scripts/mufradat-data/import.py',
-        import.meta.url,
-      ).pathname,
+      fileURLToPath(
+        new URL(
+          '../../../../apps/prototype/scripts/mufradat-data/import.py',
+          import.meta.url,
+        ),
+      ),
       '--output',
       directory,
     ])

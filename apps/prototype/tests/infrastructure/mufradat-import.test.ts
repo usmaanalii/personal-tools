@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -6,10 +7,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { MufradatEntrySchema } from '@scratch-pages/api-contracts/quran'
 import { reviewedMufradatEntries } from '../../data/mufradat/reviewed-entries.test-data'
 
-const importer = new URL(
-  '../../scripts/mufradat-data/import.py',
-  import.meta.url,
-).pathname
+const importer = fileURLToPath(
+  new URL('../../scripts/mufradat-data/import.py', import.meta.url),
+)
 
 it('validates an exact inspected opening for a genuine colonless lexical heading', async () => {
   const output = await mkdtemp(join(tmpdir(), 'mufradat-opening-'))
