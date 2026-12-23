@@ -1,7 +1,7 @@
 # Prototype UI guidance
 
 - For changes to the Quran reader's visual design, interaction patterns, responsive layout, or accessibility, consult the `ui-ux-pro-max` skill and use its search workflow. Restore the project skill with `npx skills experimental_install` if it is not installed locally at `.agents/skills/ui-ux-pro-max/SKILL.md`.
-- Preserve a calm, content-first reading experience. Evaluate generated recommendations against Quran reading context rather than applying unrelated product palettes mechanically.
+- Preserve a calm, content-first reading experience and assess generated recommendations in the Quran reading context. In Quran Vocabulary, give the canonical Mushaf the largest usable reading area, keep controls and meanings outside the Arabic, and restore reading position and focus when they close. Carry the approved typography, spacing and palette through reader tools and recovery states. Give each recovery state a clear next action.
 - When a searchable Prototype page puts filters in a collapsible panel, keep Reset beside the panel label while search or filters are active. Restore the default view and return keyboard focus to search after reset.
 - Use “aayah” for the singular in user-facing Quran text. Preserve existing spellings in URLs and data contracts where compatibility requires them.
 - Give every Prototype page, including static policy pages, the session-aware account toolbar through the top-level layout. Use the shared toolbar slot for reader-specific placement and keep Storybook outside the layout.
