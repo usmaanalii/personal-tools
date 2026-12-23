@@ -2,21 +2,48 @@
 
 23 December 2026 · Proposed
 
-## Visual revision
+## Current design
 
-The first proposal gave too many controls the same outlined treatment. This revision gives the Arabic, its meaning and the next action distinct visual priorities. Desktop has a deep green navigation rail and a separate annotation column. On phones, named navigation stays at the bottom and the meaning sits under the selected passage. The same lime highlight marks the Arabic word and its reference in the annotation.
+The reader uses one uninterrupted reading surface, a quiet navigation rail on wide screens and a separate word annotation. One action leads the annotation. In narrow layouts, Aayah view gives the selected passage a stable reference and larger word controls. The on-page cue introduces both word lookup and the larger-target view.
 
-{{evidence: revision-wide-lookup}}
+{{evidence: interaction-wide-lookup}}
 
-{{evidence: proposal-phone, revision-lookup-guest}}
+{{evidence: interaction-lookup-guest, interaction-landscape-lookup, interaction-large-targets}}
 
-The revised palette pairs ink `#152821` and reading paper `#fcfdf9` with annotation tint `#edf3ea`, navigation `#142a22` and selection `#d9ed9e`. A text label, placement and contrast work alongside the highlight. The annotation has one filled action. Word stepping, close and details use lower emphasis with 44 CSS px design targets. The library groups words with spacing and ruled rows.
+Save and validation errors use a muted ochre surface with a visible alert icon, concise consequence and an explicit next step. The **Try again** action uses the same evergreen as the rest of the interface. The failed save keeps the Arabic, gloss and prior unmarked state in view. An invalid reference keeps what the reader typed and gives a valid range.
 
-Geist provides the interface type. Noto Naskh Arabic is used in the review frames to show Arabic hierarchy and line membership. Production Mushaf still requires the approved QUL page glyphs and layout. Both review fonts are distributed under the SIL Open Font License. [Geist](https://github.com/google/fonts/tree/main/ofl/geist) · [Noto Naskh Arabic](https://github.com/google/fonts/tree/main/ofl/notonaskharabic)
+{{evidence: interaction-save-failure, interaction-find-empty, interaction-known-undo}}
 
-{{evidence: revision-landscape-lookup, revision-large-targets, revision-vocabulary-library}}
+### Design system for the next round
 
-The next choice is the visual direction. Preserve the existing journey and state requirements whichever visual treatment is approved. The audit scores remain attached to the baseline. The revised review sheet was rendered in Chrome at 320 × 640, 390 × 844, 844 × 390 and 1440 × 900. Checked overflowing containers and links at all four sizes and ran automated WCAG A/AA checks on the static design sheet at phone and desktop widths. These checks cover the review artifact.
+Use reading paper `#fcfdf9`, ink `#152821`, navigation `#142a22`, annotation `#edf3ea` and selected word `#d9ed9e`. Use `#494222` on `#f1edda` for recoverable errors, with the alert icon and copy carrying the message. That text pair measures 8.57:1. Keep **Read**, **Find** and **Vocabulary** named and stable. Group the library with spacing and rules. Use an in-place status for save, retry and undo.
+
+Geist provides the interface type. Noto Naskh Arabic is used in the review frames to show Arabic hierarchy and line membership. Production Mushaf requires the approved QUL glyphs, font pairing and canonical line geometry. [Geist licence](https://github.com/google/fonts/tree/main/ofl/geist) · [Noto Naskh Arabic licence](https://github.com/google/fonts/tree/main/ofl/notonaskharabic)
+
+## Why the scores were low
+
+The original **25/40** was the Impeccable usability critique of the deployed guest experience. Recognition scored **1/4**, while consistency, efficiency and help each scored **2/4**. A guest had to guess that words could be tapped, reveal controls to find Vocabulary, and work through dense word targets. The **13/20** was a separate technical audit. Accessibility and responsive design scored **2/4** each because controls covered words at some sizes and some touch targets crowded each other. Quran.com, Tarteel and Quranic supplied patterns for reference. The scores came from the project's own audits.
+
+An independent walkthrough of the **controlled v2 prototype** rated the sample **29/40**, in Impeccable's Good band. The scores for heuristics 1 through 10 were **3, 3, 3, 3, 2, 3, 3, 3, 4, 2**. Recovery scored best after the prototype kept the failed action in context and restored focus after browser Back. Dense print targeting, help discoverability and incomplete account lifecycles limit the sample. The latest task checks below also cover Arabic normalization and Undo. Keep the prototype score in its own series. A comparable production rescore needs the same routes, fixtures and viewports as the baseline.
+
+### What the revised interaction demonstrates
+
+| Task                                  | Deployed guest baseline                                                                                  | Verified design prototype                                                                                                                                                                                                                             |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Discover word lookup and Vocabulary   | No word-tap cue. Vocabulary was behind Show page controls and More.                                      | A first-use cue is next to the passage. Vocabulary opens directly from persistent navigation.                                                                                                                                                         |
+| Keep the tapped word in view          | The word panel covered the final word of 2:126 in the 390 × 844 dense-page sample.                       | That occurrence remained inside the reading region and clear of the annotation at 320 × 640, 390 × 844, 844 × 390 and 1440 × 900.                                                                                                                     |
+| Navigate page 19 by keyboard          | 146 word buttons in sequential Tab order.                                                                | The same 146 occurrences use one Tab stop. Arrow keys move between words. Escape returns focus to the word.                                                                                                                                           |
+| Select words with a larger target     | At 320 × 640, 44 undersized word targets lacked 24 CSS px clearance in the sampled Mushaf.               | Aayah view retained 2:126 and provided 30 rows, each at least 49 CSS px high at the four tested viewports. Compact print targets still need the alternative.                                                                                          |
+| Recover from a search or save problem | The guest audit sampled reference search success. Signed-in failure and retries were outside that scope. | Invalid 1:99 retained input and offered a valid range. Arabic with diacritics found its sample result. Back restored the query and result focus. A simulated save failure kept the selected word visible, and retry and Undo updated its known state. |
+
+Playwright and Chrome ran the checks against a local two-page fixture. The signed-in and network states are simulated. Axe returned zero tagged violations in the sampled lookup view at 390 and 1440 CSS px, and on the static design sheet at those widths. A root-text scaling check supports horizontal reflow at 390 CSS px. The production check still needs assistive technology, browser zoom, device input, full-Quran search, authentication, real failures and network performance.
+
+### What earns a higher score in implementation
+
+1. Repeat the five tasks above on the same guest routes and viewport sizes as the original audit. Add a signed-in fixture for slow, failed and conflicting saves.
+2. Keep persistent navigation, same-line lookup and the larger-target alternative usable at 320 CSS px and short landscape. Verify keyboard order, focus return, announcements and touch selection on mobile Safari, Chromium and assistive technology.
+3. Keep one source of truth for colour, type and state styling. Verify contrast, font loading and constrained-network behavior against the production build rather than inferring them from the visual design.
+4. Re-run Impeccable Critique and Audit after implementation. Use **32/40** for usability and **16/20** for technical quality as provisional review goals. Require evidence for each high-priority finding as well as the totals.
 
 ## Decision
 
@@ -37,7 +64,7 @@ This proposal covers the current product functions. A short, self-directed revie
 
 {{evidence: baseline-phone-read, baseline-phone-more, baseline-phone-word}}
 
-{{evidence: baseline-landscape-word, revision-landscape-lookup}}
+{{evidence: baseline-landscape-word, interaction-landscape-lookup}}
 
 {{evidence: baseline-320-controls}}
 
@@ -79,7 +106,7 @@ The current reader provides a recognisable Mushaf, traceable meanings, exact wor
 
 All three show the same reading and lookup task.
 
-{{evidence: revision-alternative-page, revision-alternative-aayah, revision-alternative-word}}
+{{evidence: interaction-alternative-page, interaction-alternative-aayah, interaction-alternative-word}}
 
 | Direction              | Advantages                                                                                                                                                                         | Trade-offs                                                                                                                                                     |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -89,29 +116,19 @@ All three show the same reading and lookup task.
 
 The direction exercise drew on publication margins, bilingual reference typography, index cards, botanical labels, annotated scores, map overlays and a field-guide annotation system. The last was assigned by the Impeccable seed `seed:7abb90fd67fab589` and appears here as a margin beside a stable reading surface. Orienteering's independent overlay held on clarity and informed the selected-word marker, applied only to the word's visual state. Dense web modules contributed aligned groups for the library. Crouwel's grid contributed a consistent alignment system. The gardens map reinforced distinct regions for reading and tools. Ornamental contour lines, tiny typography, constructed Arabic and map-like shapes were unsuitable for the task. The owner has yet to choose a direction.
 
-### First iteration visual and interaction rules
-
-{{evidence: proposal-wide}}
-
-- A cool indigo shell frames a neutral reading surface. Use ink `#171e31`, shell `#202a48`, action `#303d72`, panel `#eef1f8`, selected-word tint `#ffecad` and distinct error and known treatments. Give high contrast to labels, focus and state. Use text or underline as well as colour for learned status.
-- Use one workhorse sans for the interface and the approved QUL glyphs and fonts for production Mushaf. Use shaping-safe, language-tagged Arabic for aayah text and glossary views. The visual frames use locally available fonts and QUL Unicode text as review material. Production must verify attribution and exact page/font pairing.
-- The signature interaction is selection continuity. The reader stays anchored as the selected word gains a marker and the related meaning appears nearby. Allow a short state transition when useful and remove it under reduced motion. Keep the panel itself legible during slow loading and for unusually long glosses.
-- In portrait, place navigation and frequent actions near the reading area or thumb zone. Reserve space for a short meaning area and keep the selected line in view. In narrow landscape, keep a strip of the selected line and its aayah reference adjacent to the meaning. In wide layouts, reserve a separate column. At text zoom or high font scale, prioritise the line and allow the aayah layout rather than shrinking text.
-- Keep working controls at a 44 CSS px design target. Pair compact canonical targets with an obvious larger-target alternative. Set document and Arabic content direction independently. Announce the reference in logical order and use directional isolation around mixed text and numbers.
-
 ## Journey and state inventory
 
 ### Read and find
 
-{{evidence: revision-read-guest, revision-find-chapter, revision-find-search, revision-find-empty}}
+{{evidence: interaction-read-guest, interaction-find-chapter, interaction-find-search, interaction-find-empty}}
 
 ### Track known words
 
-{{evidence: revision-vocabulary-guest, revision-vocabulary-library, revision-known-coverage, revision-sign-in, revision-save-failure, revision-known-undo}}
+{{evidence: interaction-vocabulary-guest, interaction-vocabulary-library, interaction-known-coverage, interaction-sign-in, interaction-save-failure, interaction-known-undo}}
 
 ### Optional recall
 
-{{evidence: revision-review}}
+{{evidence: interaction-review}}
 
 Every entry below lists the visible result and how the reader reaches or leaves it. Page references and progress examples in the screen designs are fixtures.
 
@@ -139,7 +156,7 @@ Every entry below lists the visible result and how the reader reaches or leaves 
 5. Exercise signed-in pending/success/failure and partial sources in a controlled fixture. Verify counts, identity semantics, update propagation and checkpoint persistence. Confirm translator, font, source-credit and cache terms before release.
 6. Decide whether the owner wants the v2 review feature. If so, define who can review, how the queue is chosen, whether sessions persist across devices, what outcomes are stored and how return to the Mushaf works.
 
-No implementation decision has been approved. Next design review should confirm the default reader concept, accessible format and scope of review. The audit can inform a future issue once those choices are made. The critique and audit are in the evidence appendix. Their saved scores and findings are preserved. The published copy uses a repository-relative path in the native report metadata.
+The current visual and interaction direction is proposed. The next design review should confirm the reader layout, the accessible format and the scope of review. The audit can inform a future issue once those choices are made. The critique and audit are in the evidence appendix. Their saved scores and findings are preserved. The published copy uses a repository-relative path in the native report metadata.
 
 ## Verification of the design artifact
 
