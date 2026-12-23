@@ -1,17 +1,41 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@scratch-pages/ui'
 import {
   ChaptersResponseSchema,
   type Chapter,
 } from '@scratch-pages/api-contracts/quran-reading'
 
+const catalogueStorageKey = 'next-connection-chapter-catalogue'
+
 type ConnectionState =
   | { status: 'idle' }
   | { status: 'loading' }
   | { status: 'success'; chapters: Chapter[] }
   | { status: 'error'; message: string }
+
+function getSavedChapters() {
+  try {
+    const saved = sessionStorage.getItem(catalogueStorageKey)
+    if (saved === null) return undefined
+
+    const payload: unknown = JSON.parse(saved)
+    const catalogue = ChaptersResponseSchema.safeParse(payload)
+
+    return catalogue.data?.chapters
+  } catch {
+    return undefined
+  }
+}
+
+function saveChapters(chapters: Chapter[]) {
+  try {
+    sessionStorage.setItem(catalogueStorageKey, JSON.stringify({ chapters }))
+  } catch {
+    // Storage can be blocked while the live catalogue remains available.
+  }
+}
 
 function getConnectionCopy(state: ConnectionState) {
   switch (state.status) {
@@ -30,6 +54,11 @@ export function ConnectionCheck() {
   const [state, setState] = useState<ConnectionState>({ status: 'idle' })
   const copy = getConnectionCopy(state)
 
+  useEffect(() => {
+    const chapters = getSavedChapters()
+    if (chapters) setState({ status: 'success', chapters })
+  }, [])
+
   async function checkConnection() {
     setState({ status: 'loading' })
     try {
@@ -41,6 +70,7 @@ export function ConnectionCheck() {
       if (!response.ok) throw new Error('Connection check failed')
       const payload: unknown = await response.json()
       const { chapters } = ChaptersResponseSchema.parse(payload)
+      saveChapters(chapters)
       setState({ status: 'success', chapters })
     } catch {
       setState({

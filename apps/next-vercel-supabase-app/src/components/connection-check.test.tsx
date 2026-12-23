@@ -1,10 +1,14 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { expect, it } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 import { opening } from '../test/chapters'
 import { server } from '../test/server'
 import { ConnectionLab } from './connection-lab'
+
+afterEach(() => {
+  sessionStorage.clear()
+})
 
 function renderPageWithUser() {
   const user = userEvent.setup()

@@ -1,13 +1,13 @@
 import { expect, test } from './fixtures'
 import AxeBuilder from '@axe-core/playwright'
 
-test('shows the chapter catalogue after reload and Check connection', async ({
+test('keeps the chapter catalogue after reload and refreshes it with Check again', async ({
   page,
 }) => {
   const errors: Error[] = []
   page.on('pageerror', (error) => errors.push(error))
   await page.goto('/')
-  await page.reload()
+
   await expect(
     page.getByRole('heading', { name: 'Next.js connection lab' }),
   ).toBeVisible()
@@ -19,12 +19,25 @@ test('shows the chapter catalogue after reload and Check connection', async ({
     .click()
   expect((await catalogueResponse).ok()).toBe(true)
   const catalogue = page.getByRole('region', { name: 'Quran chapters' })
+  const openingChapter = catalogue
+    .getByRole('listitem')
+    .filter({ hasText: 'Al-Fatihah' })
   await expect(catalogue.getByRole('status')).toHaveText(
     'Quran chapters loaded.',
   )
-  await expect(
-    catalogue.getByRole('listitem').filter({ hasText: 'Al-Fatihah' }),
-  ).toContainText('7 verses')
+  await expect(openingChapter).toContainText('7 verses')
+
+  await page.reload()
+
+  await expect(openingChapter).toBeVisible()
+  const refreshResponse = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === '/api/supabase',
+  )
+
+  await catalogue.getByRole('button', { name: 'Check again' }).click()
+
+  expect((await refreshResponse).ok()).toBe(true)
+  await expect(openingChapter).toBeVisible()
   await catalogue.getByRole('button', { name: 'Check again' }).press('Tab')
   await expect(
     catalogue.getByRole('region', { name: 'Chapter catalogue' }),

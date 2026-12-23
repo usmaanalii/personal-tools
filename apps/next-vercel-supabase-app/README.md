@@ -4,7 +4,7 @@ The connection page uses the [shared light style guide](../../docs/style-guide/R
 
 **Live app:** https://next-vercel-supabase-app.vercel.app
 
-This App Router app runs independently of Prototype. Select Check connection on the home page to call the public Supabase Quran reader through the Next.js server at `GET /api/supabase`. The page shows progress, lists the chapter names, meanings and verse counts on success, displays a safe error if the request fails, and lets you retry.
+This App Router app runs independently of Prototype. Select Check connection on the home page to call the public Supabase Quran reader through the Next.js server at `GET /api/supabase`. The page shows progress, lists the chapter names, meanings and verse counts on success, displays a safe error if the request fails, and lets you retry. The last successful catalogue survives reload in the same tab when browser session storage is available. Select **Check again** to fetch fresh data.
 
 ## Run locally
 
@@ -111,7 +111,7 @@ For an already accessible deployment:
 PLAYWRIGHT_BASE_URL=https://next-vercel-supabase-app.vercel.app pnpm --filter next-vercel-supabase-app test:smoke
 ```
 
-This command opens the deployed app in desktop and mobile browsers and checks the chapter catalogue through the real Next route and Supabase service. It starts no local server or fake backend.
+This command opens the deployed app in desktop and mobile browsers and checks the chapter catalogue through the real Next route and Supabase service. It loads the catalogue, checks that it survives reload, then fetches it again with **Check again**. It starts no local server or fake backend.
 
 Protected deployment URLs need extra setup. Before providing the automation-bypass secret, the release runner checks Vercel's metadata for the expected team, project, production environment, commit SHA and URL. It then supplies `VERCEL_VERIFIED_ORIGIN` and exchanges the secret for a secure cookie limited to that host. That setup request cannot follow redirects, and later requests use the cookie. Hosted checks save no traces, screenshots, videos or browser login state. Local browser tests keep their usual failure recordings.
 
