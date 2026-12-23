@@ -1,3 +1,4 @@
+import { readDocumentedJson } from '../../tests/openapi.ts'
 import { createHash } from 'node:crypto'
 import { http, HttpResponse } from 'msw'
 import { expect, it, vi } from 'vitest'
@@ -51,14 +52,15 @@ function setupWordDetailsHandler({
     origins: [origin],
     ...overrides,
   })
-  const requestQuranReader = (path: string) =>
-    handle(
-      new Request(`https://edge.example/quran-reader/${path}`, {
-        headers: { Origin: origin },
-      }),
-    )
+  const requestQuranReader = (path: string) => handle(buildWordRequest(path))
   return { requestQuranReader, tokenHandler, wordHandler }
 }
+function buildWordRequest(path: string) {
+  return new Request(`https://edge.example/functions/v1/quran-reader/${path}`, {
+    headers: { Origin: origin },
+  })
+}
+
 const wordDetailsPath = 'v3/chapters/1/verses/1/words/1'
 
 it('returns the requested word and translation', async () => {
@@ -297,13 +299,16 @@ it('returns other source results when Lane fails', async () => {
   const { requestQuranReader, lanePage, mufradatPage } =
     setupDictionarySources()
 
-  const response = await requestQuranReader(
-    `${wordDetailsPath}?include=grammar,lane,mufradat`,
-  )
+  const path = `${wordDetailsPath}?include=grammar,lane,mufradat`
+  const request = buildWordRequest(path)
+
+  const response = await requestQuranReader(path)
 
   expect(response.status).toBe(200)
   expect(
-    WordOccurrenceResponseSchema.parse(await response.json()),
+    WordOccurrenceResponseSchema.parse(
+      await readDocumentedJson(request, response),
+    ),
   ).toMatchObject({
     translation: { status: 'available' },
     grammar: { result: { status: 'available' } },

@@ -1,3 +1,4 @@
+import { readDocumentedJson } from '../../tests/openapi.ts'
 import { expect, it } from 'vitest'
 import { createQuranHandler } from '../handler'
 import { createCoverageLookup, type CoverageIndex } from '../coverage'
@@ -5,16 +6,11 @@ import { CoveragePageResponseSchema } from '../../../../packages/api-contracts/s
 
 const origin = 'https://usmaanalii.github.io'
 
-function requestCoverage(
-  handler: ReturnType<typeof createQuranHandler>,
-  parameters: Record<string, string>,
-) {
+function buildCoverageRequest(parameters: Record<string, string>) {
   const params = new URLSearchParams(parameters)
-  return handler(
-    new Request(
-      `https://example.test/functions/v1/quran-reader/v3/coverage?${params}`,
-      { headers: { Origin: origin } },
-    ),
+  return new Request(
+    `https://example.test/functions/v1/quran-reader/v3/coverage?${params}`,
+    { headers: { Origin: origin } },
   )
 }
 
@@ -46,7 +42,9 @@ it('returns ordered word pages and rejects cursors for a different word or corpu
     }),
   })
   const lookup = (query: string, cursor?: string) =>
-    requestCoverage(handler, { mode: 'word', query, ...(cursor && { cursor }) })
+    handler(
+      buildCoverageRequest({ mode: 'word', query, ...(cursor && { cursor }) }),
+    )
 
   const firstResponse = await lookup('كان')
 
@@ -74,9 +72,15 @@ it('returns ordered word pages and rejects cursors for a different word or corpu
   })
 
   index = { ...index, revision: 'updated' }
-  const staleRevision = await lookup('كان', first.nextCursor)
+  const staleRequest = buildCoverageRequest({
+    mode: 'word',
+    query: 'كان',
+    cursor: first.nextCursor,
+  })
+  const staleRevision = await handler(staleRequest)
+
   expect(staleRevision.status).toBe(400)
-  expect(await staleRevision.json()).toMatchObject({
+  expect(await readDocumentedJson(staleRequest, staleRevision)).toMatchObject({
     code: 'INVALID_CURSOR',
   })
 })
@@ -110,10 +114,8 @@ it('returns word-level dictionary coverage without Quran Foundation credentials'
     origins: [origin],
     lookupCoverage,
   })
-  const response = await requestCoverage(handler, {
-    mode: 'word',
-    query: 'ٱللَّهِ',
-  })
+  const request = buildCoverageRequest({ mode: 'word', query: 'ٱللَّهِ' })
+  const response = await handler(request)
 
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual({
@@ -151,19 +153,30 @@ it('returns dictionary coverage for the exact root spelling using root matches',
       mufradat: async () => ({ roots: {}, lemmas: { ظلم: ['jk-l1'] } }),
     },
   )
-  const signal = new AbortController().signal
+  const handler = createQuranHandler({
+    clientId: '',
+    clientSecret: '',
+    environment: '',
+    origins: [origin],
+    lookupCoverage: lookup,
+  })
+  const request = buildCoverageRequest({ mode: 'root', query: 'ظلم' })
 
-  const root = await lookup({ mode: 'root', query: 'ظلم' }, signal)
-  const marked = await lookup({ mode: 'root', query: 'ظَلَم' }, signal)
+  const root = await handler(request)
+  const marked = await handler(
+    buildCoverageRequest({ mode: 'root', query: 'ظَلَم' }),
+  )
 
-  expect(root).toEqual({
+  expect(root.status).toBe(200)
+  expect(marked.status).toBe(200)
+  expect(await readDocumentedJson(request, root)).toEqual({
     mode: 'root',
     root: 'ظلم',
     total: 4,
     lane: { status: 'indexed', count: 1, basis: 'root' },
     mufradat: { status: 'missing' },
   })
-  expect(marked).toEqual({
+  expect(await marked.json()).toEqual({
     mode: 'root',
     root: 'ظَلَم',
     total: 0,
@@ -194,15 +207,15 @@ it('returns v3 word coverage with canonical coordinates and source counts', asyn
     ),
   })
 
-  const response = await handler(
-    new Request(
-      'https://example.test/functions/v1/quran-reader/v3/coverage?mode=word&query=كان',
-      { headers: { Origin: origin } },
-    ),
+  const request = new Request(
+    'https://example.test/functions/v1/quran-reader/v3/coverage?mode=word&query=كان',
+    { headers: { Origin: origin } },
   )
 
+  const response = await handler(request)
+
   expect(response.status).toBe(200)
-  expect(await response.json()).toEqual({
+  expect(await readDocumentedJson(request, response)).toEqual({
     mode: 'word',
     total: 1,
     items: [

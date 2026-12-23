@@ -1,3 +1,4 @@
+import { readDocumentedJson } from '../../tests/openapi.ts'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { vocabularyIdentityVersion } from '../../../../packages/api-contracts/src/quran-vocabulary.ts'
@@ -109,14 +110,20 @@ test('undo returns the original occurrence and learning time for the signed-in o
     ),
   )
 
-  const response = await endpoint(
-    buildResourceRequest(`/${occurrence}/removals/${removalId}/undo`, {
+  const exchange = buildResourceRequest(
+    `/${occurrence}/removals/${removalId}/undo`,
+    {
       method: 'POST',
-    }),
+    },
   )
 
+  const response = await endpoint(exchange)
+
   expect(response.status).toBe(200)
-  expect(await response.json()).toEqual({ occurrence, learnedAt })
+  expect(await readDocumentedJson(exchange, response)).toEqual({
+    occurrence,
+    learnedAt,
+  })
 })
 
 test('returns 409 when PostgREST returns an empty record for a superseded removal', async () => {

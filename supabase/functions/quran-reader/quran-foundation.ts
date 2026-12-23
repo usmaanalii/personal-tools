@@ -120,8 +120,8 @@ export function createQuranFoundation({
     return readJson('content', `content/api/v4/${path}`, signal)
   }
 
-  async function readChapters() {
-    return mapChapters(await readContent('chapters?language=en'))
+  async function readChapters(signal?: AbortSignal) {
+    return mapChapters(await readContent('chapters?language=en', signal))
   }
 
   function readVerses(
@@ -167,11 +167,11 @@ export function createQuranFoundation({
         input,
       )
     },
-    search: (input: Parameters<typeof searchVerses>[0]) =>
+    search: (input: Parameters<typeof searchVerses>[0], signal: AbortSignal) =>
       searchVerses(input, {
-        readSearch: (path) => readJson('search', path),
-        readContent,
-        readChapters,
+        readSearch: (path) => readJson('search', path, signal),
+        readContent: (path) => readContent(path, signal),
+        readChapters: () => readChapters(signal),
       }),
   }
 }

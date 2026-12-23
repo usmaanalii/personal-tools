@@ -1,0 +1,3 @@
+# Add an exact oasdiff message and HTTP method/path only for an owner-approved
+# contract retirement. Include the approval link and remove the entry once the
+# new contract is published and the previous baseline is no longer supported.

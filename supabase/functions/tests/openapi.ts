@@ -4,6 +4,7 @@ import { buildOpenApiDocument } from '../../../scripts/api-docs/document.mts'
 
 const document = buildOpenApiDocument('full')
 const ajv = createAjv('2020')
+const headerValidator = createAjv('2020', { coerceTypes: true })
 
 export function getDocumentedOperation(request: Request) {
   const { pathname } = new URL(request.url)
@@ -47,10 +48,25 @@ export function assertDocumentedResponse(
   const documented = operation.responses?.[response.status]
   const label = `${operation.operationId} response ${response.status}`
 
-  assert.ok(
-    documented && 'content' in documented,
-    `Missing OpenAPI content for ${label}`,
-  )
+  assert.ok(documented && !('$ref' in documented), `Missing OpenAPI ${label}`)
+  for (const [name, header] of Object.entries(documented.headers ?? {})) {
+    if ('$ref' in header) continue
+
+    const value = response.headers.get(name)
+    if (value === null && !header.required) continue
+
+    assert.ok(value !== null, `Missing ${name} for ${label}`)
+    if (header.schema) {
+      const validate = headerValidator.compile(header.schema)
+      assert.ok(validate(value), `Invalid ${name} for ${label}`)
+    }
+  }
+  if (!documented.content) {
+    assert.equal(response.body, null, `Expected no response body for ${label}`)
+    assert.equal(body, undefined, `Unexpected payload for ${label}`)
+    return
+  }
+
   assertDocumentedPayload(documented.content, response.headers, body, label)
 }
 
@@ -84,4 +100,11 @@ function assertDocumentedPayload(
 
   const validate = ajv.compile(schema)
   assert.ok(validate(body), `${label}: ${ajv.errorsText(validate.errors)}`)
+}
+
+export async function readDocumentedJson(request: Request, response: Response) {
+  const body: unknown = await response.json()
+  assertDocumentedResponse(request, response, body)
+
+  return body
 }

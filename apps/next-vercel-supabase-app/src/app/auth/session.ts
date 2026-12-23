@@ -11,14 +11,18 @@ const identity = z.object({
   is_anonymous: z.literal(false).optional(),
 })
 
-export async function readSession(cookies: AuthCookies): Promise<Session> {
+export async function readSession(
+  cookies: AuthCookies,
+  signal?: AbortSignal,
+): Promise<Session> {
   const token = cookies.get(accessCookie)?.value
   if (!token) return { status: 'guest' }
 
-  const provider = createProvider(cookies)
+  const provider = createProvider(cookies, undefined, signal)
   if (!provider) return { status: 'guest' }
 
   const { data, error } = await provider.getUser(token)
+  signal?.throwIfAborted()
   const verified = identity.safeParse(data.user)
   if (error || !verified.success) return { status: 'guest' }
 

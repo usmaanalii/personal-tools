@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../tests/server'
+import { assertDocumentedResponse } from '../../tests/openapi.ts'
 import { createQuranHandler } from '../handler'
 import { resolveQuranCredentials } from '../environment.ts'
 import { resolveQuranOrigins } from '../../_shared/quran-foundation/origins.ts'
@@ -187,16 +188,27 @@ describe('Quran content proxy', () => {
 })
 
 describe('Quran API recovery and request contracts', () => {
-  it('returns 429 after 60 requests and accepts a new request at the next minute', async () => {
+  it('returns a browser-readable retry delay after 60 attempts and resets the budget at the next minute', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(0)
     mockUpstreamChapters()
     const handler = buildQuranHandler()
     for (let i = 0; i < 60; i++)
-      expect((await handler(buildQuranRequest())).status).toBe(200)
-    const limited = await handler(buildQuranRequest())
+      expect(
+        (
+          await handler(
+            buildQuranRequest('v3/search?query=mercy&language=invalid'),
+          )
+        ).status,
+      ).toBe(400)
+    const request = buildQuranRequest()
+    const limited = await handler(request)
     expect(limited.status).toBe(429)
     expect(limited.headers.get('Retry-After')).toBe('60')
+    expect(limited.headers.get('Access-Control-Expose-Headers')).toBe(
+      'Retry-After',
+    )
+    assertDocumentedResponse(request, limited, await limited.json())
     vi.setSystemTime(59_999)
     expect((await handler(buildQuranRequest())).status).toBe(429)
     vi.setSystemTime(60_000)
@@ -305,4 +317,26 @@ it.each([
   expect(
     (await buildQuranHandler()(buildQuranRequest(`v3/${path}`))).status,
   ).toBe(400)
+})
+
+it('rejects a nonnumeric retry delay when checking a documented chapter response', async () => {
+  const request = buildQuranRequest()
+  const body = {
+    type: 'about:blank',
+    title: 'Rate limited',
+    status: 429,
+    code: 'RATE_LIMITED',
+    detail: 'Try again later.',
+  }
+  const response = Response.json(body, {
+    status: 429,
+    headers: {
+      'content-type': 'application/problem+json',
+      'retry-after': 'eventually',
+    },
+  })
+
+  expect(() => assertDocumentedResponse(request, response, body)).toThrow(
+    /Retry-After/,
+  )
 })

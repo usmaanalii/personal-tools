@@ -19,6 +19,7 @@ const access = {
     'Only the initiating user and session can use an existing intent.',
     'Browser requests require the configured Prototype origin. Server requests may omit Origin.',
     'Responses use Cache-Control: no-store.',
+    'JSON commands accept at most 4,096 request body bytes.',
   ].join(' '),
 }
 const intentParams = { path: AccountDeletionIntentParamsSchema }

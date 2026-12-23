@@ -1,3 +1,4 @@
+import { readDocumentedJson } from '../../tests/openapi.ts'
 import { expect, it } from 'vitest'
 import { LaneCollectionSchema } from '../../../../packages/api-contracts/src/quran-lane.ts'
 import { createBundledLaneReader } from '../bundled-lane.ts'
@@ -55,12 +56,14 @@ it('returns the matching Lane entry with CORS and no-store headers', async () =>
       }
     }),
   })
-  const response = await handler(buildLaneRequest())
+  const request = buildLaneRequest()
+  const response = await handler(request)
   expect(response.status).toBe(200)
   expect(response.headers.get('Access-Control-Allow-Origin')).toBe(origin)
   expect(response.headers.get('Cache-Control')).toBe('no-store')
   expect(
-    LaneCollectionSchema.parse(await response.json()).items[0],
+    LaneCollectionSchema.parse(await readDocumentedJson(request, response))
+      .items[0],
   ).toMatchObject({ headword: 'اِسْمٌ' })
 })
 

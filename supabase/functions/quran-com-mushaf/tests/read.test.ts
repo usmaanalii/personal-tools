@@ -1,3 +1,4 @@
+import { readDocumentedJson } from '../../tests/openapi.ts'
 import { http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
 import { mushafPageSchema } from '../../../../packages/api-contracts/src/quran-com-mushaf.ts'
@@ -68,16 +69,16 @@ it.each([1, 604])(
       }),
     )
 
-    const response = await handle(
-      new Request(`${base}/pages/${number}`, {
-        headers: { Origin: appOrigin },
-      }),
-    )
+    const request = new Request(`${base}/pages/${number}`, {
+      headers: { Origin: appOrigin },
+    })
+
+    const response = await handle(request)
 
     expect(response.status).toBe(200)
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe(appOrigin)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
-    expect(await response.json()).toEqual(requested)
+    expect(await readDocumentedJson(request, response)).toEqual(requested)
   },
 )
 

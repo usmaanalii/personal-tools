@@ -32,7 +32,8 @@ export async function authenticateDeletion(cookies: AuthCookies) {
   const token = cookies.get(accessCookie)?.value
   if (!config.success || !token) return undefined
 
-  const session = await readSession(cookies)
+  const signal = AbortSignal.timeout(30_000)
+  const session = await readSession(cookies, signal)
   if (session.status !== 'authenticated') return undefined
 
   return {
@@ -50,6 +51,7 @@ export async function authenticateDeletion(cookies: AuthCookies) {
         headers,
         ...(body === undefined ? {} : { body }),
         cache: 'no-store',
+        signal,
         redirect: 'error',
       })
     },

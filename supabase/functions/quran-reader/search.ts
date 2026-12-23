@@ -123,7 +123,7 @@ export async function searchVerses(
     return chapter && verse <= chapter.verses ? [{ hit, chapter, verse }] : []
   })
   const results = await Promise.all(
-    matches.map(async ({ hit, chapter, verse }) => {
+    matches.slice(0, VERSES_PER_PAGE).map(async ({ hit, chapter, verse }) => {
       const { verse: content } = ProviderSearchVerseSchema.parse(
         await readContent(
           `verses/by_key/${hit.key}?fields=text_uthmani&translations=${englishTranslation.id}`,

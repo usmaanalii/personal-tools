@@ -91,21 +91,21 @@ it('returns 409 with INVALID_INTENT when confirmation reports an invalid intent'
 it('returns an empty 204 when the signed-in session confirms its intent', async () => {
   const signedIn = buildSession()
   const intent = crypto.randomUUID()
-  const response = await accountDeletionHandler(
-    buildConfirmationRequest(intent, 'test-session'),
-    {
-      authenticate: async () => signedIn,
-      confirm: async (actor, candidate) =>
-        actor.accountId === signedIn.accountId &&
-        actor.sessionId === signedIn.sessionId &&
-        candidate === intent
-          ? 'deleted'
-          : 'invalid_intent',
-    },
-  )
+  const request = buildConfirmationRequest(intent, 'test-session')
+
+  const response = await accountDeletionHandler(request, {
+    authenticate: async () => signedIn,
+    confirm: async (actor, candidate) =>
+      actor.accountId === signedIn.accountId &&
+      actor.sessionId === signedIn.sessionId &&
+      candidate === intent
+        ? 'deleted'
+        : 'invalid_intent',
+  })
 
   expect(response.status).toBe(204)
   expect(await response.text()).toBe('')
+  assertDocumentedResponse(request, response, undefined)
 })
 
 it('returns 202 with pending status when confirmation reports a pending deletion', async () => {
@@ -150,4 +150,32 @@ it('returns 503 with DELETION_UNAVAILABLE when confirmation throws', async () =>
 
   expect(response.status).toBe(503)
   expect(await response.json()).toMatchObject({ code: 'DELETION_UNAVAILABLE' })
+})
+
+it('returns 400 for an otherwise valid intent request that exceeds the body budget', async () => {
+  const begin = vi.fn(async () => ({
+    status: 'sent' as const,
+    intent: crypto.randomUUID(),
+  }))
+  const request = new Request(
+    'https://example.com/functions/v1/account-deletion/v1/intents',
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: 'Bearer test-session',
+      },
+      body: `${' '.repeat(4096)}{"app":"prototype"}`,
+    },
+  )
+
+  const response = await accountDeletionHandler(request, {
+    authenticate: async () => buildSession(),
+    confirm: async () => 'deleted',
+    begin,
+  })
+
+  expect(response.status).toBe(400)
+  expect(await response.json()).toMatchObject({ code: 'INVALID_REQUEST' })
+  expect(begin).not.toHaveBeenCalled()
 })

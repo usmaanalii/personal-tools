@@ -135,6 +135,26 @@ jobs:
         run: pnpm test:api-docs
       - name: Add the public API reference
         run: pnpm api:build pages "$GITHUB_SHA"
+      - name: Compare the public API with the published contract
+        shell: bash
+        run: |
+          work=$(mktemp -d)
+          archive=oasdiff_1.46.0_linux_amd64.tar.gz
+          digest=f426537c8798109d096d2b72e63b02bfcc1de03f3b732c215032b872f76b39c9
+
+          curl --fail --silent --show-error --location --retry 3 --max-time 30 \
+            --proto '=https' -o "$work/$archive" \
+            "https://github.com/oasdiff/oasdiff/releases/download/v1.46.0/$archive"
+          printf '%s  %s\n' "$digest" "$work/$archive" | sha256sum --check
+          tar -xzf "$work/$archive" -C "$work" oasdiff
+
+          curl --fail --silent --show-error --retry 3 --max-time 30 \
+            --proto '=https' -o "$work/published.json" \
+            https://usmaanalii.github.io/personal-tools/api-docs/openapi.json
+
+          "$work/oasdiff" breaking --fail-on ERR --allow-external-refs=false \
+            --err-ignore scripts/api-docs/approved-breaking-changes.txt \
+            "$work/published.json" apps/prototype/dist/api-docs/openapi.json
       - uses: ./.github/actions/setup-prototype-chromium
       - name: Verify the complete artifact under the deployment prefix
         run: pnpm test:pages

@@ -6,6 +6,7 @@ type Options = {
   readonly claim: (
     session: AccountDeletionSession,
     intent: string,
+    signal?: AbortSignal,
   ) => Promise<'claimed' | 'invalid_intent' | 'pending'>
   readonly reconcile: (
     session: AccountDeletionSession,
@@ -20,8 +21,12 @@ export function confirmAccountDeletion({
   claim,
   reconcile,
 }: Options) {
-  return async (session: AccountDeletionSession, intent: string) => {
-    const result = await claim(session, intent)
+  return async (
+    session: AccountDeletionSession,
+    intent: string,
+    signal?: AbortSignal,
+  ) => {
+    const result = await claim(session, intent, signal)
     if (result !== 'claimed') return result
 
     const response = await fetch(

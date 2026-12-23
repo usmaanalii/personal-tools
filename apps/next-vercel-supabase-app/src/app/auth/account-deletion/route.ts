@@ -3,6 +3,7 @@ import {
   AccountDeletionCancelledSchema,
   AccountDeletionPendingSchema,
   AccountDeletionSentSchema,
+  readAccountDeletionJson,
 } from '@scratch-pages/api-contracts/account-deletion'
 import { getAuthOrigin } from '../provider'
 import { clearSessionCookies } from '../session-cookies'
@@ -25,7 +26,7 @@ export async function POST(request: NextRequest) {
   if (!isDeletionEnabled()) return empty(404)
 
   const command = deletionCommand.safeParse(
-    await request.json().catch(() => undefined),
+    await readAccountDeletionJson(request),
   )
   if (!command.success) return empty(400)
 

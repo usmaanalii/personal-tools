@@ -228,6 +228,7 @@ export function createQuranHandler(config: Config) {
       return error('Too many requests. Please try again shortly.', 429, {
         ...headers,
         'Retry-After': '60',
+        ...(origin && { 'Access-Control-Expose-Headers': 'Retry-After' }),
       })
     if (search) {
       const query = SearchPageQuerySchema.safeParse(
@@ -239,10 +240,15 @@ export function createQuranHandler(config: Config) {
         return Response.json({ status: 'unavailable' }, { headers })
 
       try {
-        return Response.json(
-          await readSearchPage(query.data, foundation.search),
-          { headers },
+        const signal = AbortSignal.any([
+          request.signal,
+          AbortSignal.timeout(timeoutMs),
+        ])
+        const result = await readSearchPage(query.data, (input) =>
+          foundation.search(input, signal),
         )
+
+        return Response.json(result, { headers })
       } catch (cause) {
         if (cause instanceof InvalidSearchCursor)
           return error(

@@ -6,6 +6,7 @@ type Options = {
   readonly apiKey: string
   readonly sessionIsActive: (
     session: AccountDeletionSession,
+    signal?: AbortSignal,
   ) => Promise<boolean>
 }
 
@@ -34,12 +35,16 @@ export function authenticateAccountDeletion({
   apiKey,
   sessionIsActive,
 }: Options) {
-  return async (token: string): Promise<AccountDeletionSession | undefined> => {
+  return async (
+    token: string,
+    signal?: AbortSignal,
+  ): Promise<AccountDeletionSession | undefined> => {
     const claims = readAccountDeletionClaims(token)
     if (!claims) return undefined
 
     const response = await fetch(new URL('/auth/v1/user', supabaseUrl), {
       headers: { apikey: apiKey, authorization: `Bearer ${token}` },
+      signal,
     })
     if (response.status >= 500)
       throw new Error('Account verification is unavailable')
@@ -50,6 +55,6 @@ export function authenticateAccountDeletion({
     if (user?.id !== claims.sub) return undefined
 
     const session = { accountId: user.id, sessionId: claims.session_id }
-    return (await sessionIsActive(session)) ? session : undefined
+    return (await sessionIsActive(session, signal)) ? session : undefined
   }
 }

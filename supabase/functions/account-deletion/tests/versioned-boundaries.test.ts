@@ -1,4 +1,4 @@
-import { HttpResponse, http } from 'msw'
+import { delay, HttpResponse, http } from 'msw'
 import { expect, it, vi } from 'vitest'
 import { createAccountDeletionEndpoint } from '../endpoint'
 import { server } from '../../tests/server'
@@ -280,4 +280,86 @@ it('returns pending for a concurrent confirmation and deleted after reconciliati
   expect(completed.status).toBe(204)
   expect(await completed.text()).toBe('')
   expect(deleteAccount).toHaveBeenCalledTimes(1)
+})
+
+it('returns 503 when active-session verification exceeds the intent deadline', async () => {
+  const { request, settings, supabaseUrl } =
+    mockSignedInAccountAndBuildRequest()
+  server.use(
+    http.post(
+      `${supabaseUrl}/rest/v1/rpc/account_deletion_session_active`,
+      async () => {
+        await delay(100)
+        return HttpResponse.json(true)
+      },
+    ),
+    http.post(`${supabaseUrl}/rest/v1/rpc/account_deletion_proof`, () =>
+      HttpResponse.json({ status: 'cancelled' }),
+    ),
+  )
+  const endpoint = createAccountDeletionEndpoint({ ...settings, timeoutMs: 50 })
+
+  const response = await endpoint(
+    request(undefined, `/v1/intents/${crypto.randomUUID()}/cancel`),
+  )
+
+  expect(response.status).toBe(503)
+  expect(await response.json()).toMatchObject({ code: 'DELETION_UNAVAILABLE' })
+})
+
+it('keeps the email reservation rate limit after the provider response times out', async () => {
+  const { request, settings, supabaseUrl } =
+    mockSignedInAccountAndBuildRequest()
+  const reserve = vi
+    .fn()
+    .mockImplementationOnce(() =>
+      HttpResponse.json({ status: 'started', email: 'fixture@example.test' }),
+    )
+    .mockImplementation(() => HttpResponse.json({ status: 'rate_limited' }))
+  const send = vi.fn(async () => {
+    await delay(150)
+    return HttpResponse.json({})
+  })
+  server.use(
+    http.post(`${supabaseUrl}/rest/v1/rpc/account_deletion_proof`, reserve),
+    http.post(`${supabaseUrl}/auth/v1/otp`, send),
+  )
+  const endpoint = createAccountDeletionEndpoint({ ...settings, timeoutMs: 80 })
+
+  const uncertain = await endpoint(request({ app: 'prototype' }, '/v1/intents'))
+  const repeat = await endpoint(request({ app: 'prototype' }, '/v1/intents'))
+
+  expect(uncertain.status).toBe(503)
+  expect(await uncertain.json()).toMatchObject({ code: 'DELETION_UNAVAILABLE' })
+  expect(repeat.status).toBe(429)
+  expect(send).toHaveBeenCalledTimes(1)
+})
+
+it('returns pending when Auth deletion is ambiguous and reconciliation times out', async () => {
+  const { account, request, settings, supabaseUrl } =
+    mockSignedInAccountAndBuildRequest()
+  server.use(
+    http.post(`${supabaseUrl}/rest/v1/rpc/claim_account_deletion`, () =>
+      HttpResponse.json('claimed'),
+    ),
+    http.delete(
+      `${supabaseUrl}/auth/v1/admin/users/${account}`,
+      () => new HttpResponse(null, { status: 503 }),
+    ),
+    http.post(
+      `${supabaseUrl}/rest/v1/rpc/reconcile_account_deletion`,
+      async () => {
+        await delay(150)
+        return HttpResponse.json('deleted')
+      },
+    ),
+  )
+  const endpoint = createAccountDeletionEndpoint({ ...settings, timeoutMs: 80 })
+
+  const response = await endpoint(
+    request(undefined, `/v1/intents/${crypto.randomUUID()}/confirm`),
+  )
+
+  expect(response.status).toBe(202)
+  expect(await response.json()).toEqual({ status: 'pending' })
 })

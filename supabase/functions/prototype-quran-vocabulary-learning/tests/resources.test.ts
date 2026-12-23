@@ -1,7 +1,14 @@
+import {
+  assertDocumentedRequest,
+  readDocumentedJson,
+} from '../../tests/openapi.ts'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { z } from 'zod'
-import { vocabularyIdentityVersion } from '../../../../packages/api-contracts/src/quran-vocabulary.ts'
+import {
+  vocabularyIdentityVersion,
+  VocabularyLibraryPageSchema,
+} from '../../../../packages/api-contracts/src/quran-vocabulary.ts'
 import { server } from '../../tests/server.ts'
 import {
   authorization,
@@ -33,16 +40,17 @@ test('POST status returns ordered known, unknown and unresolved occurrences with
     ),
   )
 
-  const response = await endpoint(
-    buildResourceRequest('/status', {
-      method: 'POST',
-      body: JSON.stringify({ occurrences: [occurrence, unresolved, unknown] }),
-    }),
-  )
+  const exchange = buildResourceRequest('/status', {
+    method: 'POST',
+    body: JSON.stringify({ occurrences: [occurrence, unresolved, unknown] }),
+  })
+  assertDocumentedRequest(exchange, await exchange.clone().json())
+
+  const response = await endpoint(exchange)
 
   expect(response.status).toBe(200)
   expect(response.headers.get('cache-control')).toBe('no-store')
-  expect(await response.json()).toEqual({
+  expect(await readDocumentedJson(exchange, response)).toEqual({
     items: [
       { occurrence, status: 'known' },
       { occurrence: unresolved, status: 'unresolved' },
@@ -90,12 +98,18 @@ test('PUT learns the canonical occurrence for the verified session with a zero-b
     ),
   )
 
-  const response = await endpoint(
-    buildResourceRequest(`/${occurrence}`, { method: 'PUT', body: '' }),
-  )
+  const exchange = buildResourceRequest(`/${occurrence}`, {
+    method: 'PUT',
+    body: '',
+  })
+
+  const response = await endpoint(exchange)
 
   expect(response.status).toBe(200)
-  expect(await response.json()).toEqual({ occurrence, learnedAt })
+  expect(await readDocumentedJson(exchange, response)).toEqual({
+    occurrence,
+    learnedAt,
+  })
 })
 
 test('POST removals returns the stored receipt without requiring a translation', async () => {
@@ -116,12 +130,14 @@ test('POST removals returns the stored receipt without requiring a translation',
     ),
   )
 
-  const response = await endpoint(
-    buildResourceRequest(`/${occurrence}/removals`, { method: 'POST' }),
-  )
+  const exchange = buildResourceRequest(`/${occurrence}/removals`, {
+    method: 'POST',
+  })
+
+  const response = await endpoint(exchange)
 
   expect(response.status).toBe(200)
-  expect(await response.json()).toEqual({ removalId })
+  expect(await readDocumentedJson(exchange, response)).toEqual({ removalId })
 })
 
 test('POST undo binds the receipt to the resolved identity and returns 409 when superseded', async () => {
@@ -143,15 +159,18 @@ test('POST undo binds the receipt to the resolved identity and returns 409 when 
     ),
   )
 
-  const response = await endpoint(
-    buildResourceRequest(`/${occurrence}/removals/${removalId}/undo`, {
+  const exchange = buildResourceRequest(
+    `/${occurrence}/removals/${removalId}/undo`,
+    {
       method: 'POST',
-    }),
+    },
   )
+
+  const response = await endpoint(exchange)
 
   expect(response.status).toBe(409)
   expect(response.headers.get('content-type')).toBe('application/problem+json')
-  expect(await response.json()).toMatchObject({
+  expect(await readDocumentedJson(exchange, response)).toMatchObject({
     status: 409,
     code: 'REMOVAL_CHANGED',
   })
@@ -201,8 +220,12 @@ test('GET library returns bounded pages, contextual meanings and an owner-bound 
     ),
   )
 
-  const page = await endpoint(buildResourceRequest('?limit=1'))
-  const { items, nextCursor, totalLearned } = await page.json()
+  const request = buildResourceRequest('?limit=1')
+
+  const page = await endpoint(request)
+  const { items, nextCursor, totalLearned } = VocabularyLibraryPageSchema.parse(
+    await readDocumentedJson(request, page),
+  )
   const next = await endpoint(
     buildResourceRequest(`?limit=1&cursor=${encodeURIComponent(nextCursor)}`),
   )
@@ -326,13 +349,15 @@ test('GET library search returns a private filtered page with global chapter opt
     ),
   )
 
-  const response = await endpoint(
-    buildResourceRequest('?sort=oldest&chapter=2&q=%20Book%20&limit=1'),
+  const exchange = buildResourceRequest(
+    '?sort=oldest&chapter=2&q=%20Book%20&limit=1',
   )
+
+  const response = await endpoint(exchange)
 
   expect(response.status).toBe(200)
   expect(response.headers.get('cache-control')).toBe('no-store')
-  expect(await response.json()).toEqual({
+  expect(await readDocumentedJson(exchange, response)).toEqual({
     items: [{ identityKey: identity, occurrence, learnedAt, meaning }],
     chapters: [1, 2],
     totalLearned: 3,
@@ -509,13 +534,16 @@ test('GET library search returns private 400 when its continuation has gone stal
   const path = '?sort=recent&limit=1'
   const page = await endpoint(buildResourceRequest(path))
   const { nextCursor } = await page.json()
-  const response = await endpoint(
-    buildResourceRequest(`${path}&cursor=${encodeURIComponent(nextCursor)}`),
+  const exchange = buildResourceRequest(
+    `${path}&cursor=${encodeURIComponent(nextCursor)}`,
   )
+  const response = await endpoint(exchange)
 
   expect(response.status).toBe(400)
   expect(response.headers.get('cache-control')).toBe('no-store')
-  expect(await response.json()).toMatchObject({ code: 'INVALID_CURSOR' })
+  expect(await readDocumentedJson(exchange, response)).toMatchObject({
+    code: 'INVALID_CURSOR',
+  })
 })
 
 test.each([

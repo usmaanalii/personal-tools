@@ -43,6 +43,12 @@ import {
 const tag = 'Quran Reader'
 const dictionaryTag = 'Dictionaries'
 const origin = 'An allowed Origin header is required.'
+const retryAfter = {
+  description:
+    'Seconds to wait after the local, per-isolate budget is reached. Exposed to allowed browser origins. Omitted for upstream rate limits.',
+  schema: { type: 'integer', example: 60 },
+} as const
+
 const queryRules = 'Send only documented query parameters, each at most once.'
 const verseCoordinates =
   'Use decimal integers without a leading zero, sign or whitespace.'
@@ -82,7 +88,7 @@ function readerV3Get({ responses, ...operation }: ZodOpenApiOperationObject) {
           'RATE_LIMITED. The handler budget or an upstream rate limit was reached.',
         ),
         headers: {
-          'Retry-After': { schema: { type: 'integer', example: 60 } },
+          'Retry-After': retryAfter,
         },
       },
       503: problemResponse(
@@ -118,10 +124,7 @@ export const readerReferencePaths = {
           'RATE_LIMITED. The handler budget or upstream rate limit was reached.',
         ),
         headers: {
-          'Retry-After': {
-            description: 'Seconds to wait when the handler budget was reached.',
-            schema: { type: 'integer', example: 60 },
-          },
+          'Retry-After': retryAfter,
         },
       },
       502: problemResponse(
@@ -154,7 +157,7 @@ export const readerReferencePaths = {
           'RATE_LIMITED. The handler budget or an upstream rate limit was reached.',
         ),
         headers: {
-          'Retry-After': { schema: { type: 'integer', example: 60 } },
+          'Retry-After': retryAfter,
         },
       },
       502: problemResponse(
@@ -174,6 +177,7 @@ export const readerReferencePaths = {
       200: jsonResponse(
         'Search results or unavailable search',
         SearchPageResponseSchema,
+        { status: 'ready', items: [], nextCursor: null, coverage: 'unknown' },
       ),
       502: problemResponse(
         'UPSTREAM_UNAVAILABLE. Search content could not be retrieved or validated.',
@@ -189,6 +193,13 @@ export const readerReferencePaths = {
       200: jsonResponse(
         'Corpus and dictionary coverage',
         CoveragePageResponseSchema,
+        {
+          mode: 'root',
+          root: 'كون',
+          total: 0,
+          lane: { status: 'missing' },
+          mufradat: { status: 'missing' },
+        },
       ),
     },
   }),

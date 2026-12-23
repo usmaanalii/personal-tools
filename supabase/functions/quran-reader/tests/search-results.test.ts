@@ -1,5 +1,6 @@
-import { expect, it } from 'vitest'
-import { http, HttpResponse } from 'msw'
+import { readDocumentedJson } from '../../tests/openapi.ts'
+import { expect, it, vi } from 'vitest'
+import { delay, http, HttpResponse } from 'msw'
 import { server } from '../../tests/server'
 import { createQuranHandler } from '../handler'
 import { SearchPageResponseSchema } from '../../../../packages/api-contracts/src/quran-search.ts'
@@ -10,7 +11,18 @@ import {
   origin,
 } from './test-utils/content-requests'
 
-function mockSearchPages() {
+function mockSearchPages(firstPageSize = 20) {
+  const hydrateVerse = vi.fn((key: string) =>
+    HttpResponse.json({
+      verse: {
+        verse_number: Number(key.split(':')[1]),
+        text_uthmani: 'نص',
+        translations: [
+          { resource_id: 85, text: 'Merciful &amp; kind<sup>1</sup>' },
+        ],
+      },
+    }),
+  )
   server.use(
     http.post('https://prelive-oauth2.quran.foundation/oauth2/token', () =>
       HttpResponse.json({ access_token: 'token', expires_in: 3600 }),
@@ -28,7 +40,7 @@ function mockSearchPages() {
           ['العالمين', 'الرحمن'].includes(params.get('query') ?? '')
         const numbers = valid
           ? page === 1
-            ? Array.from({ length: 20 }, (_, index) => index + 1)
+            ? Array.from({ length: firstPageSize }, (_, index) => index + 1)
             : [21]
           : []
         return HttpResponse.json({
@@ -60,18 +72,11 @@ function mockSearchPages() {
     ),
     http.get(
       'https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/:key',
-      ({ params }) =>
-        HttpResponse.json({
-          verse: {
-            verse_number: Number(String(params.key).split(':')[1]),
-            text_uthmani: 'نص',
-            translations: [
-              { resource_id: 85, text: 'Merciful &amp; kind<sup>1</sup>' },
-            ],
-          },
-        }),
+      ({ params }) => hydrateVerse(String(params.key)),
     ),
   )
+
+  return hydrateVerse
 }
 
 it('returns successive Arabic search pages with the same readable ayah total', async () => {
@@ -112,26 +117,32 @@ it('returns successive Arabic search pages with the same readable ayah total', a
 it('follows an opaque search continuation and rejects it for another query', async () => {
   mockSearchPages()
   const handler = buildQuranHandler()
-  const search = (query: string, cursor?: string) =>
-    handler(
-      buildQuranRequest(
-        `v3/search?${new URLSearchParams({ query, language: 'arabic', ...(cursor && { cursor }) })}`,
-      ),
+  const searchRequest = (query: string, cursor?: string) =>
+    buildQuranRequest(
+      `v3/search?${new URLSearchParams({ query, language: 'arabic', ...(cursor && { cursor }) })}`,
     )
-
-  const first = await search('العالمين')
+  const firstRequest = searchRequest('العالمين')
+  const first = await handler(firstRequest)
 
   expect(first.status).toBe(200)
-  const { items, nextCursor, matchingAyahs } = await first.json()
-  expect(items.map(({ verse }: { verse: number }) => verse)).toEqual(
+  const page = SearchPageResponseSchema.parse(
+    await readDocumentedJson(firstRequest, first),
+  )
+  if (page.status !== 'ready') throw new Error('Search unavailable')
+  const { items, nextCursor, matchingAyahs } = page
+
+  expect(items.map(({ verse }) => verse)).toEqual(
     Array.from({ length: 20 }, (_, index) => index + 1),
   )
   expect(matchingAyahs).toBe(21)
   expect(nextCursor).toEqual(expect.any(String))
   expect(nextCursor).not.toBe('2')
 
-  const next = await search('العالمين', nextCursor)
-  const mismatch = await search('الرحمن', nextCursor)
+  if (!nextCursor) throw new Error('Expected a search continuation')
+  const mismatchRequest = searchRequest('الرحمن', nextCursor)
+
+  const next = await handler(searchRequest('العالمين', nextCursor))
+  const mismatch = await handler(mismatchRequest)
 
   expect(next.status).toBe(200)
   expect(await next.json()).toMatchObject({
@@ -147,7 +158,9 @@ it('follows an opaque search continuation and rejects it for another query', asy
     nextCursor: null,
   })
   expect(mismatch.status).toBe(400)
-  expect(await mismatch.json()).toMatchObject({ code: 'INVALID_CURSOR' })
+  expect(await readDocumentedJson(mismatchRequest, mismatch)).toMatchObject({
+    code: 'INVALID_CURSOR',
+  })
 })
 
 it('returns each readable ayah once and omits the total when a provider page contains other records', async () => {
@@ -401,11 +414,71 @@ it('keeps provider pagination when a page has no verses in the available chapter
 
 it('reports unavailable v3 search when the provider is not configured', async () => {
   const handler = buildQuranHandler({ clientId: '', clientSecret: '' })
+  const request = buildQuranRequest('v3/search?query=mercy&language=english')
 
-  const response = await handler(
-    buildQuranRequest('v3/search?query=mercy&language=english'),
-  )
+  const response = await handler(request)
 
   expect(response.status).toBe(200)
-  expect(await response.json()).toEqual({ status: 'unavailable' })
+  expect(await readDocumentedJson(request, response)).toEqual({
+    status: 'unavailable',
+  })
+})
+
+it('returns 502 when the combined search and hydration exceed the request deadline', async () => {
+  mockSearchPages()
+  server.use(
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/chapters',
+      async () => {
+        await delay(150)
+
+        return HttpResponse.json({
+          chapters: [buildProviderChapter(2, 'Chapter', { verseCount: 286 })],
+        })
+      },
+    ),
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/:key',
+      async ({ params }) => {
+        await delay(150)
+
+        return HttpResponse.json({
+          verse: {
+            verse_number: Number(String(params.key).split(':')[1]),
+            text_uthmani: 'نص',
+            translations: [{ resource_id: 85, text: 'Merciful' }],
+          },
+        })
+      },
+    ),
+  )
+  const handler = buildQuranHandler({ timeoutMs: 250 })
+
+  const response = await handler(
+    buildQuranRequest('v3/search?query=العالمين&language=arabic'),
+  )
+
+  expect(response.status).toBe(502)
+  expect(await response.json()).toMatchObject({ code: 'UPSTREAM_UNAVAILABLE' })
+})
+
+it('hydrates only the first 20 distinct verses when the provider overfills a page', async () => {
+  const hydrateVerse = mockSearchPages(30)
+  const handler = buildQuranHandler()
+
+  const response = await handler(
+    buildQuranRequest('v3/search?query=العالمين&language=arabic'),
+  )
+  const page = SearchPageResponseSchema.parse(await response.json())
+
+  expect(page).toMatchObject({
+    status: 'ready',
+    nextCursor: expect.any(String),
+  })
+  if (page.status !== 'ready') throw new Error('Search unavailable')
+  expect(page.items.map(({ verse }) => verse)).toEqual(
+    Array.from({ length: 20 }, (_, index) => index + 1),
+  )
+  expect(page.matchingAyahs).toBeUndefined()
+  expect(hydrateVerse).toHaveBeenCalledTimes(20)
 })

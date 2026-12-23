@@ -4,6 +4,8 @@ import {
   type AccountDeletionSentSchema,
   VerifyAccountDeletionSchema,
   BeginAccountDeletionSchema,
+  hasEmptyAccountDeletionBody,
+  readAccountDeletionJson,
 } from '../../../packages/api-contracts/src/account-deletion.ts'
 import {
   buildDeletionProblem,
@@ -46,9 +48,10 @@ export const accountDeletionMethod = 'POST'
 async function parseDeletionCommand(
   request: Request,
   route: NonNullable<ReturnType<typeof matchDeletionIntentRoute>>,
+  signal?: AbortSignal,
 ) {
   if (route.action === 'begin') {
-    const body: unknown = await request.json().catch(() => undefined)
+    const body: unknown = await readAccountDeletionJson(request, signal)
     const { data } = BeginAccountDeletionSchema.safeParse(body)
     if (!data) return undefined
 
@@ -63,12 +66,12 @@ async function parseDeletionCommand(
   if (!intent) return undefined
 
   if (action === 'cancel' || action === 'confirm') {
-    if ((await request.text().catch(() => undefined)) !== '') return undefined
+    if (!(await hasEmptyAccountDeletionBody(request, signal))) return undefined
 
     return { action, intent: intent.id } as const
   }
 
-  const body: unknown = await request.json().catch(() => undefined)
+  const body: unknown = await readAccountDeletionJson(request, signal)
   const verification = VerifyAccountDeletionSchema.safeParse(body).data
   if (!verification) return undefined
 
@@ -78,6 +81,7 @@ async function parseDeletionCommand(
 export async function accountDeletionHandler(
   request: Request,
   dependencies: Dependencies,
+  signal?: AbortSignal,
 ): Promise<Response> {
   const path = getDeletionPath(request)
   const route = matchDeletionIntentRoute(path)
@@ -106,7 +110,7 @@ export async function accountDeletionHandler(
     return buildDeletionProblem(400)
   }
 
-  const command = await parseDeletionCommand(request, route)
+  const command = await parseDeletionCommand(request, route, signal)
   if (!command) {
     return buildDeletionProblem(400)
   }

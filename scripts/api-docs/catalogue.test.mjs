@@ -285,3 +285,28 @@ test('documents private account deletion operations with narrow request and resp
   assert.ok(full.paths[`${prefix}/{id}/cancel`].post.responses[202])
   assert.ok(full.paths[`${prefix}/{id}/confirm`].post.responses[202])
 })
+
+test('rejects a search example missing the required ready-page fields', async () => {
+  const document = JSON.parse(generate('public-candidate'))
+  const path = '/functions/v1/quran-reader/v3/search'
+  const response = document.paths[path].get.responses[200]
+  response.content['application/json'].example = { status: 'ready' }
+
+  await assert.rejects(
+    () => assertOpenApiStructure(JSON.stringify(document)),
+    /\/example/,
+  )
+})
+
+test('includes validated response examples in the public Search and Coverage reference', async () => {
+  const source = generate('public-candidate')
+  const { paths } = JSON.parse(source)
+
+  for (const route of ['search', 'coverage']) {
+    assert.ok(
+      paths[`/functions/v1/quran-reader/v3/${route}`].get.responses[200]
+        .content['application/json'].example,
+    )
+  }
+  await assertOpenApiStructure(source)
+})

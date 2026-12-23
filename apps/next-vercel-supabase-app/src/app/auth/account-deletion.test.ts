@@ -1,4 +1,4 @@
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { NextRequest } from 'next/server'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { server } from '../../test/server'
@@ -161,4 +161,43 @@ it('keeps the session for a pending result and clears it only on confirmed delet
   expect(deleted.cookies.get('next-lab-access')?.maxAge).toBe(0)
   expect(deleted.cookies.get('next-lab-refresh')?.maxAge).toBe(0)
   expect(deleted.cookies.get('next-lab-deletion')?.maxAge).toBe(0)
+})
+
+it('returns 400 without requesting an intent when the same-origin command is oversized', async () => {
+  const begin = vi.fn(() =>
+    HttpResponse.json({ status: 'sent', intent }, { status: 201 }),
+  )
+  server.use(http.post(`${endpoint}/v1/intents`, begin))
+  const request = new NextRequest(`${site}${path}`, {
+    method: 'POST',
+    headers: {
+      origin: site,
+      cookie: session,
+      'content-type': 'application/json',
+    },
+    body: `${' '.repeat(4096)}{"action":"begin"}`,
+  })
+
+  const response = await POST(request)
+
+  expect(response.status).toBe(400)
+  expect(begin).not.toHaveBeenCalled()
+})
+
+it('returns 502 without clearing the session when the deletion backend exceeds its deadline', async () => {
+  const timeout = AbortSignal.timeout.bind(AbortSignal)
+  vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) =>
+    timeout(ms === 30_000 ? 50 : ms),
+  )
+  server.use(
+    http.post(`${endpoint}/v1/intents/${intent}/confirm`, async () => {
+      await delay(100)
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+
+  const response = await submit({ action: 'confirm', intent })
+
+  expect(response.status).toBe(502)
+  expect(response.headers.get('set-cookie')).toBeNull()
 })

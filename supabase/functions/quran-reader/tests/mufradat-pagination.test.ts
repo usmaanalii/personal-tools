@@ -1,3 +1,5 @@
+import { readDocumentedJson } from '../../tests/openapi.ts'
+import { MufradatCollectionSchema } from '../../../../packages/api-contracts/src/quran-mufradat.ts'
 import { createHandler, origin } from './test-utils/lane-requests'
 import { createHash } from 'node:crypto'
 import { expect, it, vi } from 'vitest'
@@ -111,18 +113,19 @@ it('rejects a Mufradat cursor from another revision', async () => {
 it('returns four source-linked Mufradat articles per v3 page without raw source fields', async () => {
   const { ids, root, reader } = setupMufradatPaging()
   const handler = createHandler({ mufradat: reader })
-  const request = (cursor?: string) =>
-    handler(
-      new Request(
-        `https://example.com/functions/v1/quran-reader/v3/dictionaries/mufradat/entries?${new URLSearchParams({ root, ...(cursor && { cursor }) })}`,
-        { headers: { Origin: origin } },
-      ),
+  const buildRequest = (cursor?: string) =>
+    new Request(
+      `https://example.com/functions/v1/quran-reader/v3/dictionaries/mufradat/entries?${new URLSearchParams({ root, ...(cursor && { cursor }) })}`,
+      { headers: { Origin: origin } },
     )
+  const request = buildRequest()
 
-  const response = await request()
+  const response = await handler(request)
 
   expect(response.status).toBe(200)
-  const first = await response.json()
+  const first = MufradatCollectionSchema.parse(
+    await readDocumentedJson(request, response),
+  )
   expect(first).toEqual({
     status: 'ambiguous',
     items: ids.slice(0, 4).map((id) => ({
@@ -135,7 +138,8 @@ it('returns four source-linked Mufradat articles per v3 page without raw source 
     nextCursor: expect.any(String),
   })
 
-  const second = await request(first.nextCursor)
+  if (!first.nextCursor) throw new Error('Missing Mufradat continuation')
+  const second = await handler(buildRequest(first.nextCursor))
 
   expect(second.status).toBe(200)
   expect(

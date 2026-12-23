@@ -58,3 +58,68 @@ export function buildAccountDeletionRequest(command: AccountDeletionCommand) {
         : undefined,
   }
 }
+
+const maxBodyBytes = 4096
+const bodyTimeoutMs = 8_000
+
+async function readDeletionBody(
+  request: Request,
+  limit: number,
+  budget: AbortSignal,
+) {
+  const signal = AbortSignal.any([request.signal, budget])
+  const reader = request.body?.getReader()
+  if (!reader) return ''
+
+  const cancel = () => {
+    void reader.cancel().catch(() => {})
+  }
+  const decoder = new TextDecoder('utf-8', { fatal: true })
+  let size = 0
+  let text = ''
+
+  signal.addEventListener('abort', cancel, { once: true })
+  try {
+    while (true) {
+      signal.throwIfAborted()
+      const { value, done } = await reader.read()
+      signal.throwIfAborted()
+      if (done) return text + decoder.decode()
+
+      size += value.byteLength
+      if (size > limit) {
+        cancel()
+        return undefined
+      }
+
+      text += decoder.decode(value, { stream: true })
+    }
+  } catch {
+    cancel()
+    return undefined
+  } finally {
+    signal.removeEventListener('abort', cancel)
+    reader.releaseLock()
+  }
+}
+
+export async function readAccountDeletionJson(
+  request: Request,
+  budget = AbortSignal.timeout(bodyTimeoutMs),
+): Promise<unknown> {
+  const text = await readDeletionBody(request, maxBodyBytes, budget)
+  if (!text) return undefined
+
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
+export async function hasEmptyAccountDeletionBody(
+  request: Request,
+  budget = AbortSignal.timeout(bodyTimeoutMs),
+) {
+  return (await readDeletionBody(request, 0, budget)) === ''
+}

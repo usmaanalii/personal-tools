@@ -27,7 +27,10 @@ export function mockSignedInAccountAndBuildRequest() {
   const request = (body: unknown, suffix = '') =>
     new Request(`${supabaseUrl}/functions/v1/account-deletion${suffix}`, {
       method: 'POST',
-      headers: { authorization: `Bearer ${token}` },
+      headers: {
+        authorization: `Bearer ${token}`,
+        ...(body !== undefined && { 'content-type': 'application/json' }),
+      },
       body: JSON.stringify(body),
     })
   return { account, session, settings, supabaseUrl, request }

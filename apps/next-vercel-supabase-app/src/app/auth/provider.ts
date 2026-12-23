@@ -57,14 +57,27 @@ export function isAuthConfigured() {
   return getAuthConfiguration().success
 }
 
-export function createProvider(cookies: AuthCookies, response?: NextResponse) {
+export function createProvider(
+  cookies: AuthCookies,
+  response?: NextResponse,
+  signal?: AbortSignal,
+) {
   const settings = getAuthConfiguration()
   if (!settings.success) return undefined
 
   return new AuthClient({
     url: new URL('/auth/v1', settings.data.url).href,
     headers: { apikey: settings.data.key },
-    fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
+    fetch: (input, init) =>
+      fetch(input, {
+        ...init,
+        cache: 'no-store',
+        ...(signal && {
+          signal: init?.signal
+            ? AbortSignal.any([init.signal, signal])
+            : signal,
+        }),
+      }),
     storageKey,
     flowType: 'pkce',
     autoRefreshToken: false,

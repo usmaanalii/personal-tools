@@ -20,6 +20,7 @@ export async function assertOpenApiStructure(source: string) {
       'path-parameters-defined': 'error',
       'operation-operationId-unique': 'error',
       'security-defined': 'error',
+      'no-invalid-media-type-examples': 'error',
     },
   })
   const problems = await lintFromString({

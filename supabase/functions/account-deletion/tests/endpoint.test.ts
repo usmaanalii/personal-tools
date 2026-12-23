@@ -1,3 +1,7 @@
+import {
+  assertDocumentedRequest,
+  readDocumentedJson,
+} from '../../tests/openapi.ts'
 import { HttpResponse, http } from 'msw'
 import { expect, it, vi } from 'vitest'
 import { createAccountDeletionEndpoint } from '../endpoint'
@@ -52,13 +56,14 @@ it('returns 201 with the intent from the emailed Prototype proof link', async ()
     }),
   )
 
-  const response = await createAccountDeletionEndpoint(settings)(
-    request({ app: 'prototype' }, '/v1/intents'),
-  )
+  const exchange = request({ app: 'prototype' }, '/v1/intents')
+  assertDocumentedRequest(exchange, await exchange.clone().json())
+
+  const response = await createAccountDeletionEndpoint(settings)(exchange)
 
   expect(response.status).toBe(201)
   expect(delivered).toHaveLength(1)
-  expect(await response.json()).toEqual({
+  expect(await readDocumentedJson(exchange, response)).toEqual({
     status: 'sent',
     intent: delivered[0],
   })
@@ -127,12 +132,15 @@ it('returns verified after revoking the proof session and recording identity pro
     }),
   )
 
-  const response = await createAccountDeletionEndpoint(settings)(
-    request({ code }, `/v1/intents/${intent}/verify`),
-  )
+  const exchange = request({ code }, `/v1/intents/${intent}/verify`)
+  assertDocumentedRequest(exchange, await exchange.clone().json())
+
+  const response = await createAccountDeletionEndpoint(settings)(exchange)
 
   expect(response.status).toBe(200)
-  expect(await response.json()).toEqual({ status: 'verified' })
+  expect(await readDocumentedJson(exchange, response)).toEqual({
+    status: 'verified',
+  })
   expect(verified.has(intent)).toBe(true)
 })
 
@@ -159,12 +167,14 @@ it("returns cancelled and removes the initiating session's unclaimed intent", as
     ),
   )
 
-  const response = await createAccountDeletionEndpoint(settings)(
-    request(undefined, `/v1/intents/${intent}/cancel`),
-  )
+  const exchange = request(undefined, `/v1/intents/${intent}/cancel`)
+
+  const response = await createAccountDeletionEndpoint(settings)(exchange)
 
   expect(response.status).toBe(200)
-  expect(await response.json()).toEqual({ status: 'cancelled' })
+  expect(await readDocumentedJson(exchange, response)).toEqual({
+    status: 'cancelled',
+  })
   expect(activeIntents.has(intent)).toBe(false)
 })
 
@@ -199,12 +209,17 @@ it('returns 202 when cancellation reports a pending deletion', async () => {
     ),
   )
 
-  const response = await createAccountDeletionEndpoint(settings)(
-    request(undefined, `/v1/intents/${crypto.randomUUID()}/cancel`),
+  const exchange = request(
+    undefined,
+    `/v1/intents/${crypto.randomUUID()}/cancel`,
   )
 
+  const response = await createAccountDeletionEndpoint(settings)(exchange)
+
   expect(response.status).toBe(202)
-  expect(await response.json()).toEqual({ status: 'pending' })
+  expect(await readDocumentedJson(exchange, response)).toEqual({
+    status: 'pending',
+  })
 })
 
 it('returns preflight headers allowing Authorization from the configured reader origin', async () => {

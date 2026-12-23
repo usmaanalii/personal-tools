@@ -15,6 +15,7 @@ type Configuration = {
   readonly supabaseUrl: string
   readonly publicKey: string
   readonly serviceRoleKey: string
+  readonly timeoutMs?: number
   readonly callbacks?: Readonly<Partial<Record<'playground' | 'next', string>>>
 }
 
@@ -45,10 +46,12 @@ export function createAccountDeletionEndpoint({
   publicKey,
   serviceRoleKey,
   callbacks,
+  timeoutMs = 8_000,
 }: Configuration) {
   async function rpc(
     operation: string,
     body: Record<string, string | boolean>,
+    signal = AbortSignal.timeout(timeoutMs),
   ): Promise<unknown> {
     const response = await fetch(
       new URL(`/rest/v1/rpc/${operation}`, supabaseUrl),
@@ -60,6 +63,7 @@ export function createAccountDeletionEndpoint({
           'content-type': 'application/json',
         },
         body: JSON.stringify(body),
+        signal,
         redirect: 'error',
       },
     )
@@ -70,25 +74,33 @@ export function createAccountDeletionEndpoint({
   const authenticate = authenticateAccountDeletion({
     supabaseUrl,
     apiKey: publicKey,
-    sessionIsActive: async ({ accountId, sessionId }) =>
+    sessionIsActive: async ({ accountId, sessionId }, signal) =>
       z.boolean().parse(
-        await rpc('account_deletion_session_active', {
-          account: accountId,
-          session: sessionId,
-        }),
+        await rpc(
+          'account_deletion_session_active',
+          {
+            account: accountId,
+            session: sessionId,
+          },
+          signal,
+        ),
       ),
   })
 
   const confirm = confirmAccountDeletion({
     supabaseUrl,
     serviceRoleKey,
-    claim: async ({ accountId, sessionId }, intent) =>
+    claim: async ({ accountId, sessionId }, intent, signal) =>
       claimResult.parse(
-        await rpc('claim_account_deletion', {
-          account: accountId,
-          session: sessionId,
-          intent,
-        }),
+        await rpc(
+          'claim_account_deletion',
+          {
+            account: accountId,
+            session: sessionId,
+            intent,
+          },
+          signal,
+        ),
       ),
     reconcile: async ({ accountId, sessionId }, intent, providerRejected) =>
       reconciliationResult.parse(
@@ -101,10 +113,10 @@ export function createAccountDeletionEndpoint({
       ),
   })
 
-  const handle = (request: Request) =>
-    accountDeletionHandler(request, {
-      authenticate,
-      confirm,
+  const handle = (request: Request, signal: AbortSignal) => {
+    const dependencies: Parameters<typeof accountDeletionHandler>[1] = {
+      authenticate: (token) => authenticate(token, signal),
+      confirm: (session, intent) => confirm(session, intent, signal),
       begin: async ({ accountId, sessionId }, app) => {
         const configuredCallback = callbacks?.[app]
         if (!configuredCallback) return { status: 'invalid_intent' }
@@ -117,13 +129,17 @@ export function createAccountDeletionEndpoint({
           (byte) => byte.toString(16).padStart(2, '0'),
         ).join('')
         const stored = beginResult.parse(
-          await rpc('account_deletion_proof', {
-            operation: 'begin',
-            account: accountId,
-            session: sessionId,
-            intent,
-            verifier,
-          }),
+          await rpc(
+            'account_deletion_proof',
+            {
+              operation: 'begin',
+              account: accountId,
+              session: sessionId,
+              intent,
+              verifier,
+            },
+            signal,
+          ),
         )
         if (stored.status !== 'started') return stored
 
@@ -147,6 +163,7 @@ export function createAccountDeletionEndpoint({
             code_challenge_method: 's256',
           }),
           redirect: 'error',
+          signal,
         })
         if (!response.ok)
           throw new Error('Deletion verification email is unavailable')
@@ -155,10 +172,14 @@ export function createAccountDeletionEndpoint({
       verify: async ({ accountId, sessionId }, intent, code) => {
         const identity = { account: accountId, session: sessionId, intent }
         const result = exchangeResult.parse(
-          await rpc('account_deletion_proof', {
-            operation: 'exchange',
-            ...identity,
-          }),
+          await rpc(
+            'account_deletion_proof',
+            {
+              operation: 'exchange',
+              ...identity,
+            },
+            signal,
+          ),
         )
         if (result.status !== 'exchange') return result.status
 
@@ -166,12 +187,16 @@ export function createAccountDeletionEndpoint({
           new URL('/auth/v1/token?grant_type=pkce', supabaseUrl),
           {
             method: 'POST',
-            headers: { apikey: publicKey, 'content-type': 'application/json' },
+            headers: {
+              apikey: publicKey,
+              'content-type': 'application/json',
+            },
             body: JSON.stringify({
               auth_code: code,
               code_verifier: result.verifier,
             }),
             redirect: 'error',
+            signal,
           },
         )
         if (exchange.status >= 500)
@@ -192,6 +217,7 @@ export function createAccountDeletionEndpoint({
               authorization: `Bearer ${proof.access_token}`,
             },
             redirect: 'error',
+            signal: AbortSignal.timeout(timeoutMs),
           },
         )
         if (!revokeResponse.ok)
@@ -200,25 +226,36 @@ export function createAccountDeletionEndpoint({
           return 'invalid_intent'
 
         const { status } = verifyResult.parse(
-          await rpc('account_deletion_proof', {
-            operation: 'verified',
-            ...identity,
-          }),
+          await rpc(
+            'account_deletion_proof',
+            {
+              operation: 'verified',
+              ...identity,
+            },
+            signal,
+          ),
         )
         return status
       },
       cancel: async ({ accountId, sessionId }, intent) => {
         const { status } = cancelResult.parse(
-          await rpc('account_deletion_proof', {
-            operation: 'cancel',
-            account: accountId,
-            session: sessionId,
-            intent,
-          }),
+          await rpc(
+            'account_deletion_proof',
+            {
+              operation: 'cancel',
+              account: accountId,
+              session: sessionId,
+              intent,
+            },
+            signal,
+          ),
         )
         return status
       },
-    })
+    }
+
+    return accountDeletionHandler(request, dependencies, signal)
+  }
 
   const readerOrigin =
     callbacks?.playground && new URL(callbacks.playground).origin
@@ -240,7 +277,7 @@ export function createAccountDeletionEndpoint({
       )
       return new Response(null, { status: 204, headers })
     }
-    const response = await handle(request)
+    const response = await handle(request, AbortSignal.timeout(timeoutMs))
     headers.forEach((value, key) => {
       response.headers.set(key, value)
     })
