@@ -5,15 +5,17 @@ import { surahNames } from './surah-names'
 
 export const fixturePages = [1, 2, 3, 187, 302, 394, 604]
 
-export function createFoundationStorySource(assetBaseUrl: string) {
+export function createFoundationStorySource(
+  assetBaseUrl: string,
+  pages: readonly number[] = fixturePages,
+) {
   const endpoint = new URL('foundation-story-fixture/pages/1', document.baseURI)
 
   return createQuranFoundationSource(endpoint.href, async (input, options) => {
     const url = new URL(input instanceof Request ? input.url : input)
     const number = Number(url.pathname.split('/').at(-1)?.match(/\d+/)?.[0])
 
-    if (!fixturePages.includes(number))
-      return new Response(null, { status: 404 })
+    if (!pages.includes(number)) return new Response(null, { status: 404 })
 
     const directory = new URL(assetBaseUrl, document.baseURI)
     if (url.hostname === 'verses.quran.foundation')
@@ -38,10 +40,18 @@ export function createFoundationStorySource(assetBaseUrl: string) {
         ? [
             {
               number: index + 1,
-              tokens: line.tokens.map(({ ref, text, glyph }, token) =>
+              tokens: line.tokens.map(({ ref, text, glyph }) =>
                 ref
                   ? { kind: 'word', reference: ref, arabic: text, glyph }
-                  : { kind: 'end', glyph, verseNumber: token + 1 },
+                  : {
+                      kind: 'end',
+                      glyph,
+                      verseNumber: Number(
+                        text.replace(/[٠-٩]/g, (digit) =>
+                          String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)),
+                        ),
+                      ),
+                    },
               ),
             },
           ]

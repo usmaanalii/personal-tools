@@ -74,7 +74,7 @@ Keyboard, mixed-direction text, direct open and refresh, and the four lookup-sta
 
 Usmaan selected Modern Minimal from the original concepts. Round 2 records the current design direction. The remaining questions from Round 1 are whether readers notice the on-demand cue, whether the narrower margin layout stays comfortable on the smallest phone, and whether visible links are worth the space they take above the page. [Round 1 owner decision](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-study-library-experience--docs&viewMode=docs#decision-c80c7342-8703-490b-9e5d-598cc120204b).
 
-The first-round interactive stories run in the standalone local preview. Its four public screenshots use bundled public QUL assets and synthetic notes, with requests restricted to the preview origin.
+The first-round interactive stories preserve the three alternatives for audit. They use bundled QUL assets and synthetic notes. [Open the fixture gallery](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/study-library--fixtures) or start the comparison in [Modern Minimal](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/study-library--modern-minimal), [Classical Study](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/study-library--classical-study) or [Connected Knowledge](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/study-library--connected-knowledge).
 
 ## Reproduce the review locally
 

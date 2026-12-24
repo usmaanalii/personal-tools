@@ -153,6 +153,7 @@ export default defineConfig({
             'quran-data-coverage/**/*.test.{ts,tsx}',
             'quran/**/*.test.{ts,tsx}',
             'quran-vocabulary/**/*.test.{ts,tsx}',
+            'study-library/**/*.test.{ts,tsx}',
           ],
           setupFiles: ['./src/test-setup.ts'],
         },

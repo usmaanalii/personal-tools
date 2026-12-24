@@ -30,6 +30,7 @@
     "quran-word-availability",
     "quran-data-coverage",
     "quran-vocabulary",
+    "study-library",
     "quran",
     "vite.config.ts"
   ]
