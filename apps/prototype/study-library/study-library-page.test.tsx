@@ -324,3 +324,44 @@ it('restores the previous word selection after closing a note about a different 
   expect(link).toHaveFocus()
   expect(word).toHaveAttribute('aria-pressed', 'true')
 })
+
+it('shows only confirmed aayahs on the visible page in Page notes', async () => {
+  const question = 'An imported question linked to the opening aayah'
+  const otherQuestion = 'A question linked to the next aayah'
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(questions, () =>
+      HttpResponse.json([
+        {
+          id: '4ba125c7-28c4-4154-86e0-9a5294006557',
+          question,
+          answer: null,
+          edition: null,
+          page: null,
+          surah: 1,
+          aayah: 1,
+          word: null,
+        },
+        {
+          id: '0451d908-0808-46fc-b65b-8fc57a18e976',
+          question: otherQuestion,
+          answer: null,
+          edition: 'qul-1421h',
+          page: 1,
+          surah: 1,
+          aayah: 2,
+          word: null,
+        },
+      ]),
+    ),
+  )
+
+  renderStudyLibraryPage(`${import.meta.env.BASE_URL}study-library/?page=1`)
+
+  const notes = await screen.findByRole('region', { name: 'Page notes' })
+  expect(
+    await within(notes).findByRole('link', { name: question }),
+  ).toBeVisible()
+  expect(within(notes).queryByRole('link', { name: otherQuestion })).toBeNull()
+})

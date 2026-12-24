@@ -60,6 +60,7 @@ export type MushafPageProps = {
   readonly children?: ReactNode
   /** Optional focus restoration for a consumer that owns a stable heading. */
   readonly onRetry?: (() => void) | undefined
+  readonly onPageReady?: ((page: FittedPage) => void) | undefined
   readonly recoveryActions?: ReactNode
 }
 
@@ -73,6 +74,7 @@ export function MushafPage({
   assetBaseUrl,
   source,
   onRetry,
+  onPageReady,
   recoveryActions,
   children,
   highlightedWords,
@@ -190,6 +192,7 @@ export function MushafPage({
         number={number}
         source={selected}
         onRetry={onRetry}
+        onPageReady={onPageReady}
         recoveryActions={recoveryActions}
         highlightedWords={highlightedWords}
         highlightedAyah={highlightedAyah}
@@ -216,6 +219,7 @@ function PageContent({
   number,
   source,
   onRetry,
+  onPageReady,
   recoveryActions,
   highlightedWords,
   highlightedAyah,
@@ -236,6 +240,7 @@ function PageContent({
   | 'onWordActivate'
   | 'onWordElement'
   | 'onRetry'
+  | 'onPageReady'
   | 'recoveryActions'
 > & {
   readonly source: MushafSource
@@ -262,6 +267,10 @@ function PageContent({
       lease.release()
     }
   }, [number, source, attempt])
+
+  useEffect(() => {
+    if (state.status === 'ready') onPageReady?.(state)
+  }, [state, onPageReady])
 
   const firstWord =
     state.status === 'ready' &&

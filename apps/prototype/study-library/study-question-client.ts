@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
 import { getSupabaseConfig } from '../src/app/supabase-config'
+import { passageSchema } from './study-passages'
 
 export const studyPath = `${import.meta.env.BASE_URL}study-library/`
 
@@ -10,6 +11,7 @@ export const topicLimit = 10
 export const topicLength = 80
 export const imageDescriptionLimit = 280
 export const imageSizeLimit = 256 * 1024
+const questionBatchSize = 100
 
 const contentSchema = z.object({
   question: z.string().max(questionLimit),
@@ -20,6 +22,7 @@ const contentSchema = z.object({
     .max(349_554)
     .nullish(),
   image_description: z.string().max(imageDescriptionLimit).nullish(),
+  passages: passageSchema.array().optional(),
 })
 
 export type QuestionContent = z.infer<typeof contentSchema>
@@ -31,7 +34,7 @@ const questionSchema = contentSchema.extend({
   topics: z.string().min(1).max(topicLength).array().max(topicLimit).optional(),
   personal_note: z.string().max(answerLimit).nullish(),
   page: z.number().int().nullable(),
-  edition: z.literal('qul-1421h').nullable(),
+  edition: z.enum(['qul-1421h', 'foundation-1441h']).nullable(),
   surah: z.number().int().nullable(),
   aayah: z.number().int().nullable(),
   word: wordReferenceSchema.nullable(),
@@ -47,7 +50,7 @@ export type QuestionUpdate = Partial<
 >
 
 type QuestionRequest =
-  | { readonly method: 'GET' }
+  | { readonly method: 'GET'; readonly offset: number }
   | { readonly method: 'DELETE'; readonly id: string }
   | { readonly method: 'POST'; readonly question: StudyQuestion }
   | {
@@ -77,8 +80,11 @@ export function createStudyQuestionClient(
       config.supabaseUrl,
     )
 
-    if (operation.method === 'GET')
+    if (operation.method === 'GET') {
       url.searchParams.set('order', 'created_at.desc,id.asc')
+      url.searchParams.set('limit', String(questionBatchSize))
+      url.searchParams.set('offset', String(operation.offset))
+    }
     if ('id' in operation) {
       url.searchParams.set('id', `eq.${operation.id}`)
       url.searchParams.set('user_id', `eq.${accountId}`)
@@ -119,10 +125,19 @@ export function createStudyQuestionClient(
 
   return {
     async list(signal: AbortSignal) {
-      const response = await request(signal, { method: 'GET' })
-      if (!response.ok) throw new Error('Could not load questions.')
+      let rows: readonly StudyQuestion[] = []
+      let offset = 0
+      while (true) {
+        const response = await request(signal, { method: 'GET', offset })
+        if (!response.ok) throw new Error('Could not load questions.')
 
-      return questionSchema.array().parse(await response.json())
+        const batch = questionSchema.array().parse(await response.json())
+        const knownIds = new Set(rows.map(({ id }) => id))
+        rows = [...rows, ...batch.filter(({ id }) => !knownIds.has(id))]
+        if (batch.length < questionBatchSize) return rows
+
+        offset += batch.length
+      }
     },
     async update(id: string, changes: QuestionUpdate, signal: AbortSignal) {
       const response = await request(signal, { method: 'PATCH', id, changes })

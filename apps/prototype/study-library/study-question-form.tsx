@@ -1,5 +1,6 @@
 import { Button, Input } from '@scratch-pages/ui'
 import { useEffect, useRef, useState } from 'react'
+import { confirmPassages } from './study-passages'
 import {
   answerLimit,
   imageDescriptionLimit,
@@ -51,6 +52,7 @@ export function StudyQuestionForm({
 }) {
   const questionInput = useRef<HTMLInputElement>(null)
   const retryButton = useRef<HTMLButtonElement>(null)
+  const validation = useRef<AbortController>(null)
   const [file, setFile] = useState<File>()
   const [submitted, setSubmitted] = useState<{
     readonly content: QuestionContent
@@ -63,6 +65,8 @@ export function StudyQuestionForm({
 
   useEffect(() => {
     questionInput.current?.focus()
+
+    return () => validation.current?.abort()
   }, [])
   useEffect(() => {
     if (saveFailed && !disabled) retryButton.current?.focus()
@@ -86,13 +90,21 @@ export function StudyQuestionForm({
     setError(undefined)
 
     try {
+      const controller = new AbortController()
+      validation.current = controller
+      const passages = await confirmPassages(
+        String(fields.get('passages') ?? ''),
+        controller.signal,
+      )
       const imageData = file ? await readImage(file) : null
+      if (controller.signal.aborted) return
 
       const content = {
         question,
         answer,
         image_data: imageData,
         image_description: imageDescription,
+        ...(passages.length > 0 && { passages }),
       }
       setSubmitted({ content, wholeAayah })
       await onSave(content, wholeAayah)
@@ -132,6 +144,22 @@ export function StudyQuestionForm({
           </div>
         </fieldset>
       )}
+      <div className="grid gap-1">
+        <label htmlFor="study-passages">Confirmed passages</label>
+        <Input
+          id="study-passages"
+          name="passages"
+          dir="auto"
+          aria-describedby="study-passages-help"
+          disabled={fieldsDisabled}
+        />
+        <small id="study-passages-help">
+          {passage
+            ? 'Add other aayahs or ranges'
+            : 'Optional. Enter aayahs or ranges'}{' '}
+          separated by commas, for example 20:112, 20:118–119.
+        </small>
+      </div>
       <div className="grid gap-1">
         <label htmlFor="study-question">Question</label>
         <Input

@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(16);
 
 insert into auth.users (id) values
   ('21700000-0000-4000-8000-000000000001'),
@@ -11,19 +11,27 @@ set local request.jwt.claim.sub = '21700000-0000-4000-8000-000000000001';
 
 select lives_ok(
   $$ insert into public.prototype_study_questions
-      (id, user_id, question, edition, page, surah, aayah, word, image_data, image_description)
+      (id, user_id, question, edition, page, surah, aayah, word, image_data, image_description, passages)
     values (
       '21700000-0000-4000-8000-000000000003', '21700000-0000-4000-8000-000000000001',
-      'How does this begin?', 'qul-1421h', 320, 20, 119, '20:119:1',
-      'data:image/png;base64,AAAA', 'A synthetic diagram'
+      'How does this begin?', 'foundation-1441h', 320, 20, 119, '20:119:1',
+      'data:image/png;base64,AAAA', 'A synthetic diagram', '[{"surah":1,"start":6,"end":7}]'
     ) $$,
-  'An owner can save a linked question with a described image'
+  'An owner can save a Quran Foundation word, a second passage and a described image'
 );
 
 select results_eq(
-  $$ select surah, aayah, word, page, image_description from public.prototype_study_questions $$,
-  $$ values (20, 119, '20:119:1'::text, 320, 'A synthetic diagram'::text) $$,
-  'The owner reads the original location and image description'
+  $$ select surah, aayah, word, edition, page, image_description, passages from public.prototype_study_questions $$,
+  $$ values (20, 119, '20:119:1'::text, 'foundation-1441h'::text, 320, 'A synthetic diagram'::text, '[{"surah":1,"start":6,"end":7}]'::jsonb) $$,
+  'The owner reads the original location, added passage and image description'
+);
+
+select throws_ok(
+  $$ insert into public.prototype_study_questions (id, user_id, question, passages)
+     values ('21700000-0000-4000-8000-000000000005', '21700000-0000-4000-8000-000000000001',
+       'A reversed range', '[{"surah":1,"start":7,"end":6}]') $$,
+  '23514', null,
+  'The database rejects a reversed confirmed range'
 );
 
 select lives_ok(

@@ -91,7 +91,7 @@ catalogue and QUL annotations before deploying the Edge Function. Verify the sea
 publishing the client. [Catalogue preparation and release](../../docs/architecture/quran-vocabulary-identities.md#publish-the-private-library-catalogue)
 
 If the QUL edition is replaced, update
-`quran-vocabulary/library/qul-page-starts.json` with the first word reference of
+`src/features/mushaf/qul-page-starts.json` with the first word reference of
 each page in page order. The infrastructure test checks origin links against
 every word in the published page files.
 

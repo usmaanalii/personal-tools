@@ -7,10 +7,12 @@ import {
   validPage,
 } from '../src/features/mushaf/mushaf-page'
 import { createQuranFoundationSource } from '../src/features/mushaf/quran-foundation-source'
+import {
+  MushafSourceSelect,
+  type MushafSourceChoice as SourceName,
+} from '../src/features/mushaf/mushaf-source-select'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { PrototypeToolbarSlot } from '../src/app/prototype-layout'
-
-type SourceName = 'tarteel' | 'quran-com'
 
 function readLocation(foundationPageCount: number, defaultSource: SourceName) {
   const url = new URL(window.location.href)
@@ -188,32 +190,21 @@ export default function MushafLab({
                   .
                 </p>
               )}
-              <label className="mb-3 grid w-fit gap-1 text-sm">
-                Mushaf source
-                <select
-                  className="min-h-11 rounded-ui-control border border-ui-border bg-ui-surface px-2 focus-visible:outline-3 focus-visible:outline-ui-focus"
-                  value={source}
-                  onChange={(event) => {
-                    const next =
-                      event.currentTarget.value === 'quran-com'
-                        ? 'quran-com'
-                        : 'tarteel'
-                    const fallback =
-                      next === 'quran-com' && number > foundation.pageCount
+              <MushafSourceSelect
+                value={source}
+                onChange={(next) => {
+                  const fallback =
+                    next === 'quran-com' && number > foundation.pageCount
 
-                    changePage(
-                      fallback ? 1 : number,
-                      next,
-                      fallback
-                        ? ['Quran.com only supports page 1 in this preview.']
-                        : [],
-                    )
-                  }}
-                >
-                  <option value="tarteel">Tarteel / QUL</option>
-                  <option value="quran-com">Quran.com</option>
-                </select>
-              </label>
+                  changePage(
+                    fallback ? 1 : number,
+                    next,
+                    fallback
+                      ? ['Quran.com only supports page 1 in this preview.']
+                      : [],
+                  )
+                }}
+              />
             </div>
             <div className="grid justify-items-start gap-3 sm:justify-items-end">
               <Button

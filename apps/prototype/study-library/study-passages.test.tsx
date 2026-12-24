@@ -1,0 +1,301 @@
+import { screen, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+import { expect, it } from 'vitest'
+import { chapters } from '../quran/quran-fixtures.test-data'
+import {
+  buildQulPageResponse,
+  fontIntegrity,
+  getQulAssetUrl,
+  mockPageFontAndGetRegistry,
+} from '../src/features/mushaf/mushaf.test-data'
+import { server } from '../src/test-server'
+import {
+  questions,
+  renderStudyLibraryPage,
+} from './test-utils/study-library-testing'
+
+it('saves confirmed references from two Surahs with the original wording', async () => {
+  const saved: unknown[] = []
+  const question = 'How do these two passages relate?'
+  server.use(
+    http.get(
+      'https://study.example.test/functions/v1/quran-reader/v3/chapters',
+      () => HttpResponse.json({ items: chapters }),
+    ),
+    http.get(questions, () => HttpResponse.json(saved)),
+    http.post(questions, async ({ request }) => {
+      saved.push(await request.json())
+
+      return new HttpResponse(null, { status: 201 })
+    }),
+  )
+  const { user } = renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?view=library`,
+  )
+  await user.click(
+    await screen.findByRole('button', { name: 'New unlinked question' }),
+  )
+  await user.type(screen.getByRole('textbox', { name: 'Question' }), question)
+  await user.type(
+    screen.getByRole('textbox', { name: 'Confirmed passages' }),
+    '١:٦–٧, 2:5',
+  )
+
+  await user.click(screen.getByRole('button', { name: 'Save question' }))
+  await user.click(await screen.findByRole('link', { name: question }))
+
+  const detail = screen.getByRole('region', { name: question })
+  expect(within(detail).getByText('1:6–7')).toBeVisible()
+  expect(within(detail).getByText('2:5')).toBeVisible()
+})
+
+it('lists an overlapping range once when two of its aayahs are visible', async () => {
+  const question = 'A question about the opening sequence'
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), () =>
+      HttpResponse.json({
+        page: 1,
+        fontIntegrity,
+        lines: [
+          {
+            type: 'ayah',
+            centered: true,
+            tokens: [
+              { glyph: '', ref: '1:1:1', text: 'بِسۡمِ' },
+              { glyph: '', ref: '1:2:1', text: 'ٱلۡحَمۡدُ' },
+            ],
+          },
+        ],
+      }),
+    ),
+    http.get(questions, () =>
+      HttpResponse.json([
+        {
+          id: '4ba125c7-28c4-4154-86e0-9a5294006557',
+          question,
+          answer: null,
+          edition: null,
+          page: null,
+          surah: null,
+          aayah: null,
+          word: null,
+          passages: [{ surah: 1, start: 1, end: 3 }],
+        },
+      ]),
+    ),
+  )
+
+  renderStudyLibraryPage(`${import.meta.env.BASE_URL}study-library/?page=1`)
+
+  const notes = await screen.findByRole('region', { name: 'Page notes' })
+  expect(
+    await within(notes).findAllByRole('link', { name: question }),
+  ).toHaveLength(1)
+})
+
+it('shows the same question once under either linked Surah', async () => {
+  const question = 'A question crossing two Surahs'
+  server.use(
+    http.get(questions, () =>
+      HttpResponse.json([
+        {
+          id: '4ba125c7-28c4-4154-86e0-9a5294006557',
+          question,
+          answer: null,
+          edition: null,
+          page: null,
+          surah: null,
+          aayah: null,
+          word: null,
+          passages: [
+            { surah: 1, start: 1, end: 3 },
+            { surah: 1, start: 7, end: 7 },
+            { surah: 2, start: 1, end: 1 },
+          ],
+        },
+      ]),
+    ),
+  )
+  const { user } = renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?view=library`,
+  )
+  const surah = await screen.findByRole('combobox', { name: 'Filter by Surah' })
+
+  await user.selectOptions(surah, '1')
+
+  expect(screen.getAllByRole('link', { name: question })).toHaveLength(1)
+
+  await user.selectOptions(surah, '2')
+
+  expect(screen.getAllByRole('link', { name: question })).toHaveLength(1)
+})
+
+it('opens the verified Mushaf page for a confirmed link with no saved edition', async () => {
+  const question = 'Was this aayah from Al-Baqarah?'
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(questions, () =>
+      HttpResponse.json([
+        {
+          id: '4ba125c7-28c4-4154-86e0-9a5294006557',
+          question,
+          answer: null,
+          edition: null,
+          page: null,
+          surah: null,
+          aayah: null,
+          word: null,
+          passages: [{ surah: 1, start: 1, end: 1 }],
+        },
+      ]),
+    ),
+  )
+  const { user } = renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?view=library`,
+  )
+  await user.click(await screen.findByRole('link', { name: question }))
+
+  await user.click(screen.getByRole('button', { name: 'Open passage 1:1' }))
+
+  const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  expect(within(page).getByRole('button', { name: /بِسۡمِ/ })).toHaveFocus()
+})
+
+it('groups questions by the exact word occurrence and lists repeated words separately', async () => {
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), () =>
+      HttpResponse.json({
+        page: 1,
+        fontIntegrity,
+        lines: [
+          {
+            type: 'ayah',
+            centered: true,
+            tokens: [
+              { glyph: '', ref: '1:1:1', text: 'بِسۡمِ' },
+              { glyph: '', ref: '1:1:2', text: 'بِسۡمِ' },
+            ],
+          },
+        ],
+      }),
+    ),
+    http.get(questions, () =>
+      HttpResponse.json(
+        [
+          ['Why here?', '1:1:1'],
+          ['How is it pronounced here?', '1:1:1'],
+          ['Why is it repeated?', '1:1:2'],
+        ].map(([question, word], index) => ({
+          id: `4ba125c7-28c4-4154-86e0-9a529400655${index}`,
+          question,
+          answer: null,
+          edition: 'qul-1421h',
+          page: 1,
+          surah: 1,
+          aayah: 1,
+          word,
+          passages: [],
+        })),
+      ),
+    ),
+  )
+
+  renderStudyLibraryPage(`${import.meta.env.BASE_URL}study-library/?page=1`)
+
+  const first = await screen.findByRole('region', { name: '1:1 · Word 1' })
+  const second = screen.getByRole('region', { name: '1:1 · Word 2' })
+  expect(
+    within(first)
+      .getAllByRole('link')
+      .map((link) => link.textContent),
+  ).toEqual(['Why here?', 'How is it pronounced here?'])
+  expect(
+    within(second).getByRole('link', { name: 'Why is it repeated?' }),
+  ).toBeVisible()
+})
+
+it('keeps the draft after an out-of-range reference and saves the corrected range', async () => {
+  const saved: unknown[] = []
+  const question = 'A remembered question about Maryam'
+  server.use(
+    http.get(
+      'https://study.example.test/functions/v1/quran-reader/v3/chapters',
+      () => HttpResponse.json({ items: chapters }),
+    ),
+    http.get(questions, () => HttpResponse.json(saved)),
+    http.post(questions, async ({ request }) => {
+      saved.push(await request.json())
+
+      return new HttpResponse(null, { status: 201 })
+    }),
+  )
+  const { user } = renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?view=library`,
+  )
+  await user.click(
+    await screen.findByRole('button', { name: 'New unlinked question' }),
+  )
+  const draft = screen.getByRole('textbox', { name: 'Question' })
+  const passages = screen.getByRole('textbox', { name: 'Confirmed passages' })
+  await user.type(draft, question)
+  await user.type(passages, '1:7-8')
+
+  await user.click(screen.getByRole('button', { name: 'Save question' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Enter valid aayahs or ranges',
+  )
+  expect(draft).toHaveValue(question)
+  expect(passages).toHaveValue('1:7-8')
+  expect(saved).toHaveLength(0)
+
+  await user.clear(passages)
+  await user.type(passages, '1:6-7')
+  await user.click(screen.getByRole('button', { name: 'Save question' }))
+
+  expect(await screen.findByRole('link', { name: question })).toBeVisible()
+  expect(screen.getByText('1:6–7')).toBeVisible()
+})
+
+it('shows a page note from a later batch of private questions', async () => {
+  const question = 'A saved note beyond the first batch'
+  const batch = Array.from({ length: 100 }, (_, index) => ({
+    id: crypto.randomUUID(),
+    question: `Unlinked note ${index + 1}`,
+    answer: null,
+    edition: null,
+    page: null,
+    surah: null,
+    aayah: null,
+    word: null,
+  }))
+  const linked = {
+    id: crypto.randomUUID(),
+    question,
+    answer: null,
+    edition: null,
+    page: null,
+    surah: 1,
+    aayah: 1,
+    word: null,
+  }
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(questions, ({ request }) => {
+      const offset = Number(new URL(request.url).searchParams.get('offset'))
+
+      return HttpResponse.json(offset === batch.length ? [linked] : batch)
+    }),
+  )
+
+  renderStudyLibraryPage(`${import.meta.env.BASE_URL}study-library/?page=1`)
+
+  const notes = await screen.findByRole('region', { name: 'Page notes' })
+  expect(
+    await within(notes).findByRole('link', { name: question }),
+  ).toBeVisible()
+})

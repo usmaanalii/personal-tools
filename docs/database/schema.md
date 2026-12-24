@@ -203,6 +203,7 @@ Table
 | <code>favourite</code> | <code>boolean</code> | <code>false</code> | No |
 | <code>personal_note</code> | <code>text</code> | — | Yes |
 | <code>topics</code> | <code>text[]</code> | <code>&#x27;{}&#x27;::text[]</code> | No |
+| <code>passages</code> | <code>jsonb</code> | <code>&#x27;[]&#x27;::jsonb</code> | No |
 
 ### Constraints
 
@@ -216,7 +217,8 @@ Table
 | <code>prototype_study_questions_topics_check</code> | <code>CHECK (((COALESCE(array_ndims(topics), 1) = 1) AND (cardinality(topics) &lt;= 10) AND (array_position(topics, NULL::text) IS NULL) AND (array_position(topics, &#x27;&#x27;::text) IS NULL) AND (topics = ((topics)::character varying(80)[])::text[])))</code> |
 | <code>prototype_study_questions_user_id_fkey</code> | <code>FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE</code> |
 | <code>study_question_image</code> | <code>CHECK ((((image_data IS NULL) AND (image_description IS NULL)) OR ((image_data IS NOT NULL) AND (image_description IS NOT NULL) AND ((char_length(btrim(image_description)) &gt;= 1) AND (char_length(btrim(image_description)) &lt;= 280)) AND (char_length(image_data) &lt;= 349554) AND (image_data ~ &#x27;^data:image/(png&#124;jpeg&#124;webp);base64,[A-Za-z0-9+/]+={0,2}$&#x27;::text))))</code> |
-| <code>study_question_location</code> | <code>CHECK (((num_nonnulls(edition, page, surah, aayah, word) = 0) OR ((num_nonnulls(edition, page, surah, aayah) = 4) AND (edition = &#x27;qul-1421h&#x27;::text) AND ((page &gt;= 1) AND (page &lt;= 604)) AND ((surah &gt;= 1) AND (surah &lt;= 114)) AND ((aayah &gt;= 1) AND (aayah &lt;= 286)) AND ((word IS NULL) OR (word ~ ((((&#x27;^&#x27;::text &#124;&#124; surah) &#124;&#124; &#x27;:&#x27;::text) &#124;&#124; aayah) &#124;&#124; &#x27;:[1-9][0-9]*$&#x27;::text))))))</code> |
+| <code>study_question_location</code> | <code>CHECK (((num_nonnulls(edition, page, surah, aayah, word) = 0) OR ((num_nonnulls(edition, page, surah, aayah) = 4) AND (edition = ANY (ARRAY[&#x27;qul-1421h&#x27;::text, &#x27;foundation-1441h&#x27;::text])) AND ((page &gt;= 1) AND (page &lt;= 604)) AND ((surah &gt;= 1) AND (surah &lt;= 114)) AND ((aayah &gt;= 1) AND (aayah &lt;= 286)) AND ((word IS NULL) OR (word ~ ((((&#x27;^&#x27;::text &#124;&#124; surah) &#124;&#124; &#x27;:&#x27;::text) &#124;&#124; aayah) &#124;&#124; &#x27;:[1-9][0-9]*$&#x27;::text))))))</code> |
+| <code>study_question_passages</code> | <code>CHECK (((jsonb_typeof(passages) = &#x27;array&#x27;::text) AND (NOT jsonb_path_exists(passages, &#x27;strict $[*]?((((((((((((((@.type() != &quot;object&quot; &#124;&#124; !(exists (@.&quot;surah&quot;))) &#124;&#124; !(exists (@.&quot;start&quot;))) &#124;&#124; !(exists (@.&quot;end&quot;))) &#124;&#124; @.&quot;surah&quot;.type() != &quot;number&quot;) &#124;&#124; @.&quot;start&quot;.type() != &quot;number&quot;) &#124;&#124; @.&quot;end&quot;.type() != &quot;number&quot;) &#124;&#124; @.&quot;surah&quot; % 1 != 0) &#124;&#124; @.&quot;start&quot; % 1 != 0) &#124;&#124; @.&quot;end&quot; % 1 != 0) &#124;&#124; @.&quot;surah&quot; &lt; 1) &#124;&#124; @.&quot;surah&quot; &gt; 114) &#124;&#124; @.&quot;start&quot; &lt; 1) &#124;&#124; @.&quot;end&quot; &gt; 286) &#124;&#124; @.&quot;start&quot; &gt; @.&quot;end&quot;)&#x27;::jsonpath, &#x27;{}&#x27;::jsonb, true))))</code> |
 
 ### Indexes
 
@@ -350,6 +352,7 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Column</code> | <code>public.prototype_study_questions.image_data</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.prototype_study_questions.image_description</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.prototype_study_questions.page</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.passages</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.prototype_study_questions.personal_note</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.prototype_study_questions.personal_note</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Column</code> | <code>public.prototype_study_questions.question</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
