@@ -5,8 +5,9 @@
   "owner": "Study Library",
   "target": "Standalone Study Library Storybook experiment",
   "date": "2026-12-24",
-  "status": "proposed",
+  "status": "accepted",
   "issue": "https://github.com/usmaanalii/personal-tools/issues/216",
+  "approval": "https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-study-library-experience--docs&viewMode=docs#decision-33069d9e-e991-4f23-af93-9e3ef33c79a2",
   "publication": "approved",
   "evidence": [
     {

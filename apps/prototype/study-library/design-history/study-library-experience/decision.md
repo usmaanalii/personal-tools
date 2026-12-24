@@ -1,6 +1,6 @@
 # Revising from the Mushaf
 
-**Proposed · Owner decision pending in Storybook.** Use **Round 2 · Recall in Place** in Design Decisions to publish your choice.
+**Accepted on 24 December 2026.** Usmaan chose Recall in Place as the primary Mushaf study flow, with Page Notes and Study Spread available alongside it. [Round 2 owner decision](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-study-library-experience--docs&viewMode=docs#decision-33069d9e-e991-4f23-af93-9e3ef33c79a2).
 
 ## Round 2 · Recall in Place
 
@@ -72,7 +72,7 @@ Keyboard, mixed-direction text, direct open and refresh, and the four lookup-sta
 
 ## Round 1 publication and open questions
 
-The original ballot is retained with its alternatives. The remaining questions from that round are whether readers notice the on-demand cue, whether the narrower margin layout stays comfortable on the smallest phone, and whether visible links are worth the space they take above the page.
+Usmaan selected Modern Minimal from the original concepts. Round 2 records the current design direction. The remaining questions from Round 1 are whether readers notice the on-demand cue, whether the narrower margin layout stays comfortable on the smallest phone, and whether visible links are worth the space they take above the page. [Round 1 owner decision](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-study-library-experience--docs&viewMode=docs#decision-c80c7342-8703-490b-9e5d-598cc120204b).
 
 The first-round interactive stories run in the standalone local preview. Its four public screenshots use bundled public QUL assets and synthetic notes, with requests restricted to the preview origin.
 
