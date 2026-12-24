@@ -26,6 +26,15 @@ describe('Prototype navigation', () => {
     )
   })
 
+  it('links from the prototype home to the Study Library', () => {
+    renderAtPath(import.meta.env.BASE_URL)
+
+    expect(screen.getByRole('link', { name: /Study Library/ })).toHaveAttribute(
+      'href',
+      `${import.meta.env.BASE_URL}study-library/`,
+    )
+  })
+
   it('shows the default account toolbar on a directly opened prototype page', async () => {
     renderAtPath(`${import.meta.env.BASE_URL}supabase/`)
 

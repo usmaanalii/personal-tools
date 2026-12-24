@@ -37,6 +37,10 @@ The Quran word availability prototype uses captured verses to show whether each 
 
 The Mushaf layout lab offers Tarteel / QUL and Quran.com as reading sources. The published Quran.com edition covers all 604 pages. The legacy Quran.com link opens the same reader with that source selected. [Mushaf layout lab](https://usmaanalii.github.io/personal-tools/mushaf/) · [Local preview](apps/prototype/README.md#qurancom-source)
 
+### Study Library prototype
+
+Save private questions from QUL Mushaf passages and reopen them on their original page. The route is available in local builds. [Study Library setup and behaviour](apps/prototype/README.md#study-library)
+
 ### Quran reader
 
 **Page:** [Open the Quran reader](https://usmaanalii.github.io/personal-tools/quran/)

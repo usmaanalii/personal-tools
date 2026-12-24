@@ -9,6 +9,12 @@ const destinations = [
       'Read the QCF V2 Madani Mushaf and switch between Tarteel / QUL and Quran.com.',
   },
   {
+    path: 'study-library/',
+    title: 'Study Library',
+    description:
+      'Save private questions and revisit them on the QUL Mushaf page.',
+  },
+  {
     path: 'mushaf-interaction/',
     title: 'Mushaf interaction lab',
     description: 'Highlight and clear individual Quran words on a Mushaf page.',

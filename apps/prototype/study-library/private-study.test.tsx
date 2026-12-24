@@ -1,0 +1,326 @@
+import { screen, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+import { expect, it } from 'vitest'
+import {
+  buildQulPageResponse,
+  getQulAssetUrl,
+  fontIntegrity,
+  mockPageFontAndGetRegistry,
+} from '../src/features/mushaf/mushaf.test-data'
+import { server } from '../src/test-server'
+
+import {
+  accountId,
+  questions,
+  renderPrivateStudy,
+} from './test-utils/private-study-testing'
+
+it('reopens an unanswered question from its Mushaf page and restores focus when closed', async () => {
+  const saved: unknown[] = []
+  const question = 'What does this opening refer to?'
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(questions, () => HttpResponse.json(saved)),
+    http.post(questions, async ({ request }) => {
+      const row = await request.json()
+      saved.push(row)
+
+      return HttpResponse.json(null, { status: 201 })
+    }),
+  )
+  const { user } = renderPrivateStudy(
+    `${import.meta.env.BASE_URL}study-library/?page=1`,
+  )
+
+  const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const word = within(page).getByRole('button', { name: /بِسۡمِ/ })
+  await user.click(word)
+  await user.type(screen.getByRole('textbox', { name: 'Question' }), question)
+  await user.click(screen.getByRole('button', { name: 'Save question' }))
+  const note = await screen.findByRole('link', { name: question })
+  await user.click(note)
+
+  expect(screen.getByRole('heading', { name: question })).toBeVisible()
+  expect(screen.getByText('Unanswered')).toBeVisible()
+  expect(word).toHaveAttribute('aria-pressed', 'true')
+
+  await user.click(screen.getByRole('button', { name: 'Close question' }))
+
+  expect(note).toHaveFocus()
+  expect(word).toHaveAttribute('aria-pressed', 'true')
+})
+
+it('opens a saved answer directly and focuses its selected word on the original page', async () => {
+  const id = '4ba125c7-28c4-4154-86e0-9a5294006557'
+  const question = 'What comes first?'
+  const answer = 'This is the example answer.'
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(questions, () =>
+      HttpResponse.json([
+        {
+          id,
+          question,
+          answer,
+          edition: 'qul-1421h',
+          page: 1,
+          surah: 1,
+          aayah: 1,
+          word: '1:1:1',
+        },
+      ]),
+    ),
+  )
+  const { user } = renderPrivateStudy(
+    `${import.meta.env.BASE_URL}study-library/?question=${id}`,
+  )
+
+  expect(await screen.findByRole('heading', { name: question })).toBeVisible()
+  expect(screen.getByText(answer)).toBeVisible()
+
+  await user.click(
+    screen.getByRole('button', { name: 'Open original Mushaf page' }),
+  )
+
+  const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const word = within(page).getByRole('button', { name: /بِسۡمِ/ })
+  expect(word).toHaveAttribute('aria-pressed', 'true')
+  expect(word).toHaveFocus()
+})
+
+it('shows an unlinked question, answer and described image in the library', async () => {
+  const saved: unknown[] = []
+  const question = 'A draft for later'
+  const answer = 'A short answer.'
+  const description = 'A sketch of the example'
+  server.use(
+    http.get(questions, () => HttpResponse.json(saved)),
+    http.post(questions, async ({ request }) => {
+      const row: unknown = await request.json()
+      if (
+        request.headers.get('authorization') !== 'Bearer account-token' ||
+        !row ||
+        typeof row !== 'object' ||
+        !('user_id' in row) ||
+        row.user_id !== accountId
+      )
+        return new HttpResponse(null, { status: 403 })
+
+      saved.push(row)
+
+      return new HttpResponse(null, { status: 201 })
+    }),
+  )
+  const { user } = renderPrivateStudy(
+    `${import.meta.env.BASE_URL}study-library/?view=library`,
+  )
+
+  await user.click(
+    await screen.findByRole('button', { name: 'New unlinked question' }),
+  )
+  await user.type(screen.getByRole('textbox', { name: 'Question' }), question)
+  await user.type(screen.getByRole('textbox', { name: /Answer/ }), answer)
+  await user.upload(
+    screen.getByLabelText(/Private image/),
+    new File(['synthetic'], 'example.png', { type: 'image/png' }),
+  )
+  await user.type(
+    screen.getByRole('textbox', { name: 'Image description' }),
+    description,
+  )
+  await user.click(screen.getByRole('button', { name: 'Save question' }))
+  await user.click(await screen.findByRole('link', { name: question }))
+
+  expect(screen.getByRole('heading', { name: question })).toBeVisible()
+  expect(screen.getByText(answer)).toBeVisible()
+  expect(screen.getByRole('img', { name: description })).toBeVisible()
+  expect(
+    screen.queryByRole('button', { name: 'Open original Mushaf page' }),
+  ).not.toBeInTheDocument()
+})
+
+it('clears saved questions and offers sign-in when a save finds an expired session', async () => {
+  const existing = 'A private question'
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get(
+      getQulAssetUrl('p320.json'),
+      () => new HttpResponse(null, { status: 404 }),
+    ),
+    http.get(questions, () =>
+      HttpResponse.json([
+        {
+          id: '4ba125c7-28c4-4154-86e0-9a5294006557',
+          question: existing,
+          answer: null,
+          edition: null,
+          page: null,
+          surah: null,
+          aayah: null,
+          word: null,
+        },
+      ]),
+    ),
+    http.post(questions, () => new HttpResponse(null, { status: 401 })),
+  )
+  const { user } = renderPrivateStudy(
+    `${import.meta.env.BASE_URL}study-library/?view=library`,
+  )
+
+  await screen.findByRole('link', { name: existing })
+  await user.click(
+    screen.getByRole('button', { name: 'New unlinked question' }),
+  )
+  await user.type(
+    screen.getByRole('textbox', { name: 'Question' }),
+    'A different question',
+  )
+  await user.click(screen.getByRole('button', { name: 'Save question' }))
+
+  const signIn = await screen.findByRole('link', { name: 'Sign in again' })
+  const signInUrl = new URL(
+    signIn.getAttribute('href') ?? '',
+    window.location.origin,
+  )
+  expect(signInUrl.searchParams.get('returnTo')).toBe(
+    `${import.meta.env.BASE_URL}study-library/?view=library`,
+  )
+  expect(screen.queryByRole('link', { name: existing })).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole('textbox', { name: 'Question' }),
+  ).not.toBeInTheDocument()
+})
+
+it('shows one saved question after retrying a save whose response was lost', async () => {
+  const saved = new Map<unknown, unknown>()
+  const question = 'Was the first save received?'
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(questions, () => HttpResponse.json([...saved.values()])),
+    http.post(questions, async ({ request }) => {
+      const row = await request.json()
+      if (!row || typeof row !== 'object' || !('id' in row))
+        return new HttpResponse(null, { status: 400 })
+
+      if (saved.size === 0) {
+        saved.set(row.id, row)
+
+        return HttpResponse.error()
+      }
+
+      if (request.headers.get('prefer') !== 'resolution=ignore-duplicates')
+        return new HttpResponse(null, { status: 409 })
+
+      saved.set(row.id, row)
+
+      return new HttpResponse(null, { status: 201 })
+    }),
+  )
+  const { user } = renderPrivateStudy(
+    `${import.meta.env.BASE_URL}study-library/?page=1`,
+  )
+
+  const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  await user.click(within(page).getByRole('button', { name: /بِسۡمِ/ }))
+  await user.type(screen.getByRole('textbox', { name: 'Question' }), question)
+  await user.click(screen.getByRole('button', { name: 'Save question' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Could not save your question',
+  )
+
+  await user.click(screen.getByRole('button', { name: 'Retry save' }))
+
+  expect(await screen.findByRole('link', { name: question })).toBeVisible()
+  expect(screen.getAllByRole('link', { name: question })).toHaveLength(1)
+})
+
+it('saves an aayah question without a word occurrence', async () => {
+  const saved: unknown[] = []
+  const question = 'What is the meaning of the complete aayah?'
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(questions, () => HttpResponse.json(saved)),
+    http.post(questions, async ({ request }) => {
+      saved.push(await request.json())
+
+      return new HttpResponse(null, { status: 201 })
+    }),
+  )
+  const { user } = renderPrivateStudy(
+    `${import.meta.env.BASE_URL}study-library/?page=1`,
+  )
+
+  const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  await user.click(within(page).getByRole('button', { name: /بِسۡمِ/ }))
+  await user.click(screen.getByRole('radio', { name: 'Aayah' }))
+  await user.type(screen.getByRole('textbox', { name: 'Question' }), question)
+  await user.click(screen.getByRole('button', { name: 'Save question' }))
+
+  expect(await screen.findByRole('link', { name: question })).toBeVisible()
+  expect(saved).toEqual([
+    expect.objectContaining({
+      question,
+      edition: 'qul-1421h',
+      page: 1,
+      surah: 1,
+      aayah: 1,
+      word: null,
+    }),
+  ])
+})
+
+it('restores the previous word selection after closing a note about a different word', async () => {
+  const question = 'A note about the first word'
+  const previousWord = 'ٱللَّهِ'
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), () =>
+      HttpResponse.json({
+        page: 1,
+        fontIntegrity,
+        lines: [
+          {
+            type: 'ayah',
+            centered: true,
+            tokens: [
+              { glyph: '', ref: '1:1:1', text: 'بِسۡمِ' },
+              { glyph: '', ref: '1:1:2', text: previousWord },
+            ],
+          },
+        ],
+      }),
+    ),
+    http.get(questions, () =>
+      HttpResponse.json([
+        {
+          id: '4ba125c7-28c4-4154-86e0-9a5294006557',
+          question,
+          answer: null,
+          edition: 'qul-1421h',
+          page: 1,
+          surah: 1,
+          aayah: 1,
+          word: '1:1:1',
+        },
+      ]),
+    ),
+  )
+  const { user } = renderPrivateStudy(
+    `${import.meta.env.BASE_URL}study-library/?page=1`,
+  )
+
+  const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const word = within(page).getByRole('button', { name: previousWord })
+  await user.click(word)
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  const link = await screen.findByRole('link', { name: question })
+  await user.click(link)
+  await user.click(screen.getByRole('button', { name: 'Close question' }))
+
+  expect(link).toHaveFocus()
+  expect(word).toHaveAttribute('aria-pressed', 'true')
+})

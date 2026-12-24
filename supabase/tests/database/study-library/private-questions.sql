@@ -1,0 +1,130 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(15);
+
+insert into auth.users (id) values
+  ('21700000-0000-4000-8000-000000000001'),
+  ('21700000-0000-4000-8000-000000000002');
+
+set local role authenticated;
+set local request.jwt.claim.sub = '21700000-0000-4000-8000-000000000001';
+
+select lives_ok(
+  $$ insert into public.prototype_study_questions
+      (id, user_id, question, edition, page, surah, aayah, word, image_data, image_description)
+    values (
+      '21700000-0000-4000-8000-000000000003', '21700000-0000-4000-8000-000000000001',
+      'How does this begin?', 'qul-1421h', 320, 20, 119, '20:119:1',
+      'data:image/png;base64,AAAA', 'A synthetic diagram'
+    ) $$,
+  'An owner can save a linked question with a described image'
+);
+
+select results_eq(
+  $$ select surah, aayah, word, page, image_description from public.prototype_study_questions $$,
+  $$ values (20, 119, '20:119:1'::text, 320, 'A synthetic diagram'::text) $$,
+  'The owner reads the original location and image description'
+);
+
+select lives_ok(
+  $$ update public.prototype_study_questions
+     set display_title = 'An updated title', answer = 'A private answer'
+     where id = '21700000-0000-4000-8000-000000000003' $$,
+  'The owner can update a display title and answer'
+);
+
+select throws_ok(
+  $$ update public.prototype_study_questions set question = 'Replacement question' $$,
+  '42501', null,
+  'Client edits cannot overwrite the original question'
+);
+
+select results_eq(
+  $$ update public.prototype_study_questions
+     set topics = array['Review', 'معاني'], personal_note = 'Review this tomorrow.', favourite = true
+     where id = '21700000-0000-4000-8000-000000000003'
+     returning topics, personal_note, favourite, answer $$,
+  $$ values (array['Review', 'معاني']::text[], 'Review this tomorrow.'::text, true, 'A private answer'::text) $$,
+  'Topics, notes and favourites persist alongside the original answer'
+);
+
+set local request.jwt.claim.sub = '21700000-0000-4000-8000-000000000002';
+select is_empty(
+  $$ update public.prototype_study_questions set answer = 'A changed answer'
+     where id = '21700000-0000-4000-8000-000000000003' returning id $$,
+  'The second account cannot edit the owner’s answer'
+);
+
+select is_empty(
+  $$ select * from public.prototype_study_questions $$,
+  'The second account cannot list the owner’s questions or images'
+);
+
+select is_empty(
+  $$ select image_data from public.prototype_study_questions
+     where id = '21700000-0000-4000-8000-000000000003' $$,
+  'Knowing a question ID does not expose the image to the second account'
+);
+
+select throws_ok(
+  $$ insert into public.prototype_study_questions (id, user_id, question)
+     values ('21700000-0000-4000-8000-000000000004',
+       '21700000-0000-4000-8000-000000000001', 'Another user’s entry') $$,
+  '42501', null,
+  'The second account cannot create an entry for the owner'
+);
+
+select is_empty(
+  $$ delete from public.prototype_study_questions
+     where id = '21700000-0000-4000-8000-000000000003' returning id $$,
+  'The second account cannot remove the owner’s question'
+);
+
+reset role;
+set local role anon;
+reset request.jwt.claim.sub;
+
+select throws_ok(
+  $$ select * from public.prototype_study_questions $$,
+  '42501', null,
+  'A guest cannot read saved questions or images'
+);
+
+select throws_ok(
+  $$ insert into public.prototype_study_questions (id, user_id, question)
+     values ('21700000-0000-4000-8000-000000000004',
+       '21700000-0000-4000-8000-000000000001', 'Guest question') $$,
+  '42501', null,
+  'A guest cannot create saved questions'
+);
+
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = '21700000-0000-4000-8000-000000000001';
+
+select lives_ok(
+  $$ insert into public.prototype_study_questions
+     (id, user_id, question, image_data, image_description)
+     values ('21700000-0000-4000-8000-000000000004', '21700000-0000-4000-8000-000000000001',
+       'An unlinked question', 'data:image/png;base64,AAAA', 'A synthetic diagram') $$,
+  'The owner can save a question with an image and no passage'
+);
+
+select results_eq(
+  $$ delete from public.prototype_study_questions
+     where id = '21700000-0000-4000-8000-000000000004' returning image_description $$,
+  $$ values ('A synthetic diagram'::text) $$,
+  'Removing an unlinked question removes its image row'
+);
+
+reset role;
+delete from auth.users where id = '21700000-0000-4000-8000-000000000001';
+
+select is_empty(
+  $$ select * from public.prototype_study_questions
+     where id = '21700000-0000-4000-8000-000000000003' $$,
+  'Account deletion removes the question and its image'
+);
+
+select * from finish();
+rollback;

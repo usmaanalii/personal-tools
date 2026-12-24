@@ -17,9 +17,11 @@ flowchart TB
   relation_1["account_deletion.intents"]
   relation_2["auth.users"]
   relation_3["public.prototype_quran_vocabulary__known_words"]
+  relation_4["public.prototype_study_questions"]
   relation_1 -->|"intents_account_id_fkey"| relation_2
   relation_1 -->|"intents_audit_id_fkey"| relation_0
   relation_3 -->|"prototype_quran_vocabulary__known_words_user_id_fkey"| relation_2
+  relation_4 -->|"prototype_study_questions_user_id_fkey"| relation_2
 ```
 
 </details>
@@ -29,6 +31,7 @@ flowchart TB
 | <code>account_deletion.intents</code> | <code>auth.users</code> | <code>intents_account_id_fkey</code> |
 | <code>account_deletion.intents</code> | <code>account_deletion.audit</code> | <code>intents_audit_id_fkey</code> |
 | <code>public.prototype_quran_vocabulary__known_words</code> | <code>auth.users</code> | <code>prototype_quran_vocabulary__known_words_user_id_fkey</code> |
+| <code>public.prototype_study_questions</code> | <code>auth.users</code> | <code>prototype_study_questions_user_id_fkey</code> |
 
 ## <code>account_deletion.audit</code>
 
@@ -178,6 +181,61 @@ Enabled: Yes. Forced for owner: No.
 | --- | --- | --- | --- | --- | --- |
 | <code>known_words_owner_read</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>authenticated</code> | <code>((( SELECT auth.uid() AS uid) = user_id) AND (removal_id IS NULL))</code> | — |
 
+## <code>public.prototype_study_questions</code>
+
+Table
+
+| Column | Type | Default or generation | Nullable |
+| --- | --- | --- | --- |
+| <code>user_id</code> | <code>uuid</code> | — | No |
+| <code>id</code> | <code>uuid</code> | — | No |
+| <code>question</code> | <code>text</code> | — | No |
+| <code>answer</code> | <code>text</code> | — | Yes |
+| <code>edition</code> | <code>text</code> | — | Yes |
+| <code>page</code> | <code>integer</code> | — | Yes |
+| <code>surah</code> | <code>integer</code> | — | Yes |
+| <code>aayah</code> | <code>integer</code> | — | Yes |
+| <code>word</code> | <code>text</code> | — | Yes |
+| <code>image_data</code> | <code>text</code> | — | Yes |
+| <code>image_description</code> | <code>text</code> | — | Yes |
+| <code>created_at</code> | <code>timestamp with time zone</code> | <code>clock_timestamp()</code> | No |
+| <code>display_title</code> | <code>text</code> | — | Yes |
+| <code>favourite</code> | <code>boolean</code> | <code>false</code> | No |
+| <code>personal_note</code> | <code>text</code> | — | Yes |
+| <code>topics</code> | <code>text[]</code> | <code>&#x27;{}&#x27;::text[]</code> | No |
+
+### Constraints
+
+| Name | Definition |
+| --- | --- |
+| <code>prototype_study_questions_answer_check</code> | <code>CHECK ((char_length(answer) &lt;= 16000))</code> |
+| <code>prototype_study_questions_display_title_check</code> | <code>CHECK (((char_length(btrim(display_title)) &gt;= 1) AND (char_length(btrim(display_title)) &lt;= 280)))</code> |
+| <code>prototype_study_questions_personal_note_check</code> | <code>CHECK ((char_length(personal_note) &lt;= 16000))</code> |
+| <code>prototype_study_questions_pkey</code> | <code>PRIMARY KEY (user_id, id)</code> |
+| <code>prototype_study_questions_question_check</code> | <code>CHECK (((char_length(btrim(question)) &gt;= 1) AND (char_length(btrim(question)) &lt;= 280)))</code> |
+| <code>prototype_study_questions_topics_check</code> | <code>CHECK (((COALESCE(array_ndims(topics), 1) = 1) AND (cardinality(topics) &lt;= 10) AND (array_position(topics, NULL::text) IS NULL) AND (array_position(topics, &#x27;&#x27;::text) IS NULL) AND (topics = ((topics)::character varying(80)[])::text[])))</code> |
+| <code>prototype_study_questions_user_id_fkey</code> | <code>FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE</code> |
+| <code>study_question_image</code> | <code>CHECK ((((image_data IS NULL) AND (image_description IS NULL)) OR ((image_data IS NOT NULL) AND (image_description IS NOT NULL) AND ((char_length(btrim(image_description)) &gt;= 1) AND (char_length(btrim(image_description)) &lt;= 280)) AND (char_length(image_data) &lt;= 349554) AND (image_data ~ &#x27;^data:image/(png&#124;jpeg&#124;webp);base64,[A-Za-z0-9+/]+={0,2}$&#x27;::text))))</code> |
+| <code>study_question_location</code> | <code>CHECK (((num_nonnulls(edition, page, surah, aayah, word) = 0) OR ((num_nonnulls(edition, page, surah, aayah) = 4) AND (edition = &#x27;qul-1421h&#x27;::text) AND ((page &gt;= 1) AND (page &lt;= 604)) AND ((surah &gt;= 1) AND (surah &lt;= 114)) AND ((aayah &gt;= 1) AND (aayah &lt;= 286)) AND ((word IS NULL) OR (word ~ ((((&#x27;^&#x27;::text &#124;&#124; surah) &#124;&#124; &#x27;:&#x27;::text) &#124;&#124; aayah) &#124;&#124; &#x27;:[1-9][0-9]*$&#x27;::text))))))</code> |
+
+### Indexes
+
+| Name | Definition |
+| --- | --- |
+| <code>prototype_study_questions_library</code> | <code>CREATE INDEX prototype_study_questions_library ON public.prototype_study_questions USING btree (user_id, created_at DESC, id)</code> |
+| <code>prototype_study_questions_pkey</code> | <code>CREATE UNIQUE INDEX prototype_study_questions_pkey ON public.prototype_study_questions USING btree (user_id, id)</code> |
+
+### Row level security
+
+Enabled: Yes. Forced for owner: No.
+
+| Policy | Mode | Command | Roles | Using | With check |
+| --- | --- | --- | --- | --- | --- |
+| <code>study_questions_owner_create</code> | <code>PERMISSIVE</code> | <code>INSERT</code> | <code>authenticated</code> | — | <code>(( SELECT auth.uid() AS uid) = user_id)</code> |
+| <code>study_questions_owner_edit</code> | <code>PERMISSIVE</code> | <code>UPDATE</code> | <code>authenticated</code> | <code>(( SELECT auth.uid() AS uid) = user_id)</code> | <code>(( SELECT auth.uid() AS uid) = user_id)</code> |
+| <code>study_questions_owner_read</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>authenticated</code> | <code>(( SELECT auth.uid() AS uid) = user_id)</code> | — |
+| <code>study_questions_owner_remove</code> | <code>PERMISSIVE</code> | <code>DELETE</code> | <code>authenticated</code> | <code>(( SELECT auth.uid() AS uid) = user_id)</code> | — |
+
 ## <code>public.quran_mushaf_edition</code>
 
 Table
@@ -280,6 +338,26 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Column</code> | <code>public.design_history__decisions.question_id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.design_history__decisions.rationale</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.design_history__decisions.record_id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.aayah</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.answer</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.answer</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.display_title</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.display_title</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.edition</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.favourite</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.favourite</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.image_data</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.image_description</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.page</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.personal_note</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.personal_note</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.question</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.surah</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.topics</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.topics</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.user_id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_study_questions.word</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.quran_mushaf_page_one.retained</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Column</code> | <code>public.quran_mushaf_page_one.revision</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Relation</code> | <code>public.design_history__decisions</code> | <code>anon</code> | <code>postgres</code> | <code>SELECT</code> | No |
@@ -301,6 +379,16 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
 | <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
 | <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>authenticated</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>service_role</code> | <code>postgres</code> | <code>MAINTAIN</code> | No |
+| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>service_role</code> | <code>postgres</code> | <code>REFERENCES</code> | No |
+| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
+| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Relation</code> | <code>public.quran_mushaf_edition</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
 | <code>Relation</code> | <code>public.quran_mushaf_edition</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Relation</code> | <code>public.quran_mushaf_page_one</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |

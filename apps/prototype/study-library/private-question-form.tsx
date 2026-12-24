@@ -1,0 +1,204 @@
+import { Button, Input } from '@scratch-pages/ui'
+import { useEffect, useRef, useState } from 'react'
+import {
+  answerLimit,
+  imageDescriptionLimit,
+  imageSizeLimit,
+  questionLimit,
+  type QuestionContent,
+} from './private-questions'
+
+const imageTypes = ['image/png', 'image/jpeg', 'image/webp']
+const fieldClass =
+  'w-full rounded-ui-control border border-ui-border bg-ui-background px-3 py-2'
+
+async function readImage(file: File) {
+  if (
+    !imageTypes.includes(file.type) ||
+    file.size === 0 ||
+    file.size > imageSizeLimit
+  )
+    throw new Error('Choose a PNG, JPEG or WebP image up to 256 KiB.')
+
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === 'string') resolve(reader.result)
+      else reject(new Error('Could not read the image.'))
+    }
+    reader.onerror = () => reject(new Error('Could not read the image.'))
+    reader.readAsDataURL(file)
+  })
+}
+
+export function PrivateQuestionForm({
+  passage,
+  busy,
+  saveFailed,
+  onSave,
+  onCancel,
+}: {
+  readonly passage?:
+    | { readonly reference: string; readonly word: string }
+    | undefined
+  readonly busy: boolean
+  readonly saveFailed: boolean
+  readonly onSave: (
+    content: QuestionContent,
+    wholeAayah: boolean,
+  ) => Promise<void>
+  readonly onCancel: () => void
+}) {
+  const questionInput = useRef<HTMLInputElement>(null)
+  const retryButton = useRef<HTMLButtonElement>(null)
+  const [file, setFile] = useState<File>()
+  const [submitted, setSubmitted] = useState<{
+    readonly content: QuestionContent
+    readonly wholeAayah: boolean
+  }>()
+  const [reading, setReading] = useState(false)
+  const [error, setError] = useState<string>()
+  const disabled = busy || reading
+  const fieldsDisabled = disabled || Boolean(submitted)
+
+  useEffect(() => {
+    questionInput.current?.focus()
+  }, [])
+  useEffect(() => {
+    if (saveFailed && !disabled) retryButton.current?.focus()
+  }, [saveFailed, disabled])
+
+  async function submit(form: HTMLFormElement) {
+    const fields = new FormData(form)
+    const wholeAayah = fields.get('scope') === 'aayah'
+    const question = String(fields.get('question') ?? '').trim()
+    const answer = String(fields.get('answer') ?? '').trim() || null
+    const imageDescription = file
+      ? String(fields.get('description') ?? '').trim()
+      : null
+
+    if (!question || imageDescription === '') {
+      setError(!question ? 'Enter a question.' : 'Describe the image.')
+      return
+    }
+
+    setReading(true)
+    setError(undefined)
+
+    try {
+      const imageData = file ? await readImage(file) : null
+
+      const content = {
+        question,
+        answer,
+        image_data: imageData,
+        image_description: imageDescription,
+      }
+      setSubmitted({ content, wholeAayah })
+      await onSave(content, wholeAayah)
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : 'Could not read the image.',
+      )
+    } finally {
+      setReading(false)
+    }
+  }
+
+  return (
+    <form
+      className="grid gap-3 rounded-ui-card border border-ui-border bg-ui-surface p-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (disabled) return
+
+        if (submitted) void onSave(submitted.content, submitted.wholeAayah)
+        else void submit(event.currentTarget)
+      }}
+    >
+      {passage && (
+        <fieldset className="grid gap-2 border-0 p-0" disabled={fieldsDisabled}>
+          <legend className="font-semibold">
+            Attach to {passage.reference}
+          </legend>
+          <div className="flex flex-wrap gap-4">
+            <label className="flex min-h-11 items-center gap-2">
+              <input type="radio" name="scope" value="word" defaultChecked />
+              Word <bdi lang="ar">{passage.word}</bdi>
+            </label>
+            <label className="flex min-h-11 items-center gap-2">
+              <input type="radio" name="scope" value="aayah" /> Aayah
+            </label>
+          </div>
+        </fieldset>
+      )}
+      <div className="grid gap-1">
+        <label htmlFor="study-question">Question</label>
+        <Input
+          id="study-question"
+          name="question"
+          ref={questionInput}
+          dir="auto"
+          maxLength={questionLimit}
+          required
+          disabled={fieldsDisabled}
+        />
+      </div>
+      <div className="grid gap-1">
+        <label htmlFor="study-answer">Answer (optional)</label>
+        <textarea
+          id="study-answer"
+          name="answer"
+          dir="auto"
+          rows={3}
+          maxLength={answerLimit}
+          disabled={fieldsDisabled}
+          className={fieldClass}
+        />
+      </div>
+      <div className="grid gap-1">
+        <label htmlFor="study-image">Private image (optional)</label>
+        <input
+          id="study-image"
+          type="file"
+          accept={imageTypes.join(',')}
+          aria-describedby="study-image-limit"
+          className="w-full"
+          disabled={fieldsDisabled}
+          onChange={(event) => setFile(event.currentTarget.files?.[0])}
+        />
+        <small id="study-image-limit">PNG, JPEG or WebP, up to 256 KiB.</small>
+      </div>
+      {file && (
+        <div className="grid gap-1">
+          <label htmlFor="study-image-description">Image description</label>
+          <Input
+            id="study-image-description"
+            name="description"
+            dir="auto"
+            maxLength={imageDescriptionLimit}
+            required
+            disabled={fieldsDisabled}
+          />
+        </div>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {saveFailed && (
+        <p role="alert">Could not save your question. Try again.</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" ref={retryButton} disabled={disabled}>
+          {disabled ? 'Saving…' : saveFailed ? 'Retry save' : 'Save question'}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={disabled}
+          onClick={onCancel}
+        >
+          Cancel
+        </Button>
+      </div>
+    </form>
+  )
+}

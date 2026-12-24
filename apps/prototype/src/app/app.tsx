@@ -38,6 +38,7 @@ const QuranReader = lazy(() => import('../../quran/quran-reader'))
 const VocabularyReader = lazy(
   () => import('../../quran-vocabulary/vocabulary-reader'),
 )
+const PrivateStudy = lazy(() => import('../../study-library/private-study'))
 const MushafLab = lazy(() => import('../../mushaf/mushaf-lab'))
 const MushafInteractionLab = lazy(
   () => import('../../mushaf-interaction/mushaf-interaction-lab'),
@@ -170,7 +171,7 @@ function PrototypeRoute({
     const vocabularyWord =
       vocabularySignIn?.kind === 'word' ? vocabularySignIn : undefined
     const reauthenticate =
-      vocabularyWord &&
+      route === 'sign-in' &&
       new URLSearchParams(window.location.search).get('reason') === 'expired'
     const accountSession = reauthenticate ? guestSession : session
     const signedIn = accountSession?.status === 'authenticated'
@@ -209,8 +210,13 @@ function PrototypeRoute({
       )
     }
 
-    const title =
-      route === 'profile' ? 'Profile' : signedIn ? 'Account' : 'Sign in'
+    const title = reauthenticate
+      ? 'Sign in again'
+      : route === 'profile'
+        ? 'Profile'
+        : signedIn
+          ? 'Account'
+          : 'Sign in'
 
     return (
       <main
@@ -248,6 +254,21 @@ function PrototypeRoute({
           {returnLabel}
         </a>
       </main>
+    )
+  }
+
+  if (route === 'study-library') {
+    return (
+      <Suspense
+        fallback={
+          <RouteLoading
+            title="Study Library"
+            message="Loading Study Library…"
+          />
+        }
+      >
+        <PrivateStudy getAccessToken={auth?.getVocabularyAccessToken} />
+      </Suspense>
     )
   }
 

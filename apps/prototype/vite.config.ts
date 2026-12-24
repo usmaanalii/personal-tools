@@ -107,6 +107,7 @@ export default defineConfig({
           privacy: resolve(appRoot, 'privacy/index.html'),
           terms: resolve(appRoot, 'terms/index.html'),
         }),
+        studyLibrary: resolve(appRoot, 'study-library/index.html'),
         mushaf: resolve(appRoot, 'mushaf/index.html'),
         mushafInteraction: resolve(appRoot, 'mushaf-interaction/index.html'),
         ...(includeQuranComMushafPreview && {

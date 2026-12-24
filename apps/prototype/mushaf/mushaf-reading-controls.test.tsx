@@ -291,3 +291,19 @@ it('updates the revealed toolbar when the session resolves and keeps it hidden o
 
   expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
 })
+
+it('links from the QUL controls to study the current Mushaf page', async () => {
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  render(<MushafLab />)
+  const user = userEvent.setup()
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Show page controls' }),
+  )
+
+  expect(screen.getByRole('link', { name: 'Study this page' })).toHaveAttribute(
+    'href',
+    `${import.meta.env.BASE_URL}study-library/?page=1`,
+  )
+})

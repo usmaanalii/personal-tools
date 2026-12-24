@@ -460,6 +460,14 @@ delivery path to verify Foundation edition fidelity. Standalone
 Storybook serves the prepared pairs under its own `qul/` directory. The combined Pages build shares
 Prototype's published pairs with the catalogue.
 
+## Study Library
+
+From the QUL Mushaf layout lab, open the page controls and choose **Study this page**. Select a word and choose whether the question is about that word or the whole aayah. **Page notes** lists the private questions linked to the current page. Open **Library** to save an unlinked question or filter saved questions.
+
+Sign in with the shared Prototype account to save questions. You can add an answer and one described PNG, JPEG or WebP image up to 256 KiB. A question without an answer shows **Unanswered**. The original question and passage stay attached when you set a display title, favourite it, or add topics and a personal note. **Undo removal** is available in the current view after removal.
+
+Use the usual public `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` settings and apply the Study Library database migration before building or deploying the frontend. Serve the built `study-library/index.html` at the same base path as the other Prototype routes. Use `pnpm --filter prototype test study-library` for the page tests and `supabase test db supabase/tests/database/study-library` for the local database policies. [Private data API](study-library/README.md)
+
 ## Adding a prototype route
 
 Use [Mushaf Interaction](mushaf-interaction/) as the pattern. Create a

@@ -7,6 +7,7 @@
 @source "../../quran-data-coverage";
 @source "../../quran";
 @source "../../quran-vocabulary";
+@source "../../study-library";
 @source not "../../**/*.stories.*";
 @source not "../../**/*.test.*";
 @source not "../../**/*.test-data.*";
