@@ -8,6 +8,14 @@ When writing a question from the Mushaf, choose **Add Mushaf location** to link 
 
 Study starts in QUL 1421H. The Mushaf source control can locate the passage in Quran Foundation 1441H using its own page assets. A matching canonical word reference and spelling keep the exact highlight. If only the aayah can be verified, the Study Library identifies it and explains why the word is unmarked. A failed switch leaves the current page visible and offers a retry. The configured Foundation preview determines which pages are available.
 
+Open a saved question to add a follow-up with its own title and link. The parent lists its follow-ups, and the follow-up links back to the parent. Removing the parent leaves the follow-up readable. **Edit question** can correct the current answer. Expand **Superseded answers** to see previous wording and the dates it was replaced.
+
+Use **Edit question** to add a quotation, memory cue, book citation or source URL. Choose **I checked this source** after checking a citation yourself. Editing the supported answer or quotation clears the check and leaves the citation attached.
+
+In Library, choose **Paste a ChatGPT answer** for the version 1 capture instruction and sample. Preview the JSON, check the matched QUL positions, and edit the question, summary or explanation before saving. A missing or ambiguous word stays unlinked. The preview keeps tables, diagrams, shapes, charts and image references in order. Attach images privately or keep their descriptions. Use a text fallback for unsupported blocks. Pasting the same submission again keeps its existing saved entry.
+
+When a manual or pasted draft shares a phrase or passage with a saved question, you can open the existing entry, save the draft as its follow-up, or keep both. Return to the draft to continue editing. If the lookup fails, you can return and retry or save without comparing.
+
 ## Data API
 
 The Prototype calls `/rest/v1/prototype_study_questions` on its configured Supabase project. Requests carry the public API key and the signed-in user's bearer token. The database applies row-level security to each operation. A second account cannot access a row by guessing its question ID.
@@ -21,7 +29,9 @@ The Prototype calls `/rest/v1/prototype_study_questions` on its configured Supab
 
 `question` holds the original cue of up to 280 characters. Store the original `page`, `surah`, `aayah` and `edition` for a Mushaf capture. The editions are `qul-1421h` and `foundation-1441h`. `word` holds the optional canonical word reference in `surah:aayah:word` form. Additional confirmed references use the `passages` array with `surah`, `start` and `end` for each aayah or inclusive range. A captured passage includes a `location` with `edition`, `page` and an optional one-based `occurrence`. A word occurrence requires a single aayah. Typed references omit `location`. An unlinked draft has null location fields and an empty `passages` array. Displaying a different edition leaves the saved locations intact.
 
-Editable fields are `display_title`, `answer`, `favourite`, `topics` and `personal_note`. The database grants update access to those columns. Topics preserve their display spelling.
+Editable fields are `display_title`, `answer`, `answer_support`, `favourite`, `topics` and `personal_note`. Topics preserve their display spelling. An answer update archives the previous text. Answer and citation edits filter on the opaque `answer_revision` so a check submitted from an older copy cannot mark a newer answer as checked.
+
+On capture, `parent_id` can point to an existing question in the same account. The parent must exist before the follow-up insert, including in a bulk request. The database clears the parent reference when that question is removed. `answer_support` separates quotation, memory cue and sources from the analysis in `answer`. `capture_details` stores the pasted summary, ordered visual blocks, reported Qaf works and unresolved references. The capture preview checks a supplied word against the QUL data before adding a confirmed location.
 
 An optional `image_data` field holds a PNG, JPEG or WebP data URL with a matching `image_description`. The encoded image is part of the same private row. Deleting the row removes the image. Undo submits the deleted row with its original question ID from the current browser view. Deleting the account cascades to its questions and images. The browser keeps the active account's data in memory and requests it with caching disabled.
 

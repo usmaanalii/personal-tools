@@ -23,9 +23,14 @@ import {
   type QuestionContent,
   type QuestionUpdate,
   studyPath,
+  StudyAnswerChangedError,
   StudySessionExpiredError,
 } from './study-question-client'
 import { StudyQuestionEditor } from './study-question-editor'
+import { StudyAnswerSources, StudyQafEvidence } from './study-answer-sources'
+import { StudyImportForm } from './study-import-form'
+import { StudyVisualAnswer } from './study-visual-answer'
+import { findRelatedQuestions } from './study-search'
 import { StudyQuestionList } from './study-question-list'
 import { StudyQuestionForm } from './study-question-form'
 import {
@@ -61,6 +66,11 @@ type OpenQuestion = {
   readonly previousAyah: string | undefined
   readonly previousAlternate?: AlternateMushaf | undefined
 }
+
+const revisionDateFormat = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'medium',
+  timeZone: 'UTC',
+})
 
 function getStudyPage() {
   const page = Number(new URLSearchParams(window.location.search).get('page'))
@@ -160,6 +170,8 @@ function AccountStudy({
   const [sessionExpired, setSessionExpired] = useState(false)
   const [draft, setDraft] = useState<{
     readonly id: string
+    readonly parentId?: string
+    readonly importing?: boolean
     readonly word?: MushafWordActivation
     readonly origin?: {
       readonly page: number
@@ -178,6 +190,16 @@ function AccountStudy({
   const [libraryReturn, setLibraryReturn] = useState<OpenQuestion>()
   const [saving, setSaving] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
+  const [comparison, setComparison] = useState<{
+    readonly content: QuestionContent
+    readonly wholeAayah: boolean
+    readonly importId: string | undefined
+    readonly matches: ReturnType<typeof findRelatedQuestions>
+    readonly lookupFailed: boolean
+    readonly openedId?: string
+  }>()
+  const comparisonHeading = useRef<HTMLHeadingElement>(null)
+  const comparisonTrigger = useRef<HTMLElement>(null)
   const detailHeading = useRef<HTMLHeadingElement>(null)
   const pendingPassageFocus = useRef<string | null>(null)
   const focusOriginalWord = useCallback(
@@ -198,10 +220,18 @@ function AccountStudy({
   const directQuestion = directView
     ? questions?.find(({ id }) => id === requestedQuestion)
     : undefined
-  const detail = open
-    ? questions?.find(({ id }) => id === open.id)
-    : directQuestion
+  const detail = comparison?.openedId
+    ? questions?.find(({ id }) => id === comparison.openedId)
+    : open
+      ? questions?.find(({ id }) => id === open.id)
+      : directQuestion
   const detailId = detail?.id
+  const parent = detail?.parent_id
+    ? questions?.find(({ id }) => id === detail.parent_id)
+    : undefined
+  const followUps = detail
+    ? questions?.filter(({ parent_id }) => parent_id === detail.id)
+    : undefined
   const shownPage = alternate?.number ?? page
   const shownEdition = alternate?.source.edition ?? 'qul-1421h'
   const shownChoice = shownEdition === 'qul-1421h' ? 'tarteel' : 'quran-com'
@@ -364,16 +394,91 @@ function AccountStudy({
   }, [client])
 
   useEffect(() => {
-    if (detailId) detailHeading.current?.focus()
     setFavouriteStatus('idle')
     setRemovalStatus('idle')
-  }, [detailId])
+    if (comparison?.openedId) {
+      const frame = requestAnimationFrame(() => detailHeading.current?.focus())
+
+      return () => cancelAnimationFrame(frame)
+    }
+
+    if (detailId) detailHeading.current?.focus()
+  }, [detailId, comparison?.openedId])
 
   useEffect(() => {
     if (removed) undoButton.current?.focus()
   }, [removed])
 
-  async function saveQuestion(content: QuestionContent, wholeAayah: boolean) {
+  async function reviewQuestion(
+    content: QuestionContent,
+    wholeAayah: boolean,
+    importId?: string,
+  ) {
+    if (!draft) return
+
+    const trigger = document.activeElement
+    const signal = lifetime.current?.signal
+    if (!signal) return
+
+    let rows = questions
+    if (!rows) {
+      setSaving(true)
+
+      try {
+        rows = await client.list(signal)
+        if (!signal.aborted) {
+          setQuestions(rows)
+          setLoadFailed(false)
+        }
+      } catch (error) {
+        if (error instanceof StudySessionExpiredError && !signal.aborted) {
+          setSessionExpired(true)
+          return
+        }
+      } finally {
+        if (!signal.aborted) setSaving(false)
+      }
+    }
+
+    if (signal.aborted) return
+
+    const [surah, aayah] = draft.word?.ref.split(':').map(Number) ?? []
+    const matches = findRelatedQuestions(
+      {
+        id: importId ?? draft.id,
+        question: content.question,
+        answer: content.answer,
+        passages: [...draft.locations, ...(content.passages ?? [])],
+        surah: surah ?? null,
+        aayah: aayah ?? null,
+      },
+      rows ?? [],
+    ).filter(({ id }) => id !== draft.parentId)
+    if (rows && !matches.length) {
+      await saveQuestion(content, wholeAayah, importId)
+      return
+    }
+
+    comparisonTrigger.current = trigger instanceof HTMLElement ? trigger : null
+    setComparison({
+      content,
+      wholeAayah,
+      importId,
+      matches,
+      lookupFailed: !rows,
+    })
+    setSaveFailed(false)
+    requestAnimationFrame(() => comparisonHeading.current?.focus())
+
+    return 'review' as const
+  }
+
+  async function saveQuestion(
+    content: QuestionContent,
+    wholeAayah: boolean,
+    importId?: string,
+    parentId = draft?.parentId,
+  ) {
     const signal = lifetime.current?.signal
     if (!draft || !signal || saving) return
 
@@ -385,8 +490,9 @@ function AccountStudy({
     try {
       await client.save(
         {
-          id: draft.id,
+          id: importId ?? draft.id,
           ...content,
+          ...(parentId && { parent_id: parentId }),
           ...(passages.length > 0 && { passages }),
           page: draft.origin?.page ?? null,
           edition: draft.origin?.edition ?? null,
@@ -402,6 +508,7 @@ function AccountStudy({
       setQuestions(rows)
       setLoadFailed(false)
       setDraft(undefined)
+      setComparison(undefined)
       if (
         wholeAayah &&
         surah &&
@@ -526,18 +633,26 @@ function AccountStudy({
     }
   }
 
-  async function updateQuestion(id: string, changes: QuestionUpdate) {
+  async function updateQuestion(
+    question: StudyQuestion,
+    changes: QuestionUpdate,
+  ) {
     const signal = lifetime.current?.signal
     if (!signal) throw new Error('Question unavailable.')
 
     try {
-      const updated = await client.update(id, changes, signal)
+      const updated = await client.update(question, changes, signal)
       if (signal.aborted) return
 
       setQuestions((rows) =>
-        rows?.map((row) => (row.id === id ? updated : row)),
+        rows?.map((row) => (row.id === question.id ? updated : row)),
       )
     } catch (error) {
+      if (error instanceof StudyAnswerChangedError && !signal.aborted) {
+        const rows = await client.list(signal)
+        if (!signal.aborted) setQuestions(rows)
+      }
+
       if (error instanceof StudySessionExpiredError && !signal.aborted)
         setSessionExpired(true)
       throw error
@@ -548,7 +663,7 @@ function AccountStudy({
     setFavouriteStatus('saving')
 
     try {
-      await updateQuestion(question.id, { favourite: !question.favourite })
+      await updateQuestion(question, { favourite: !question.favourite })
       setFavouriteStatus('idle')
     } catch {
       setFavouriteStatus('failed')
@@ -791,54 +906,178 @@ function AccountStudy({
           New unlinked question
         </Button>
       )}
-      {draft && (
-        <StudyQuestionForm
-          key={draft.id}
-          passage={
-            draft.word && {
-              reference: draft.word.ref.split(':').slice(0, 2).join(':'),
-              word: draft.word.text,
-            }
-          }
-          busy={saving}
-          saveFailed={saveFailed}
-          locationPicker={
-            draft.origin && !library
-              ? {
-                  locations: draft.locations,
-                  active: addingLocation,
-                  buttonRef: addLocationButton,
-                  onToggle: () => {
-                    setAddingLocation(!addingLocation)
-                    if (!addingLocation) {
-                      setCaptureAayah(false)
-                      requestAnimationFrame(() =>
-                        locationPageInput.current?.focus(),
-                      )
-                    }
-                  },
-                  onRemove: (key) =>
-                    setDraft({
-                      ...draft,
-                      locations: draft.locations.filter(
-                        (passage) => studyPassageKey(passage) !== key,
-                      ),
-                    }),
-                }
-              : undefined
-          }
-          onSave={saveQuestion}
-          onCancel={() => {
-            setDraft(undefined)
-            setAddingLocation(false)
-            requestAnimationFrame(() =>
-              (draft.trigger.isConnected
-                ? draft.trigger
-                : sourceSelect.current
-              )?.focus(),
-            )
+      {library && !directView && (
+        <Button
+          variant="outline"
+          className="justify-self-start"
+          disabled={Boolean(draft)}
+          onClick={(event) => {
+            setDraft({
+              importing: true,
+              id: crypto.randomUUID(),
+              trigger: event.currentTarget,
+              locations: [],
+            })
+            setSaveFailed(false)
           }}
-        />
+        >
+          Paste a ChatGPT answer
+        </Button>
+      )}
+      {draft?.importing && (
+        <div hidden={Boolean(comparison)}>
+          <StudyImportForm
+            busy={saving}
+            saveFailed={saveFailed}
+            onSave={(content, id) => reviewQuestion(content, false, id)}
+            onCancel={() => {
+              setDraft(undefined)
+              requestAnimationFrame(() => draft.trigger.focus())
+            }}
+          />
+        </div>
+      )}
+      {draft && !draft.importing && (
+        <div hidden={Boolean(comparison)}>
+          <StudyQuestionForm
+            key={draft.id}
+            followUp={Boolean(draft.parentId)}
+            passage={
+              draft.word && {
+                reference: draft.word.ref.split(':').slice(0, 2).join(':'),
+                word: draft.word.text,
+              }
+            }
+            busy={saving}
+            saveFailed={saveFailed}
+            locationPicker={
+              draft.origin && !library
+                ? {
+                    locations: draft.locations,
+                    active: addingLocation,
+                    buttonRef: addLocationButton,
+                    onToggle: () => {
+                      setAddingLocation(!addingLocation)
+                      if (!addingLocation) {
+                        setCaptureAayah(false)
+                        requestAnimationFrame(() =>
+                          locationPageInput.current?.focus(),
+                        )
+                      }
+                    },
+                    onRemove: (key) =>
+                      setDraft({
+                        ...draft,
+                        locations: draft.locations.filter(
+                          (passage) => studyPassageKey(passage) !== key,
+                        ),
+                      }),
+                  }
+                : undefined
+            }
+            onSave={reviewQuestion}
+            onCancel={() => {
+              setDraft(undefined)
+              setAddingLocation(false)
+              requestAnimationFrame(() =>
+                (draft.trigger.isConnected
+                  ? draft.trigger
+                  : sourceSelect.current
+                )?.focus(),
+              )
+            }}
+          />
+        </div>
+      )}
+      {comparison && (
+        <section
+          aria-label="Related questions"
+          className="grid gap-2 rounded-ui-card border border-ui-border bg-ui-surface p-4"
+        >
+          <h2
+            ref={comparisonHeading}
+            tabIndex={-1}
+            className="font-ui-heading text-lg font-semibold"
+          >
+            Related questions
+          </h2>
+          {!comparison.openedId && comparison.matches.length > 0 && (
+            <ul className="grid gap-3">
+              {comparison.matches.map((match) => (
+                <li key={match.id}>
+                  <p className="wrap-anywhere font-semibold" dir="auto">
+                    {match.title}
+                  </p>
+                  <p className="wrap-anywhere" dir="auto">
+                    {match.match}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      disabled={saving}
+                      onClick={() =>
+                        setComparison({ ...comparison, openedId: match.id })
+                      }
+                    >
+                      Open existing
+                    </Button>
+                    <Button
+                      variant="outline"
+                      disabled={saving}
+                      onClick={() =>
+                        void saveQuestion(
+                          comparison.content,
+                          comparison.wholeAayah,
+                          comparison.importId,
+                          match.id,
+                        )
+                      }
+                    >
+                      Add as follow-up
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {comparison.lookupFailed && (
+            <p role="alert">
+              Could not look up related questions. Your draft is still here.
+            </p>
+          )}
+          {saveFailed && (
+            <p role="alert">Could not save your question. Try again.</p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {!comparison.openedId && (
+              <Button
+                disabled={saving}
+                onClick={() =>
+                  void saveQuestion(
+                    comparison.content,
+                    comparison.wholeAayah,
+                    comparison.importId,
+                  )
+                }
+              >
+                {comparison.lookupFailed
+                  ? 'Save without comparison'
+                  : 'Keep both'}
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              disabled={saving}
+              onClick={() => {
+                setComparison(undefined)
+                setSaveFailed(false)
+                requestAnimationFrame(() => comparisonTrigger.current?.focus())
+              }}
+            >
+              Return to draft
+            </Button>
+          </div>
+        </section>
       )}
       {!directView && (library || libraryReturn) && (
         <div hidden={!library}>
@@ -948,6 +1187,33 @@ function AccountStudy({
               {detail.question}
             </p>
           )}
+          {detail.capture_details?.summary && (
+            <p
+              className="whitespace-pre-wrap wrap-anywhere font-semibold"
+              dir="auto"
+            >
+              {detail.capture_details.summary}
+            </p>
+          )}
+          {Boolean(detail.capture_details?.unlinked_references?.length) && (
+            <ul aria-label="Unlinked references" className="grid gap-2">
+              {detail.capture_details?.unlinked_references?.map(
+                ({ reference, word, message }, index) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: Supplied references retain their captured order.
+                  <li key={index}>
+                    <bdi>{reference}</bdi>
+                    {word && (
+                      <>
+                        {' '}
+                        · <bdi lang="ar">{word}</bdi>
+                      </>
+                    )}{' '}
+                    · {message}
+                  </li>
+                ),
+              )}
+            </ul>
+          )}
           {Boolean(detail.passages?.length) && (
             <ul aria-label="Confirmed passages">
               {detail.passages?.map((passage) => (
@@ -993,9 +1259,66 @@ function AccountStudy({
               ))}
             </ul>
           )}
-          <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
-            {detail.answer ?? 'Unanswered'}
-          </p>
+          {detail.answer_support?.quotation && (
+            <section aria-label="Quotation">
+              <h3 className="font-semibold">Quotation</h3>
+              <blockquote
+                className="mx-0 whitespace-pre-wrap wrap-anywhere"
+                dir="auto"
+              >
+                {detail.answer_support.quotation}
+              </blockquote>
+            </section>
+          )}
+          <section aria-label="Analysis">
+            {detail.answer_support && (
+              <h3 className="font-semibold">Analysis</h3>
+            )}
+            <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
+              {detail.answer ?? 'Unanswered'}
+            </p>
+          </section>
+          {detail.answer_support?.memory_cue && (
+            <section aria-label="Memory cue">
+              <h3 className="font-semibold">Memory cue</h3>
+              <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
+                {detail.answer_support.memory_cue}
+              </p>
+            </section>
+          )}
+          {detail.capture_details?.blocks && (
+            <StudyVisualAnswer blocks={detail.capture_details.blocks} />
+          )}
+          <StudyAnswerSources
+            key={`sources-${detail.id}`}
+            support={detail.answer_support}
+            onUpdate={(support) =>
+              updateQuestion(detail, { answer_support: support })
+            }
+          />
+          {detail.capture_details && (
+            <StudyQafEvidence works={detail.capture_details.qaf_works} />
+          )}
+          {Boolean(detail.archived_answers?.length) && (
+            <details className="my-3">
+              <summary className="min-h-11 cursor-pointer py-2">
+                Superseded answers
+              </summary>
+              <ol aria-label="Superseded answers" className="grid gap-3">
+                {detail.archived_answers?.map(({ answer, superseded_at }) => (
+                  <li key={superseded_at}>
+                    Superseded on{' '}
+                    <time dateTime={superseded_at}>
+                      {revisionDateFormat.format(new Date(superseded_at))}
+                    </time>
+                    <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
+                      {answer}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
           {Boolean(detail.topics?.length) && (
             <ul
               aria-label="Topics"
@@ -1026,6 +1349,46 @@ function AccountStudy({
               className="max-h-80 max-w-full object-contain"
             />
           )}
+          {parent && (
+            <p>
+              Parent question{' '}
+              <a
+                className="inline-block min-h-11 wrap-anywhere py-2 text-ui-primary underline"
+                href={`${studyPath}?question=${parent.id}`}
+              >
+                <bdi>{parent.display_title ?? parent.question}</bdi>
+              </a>
+            </p>
+          )}
+          {Boolean(followUps?.length) && (
+            <ul aria-label="Follow-up questions">
+              {followUps?.map((child) => (
+                <li key={child.id}>
+                  <a
+                    className="inline-block min-h-11 wrap-anywhere py-2 text-ui-primary underline"
+                    href={`${studyPath}?question=${child.id}`}
+                  >
+                    <bdi>{child.display_title ?? child.question}</bdi>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Button
+            variant="outline"
+            disabled={Boolean(draft)}
+            onClick={(event) => {
+              setDraft({
+                id: crypto.randomUUID(),
+                parentId: detail.id,
+                trigger: event.currentTarget,
+                locations: [],
+              })
+              setSaveFailed(false)
+            }}
+          >
+            Add follow-up
+          </Button>
           <Button
             variant="outline"
             aria-pressed={Boolean(detail.favourite)}
@@ -1040,7 +1403,7 @@ function AccountStudy({
           <StudyQuestionEditor
             key={detail.id}
             question={detail}
-            onUpdate={(changes) => updateQuestion(detail.id, changes)}
+            onUpdate={(changes) => updateQuestion(detail, changes)}
           />
           <Button
             variant="outline"

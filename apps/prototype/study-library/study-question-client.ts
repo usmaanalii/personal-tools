@@ -2,6 +2,8 @@ import { z } from 'zod'
 import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
 import { getSupabaseConfig } from '../src/app/supabase-config'
 import { passageSchema, studyEditionSchema } from './study-passages'
+import { citationUrlSchema } from './study-source-url'
+import { imageDataSchema, visualBlockSchema } from './study-visual-blocks'
 
 export const studyPath = `${import.meta.env.BASE_URL}study-library/`
 
@@ -11,24 +13,78 @@ export const topicLimit = 10
 export const topicLength = 80
 export const imageDescriptionLimit = 280
 export const imageSizeLimit = 256 * 1024
+export const citationLength = 280
+
+const sourceIdentity = z.object({
+  id: z.uuid(),
+  checked: z.boolean().optional(),
+})
+
+const bookSource = z.object({
+  kind: z.literal('book'),
+  book: z.string().min(1).max(citationLength),
+  author: z.string().min(1).max(citationLength),
+  locator: z.string().min(1).max(citationLength),
+})
+
+const webSource = z.object({
+  kind: z.literal('web'),
+  url: citationUrlSchema,
+})
+
+export const suppliedSourceSchema = z.discriminatedUnion('kind', [
+  bookSource,
+  webSource,
+])
+const sourceSchema = z.discriminatedUnion('kind', [
+  sourceIdentity.extend(bookSource.shape),
+  sourceIdentity.extend(webSource.shape),
+])
 const questionBatchSize = 100
 
 const contentSchema = z.object({
   question: z.string().max(questionLimit),
   answer: z.string().max(answerLimit).nullable(),
-  image_data: z
-    .string()
-    .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/u)
-    .max(349_554)
-    .nullish(),
+  image_data: imageDataSchema.nullish(),
   image_description: z.string().max(imageDescriptionLimit).nullish(),
   passages: passageSchema.array().optional(),
+  capture_details: z
+    .object({
+      summary: z.string().max(answerLimit),
+      qaf_works: z.string().min(1).max(citationLength).array(),
+      blocks: visualBlockSchema.array().optional(),
+      unlinked_references: z
+        .object({
+          reference: z.string().max(citationLength),
+          word: z.string().max(citationLength).optional(),
+          message: z.string().max(citationLength),
+        })
+        .array()
+        .optional(),
+    })
+    .nullish(),
+  answer_support: z
+    .object({
+      quotation: z.string().max(answerLimit),
+      memory_cue: z.string().max(answerLimit),
+      sources: sourceSchema.array(),
+    })
+    .nullish(),
 })
 
 export type QuestionContent = z.infer<typeof contentSchema>
 
 const questionSchema = contentSchema.extend({
   id: z.uuid(),
+  parent_id: z.uuid().nullish(),
+  answer_revision: z.uuid().optional(),
+  archived_answers: z
+    .object({
+      answer: z.string().max(answerLimit),
+      superseded_at: z.iso.datetime({ offset: true }),
+    })
+    .array()
+    .optional(),
   display_title: z.string().max(questionLimit).nullish(),
   favourite: z.boolean().optional(),
   topics: z.string().min(1).max(topicLength).array().max(topicLimit).optional(),
@@ -45,7 +101,12 @@ export type StudyQuestion = z.infer<typeof questionSchema>
 export type QuestionUpdate = Partial<
   Pick<
     StudyQuestion,
-    'display_title' | 'answer' | 'favourite' | 'topics' | 'personal_note'
+    | 'display_title'
+    | 'answer'
+    | 'answer_support'
+    | 'favourite'
+    | 'topics'
+    | 'personal_note'
   >
 >
 
@@ -57,9 +118,11 @@ type QuestionRequest =
       readonly method: 'PATCH'
       readonly id: string
       readonly changes: QuestionUpdate
+      readonly revision: string | undefined
     }
 
 export class StudySessionExpiredError extends Error {}
+export class StudyAnswerChangedError extends Error {}
 
 export function createStudyQuestionClient(
   accountId: string,
@@ -89,10 +152,16 @@ export function createStudyQuestionClient(
       url.searchParams.set('id', `eq.${operation.id}`)
       url.searchParams.set('user_id', `eq.${accountId}`)
     }
+    if (operation.method === 'PATCH' && operation.revision)
+      url.searchParams.set('answer_revision', `eq.${operation.revision}`)
 
     const body =
       operation.method === 'POST'
-        ? { ...operation.question, user_id: accountId }
+        ? {
+            ...operation.question,
+            answer_revision: undefined,
+            user_id: accountId,
+          }
         : operation.method === 'PATCH'
           ? operation.changes
           : undefined
@@ -139,14 +208,29 @@ export function createStudyQuestionClient(
         offset += batch.length
       }
     },
-    async update(id: string, changes: QuestionUpdate, signal: AbortSignal) {
-      const response = await request(signal, { method: 'PATCH', id, changes })
+    async update(
+      question: StudyQuestion,
+      changes: QuestionUpdate,
+      signal: AbortSignal,
+    ) {
+      const { id, answer_revision } = question
+      const revision =
+        'answer' in changes || 'answer_support' in changes
+          ? answer_revision
+          : undefined
+      const response = await request(signal, {
+        method: 'PATCH',
+        id,
+        changes,
+        revision,
+      })
       if (!response.ok) throw new Error('Could not save changes.')
 
       const [updated] = questionSchema
         .array()
-        .length(1)
+        .max(1)
         .parse(await response.json())
+      if (!updated && revision) throw new StudyAnswerChangedError()
       if (!updated || updated.id !== id)
         throw new Error('Question unavailable.')
 

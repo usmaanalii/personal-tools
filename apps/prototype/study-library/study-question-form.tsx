@@ -19,7 +19,7 @@ const imageTypes = ['image/png', 'image/jpeg', 'image/webp']
 const fieldClass =
   'w-full rounded-ui-control border border-ui-border bg-ui-background px-3 py-2'
 
-async function readImage(file: File) {
+export async function readStudyImage(file: File) {
   if (
     !imageTypes.includes(file.type) ||
     file.size === 0 ||
@@ -40,6 +40,7 @@ async function readImage(file: File) {
 
 export function StudyQuestionForm({
   passage,
+  followUp,
   busy,
   saveFailed,
   onSave,
@@ -49,12 +50,13 @@ export function StudyQuestionForm({
   readonly passage?:
     | { readonly reference: string; readonly word: string }
     | undefined
+  readonly followUp?: boolean
   readonly busy: boolean
   readonly saveFailed: boolean
   readonly onSave: (
     content: QuestionContent,
     wholeAayah: boolean,
-  ) => Promise<void>
+  ) => Promise<'review' | undefined>
   readonly onCancel: () => void
   readonly locationPicker?:
     | {
@@ -112,7 +114,7 @@ export function StudyQuestionForm({
         String(fields.get('passages') ?? ''),
         controller.signal,
       )
-      const imageData = file ? await readImage(file) : null
+      const imageData = file ? await readStudyImage(file) : null
       if (controller.signal.aborted) return
 
       const content = {
@@ -123,7 +125,8 @@ export function StudyQuestionForm({
         ...(passages.length > 0 && { passages }),
       }
       setSubmitted({ content, wholeAayah })
-      await onSave(content, wholeAayah)
+      const outcome = await onSave(content, wholeAayah)
+      if (outcome === 'review') setSubmitted(undefined)
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : 'Could not read the image.',
@@ -214,7 +217,9 @@ export function StudyQuestionForm({
         </small>
       </div>
       <div className="grid gap-1">
-        <label htmlFor="study-question">Question</label>
+        <label htmlFor="study-question">
+          {followUp ? 'Follow-up title' : 'Question'}
+        </label>
         <Input
           id="study-question"
           name="question"
@@ -273,7 +278,13 @@ export function StudyQuestionForm({
           ref={retryButton}
           disabled={disabled || locationPicker?.active}
         >
-          {disabled ? 'Saving…' : saveFailed ? 'Retry save' : 'Save question'}
+          {disabled
+            ? 'Saving…'
+            : saveFailed
+              ? 'Retry save'
+              : followUp
+                ? 'Save follow-up'
+                : 'Save question'}
         </Button>
         <Button
           type="button"

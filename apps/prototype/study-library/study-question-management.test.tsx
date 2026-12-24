@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, expect, it } from 'vitest'
 import { server } from '../src/test-server'
@@ -292,4 +292,210 @@ it('shows one matching question across topic and unanswered filters and restores
 
   expect(screen.getByRole('link', { name: tagged.question })).toBeVisible()
   expect(screen.getByRole('link', { name: answered.question })).toBeVisible()
+})
+
+it('saves a titled follow-up with links to open the child and parent independently', async () => {
+  const parent = buildSavedQuestion()
+  const title = 'What comes next?'
+  const answer = 'Repeat the second opening.'
+  const state: { followUp?: Record<string, unknown> } = {}
+  server.use(
+    http.get(questions, () =>
+      HttpResponse.json(state.followUp ? [parent, state.followUp] : [parent]),
+    ),
+    http.post(questions, async ({ request }) => {
+      const payload: unknown = await request.json()
+      if (
+        !payload ||
+        typeof payload !== 'object' ||
+        !('parent_id' in payload) ||
+        payload.parent_id !== parent.id
+      )
+        return new HttpResponse(null, { status: 400 })
+
+      state.followUp = { ...payload }
+
+      return new HttpResponse(null, { status: 201 })
+    }),
+  )
+  const parentPath = `${import.meta.env.BASE_URL}study-library/?question=${parent.id}`
+  const { user, unmount } = renderStudyLibraryPage(parentPath)
+
+  await user.click(await screen.findByRole('button', { name: 'Add follow-up' }))
+  await user.type(
+    screen.getByRole('textbox', { name: 'Follow-up title' }),
+    title,
+  )
+  await user.type(
+    screen.getByRole('textbox', { name: 'Answer (optional)' }),
+    answer,
+  )
+  await user.click(screen.getByRole('button', { name: 'Save follow-up' }))
+  const followUp = await screen.findByRole<HTMLAnchorElement>('link', {
+    name: title,
+  })
+  const childPath =
+    new URL(followUp.href).pathname + new URL(followUp.href).search
+  unmount()
+  renderStudyLibraryPage(childPath)
+
+  expect(await screen.findByRole('heading', { name: title })).toBeVisible()
+  expect(screen.getByText(answer)).toBeVisible()
+  expect(screen.getByRole('link', { name: parent.question })).toHaveAttribute(
+    'href',
+    parentPath,
+  )
+})
+
+it('shows the current answer before the dated, superseded answers on reopen', async () => {
+  const current = 'Read the paired openings together.'
+  const original = 'Read only the first opening.'
+  const question = {
+    ...buildSavedQuestion({ answer: current }),
+    archived_answers: [
+      { answer: original, superseded_at: '2026-12-24T18:30:00+00:00' },
+    ],
+  }
+  server.use(http.get(questions, () => HttpResponse.json([question])))
+
+  const { user } = renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?question=${question.id}`,
+  )
+  const currentAnswer = await screen.findByText(current)
+  await user.click(screen.getByText('Superseded answers'))
+
+  const history = screen.getByRole('list', { name: 'Superseded answers' })
+  expect(within(history).getByText(original)).toBeVisible()
+  expect(within(history).getByText(/24 Dec 2026/u)).toBeVisible()
+  expect(currentAnswer.compareDocumentPosition(history)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  )
+})
+
+it('shows a supplied book citation, quotation and memory cue after editing an uncited answer', async () => {
+  const analysis = 'The second opening introduces a new pair.'
+  const quote = 'The second opening'
+  const cue = 'Recall the second pair.'
+  const book = 'A synthetic study guide'
+  const author = 'Example Author'
+  const locator = 'Page 14'
+  const saved = buildSavedQuestion({ answer: analysis })
+  server.use(
+    http.get(questions, () => HttpResponse.json([saved])),
+    http.patch(questions, async ({ request }) => {
+      const changes: unknown = await request.json()
+
+      return HttpResponse.json([{ ...saved, ...Object(changes) }])
+    }),
+  )
+  const { user } = renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?question=${saved.id}`,
+  )
+
+  expect(await screen.findByText('No sources attached')).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Edit question' }))
+  await user.type(screen.getByRole('textbox', { name: 'Quotation' }), quote)
+  await user.type(screen.getByRole('textbox', { name: 'Memory cue' }), cue)
+  await user.type(screen.getByRole('textbox', { name: 'Book' }), book)
+  await user.type(screen.getByRole('textbox', { name: 'Author' }), author)
+  await user.type(screen.getByRole('textbox', { name: 'Locator' }), locator)
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+  const sources = await screen.findByRole('region', { name: 'Sources' })
+  expect(
+    within(sources).getByText(`${book} · ${author} · ${locator}`),
+  ).toBeVisible()
+  expect(
+    within(sources).getByText('Supplied citation · Unchecked'),
+  ).toBeVisible()
+  expect(
+    within(screen.getByRole('region', { name: 'Quotation' })).getByText(quote),
+  ).toBeVisible()
+  expect(
+    within(screen.getByRole('region', { name: 'Analysis' })).getByText(
+      analysis,
+    ),
+  ).toBeVisible()
+  expect(
+    within(screen.getByRole('region', { name: 'Memory cue' })).getByText(cue),
+  ).toBeVisible()
+})
+
+it('reopens a supplied URL citation as an unchecked link', async () => {
+  const url = 'https://example.test/sample-reference'
+  const original = buildSavedQuestion({ answer: 'Compare both openings.' })
+  const state: { question: typeof original } = { question: original }
+  server.use(
+    http.get(questions, () => HttpResponse.json([state.question])),
+    http.patch(questions, async ({ request }) => {
+      const changes: unknown = await request.json()
+      if (!changes || typeof changes !== 'object')
+        return new HttpResponse(null, { status: 400 })
+
+      state.question = { ...state.question, ...changes }
+
+      return HttpResponse.json([state.question])
+    }),
+  )
+  const path = `${import.meta.env.BASE_URL}study-library/?question=${original.id}`
+  const { user, unmount } = renderStudyLibraryPage(path)
+
+  await user.click(await screen.findByRole('button', { name: 'Edit question' }))
+  await user.type(screen.getByRole('textbox', { name: 'Source URL' }), url)
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+  await screen.findByRole('button', { name: 'Edit question' })
+  unmount()
+  renderStudyLibraryPage(path)
+
+  expect(await screen.findByRole('link', { name: url })).toHaveAttribute(
+    'href',
+    url,
+  )
+  expect(screen.getByText('Supplied citation · Unchecked')).toBeVisible()
+})
+
+it('keeps the user’s explicit source check when the question reopens', async () => {
+  const url = 'https://example.test/qaf-labelled-citation'
+  const original = {
+    ...buildSavedQuestion({ answer: 'Compare both openings.' }),
+    answer_revision: '21900000-0000-4000-8000-000000000008',
+    answer_support: {
+      quotation: '',
+      memory_cue: '',
+      sources: [{ kind: 'web', url, id: accountId }],
+    },
+  }
+  const state = { question: original }
+  server.use(
+    http.get(questions, () => HttpResponse.json([state.question])),
+    http.patch(questions, async ({ request }) => {
+      if (
+        new URL(request.url).searchParams.get('answer_revision') !==
+        `eq.${original.answer_revision}`
+      )
+        return HttpResponse.json([])
+
+      const changes: unknown = await request.json()
+      if (!changes || typeof changes !== 'object')
+        return new HttpResponse(null, { status: 400 })
+
+      state.question = { ...state.question, ...changes }
+
+      return HttpResponse.json([state.question])
+    }),
+  )
+  const path = `${import.meta.env.BASE_URL}study-library/?question=${original.id}`
+  const { user, unmount } = renderStudyLibraryPage(path)
+
+  expect(await screen.findByText('Supplied citation · Unchecked')).toBeVisible()
+
+  await user.click(
+    screen.getByRole('button', { name: 'I checked this source' }),
+  )
+  await screen.findByText('Checked by you')
+  unmount()
+  renderStudyLibraryPage(path)
+
+  expect(await screen.findByText('Checked by you')).toBeVisible()
 })

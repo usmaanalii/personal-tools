@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { expect, it, vi } from 'vitest'
 import { chapters } from '../quran/quran-fixtures.test-data'
@@ -159,6 +159,7 @@ it('saves a word from Quran Foundation with its own edition and page', async () 
     'A question saved from Quran Foundation',
   )
   await user.click(screen.getByRole('button', { name: 'Save question' }))
+  await user.click(await screen.findByRole('button', { name: 'Keep both' }))
 
   expect(saved).toEqual([
     expect.objectContaining({
@@ -513,6 +514,11 @@ it('keeps one draft and reopens each captured word on its saved edition and page
   )
   await user.click(within(secondQul).getByRole('button', { name: 'أُو۟لَـٰٓئِكَ' }))
   expect(within(additions).getByText('2:5 · QUL 1421H · Page 2')).toBeVisible()
+  await waitFor(() => {
+    expect(
+      screen.getByRole('button', { name: 'Add Mushaf location' }),
+    ).toHaveFocus()
+  })
 
   const references = screen.getByRole('textbox', { name: 'Confirmed passages' })
   await user.type(references, '1:8')
