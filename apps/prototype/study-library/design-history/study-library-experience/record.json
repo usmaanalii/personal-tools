@@ -64,12 +64,71 @@
       "file": "evidence/visual-phone-390.png",
       "alt": "Two table rows show the Arabic openings and their following phrases. The expanded sources identify the checked QUL page and an unchecked named reference.",
       "publication": "approved"
+    },
+    {
+      "id": "recall-in-place",
+      "kind": "mockup",
+      "phase": "review",
+      "capturedAt": "2026-12-24T13:52:44.750Z",
+      "revision": "a41723ce0d741048ab6c7d2ae011af0692aa553f",
+      "state": "Recall in Place · Phrase hidden",
+      "caption": "Practise Ṭā Hā 119 on page 320. Reveal the phrase where it belongs.",
+      "viewport": "390 × 844 CSS px",
+      "fixture": "Standalone recall-first mockup, synthetic notes and bundled QUL 1421H page 320. Playwright 1.65.1 with Chrome 159.0.8154.113. Draft source SHA-256 12e512f062f5043f9652a3a12d22b539c4d03f91fe88d1f8acf4d9eca86f6b47.",
+      "file": "evidence/recall-in-place-390.png",
+      "alt": "Quran page 320 with two word slots covered in aayah 119 and a Reveal phrase button below the page.",
+      "publication": "approved"
+    },
+    {
+      "id": "page-notes",
+      "kind": "mockup",
+      "phase": "review",
+      "capturedAt": "2026-12-24T13:52:44.992Z",
+      "revision": "a41723ce0d741048ab6c7d2ae011af0692aa553f",
+      "state": "Page Notes · Two saved questions",
+      "caption": "Open the page’s notes in a sheet. The highlighted openings stay visible behind it.",
+      "viewport": "390 × 844 CSS px",
+      "fixture": "Standalone recall-first mockup, synthetic notes and bundled QUL 1421H page 320. Playwright 1.65.1 with Chrome 159.0.8154.113. Draft source SHA-256 12e512f062f5043f9652a3a12d22b539c4d03f91fe88d1f8acf4d9eca86f6b47.",
+      "file": "evidence/page-notes-390.png",
+      "alt": "A sheet over the lower part of the Mushaf shows two questions for aayahs 118 and 119.",
+      "publication": "approved"
+    },
+    {
+      "id": "study-spread",
+      "kind": "mockup",
+      "phase": "review",
+      "capturedAt": "2026-12-24T13:52:45.103Z",
+      "revision": "a41723ce0d741048ab6c7d2ae011af0692aa553f",
+      "state": "Study Spread · Openings and source",
+      "caption": "Compare the opening phrases, check the source and return to practice on page 320.",
+      "viewport": "390 × 844 CSS px",
+      "fixture": "Standalone recall-first mockup, synthetic notes and bundled QUL 1421H page 320. Playwright 1.65.1 with Chrome 159.0.8154.113. Draft source SHA-256 12e512f062f5043f9652a3a12d22b539c4d03f91fe88d1f8acf4d9eca86f6b47.",
+      "file": "evidence/study-spread-390.png",
+      "alt": "A two-column Arabic comparison for aayahs 118 and 119 with the QUL source expanded and a practice button below.",
+      "publication": "approved"
     }
   ],
   "review": [
     {
+      "id": "recall-first-direction",
+      "title": "Round 2 · Recall in Place",
+      "question": "Should Recall in Place be the primary Mushaf study flow, with Page Notes and Study Spread available alongside it?",
+      "evidence": ["recall-in-place", "page-notes", "study-spread"],
+      "options": [
+        {
+          "id": "recall-in-place",
+          "label": "Recall in Place, with Page Notes and Study Spread",
+          "evidence": "recall-in-place"
+        },
+        {
+          "id": "revise",
+          "label": "Request changes"
+        }
+      ]
+    },
+    {
       "id": "study-library-direction",
-      "title": "Revising from the Mushaf",
+      "title": "Round 1 · Original Study Library concepts",
       "question": "Which direction should the Study Library follow? If you choose a combination, use the rationale to name the parts you want to keep.",
       "evidence": ["modern-phone", "classical-phone", "connected-phone"],
       "options": [

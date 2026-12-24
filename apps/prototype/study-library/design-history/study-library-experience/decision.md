@@ -1,6 +1,20 @@
 # Revising from the Mushaf
 
-**Proposed · Owner decision pending.** Issue #216 compares three independent designs. Each uses study-specific controls, styling and page composition. They share synthetic learning records and the bundled QUL text, verified page fonts and layout measurements. There was no Study Library on the starting revision. Modern Minimal is the first rendered comparison reference.
+**Proposed · Owner decision pending in Storybook.** Use **Round 2 · Recall in Place** in Design Decisions to publish your choice.
+
+## Round 2 · Recall in Place
+
+Start practice from the Mushaf page. The missing phrase keeps its place on the printed line while it is hidden. Reveal it in place, then return to reading or compare the openings of Ṭā Hā 118 and 119. Page Notes is a secondary way to reach saved questions. Study Spread pairs the openings with the phrases that follow and keeps the source one tap away.
+
+{{evidence: recall-in-place, page-notes, study-spread}}
+
+The comparison round explored Study Spread, Page Notes and Recall in Place as separate drafts. The current proposal leads with recall and keeps the other two ideas available for study. The drafts drew on tap-to-discover reading tools in [Quran for Android](https://play.google.com/store/apps/details?id=com.quran.labs.androidquran), aayah-level study in [Quran.com](https://quran.com/en/product-updates/new-study-mode-on-quran-com) and [Tarteel’s hide-ayah control](https://support.tarteel.ai/en/articles/12414416-hide-ayahs). The interface was drawn independently.
+
+These images are mockup captures. In a 390 × 844 CSS px Chrome viewport, the page bounds stayed fixed when the phrase was hidden. Reveal restored the phrase, Done returned focus to the practice button, and both the notes and recall paths reached the comparison. The captures used Playwright with a standalone preview of the reviewed draft. Physical-phone learner outcomes are pending.
+
+## Round 1 · Original Study Library concepts
+
+Issue #216 began with three independent designs. Each uses study-specific controls, styling and page composition. They share synthetic learning records and the bundled QUL text, verified page fonts and layout measurements. There was no Study Library on the starting revision. Modern Minimal is the first rendered comparison reference.
 
 {{evidence: modern-phone, classical-phone, connected-phone}}
 
@@ -56,11 +70,11 @@ All three routes retrieved the intended records, opened Al-Fatḥ 2 at word 48:2
 
 Keyboard, mixed-direction text, direct open and refresh, and the four lookup-state stories were exercised in Chromium. The failure story recovered through Retry lookup with focus returned to the page heading. The search field fit at 200% root text size and remained reachable in a 390 × 440 reduced viewport. That viewport simulates less available height. The system keyboard and assistive-technology announcements still need a physical phone check. Axe WCAG 2/2.1 A and AA checks on the initial reader reported zero violations at the nine concept and viewport pairings. This is an automated scan of the reader state.
 
-## Decision and publication
+## Round 1 publication and open questions
 
-Usmaan can choose Modern Minimal, Classical Study, Connected Knowledge or name the parts to combine. The remaining questions are whether readers notice the on-demand cue, whether the narrower margin layout stays comfortable on the smallest phone, and whether visible links are worth the space they take above the page. Keep all three alternatives available until the decision and its rationale are recorded.
+The original ballot is retained with its alternatives. The remaining questions from that round are whether readers notice the on-demand cue, whether the narrower margin layout stays comfortable on the smallest phone, and whether visible links are worth the space they take above the page.
 
-The interactive stories run in the standalone local preview. This report and its four screenshots are approved for the public Storybook Design History page. The captures use bundled public QUL assets and synthetic notes, with requests restricted to the preview origin. The implementation is a Storybook experiment with no live route. The design decision is pending. Use the review form on this page to publish your choice and rationale.
+The first-round interactive stories run in the standalone local preview. Its four public screenshots use bundled public QUL assets and synthetic notes, with requests restricted to the preview origin.
 
 ## Reproduce the review locally
 
