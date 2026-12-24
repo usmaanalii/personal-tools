@@ -1,10 +1,10 @@
 import { Button, Input } from '@scratch-pages/ui'
 import { type Ref, useRef, useState } from 'react'
 import {
-  type PrivateQuestion,
+  type StudyQuestion,
   studyPath,
   topicLength,
-} from './private-questions'
+} from './study-question-client'
 
 export function StudyQuestionList({
   questions,
@@ -13,14 +13,11 @@ export function StudyQuestionList({
   headingRef,
   onOpen,
 }: {
-  readonly questions: readonly PrivateQuestion[] | undefined
+  readonly questions: readonly StudyQuestion[] | undefined
   readonly library: boolean
   readonly failed: boolean
   readonly headingRef: Ref<HTMLHeadingElement>
-  readonly onOpen: (
-    question: PrivateQuestion,
-    trigger: HTMLAnchorElement,
-  ) => void
+  readonly onOpen: (question: StudyQuestion, trigger: HTMLAnchorElement) => void
 }) {
   const [favouritesOnly, setFavouritesOnly] = useState(false)
   const [unansweredOnly, setUnansweredOnly] = useState(false)

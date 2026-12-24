@@ -9,8 +9,8 @@ import {
 import {
   accountId,
   questions,
-  renderPrivateStudy,
-} from './test-utils/private-study-testing'
+  renderStudyLibraryPage,
+} from './test-utils/study-library-testing'
 
 beforeEach(() => {
   mockPageFontAndGetRegistry()
@@ -65,7 +65,7 @@ it('reopens the updated title and answer alongside the original question after a
     }),
   )
   const path = `${import.meta.env.BASE_URL}study-library/?question=${original.id}`
-  const { user, unmount } = renderPrivateStudy(path)
+  const { user, unmount } = renderStudyLibraryPage(path)
 
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
   await user.type(screen.getByRole('textbox', { name: 'Display title' }), title)
@@ -81,7 +81,7 @@ it('reopens the updated title and answer alongside the original question after a
   await user.click(screen.getByRole('button', { name: 'Retry changes' }))
   await screen.findByRole('heading', { name: title })
   unmount()
-  renderPrivateStudy(path)
+  renderStudyLibraryPage(path)
 
   expect(await screen.findByRole('heading', { name: title })).toBeVisible()
   expect(screen.getByText(original.question)).toBeVisible()
@@ -111,7 +111,7 @@ it('shows only the favourited question after reloading the library', async () =>
     }),
   )
   const path = `${import.meta.env.BASE_URL}study-library/?view=library`
-  const { user, unmount } = renderPrivateStudy(path)
+  const { user, unmount } = renderStudyLibraryPage(path)
 
   await user.click(
     await screen.findByRole('link', { name: favourite.question }),
@@ -121,7 +121,7 @@ it('shows only the favourited question after reloading the library', async () =>
   )
   await screen.findByRole('button', { name: 'Favourite', pressed: true })
   unmount()
-  const { user: reloadedUser } = renderPrivateStudy(path)
+  const { user: reloadedUser } = renderStudyLibraryPage(path)
 
   await screen.findByRole('link', { name: other.question })
   await reloadedUser.click(
@@ -167,7 +167,7 @@ it('restores the same question link and image after retrying removal and undoing
       return new HttpResponse(null, { status: 201 })
     }),
   )
-  const { user } = renderPrivateStudy(
+  const { user } = renderStudyLibraryPage(
     `${import.meta.env.BASE_URL}study-library/?view=library`,
   )
 
@@ -217,7 +217,7 @@ it('reopens mixed-language topics and a personal note alongside the original ans
     }),
   )
   const path = `${import.meta.env.BASE_URL}study-library/?question=${original.id}`
-  const { user, unmount } = renderPrivateStudy(path)
+  const { user, unmount } = renderStudyLibraryPage(path)
 
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
   await user.type(
@@ -231,7 +231,7 @@ it('reopens mixed-language topics and a personal note alongside the original ans
   await user.click(screen.getByRole('button', { name: 'Save changes' }))
   await screen.findByText(personalNote)
   unmount()
-  const { user: reloadedUser } = renderPrivateStudy(path)
+  const { user: reloadedUser } = renderStudyLibraryPage(path)
 
   expect(await screen.findByText(personalNote)).toBeVisible()
   expect(screen.getByText('Review', { exact: true })).toBeVisible()
@@ -263,7 +263,7 @@ it('shows one matching question across topic and unanswered filters and restores
     topics: ['Review'],
   }
   server.use(http.get(questions, () => HttpResponse.json([tagged, answered])))
-  const { user } = renderPrivateStudy(
+  const { user } = renderStudyLibraryPage(
     `${import.meta.env.BASE_URL}study-library/?view=library`,
   )
 

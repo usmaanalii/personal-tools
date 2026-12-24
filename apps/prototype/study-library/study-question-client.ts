@@ -37,11 +37,11 @@ const questionSchema = contentSchema.extend({
   word: wordReferenceSchema.nullable(),
 })
 
-export type PrivateQuestion = z.infer<typeof questionSchema>
+export type StudyQuestion = z.infer<typeof questionSchema>
 
 export type QuestionUpdate = Partial<
   Pick<
-    PrivateQuestion,
+    StudyQuestion,
     'display_title' | 'answer' | 'favourite' | 'topics' | 'personal_note'
   >
 >
@@ -49,7 +49,7 @@ export type QuestionUpdate = Partial<
 type QuestionRequest =
   | { readonly method: 'GET' }
   | { readonly method: 'DELETE'; readonly id: string }
-  | { readonly method: 'POST'; readonly question: PrivateQuestion }
+  | { readonly method: 'POST'; readonly question: StudyQuestion }
   | {
       readonly method: 'PATCH'
       readonly id: string
@@ -58,7 +58,7 @@ type QuestionRequest =
 
 export class StudySessionExpiredError extends Error {}
 
-export function createPrivateQuestions(
+export function createStudyQuestionClient(
   accountId: string,
   getToken: () => Promise<string>,
 ) {
@@ -149,7 +149,7 @@ export function createPrivateQuestions(
 
       return removed
     },
-    async save(question: PrivateQuestion, signal: AbortSignal) {
+    async save(question: StudyQuestion, signal: AbortSignal) {
       const response = await request(signal, { method: 'POST', question })
       if (!response.ok) throw new Error('Could not save question.')
     },

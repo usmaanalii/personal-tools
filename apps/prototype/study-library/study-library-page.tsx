@@ -7,22 +7,22 @@ import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { MushafPage, validPage } from '../src/features/mushaf/mushaf-page'
 import type { MushafWordActivation } from '../src/features/mushaf/mushaf-page'
 import {
-  createPrivateQuestions,
-  type PrivateQuestion,
+  createStudyQuestionClient,
+  type StudyQuestion,
   type QuestionContent,
   type QuestionUpdate,
   studyPath,
   StudySessionExpiredError,
-} from './private-questions'
+} from './study-question-client'
 import { StudyQuestionEditor } from './study-question-editor'
 import { StudyQuestionList } from './study-question-list'
-import { PrivateQuestionForm } from './private-question-form'
+import { StudyQuestionForm } from './study-question-form'
 
 type OpenQuestion = {
   readonly id: string
   readonly trigger: HTMLAnchorElement
   readonly scrollTop: number
-  readonly previousWord: PrivateQuestion['word']
+  readonly previousWord: StudyQuestion['word']
   readonly previousAyah: string | undefined
 }
 
@@ -32,7 +32,7 @@ function getStudyPage() {
   return validPage(page) ? page : 320
 }
 
-export default function PrivateStudy({
+export default function StudyLibraryPage({
   getAccessToken,
 }: {
   readonly getAccessToken: ((accountId: string) => Promise<string>) | undefined
@@ -80,7 +80,7 @@ function AccountStudy({
   readonly page: number
 }) {
   const client = useMemo(
-    () => createPrivateQuestions(accountId, () => getAccessToken(accountId)),
+    () => createStudyQuestionClient(accountId, () => getAccessToken(accountId)),
     [accountId, getAccessToken],
   )
   const lifetime = useRef<AbortController | null>(null)
@@ -96,8 +96,8 @@ function AccountStudy({
   const [library, setLibrary] = useState(
     () => new URLSearchParams(window.location.search).get('view') === 'library',
   )
-  const [questions, setQuestions] = useState<readonly PrivateQuestion[]>()
-  const [removed, setRemoved] = useState<PrivateQuestion>()
+  const [questions, setQuestions] = useState<readonly StudyQuestion[]>()
+  const [removed, setRemoved] = useState<StudyQuestion>()
   const [removalStatus, setRemovalStatus] = useState<
     'idle' | 'removing' | 'failed'
   >('idle')
@@ -117,7 +117,7 @@ function AccountStudy({
     readonly trigger: HTMLButtonElement
   }>()
   const [selectedAyah, setSelectedAyah] = useState<string>()
-  const [selected, setSelected] = useState<PrivateQuestion['word']>(null)
+  const [selected, setSelected] = useState<StudyQuestion['word']>(null)
   const [open, setOpen] = useState<OpenQuestion>()
   const [saving, setSaving] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
@@ -235,7 +235,7 @@ function AccountStudy({
     }
   }
 
-  async function toggleFavourite(question: PrivateQuestion) {
+  async function toggleFavourite(question: StudyQuestion) {
     setFavouriteStatus('saving')
 
     try {
@@ -246,7 +246,7 @@ function AccountStudy({
     }
   }
 
-  async function removeQuestion(question: PrivateQuestion) {
+  async function removeQuestion(question: StudyQuestion) {
     const signal = lifetime.current?.signal
     if (!signal) return
 
@@ -371,7 +371,7 @@ function AccountStudy({
         </Button>
       )}
       {draft && (
-        <PrivateQuestionForm
+        <StudyQuestionForm
           key={draft.id}
           passage={
             draft.word && {

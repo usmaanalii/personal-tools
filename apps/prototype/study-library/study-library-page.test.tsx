@@ -12,8 +12,8 @@ import { server } from '../src/test-server'
 import {
   accountId,
   questions,
-  renderPrivateStudy,
-} from './test-utils/private-study-testing'
+  renderStudyLibraryPage,
+} from './test-utils/study-library-testing'
 
 it('reopens an unanswered question from its Mushaf page and restores focus when closed', async () => {
   const saved: unknown[] = []
@@ -29,7 +29,7 @@ it('reopens an unanswered question from its Mushaf page and restores focus when 
       return HttpResponse.json(null, { status: 201 })
     }),
   )
-  const { user } = renderPrivateStudy(
+  const { user } = renderStudyLibraryPage(
     `${import.meta.env.BASE_URL}study-library/?page=1`,
   )
 
@@ -73,7 +73,7 @@ it('opens a saved answer directly and focuses its selected word on the original 
       ]),
     ),
   )
-  const { user } = renderPrivateStudy(
+  const { user } = renderStudyLibraryPage(
     `${import.meta.env.BASE_URL}study-library/?question=${id}`,
   )
 
@@ -113,7 +113,7 @@ it('shows an unlinked question, answer and described image in the library', asyn
       return new HttpResponse(null, { status: 201 })
     }),
   )
-  const { user } = renderPrivateStudy(
+  const { user } = renderStudyLibraryPage(
     `${import.meta.env.BASE_URL}study-library/?view=library`,
   )
 
@@ -165,7 +165,7 @@ it('clears saved questions and offers sign-in when a save finds an expired sessi
     ),
     http.post(questions, () => new HttpResponse(null, { status: 401 })),
   )
-  const { user } = renderPrivateStudy(
+  const { user } = renderStudyLibraryPage(
     `${import.meta.env.BASE_URL}study-library/?view=library`,
   )
 
@@ -219,7 +219,7 @@ it('shows one saved question after retrying a save whose response was lost', asy
       return new HttpResponse(null, { status: 201 })
     }),
   )
-  const { user } = renderPrivateStudy(
+  const { user } = renderStudyLibraryPage(
     `${import.meta.env.BASE_URL}study-library/?page=1`,
   )
 
@@ -250,7 +250,7 @@ it('saves an aayah question without a word occurrence', async () => {
       return new HttpResponse(null, { status: 201 })
     }),
   )
-  const { user } = renderPrivateStudy(
+  const { user } = renderStudyLibraryPage(
     `${import.meta.env.BASE_URL}study-library/?page=1`,
   )
 
@@ -309,7 +309,7 @@ it('restores the previous word selection after closing a note about a different 
       ]),
     ),
   )
-  const { user } = renderPrivateStudy(
+  const { user } = renderStudyLibraryPage(
     `${import.meta.env.BASE_URL}study-library/?page=1`,
   )
 

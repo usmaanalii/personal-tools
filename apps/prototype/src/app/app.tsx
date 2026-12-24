@@ -38,7 +38,9 @@ const QuranReader = lazy(() => import('../../quran/quran-reader'))
 const VocabularyReader = lazy(
   () => import('../../quran-vocabulary/vocabulary-reader'),
 )
-const PrivateStudy = lazy(() => import('../../study-library/private-study'))
+const StudyLibraryPage = lazy(
+  () => import('../../study-library/study-library-page'),
+)
 const MushafLab = lazy(() => import('../../mushaf/mushaf-lab'))
 const MushafInteractionLab = lazy(
   () => import('../../mushaf-interaction/mushaf-interaction-lab'),
@@ -267,7 +269,7 @@ function PrototypeRoute({
           />
         }
       >
-        <PrivateStudy getAccessToken={auth?.getVocabularyAccessToken} />
+        <StudyLibraryPage getAccessToken={auth?.getVocabularyAccessToken} />
       </Suspense>
     )
   }

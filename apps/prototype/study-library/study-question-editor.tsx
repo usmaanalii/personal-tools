@@ -2,18 +2,18 @@ import { Button, Input } from '@scratch-pages/ui'
 import { useEffect, useRef, useState } from 'react'
 import {
   answerLimit,
-  type PrivateQuestion,
+  type StudyQuestion,
   questionLimit,
   type QuestionUpdate,
   topicLength,
   topicLimit,
-} from './private-questions'
+} from './study-question-client'
 
 export function StudyQuestionEditor({
   question,
   onUpdate,
 }: {
-  readonly question: PrivateQuestion
+  readonly question: StudyQuestion
   readonly onUpdate: (changes: QuestionUpdate) => Promise<void>
 }) {
   const [editing, setEditing] = useState(false)

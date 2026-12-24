@@ -7,7 +7,7 @@ export const accountId = '6a494025-4f10-43a2-863a-0d1bbbdb39cb'
 const backend = 'https://study.example.test'
 export const questions = `${backend}/rest/v1/prototype_study_questions`
 
-export function renderPrivateStudy(url: string) {
+export function renderStudyLibraryPage(url: string) {
   vi.stubEnv('VITE_SUPABASE_URL', backend)
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'public-key')
   window.history.replaceState({}, '', url)

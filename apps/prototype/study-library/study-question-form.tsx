@@ -6,7 +6,7 @@ import {
   imageSizeLimit,
   questionLimit,
   type QuestionContent,
-} from './private-questions'
+} from './study-question-client'
 
 const imageTypes = ['image/png', 'image/jpeg', 'image/webp']
 const fieldClass =
@@ -31,7 +31,7 @@ async function readImage(file: File) {
   })
 }
 
-export function PrivateQuestionForm({
+export function StudyQuestionForm({
   passage,
   busy,
   saveFailed,
