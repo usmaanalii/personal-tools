@@ -83,6 +83,12 @@ has no production credentials and stops the local instance after testing. It
 checks the [generated database reference](../../docs/database/schema.md) against
 the same migrated instance before running pgTAP.
 
+When a Pages feature depends on a database migration, verify its version in the
+migration history of the Supabase project that Pages actually uses and confirm
+the required schema exists. For private features, run the affected flow signed
+in and record that result separately from Pages publication and local database
+tests.
+
 Database inputs include migrations, pgTAP files, Supabase configuration,
 declarative schema and seed paths, the schema reference and its generator, and
 the workflows that run the suite.
