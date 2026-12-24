@@ -1,0 +1,75 @@
+# Revising from the Mushaf
+
+**Proposed · Owner decision pending.** Issue #216 compares three independent designs. Each uses study-specific controls, styling and page composition. They share synthetic learning records and the bundled QUL text, verified page fonts and layout measurements. There was no Study Library on the starting revision. Modern Minimal is the first rendered comparison reference.
+
+{{evidence: modern-phone, classical-phone, connected-phone}}
+
+## What the examples cover
+
+| Synthetic example             | What it tests                                                                                                                                     |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Luqmān 13                     | Retrieve an earlier explanation from “Luqman advice” or the fragment وصية.                                                                        |
+| Ṭā Hā 111–112                 | Keep the remembered Maryam reference and هضما visible alongside the confirmed passage and هَضۡمٗا. Search by either wording after confirming import. |
+| Al-Fatḥ 1 and 2               | Give the follow-up its own title, keep its parent reachable and select either occurrence on the shared page.                                      |
+| Ṭā Hā 118–119                 | Find the difference in the two openings, compare dense and visual formats, and distinguish checked QUL wording from a named, unchecked reference. |
+| Maryam 65–66                  | Hide and reveal the missing transition in a right-to-left sequence. Open the original passage from recall.                                        |
+| Maryam mistake history        | Show the same skipped opening word on two dated observations. The two dates represent separate events.                                            |
+| Unanswered Ṭā Hā 119 question | Show a saved question awaiting review. Capture a new question from a word or leave it unlinked from Library.                                      |
+
+A question needs a title. The answer, attachment, remembered search terms, parent and line cue are optional. Imported answers carry an explicit confirmed occurrence. The second edition sample is available for page 320. Other occurrences show that the alternate sample is unavailable. QUL verifies the exact text and position used by the examples. No consultation of the named dictionary or scholarly verification is implied.
+
+## Comparison protocol
+
+Open each concept directly in the Storybook iframe and refresh. Start from QUL page 320 with the same two saved questions at 320 × 568, 390 × 844 and 1280 × 900 CSS px. Use Tab and Enter to open the comparison, return to the same cue and check scroll position. From the question, open its exact occurrence, switch layout, switch back and return to the question. Search for “Luqman advice”, recover the corrected import using “Maryam هضما”, browse to Al-Fatḥ 2, reveal the Maryam transition, and capture from تَظۡمَؤُاْ.
+
+Compare the dense and visual formats using the same three prompts.
+
+1. Which opening goes with hunger, and which goes with thirst?
+2. After سَمِيّٗا, what is the missing first word of the next aayah?
+3. Where can you see what text source was checked, and what was only named?
+
+The paired rows make both openings and their next phrases visible together. The recall sequence removes the middle step until it is revealed. Both answer formats use the same source disclosure. On the 390 × 844 phone the visual format moved the source link 42–43 CSS px higher in the document. On desktop it moved the link 32–33 CSS px lower. The disclosure took one activation in both formats. Browser assertions checked that both differences, the missing and revealed step, and the checked source were accessible. They cannot measure unaided recognition, recall accuracy or how quickly a person finds them.
+
+{{evidence: visual-phone}}
+
+## Browser observations
+
+The table measures the sheet width and the portion of the sheet visible at initial scroll, before opening any controls. The cue column says whether the first cue was fully inside the initial viewport.
+
+| Concept             | Viewport   | Sheet width | Sheet visible | Cue in initial viewport |
+| ------------------- | ---------- | ----------: | ------------: | ----------------------- |
+| Modern Minimal      | 320 × 568  |      298 px |        297 px | No                      |
+| Modern Minimal      | 390 × 844  |      368 px |        625 px | No                      |
+| Modern Minimal      | 1280 × 900 |      402 px |        638 px | No                      |
+| Classical Study     | 320 × 568  |      234 px |        295 px | Yes                     |
+| Classical Study     | 390 × 844  |      304 px |        555 px | Yes                     |
+| Classical Study     | 1280 × 900 |      402 px |        636 px | Yes                     |
+| Connected Knowledge | 320 × 568  |      298 px |        124 px | Yes                     |
+| Connected Knowledge | 390 × 844  |      368 px |        452 px | Yes                     |
+| Connected Knowledge | 1280 × 900 |      402 px |        638 px | Yes                     |
+
+Modern Minimal uses one extra activation to show the on-demand list. Its page cue was below the fold at all three sizes. Classical Study brought the note control into view on all three sizes, at a cost of 64 CSS px of sheet width on both phones. The line labels and the full Arabic question are both available to keyboard and assistive-technology users. Connected Knowledge also showed the first linked question at all sizes. On phones the links sit above the sheet, reducing the immediately visible page height while retaining the wider Arabic.
+
+The first cue was six Tab presses from the initial document in each design. Keyboard activation opened the answer, and returning restored focus to the same cue and the same measured scroll position. The alternate layout used a synthetic Foundation adapter response and the bundled QUL glyphs. On return to QUL, the highlighted occurrence had the same normalized position inside the sheet. This demonstrates the interaction path. It leaves correspondence with independently sourced 1441H page images and fonts unverified.
+
+All three routes retrieved the intended records, opened Al-Fatḥ 2 at word 48:2:1, and revealed the expected Maryam step. Capture took four steps after reaching the reader: enter capture mode, select a word, enter the question and save. Scripted runs took 96–98 ms for those actions, including instantaneous text entry. The 15-second learner target still needs a timed trial on a phone.
+
+Keyboard, mixed-direction text, direct open and refresh, and the four lookup-state stories were exercised in Chromium. The failure story recovered through Retry lookup with focus returned to the page heading. The search field fit at 200% root text size and remained reachable in a 390 × 440 reduced viewport. That viewport simulates less available height. The system keyboard and assistive-technology announcements still need a physical phone check. Axe WCAG 2/2.1 A and AA checks on the initial reader reported zero violations at the nine concept and viewport pairings. This is an automated scan of the reader state.
+
+## Decision and publication
+
+Usmaan can choose Modern Minimal, Classical Study, Connected Knowledge or name the parts to combine. The remaining questions are whether readers notice the on-demand cue, whether the narrower margin layout stays comfortable on the smallest phone, and whether visible links are worth the space they take above the page. Keep all three alternatives available until the decision and its rationale are recorded.
+
+The interactive stories run in the standalone local preview. This report and its four screenshots are approved for the public Storybook Design History page. The captures use bundled public QUL assets and synthetic notes, with requests restricted to the preview origin. The implementation is a Storybook experiment with no live route. The design decision is pending. Use the review form on this page to publish your choice and rationale.
+
+## Reproduce the review locally
+
+From the checkout root, use Node 22.22.3 and the workspace pnpm.
+
+```sh
+STORYBOOK_DESIGN_HISTORY_PREVIEW=1 pnpm --filter @scratch-pages/ui storybook
+pnpm --filter prototype test study-library src/features/mushaf/mushaf-page.test.tsx
+node --test packages/ui/.storybook/design-history/*.test.mjs
+```
+
+The captures used a static build from `STORYBOOK_DESIGN_HISTORY_PREVIEW=1 pnpm --filter @scratch-pages/ui build:storybook --output-dir /tmp/study-216-local`, served on loopback and opened with Playwright 1.65.1 in Chromium 159.0.8154.113. Full-page phone captures include content below the initial viewport. Exercise the same three viewport sizes and both answer formats. Exclude requests to other origins during review.

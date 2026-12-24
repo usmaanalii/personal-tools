@@ -1,0 +1,98 @@
+{
+  "id": "study-library-experience",
+  "title": "Revising from the Mushaf",
+  "domain": "Quran",
+  "owner": "Study Library",
+  "target": "Standalone Study Library Storybook experiment",
+  "date": "2026-12-24",
+  "status": "proposed",
+  "issue": "https://github.com/usmaanalii/personal-tools/issues/216",
+  "publication": "approved",
+  "evidence": [
+    {
+      "id": "modern-phone",
+      "kind": "screenshot",
+      "phase": "baseline",
+      "capturedAt": "2026-12-24T12:48:24Z",
+      "revision": "8fe19c872846a64ccf8fe2bad7ce8310b623b7c0",
+      "state": "Modern Minimal · Page 320",
+      "caption": "Full-width page with the on-demand learning control below the sheet.",
+      "viewport": "390 × 844 CSS px",
+      "fixture": "Local #216 changes on the recorded base. Synthetic study notes and bundled QUL. Storybook 10.6.7 · Playwright 1.65.1 · Chromium 159.0.8154.113. Preview index SHA-256 bafa598a0a89ccfaeca4e4af70d870027f766c09a8cc3063cece43892f31695e.",
+      "file": "evidence/modern-phone-390.png",
+      "alt": "A white Quran page with fifteen lines and a Learnings on this page button below it.",
+      "publication": "approved"
+    },
+    {
+      "id": "classical-phone",
+      "kind": "screenshot",
+      "phase": "alternative",
+      "capturedAt": "2026-12-24T12:48:30Z",
+      "revision": "8fe19c872846a64ccf8fe2bad7ce8310b623b7c0",
+      "state": "Classical Study · Page 320",
+      "caption": "Line 6 and Line 7 notes stay outside the page boundary.",
+      "viewport": "390 × 844 CSS px",
+      "fixture": "Local #216 changes on the recorded base. Synthetic study notes and bundled QUL. Storybook 10.6.7 · Playwright 1.65.1 · Chromium 159.0.8154.113. Preview index SHA-256 bafa598a0a89ccfaeca4e4af70d870027f766c09a8cc3063cece43892f31695e.",
+      "file": "evidence/classical-phone-390.png",
+      "alt": "A parchment-toned Quran page with two labelled buttons in the right margin.",
+      "publication": "approved"
+    },
+    {
+      "id": "connected-phone",
+      "kind": "screenshot",
+      "phase": "alternative",
+      "capturedAt": "2026-12-24T12:48:36Z",
+      "revision": "8fe19c872846a64ccf8fe2bad7ce8310b623b7c0",
+      "state": "Connected Knowledge · Page 320",
+      "caption": "Both questions are visible above the sheet on phones.",
+      "viewport": "390 × 844 CSS px",
+      "fixture": "Local #216 changes on the recorded base. Synthetic study notes and bundled QUL. Storybook 10.6.7 · Playwright 1.65.1 · Chromium 159.0.8154.113. Preview index SHA-256 bafa598a0a89ccfaeca4e4af70d870027f766c09a8cc3063cece43892f31695e.",
+      "file": "evidence/connected-phone-390.png",
+      "alt": "Two linked Arabic questions appear above a Quran page in a blue interface.",
+      "publication": "approved"
+    },
+    {
+      "id": "visual-phone",
+      "kind": "screenshot",
+      "phase": "review",
+      "capturedAt": "2026-12-24T12:48:24Z",
+      "revision": "8fe19c872846a64ccf8fe2bad7ce8310b623b7c0",
+      "state": "Visual comparison and sources",
+      "caption": "Two paired openings and their following phrases sit above the expanded source disclosure.",
+      "viewport": "390 × 844 CSS px",
+      "fixture": "Local #216 changes on the recorded base. Synthetic study notes and bundled QUL. Storybook 10.6.7 · Playwright 1.65.1 · Chromium 159.0.8154.113. Preview index SHA-256 bafa598a0a89ccfaeca4e4af70d870027f766c09a8cc3063cece43892f31695e.",
+      "file": "evidence/visual-phone-390.png",
+      "alt": "Two table rows show the Arabic openings and their following phrases. The expanded sources identify the checked QUL page and an unchecked named reference.",
+      "publication": "approved"
+    }
+  ],
+  "review": [
+    {
+      "id": "study-library-direction",
+      "title": "Revising from the Mushaf",
+      "question": "Which direction should the Study Library follow? If you choose a combination, use the rationale to name the parts you want to keep.",
+      "evidence": ["modern-phone", "classical-phone", "connected-phone"],
+      "options": [
+        {
+          "id": "modern-minimal",
+          "label": "Modern Minimal",
+          "evidence": "modern-phone"
+        },
+        {
+          "id": "classical-study",
+          "label": "Classical Study",
+          "evidence": "classical-phone"
+        },
+        {
+          "id": "connected-knowledge",
+          "label": "Connected Knowledge",
+          "evidence": "connected-phone"
+        },
+        {
+          "id": "combine",
+          "label": "Combine parts of the concepts"
+        }
+      ]
+    }
+  ]
+}
