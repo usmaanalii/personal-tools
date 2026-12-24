@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { Button } from '@scratch-pages/ui'
+import { Button, Input } from '@scratch-pages/ui'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getSignInHref } from '../src/app/account-location'
 import { usePrototypeSession } from '../src/app/prototype-layout'
@@ -15,7 +15,7 @@ import {
   type MushafSourceChoice,
 } from '../src/features/mushaf/mushaf-source-select'
 import { createQuranFoundationSource } from '../src/features/mushaf/quran-foundation-source'
-import { createQulSource } from '../src/features/mushaf/mushaf-pages'
+import { createQulSource, pageCount } from '../src/features/mushaf/mushaf-pages'
 import { getQulPassagePage } from '../src/features/mushaf/qul-passage-page'
 import {
   createStudyQuestionClient,
@@ -28,11 +28,17 @@ import {
 import { StudyQuestionEditor } from './study-question-editor'
 import { StudyQuestionList } from './study-question-list'
 import { StudyQuestionForm } from './study-question-form'
-import { formatPassage } from './study-passages'
+import {
+  type CapturedStudyPassage,
+  describeStudyLocation,
+  formatPassage,
+  studyPassageKey,
+} from './study-passages'
 import {
   getAayahReference,
   getEditionWord,
   getReferencedWords,
+  getStudyPassageWord,
   getVisibleStudyLocation,
   locateStudyAayah,
   withVerifiedPage,
@@ -41,7 +47,7 @@ import {
 type AlternateMushaf = {
   readonly source: MushafSource
   readonly number: number
-  readonly aayah: string
+  readonly aayah: string | undefined
   readonly word: StudyQuestion['word']
   readonly wordMismatch: boolean
   readonly original?: boolean
@@ -160,7 +166,12 @@ function AccountStudy({
       readonly edition: NonNullable<StudyQuestion['edition']>
     }
     readonly trigger: HTMLButtonElement
+    readonly locations: readonly CapturedStudyPassage[]
   }>()
+  const [addingLocation, setAddingLocation] = useState(false)
+  const [captureAayah, setCaptureAayah] = useState(false)
+  const locationPageInput = useRef<HTMLInputElement>(null)
+  const addLocationButton = useRef<HTMLButtonElement>(null)
   const [selectedAyah, setSelectedAyah] = useState<string>()
   const [selected, setSelected] = useState<StudyQuestion['word']>(null)
   const [open, setOpen] = useState<OpenQuestion>()
@@ -204,6 +215,7 @@ function AccountStudy({
 
   async function changeEdition(choice: MushafSourceChoice) {
     editionRequest.current?.abort()
+    setOriginStatus('idle')
 
     if (choice === shownChoice) {
       setEditionStatus('idle')
@@ -263,13 +275,19 @@ function AccountStudy({
     }
   }
 
-  async function openOriginalPage(question: StudyQuestion) {
+  async function openOriginalPage(
+    question: Pick<
+      StudyQuestion,
+      'page' | 'edition' | 'surah' | 'aayah' | 'word'
+    >,
+  ) {
     const { page: originalPage, edition, surah, aayah, word } = question
     if (originalPage === null || surah === null || aayah === null) return
 
+    editionRequest.current?.abort()
+    setEditionStatus('idle')
     const reference = `${surah}:${aayah}`
     if (edition === 'foundation-1441h') {
-      editionRequest.current?.abort()
       const controller = new AbortController()
       editionRequest.current = controller
       setOriginStatus('loading')
@@ -307,9 +325,11 @@ function AccountStudy({
         return
       }
     } else {
+      if (alternate) setVisiblePage(undefined)
       setAlternate(undefined)
       setFoundationOrigin(undefined)
       setPage(originalPage)
+      setOriginStatus('idle')
     }
 
     pendingPassageFocus.current = word ?? reference
@@ -358,6 +378,7 @@ function AccountStudy({
     if (!draft || !signal || saving) return
 
     const [surah, aayah] = draft.word?.ref.split(':').map(Number) ?? []
+    const passages = [...draft.locations, ...(content.passages ?? [])]
     setSaving(true)
     setSaveFailed(false)
 
@@ -366,6 +387,7 @@ function AccountStudy({
         {
           id: draft.id,
           ...content,
+          ...(passages.length > 0 && { passages }),
           page: draft.origin?.page ?? null,
           edition: draft.origin?.edition ?? null,
           surah: surah ?? null,
@@ -380,7 +402,13 @@ function AccountStudy({
       setQuestions(rows)
       setLoadFailed(false)
       setDraft(undefined)
-      if (wholeAayah && surah && aayah) {
+      if (
+        wholeAayah &&
+        surah &&
+        aayah &&
+        draft.origin?.page === shownPage &&
+        draft.origin.edition === shownEdition
+      ) {
         if (alternate && draft.origin?.edition === alternate.source.edition) {
           setAlternate(
             (current) =>
@@ -396,7 +424,13 @@ function AccountStudy({
           setSelectedAyah(`${surah}:${aayah}`)
         }
       }
-      requestAnimationFrame(() => draft.trigger.focus())
+      setAddingLocation(false)
+      requestAnimationFrame(() =>
+        (draft.trigger.isConnected
+          ? draft.trigger
+          : sourceSelect.current
+        )?.focus(),
+      )
     } catch (error) {
       if (signal.aborted) return
 
@@ -404,6 +438,91 @@ function AccountStudy({
       else setSaveFailed(true)
     } finally {
       if (!signal.aborted) setSaving(false)
+    }
+  }
+
+  function changeCapturePage(number: number) {
+    if (
+      !validPage(number) ||
+      number > (alternate?.source.pageCount ?? pageCount) ||
+      number === shownPage
+    )
+      return
+
+    editionRequest.current?.abort()
+    setEditionStatus('idle')
+    setOriginStatus('idle')
+    setVisiblePage(undefined)
+    if (alternate) {
+      setAlternate({
+        ...alternate,
+        number,
+        aayah: undefined,
+        word: null,
+        wordMismatch: false,
+        original: false,
+      })
+    } else {
+      setSelected(null)
+      setSelectedAyah(undefined)
+      setPage(number)
+    }
+  }
+
+  function captureWord(word: MushafWordActivation) {
+    if (saving || (draft && saveFailed)) return
+
+    if (draft) {
+      if (!addingLocation) return
+
+      const [surah = 0, aayah = 0, occurrence = 0] = word.ref
+        .split(':')
+        .map(Number)
+      const passage: CapturedStudyPassage = {
+        surah,
+        start: aayah,
+        end: aayah,
+        location: {
+          edition: shownEdition,
+          page: shownPage,
+          ...(captureAayah ? {} : { occurrence }),
+        },
+      }
+      const alreadyAttached =
+        draft.word?.ref === word.ref &&
+        draft.origin?.edition === shownEdition &&
+        draft.origin.page === shownPage
+      if (
+        !alreadyAttached &&
+        !draft.locations.some(
+          (location) => studyPassageKey(location) === studyPassageKey(passage),
+        )
+      ) {
+        setDraft({ ...draft, locations: [...draft.locations, passage] })
+      }
+      setAddingLocation(false)
+      requestAnimationFrame(() => addLocationButton.current?.focus())
+    } else {
+      setSaveFailed(false)
+      setDraft({
+        id: crypto.randomUUID(),
+        word,
+        trigger: word.trigger,
+        origin: { page: shownPage, edition: shownEdition },
+        locations: [],
+      })
+    }
+
+    if (alternate) {
+      setAlternate({
+        ...alternate,
+        word: word.ref,
+        aayah: getAayahReference(word.ref),
+        wordMismatch: false,
+      })
+    } else {
+      setSelected(word.ref)
+      setSelectedAyah(undefined)
     }
   }
 
@@ -526,6 +645,7 @@ function AccountStudy({
         <Button
           variant="outline"
           className="justify-self-start"
+          disabled={Boolean(draft)}
           onClick={() => {
             setLibrary(true)
             setLibraryReturn(undefined)
@@ -587,6 +707,48 @@ function AccountStudy({
               : 'QUL 1421H'}{' '}
             · Page {shownPage}
           </h2>
+          {addingLocation && (
+            <form
+              className="mb-3 flex flex-wrap items-end gap-2"
+              onSubmit={(event) => {
+                event.preventDefault()
+                changeCapturePage(
+                  Number(new FormData(event.currentTarget).get('capturePage')),
+                )
+              }}
+            >
+              <p className="basis-full" role="status">
+                Select the word you want to link on this Mushaf page.
+              </p>
+              <label htmlFor="study-capture-page" className="grid w-32 gap-1">
+                Mushaf page
+                <Input
+                  key={`${shownEdition}:${shownPage}`}
+                  ref={locationPageInput}
+                  id="study-capture-page"
+                  name="capturePage"
+                  type="number"
+                  min={1}
+                  max={alternate?.source.pageCount ?? pageCount}
+                  defaultValue={shownPage}
+                  required
+                />
+              </label>
+              <Button type="submit" variant="outline">
+                Go to page
+              </Button>
+              <label className="flex min-h-11 items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={captureAayah}
+                  onChange={(event) =>
+                    setCaptureAayah(event.currentTarget.checked)
+                  }
+                />
+                Link the whole aayah
+              </label>
+            </form>
+          )}
           <MushafPage
             number={shownPage}
             source={alternate?.source}
@@ -609,31 +771,7 @@ function AccountStudy({
                 : selectedAyah
             }
             onWordElement={focusOriginalWord}
-            onWordActivate={(word) => {
-              if (saving) return
-
-              if (alternate) {
-                setAlternate({
-                  ...alternate,
-                  word: word.ref,
-                  aayah: getAayahReference(word.ref),
-                  wordMismatch: false,
-                })
-              } else {
-                setSelected(word.ref)
-                setSelectedAyah(undefined)
-              }
-              setDraft({
-                id: crypto.randomUUID(),
-                word,
-                trigger: word.trigger,
-                origin: {
-                  page: shownPage,
-                  edition: shownEdition,
-                },
-              })
-              setSaveFailed(false)
-            }}
+            onWordActivate={captureWord}
           />
         </div>
       )}
@@ -642,7 +780,11 @@ function AccountStudy({
           className="justify-self-start"
           disabled={Boolean(draft)}
           onClick={(event) => {
-            setDraft({ id: crypto.randomUUID(), trigger: event.currentTarget })
+            setDraft({
+              id: crypto.randomUUID(),
+              trigger: event.currentTarget,
+              locations: [],
+            })
             setSaveFailed(false)
           }}
         >
@@ -660,10 +802,41 @@ function AccountStudy({
           }
           busy={saving}
           saveFailed={saveFailed}
+          locationPicker={
+            draft.origin && !library
+              ? {
+                  locations: draft.locations,
+                  active: addingLocation,
+                  buttonRef: addLocationButton,
+                  onToggle: () => {
+                    setAddingLocation(!addingLocation)
+                    if (!addingLocation) {
+                      setCaptureAayah(false)
+                      requestAnimationFrame(() =>
+                        locationPageInput.current?.focus(),
+                      )
+                    }
+                  },
+                  onRemove: (key) =>
+                    setDraft({
+                      ...draft,
+                      locations: draft.locations.filter(
+                        (passage) => studyPassageKey(passage) !== key,
+                      ),
+                    }),
+                }
+              : undefined
+          }
           onSave={saveQuestion}
           onCancel={() => {
             setDraft(undefined)
-            requestAnimationFrame(() => draft.trigger.focus())
+            setAddingLocation(false)
+            requestAnimationFrame(() =>
+              (draft.trigger.isConnected
+                ? draft.trigger
+                : sourceSelect.current
+              )?.focus(),
+            )
           }}
         />
       )}
@@ -712,8 +885,7 @@ function AccountStudy({
             )
             if (!location) return
 
-            const word =
-              question.edition === shownEdition ? location.word : null
+            const word = location.word
             if (alternate) {
               setAlternate({
                 ...alternate,
@@ -779,11 +951,22 @@ function AccountStudy({
           {Boolean(detail.passages?.length) && (
             <ul aria-label="Confirmed passages">
               {detail.passages?.map((passage) => (
-                <li key={formatPassage(passage)}>
+                <li key={studyPassageKey(passage)}>
                   <Button
                     variant="outline"
-                    aria-label={`Open passage ${formatPassage(passage)}`}
+                    aria-label={`Open passage ${formatPassage(passage)}${passage.location ? ` · ${describeStudyLocation(passage.location)}` : ''}`}
+                    disabled={originStatus === 'loading'}
                     onClick={() => {
+                      if (passage.location) {
+                        void openOriginalPage({
+                          page: passage.location.page,
+                          edition: passage.location.edition,
+                          surah: passage.surah,
+                          aayah: passage.start,
+                          word: getStudyPassageWord(passage),
+                        })
+                        return
+                      }
                       const aayah = `${passage.surah}:${passage.start}`
                       pendingPassageFocus.current = aayah
                       setPage(
@@ -802,6 +985,9 @@ function AccountStudy({
                     }}
                   >
                     <bdi>{formatPassage(passage)}</bdi>
+                    {passage.location && (
+                      <span> · {describeStudyLocation(passage.location)}</span>
+                    )}
                   </Button>
                 </li>
               ))}
@@ -871,22 +1057,20 @@ function AccountStudy({
             <p role="alert">Could not remove question. Try again.</p>
           )}
           {(directView || library) && detail.page !== null && (
-            <>
-              <Button
-                variant="outline"
-                disabled={originStatus === 'loading'}
-                onClick={() => void openOriginalPage(detail)}
-              >
-                {originStatus === 'loading'
-                  ? 'Opening original Mushaf page…'
-                  : 'Open original Mushaf page'}
-              </Button>
-              {originStatus === 'failed' && (
-                <p role="alert">
-                  Could not verify the original Mushaf page. Try again.
-                </p>
-              )}
-            </>
+            <Button
+              variant="outline"
+              disabled={originStatus === 'loading'}
+              onClick={() => void openOriginalPage(detail)}
+            >
+              {originStatus === 'loading'
+                ? 'Opening original Mushaf page…'
+                : 'Open original Mushaf page'}
+            </Button>
+          )}
+          {originStatus === 'failed' && (
+            <p role="alert">
+              Could not verify the original Mushaf page. Try again.
+            </p>
           )}
           {open && (
             <Button

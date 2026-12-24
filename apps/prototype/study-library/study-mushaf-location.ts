@@ -4,7 +4,7 @@ import type {
   WordReference,
 } from '../src/features/mushaf/mushaf-source'
 import { normalizeArabic } from '../src/features/quran/normalize-arabic'
-import { formatPassage } from './study-passages'
+import { formatPassage, type StudyPassage } from './study-passages'
 import type { StudyQuestion } from './study-question-client'
 
 export function getReferencedWords(page: MushafPageAssets) {
@@ -26,17 +26,43 @@ export function getAayahReference(ref: WordReference) {
   return ref.split(':').slice(0, 2).join(':')
 }
 
+export function getStudyPassageWord(
+  passage: StudyPassage,
+): WordReference | null {
+  const occurrence = passage.location?.occurrence
+  return occurrence ? `${passage.surah}:${passage.start}:${occurrence}` : null
+}
+
 export function getVisibleStudyLocation(
   question: StudyQuestion,
   words: readonly { ref: WordReference }[],
   edition: MushafSource['edition'],
 ) {
   const word = question.word
-  if (word && words.some(({ ref }) => ref === word)) {
+  if (
+    word &&
+    question.edition === edition &&
+    words.some(({ ref }) => ref === word)
+  ) {
     return {
       label: `${getAayahReference(word)} · Word ${word.split(':')[2]}`,
       word,
       aayah: getAayahReference(word),
+    }
+  }
+
+  for (const passage of question.passages ?? []) {
+    const capturedWord = getStudyPassageWord(passage)
+    if (
+      capturedWord &&
+      passage.location?.edition === edition &&
+      words.some(({ ref }) => ref === capturedWord)
+    ) {
+      return {
+        label: `${getAayahReference(capturedWord)} · Word ${passage.location.occurrence}`,
+        word: capturedWord,
+        aayah: getAayahReference(capturedWord),
+      }
     }
   }
 
@@ -49,6 +75,8 @@ export function getVisibleStudyLocation(
     return { label: primary, aayah: primary, word: null }
 
   for (const passage of question.passages ?? []) {
+    if (passage.location?.edition === edition && passage.location.occurrence)
+      continue
     const match = aayahs.find((aayah) => {
       const [surah, number = 0] = aayah.split(':').map(Number)
 

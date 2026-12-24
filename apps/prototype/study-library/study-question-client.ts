@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
 import { getSupabaseConfig } from '../src/app/supabase-config'
-import { passageSchema } from './study-passages'
+import { passageSchema, studyEditionSchema } from './study-passages'
 
 export const studyPath = `${import.meta.env.BASE_URL}study-library/`
 
@@ -34,7 +34,7 @@ const questionSchema = contentSchema.extend({
   topics: z.string().min(1).max(topicLength).array().max(topicLimit).optional(),
   personal_note: z.string().max(answerLimit).nullish(),
   page: z.number().int().nullable(),
-  edition: z.enum(['qul-1421h', 'foundation-1441h']).nullable(),
+  edition: studyEditionSchema.nullable(),
   surah: z.number().int().nullable(),
   aayah: z.number().int().nullable(),
   word: wordReferenceSchema.nullable(),

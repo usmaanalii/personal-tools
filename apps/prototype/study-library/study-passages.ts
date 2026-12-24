@@ -1,15 +1,46 @@
 import { z } from 'zod'
 import { getChapters } from '../src/features/quran/quran-api'
+import { pageCount } from '../src/features/mushaf/mushaf-pages'
+
+export const studyEditionSchema = z.enum(['qul-1421h', 'foundation-1441h'])
+
+const studyLocationSchema = z.object({
+  edition: studyEditionSchema,
+  page: z.number().int().min(1).max(pageCount),
+  occurrence: z.number().int().positive().optional(),
+})
 
 export const passageSchema = z
   .object({
     surah: z.number().int().min(1).max(114),
     start: z.number().int().min(1).max(286),
     end: z.number().int().min(1).max(286),
+    location: studyLocationSchema.optional(),
   })
   .refine(({ start, end }) => start <= end)
+  .refine(({ start, end, location }) => !location?.occurrence || start === end)
 
 export type StudyPassage = z.infer<typeof passageSchema>
+export type CapturedStudyPassage = StudyPassage & {
+  readonly location: z.infer<typeof studyLocationSchema>
+}
+
+export function describeStudyLocation({
+  edition,
+  page,
+  occurrence,
+}: z.infer<typeof studyLocationSchema>) {
+  const context = `${edition === 'qul-1421h' ? 'QUL 1421H' : 'Quran Foundation 1441H'} · Page ${page}`
+  return occurrence ? `${context} · Word ${occurrence}` : context
+}
+
+export function studyPassageKey(passage: StudyPassage) {
+  const reference = formatPassage(passage)
+  const { location } = passage
+  return location
+    ? `${reference}:${location.edition}:${location.page}:${location.occurrence ?? ''}`
+    : reference
+}
 
 export function getConfirmedPassages(question: {
   readonly surah: number | null
@@ -17,15 +48,14 @@ export function getConfirmedPassages(question: {
   readonly passages?: readonly StudyPassage[] | undefined
 }) {
   const { surah, aayah, passages = [] } = question
-  if (surah === null || aayah === null) return passages
-
-  const primary = { surah, start: aayah, end: aayah }
-
+  const confirmed =
+    surah === null || aayah === null
+      ? passages
+      : [{ surah, start: aayah, end: aayah }, ...passages]
   return [
-    primary,
-    ...passages.filter(
-      (passage) => formatPassage(passage) !== formatPassage(primary),
-    ),
+    ...new Map(
+      confirmed.map((passage) => [formatPassage(passage), passage]),
+    ).values(),
   ]
 }
 

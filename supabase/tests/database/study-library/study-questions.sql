@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(18);
 
 insert into auth.users (id) values
   ('21700000-0000-4000-8000-000000000001'),
@@ -15,14 +15,16 @@ select lives_ok(
     values (
       '21700000-0000-4000-8000-000000000003', '21700000-0000-4000-8000-000000000001',
       'How does this begin?', 'foundation-1441h', 320, 20, 119, '20:119:1',
-      'data:image/png;base64,AAAA', 'A synthetic diagram', '[{"surah":1,"start":6,"end":7}]'
+      'data:image/png;base64,AAAA', 'A synthetic diagram',
+      '[{"surah":1,"start":6,"end":7},{"surah":2,"start":6,"end":6,"location":{"edition":"qul-1421h","page":3,"occurrence":1}}]'
     ) $$,
   'An owner can save a Quran Foundation word, a second passage and a described image'
 );
 
 select results_eq(
   $$ select surah, aayah, word, edition, page, image_description, passages from public.prototype_study_questions $$,
-  $$ values (20, 119, '20:119:1'::text, 'foundation-1441h'::text, 320, 'A synthetic diagram'::text, '[{"surah":1,"start":6,"end":7}]'::jsonb) $$,
+  $$ values (20, 119, '20:119:1'::text, 'foundation-1441h'::text, 320, 'A synthetic diagram'::text,
+    '[{"surah":1,"start":6,"end":7},{"surah":2,"start":6,"end":6,"location":{"edition":"qul-1421h","page":3,"occurrence":1}}]'::jsonb) $$,
   'The owner reads the original location, added passage and image description'
 );
 
@@ -32,6 +34,22 @@ select throws_ok(
        'A reversed range', '[{"surah":1,"start":7,"end":6}]') $$,
   '23514', null,
   'The database rejects a reversed confirmed range'
+);
+
+select throws_ok(
+  $$ insert into public.prototype_study_questions (id, user_id, question, passages)
+     values ('21700000-0000-4000-8000-000000000005', '21700000-0000-4000-8000-000000000001',
+       'An incomplete location', '[{"surah":2,"start":6,"end":6,"location":{"edition":"qul-1421h"}}]') $$,
+  '23514', null,
+  'The database requires a page and edition for a saved location'
+);
+
+select throws_ok(
+  $$ insert into public.prototype_study_questions (id, user_id, question, passages)
+     values ('21700000-0000-4000-8000-000000000005', '21700000-0000-4000-8000-000000000001',
+       'A range with a word occurrence', '[{"surah":2,"start":6,"end":7,"location":{"edition":"qul-1421h","page":3,"occurrence":1}}]') $$,
+  '23514', null,
+  'The database requires a single aayah for a saved word occurrence'
 );
 
 select lives_ok(

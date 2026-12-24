@@ -1,6 +1,12 @@
 import { Button, Input } from '@scratch-pages/ui'
-import { useEffect, useRef, useState } from 'react'
-import { confirmPassages } from './study-passages'
+import { type Ref, useEffect, useRef, useState } from 'react'
+import {
+  type CapturedStudyPassage,
+  confirmPassages,
+  describeStudyLocation,
+  formatPassage,
+  studyPassageKey,
+} from './study-passages'
 import {
   answerLimit,
   imageDescriptionLimit,
@@ -38,6 +44,7 @@ export function StudyQuestionForm({
   saveFailed,
   onSave,
   onCancel,
+  locationPicker,
 }: {
   readonly passage?:
     | { readonly reference: string; readonly word: string }
@@ -49,6 +56,15 @@ export function StudyQuestionForm({
     wholeAayah: boolean,
   ) => Promise<void>
   readonly onCancel: () => void
+  readonly locationPicker?:
+    | {
+        readonly locations: readonly CapturedStudyPassage[]
+        readonly active: boolean
+        readonly buttonRef: Ref<HTMLButtonElement>
+        readonly onToggle: () => void
+        readonly onRemove: (key: string) => void
+      }
+    | undefined
 }) {
   const questionInput = useRef<HTMLInputElement>(null)
   const retryButton = useRef<HTMLButtonElement>(null)
@@ -122,7 +138,7 @@ export function StudyQuestionForm({
       className="grid gap-3 rounded-ui-card border border-ui-border bg-ui-surface p-4"
       onSubmit={(event) => {
         event.preventDefault()
-        if (disabled) return
+        if (disabled || locationPicker?.active) return
 
         if (submitted) void onSave(submitted.content, submitted.wholeAayah)
         else void submit(event.currentTarget)
@@ -143,6 +159,43 @@ export function StudyQuestionForm({
             </label>
           </div>
         </fieldset>
+      )}
+      {locationPicker && (
+        <div className="grid gap-2">
+          {locationPicker.locations.length > 0 && (
+            <ul aria-label="Additional Mushaf locations" className="grid gap-2">
+              {locationPicker.locations.map((passage) => {
+                const key = studyPassageKey(passage)
+                const label = `${formatPassage(passage)} · ${describeStudyLocation(passage.location)}`
+                return (
+                  <li key={key} className="flex flex-wrap items-center gap-2">
+                    <bdi>{label}</bdi>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={fieldsDisabled}
+                      aria-label={`Remove location ${label}`}
+                      onClick={() => locationPicker.onRemove(key)}
+                    >
+                      Remove
+                    </Button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            ref={locationPicker.buttonRef}
+            disabled={fieldsDisabled}
+            onClick={locationPicker.onToggle}
+          >
+            {locationPicker.active
+              ? 'Cancel location selection'
+              : 'Add Mushaf location'}
+          </Button>
+        </div>
       )}
       <div className="grid gap-1">
         <label htmlFor="study-passages">Confirmed passages</label>
@@ -215,7 +268,11 @@ export function StudyQuestionForm({
         <p role="alert">Could not save your question. Try again.</p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" ref={retryButton} disabled={disabled}>
+        <Button
+          type="submit"
+          ref={retryButton}
+          disabled={disabled || locationPicker?.active}
+        >
           {disabled ? 'Saving…' : saveFailed ? 'Retry save' : 'Save question'}
         </Button>
         <Button
