@@ -1,0 +1,55 @@
+{
+  "id": "recitation-book-ledger",
+  "title": "Recitation Book mobile ledger",
+  "domain": "Quran",
+  "owner": "Recitation Book",
+  "target": "New memorisation, daily recitation and targeted practice",
+  "date": "2026-12-24",
+  "status": "proposed",
+  "issue": "https://github.com/usmaanalii/personal-tools/issues/225",
+  "publication": "approved",
+  "evidence": [
+    {
+      "id": "directions",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-24T20:38:14Z",
+      "revision": "24e1e1f7c012f7bc22004c789aefeac6d90ec91e",
+      "state": "Three starting points",
+      "caption": "The owner preferred the ledger.",
+      "viewport": "1536 × 1024 board",
+      "fixture": "Illustrative Al-Isra page 291 review",
+      "file": "evidence/directions.webp",
+      "alt": "A daily list, graph-paper ledger and passage timeline show the same page review.",
+      "publication": "approved"
+    },
+    {
+      "id": "ledger-options",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-24T20:48:40Z",
+      "revision": "24e1e1f7c012f7bc22004c789aefeac6d90ec91e",
+      "state": "Three ledger treatments",
+      "caption": "The owner chose the exercise book on the left.",
+      "viewport": "1536 × 1024 board",
+      "fixture": "Illustrative Al-Isra page 291 review",
+      "file": "evidence/ledger-options.webp",
+      "alt": "A cream exercise book, yellow interval chart and rose mistake log compare ways to organise entries.",
+      "publication": "approved"
+    },
+    {
+      "id": "six-screens",
+      "kind": "mockup",
+      "phase": "review",
+      "capturedAt": "2026-12-24T20:52:25Z",
+      "revision": "24e1e1f7c012f7bc22004c789aefeac6d90ec91e",
+      "state": "Recitation Book across six screens",
+      "caption": "Concept only. Dates, marks and counts are illustrative.",
+      "viewport": "1122 × 1402 board",
+      "fixture": "Illustrative Al-Isra page 291 review",
+      "file": "evidence/six-screens.webp",
+      "alt": "Today, Progression, New page, Review marks, Practice and Mistake history share squared paper and raspberry annotations.",
+      "publication": "approved"
+    }
+  ]
+}

@@ -31,13 +31,23 @@ Use the [Design History workflow](../component-development.md#design-history) to
 - **Existing UI audit:** Vercel Web Design Guidelines + Accessibility; add Impeccable for information-density critique.
 - **Shared design system:** UI UX Pro Max + Vercel guidelines; respect existing shared tokens and components.
 
+## Image-led exploration
+
+For new prototypes and substantial redesigns, start with the user's task, real-world references and constraints. Inspect the current app to understand behaviour and capture a baseline where one exists. Keep canonical Quran layout, accessibility and any explicit brand requirements intact. Let existing components inform feasibility without making their styling the default for every concept.
+
+1. Map key journeys and states. Use Impeccable's new-work guidance and a complementary perspective to write a concrete brief for each direction. Name the intended hierarchy, typography, materials, colours and interaction model.
+2. Generate high-fidelity images for at least three independent directions before building UI. Use comparable tasks, synthetic content and viewport targets. Vary composition and interaction as well as styling. Explain trade-offs in reading space, navigation, accessibility, consistency and complexity. If image generation is unavailable, disclose the limitation and agree an alternative with the owner.
+3. Ask which direction to develop. Explore that preference in a second round, then show the chosen identity across the key journeys. Obtain owner approval before implementation. Record which guidance was read, which tool rendered the images and which commands actually ran.
+4. Save the rounds, rationale and approval link in [Design History](../component-development.md#design-history). Link the record from the implementation ticket. Treat the approved images as visual references. Verify example data, Arabic text, dates and behaviour independently.
+5. Reuse engineering infrastructure and scope new visual tokens to the owning surface until shared adoption is agreed. Build interactive Storybook examples and compare rendered captures with the references. Use Impeccable critique, audit and polish on the working UI. Document differences and recheck the outcome.
+
 ## Investigation-to-ticket handoff
 
 For meaningful design work:
 
 1. Inspect the current UI, relevant app `AGENTS.md`, and existing design decisions.
 2. Read the selected upstream `SKILL.md` content and only necessary supporting references.
-3. Compare at least two genuinely different design approaches when exploration is warranted; explain trade-offs and accessibility impact.
+3. Follow [image-led exploration](#image-led-exploration) for new prototypes and substantial redesigns. For narrower investigations compare alternatives where useful and explain accessibility impact.
 4. Identify a preferred approach, open questions, and what requires user approval before implementation.
 5. In the proposed GitHub issue, include skill URLs and **resolved commit SHAs** when available, research findings, prototype scope, acceptance criteria, dependencies, verification, and Codex model/effort/escalation guidance.
 6. Follow the repository's existing approval, issue-label and commit/push rules.
