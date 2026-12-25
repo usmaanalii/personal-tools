@@ -21,6 +21,7 @@
 
 Follow the root test-allocation policy, with these Prototype-specific requirements:
 
+- When adding searchable fields to a structured import, save and reopen an import, then search for text unique to each new field. Keep those terms out of the title and answer so a match proves the field is searchable.
 - jsdom does not prove native dialog focus containment, browser Escape dispatch or rendered geometry. When those details need verification, use a separately justified browser component check or record a scoped manual check; do not claim the smoke suite proves them.
 - When adding, removing, or reordering focusable controls in a shared header, check the existing keyboard journeys on affected Prototype pages and run them in Playwright before pushing.
 - Colocate Vitest page tests with their owning prototype. Keep the page and its integration tests beside the route’s HTML entry. Shared routing tests belong in `src/app/`. Group browser journeys and domain fixtures under `tests/prototypes/<domain>/`. Keep domain-neutral harness code and HTTP checks under `tests/infrastructure/`.
