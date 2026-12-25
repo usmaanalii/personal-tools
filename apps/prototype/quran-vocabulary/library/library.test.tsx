@@ -583,6 +583,7 @@ test('removes a learned entry after confirmation and restores it with Undo remov
       })
     },
   })
+
   const user = userEvent.setup()
 
   renderLibrary({ auth: readerAuth })
@@ -590,8 +591,9 @@ test('removes a learned entry after confirmation and restores it with Undo remov
   await user.click(
     await screen.findByRole('button', { name: /Remove from known words/ }),
   )
+
   const undo = await screen.findByRole('button', { name: 'Undo removal' })
-  expect(undo).toHaveFocus()
+  await vi.waitFor(() => expect(undo).toHaveFocus())
   expect(screen.getByText('0 learned words')).toBeVisible()
   expect(screen.queryByText(entry.identityKey)).not.toBeInTheDocument()
 
@@ -599,9 +601,11 @@ test('removes a learned entry after confirmation and restores it with Undo remov
 
   expect(await screen.findByText('the Book')).toBeVisible()
   expect(screen.getByText('1 learned word')).toBeVisible()
-  expect(
-    screen.getByRole('button', { name: /Remove from known words/ }),
-  ).toHaveFocus()
+  await vi.waitFor(() =>
+    expect(
+      screen.getByRole('button', { name: /Remove from known words/ }),
+    ).toHaveFocus(),
+  )
 })
 
 test('links a learned word to its original QUL page and word details', async () => {
