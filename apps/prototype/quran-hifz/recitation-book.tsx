@@ -1,0 +1,306 @@
+import './recitation-book.css'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { MistakeHistory, Practice } from './mistake-history'
+import { ReviewMarks, type SavedReview } from './review-marks'
+import { LedgerProgression } from './ledger-progression'
+import { LedgerCalendar } from './ledger-calendar'
+import {
+  buildPage,
+  formatDate,
+  marks,
+  samplePages,
+  today,
+  weekStart,
+} from './recitation-fixture'
+
+const destinations = ['Today', 'Progression', 'Mistake history'] as const
+
+type Flow =
+  | { readonly kind: 'new'; readonly page: 291 | 292 }
+  | { readonly kind: 'practice' }
+  | { readonly kind: 'review'; readonly page: number; readonly date: number }
+
+const sampleReview = { page: 291, date: today, marks }
+
+function getOpeningFlow(view: RecitationView): Flow | undefined {
+  if (view === 'New page') return { kind: 'new', page: 291 }
+  if (view === 'Practice') return { kind: 'practice' }
+  if (view === 'Review marks' || view === 'Completed')
+    return { kind: 'review', page: 291, date: today }
+
+  return undefined
+}
+
+type RecitationView =
+  | (typeof destinations)[number]
+  | 'empty'
+  | 'New page'
+  | 'Practice'
+  | 'Review marks'
+  | 'Completed'
+
+const saveLocally = async () => {}
+
+export function RecitationBook({
+  save = saveLocally,
+  initialView = 'Today',
+}: {
+  readonly save?: () => Promise<void>
+  readonly initialView?: RecitationView
+}) {
+  const [selected, setSelected] = useState(291)
+  const [enrolled, setEnrolled] = useState<
+    readonly ReturnType<typeof buildPage>[]
+  >(initialView === 'empty' || initialView === 'New page' ? [] : samplePages)
+  const [flow, setFlow] = useState<Flow | undefined>(() =>
+    getOpeningFlow(initialView),
+  )
+  const [repetitions, setRepetitions] = useState<
+    Readonly<Record<number, number>>
+  >(initialView === 'Practice' ? { 291: 1 } : {})
+  const focusNewRow = useRef(false)
+  const primary = useRef<HTMLDivElement>(null)
+  const [destination, setDestination] = useState<(typeof destinations)[number]>(
+    initialView === 'Practice' || initialView === 'Mistake history'
+      ? 'Mistake history'
+      : initialView === 'Progression'
+        ? 'Progression'
+        : 'Today',
+  )
+  const [reviews, setReviews] = useState<readonly SavedReview[]>(
+    initialView === 'Practice' ||
+      initialView === 'Mistake history' ||
+      initialView === 'Completed'
+      ? [sampleReview]
+      : [],
+  )
+  const reviewing = flow?.kind === 'review' ? flow : undefined
+  const adding = flow?.kind === 'new' ? flow : undefined
+  const nextPage = enrolled.length === 0 ? 291 : 292
+  const canAddPage = !enrolled.some(({ page }) => page === nextPage)
+  const nextPassage = adding?.page === 292 ? '17:97–104' : '17:87–96'
+  const practiceCount = repetitions[selected] ?? 0
+  const origin = useRef<HTMLButtonElement>(null)
+  const practiceTrigger = useRef<HTMLButtonElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  const pages = enrolled.map((entry) => ({
+    ...entry,
+    reads: [
+      ...entry.reads,
+      ...reviews
+        .filter((review) => review.page === entry.page)
+        .map((review) => review.date),
+    ],
+  }))
+  const selectedReviews = reviews.filter((review) => review.page === selected)
+  const matchesPracticeExample =
+    selected === 291 &&
+    selectedReviews.some(
+      (review) =>
+        review.date === today &&
+        marks.every(({ aayah }) =>
+          review.marks.some((mark) => mark.aayah === aayah && mark.events > 0),
+        ),
+    )
+  const entry = pages.find(({ page }) => page === selected)
+  const finished = reviews.find(
+    (review) =>
+      review.page === reviewing?.page && review.date === reviewing.date,
+  )
+
+  useLayoutEffect(() => {
+    if (flow) {
+      if (flow.kind === 'practice') origin.current ??= practiceTrigger.current
+      heading.current?.focus()
+      return
+    }
+
+    if (focusNewRow.current) {
+      primary.current
+        ?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')
+        ?.focus()
+      focusNewRow.current = false
+      origin.current = null
+      return
+    }
+
+    origin.current?.focus({ preventScroll: true })
+    origin.current = null
+  }, [flow])
+
+  return (
+    <main className="recitation-book">
+      <h1>Recitation Book</h1>
+      <p className="recitation-sample">
+        Sample book · changes last until you reload
+      </p>
+      <div ref={primary} hidden={Boolean(flow)}>
+        <nav className="recitation-nav" aria-label="Recitation Book">
+          {destinations.map((name) => (
+            <button
+              type="button"
+              key={name}
+              aria-current={destination === name ? 'page' : undefined}
+              onClick={() => setDestination(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </nav>
+        <h2>{destination}</h2>
+        {destination === 'Today' && (
+          <>
+            <p>
+              {formatDate(today)} · Week of {formatDate(weekStart)}
+            </p>
+            {pages.length > 0 && (
+              <LedgerCalendar
+                pages={pages}
+                selected={selected}
+                onSelect={setSelected}
+                hasReview={(page, date) =>
+                  reviews.some(
+                    (review) => review.page === page && review.date === date,
+                  )
+                }
+                onReview={(entry, date, trigger) => {
+                  origin.current = trigger
+                  setSelected(entry.page)
+                  setFlow({ kind: 'review', page: entry.page, date })
+                }}
+              />
+            )}
+            {canAddPage && (
+              <section
+                className="recitation-detail recitation-next"
+                aria-label="Start a page"
+              >
+                <div>
+                  {pages.length === 0 && <h3>No pages in your book yet</h3>}
+                  <p>Page {nextPage} · Al-Isrāʾ</p>
+                </div>
+                <button
+                  type="button"
+                  className="recitation-primary"
+                  aria-label={pages.length ? `New page ${nextPage}` : undefined}
+                  onClick={(event) => {
+                    origin.current = event.currentTarget
+                    setFlow({ kind: 'new', page: nextPage })
+                  }}
+                >
+                  New page
+                </button>
+              </section>
+            )}
+          </>
+        )}
+        {destination === 'Progression' && (
+          <LedgerProgression
+            pages={pages}
+            selected={entry}
+            onSelect={setSelected}
+          />
+        )}
+        {destination === 'Mistake history' && (
+          <MistakeHistory
+            page={selected}
+            reviews={selectedReviews}
+            repetitions={practiceCount}
+            returnTarget={practiceTrigger}
+            onPractice={(trigger) => {
+              origin.current = trigger
+              setFlow({ kind: 'practice' })
+            }}
+          />
+        )}
+      </div>
+      {adding && (
+        <>
+          <button
+            type="button"
+            className="recitation-back"
+            onClick={() => setFlow(undefined)}
+          >
+            Back to Today
+          </button>
+          <h2 tabIndex={-1} ref={heading}>
+            New page
+          </h2>
+          <dl className="recitation-fields">
+            <div>
+              <dt>Edition</dt>
+              <dd>QUL 1421H</dd>
+            </div>
+            <div>
+              <dt>Page</dt>
+              <dd>{adding.page} · Al-Isrāʾ</dd>
+            </div>
+            <div>
+              <dt>Passage</dt>
+              <dd>{nextPassage}</dd>
+            </div>
+            <div>
+              <dt>Start date</dt>
+              <dd>{formatDate(today)}</dd>
+            </div>
+          </dl>
+          <h3>Day 1 of 7</h3>
+          <p>Memorise today. Six daily recitations follow.</p>
+          <button
+            type="button"
+            className="recitation-primary"
+            onClick={() => {
+              focusNewRow.current = true
+              setEnrolled((current) => [
+                ...current,
+                buildPage(adding.page, today),
+              ])
+              setSelected(adding.page)
+              setFlow(undefined)
+            }}
+          >
+            Start today
+          </button>
+        </>
+      )}
+      {flow?.kind === 'practice' && (
+        <>
+          <button
+            type="button"
+            className="recitation-back"
+            onClick={() => setFlow(undefined)}
+          >
+            Back to Mistake history
+          </button>
+          <h2 tabIndex={-1} ref={heading}>
+            Practice
+          </h2>
+          <Practice
+            page={selected}
+            repetitions={practiceCount}
+            passage={matchesPracticeExample ? '17:89–96' : undefined}
+            log={() =>
+              setRepetitions((current) => ({
+                ...current,
+                [selected]: Math.min((current[selected] ?? 0) + 1, 3),
+              }))
+            }
+          />
+        </>
+      )}
+      {reviewing && (
+        <ReviewMarks
+          headingRef={heading}
+          onBack={() => setFlow(undefined)}
+          page={reviewing.page}
+          date={reviewing.date}
+          finished={finished}
+          sampleMarks={initialView === 'Review marks' && reviewing.page === 291}
+          save={save}
+          onSaved={(review) => setReviews((current) => [...current, review])}
+        />
+      )}
+    </main>
+  )
+}

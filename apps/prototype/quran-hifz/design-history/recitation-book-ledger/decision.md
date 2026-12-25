@@ -24,4 +24,29 @@ Return to the same row after review. Keep the page identifier visible on narrow 
 
 ChatGPT Image Generation rendered these boards from the owner's workflow and feedback. [Impeccable new-work guidance](https://github.com/pbakaus/impeccable/blob/46fe6de8d5e75961bf8c950f2b6126ca9044c7a6/plugin/skills/impeccable/reference/new-work.md) informed the independent directions and [Frontend Design](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md) informed the stationery theme. No CLI audit ran. Evidence timestamps use the generated files' modification times. The revision identifies the repository baseline for archiving. Dimensions refer to the boards.
 
-The visual preference was expressed in conversation. Keep the record proposed until a linked owner decision is available. [Issue #225](https://github.com/usmaanalii/personal-tools/issues/225) tracks interactive examples. Compare the grid and review flow with rendered stories at narrow widths, zoom and landscape. Check keyboard return, accessible cell names and font fallback. Implementation and verification are pending.
+The visual preference was expressed in conversation. The design record remains proposed pending a linked owner decision. [Issue #225](https://github.com/usmaanalii/personal-tools/issues/225) tracks the interactive examples.
+
+## Rendered prototype
+
+The week and stage tables keep the page column pinned while the dates or stages scroll. Compared with the board, navigation and a labelled key use some space above and below the calendar. That space keeps the actions discoverable and lets the tables preserve their columns on a phone. The review uses editable numeric controls and text feedback. The practice circles carry a textual count, and the return actions restore focus without reopening or scrolling the whole ledger.
+
+- [Today](./?path=/story/recitation-book--today) keeps overdue obligations separate from today’s read. [Progression](./?path=/story/recitation-book--progression) places the consolidation column before stages 1–1 through 1–9.
+- [New page](./?path=/story/recitation-book--new-page) previews the verified QUL page 291 boundaries. [Review marks](./?path=/story/recitation-book--review-marks) shows the six editable sample aayah rows.
+- [Practice](./?path=/story/recitation-book--practice) shows the sample range and repetition count. [Mistake history](./?path=/story/recitation-book--mistake-history) shows the dated events by aayah.
+- [Empty](./?path=/story/recitation-book--empty), [saving](./?path=/story/recitation-book--saving), [failed save](./?path=/story/recitation-book--failed-save) and [completed](./?path=/story/recitation-book--completed) show the transitions around the same sample. Retry in the failed example records the retained counts.
+
+{{evidence: rendered-today, rendered-progression, rendered-progression-landscape}}
+{{evidence: rendered-new-page, rendered-review-marks, rendered-practice, rendered-mistake-history}}
+{{evidence: rendered-empty, rendered-saving, rendered-failed-save, rendered-completed}}
+
+### Dates and marks
+
+The fixture uses a fixed week beginning 21 December 2026. For page 291, 21 December is day one, 22–27 December are the six daily recitations, and 28 December is day eight. The other pages entered consolidation on different days. Finishing or missing one read does not change later dates. Rest has a labelled dash in the calendar key. Dated rest rows and later stage boundaries await the dated examples in [#227](https://github.com/usmaanalii/personal-tools/issues/227).
+
+The page 291 review uses the synthetic event counts specified in [#232](https://github.com/usmaanalii/personal-tools/issues/232). The matched sample shows the practice range in [#233](https://github.com/usmaanalii/personal-tools/issues/233). The prototype keeps its changes in session memory. It uses the Prototype account toolbar only on the app route.
+
+### Verification
+
+The captures come from the embedded Storybook 10.6.7 build (`STORYBOOK_EMBEDDED_IN_PROTOTYPE=1 pnpm --filter @scratch-pages/ui build:storybook`) in Playwright Chromium 159.0.8154.6. Each record’s revision is the worktree base and the rendered changes were local at capture time. The viewport labels refer to the browser viewport before full-page capture. The landscape example was panned to the last stage.
+
+The Pages checks opened and refreshed the static route at 320 × 720 CSS pixels with the slab font request blocked. They opened the overdue cell with the keyboard and checked that returning focused that cell. At 667 × 375 CSS pixels with doubled CSS zoom, the page had no horizontal overflow and the first column stayed visible while the nested table panned. Playwright and Chromium’s accessibility tree confirmed the due, read, rest and overdue names. Axe reported no violations in the six story panels at 390 × 844. The local Design History preview loaded all eleven captures. A physical phone and a screen-reader session were outside this run.

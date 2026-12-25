@@ -35,6 +35,34 @@ describe('Prototype navigation', () => {
     )
   })
 
+  it('links from the prototype home to the Recitation Book', () => {
+    renderAtPath(import.meta.env.BASE_URL)
+
+    expect(
+      screen.getByRole('link', { name: /Recitation Book/ }),
+    ).toHaveAttribute('href', `${import.meta.env.BASE_URL}quran-hifz/`)
+  })
+
+  it('opens the Recitation Book with the Prototype account toolbar', async () => {
+    renderAtPath(`${import.meta.env.BASE_URL}quran-hifz/`)
+
+    expect(
+      await screen.findByRole('heading', { name: 'Recitation Book' }),
+    ).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  })
+
+  it('links from sign-in back to the Recitation Book', () => {
+    const book = `${import.meta.env.BASE_URL}quran-hifz/`
+    const search = new URLSearchParams({ returnTo: book })
+
+    renderAtPath(`${import.meta.env.BASE_URL}sign-in/?${search}`)
+
+    expect(
+      screen.getByRole('link', { name: 'Return to page' }),
+    ).toHaveAttribute('href', book)
+  })
+
   it('shows the default account toolbar on a directly opened prototype page', async () => {
     renderAtPath(`${import.meta.env.BASE_URL}supabase/`)
 

@@ -1,0 +1,161 @@
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { formatDate, marks } from './recitation-fixture'
+
+export type ReviewMark = {
+  readonly aayah: string
+  readonly events: number
+}
+
+export function getEventTotal(marks: readonly ReviewMark[]) {
+  return marks.reduce((sum, mark) => sum + mark.events, 0)
+}
+
+export type SavedReview = {
+  readonly page: number
+  readonly date: number
+  readonly marks: readonly ReviewMark[]
+}
+
+export function ReviewMarks({
+  page,
+  date,
+  finished,
+  sampleMarks,
+  save,
+  onSaved,
+  onBack,
+  headingRef,
+}: {
+  readonly page: number
+  readonly date: number
+  readonly finished?: SavedReview
+  readonly sampleMarks: boolean
+  readonly save: () => Promise<void>
+  readonly onBack: () => void
+  readonly headingRef: React.Ref<HTMLHeadingElement>
+  readonly onSaved: (review: SavedReview) => void
+}) {
+  const [draft, setDraft] = useState<readonly ReviewMark[]>(() => {
+    if (finished) return finished.marks
+    if (page !== 291) return [{ aayah: 'Unassigned', events: 0 }]
+
+    return sampleMarks
+      ? marks
+      : marks.map(({ aayah }) => ({ aayah, events: 0 }))
+  })
+  const [status, setStatus] = useState<'ready' | 'saving' | 'failed'>('ready')
+  const total = getEventTotal(draft)
+  const completion = useRef<HTMLParagraphElement>(null)
+  const started = useRef(false)
+
+  useLayoutEffect(() => {
+    if (finished && started.current) completion.current?.focus()
+  }, [finished])
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    if (status === 'saving' || finished) return
+
+    started.current = true
+    setStatus('saving')
+
+    try {
+      await save()
+    } catch {
+      setStatus('failed')
+      return
+    }
+
+    onSaved({ page, date, marks: draft })
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="recitation-back"
+        aria-disabled={status === 'saving' && !finished}
+        onClick={() => {
+          if (status !== 'saving' || finished) onBack()
+        }}
+      >
+        Back to Today
+      </button>
+      <h2 tabIndex={-1} ref={headingRef}>
+        Review marks
+      </h2>
+      <form onSubmit={submit}>
+        <p className="recitation-meta">
+          Page {page} · {formatDate(date)}
+        </p>
+        <table className="recitation-grid">
+          <caption className="recitation-sr-only">
+            Recitation mistakes by aayah
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Aayah</th>
+              <th scope="col">Events</th>
+            </tr>
+          </thead>
+          <tbody>
+            {draft.map((mark) => (
+              <tr key={mark.aayah}>
+                <th scope="row">{mark.aayah}</th>
+                <td>
+                  {finished ? (
+                    mark.events
+                  ) : (
+                    <input
+                      type="number"
+                      aria-label={`Events for ${mark.aayah}`}
+                      min="0"
+                      value={mark.events}
+                      disabled={status === 'saving'}
+                      onChange={(event) => {
+                        const events = event.currentTarget.valueAsNumber || 0
+                        setDraft((current) =>
+                          current.map((item) =>
+                            item.aayah === mark.aayah
+                              ? { ...item, events }
+                              : item,
+                          ),
+                        )
+                      }}
+                    />
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p>
+          {total} {total === 1 ? 'event' : 'events'}
+        </p>
+        {status === 'failed' && (
+          <p role="alert">
+            Could not save the review. Your marks are still here.
+          </p>
+        )}
+        {finished && (
+          <p role="status" tabIndex={-1} ref={completion}>
+            Recitation recorded.
+          </p>
+        )}
+        {!finished && (
+          <>
+            <p role="status">{status === 'saving' && 'Saving review…'}</p>
+            <button
+              type="submit"
+              className="recitation-primary"
+              aria-disabled={status === 'saving'}
+            >
+              {status === 'failed' ? 'Retry save' : 'Confirm review'}
+            </button>
+          </>
+        )}
+      </form>
+    </>
+  )
+}

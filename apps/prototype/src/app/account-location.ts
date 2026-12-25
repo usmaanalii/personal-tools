@@ -22,6 +22,7 @@ const prototypePaths = new Set(
     'mushaf-interaction',
     'privacy',
     'quran-data-coverage',
+    'quran-hifz',
     'quran-word-availability',
     'supabase',
     'terms',

@@ -1,0 +1,201 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, it, vi } from 'vitest'
+import { RecitationBook } from './recitation-book'
+
+it('opens the weekly calendar on page 291 with separate overdue and due recitations', () => {
+  render(<RecitationBook />)
+
+  const calendar = screen.getByRole('table', { name: 'Weekly recitations' })
+  const row = within(calendar).getByRole('row', { name: /291/ })
+
+  expect(
+    within(row).getByRole('button', { name: 'Page 291', pressed: true }),
+  ).toBeVisible()
+  expect(within(row).getByText('Read', { exact: true })).toBeInTheDocument()
+  expect(
+    within(row).getByRole('button', { name: /23 December.*overdue/i }),
+  ).toBeVisible()
+  expect(
+    within(row).getByRole('button', { name: /24 December.*due today/i }),
+  ).toBeVisible()
+})
+
+it('keeps the selected page when switching between the calendar, stage columns and mistake history', async () => {
+  const user = userEvent.setup()
+  render(<RecitationBook />)
+  await user.click(screen.getByRole('button', { name: 'Page 290' }))
+
+  await user.click(screen.getByRole('button', { name: 'Progression' }))
+
+  const progression = screen.getByRole('table', { name: 'Page progression' })
+  expect(
+    within(progression).getByRole('columnheader', { name: '1–9' }),
+  ).toBeVisible()
+  expect(
+    within(progression).getByRole('button', {
+      name: 'Page 290',
+      pressed: true,
+    }),
+  ).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Mistake history' }))
+
+  expect(screen.getByText('No mistakes recorded for page 290.')).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Today' }))
+
+  expect(
+    screen.getByRole('button', { name: 'Page 290', pressed: true }),
+  ).toBeVisible()
+})
+
+it('keeps edited marks through a failed save, then records the read and restores its cell focus', async () => {
+  const user = userEvent.setup()
+  const save = vi
+    .fn<() => Promise<void>>()
+    .mockRejectedValueOnce(new Error('Offline'))
+    .mockResolvedValueOnce(undefined)
+  render(<RecitationBook save={save} />)
+  const due = screen.getByRole('button', {
+    name: /page 291, 24 December.*due today/i,
+  })
+  await user.click(due)
+  expect(screen.getByRole('heading', { name: 'Review marks' })).toHaveFocus()
+  const events = screen.getByRole('spinbutton', { name: 'Events for 17:91' })
+  await user.clear(events)
+  await user.type(events, '2')
+
+  await user.click(screen.getByRole('button', { name: 'Confirm review' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not save')
+  expect(events).toHaveValue(2)
+
+  await user.click(screen.getByRole('button', { name: 'Retry save' }))
+
+  expect(await screen.findByText('Recitation recorded.')).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Back to Today' }))
+  expect(
+    screen.getByRole('button', { name: /page 291, 24 December.*read/i }),
+  ).toHaveFocus()
+  expect(
+    screen.getByRole('button', { name: /page 291, 23 December.*overdue/i }),
+  ).toBeVisible()
+})
+
+it('starts page 291 in an empty book and returns to its selected calendar row', async () => {
+  const user = userEvent.setup()
+  render(<RecitationBook initialView="empty" />)
+
+  await user.click(screen.getByRole('button', { name: 'New page' }))
+
+  expect(screen.getByRole('heading', { name: 'New page' })).toHaveFocus()
+  expect(screen.getByText('17:87–96')).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Start today' }))
+
+  const row = screen.getByRole('button', { name: 'Page 291', pressed: true })
+  expect(row).toHaveFocus()
+  expect(
+    within(screen.getByRole('table', { name: 'Weekly recitations' })).getByText(
+      'Memorisation',
+    ),
+  ).toBeInTheDocument()
+})
+
+it('shows saved events by aayah and returns to the practice action after three repetitions', async () => {
+  const user = userEvent.setup()
+  render(<RecitationBook />)
+  await user.click(
+    screen.getByRole('button', { name: /page 291, 24 December.*due today/i }),
+  )
+  const events = screen.getByRole('spinbutton', { name: 'Events for 17:91' })
+  await user.clear(events)
+  await user.type(events, '3')
+  await user.click(screen.getByRole('button', { name: 'Confirm review' }))
+  await screen.findByText('Recitation recorded.')
+  await user.click(screen.getByRole('button', { name: 'Back to Today' }))
+
+  await user.click(screen.getByRole('button', { name: 'Mistake history' }))
+
+  const history = screen.getByRole('table', {
+    name: 'Mistakes by aayah and date',
+  })
+  expect(
+    within(history).getByRole('row', { name: /17:91 24 December 3/ }),
+  ).toBeVisible()
+
+  const practice = screen.getByRole('button', { name: 'Practice page 291' })
+  await user.click(practice)
+
+  expect(screen.getByRole('heading', { name: 'Practice' })).toHaveFocus()
+  const log = screen.getByRole('button', { name: 'Log repetition' })
+  await user.click(log)
+  await user.click(log)
+  await user.click(log)
+  expect(screen.getByRole('status')).toHaveTextContent('3 of 3 complete')
+  await user.click(
+    screen.getByRole('button', { name: 'Back to Mistake history' }),
+  )
+  expect(practice).toHaveFocus()
+})
+
+it('shows saving and accepts one confirmation while the review is in flight', async () => {
+  const user = userEvent.setup()
+  const pending = Promise.withResolvers<void>()
+  const save = vi.fn(() => pending.promise)
+  render(<RecitationBook save={save} />)
+  await user.click(
+    screen.getByRole('button', { name: /page 291, 24 December.*due today/i }),
+  )
+  const confirm = screen.getByRole('button', { name: 'Confirm review' })
+  await user.click(confirm)
+
+  expect(screen.getByRole('status')).toHaveTextContent('Saving review')
+  await user.click(confirm)
+  await user.click(screen.getByRole('button', { name: 'Back to Today' }))
+  expect(save).toHaveBeenCalledTimes(1)
+  expect(screen.getByRole('heading', { name: 'Review marks' })).toBeVisible()
+
+  pending.resolve()
+  expect(await screen.findByText('Recitation recorded.')).toHaveFocus()
+})
+
+it('opens the practice example on page 291 and returns to its dated mistake history', async () => {
+  const user = userEvent.setup()
+  render(<RecitationBook initialView="Practice" />)
+
+  expect(screen.getByRole('heading', { name: 'Practice' })).toBeVisible()
+  expect(screen.getByText('17:89–96')).toBeVisible()
+
+  await user.click(
+    screen.getByRole('button', { name: 'Back to Mistake history' }),
+  )
+
+  const history = screen.getByRole('table', {
+    name: 'Mistakes by aayah and date',
+  })
+  expect(
+    within(history).getByRole('row', { name: /17:92 24 December 2/ }),
+  ).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'Practice page 291' }),
+  ).toHaveFocus()
+})
+
+it('opens the next page from the populated calendar and restores the add action on return', async () => {
+  const user = userEvent.setup()
+  render(<RecitationBook />)
+  const nextPage = screen.getByRole('button', { name: 'New page 292' })
+
+  await user.click(nextPage)
+
+  expect(screen.getByText('17:97–104')).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Back to Today' }))
+
+  expect(nextPage).toHaveFocus()
+  expect(
+    screen.getByRole('button', { name: 'Page 291', pressed: true }),
+  ).toBeVisible()
+})

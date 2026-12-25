@@ -9,6 +9,12 @@ const destinations = [
       'Read the QCF V2 Madani Mushaf and switch between Tarteel / QUL and Quran.com.',
   },
   {
+    path: 'quran-hifz/',
+    title: 'Recitation Book',
+    description:
+      'Try a weekly ledger for newly memorised pages and recitation practice.',
+  },
+  {
     path: 'study-library/',
     title: 'Study Library',
     description:
