@@ -4,6 +4,7 @@ import {
   WordOccurrenceQuerySchema,
 } from '../../../packages/api-contracts/src/quran-word-details.ts'
 import { InvalidWordOccurrence } from './provider.ts'
+import { readerTimeoutMs } from './wait-for-source.ts'
 import {
   createWordReader,
   InvalidWordContinuation,
@@ -74,7 +75,7 @@ function providerStatus(cause: unknown) {
 
 export function createQuranHandler(config: Config) {
   const { clientId, clientSecret, environment, lane, mufradat } = config
-  const timeoutMs = config.timeoutMs ?? 8_000
+  const timeoutMs = config.timeoutMs ?? readerTimeoutMs
   const foundation = createQuranFoundation({
     clientId,
     clientSecret,
@@ -103,6 +104,9 @@ export function createQuranHandler(config: Config) {
   let requestCount = 0
 
   return async (request: Request): Promise<Response> => {
+    const getReadSignal = () =>
+      AbortSignal.any([request.signal, AbortSignal.timeout(timeoutMs)])
+
     const origin = request.headers.get('origin')
     const url = new URL(request.url)
     const pathRoute =
@@ -239,10 +243,7 @@ export function createQuranHandler(config: Config) {
         return Response.json({ status: 'unavailable' }, { headers })
 
       try {
-        const signal = AbortSignal.any([
-          request.signal,
-          AbortSignal.timeout(timeoutMs),
-        ])
+        const signal = getReadSignal()
         const result = await readSearchPage(query.data, (input) =>
           foundation.search(input, signal),
         )
@@ -272,11 +273,7 @@ export function createQuranHandler(config: Config) {
       if (!config.lookupCoverage)
         return error('Coverage lookup temporarily unavailable.', 503)
       try {
-        const signal = AbortSignal.any([
-          request.signal,
-          AbortSignal.timeout(timeoutMs),
-        ])
-        const result = await config.lookupCoverage(query.data, signal)
+        const result = await config.lookupCoverage(query.data, getReadSignal())
         const body = CoveragePageResponseSchema.parse(
           result.mode === 'word'
             ? { ...result, items: result.occurrences }
@@ -324,7 +321,7 @@ export function createQuranHandler(config: Config) {
           : await foundation.readVersePage(
               chapter,
               page,
-              AbortSignal.any([request.signal, AbortSignal.timeout(timeoutMs)]),
+              getReadSignal(),
               false,
             )
 
@@ -334,7 +331,7 @@ export function createQuranHandler(config: Config) {
       }
 
       if (chapterCatalogue) {
-        const { chapters } = await foundation.readChapters()
+        const { chapters } = await foundation.readChapters(getReadSignal())
 
         return Response.json(
           ChapterCatalogueSchema.parse({ items: chapters }),

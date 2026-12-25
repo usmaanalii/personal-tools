@@ -1,3 +1,5 @@
+export const readerTimeoutMs = 8_000
+
 export async function waitForSource<T>(
   work: Promise<T>,
   signal?: AbortSignal,

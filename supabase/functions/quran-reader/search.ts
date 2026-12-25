@@ -26,6 +26,7 @@ const ProviderSearchSchema = z.object({
 })
 const ProviderSearchVerseSchema = z.object({
   verse: z.object({
+    verse_key: z.string().optional(),
     verse_number: z.number().int(),
     text_uthmani: z.string().trim().min(1),
     translations: z.array(
@@ -134,7 +135,10 @@ export async function searchVerses(
         ),
       )
 
-      if (content.verse_number !== verse)
+      if (
+        content.verse_number !== verse ||
+        (content.verse_key !== undefined && content.verse_key !== hit.key)
+      )
         throw new Error('Verse identity mismatch')
 
       const translation = content.translations.find(

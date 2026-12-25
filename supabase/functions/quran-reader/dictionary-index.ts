@@ -39,14 +39,15 @@ export function selectEntries(
 export type LoadDictionaryIndex = (
   signal?: AbortSignal,
 ) => Promise<(query: ExactDictionaryRequest) => readonly string[]>
-const indexBudgetMs = 200
+const dictionaryIndexBudgetMs = 200
 
 export function cacheIndex<T>(
   load: () => Promise<T>,
+  indexBudgetMs = dictionaryIndexBudgetMs,
 ): (signal?: AbortSignal) => Promise<T> {
   async function loadWithDeadline() {
     const expiresAt = Date.now() + indexBudgetMs
-    const timeout = new Error('Dictionary index deadline exceeded')
+    const timeout = new Error('Index deadline exceeded')
     let timer: ReturnType<typeof setTimeout> | undefined
     const deadline = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(() => reject(timeout), indexBudgetMs)

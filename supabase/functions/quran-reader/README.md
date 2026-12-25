@@ -67,6 +67,10 @@ The entry point is `index.ts`. `handler.ts` owns HTTP policy and calls `quran-fo
 - `OPTIONS`: CORS preflight for allowed browser origins.
 - Unknown routes, unknown or duplicate parameters, and out-of-range inputs return 400. Other methods on supported routes return 405. Origin rejection returns 403. Missing or invalid server configuration returns 503. Upstream failures return a generic 502 or 429.
 
+Verse pages and search hydration reject a provider `verse_key` that contradicts the requested chapter and verse. A page also rejects conflicting `current_page` metadata or verse numbers outside its 20-verse range. The provider can omit either metadata field. A conflict returns 502.
+
+The chapter catalogue uses one request deadline across the token wait, content read and any token renewal. Cancelling a catalogue read leaves token acquisition available to other callers. Coverage readers can also cancel independently. The shared coverage index load expires after eight seconds, so a later request can start a fresh load. Dictionary indexes keep their separate 200 ms budget.
+
 Responses are `no-store`; chapter and verse content are not cached. Access tokens remain server-side, are reused within a warm function instance, and are re-requested 30 seconds before expiry. Concurrent token acquisition shares one promise. A content 401 invalidates that token and retries once; a repeated failure is surfaced safely. Environments have separate function configurations and token state.
 
 `dictionary-http.ts` owns the Lane and Mufradāt article collections. It validates queries and responses, applies the article deadline and maps source failures. `handler.ts` applies CORS, method, query and rate-limit checks. The bundled readers own lookups, pagination and caching.

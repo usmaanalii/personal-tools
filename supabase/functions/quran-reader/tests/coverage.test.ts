@@ -1,5 +1,8 @@
 import { readDocumentedJson } from '../../tests/openapi.ts'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import { createHash } from 'node:crypto'
+import { gzipSync } from 'node:zlib'
+import { createBundledCoverageIndex } from '../bundled-coverage'
 import { createQuranHandler } from '../handler'
 import { createCoverageLookup, type CoverageIndex } from '../coverage'
 import { CoveragePageResponseSchema } from '../../../../packages/api-contracts/src/quran-coverage'
@@ -13,6 +16,69 @@ function buildCoverageRequest(parameters: Record<string, string>) {
     { headers: { Origin: origin } },
   )
 }
+
+function buildCoverageFiles() {
+  const index = gzipSync(JSON.stringify({ words: {}, roots: { كتب: 3 } }))
+  const sha256 = createHash('sha256').update(index).digest('hex')
+  const manifest = new TextEncoder().encode(JSON.stringify({ sha256 }))
+  const stalled = Promise.withResolvers<Uint8Array>()
+  const readFile = vi.fn(async (path: URL) =>
+    path.pathname.endsWith('/manifest.json') ? manifest : index,
+  )
+
+  readFile.mockReturnValueOnce(stalled.promise)
+
+  return {
+    read: createBundledCoverageIndex(readFile),
+    readFile,
+    release: () => stalled.resolve(manifest),
+  }
+}
+
+it('releases a cancelled coverage reader while another reader finishes the same index load', async ({
+  onTestFinished,
+}) => {
+  const { read, readFile, release } = buildCoverageFiles()
+  onTestFinished(release)
+
+  const controller = new AbortController()
+  const cancelled = read(controller.signal)
+  const remaining = read(new AbortController().signal)
+
+  controller.abort()
+
+  await expect(
+    Promise.race([
+      cancelled,
+      new Promise<void>((resolve) => setImmediate(resolve)),
+    ]),
+  ).rejects.toBe(controller.signal.reason)
+  release()
+  await expect(remaining).resolves.toMatchObject({ roots: { كتب: 3 } })
+  expect(readFile).toHaveBeenCalledTimes(2)
+})
+
+it('loads a fresh coverage index after the shared read exceeds eight seconds', async ({
+  onTestFinished,
+}) => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+  onTestFinished(() => vi.useRealTimers())
+
+  const { read, release } = buildCoverageFiles()
+  onTestFinished(release)
+  const first = read(new AbortController().signal).catch(
+    (error: unknown) => error,
+  )
+
+  await vi.advanceTimersByTimeAsync(8_000)
+
+  expect(
+    await Promise.race([first, Promise.resolve('pending')]),
+  ).toBeInstanceOf(Error)
+  await expect(read(new AbortController().signal)).resolves.toMatchObject({
+    roots: { كتب: 3 },
+  })
+})
 
 it('returns ordered word pages and rejects cursors for a different word or corpus revision', async () => {
   const words = Array.from({ length: 26 }, (_, index) => ({
