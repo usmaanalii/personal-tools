@@ -29,7 +29,6 @@ import {
 import type { MorphologyReader } from './morphology.ts'
 import {
   createDictionaryHandler,
-  type DictionaryReaders,
   getDictionaryRoute,
 } from './dictionary-http.ts'
 import { InvalidSearchCursor, readSearchPage } from './search-page.ts'
@@ -47,7 +46,12 @@ import {
   wordOccurrenceRoute,
 } from './routes.ts'
 
-type Config = DictionaryReaders & {
+import type { DictionarySource } from './word-availability.ts'
+import type { DictionaryPages } from './dictionary-pages.ts'
+
+type Config = DictionaryPages & {
+  lane?: DictionarySource
+  mufradat?: DictionarySource
   clientId: string
   clientSecret: string
   environment: string

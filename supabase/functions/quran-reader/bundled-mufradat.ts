@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { MUFRADAT_WORD_PAGE_SIZE } from '../../../packages/api-contracts/src/quran-word-details.ts'
 
-export class InvalidMufradatCursor extends Error {}
+import { InvalidDictionaryCursor } from './dictionary-pages.ts'
 
 import {
   MufradatEntryIdSchema,
@@ -11,6 +11,8 @@ import {
 } from '../../../packages/api-contracts/src/quran-mufradat.ts'
 import { cacheIndex, selectEntries } from './dictionary-index.ts'
 import { waitForSource } from './wait-for-source.ts'
+
+export class InvalidMufradatCursor extends InvalidDictionaryCursor {}
 
 const IndexSchema = z.object({
   roots: z.record(z.string(), z.array(MufradatEntryIdSchema)),

@@ -13,7 +13,9 @@ import {
 import { cacheIndex, selectEntries } from './dictionary-index.ts'
 import { waitForSource } from './wait-for-source.ts'
 
-export class InvalidLaneCursor extends Error {}
+import { InvalidDictionaryCursor } from './dictionary-pages.ts'
+
+export class InvalidLaneCursor extends InvalidDictionaryCursor {}
 
 export const LaneIndexSchema = z.object({
   roots: z.record(z.string(), z.array(LaneEntryIdSchema)),

@@ -6,11 +6,12 @@ import {
   type WordOccurrenceQuerySchema,
   type WordReference,
 } from '../../../packages/api-contracts/src/quran-word-details.ts'
-import { InvalidLaneCursor } from './bundled-lane.ts'
-import { InvalidMufradatCursor } from './bundled-mufradat.ts'
-import type { DictionaryReaders } from './dictionary-http.ts'
+import {
+  InvalidDictionaryCursor,
+  type DictionaryPages,
+} from './dictionary-pages.ts'
+import type { QuranWord } from '../../../packages/api-contracts/src/quran-reading.ts'
 import { type MorphologyReader, readWordGrammar } from './morphology.ts'
-import type { createQuranFoundation } from './quran-foundation.ts'
 import { waitForSource } from './wait-for-source.ts'
 
 export class InvalidWordContinuation extends Error {}
@@ -23,8 +24,11 @@ export function createWordReader({
   lane,
   mufradat,
   timeoutMs,
-}: DictionaryReaders & {
-  readWord: ReturnType<typeof createQuranFoundation>['readWord']
+}: DictionaryPages & {
+  readWord: (
+    input: Pick<WordReadInput, keyof WordReference | 'arabic'>,
+    signal: AbortSignal,
+  ) => Promise<QuranWord>
   readMorphology?: MorphologyReader
   timeoutMs: number
 }) {
@@ -78,10 +82,7 @@ export function createWordReader({
           lookup: lookupIndex,
         }
       } catch (cause) {
-        if (
-          cause instanceof InvalidLaneCursor ||
-          cause instanceof InvalidMufradatCursor
-        )
+        if (cause instanceof InvalidDictionaryCursor)
           throw new InvalidWordContinuation()
         return {
           status: 'temporarily_unavailable' as const,

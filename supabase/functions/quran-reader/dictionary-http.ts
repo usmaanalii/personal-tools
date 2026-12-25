@@ -8,22 +8,13 @@ import {
   MufradatPageRequestSchema,
 } from '../../../packages/api-contracts/src/quran-mufradat.ts'
 import {
-  InvalidLaneCursor,
-  type createBundledLaneReader,
-} from './bundled-lane.ts'
-import {
-  InvalidMufradatCursor,
-  type createBundledMufradatReader,
-} from './bundled-mufradat.ts'
+  InvalidDictionaryCursor,
+  type DictionaryPages,
+} from './dictionary-pages.ts'
 import { dictionaryRoutes, laneCollectionPath } from './routes.ts'
 
 export function getDictionaryRoute(path: string) {
   return dictionaryRoutes.find((route) => route.path === path)
-}
-
-export type DictionaryReaders = {
-  lane?: ReturnType<typeof createBundledLaneReader>
-  mufradat?: ReturnType<typeof createBundledMufradatReader>
 }
 
 function laneCollectionStatus({ entryIds, entries }: LanePageResponse) {
@@ -38,7 +29,7 @@ export function createDictionaryHandler({
   lane,
   mufradat,
   timeoutMs,
-}: DictionaryReaders & { timeoutMs: number }) {
+}: DictionaryPages & { timeoutMs: number }) {
   return async (
     route: (typeof dictionaryRoutes)[number]['path'],
     searchParams: URLSearchParams,
@@ -83,7 +74,7 @@ export function createDictionaryHandler({
 
         return Response.json(body, { headers })
       } catch (cause) {
-        if (cause instanceof InvalidLaneCursor)
+        if (cause instanceof InvalidDictionaryCursor)
           return error(
             'Invalid or expired dictionary continuation.',
             400,
@@ -118,7 +109,7 @@ export function createDictionaryHandler({
         { headers },
       )
     } catch (cause) {
-      if (cause instanceof InvalidMufradatCursor)
+      if (cause instanceof InvalidDictionaryCursor)
         return error(
           'Invalid or expired dictionary continuation.',
           400,
