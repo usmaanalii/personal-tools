@@ -104,6 +104,12 @@ Words without a verified root have their own group. Words whose annotations are
 temporarily unavailable stay visible in linguistic searches and appear in a
 separate root group. The endpoint serves private results with `Cache-Control: no-store`.
 
+Use `client.getLibraryPage({ limit: 20 }, signal)` to read recent words with
+chapter options and annotation status. Pass the same filters and the returned
+`cursor: page.nextCursor` for another page when the cursor is non-null. The
+client supplies the default sort. The HTTP route still supports ordinal pages
+for older clients that send only a limit or cursor.
+
 The reader and library use the learning feature flag and authenticated
 `v1/me/learned-words` routes. Apply the search migrations and load the private
 catalogue and QUL annotations before deploying the Edge Function. Verify the search route before
@@ -543,6 +549,24 @@ The reader auth browser tests check the callback at the static Pages path, keybo
 
 ## Quran API setup
 
+New prototypes can import the [Reader client](src/features/quran/quran-api.ts)
+and select only the content they display. Pass an `AbortSignal` with each read.
+
+| Call                                                                     | Result                                                                |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `getVersePage({ chapter: 2 }, signal)`                                   | First page of text, translation, attribution and the next page number |
+| `getVersePage({ chapter: 2, page: 3, include: ['words'] }, signal)`      | Verse text with word data when available                              |
+| `getWordOccurrence(reference, signal)`                                   | One word and its attributed translation status                        |
+| `getWordOccurrence(reference, signal, { include: ['grammar', 'lane'] })` | One response with independently reported grammar and Lane results     |
+
+Use a reference such as `{ chapter: 2, verse: 1, position: 1 }`. Request
+`mufradat` independently or alongside the other sections. Each dictionary
+returns its own lookups. To continue a Lane page, pass `include: ['lane']`,
+`laneLookup` and the non-null `laneCursor` from that result's `lookup` and
+`nextCursor`. Keep the same reference. The client never follows these
+continuations automatically. Read each section’s status before using its data.
+The existing interactive Reader uses `getVerses` for its full set of indicators.
+
 The browser uses `/functions/v1/quran-reader/v3` on `VITE_SUPABASE_URL`. It loads the `/chapters` catalogue and reads up to 20 verses per page from `/chapters/{chapter}/verses`. The reader requests words, grammar and dictionary availability with `include=words,grammar,lane,mufradat`. Opening a saved verse restores its page. Translation text and attribution come from the verse page response.
 
 The reader and vocabulary Find screen use `/search`. Search addresses retain the query and opaque continuation. Retrying an expired continuation starts the search from the first results page. The vocabulary library requests grammar from the canonical word occurrence route. Lane and Mufradāt articles load from their paginated dictionary routes when their tabs open.
@@ -567,7 +591,7 @@ The lookup is for noncommercial use. See the source notices on the page and the 
 
 The reader uses the Quran Foundation environment selected by the Supabase `quran-reader` function. Store both credential pairs in Supabase Edge Function secrets. Pre-live includes Al-Fatihah and Al-Baqarah. Once Quran Foundation approves production Content API access, change `QF_ENV` and redeploy `quran-reader`. The browser uses the same URL in both environments. Follow the [setup, switch and rollback instructions](../../supabase/functions/quran-reader/README.md#production-access).
 
-The Pages workflow verifies `quran-reader` before publishing the frontend from `main`. After publication, verify the reader and a word lookup against the deployed `quran-reader/v2` URL. For local function development, copy `supabase/functions/.env.example` to the gitignored `.env`, populate the credentials, and configure the frontend public Supabase values for your local project. Explicitly configure `QF_ALLOWED_ORIGINS` for local browser origins; the hosted default only permits `https://usmaanalii.github.io`.
+The Pages workflow verifies `quran-reader` before publishing the frontend from `main`. After publication, verify the reader and a word lookup against the deployed `quran-reader/v3` URL. For local function development, copy `supabase/functions/.env.example` to the gitignored `.env`, populate the credentials, and configure the frontend public Supabase values for your local project. Explicitly configure `QF_ALLOWED_ORIGINS` for local browser origins. The hosted default only permits `https://usmaanalii.github.io`.
 
 See the [Quran function README](../../supabase/functions/quran-reader/README.md) for the API contract, security controls, limitations, and deployment verification. Without configuration or during upstream failures, the reader shows a retryable error; it never substitutes sample verses. The translation is rendered as plain text with attribution; formatting and footnote markers are removed. Quranic text opts out of browser translation. Audio controls are disabled until playback is implemented, and the chapter shortcut does not claim saved reading progress.
 

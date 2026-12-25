@@ -1,4 +1,5 @@
 import { ProblemDetailsSchema } from '@scratch-pages/api-contracts/error'
+import type { z } from 'zod'
 import {
   ChapterCatalogueSchema,
   isSequentialVersePagination,
@@ -6,6 +7,7 @@ import {
   VersePageSchema,
   type Chapter,
   type WordGrammar,
+  type VersesRequest,
   type VersesResponse,
 } from '@scratch-pages/api-contracts/quran-reading'
 import {
@@ -32,7 +34,10 @@ import {
 } from '@scratch-pages/api-contracts/quran-search'
 import { getSupabaseConfig } from '../../app/supabase-config'
 import {
+  VersePageQuerySchema,
+  WordOccurrenceQuerySchema,
   WordOccurrenceResponseSchema,
+  type VerseWordField,
   type WordReference,
 } from '@scratch-pages/api-contracts/quran-word-details'
 import { normalizeArabic } from './normalize-arabic'
@@ -99,25 +104,50 @@ export async function getChapters(
   return [first, ...rest]
 }
 
-export async function getWordGrammar(
+export async function getWordOccurrence(
   { chapter, verse, position }: WordReference,
   signal: AbortSignal,
-  expectedSpelling?: string,
-): Promise<WordGrammar> {
-  const { word, grammar } = WordOccurrenceResponseSchema.parse(
+  options: z.output<typeof WordOccurrenceQuerySchema> = {},
+) {
+  const params = new URLSearchParams()
+
+  Object.entries(options).forEach(([key, value]) => {
+    if (value !== undefined) params.set(key, String(value))
+  })
+
+  const { include } = WordOccurrenceQuerySchema.parse(
+    Object.fromEntries(params),
+  )
+
+  const details = WordOccurrenceResponseSchema.parse(
     await getContent(
-      `v3/chapters/${chapter}/verses/${verse}/words/${position}?include=grammar`,
+      `v3/chapters/${chapter}/verses/${verse}/words/${position}${params.size ? `?${params}` : ''}`,
       signal,
     ),
   )
+  const { word } = details
 
   if (
     word.chapter !== chapter ||
     word.verse !== verse ||
     word.position !== position ||
-    !grammar
+    include?.some((source) => !details[source])
   )
     throw new Error(formatError)
+
+  return details
+}
+
+export async function getWordGrammar(
+  reference: WordReference,
+  signal: AbortSignal,
+  expectedSpelling?: string,
+): Promise<WordGrammar> {
+  const { word, grammar } = await getWordOccurrence(reference, signal, {
+    include: ['grammar'],
+  })
+
+  if (!grammar) throw new Error(formatError)
 
   if (
     expectedSpelling !== undefined &&
@@ -244,26 +274,39 @@ export async function getMufradatEntries(
   }
 }
 
-export async function getVerses(
-  chapter: number,
-  page: number,
+export async function getVersePage(
+  request: VersesRequest & { readonly include?: readonly VerseWordField[] },
   signal: AbortSignal,
-): Promise<VersePage> {
-  const input = VersesRequestSchema.parse({ chapter, page })
-  const query = new URLSearchParams({
-    page: String(input.page),
-    include: 'words,grammar,lane,mufradat',
-  })
+) {
+  const { chapter, page } = VersesRequestSchema.parse(request)
+  const query = new URLSearchParams({ page: String(page) })
+
+  if (request.include?.length) query.set('include', request.include.join(','))
+
+  VersePageQuerySchema.parse(Object.fromEntries(query))
+
   const result = VersePageSchema.safeParse(
-    await getContent(`v3/chapters/${input.chapter}/verses?${query}`, signal),
+    await getContent(`v3/chapters/${chapter}/verses?${query}`, signal),
   )
 
   if (!result.success || result.data.chapter !== chapter)
     throw new Error(formatError)
 
-  const { nextPage, translationName, items } = result.data
-  if (!isSequentialVersePagination(page, nextPage))
+  if (!isSequentialVersePagination(page, result.data.nextPage))
     throw new Error('Quran pagination has an unexpected format.')
+
+  return result.data
+}
+
+export async function getVerses(
+  chapter: number,
+  page: number,
+  signal: AbortSignal,
+): Promise<VersePage> {
+  const { nextPage, translationName, items } = await getVersePage(
+    { chapter, page, include: ['words', 'grammar', 'lane', 'mufradat'] },
+    signal,
+  )
 
   const verses = items.map(
     ({ number, arabic, translation, words }): Ayah => ({
