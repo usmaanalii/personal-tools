@@ -1,0 +1,144 @@
+import {
+  formatDate,
+  formatWeekday,
+  type LedgerPage,
+  today,
+  week,
+} from './recitation-fixture'
+
+const marks = {
+  Memorisation: '+',
+  Read: '✓',
+  Overdue: '◇',
+  'Due today': '○',
+  Scheduled: '·',
+  Rest: '—',
+  'Stage 1–1 begins': '↦',
+  'No entry': '',
+}
+
+type Mark = keyof typeof marks
+
+function getMark(entry: LedgerPage, date: number): Mark {
+  const day = entry.dates.indexOf(date)
+
+  if (day === 0) return 'Memorisation'
+  if (day === 7) return 'Stage 1–1 begins'
+  if (day < 0) return 'No entry'
+  if (entry.reads.includes(date)) return 'Read'
+  if (date < today) return 'Overdue'
+  if (date === today) return 'Due today'
+
+  return 'Scheduled'
+}
+
+function MarkSymbol({ mark }: { readonly mark: Mark }) {
+  return (
+    <span className="recitation-mark" data-mark={mark} aria-hidden="true">
+      {marks[mark]}
+    </span>
+  )
+}
+
+export function LedgerCalendar({
+  pages,
+  selected,
+  onSelect,
+  onReview,
+  hasReview,
+}: {
+  readonly pages: readonly LedgerPage[]
+  readonly selected: number
+  readonly onSelect: (page: number) => void
+  readonly hasReview: (page: number, date: number) => boolean
+  readonly onReview: (
+    entry: LedgerPage,
+    date: number,
+    trigger: HTMLButtonElement,
+  ) => void
+}) {
+  return (
+    <>
+      <section
+        className="recitation-scroll"
+        aria-label="Weekly calendar"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to pan the table without activating its cells.
+        tabIndex={0}
+      >
+        <table className="recitation-grid">
+          <caption className="recitation-sr-only">Weekly recitations</caption>
+          <thead>
+            <tr>
+              <th scope="col">Page</th>
+              {week.map((date) => (
+                <th
+                  scope="col"
+                  key={date}
+                  aria-label={formatDate(date)}
+                  aria-current={date === today ? 'date' : undefined}
+                >
+                  {formatWeekday(date)}
+                  <br />
+                  <time dateTime={new Date(date).toISOString().slice(0, 10)}>
+                    {new Date(date).getUTCDate()}
+                  </time>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {pages.map((entry) => (
+              <tr key={entry.page} data-selected={selected === entry.page}>
+                <th scope="row">
+                  <button
+                    type="button"
+                    aria-label={`Page ${entry.page}`}
+                    aria-pressed={selected === entry.page}
+                    onClick={() => onSelect(entry.page)}
+                  >
+                    {entry.page}
+                  </button>
+                </th>
+                {week.map((date) => {
+                  const mark = getMark(entry, date)
+
+                  return (
+                    <td key={date} data-today={date === today}>
+                      {mark === 'Due today' ||
+                      mark === 'Overdue' ||
+                      hasReview(entry.page, date) ? (
+                        <button
+                          type="button"
+                          aria-label={`Page ${entry.page}, ${formatDate(date)}: ${mark}`}
+                          onClick={(event) =>
+                            onReview(entry, date, event.currentTarget)
+                          }
+                        >
+                          <MarkSymbol mark={mark} />
+                        </button>
+                      ) : (
+                        <>
+                          <MarkSymbol mark={mark} />
+                          <span className="recitation-sr-only">{mark}</span>
+                        </>
+                      )}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      <ul className="recitation-key" aria-label="Calendar key">
+        {(
+          ['Due today', 'Read', 'Rest', 'Overdue'] satisfies readonly Mark[]
+        ).map((mark) => (
+          <li key={mark}>
+            <MarkSymbol mark={mark} /> {mark}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}

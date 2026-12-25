@@ -460,6 +460,14 @@ delivery path to verify Foundation edition fidelity. Standalone
 Storybook serves the prepared pairs under its own `qul/` directory. The combined Pages build shares
 Prototype's published pairs with the catalogue.
 
+## Recitation Book
+
+Open `/quran-hifz/` under the configured Prototype base path. The sample book opens on the weekly calendar, where each due or overdue cell leads to Review marks. Progression shows the consolidation and interval columns. Mistake history opens the selected page’s practice when a review has enough events. Use New page below the calendar to try starting a page.
+
+The route uses an in-memory sample ledger. Reloading resets it. Its dates cover memorisation, six daily recitations and the start of stage 1–1. See [the Design History record](quran-hifz/design-history/recitation-book-ledger/decision.md) for the scope of the sample and the rendered examples.
+
+Run `pnpm --filter @scratch-pages/ui storybook` and open **Prototypes → Recitation Book** for the six screen examples and the empty, saving, failed save and completed states. Run `pnpm --filter prototype test quran-hifz` for interaction tests. The built Pages artifact can be checked with `pnpm test:pages quran-hifz.e2e.ts`.
+
 ## Study Library
 
 From the QUL Mushaf layout lab, open the page controls and choose **Study this page**. Select a word and choose whether the question is about that word or the whole aayah. **Page notes** lists the private questions linked to the current page. Open **Library** to save an unlinked question or filter saved questions.

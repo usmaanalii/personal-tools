@@ -31,6 +31,7 @@
     "quran-data-coverage",
     "quran-vocabulary",
     "study-library",
+    "quran-hifz",
     "quran",
     "vite.config.ts"
   ]

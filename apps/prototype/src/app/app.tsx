@@ -38,6 +38,11 @@ const QuranReader = lazy(() => import('../../quran/quran-reader'))
 const VocabularyReader = lazy(
   () => import('../../quran-vocabulary/vocabulary-reader'),
 )
+const RecitationBook = lazy(() =>
+  import('../../quran-hifz/recitation-book').then(({ RecitationBook }) => ({
+    default: RecitationBook,
+  })),
+)
 const StudyLibraryPage = lazy(
   () => import('../../study-library/study-library-page'),
 )
@@ -256,6 +261,21 @@ function PrototypeRoute({
           {returnLabel}
         </a>
       </main>
+    )
+  }
+
+  if (route === 'quran-hifz') {
+    return (
+      <Suspense
+        fallback={
+          <RouteLoading
+            title="Recitation Book"
+            message="Loading Recitation Book…"
+          />
+        }
+      >
+        <RecitationBook />
+      </Suspense>
     )
   }
 
