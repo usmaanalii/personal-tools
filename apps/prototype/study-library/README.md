@@ -4,6 +4,8 @@ Page notes use the references on the visible Mushaf page. The same saved questio
 
 Enter confirmed references such as `20:112, 20:118–119` when saving a question. The Study Library checks range endpoints against the Quran chapter catalogue. Search accepts Arabic and Western digits and preserves the stored spelling in the results. Opening a confirmed passage with no saved edition uses the QUL page index. The library keeps the current search and restores focus to the result on return.
 
+Search also matches imported table titles, headings and cells, and imported image captions and descriptions.
+
 When writing a question from the Mushaf, choose **Add Mushaf location** to link another word or its whole aayah to the same draft. Switch editions or go to another page, then select the word. Each captured location remembers its own edition and page, including the occurrence for word links. Open it from the question's **Confirmed passages**. Typed references keep their aayah or range without recording an edition or page.
 
 Study starts in QUL 1421H. The Mushaf source control can locate the passage in Quran Foundation 1441H using its own page assets. A matching canonical word reference and spelling keep the exact highlight. If only the aayah can be verified, the Study Library identifies it and explains why the word is unmarked. A failed switch leaves the current page visible and offers a retry. The configured Foundation preview determines which pages are available.

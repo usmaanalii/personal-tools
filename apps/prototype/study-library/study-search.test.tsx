@@ -136,6 +136,46 @@ it('returns to the filtered search result after visiting its confirmed passage',
   )
 })
 
+it('shows an imported visual entry when searching its caption or table text', async () => {
+  const caption = 'Opening illustration'
+  const description = 'violet compass'
+  const tableLabel = 'Paired cues'
+  const column = 'Sequence cue'
+  const cell = 'cedar lantern'
+  const entry = buildQuestion({
+    capture_details: {
+      summary: 'Compare the opening cues.',
+      qaf_works: [],
+      blocks: [
+        { kind: 'table', label: tableLabel, columns: [column], rows: [[cell]] },
+        { kind: 'image', label: caption, description },
+      ],
+    },
+  })
+  server.use(http.get(questions, () => HttpResponse.json([entry])))
+
+  const { user } = renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?view=library`,
+  )
+  const search = await screen.findByRole('searchbox', {
+    name: 'Search questions',
+  })
+
+  for (const query of [caption, description, tableLabel, column, cell]) {
+    await user.clear(search)
+    await user.type(search, query)
+
+    expect
+      .soft(
+        screen.queryByRole('link', {
+          name: entry.display_title ?? entry.question,
+        }),
+        query,
+      )
+      .toBeVisible()
+  }
+})
+
 it('finds visual entries from their caption or table text and resets focus after an empty search', async () => {
   const visual = buildQuestion({
     display_title: 'Study comparison',

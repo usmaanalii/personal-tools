@@ -30,12 +30,22 @@ export function rankQuestion(question: StudyQuestion, query: string) {
   )
     return 3
 
+  const visualText =
+    question.capture_details?.blocks?.flatMap((block) => {
+      if (block.kind === 'image') return [block.label, block.description]
+
+      if (block.kind === 'table')
+        return [block.label, ...block.columns, ...block.rows.flat()]
+
+      return []
+    }) ?? []
   const fields = [
     question.display_title,
     question.question,
     question.answer,
     question.personal_note,
     question.image_description,
+    ...visualText,
     ...passages.map(formatPassage),
   ].map((field) => normalizeStudySearch(field ?? ''))
   if (fields.includes(query)) return 2
