@@ -134,7 +134,7 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
   await page.keyboard.press('Escape')
-  await page.getByRole('link', { name: /Mushaf layout lab/ }).click()
+  await page.getByRole('link', { name: /Mushaf Reader/ }).click()
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
 
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
@@ -147,12 +147,12 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
   await expect(
     page.getByRole('navigation', { name: 'Reader controls' }),
   ).toBeVisible()
-  await page.goto('./supabase/')
+  await page.goto('./quran-data-coverage/')
   await page.getByRole('button', { name: 'Page menu' }).click()
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(
-    page.getByRole('heading', { name: 'Quran chapters from Supabase' }),
+    page.getByRole('heading', { name: 'Qur’an data coverage' }),
   ).toBeVisible()
 })
 

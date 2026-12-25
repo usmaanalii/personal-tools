@@ -126,10 +126,7 @@ export function createQuranFoundationSource(
   ) => Promise<readonly MushafToken[]>
 } {
   const localDirectory = () =>
-    new URL(
-      `${import.meta.env.BASE_URL}quran-com-mushaf/`,
-      window.location.origin,
-    )
+    new URL(`${import.meta.env.BASE_URL}mushaf/`, window.location.origin)
   const pageCount = hostedUrl ? qcfV2PageCount : 1
 
   async function loadData(number: number, signal: AbortSignal) {

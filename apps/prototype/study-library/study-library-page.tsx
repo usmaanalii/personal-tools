@@ -87,7 +87,9 @@ function getStudyPage() {
 
 export default function StudyLibraryPage({
   getAccessToken,
+  assetBaseUrl,
 }: {
+  readonly assetBaseUrl?: string
   readonly getAccessToken: ((accountId: string) => Promise<string>) | undefined
 }) {
   const session = usePrototypeSession()
@@ -111,7 +113,7 @@ export default function StudyLibraryPage({
         />
       ) : (
         <>
-          <MushafPage number={page} />
+          <MushafPage number={page} assetBaseUrl={assetBaseUrl} />
           {session?.status === 'guest' ? (
             <a href={getSignInHref(new URL(window.location.href))}>
               Sign in to save private questions

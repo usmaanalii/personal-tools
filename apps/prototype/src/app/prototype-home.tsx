@@ -6,9 +6,20 @@ const basePath = import.meta.env.BASE_URL
 const destinations = [
   {
     path: 'mushaf/',
-    title: 'Mushaf layout lab',
+    title: 'Mushaf Reader',
     description:
       'Read the QCF V2 Madani Mushaf and switch between Tarteel / QUL and Quran.com.',
+  },
+  {
+    path: 'quran/',
+    title: 'Quran reader',
+    description:
+      'Browse chapters and read verses with their English translation.',
+  },
+  {
+    path: 'quran-vocabulary/',
+    title: 'Quran Vocabulary',
+    description: 'Look up words in the Mushaf and review your vocabulary.',
   },
   {
     path: 'quran-hifz/',
@@ -22,32 +33,18 @@ const destinations = [
     description:
       'Save private questions and revisit them on the QUL Mushaf page.',
   },
-  {
-    path: 'mushaf-interaction/',
-    title: 'Mushaf interaction lab',
-    description: 'Highlight and clear individual Quran words on a Mushaf page.',
-  },
-  {
-    path: 'quran/',
-    title: 'Quran reader',
-    description:
-      'Explore chapters and read verses in a calm, phone-first layout.',
-  },
-  {
-    path: 'quran-word-availability/',
-    title: 'Quran word availability',
-    description: 'See which sources have data for each word in sample verses.',
-  },
+] as const
+
+const tools = [
   {
     path: 'quran-data-coverage/',
     title: 'Qur’an data coverage',
     description: 'Compare corpus, dictionary and provider coverage.',
   },
   {
-    path: 'supabase/',
-    title: 'Supabase API demo',
-    description:
-      'Send a request to a public Edge Function and inspect its response.',
+    path: 'storybook/',
+    title: 'Storybook',
+    description: 'Explore components, themes and design decisions.',
   },
 ] as const
 
@@ -68,27 +65,37 @@ export function PrototypeHome() {
         <p className="mt-4 mb-6 max-w-[32rem] text-base leading-relaxed text-ui-muted">
           A small collection of ideas and experiments. Choose a page to explore.
         </p>
-        <nav className="grid gap-4" aria-label="Prototypes">
-          {destinations.map((destination) => (
-            <a
-              key={destination.path}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-ui-card border border-solid border-ui-border bg-ui-surface p-6 text-ui-foreground no-underline shadow-ui-card transition-colors hover:border-ui-primary hover:bg-ui-background focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ui-focus"
-              href={`${basePath}${destination.path}`}
-            >
-              <span className="min-w-0">
-                <strong className="block text-base font-semibold">
-                  {destination.title}
-                </strong>
-                <small className="mt-2 block text-sm leading-relaxed text-ui-muted">
-                  {destination.description}
-                </small>
-              </span>
-              <span className="text-xl text-ui-primary" aria-hidden="true">
-                <Icon name="forward" />
-              </span>
-            </a>
-          ))}
-        </nav>
+        {[
+          { name: 'Prototypes', links: destinations },
+          { name: 'Developer tools', links: tools },
+        ].map(({ name, links }) => (
+          <nav className="grid gap-4" key={name} aria-label={name}>
+            {name === 'Developer tools' && (
+              <h2 className="mt-8 font-ui-heading text-2xl font-bold">
+                Developer tools
+              </h2>
+            )}
+            {links.map((destination) => (
+              <a
+                key={destination.path}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-ui-card border border-solid border-ui-border bg-ui-surface p-6 text-ui-foreground no-underline shadow-ui-card transition-colors hover:border-ui-primary hover:bg-ui-background focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ui-focus"
+                href={`${basePath}${destination.path}`}
+              >
+                <span className="min-w-0">
+                  <strong className="block text-base font-semibold">
+                    {destination.title}
+                  </strong>
+                  <small className="mt-2 block text-sm leading-relaxed text-ui-muted">
+                    {destination.description}
+                  </small>
+                </span>
+                <span className="text-xl text-ui-primary" aria-hidden="true">
+                  <Icon name="forward" />
+                </span>
+              </a>
+            ))}
+          </nav>
+        ))}
         {import.meta.env.VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE && (
           <nav
             className="mt-8 flex flex-wrap gap-x-6 gap-y-2"

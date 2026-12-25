@@ -14,15 +14,11 @@ import {
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { PrototypeToolbarSlot } from '../src/app/prototype-layout'
 
-function readLocation(foundationPageCount: number, defaultSource: SourceName) {
+function readLocation(foundationPageCount: number) {
   const url = new URL(window.location.href)
   const requestedSource = url.searchParams.get('source')
-  const source =
-    requestedSource === null
-      ? defaultSource
-      : requestedSource === 'quran-com'
-        ? 'quran-com'
-        : 'tarteel'
+  const source: SourceName =
+    requestedSource === 'quran-com' ? 'quran-com' : 'tarteel'
   const notices: string[] = []
 
   if (requestedSource !== null && requestedSource !== source) {
@@ -48,14 +44,10 @@ function readLocation(foundationPageCount: number, defaultSource: SourceName) {
   return { url, source, number, notices } as const
 }
 
-export default function MushafLab({
-  defaultSource = 'tarteel',
-}: {
-  readonly defaultSource?: SourceName
-}) {
+export default function MushafReader() {
   const [foundation] = useState(() => createQuranFoundationSource())
   const [location, setLocation] = useState(() =>
-    readLocation(foundation.pageCount, defaultSource),
+    readLocation(foundation.pageCount),
   )
   const { source, number, notices } = location
   const lastPage = source === 'quran-com' ? foundation.pageCount : pageCount
@@ -89,7 +81,7 @@ export default function MushafLab({
 
   useEffect(() => {
     function restoreLocation() {
-      const restored = readLocation(foundation.pageCount, defaultSource)
+      const restored = readLocation(foundation.pageCount)
 
       window.history.replaceState(window.history.state, '', restored.url)
       setLocation(restored)
@@ -100,7 +92,7 @@ export default function MushafLab({
     window.addEventListener('popstate', restoreLocation)
 
     return () => window.removeEventListener('popstate', restoreLocation)
-  }, [defaultSource, foundation.pageCount])
+  }, [foundation.pageCount])
 
   useEffect(() => {
     if (location.notices.length && window.location.href !== location.url.href) {
@@ -169,7 +161,7 @@ export default function MushafLab({
                 tabIndex={-1}
                 className="mt-2 mb-1 font-ui-heading text-3xl font-bold"
               >
-                Mushaf layout lab
+                Mushaf Reader
               </h1>
               <p className="mt-0 mb-3 text-sm text-ui-muted">
                 {source === 'tarteel'

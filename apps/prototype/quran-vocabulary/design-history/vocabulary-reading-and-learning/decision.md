@@ -58,11 +58,7 @@ The baseline and final local captures use the same phone dimensions, page, word,
 
 **Explore the bottom sheet as the default word lookup.** The owner prefers the sheet and asked to resolve how it works with in-reader search. The earlier experiments below explain where the sheet can cover a selected word. The interactive concepts use the first two QUL pages and sample data. They are ready for design review.
 
-- Compare the reader controls. [A · Reader first](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/quran-vocabulary-reader-design--reader-first) · [B · Persistent navigation](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/quran-vocabulary-reader-design--persistent-navigation)
-- Check lookup and search. [Word panel](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/quran-vocabulary-reader-design--word-panel) · [Find with simulated keyboard](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/quran-vocabulary-reader-design--find-with-keyboard)
-- Explore Arabic-first navigation. [Chapter index](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/quran-vocabulary-reader-design--chapter-index) · [Grouped learned words](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/quran-vocabulary-reader-design--arabic-first-library)
-
-In the keyboard story, choose the result, then use **Back to results** to return to the query. In the library, switch between Recent, By surah and By root. The fixture records learning changes only while the story is open. The keyboard preview reserves part of the viewport on screen. It needs separate verification with physical phone keyboards.
+The captures below compare reader controls, word lookup, search with the keyboard open, chapter browsing and the Arabic-first library. Returning to results preserved the search query.
 
 ## Word details
 

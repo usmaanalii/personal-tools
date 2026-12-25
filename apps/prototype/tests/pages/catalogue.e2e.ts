@@ -26,33 +26,13 @@ test('lists catalogue entries for the configured prototype routes', async ({
   page,
 }) => {
   const destinations = [
-    ['Mushaf layout lab', 'mushaf', 'prototypes-mushaf-layout-lab'],
-    [
-      'Mushaf interaction lab',
-      'mushaf-interaction',
-      'prototypes-mushaf-interaction-lab',
-    ],
+    ['Mushaf Reader', 'mushaf', 'prototypes-mushaf-reader'],
     ['Quran reader', 'quran', 'prototypes-quran-reader'],
-    [
-      'Quran word availability',
-      'quran-word-availability',
-      'prototypes-quran-word-availability',
-    ],
     [
       'Qur’an data coverage',
       'quran-data-coverage',
       'prototypes-qur-an-data-coverage',
     ],
-    ['Supabase API demo', 'supabase', 'prototypes-supabase-api-demo'],
-    ...(process.env.VITE_QURAN_COM_MUSHAF_PREVIEW === 'true'
-      ? [
-          [
-            'Quran.com Mushaf legacy link',
-            'quran-com-mushaf',
-            'prototypes-quran-com-mushaf-legacy-link',
-          ] as const,
-        ]
-      : []),
   ] as const
 
   await page.goto('./storybook/')
@@ -86,7 +66,7 @@ test('opens the generated Mushaf Docs page from its deployed URL', async ({
   page,
 }) => {
   // The combined artifact must include the generated entry, prop table and preview assets.
-  await page.goto('./storybook/?path=/docs/playground-mushaf--docs')
+  await page.goto('./storybook/?path=/docs/themes-components-mushafpage--docs')
   const preview = page.frameLocator('iframe[title="storybook-preview-iframe"]')
   await expect(
     preview.getByRole('row', { name: /source.*Defaults to QUL/ }),
@@ -132,7 +112,7 @@ test('loads real QUL fonts in embedded Storybook panels and retains the shared f
   page,
 }) => {
   await page.goto(
-    './storybook/iframe.html?id=playground-mushaf--embedded-readers',
+    './storybook/iframe.html?id=themes-components-mushafpage--embedded-readers',
   )
   const wide = page.getByRole('region', { name: 'Reader', exact: true })
   const duplicate = page.getByRole('region', { name: 'Matching page' })
@@ -164,7 +144,7 @@ test('registers separate native fonts for same-number readers in the Foundation 
   page,
 }) => {
   await page.goto(
-    './storybook/iframe.html?id=playground-mushaf--foundation-and-qul',
+    './storybook/iframe.html?id=themes-components-mushafpage--foundation-and-qul',
   )
   const foundation = page.getByRole('region', {
     name: 'Foundation fixture reader',
@@ -197,7 +177,7 @@ test('gives ordinary Mushaf pages the same reading space in both source fixtures
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(
-    './storybook/iframe.html?id=playground-mushaf--foundation-and-qul&args=number:3',
+    './storybook/iframe.html?id=themes-components-mushafpage--foundation-and-qul&args=number:3',
   )
 
   const pages = page.getByRole('region', { name: 'Mushaf page 3', exact: true })
@@ -217,7 +197,7 @@ test('preserves Foundation fixture word positions as the viewport changes', asyn
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(
-    './storybook/iframe.html?id=playground-mushaf--foundation-and-qul&args=number:3',
+    './storybook/iframe.html?id=themes-components-mushafpage--foundation-and-qul&args=number:3',
   )
   const reading = page
     .getByRole('region', { name: 'Foundation fixture reader' })
@@ -253,7 +233,6 @@ test('preserves Foundation fixture word positions as the viewport changes', asyn
 for (const [route, heading] of [
   ['./', 'Prototypes'],
   ['./quran/', 'Al-Fātiḥah'],
-  ['./supabase/', 'Quran chapters from Supabase'],
 ]) {
   test(`preserves direct loading and refresh of ${route} in the combined artifact`, async ({
     page,
@@ -269,3 +248,22 @@ for (const [route, heading] of [
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
   })
 }
+
+test('shows the Study Library question states and guest reader in the embedded catalogue', async ({
+  page,
+}) => {
+  // The embedded catalogue loads the reader's QUL assets from the parent site.
+  for (const [story, message] of [
+    ['loading', 'Loading your questions…'],
+    ['empty', 'No saved questions yet.'],
+    ['failure', 'Could not load your questions.'],
+    ['signed-out', 'Sign in to save private questions'],
+  ] as const) {
+    await page.goto(`./storybook/iframe.html?id=study-library--${story}`)
+    await expect(page.getByText(message, { exact: true })).toBeVisible()
+  }
+
+  await expect(
+    page.getByRole('region', { name: 'Mushaf page 320' }),
+  ).toBeVisible()
+})

@@ -6,7 +6,7 @@
 - When a searchable Prototype page puts filters in a collapsible panel, keep Reset beside the panel label while search or filters are active. Restore the default view and return keyboard focus to search after reset.
 - Use “aayah” for the singular in user-facing Quran text. Preserve existing spellings in URLs and data contracts where compatibility requires them.
 - Give every Prototype page, including static policy pages, the session-aware account toolbar through the top-level layout. Use the shared toolbar slot for reader-specific placement and keep Storybook outside the layout.
-- When increasing the reading area for ordinary pages in the QUL Mushaf lab, reduce the sheet margins first. Keep the printed lines and their alignment, and verify in portrait and landscape that the full page fits and the page number clears the final line.
+- When increasing the reading area for ordinary pages in the QUL Mushaf Reader, reduce the sheet margins first. Keep the printed lines and their alignment, and verify in portrait and landscape that the full page fits and the page number clears the final line.
 - When changing QUL Mushaf scaling, compare normalized word positions across viewport sizes in Linux Chromium as well as local browsers; glyph positions can shift with font size.
 - When concealing a Mushaf word for recall, preserve its space in the line and replace its accessible text with a neutral cue until reveal. Check adjacent glyph positions in a real browser and verify with a screen reader that it reads the cue before reveal and the Arabic afterwards.
 - In Vite lazy routes, load optional web font stylesheets separately from the route’s CSS imports. A failed font stylesheet request can reject the route’s CSS preload. In Playwright, abort the font request and check that the text and controls still work.
@@ -16,7 +16,7 @@
 - Build each directly addressable route as a separate Vite HTML entry point and list it in `vite.config.ts` under `build.rollupOptions.input`. GitHub Pages serves static files without SPA route fallback, so a client-side route alone is not enough for direct links or refreshes.
 - Verify each route by opening its URL directly and refreshing it in Playwright.
 - When verifying that server-only code stays out of Prototype, inspect the production Vite module graph and emitted chunks with the optional Pages routes enabled. Include lazy imports and check for Edge Function modules and server runtime externals.
-- Use one Mushaf layout page with Tarteel / QUL and Quran.com source options. Preserve each source’s own data and font pairing. Keep the legacy Quran.com route as a static entry to the same page in builds that previously shipped it.
+- Use one Mushaf Reader page with Tarteel / QUL and Quran.com source options. Preserve each source’s own data and font pairing.
 
 ## Test allocation
 

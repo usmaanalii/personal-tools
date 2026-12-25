@@ -8,7 +8,7 @@ Search the existing components before creating one. Reuse a shared control when 
 
 The shared UI [public exports](../packages/ui/src/index.ts) include Button, Icon, IconButton, Input, EmailLinkForm, Skeleton, ViewSwitcher, Dialog, Tabs and AccountDeletionDialog. EmailLinkForm and AccountDeletionDialog have no dedicated stories. The [UI README](../packages/ui/README.md#icons-and-actions) explains when an action needs a visible label and how to add an icon.
 
-The prototype owns app composition in [`src`](../apps/prototype/src), Mushaf rendering in [`src/features/mushaf`](../apps/prototype/src/features/mushaf), and Quran browsing, reading, search and word details in [`quran`](../apps/prototype/quran). Other prototype directories own their labs and Supabase demo. The Next app owns its connection and account components in [`src/components`](../apps/next-vercel-supabase-app/src/components). Check these directories and the shared exports for current components before extracting another one.
+The prototype owns app composition in [`src`](../apps/prototype/src), Mushaf rendering in [`src/features/mushaf`](../apps/prototype/src/features/mushaf), and Quran browsing, reading, search and word details in [`quran`](../apps/prototype/quran). The other route directories own their pages and examples. The Next app owns its connection and account components in [`src/components`](../apps/next-vercel-supabase-app/src/components). Check these directories and the shared exports for current components before extracting another one.
 
 ## Stories
 

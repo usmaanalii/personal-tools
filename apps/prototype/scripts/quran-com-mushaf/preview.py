@@ -59,8 +59,8 @@ def load_assets(client, secret):
             read, 'https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p1.woff2'
         )
         return {
-            'quran-com-mushaf/page-1.json': ('application/json', page.result()),
-            'quran-com-mushaf/page-1.woff2': ('font/woff2', font.result()),
+            'mushaf/page-1.json': ('application/json', page.result()),
+            'mushaf/page-1.woff2': ('font/woff2', font.result()),
         }
 
 
@@ -94,10 +94,8 @@ class PreviewHandler(SimpleHTTPRequestHandler):
 
 
 def main():
-    if not (DIST / 'quran-com-mushaf/index.html').is_file():
-        raise SystemExit(
-            'Build Prototype with VITE_QURAN_COM_MUSHAF_PREVIEW=true pnpm --filter prototype build:preview.'
-        )
+    if not (DIST / 'mushaf/index.html').is_file():
+        raise SystemExit('Build Prototype with pnpm --filter prototype build:preview.')
 
     client = os.environ.get('QF_PRODUCTION_CLIENT_ID')
     secret = os.environ.get('QF_PRODUCTION_CLIENT_SECRET')
@@ -120,7 +118,8 @@ def main():
         ('127.0.0.1', 5186), partial(PreviewHandler, assets=assets)
     ) as server:
         print(
-            f'Local preview: http://127.0.0.1:5186{PREFIX}quran-com-mushaf/', flush=True
+            f'Local preview: http://127.0.0.1:5186{PREFIX}mushaf/?source=quran-com',
+            flush=True,
         )
         try:
             server.serve_forever()

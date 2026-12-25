@@ -1,13 +1,11 @@
 import { expect, test } from '@playwright/test'
 
-test('opens the legacy Quran.com link and restores the selected source on Back, Forward and refresh', async ({
+test('restores the selected source on Back, Forward and refresh', async ({
   page,
 }) => {
-  test.skip(process.env.VITE_QURAN_COM_MUSHAF_PREVIEW !== 'true')
-
   await page.setViewportSize({ width: 390, height: 844 })
 
-  const response = await page.goto('./quran-com-mushaf/')
+  const response = await page.goto('./mushaf/?source=quran-com')
 
   expect(response?.status()).toBe(200)
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
@@ -24,22 +22,8 @@ test('opens the legacy Quran.com link and restores the selected source on Back, 
   await expect(source).toHaveValue('tarteel')
 
   await page.getByRole('link', { name: 'Home' }).click()
-  await page.getByRole('link', { name: /Mushaf layout lab/ }).click()
+  await page.getByRole('link', { name: /Mushaf Reader/ }).click()
   await expect(page).toHaveURL(/\/personal-tools\/mushaf\/$/)
-})
-
-test('omits the optional legacy Quran.com route from the default Pages build', async ({
-  page,
-}) => {
-  test.skip(process.env.VITE_QURAN_COM_MUSHAF_PREVIEW === 'true')
-
-  await page.goto('./')
-
-  await expect(
-    page.getByRole('link', { name: /Quran.com Mushaf lab/ }),
-  ).toHaveCount(0)
-  const response = await page.request.get('./quran-com-mushaf/')
-  expect(response.status()).toBe(404)
 })
 
 test('restores the last Quran.com Mushaf page after refresh and a return from Sign in', async ({

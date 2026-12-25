@@ -36,9 +36,9 @@ pnpm test:catalogue                             # Check built component presenta
 
 Install the browser first with `pnpm --filter prototype exec playwright install --with-deps chromium`. `test:pages` uses the existing Prototype browser dependency and static server; it does not rebuild. The local Quran route check reuses its existing HTTP fixture; Storybook assets are never intercepted. Avoid running the other Prototype browser suite at the same time because both use port 5173.
 
-Standalone output is `packages/ui/storybook-static/`. The combined build creates `apps/prototype/dist/storybook/` alongside Prototype's index, Quran and Supabase pages. Both outputs are ignored by Git. Storybook's generated asset URLs are relative, so no extra base-path override is required. Run `pnpm build:pages` again after changes; `pnpm build` alone creates only Prototype output.
+Standalone output is `packages/ui/storybook-static/`. The combined build creates `apps/prototype/dist/storybook/` alongside the Prototype pages. Both outputs are ignored by Git. Storybook's generated asset URLs are relative, so no extra base-path override is required. Run `pnpm build:pages` again after changes; `pnpm build` alone creates only Prototype output.
 
-**Prototypes** has one MDX entry for each published prototype URL. Use the deployed routes as the catalogue inventory, including directly addressable legacy routes. The standalone catalogue links to the public site. The embedded catalogue links to sibling routes and includes the legacy Quran.com Mushaf entry when the build serves that route. When adding a conditional route, verify the embedded sidebar and its links with the route enabled and disabled.
+**Prototypes** groups reader and study examples with links to the Mushaf Reader, Quran reader and data coverage. The standalone catalogue links to the public site. The embedded catalogue links to sibling routes.
 
 **Themes** contains **Foundations** and **Components**. Foundations includes the semantic theme comparison, which applies the optional `@scratch-pages/design-tokens/catalogue.css` mapping to shared controls. Components includes reusable controls, MushafPage and the stacked and parallel Quran verse examples. `pnpm test:catalogue` checks presentation on port 5174, including responsive verse composition, dialog typography and theme tokens. `pnpm test:pages` verifies the embedded catalogue, its prototype links and asset loading.
 
@@ -65,7 +65,7 @@ primitive.
 
 The Storybook Docs addon generates reference pages from stories tagged `autodocs` and their prop descriptions. Storybook needs no environment variables or backend services. Prototype's existing public `VITE_*` configuration still applies to the combined build; never add secrets to stories or browser builds. The app and catalogue use the same Storybook renderer version; see their package manifests and the [dependency record](../../docs/style-guide/README.md#dependency-ownership).
 
-Add each prototype's MDX entry in `.storybook/prototypes/`. Keep component stories beside their owners. Existing IDs for shared controls, MushafPage and the Quran reader verse compositions preserve their published direct links. For the retired navigation overview, use the [Prototype homepage](https://usmaanalii.github.io/personal-tools/). Use the Quran reader or Supabase API demo entry for the retired chapter and loading examples.
+Keep page links in `.storybook/prototypes/` and component stories beside their owners. Preserve design explorations in Design History.
 
 **Themes / Components / MushafPage / Docs** shows the generated public prop reference. The standalone build serves the prepared QUL page/font pairs from `qul/`. The combined Pages build loads them from the app's sibling asset directory. [Prototype Mushaf guide](../../apps/prototype/README.md#compose-a-mushaf-page)
 

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { expect, it, vi } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import { server } from '../src/test-server'
 import {
   getQulAssetUrl,
@@ -13,13 +13,11 @@ import {
   makePageOneResponse,
   makeRetainedPageOne,
 } from '../src/features/mushaf/quran-foundation.test-data'
-import MushafLab from './mushaf-lab'
+import MushafReader from './mushaf-reader'
 
 const getQuranComAssetUrl = (file: string) =>
-  new URL(
-    `${import.meta.env.BASE_URL}quran-com-mushaf/${file}`,
-    window.location.origin,
-  ).href
+  new URL(`${import.meta.env.BASE_URL}mushaf/${file}`, window.location.origin)
+    .href
 const pageFont = new Uint8Array(readFileSync('public/qul/p1.woff2')).buffer
 const fixtureFontDigest = 'OXTiLz6xtzuffE4RjZqRvcPGtei7xMUBuytA1xf/XGo='
 
@@ -51,6 +49,16 @@ function servePageOne(onTestFinished: (callback: () => void) => void) {
     vi.unstubAllGlobals()
     Reflect.deleteProperty(document, 'fonts')
   })
+}
+
+function renderQuranComReader() {
+  const original = window.location.href
+  const url = new URL(original)
+  url.searchParams.set('source', 'quran-com')
+  window.history.replaceState(null, '', url)
+  onTestFinished(() => window.history.replaceState(null, '', original))
+
+  render(<MushafReader />)
 }
 
 const editionApi = 'https://edge.example/functions/v1/quran-com-mushaf/pages'
@@ -94,7 +102,7 @@ it('shows the selected word and restores focus when the reader closes its detail
   const response = makePageOneResponse()
   const first = response.verses[0]?.words[0]?.text_qpc_hafs ?? ''
   servePageOne(onTestFinished)
-  render(<MushafLab defaultSource="quran-com" />)
+  renderQuranComReader()
   const region = await screen.findByRole('region', { name: 'Mushaf page 1' })
   const words = within(region).getAllByRole('button')
 
@@ -127,7 +135,7 @@ it('shows the canonical word reference when a word is selected on hosted page 1'
 
   mockEditionAndSetLocation(onTestFinished, { initialPage: 1 })
 
-  render(<MushafLab defaultSource="quran-com" />)
+  renderQuranComReader()
 
   const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
   const [firstWord] = within(page).getAllByRole('button', { name: 'كَلِمَةٌ' })
@@ -142,10 +150,10 @@ it('shows the canonical word reference when a word is selected on hosted page 1'
   ).toBeVisible()
 })
 
-it('shows a load error when the hosted setting points to the retired page-one URL', async ({
+it('shows a load error when the hosted opening page returns 404', async ({
   onTestFinished,
 }) => {
-  const hostedUrl = 'https://edge.example/functions/v1/quran-com-mushaf/page-1'
+  const hostedUrl = `${editionApi}/1`
 
   servePageOne(onTestFinished)
   vi.stubEnv('VITE_QURAN_COM_MUSHAF_HOSTED_URL', hostedUrl)
@@ -155,20 +163,13 @@ it('shows a load error when the hosted setting points to the retired page-one UR
 
   server.use(
     http.get(hostedUrl, () => new HttpResponse(null, { status: 404 })),
-    http.get(`${editionApi}/1`, () =>
-      HttpResponse.json({
-        ...makeRetainedPageOne('رَبّ'),
-        number: 1,
-        fontSha256: fixtureFontDigest,
-      }),
-    ),
     http.get(
       'https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p1.woff2',
       () => HttpResponse.arrayBuffer(pageFont),
     ),
   )
 
-  render(<MushafLab defaultSource="quran-com" />)
+  renderQuranComReader()
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Mushaf page 1 could not be loaded.',
@@ -198,7 +199,7 @@ it('opens the requested page from its link and exposes that page’s word refere
     ),
   )
   const user = userEvent.setup()
-  render(<MushafLab defaultSource="quran-com" />)
+  renderQuranComReader()
 
   const page = await screen.findByRole('region', {
     name: `Mushaf page ${number}`,
@@ -224,7 +225,7 @@ it('keeps words hidden behind a load error for a mismatched font and displays th
       { once: true },
     ),
   )
-  render(<MushafLab defaultSource="quran-com" />)
+  renderQuranComReader()
 
   expect(screen.getByRole('status')).toHaveTextContent('Loading Mushaf page 1')
 
@@ -256,7 +257,7 @@ it('keeps an edition page hidden when the font bytes do not match the page', asy
       HttpResponse.arrayBuffer(new ArrayBuffer(4)),
     ),
   )
-  render(<MushafLab defaultSource="quran-com" />)
+  renderQuranComReader()
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
     `Mushaf page ${page} could not be loaded`,
@@ -273,7 +274,7 @@ it('moves from the penultimate page to the last page and updates the shareable U
 
   mockEditionAndSetLocation(onTestFinished, { initialPage: last - 1 })
   const user = userEvent.setup()
-  render(<MushafLab defaultSource="quran-com" />)
+  renderQuranComReader()
   const page = await screen.findByRole('region', {
     name: `Mushaf page ${last - 1}`,
   })
@@ -322,7 +323,7 @@ it('shows the surah heading and basmallah before the first selectable word', asy
       }),
     ),
   )
-  render(<MushafLab defaultSource="quran-com" />)
+  renderQuranComReader()
 
   const page = within(
     await screen.findByRole('region', { name: `Mushaf page ${number}` }),
@@ -347,7 +348,7 @@ it('jumps directly to the page number entered by the reader', async ({
   const user = userEvent.setup()
 
   mockEditionAndSetLocation(onTestFinished, { initialPage: 1 })
-  render(<MushafLab defaultSource="quran-com" />)
+  renderQuranComReader()
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
   const input = screen.getByRole('spinbutton', { name: 'Page number' })
 
@@ -389,7 +390,7 @@ it('shows a retryable error when a word has no readable Arabic', async ({
       }),
     ),
   )
-  render(<MushafLab defaultSource="quran-com" />)
+  renderQuranComReader()
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Mushaf page 1 could not be loaded',
@@ -426,7 +427,7 @@ it('rejects a numbered page with a noncanonical word reference', async ({
       }),
     ),
   )
-  render(<MushafLab defaultSource="quran-com" />)
+  renderQuranComReader()
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Mushaf page 302 could not be loaded',
@@ -470,7 +471,7 @@ it('preserves a supported page and keeps a delayed Quran.com response out of Tar
     }),
   )
   onTestFinished(() => pending.resolve())
-  render(<MushafLab />)
+  render(<MushafReader />)
 
   const firstWord = await screen.findByRole('button', { name: tarteelWord })
   await user.click(firstWord)

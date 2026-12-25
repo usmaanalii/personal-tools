@@ -21,7 +21,6 @@ import {
   PrototypeTitleRow,
 } from './prototype-layout'
 import { PrototypeHome } from './prototype-home'
-import { showQuranComMushafPreview } from './quran-com-mushaf-preview'
 import { RouteLoading } from './route-loading'
 import { ReaderLoading } from '../../quran/reader-loading'
 import { ReaderAccount, type ReaderAuth } from './reader-account'
@@ -49,17 +48,10 @@ const RecitationBook = lazy(() =>
 const StudyLibraryPage = lazy(
   () => import('../../study-library/study-library-page'),
 )
-const MushafLab = lazy(() => import('../../mushaf/mushaf-lab'))
-const MushafInteractionLab = lazy(
-  () => import('../../mushaf-interaction/mushaf-interaction-lab'),
-)
-const WordAvailabilityPreview = lazy(
-  () => import('../../quran-word-availability/word-availability-preview'),
-)
+const MushafReader = lazy(() => import('../../mushaf/mushaf-reader'))
 const QuranDataCoverage = lazy(
   () => import('../../quran-data-coverage/quran-data-coverage'),
 )
-const SupabaseDemo = lazy(() => import('../../supabase/supabase-demo'))
 
 export function getPrototypeRoute() {
   const pathname = getPrototypePathname(window.location.pathname)
@@ -342,35 +334,17 @@ function PrototypeRoute({
     )
   }
 
-  const foundationAlias =
-    showQuranComMushafPreview && route === 'quran-com-mushaf'
-
-  if (route === 'mushaf' || foundationAlias) {
+  if (route === 'mushaf') {
     return (
       <Suspense
         fallback={
           <RouteLoading
-            title="Mushaf layout lab"
-            message="Loading Mushaf lab…"
+            title="Mushaf Reader"
+            message="Loading Mushaf Reader…"
           />
         }
       >
-        <MushafLab defaultSource={foundationAlias ? 'quran-com' : 'tarteel'} />
-      </Suspense>
-    )
-  }
-
-  if (route === 'mushaf-interaction') {
-    return (
-      <Suspense
-        fallback={
-          <RouteLoading
-            title="Mushaf interaction lab"
-            message="Loading Mushaf interaction lab…"
-          />
-        }
-      >
-        <MushafInteractionLab />
+        <MushafReader />
       </Suspense>
     )
   }
@@ -392,21 +366,6 @@ function PrototypeRoute({
     )
   }
 
-  if (route === 'quran-word-availability') {
-    return (
-      <Suspense
-        fallback={
-          <RouteLoading
-            title="Quran word availability"
-            message="Loading word availability…"
-          />
-        }
-      >
-        <WordAvailabilityPreview />
-      </Suspense>
-    )
-  }
-
   if (route === 'quran-data-coverage') {
     return (
       <Suspense
@@ -418,21 +377,6 @@ function PrototypeRoute({
         }
       >
         <QuranDataCoverage />
-      </Suspense>
-    )
-  }
-
-  if (route === 'supabase') {
-    return (
-      <Suspense
-        fallback={
-          <RouteLoading
-            title="Supabase API demo"
-            message="Loading Supabase demo…"
-          />
-        }
-      >
-        <SupabaseDemo />
       </Suspense>
     )
   }

@@ -80,10 +80,10 @@ test('keeps the ledger type and ink on the Profile sheet at double text size', a
   await expect(profile).toBeInViewport({ ratio: 1 })
 })
 
-test('links from standalone Storybook to the Mushaf layout URL', async ({
+test('links from standalone Storybook to the Mushaf Reader', async ({
   page,
 }) => {
-  await page.goto('?path=/docs/prototypes-mushaf-layout-lab--docs')
+  await page.goto('?path=/docs/prototypes-mushaf-reader--docs')
   const preview = page.frameLocator('iframe[title="storybook-preview-iframe"]')
   await expect(
     preview.getByRole('link', { name: 'Open prototype (new tab)' }).first(),
@@ -98,7 +98,7 @@ test('keeps the word dialog in the shared body typeface outside the reader subtr
 }) => {
   // The portal boundary changes CSS inheritance; jsdom cannot resolve its rendered typeface.
   await page.goto(
-    'iframe.html?id=playground-quran-verse-reading--stacked&viewMode=story',
+    'iframe.html?id=themes-components-quran-verse-reading--stacked&viewMode=story',
   )
   const bodyTypeface = await page
     .getByRole('main')
@@ -121,7 +121,7 @@ for (const composition of ['stacked', 'parallel-translation']) {
     // Only the browser can measure the responsive composition and pointer targets.
     await page.setViewportSize({ width: 1000, height: 900 })
     await page.goto(
-      `iframe.html?id=playground-quran-verse-reading--${composition}&viewMode=story`,
+      `iframe.html?id=themes-components-quran-verse-reading--${composition}&viewMode=story`,
     )
     const word = page.getByRole('button', { name: 'بِسْمِ · 1:1:1' })
     const translation = page.getByText(

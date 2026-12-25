@@ -1,15 +1,11 @@
 import { expect, test } from '@playwright/test'
 
-test('centres the menu beside the lab and Quran data headings', async ({
+test('centres the menu beside the home and Quran data headings', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
 
-  for (const route of [
-    'mushaf-interaction',
-    'quran-data-coverage',
-    'quran-word-availability',
-  ]) {
+  for (const route of ['.', 'quran-data-coverage']) {
     await page.goto(`./${route}/`)
     const menu = page.getByRole('button', { name: 'Page menu' })
     await expect(menu).toBeVisible()
@@ -99,20 +95,8 @@ test('fits the menu beside the first control or title on narrow pages', async ({
     ['sign-in', page.getByRole('heading', { name: 'Sign in', exact: true })],
     ['.', page.getByRole('heading', { name: 'Prototypes' })],
     [
-      'supabase',
-      page.getByRole('heading', { name: 'Quran chapters from Supabase' }),
-    ],
-    [
       'quran-data-coverage',
       page.getByRole('heading', { name: 'Qur’an data coverage' }),
-    ],
-    [
-      'quran-word-availability',
-      page.getByRole('heading', { name: 'Quran word availability' }),
-    ],
-    [
-      'mushaf-interaction',
-      page.getByRole('heading', { name: 'Mushaf interaction lab' }),
     ],
   ] as const) {
     await page.goto(`./${route}/`)

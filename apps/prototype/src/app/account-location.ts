@@ -4,11 +4,9 @@ import {
   vocabularySearchPath,
   vocabularySurahsPath,
 } from '../../quran-vocabulary/paths'
-import { showQuranComMushafPreview } from './quran-com-mushaf-preview'
 
 const base = import.meta.env.BASE_URL
 const signInReturnKey = 'prototype-sign-in-return'
-const mushafParams = ['page', 'source']
 const readerParams = new Map<string, readonly string[]>([
   [`${base}quran/`, []],
   [vocabularyLibraryPath, vocabularyLibrarySearchKeys],
@@ -17,23 +15,14 @@ const readerParams = new Map<string, readonly string[]>([
     `${base}quran-vocabulary/`,
     ['page', 'view', 'word', 'origin', 'layout', 'ayah'],
   ],
-  [`${base}mushaf/`, mushafParams],
+  [`${base}mushaf/`, ['page', 'source']],
   [`${base}study-library/`, ['page', 'question', 'view']],
 ])
 const prototypePaths = new Set(
-  [
-    'mushaf-interaction',
-    'privacy',
-    'quran-data-coverage',
-    'quran-hifz',
-    'quran-word-availability',
-    'supabase',
-    'terms',
-  ].map((route) => `${base}${route}/`),
+  ['privacy', 'quran-data-coverage', 'quran-hifz', 'terms'].map(
+    (route) => `${base}${route}/`,
+  ),
 )
-
-if (showQuranComMushafPreview)
-  readerParams.set(`${base}quran-com-mushaf/`, mushafParams)
 
 export function getPrototypePathname(pathname: string) {
   return pathname.replace(/\/index\.html$/, '/')

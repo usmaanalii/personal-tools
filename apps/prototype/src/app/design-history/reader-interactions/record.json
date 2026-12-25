@@ -1,0 +1,65 @@
+{
+  "id": "reader-interactions",
+  "title": "Reading tools and source indicators",
+  "domain": "Quran",
+  "owner": "Prototype",
+  "target": "Word availability, Mushaf selection, chapter loading and navigation",
+  "date": "2026-12-25",
+  "status": "implemented",
+  "issue": "https://github.com/usmaanalii/personal-tools/issues/47",
+  "publication": "approved",
+  "evidence": [
+    {
+      "id": "sources",
+      "kind": "screenshot",
+      "phase": "baseline",
+      "capturedAt": "2026-12-25T20:58:02Z",
+      "revision": "956e95306b848aef5a3a43f1d33e7be8c2ba086f",
+      "state": "Source availability",
+      "viewport": "390 × 844 CSS px, full page",
+      "fixture": "Local Chromium build with external requests blocked",
+      "file": "evidence/sources.png",
+      "publication": "approved",
+      "alt": "Three source circles beneath each Arabic word with a legend above the verses."
+    },
+    {
+      "id": "selection",
+      "kind": "screenshot",
+      "phase": "baseline",
+      "capturedAt": "2026-12-25T20:58:01Z",
+      "revision": "956e95306b848aef5a3a43f1d33e7be8c2ba086f",
+      "state": "Controlled highlights",
+      "viewport": "390 × 844 CSS px, full page",
+      "fixture": "Local Chromium build with external requests blocked",
+      "file": "evidence/selection.png",
+      "publication": "approved",
+      "alt": "A selected word on the opening Mushaf page with a control to clear highlights."
+    },
+    {
+      "id": "connection",
+      "kind": "screenshot",
+      "phase": "baseline",
+      "capturedAt": "2026-12-25T20:58:02Z",
+      "revision": "956e95306b848aef5a3a43f1d33e7be8c2ba086f",
+      "state": "Chapter request",
+      "viewport": "390 × 844 CSS px, full page",
+      "fixture": "Local Chromium build with external requests blocked",
+      "file": "evidence/connection.png",
+      "publication": "approved",
+      "alt": "A button to load chapters and a status message beneath it."
+    },
+    {
+      "id": "directory",
+      "kind": "screenshot",
+      "phase": "baseline",
+      "capturedAt": "2026-12-25T20:58:03Z",
+      "revision": "956e95306b848aef5a3a43f1d33e7be8c2ba086f",
+      "state": "Prototype directory",
+      "viewport": "390 × 844 CSS px, full page",
+      "fixture": "Local Chromium build with external requests blocked",
+      "file": "evidence/directory.png",
+      "publication": "approved",
+      "alt": "A single list of links to reading tools and experiments."
+    }
+  ]
+}

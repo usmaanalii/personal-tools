@@ -43,8 +43,8 @@ test.describe('landscape reader', () => {
     ).toBeVisible()
   })
 
-  test('shows a larger Mushaf in the interaction lab', async ({ page }) => {
-    await page.goto('mushaf-interaction/')
+  test('shows a wide opening page in the Mushaf Reader', async ({ page }) => {
+    await page.goto('mushaf/')
     const mushaf = page.getByRole('region', { name: 'Mushaf page 1' })
     await expect(mushaf.getByRole('button').first()).toBeVisible()
     const bounds = await mushaf.boundingBox()

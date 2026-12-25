@@ -3,9 +3,6 @@
 @import "../../quran-vocabulary/vocabulary-type.css";
 @source "../";
 @source "../../mushaf";
-@source "../../mushaf-interaction";
-@source "../../supabase";
-@source "../../quran-word-availability";
 @source "../../quran-data-coverage";
 @source "../../quran";
 @source "../../quran-vocabulary";

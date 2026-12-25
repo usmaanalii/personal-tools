@@ -16,7 +16,6 @@ import {
 const assetBaseUrl: string = import.meta.env.STORYBOOK_QUL_ASSETS
 const meta = {
   title: 'Themes/Components/MushafPage',
-  id: 'playground-mushaf',
   component: MushafPage,
   tags: ['autodocs'],
   parameters: { layout: 'padded' },

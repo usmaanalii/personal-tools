@@ -87,14 +87,15 @@ test('enables hosted Mushaf build and checks only when main has a hosted URL', (
   const hosted = jobs.verify.steps.find(({ run }) =>
     run?.endsWith(' pnpm test:pages'),
   )
-  const enabled = `\${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL != '' && 'true' || 'false' }}`
 
   assert.equal(
     build.env.VITE_QURAN_COM_MUSHAF_HOSTED_URL,
     `\${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL || '' }}`,
   )
-  assert.equal(artifact.env.VITE_QURAN_COM_MUSHAF_PREVIEW, enabled)
-  assert.equal(hosted.env.VITE_QURAN_COM_MUSHAF_PREVIEW, enabled)
+  assert.equal(
+    hosted.env.VITE_QURAN_COM_MUSHAF_HOSTED_URL,
+    `\${{ vars.QURAN_COM_MUSHAF_HOSTED_URL }}`,
+  )
 })
 
 test('disables the retired Mushaf deployment target in Supabase configuration', () => {
