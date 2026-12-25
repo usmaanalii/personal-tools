@@ -77,6 +77,7 @@ Apply these conventions when creating, triaging or starting work on issues. Keep
 The approved migration is tracked in issues #23–31. These decisions describe planned ownership, not proof that the packages or migration are implemented; check current code and issue status before relying on them.
 
 - Shared design tokens own foundation values, semantic mappings and themes. Shared UI owns reusable components, their styles and third-party primitive integrations. Apps own screen composition, feature presentation, data and application behaviour.
+- Use Tailwind utilities for all component styling and responsive layouts. Only use raw CSS when Tailwind cannot meet the requirement, and explain why each exception is necessary. Examples include font registration, runtime theme variables and dynamically measured values.
 - Planned locations are `packages/design-tokens`, `packages/ui` and `docs/style-guide`. Introduce shared packages alongside working adoption by real consumers rather than creating speculative foundations.
 - Complete shared default-guide adoption across existing user-facing surfaces before Quran branding exploration. Separate technical refactors, visual standardisation, design exploration and approved-brand rollout, with the owner approving the chosen identity.
 - Behaviour-only refactors preserve appearance; style-guide adoption may make documented consistency and accessibility improvements while preserving functionality.
