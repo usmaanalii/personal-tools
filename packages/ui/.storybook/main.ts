@@ -17,6 +17,12 @@ const designHistory = generateDesignHistory(
 )
 
 const config: StorybookConfig = {
+  storySorts: [
+    {
+      order: ['Prototypes', 'Themes', ['Foundations', 'Components']],
+      method: 'alphabetical',
+    },
+  ],
   stories: [
     '../src/**/*.stories.@(ts|tsx)',
     embedded && process.env.VITE_QURAN_COM_MUSHAF_PREVIEW !== 'true'
