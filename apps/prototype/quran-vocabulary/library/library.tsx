@@ -12,7 +12,10 @@ import {
   LibraryPagination,
 } from './library-feedback'
 import { LibraryLayout } from './library-layout'
-import type { VocabularyLibraryEntry } from '@scratch-pages/api-contracts/quran-vocabulary'
+import type {
+  VocabularyLibraryEntry,
+  VocabularyLibrarySearchPage as LibraryPage,
+} from '@scratch-pages/api-contracts/quran-vocabulary'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReaderAuth } from '../../src/app/reader-account'
 import {
@@ -31,9 +34,6 @@ type Removal = {
 }
 
 type GetAccessToken = NonNullable<ReaderAuth['getVocabularyAccessToken']>
-type LibraryPage = Awaited<
-  ReturnType<ReturnType<typeof createLearningClient>['getLibraryPage']>
->
 
 function getLibraryResults({
   pages,
@@ -126,7 +126,10 @@ function AccountLibrary({
     queryKey: ['learned-words', accountId, query],
     initialPageParam: '',
     queryFn: ({ signal, pageParam }) =>
-      client.getLibraryPage(query, signal, pageParam),
+      client.getLibraryPage(
+        { ...query, cursor: pageParam || undefined },
+        signal,
+      ),
     getNextPageParam: (page) => page.nextCursor,
     placeholderData: keepPreviousData,
     select: getLibraryResults,

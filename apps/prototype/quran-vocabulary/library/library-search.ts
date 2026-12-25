@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import {
   VocabularyLibraryGrammarSchema,
   VocabularyLibraryGrammarMatchingSourceSchema,
+  type VocabularyLibraryQuery,
   vocabularyLibraryQueryLength as maxQueryLength,
   vocabularyLibraryRootLength as maxRootLength,
 } from '@scratch-pages/api-contracts/quran-vocabulary'
@@ -22,7 +23,7 @@ function getSearchArabic(value: string) {
 
 type LibrarySearch = {
   query: string
-  sort: 'recent' | 'oldest' | 'arabic'
+  sort: NonNullable<VocabularyLibraryQuery['sort']>
   group: 'surah' | 'root' | undefined
   grammar: ReturnType<typeof getGrammarType>
   grammarMatchingSource: ReturnType<typeof getGrammarMatchingSource>
@@ -60,21 +61,19 @@ function getSearch(params: URLSearchParams): LibrarySearch {
   }
 }
 
-export function getLibraryQuery(search: LibrarySearch) {
-  const params = new URLSearchParams({ sort: search.sort })
+export function getLibraryQuery(search: LibrarySearch): VocabularyLibraryQuery {
   const root = getRootFilter(search.root)
   const query = search.query.trim()
 
-  if (query) params.set('q', query)
-  if (search.surah) params.set('chapter', String(search.surah))
-  if (search.grammar) params.set('grammar', search.grammar)
-  if (search.grammarMatchingSource === 'qul')
-    params.set('matching', search.grammarMatchingSource)
-  if (root) params.set('root', root)
-  if (search.group)
-    params.set('group', search.group === 'surah' ? 'chapter' : search.group)
-
-  return params.toString()
+  return {
+    sort: search.sort,
+    q: query || undefined,
+    chapter: search.surah,
+    grammar: search.grammar,
+    matching: search.grammarMatchingSource === 'qul' ? 'qul' : undefined,
+    root: root || undefined,
+    group: search.group === 'surah' ? 'chapter' : search.group,
+  }
 }
 
 export function useLibrarySearch() {

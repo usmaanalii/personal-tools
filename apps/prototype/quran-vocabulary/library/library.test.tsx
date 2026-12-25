@@ -9,6 +9,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest'
 import App from '../../src/app/app'
 import type { ReaderAuth } from '../../src/app/reader-account'
+import { createLearningClient } from '../learning-client'
 import {
   mockVocabularyPage,
   readerAuth,
@@ -146,6 +147,38 @@ function libraryResponse(
     hasUnavailableAnnotations: false,
   })
 }
+
+test('returns the recent library page and chapter options when only a page size is supplied', async () => {
+  mockVocabularyPage({ meanings: {} })
+  const client = createLearningClient(readerAuth.getVocabularyAccessToken)
+  const entry = buildEntry()
+  mockLibrary((params) => {
+    if (!params.has('sort'))
+      return HttpResponse.json({
+        items: [entry],
+        totalLearned: 1,
+        nextCursor: null,
+      })
+
+    if (params.get('sort') !== 'recent' || params.get('limit') !== '1')
+      return new HttpResponse(null, { status: 400 })
+
+    return libraryResponse([entry])
+  })
+
+  const page = await client.getLibraryPage(
+    { limit: 1 },
+    new AbortController().signal,
+  )
+
+  expect(page).toEqual({
+    items: [entry],
+    totalLearned: 1,
+    chapters: [2],
+    hasUnavailableAnnotations: false,
+    nextCursor: null,
+  })
+})
 
 test('shows the results of the selected grammatical type with the original search and Surah', async () => {
   const book = buildEntry()

@@ -1,6 +1,8 @@
 import {
   VocabularyLearnedWordSchema,
   vocabularyLearnedWordsPath,
+  type VocabularyLibraryQuery,
+  VocabularyLibraryQuerySchema,
   VocabularyLibrarySearchPageSchema,
   vocabularyLearningFunction,
   VocabularyRemovalReceiptSchema,
@@ -83,9 +85,14 @@ export function createLearningClient(getToken: () => Promise<string>) {
   }
 
   return {
-    async getLibraryPage(query: string, signal: AbortSignal, cursor?: string) {
-      const params = new URLSearchParams(query)
-      if (cursor) params.set('cursor', cursor)
+    async getLibraryPage(query: VocabularyLibraryQuery, signal: AbortSignal) {
+      const { sort = 'recent', ...filters } =
+        VocabularyLibraryQuerySchema.parse(query)
+      const params = new URLSearchParams({ sort })
+
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value !== undefined) params.set(key, String(value))
+      })
 
       return VocabularyLibrarySearchPageSchema.parse(
         await request({ method: 'GET', path: `?${params}`, signal }),
