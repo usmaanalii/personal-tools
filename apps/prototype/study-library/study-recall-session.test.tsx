@@ -7,36 +7,15 @@ import {
   mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
 import { server } from '../src/test-server'
-import type { StudyQuestion } from './study-question-client'
 import {
   questions,
   renderStudyLibraryPage,
 } from './test-utils/study-library-testing'
-
-const recallUrl = `${import.meta.env.BASE_URL}study-library/?view=recall`
-
-function openRecall() {
-  onTestFinished(() => {
-    sessionStorage.clear()
-    localStorage.clear()
-  })
-
-  return renderStudyLibraryPage(recallUrl)
-}
-
-function buildQuestion(overrides: Partial<StudyQuestion> = {}): StudyQuestion {
-  return {
-    id: crypto.randomUUID(),
-    question: 'What is the explanation?',
-    answer: 'Example explanation.',
-    page: null,
-    edition: null,
-    surah: null,
-    aayah: null,
-    word: null,
-    ...overrides,
-  }
-}
+import {
+  buildQuestion,
+  openRecall,
+  recallUrl,
+} from './test-utils/study-recall-testing'
 
 it('starts a five-item session from six answered questions and one unanswered question', async () => {
   const unanswered = buildQuestion({ answer: null })

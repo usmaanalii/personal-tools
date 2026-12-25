@@ -1,5 +1,5 @@
 import { Button, Input } from '@scratch-pages/ui'
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { z } from 'zod'
 import { MushafPage } from '../src/features/mushaf/mushaf-page'
 import { createQuranFoundationSource } from '../src/features/mushaf/quran-foundation-source'
@@ -7,6 +7,13 @@ import { surahNames } from '../src/features/mushaf/surah-names'
 import { getStudyPassageWord } from './study-mushaf-location'
 import { formatPassage, getConfirmedPassages } from './study-passages'
 import { type StudyQuestion, topicLength } from './study-question-client'
+import {
+  getLocalReviewDate,
+  getNextReviewMidnight,
+  getReviewSchedule,
+  readStudyReviews,
+  saveStudyReview,
+} from './study-review-schedule'
 import { StudyVisualAnswer } from './study-visual-answer'
 
 const sessionLimit = 5
@@ -19,7 +26,11 @@ const queueSchema = z
   )
 
 const modeSchema = z.enum(['explanation', 'missing-word'])
-const sessionSchema = z.object({ mode: modeSchema, queue: queueSchema })
+const sessionSchema = z.object({
+  id: z.uuid().optional(),
+  mode: modeSchema,
+  queue: queueSchema,
+})
 const selectionSchema = z.enum(['all', 'surah', 'topic', 'random', 'difficult'])
 const selectClass =
   'min-h-11 w-full rounded-ui-control border border-ui-border bg-ui-surface px-2 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ui-focus'
@@ -27,6 +38,19 @@ const selectClass =
 type Rating = z.infer<typeof ratingSchema>
 type RecallMode = z.infer<typeof modeSchema>
 type RecallSession = Readonly<z.infer<typeof sessionSchema>>
+
+const reviewDateFormatter = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'long',
+  timeZone: 'UTC',
+})
+
+function readReviews(accountId: string) {
+  try {
+    return readStudyReviews(accountId)
+  } catch {
+    return undefined
+  }
+}
 
 function getRandomQuestions(
   questions: readonly StudyQuestion[],
@@ -223,7 +247,10 @@ export function StudyRecallSession({
   const [topic, setTopic] = useState('')
   const [difficultIds, setDifficultIds] = useState<readonly string[]>([])
   const [difficultyUnavailable, setDifficultyUnavailable] = useState(false)
+  const [reviews, setReviews] = useState(() => readReviews(accountId))
+  const [today, setToday] = useState(() => getLocalReviewDate(new Date()))
   const topicInputId = useId()
+  const dueStatusId = useId()
   const selectionInput = useRef<HTMLSelectElement>(null)
   const answered = questions.filter(
     ({ id, answer }) =>
@@ -255,6 +282,25 @@ export function StudyRecallSession({
   const eligibleWords = wordQuestions.filter((question) =>
     eligible.includes(question),
   )
+  const schedules = new Map(
+    answered.map(({ id }) => [
+      id,
+      getReviewSchedule(
+        reviews?.filter((review) => review.questionId === id) ?? [],
+      ),
+    ]),
+  )
+  const scheduledQuestions = answered
+    .flatMap((question) => {
+      const schedule = schedules.get(question.id)
+
+      return schedule ? [{ question, dueOn: schedule.dueOn }] : []
+    })
+    .sort((left, right) => left.dueOn.localeCompare(right.dueOn))
+  const dueQuestions = scheduledQuestions
+    .filter(({ dueOn }) => dueOn <= today)
+    .map(({ question }) => question)
+  const nextReview = scheduledQuestions[0]?.dueOn
   const missingWord = session?.mode === 'missing-word'
   const queue = session?.queue ?? []
 
@@ -263,6 +309,16 @@ export function StudyRecallSession({
   const current = (missingWord ? wordQuestions : answered).find(
     ({ id }) => id === pending?.id,
   )
+
+  useEffect(() => {
+    const nextMidnight = getNextReviewMidnight(today)
+    const timer = window.setTimeout(
+      () => setToday(getLocalReviewDate(new Date())),
+      nextMidnight.getTime() - Date.now(),
+    )
+
+    return () => window.clearTimeout(timer)
+  }, [today])
 
   function difficultyKey(id: string) {
     return `study-recall-difficult:${accountId}:${id}`
@@ -299,22 +355,56 @@ export function StudyRecallSession({
   }
 
   function startSession(mode: RecallMode, entries: readonly StudyQuestion[]) {
-    const chosen =
-      selection === 'random'
-        ? getRandomQuestions(entries, sessionLimit)
-        : entries.slice(0, sessionLimit)
-
     saveSession({
+      id: crypto.randomUUID(),
       mode,
-      queue: chosen.map(({ id }) => ({ id })),
+      queue: entries.slice(0, sessionLimit).map(({ id }) => ({ id })),
     })
   }
 
-  function finishQuestion(rating: Rating) {
+  function startManualRecall(
+    mode: RecallMode,
+    entries: readonly StudyQuestion[],
+  ) {
+    startSession(
+      mode,
+      selection === 'random'
+        ? getRandomQuestions(entries, sessionLimit)
+        : entries,
+    )
+  }
+
+  function recordRating(
+    id: string,
+    sessionId: string | undefined,
+    rating: Rating,
+  ) {
+    if (rating === 'skipped') return rating
+
+    try {
+      const saved = saveStudyReview(
+        accountId,
+        id,
+        sessionId ?? `legacy:${questionId ?? 'library'}`,
+        rating,
+        new Date(),
+      )
+      setReviews(readStudyReviews(accountId))
+
+      return saved
+    } catch {
+      setReviews(undefined)
+
+      return rating
+    }
+  }
+
+  function finishQuestion(submitted: Rating) {
     if (!session || !pending) return
 
+    const rating = recordRating(pending.id, session.id, submitted)
     saveSession({
-      mode: session.mode,
+      ...session,
       queue: queue.map((item) =>
         item.id === pending.id ? { ...item, rating } : item,
       ),
@@ -354,9 +444,12 @@ export function StudyRecallSession({
           Progress since the last save will be lost if you refresh.
         </p>
       )}
-      {difficultyUnavailable && (
+      {(difficultyUnavailable || !reviews) && (
         <p role="alert">
-          Could not update difficult questions in this browser.
+          {difficultyUnavailable &&
+            'Could not update difficult questions in this browser.'}
+          {difficultyUnavailable && !reviews && ' '}
+          {!reviews && 'Could not save or load review dates in this browser.'}
         </p>
       )}
       {current && session && (
@@ -398,6 +491,20 @@ export function StudyRecallSession({
           <p>
             Skipped: {queue.filter(({ rating }) => rating === 'skipped').length}
           </p>
+          {queue.map(({ id, rating }, index) => {
+            const schedule = schedules.get(id)
+            if (!schedule || rating === 'skipped') return null
+
+            const reason =
+              schedule.rating === 'recalled' ? 'Recalled' : 'Try again'
+            const date = reviewDateFormatter.format(new Date(schedule.dueOn))
+
+            return (
+              <p key={id}>
+                Question {index + 1} is due {date} after {reason}.
+              </p>
+            )
+          })}
           <Button
             className="justify-self-start"
             onClick={() => saveSession(undefined)}
@@ -408,6 +515,26 @@ export function StudyRecallSession({
       )}
       {queue.length === 0 && answered.length > 0 && (
         <>
+          {!questionId && (
+            <div className="grid gap-2">
+              <p id={dueStatusId} aria-live="polite">
+                {dueQuestions.length > 0
+                  ? `${dueQuestions.length} ${dueQuestions.length === 1 ? 'question' : 'questions'} due for review.`
+                  : nextReview
+                    ? `Next review is ${reviewDateFormatter.format(new Date(nextReview))}.`
+                    : 'No questions are scheduled yet.'}
+              </p>
+              <Button
+                aria-describedby={dueStatusId}
+                className="justify-self-start"
+                variant="outline"
+                disabled={dueQuestions.length === 0}
+                onClick={() => startSession('explanation', dueQuestions)}
+              >
+                Review due questions
+              </Button>
+            </div>
+          )}
           {!questionId && (
             <div className="grid max-w-sm gap-3">
               <label className="grid gap-1">
@@ -465,14 +592,14 @@ export function StudyRecallSession({
           <div className="flex flex-wrap gap-2">
             <Button
               disabled={eligible.length === 0}
-              onClick={() => startSession('explanation', eligible)}
+              onClick={() => startManualRecall('explanation', eligible)}
             >
               Start recall
             </Button>
             {eligibleWords.length > 0 && (
               <Button
                 variant="outline"
-                onClick={() => startSession('missing-word', eligibleWords)}
+                onClick={() => startManualRecall('missing-word', eligibleWords)}
               >
                 Start missing-word recall
               </Button>
