@@ -87,9 +87,21 @@ test('returns to the same document position after visiting another destination',
   expect(position).toBeGreaterThan(0)
 
   const navigation = page.getByRole('navigation', { name: 'Reader controls' })
-  await navigation.getByRole('button', { name: 'Chapters' }).click()
+  const clickVisibleDestination = async (name: string) => {
+    const button = navigation.getByRole('button', { name, exact: true })
+    await expect(button).toBeInViewport()
+    const box = await button.boundingBox()
+
+    if (!box) throw new Error(`Missing reader destination: ${name}`)
+
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  }
+
+  await clickVisibleDestination('Chapters')
+
   await expect(page.getByRole('heading', { name: /^Chapters/ })).toBeFocused()
   await navigation.getByRole('button', { name: 'Read' }).click()
+
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(position)
   const restoredVerse = page.locator('article:focus')
   await expect(restoredVerse).toHaveCount(1)
@@ -105,8 +117,12 @@ test('returns to the same document position after visiting another destination',
   await page.getByRole('article').last().scrollIntoViewIfNeeded()
   const desktopPosition = await page.evaluate(() => window.scrollY)
   expect(desktopPosition).toBeGreaterThan(0)
-  await navigation.getByRole('button', { name: 'Bookmarks' }).click()
+
+  await clickVisibleDestination('Bookmarks')
+  await expect(page.getByRole('heading', { name: /^Bookmarks/ })).toBeFocused()
+
   await navigation.getByRole('button', { name: 'Read' }).click()
+
   await expect
     .poll(() => page.evaluate(() => window.scrollY))
     .toBe(desktopPosition)
