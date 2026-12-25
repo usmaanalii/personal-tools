@@ -82,11 +82,11 @@ test('shows the simulated rest date beside a pinned page number on a narrow scre
     has: page.getByRole('rowheader', { name: 'Page 289', exact: true }),
   })
   const pageNumber = row.getByRole('button', { name: 'Page 289', exact: true })
-  const date = calendar.getByRole('columnheader', { name: '27 December' })
+  const date = calendar.getByRole('columnheader', { name: '26 December' })
   const dateIndex = await date.evaluate((header) =>
     Array.from(header.parentElement?.children ?? []).indexOf(header),
   )
-  const rest = row.getByRole('cell', { name: 'Rest', exact: true })
+  const rest = row.getByRole('cell', { name: 'Stage 1–1 begins · Rest' })
   const before = await pageNumber.boundingBox()
 
   await calendar.evaluate((element) => {
@@ -102,7 +102,7 @@ test('shows the simulated rest date beside a pinned page number on a narrow scre
   await expect(pageNumber).toBeInViewport()
   expect((await pageNumber.boundingBox())?.x).toBeCloseTo(before?.x ?? -1, 0)
   await expect(
-    page.getByText('The rest day in this sample is simulated.'),
+    page.getByText('Simulated date · 24 December 2026'),
   ).toBeVisible()
 })
 

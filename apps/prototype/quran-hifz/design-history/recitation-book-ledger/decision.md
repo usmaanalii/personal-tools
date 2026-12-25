@@ -41,7 +41,7 @@ The week and stage tables keep the page column pinned while the dates or stages 
 
 ### Dates and marks
 
-The fixture uses a fixed week beginning 21 December 2026. For page 291, 21 December is day one, 22–27 December are the six daily recitations, and 28 December is day eight. The other pages entered consolidation on different days. Finishing or missing one read does not change later dates. The sample shows a labelled rest dash on page 289 on 27 December 2026. This date is simulated. The full schedule will be verified against dated ledger examples in [#227](https://github.com/usmaanalii/personal-tools/issues/227).
+The fixture uses a fixed week beginning 21 December 2026. For page 291, 21 December is day one, 22–27 December are the six daily recitations, and 28 December is day eight. The other pages entered consolidation on different days. Finishing or missing one read does not change later dates. The original mockup placed a rest dash on 27 December for page 289. The sequence confirmed for [#227](https://github.com/usmaanalii/personal-tools/issues/227) puts rest on 26 December and recitation on 27 December.
 
 The page 291 review uses the synthetic mistake counts specified in [#232](https://github.com/usmaanalii/personal-tools/issues/232). The matched sample shows the practice range in [#233](https://github.com/usmaanalii/personal-tools/issues/233). The prototype keeps its changes in session memory. It uses the Prototype account toolbar only on the app route.
 

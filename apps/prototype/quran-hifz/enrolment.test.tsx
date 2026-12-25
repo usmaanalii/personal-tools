@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { expect, it, onTestFinished, vi } from 'vitest'
@@ -311,4 +311,121 @@ it('explains invalid pages, clears old boundaries and returns focus when cancell
   await user.click(screen.getByRole('button', { name: 'Back to Today' }))
 
   expect(screen.getByRole('button', { name: 'New page' })).toHaveFocus()
+})
+
+it('shows independent daily readings, next due dates and entry into 1–1 across the autumn clock change', async () => {
+  vi.setSystemTime(new Date('2026-10-25T12:00:00Z'))
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
+  server.use(
+    http.get(endpoint, () =>
+      HttpResponse.json([
+        {
+          edition: 'qul-1421h',
+          page: 3,
+          first_aayah: [2, 6],
+          last_aayah: [2, 16],
+          start_date: '2026-10-25',
+        },
+        {
+          edition: 'qul-1421h',
+          page: 2,
+          first_aayah: [2, 1],
+          last_aayah: [2, 5],
+          start_date: '2026-10-24',
+        },
+      ]),
+    ),
+  )
+
+  const { user } = openBook()
+
+  expect(await screen.findByText('Next due · 2026-10-26')).toBeVisible()
+  expect(screen.getByRole('cell', { name: 'Recite' })).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Page 2' }))
+
+  expect(screen.getByText('Next due · 2026-10-25')).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Next week' }))
+
+  const earlier = within(screen.getByRole('row', { name: /^2 / }))
+  const later = within(screen.getByRole('row', { name: /^3 / }))
+
+  expect(earlier.getAllByRole('cell')[5]).toHaveTextContent('1–1 begins')
+  expect(later.getAllByRole('cell')[5]).toHaveTextContent('Recite')
+  expect(later.getAllByRole('cell')[6]).toHaveTextContent('1–1 begins')
+})
+
+it('opens on the current week after missed readings and keeps the original day 8 date', async () => {
+  vi.setSystemTime(new Date('2026-04-02T12:00:00'))
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
+  server.use(
+    http.get(endpoint, () =>
+      HttpResponse.json([
+        {
+          edition: 'qul-1421h',
+          page: 2,
+          first_aayah: [2, 1],
+          last_aayah: [2, 5],
+          start_date: '2026-03-27',
+        },
+      ]),
+    ),
+  )
+
+  const { user } = openBook()
+
+  expect(await screen.findByText('Next due · 2026-04-02')).toBeVisible()
+  expect(
+    screen.getByRole('columnheader', { current: 'date' }),
+  ).toHaveTextContent('04-02')
+  expect(screen.getAllByRole('cell')[4]).toHaveTextContent('1–1 begins')
+
+  await user.click(screen.getByRole('button', { name: 'Previous week' }))
+
+  expect(screen.getAllByRole('cell')[4]).toHaveTextContent('Memorisation')
+  expect(screen.getByRole('button', { name: 'Previous week' })).toBeDisabled()
+})
+
+it('shows rest and reading days through 1–9, skips rest for the next due date and stops at the last interval', async () => {
+  vi.setSystemTime(new Date('2026-03-08T12:00:00'))
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
+  server.use(
+    http.get(endpoint, () =>
+      HttpResponse.json([
+        {
+          edition: 'qul-1421h',
+          page: 2,
+          first_aayah: [2, 1],
+          last_aayah: [2, 5],
+          start_date: '2026-01-01',
+        },
+      ]),
+    ),
+  )
+
+  const { user } = openBook()
+  const next = await screen.findByRole('button', { name: 'Next week' })
+
+  expect(screen.getByText('Next due · 2026-03-13')).toBeVisible()
+  expect(screen.getAllByRole('cell')[6]).toHaveTextContent('1–9 begins · Rest')
+
+  await user.click(next)
+
+  expect(screen.getAllByRole('cell')[4]).toHaveTextContent('1–9 · Recite')
+
+  await user.click(next)
+
+  expect(screen.getAllByRole('cell')[1]).toHaveTextContent('1–9 · Rest')
+  expect(screen.getAllByRole('cell')[2]).toBeEmptyDOMElement()
+  expect(next).toBeDisabled()
 })

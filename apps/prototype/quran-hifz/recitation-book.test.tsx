@@ -134,7 +134,7 @@ it('starts page 291 in an empty book and returns to its selected calendar row', 
   ).toBeInTheDocument()
 })
 
-it('shows saved mistakes and returns focus to the labelled practice icon after three logged repetitions', async () => {
+it('shows saved mistakes, restores focus to the practice icon and keeps all stage dates after three repetitions', async () => {
   const user = userEvent.setup()
   render(<RecitationBook />)
   await user.click(
@@ -184,6 +184,27 @@ it('shows saved mistakes and returns focus to the labelled practice icon after t
     screen.getByRole('button', { name: 'Back to Mistake history' }),
   )
   expect(practice).toHaveFocus()
+
+  await user.click(screen.getByRole('button', { name: 'Progression' }))
+
+  const row = within(screen.getByRole('row', { name: /^291 / }))
+
+  expect(
+    row
+      .getAllByRole('cell')
+      .slice(1)
+      .map((cell) => cell.textContent),
+  ).toEqual([
+    '28 December',
+    '4 January',
+    '11 January',
+    '18 January',
+    '25 January',
+    '1 February',
+    '8 February',
+    '16 February',
+    '25 February',
+  ])
 })
 
 it('shows saving and accepts one confirmation while the review is in flight', async () => {
@@ -259,4 +280,17 @@ it('shows when spaced review starts for a newly memorised page', async () => {
   expect(
     screen.getByText('This follows six days of daily recitation.'),
   ).toBeVisible()
+})
+
+it('starts 1–1 with rest on 26 December and schedules the next reading on 27 December', () => {
+  render(<RecitationBook />)
+
+  const calendar = within(
+    screen.getByRole('table', { name: 'Weekly recitations' }),
+  )
+  const page = within(calendar.getByRole('row', { name: /^289 / }))
+  const days = page.getAllByRole('cell')
+
+  expect(days[5]).toHaveAccessibleName('Stage 1–1 begins · Rest')
+  expect(days[6]).toHaveAccessibleName('Scheduled')
 })

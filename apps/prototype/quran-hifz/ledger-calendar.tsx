@@ -21,19 +21,19 @@ const marks = {
   'Due today': '○',
   Scheduled: '·',
   Rest: '—',
-  'Stage 1–1 begins': '↦',
+  'Stage 1–1 begins · Rest': '—',
   'No entry': '',
 }
 
 type Mark = keyof typeof marks
 
 function getMark(entry: LedgerPage, date: number): Mark {
-  const day = entry.dates.indexOf(date)
+  const day = entry.schedule.find((item) => Date.parse(item.date) === date)
 
-  if (day === 0) return 'Memorisation'
-  if (day === 7) return 'Stage 1–1 begins'
-  if (entry.restDays.includes(date)) return 'Rest'
-  if (day < 0) return 'No entry'
+  if (!day) return 'No entry'
+  if (day.activity === 'Memorisation') return 'Memorisation'
+  if (day.begins && day.stage === '1–1') return 'Stage 1–1 begins · Rest'
+  if (day.activity === 'Rest') return 'Rest'
   if (entry.reads.includes(date)) return 'Read'
   if (date < today) return 'Overdue'
   if (date === today) return 'Due today'
@@ -165,9 +165,7 @@ export function LedgerCalendar({
           </li>
         ))}
       </ul>
-      {pages.some(({ restDays }) => restDays.length > 0) && (
-        <p className={paragraph}>The rest day in this sample is simulated.</p>
-      )}
+      <p className={paragraph}>Simulated date · {formatDate(today)} 2026</p>
     </>
   )
 }

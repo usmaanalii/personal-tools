@@ -481,9 +481,11 @@ Open `/quran-hifz/` under the configured Prototype base path. Sign in through **
 
 **Start today** records Day 1 as memorisation using the device’s local date. If confirmation fails, **Retry save** keeps the passage and date. Open the same account on another device to see the weekly calendar. Select a page to inspect its passage or choose a memorisation date to revisit an earlier week.
 
+Use **Next week** and **Previous week** to follow a passage. Recite daily on days 2–7. Day 8 starts 1–1 with a rest day. The calendar shows each reading and rest day through 1–9, ending on day 76. **Next due** includes today if a recitation is scheduled. Each passage follows its own start date. Missed readings, mistakes and extra practice leave those dates unchanged.
+
 Apply the Supabase migrations before deploying. The app uses the existing Prototype account configuration and the owner-only `prototype_hifz_pages` table. QUL reads bundled word references. Set `VITE_QURAN_COM_MUSHAF_HOSTED_URL` for Foundation pages beyond page 1. Edited passages use the Quran Reader chapter catalogue to check the aayah numbers.
 
-Guests and Storybook use a sample ledger that resets on reload. Its weekly calendar links to Review marks. Progression shows when spaced review starts, and Mistake history opens practice. [Design History and rendered examples](quran-hifz/design-history/recitation-book-ledger/decision.md)
+Guests and Storybook use a sample ledger that resets on reload. Its weekly calendar links to Review marks. Progression shows the start date of every stage, and Mistake history opens practice. [Design History and rendered examples](quran-hifz/design-history/recitation-book-ledger/decision.md)
 
 Run `pnpm --filter @scratch-pages/ui storybook` and open **Prototypes → Recitation Book** for the six screen examples and the empty, saving, failed save and completed states. Run `pnpm --filter prototype test quran-hifz` for interaction tests. The built Pages artifact can be checked with `pnpm test:pages quran-hifz.e2e.ts`.
 

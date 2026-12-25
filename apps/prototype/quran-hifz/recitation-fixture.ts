@@ -1,3 +1,5 @@
+import { buildSchedule } from './schedule'
+
 const dayMilliseconds = 86_400_000
 export const weekStart = Date.UTC(2026, 11, 21)
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -31,26 +33,21 @@ export function buildPage(
   page: RecitationPageNumber,
   start: number,
   reads: readonly number[] = [],
-  restDays: readonly number[] = [],
 ) {
+  const schedule = buildSchedule(new Date(start).toISOString().slice(0, 10))
+
   return {
     page,
+    schedule,
     reads,
-    restDays,
     stageStart: start + 7 * dayMilliseconds,
-    dates: Array.from(
-      { length: 8 },
-      (_, index) => start + index * dayMilliseconds,
-    ),
   }
 }
 
 export type LedgerPage = ReturnType<typeof buildPage>
 
 export const samplePages = [
-  buildPage(289, Date.UTC(2026, 11, 19), week.slice(0, 3), [
-    Date.UTC(2026, 11, 27),
-  ]),
+  buildPage(289, Date.UTC(2026, 11, 19), week.slice(0, 3)),
   buildPage(290, Date.UTC(2026, 11, 20), week.slice(0, 2)),
   buildPage(291, weekStart, week.slice(0, 2)),
 ]

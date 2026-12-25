@@ -10,7 +10,7 @@ import {
   tableScroller,
 } from './recitation-styles'
 
-const stages = Array.from({ length: 9 }, (_, index) => `1–${index + 1}`)
+import { stages } from './schedule'
 
 export function LedgerProgression({
   pages,
@@ -35,7 +35,7 @@ export function LedgerProgression({
             <tr>
               <th scope="col">Page</th>
               <th scope="col">Days 1–7</th>
-              {stages.map((stage) => (
+              {stages.map(({ name: stage }) => (
                 <th scope="col" key={stage}>
                   {stage}
                 </th>
@@ -69,13 +69,11 @@ export function LedgerProgression({
                   </span>
                   <span className="sr-only">Current</span>
                 </td>
-                <td>{formatDate(entry.stageStart)}</td>
-                {stages.slice(1).map((stage) => (
-                  <td key={stage}>
-                    <span aria-hidden="true">·</span>
-                    <span className="sr-only">Future stage</span>
-                  </td>
-                ))}
+                {entry.schedule
+                  .filter((day) => day.begins)
+                  .map((day) => (
+                    <td key={day.stage}>{formatDate(Date.parse(day.date))}</td>
+                  ))}
               </tr>
             ))}
           </tbody>
@@ -93,9 +91,6 @@ export function LedgerProgression({
           </p>
         </section>
       )}
-      <p className={paragraph}>
-        Dates after consolidation are pending confirmation.
-      </p>
     </>
   )
 }

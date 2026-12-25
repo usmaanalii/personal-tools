@@ -466,3 +466,42 @@ test('restores root grouping and grammar matching selection after refresh and op
     page.getByRole('region', { name: 'Mushaf page 19' }),
   ).toBeVisible()
 })
+
+test('shows entry into 1–1 in the 1 November cell after signing in on simulated 25 October', async ({
+  page,
+  baseURL,
+}) => {
+  const book = new URL('quran-hifz/', baseURL).href
+  await page.clock.setFixedTime(new Date('2026-10-25T12:00:00'))
+  await mockGoogleSignIn(page, new URL('quran/', baseURL).href, 'book-fixture')
+  await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
+    route.fulfill({
+      json: [
+        {
+          edition: 'qul-1421h',
+          page: 2,
+          first_aayah: [2, 1],
+          last_aayah: [2, 5],
+          start_date: '2026-10-25',
+        },
+      ],
+    }),
+  )
+
+  await page.goto(book)
+  await page.getByRole('button', { name: 'Page menu' }).click()
+  await page.getByRole('link', { name: 'Sign in' }).click()
+  await page.getByRole('button', { name: 'Sign in with Google' }).click()
+  await page.getByRole('button', { name: 'Next week' }).click()
+
+  const header = page.getByRole('columnheader', { name: '11-01' })
+  const stage = page.getByRole('cell', { name: '1–1 begins · Rest' })
+  await stage.scrollIntoViewIfNeeded()
+
+  await expect(stage).toHaveJSProperty(
+    'cellIndex',
+    await header.evaluate((cell: HTMLTableCellElement) => cell.cellIndex),
+  )
+  await expect(stage).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Page 2' })).toBeInViewport()
+})

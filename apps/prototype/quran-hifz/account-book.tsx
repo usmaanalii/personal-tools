@@ -1,5 +1,6 @@
 import { Icon } from '@scratch-pages/ui'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { buildSchedule, getCalendarDate, getPlannedDay } from './schedule'
 import {
   MushafSourceSelect,
   type MushafSourceChoice,
@@ -214,21 +215,33 @@ function WeeklyCalendar({
   readonly focusRow: boolean
 }) {
   const row = useRef<HTMLButtonElement>(null)
-  const date = new Date(`${selected.start_date}T00:00:00Z`)
-  const monday = date.getUTCDate() - ((date.getUTCDay() + 6) % 7)
-  const week = Array.from({ length: 7 }, (_, index) =>
-    new Date(
-      Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), monday + index),
-    )
-      .toISOString()
-      .slice(0, 10),
+  const today = new Date().toLocaleDateString('sv-SE')
+  const schedule = buildSchedule(selected.start_date)
+  const [anchor, setAnchor] = useState(() =>
+    schedule.some((day) => day.date === today) ? today : selected.start_date,
   )
-  const visible = pages.filter((record) => week.includes(record.start_date))
+  const due = schedule.find(
+    (day) => day.activity === 'Recite' && day.date >= today,
+  )
+  const monday = getCalendarDate(
+    anchor,
+    -((new Date(anchor).getUTCDay() + 6) % 7),
+  )
+  const nextMonday = getCalendarDate(monday, 7)
+  const week = Array.from({ length: 7 }, (_, index) =>
+    getCalendarDate(monday, index),
+  )
+  const visible = pages
+    .map((record) => ({
+      record,
+      days: week.map((day) => getPlannedDay(record.start_date, day)),
+    }))
+    .filter(({ days }) => days.some(Boolean))
   const dates = [...new Set(pages.map((record) => record.start_date))]
 
   function rowLabel(record: Entry) {
     const label = `Page ${record.page}`
-    if (visible.filter((item) => item.page === record.page).length === 1)
+    if (visible.filter((item) => item.record.page === record.page).length === 1)
       return label
 
     const edition =
@@ -257,7 +270,10 @@ function WeeklyCalendar({
               const match = pages.find(
                 (record) => record.start_date === event.target.value,
               )
-              if (match) onSelect(match)
+              if (!match) return
+
+              setAnchor(match.start_date)
+              onSelect(match)
             }}
           >
             {dates.map((day) => (
@@ -266,6 +282,24 @@ function WeeklyCalendar({
           </select>
         </label>
       )}
+      <div className="flex flex-wrap justify-between">
+        <button
+          type="button"
+          className={backButton}
+          disabled={selected.start_date >= monday}
+          onClick={() => setAnchor(getCalendarDate(monday, -7))}
+        >
+          Previous week
+        </button>
+        <button
+          type="button"
+          className={backButton}
+          disabled={!schedule.some((day) => day.date >= nextMonday)}
+          onClick={() => setAnchor(nextMonday)}
+        >
+          Next week
+        </button>
+      </div>
       <section
         aria-label="Weekly calendar"
         className={tableScroller}
@@ -277,14 +311,19 @@ function WeeklyCalendar({
             <tr>
               <th scope="col">Page</th>
               {week.map((day) => (
-                <th scope="col" key={day}>
+                <th
+                  scope="col"
+                  key={day}
+                  className="aria-[current=date]:bg-book-wash"
+                  aria-current={day === today ? 'date' : undefined}
+                >
                   <time dateTime={day}>{day.slice(5)}</time>
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {visible.map((record) => (
+            {visible.map(({ record, days }) => (
               <tr key={pageKey(record)}>
                 <th scope="row">
                   <button
@@ -298,15 +337,26 @@ function WeeklyCalendar({
                     {record.page}
                   </button>
                 </th>
-                {week.map((day) => (
-                  <td key={day}>
-                    {day === record.start_date && (
-                      <span className="font-bold text-book-mark">
-                        Memorisation
-                      </span>
-                    )}
-                  </td>
-                ))}
+                {week.map((day, index) => {
+                  const plan = days[index]
+
+                  return (
+                    <td
+                      key={day}
+                      className="data-[today=true]:bg-book-wash data-[start=true]:font-bold data-[start=true]:text-book-mark"
+                      data-today={day === today}
+                      data-start={day === record.start_date}
+                    >
+                      {plan?.stage && (
+                        <span className="whitespace-nowrap text-book-muted">
+                          {plan.stage}
+                          {plan.begins && ' begins'} ·{' '}
+                        </span>
+                      )}
+                      {plan?.activity}
+                    </td>
+                  )
+                })}
               </tr>
             ))}
           </tbody>
@@ -315,6 +365,7 @@ function WeeklyCalendar({
       <section className={detail}>
         <h3 className={subheading}>{describePage(selected)}</h3>
         <p className={meta}>Day 1 · Memorisation · {selected.start_date}</p>
+        {due && <p className={meta}>Next due · {due.date}</p>}
       </section>
     </>
   )
