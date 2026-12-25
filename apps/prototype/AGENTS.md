@@ -23,6 +23,7 @@
 Follow the root test-allocation policy, with these Prototype-specific requirements:
 
 - When a Prototype acceptance criterion concerns how a calendar state renders, use a clearly labelled simulated date and verify the state in the dated cell with Playwright. Verify date calculations separately against confirmed examples when the criterion covers scheduling.
+- When a feature saves a learner’s local calendar date, verify that reopening it in a different time zone preserves the original date. Choose two time zones where the local dates differ during verification.
 - When adding searchable fields to a structured import, save and reopen an import, then search for text unique to each new field. Keep those terms out of the title and answer so a match proves the field is searchable.
 - jsdom does not prove native dialog focus containment, browser Escape dispatch or rendered geometry. When those details need verification, use a separately justified browser component check or record a scoped manual check; do not claim the smoke suite proves them.
 - When adding, removing, or reordering focusable controls in a shared header, check the existing keyboard journeys on affected Prototype pages and run them in Playwright before pushing.
