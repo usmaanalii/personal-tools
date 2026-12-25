@@ -6,6 +6,12 @@ import {
 
 type LookupStatus = 'idle' | 'loading' | 'failed' | 'ready'
 
+export type DictionaryReader<Result> = (
+  word: QuranWord,
+  signal: AbortSignal,
+  advance: boolean,
+) => Promise<Result>
+
 export function dictionaryPanelKey(word: QuranWord) {
   return `${occurrenceKey(word)}:${JSON.stringify(word.grammar)}`
 }
@@ -17,7 +23,7 @@ export function useDictionaryLookup<Result>({
   isComplete,
 }: {
   readonly word: QuranWord
-  readonly read: (word: QuranWord, signal: AbortSignal) => Promise<Result>
+  readonly read: DictionaryReader<Result>
   readonly initialStatus: 'idle' | 'loading'
   readonly isComplete?: (result: Result) => boolean
 }) {
@@ -35,7 +41,7 @@ export function useDictionaryLookup<Result>({
       setStatus('loading')
 
       try {
-        const value = await read(word, controller.signal)
+        const value = await read(word, controller.signal, Boolean(trigger))
         if (controller.signal.aborted) return
 
         setResult(value)

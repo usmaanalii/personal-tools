@@ -12,7 +12,7 @@ test('reads an original Mufradāt entry while retaining word context on narrow a
   page.on('request', (request) => {
     if (
       new URL(request.url()).pathname ===
-      '/functions/v1/quran-reader/v3/dictionaries/mufradat/entries'
+      '/functions/v1/quran-reader/v3/chapters/1/verses/1/words/1'
     )
       requests.push(request.url())
   })

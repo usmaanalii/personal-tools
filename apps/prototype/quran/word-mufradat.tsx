@@ -1,8 +1,9 @@
 import { useId, useState } from 'react'
 import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 import type { MufradatArticle } from '@scratch-pages/api-contracts/quran-mufradat'
-import { createMufradatReader } from './mufradat-data'
+import { createMufradatReader, type MufradatResult } from './mufradat-data'
 import {
+  type DictionaryReader,
   dictionaryPanelKey,
   useDictionaryLookup,
 } from './use-dictionary-lookup'
@@ -13,7 +14,7 @@ export function WordMufradat({
   reader: suppliedReader,
 }: {
   readonly word: QuranWord
-  readonly reader?: ReturnType<typeof createMufradatReader>
+  readonly reader?: DictionaryReader<MufradatResult>
 }) {
   const [localReader] = useState(createMufradatReader)
   const reader = suppliedReader ?? localReader
@@ -27,7 +28,7 @@ function MufradatPanel({
   reader,
 }: {
   readonly word: QuranWord
-  readonly reader: ReturnType<typeof createMufradatReader>
+  readonly reader: DictionaryReader<MufradatResult>
 }) {
   const { result, status, section, load } = useDictionaryLookup({
     word,
@@ -44,6 +45,9 @@ function MufradatPanel({
         {status === 'loading' && <p role="status">Loading Mufradāt…</p>}
         {status === 'failed' && (
           <p role="status">Mufradāt temporarily unavailable.</p>
+        )}
+        {result?.status === 'unknown' && (
+          <p role="status">Verified morphology is unavailable for this word.</p>
         )}
         {result?.status === 'missing' && (
           <p role="status">
@@ -69,6 +73,15 @@ function MufradatPanel({
         {entries.map((entry) => (
           <MufradatEntryArticle key={entry.id} entry={entry} />
         ))}
+        {result?.more && status !== 'failed' && (
+          <Button
+            variant="outline"
+            aria-disabled={status === 'loading'}
+            onClick={(event) => void load(event.currentTarget)}
+          >
+            Load more Mufradāt entries
+          </Button>
+        )}
       </section>
     </div>
   )

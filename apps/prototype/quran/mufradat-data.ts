@@ -2,10 +2,15 @@ import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 import { dictionaryLookups } from '@scratch-pages/api-contracts/dictionary-lookups'
 import { getMufradatEntries } from '../src/features/quran/quran-api'
 
-type MufradatResult = Awaited<ReturnType<typeof getMufradatEntries>>
+type ArticlePage = Awaited<ReturnType<typeof getMufradatEntries>>
+export type MufradatResult = {
+  readonly items: ArticlePage['items']
+  readonly status: ArticlePage['status'] | 'unknown'
+  readonly more?: boolean
+}
 
 export function createMufradatReader() {
-  const cache = new Map<string, MufradatResult>()
+  const cache = new Map<string, ArticlePage>()
 
   return async (
     word: QuranWord,

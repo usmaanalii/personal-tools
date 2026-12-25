@@ -165,8 +165,9 @@ Grammar and dictionary data are packaged separately for the backend. See the sou
 [provenance and publication record](data/quran/README.md).
 
 Lane imports require Python 3. Browser checks also require Deno 2.9.6, already used by the backend checks.
-Playwright starts the actual local Quran function on port 8000 with empty provider credentials and restricted permissions.
-It builds the frontend against that local URL; verse/provider responses remain fixtures and dictionary requests use the real local route.
+Playwright starts the local Quran function on port 8000. Its [provider fixture](tests/infrastructure/serve-reader.mjs)
+uses test credentials and the pinned word snapshot for chapters 1 and 2. Verse pages remain browser fixtures.
+Word requests go through the local occurrence handler, preview morphology and bundled dictionaries.
 
 Run app commands with `pnpm --filter prototype`. Published paths use `/personal-tools/`. The account session and deletion callback identifiers must match the hosted authentication service.
 
@@ -472,6 +473,8 @@ Use **Next week** and **Previous week** to follow a passage. Recite daily on day
 
 Apply the Supabase migrations before deploying. The app uses the existing Prototype account configuration and the owner-only `prototype_hifz_pages` table. QUL reads bundled word references. Set `VITE_QURAN_COM_MUSHAF_HOSTED_URL` for Foundation pages beyond page 1. Edited passages use the Quran Reader chapter catalogue to check the aayah numbers.
 
+The database checks each new passage against the selected edition. Foundation saves require the corresponding page in the [published database edition](../../docs/database/README.md#recitation-book). A local page-one preview alone cannot verify a save.
+
 Guests and Storybook use a sample ledger that resets on reload. Its weekly calendar links to Review marks. Progression shows the start date of every stage, and Mistake history opens practice. [Design History and rendered examples](quran-hifz/design-history/recitation-book-ledger/decision.md)
 
 Run `pnpm --filter @scratch-pages/ui storybook` and open **Prototypes → Recitation Book** for the six screen examples and the empty, saving, failed save and completed states. Run `pnpm --filter prototype test quran-hifz` for interaction tests. The built Pages artifact can be checked with `pnpm test:pages quran-hifz.e2e.ts`.
@@ -569,11 +572,13 @@ The existing interactive Reader uses `getVerses` for its full set of indicators.
 
 The browser uses `/functions/v1/quran-reader/v3` on `VITE_SUPABASE_URL`. It loads the `/chapters` catalogue and reads up to 20 verses per page from `/chapters/{chapter}/verses`. The reader requests words, grammar and dictionary availability with `include=words,grammar,lane,mufradat`. Opening a saved verse restores its page. Translation text and attribution come from the verse page response.
 
-The reader and vocabulary Find screen use `/search`. Search addresses retain the query and opaque continuation. Retrying an expired continuation starts the search from the first results page. The vocabulary library requests grammar from the canonical word occurrence route. Lane and Mufradāt articles load from their paginated dictionary routes when their tabs open.
+The reader and vocabulary Find screen use `/search`. Search addresses retain the query and opaque continuation. Retrying an expired continuation starts the search from the first results page. The vocabulary library requests grammar from the canonical word occurrence route.
 
 The reader shows three circles under each selectable Arabic word. Their order is always Corpus, Lane and Mufradāt from left to right. A filled circle indicates Corpus analysis (including grammar-only analysis) or one or more indexed dictionary matches. A hollow circle can mean a missing match, unknown coverage or a temporary source failure. When the verse response omits availability, the circles are hollow and the word’s accessible description says availability was not reported. Otherwise, the description gives the status for each source.
 
-The indicators use the optional [word source availability](../../supabase/functions/quran-reader/README.md#word-source-availability-46) that comes with the verse page. An indexed match indicates possible content. The word dialog uses the existing grammar payload and requests dictionary articles when their tabs are opened.
+The indicators use the optional [word source availability](../../supabase/functions/quran-reader/README.md#word-source-availability-46) that comes with the verse page. An indexed match indicates possible content. The word dialog opens with the existing grammar. Opening either dictionary tab requests the first Lane and Mufradāt results together for that occurrence. Switching tabs reuses the response.
+
+**Load more** follows the selected dictionary’s cursor, then advances to its next lookup. A retry requests only that dictionary. If a cursor expires, the reader replaces that dictionary’s results from its first page. Prototypes that already have an exact root or lemma can still use the standalone dictionary routes.
 
 See the [design record](src/app/design-history/reader-interactions/decision.md) for the source indicators and the alternatives considered.
 

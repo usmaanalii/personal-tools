@@ -29,7 +29,9 @@ test('keeps keyboard focus in the word dialog and returns it to the last selecte
   await expect(grammar).toHaveAttribute('aria-selected', 'true')
   const dictionaryRequests: string[] = []
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname.endsWith('/dictionaries/lane/entries'))
+    if (
+      new URL(request.url()).pathname.endsWith('/chapters/1/verses/1/words/1')
+    )
       dictionaryRequests.push(request.url())
   })
   await page.keyboard.press('ArrowRight')

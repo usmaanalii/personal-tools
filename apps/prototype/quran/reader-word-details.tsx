@@ -17,8 +17,7 @@ import { WordDialog } from './word-dialog'
 import { WordGrammar } from './word-grammar'
 import { WordDictionary } from './word-dictionary'
 import { WordMufradat } from './word-mufradat'
-import { createMufradatReader } from './mufradat-data'
-import { createLaneReader } from './lane-data'
+import { createOccurrenceDictionaries } from './occurrence-dictionaries'
 import type { RetryGrammar } from './use-reader'
 
 export function ReaderWordDetails({
@@ -32,8 +31,7 @@ export function ReaderWordDetails({
   readonly readingFocusRef: RefObject<HTMLElement | null>
   readonly onRetryGrammar: RetryGrammar
 }) {
-  const [dictionaryReader] = useState(createLaneReader)
-  const [mufradatReader] = useState(createMufradatReader)
+  const [dictionaries] = useState(createOccurrenceDictionaries)
   const previous = useRef<HTMLButtonElement>(null)
   const next = useRef<HTMLButtonElement>(null)
   const { word, transition } = selection
@@ -81,14 +79,14 @@ export function ReaderWordDetails({
           value="mufradat"
           meaning={word.meaning}
         >
-          <WordMufradat word={word} reader={mufradatReader} />
+          <WordMufradat word={word} reader={dictionaries.mufradat} />
         </WordStudyTab>
         <WordStudyTab
           key={`dictionary:${selectedOccurrence}`}
           value="dictionary"
           meaning={word.meaning}
         >
-          <WordDictionary word={word} reader={dictionaryReader} />
+          <WordDictionary word={word} reader={dictionaries.lane} />
         </WordStudyTab>
       </TabsRoot>
       <div className="border-t border-ui-border pt-2">

@@ -4,14 +4,16 @@ import { dictionaryLookups } from '@scratch-pages/api-contracts/dictionary-looku
 import { getLaneEntries } from '../src/features/quran/quran-api'
 
 export type LaneResult = LaneResponse['entries'][number]
+export type LaneResults = {
+  readonly items: readonly LaneResult[]
+  readonly more?: boolean
+  readonly unknown?: boolean
+}
 
 export function createLaneReader() {
   const cache = new Map<string, LaneResponse['entries']>()
 
-  return async (
-    word: QuranWord,
-    signal: AbortSignal,
-  ): Promise<LaneResult[]> => {
+  return async (word: QuranWord, signal: AbortSignal): Promise<LaneResults> => {
     const results = await Promise.all(
       dictionaryLookups(word.grammar).map(async (query) => {
         const key = JSON.stringify(query)
@@ -24,6 +26,10 @@ export function createLaneReader() {
       }),
     )
 
-    return [...new Map(results.flat().map((item) => [item.id, item])).values()]
+    return {
+      items: [
+        ...new Map(results.flat().map((item) => [item.id, item])).values(),
+      ],
+    }
   }
 }

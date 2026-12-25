@@ -59,7 +59,9 @@ test('reads expanded Lane pages and original Mufradāt for an Al-Baqarah word', 
   )
   const requests: string[] = []
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname.endsWith('/dictionaries/lane/entries'))
+    if (
+      new URL(request.url()).pathname.endsWith('/chapters/2/verses/2/words/2')
+    )
       requests.push(request.url())
   })
   await page.goto('./quran/')
@@ -68,9 +70,12 @@ test('reads expanded Lane pages and original Mufradāt for an Al-Baqarah word', 
   await page.getByRole('button', { name: `${word.arabic} · 2:2:2` }).click()
   const dialog = page.getByRole('dialog', { name: 'Word meaning' })
   await dialog.getByRole('tab', { name: 'Dictionary' }).click()
+  await expect(dialog.getByRole('article')).toHaveCount(12)
+  expect(requests).toHaveLength(1)
+  await dialog.getByRole('button', { name: 'Load more Lane entries' }).click()
   await expect(dialog.getByRole('article')).toHaveCount(22)
   expect(requests).toHaveLength(2)
-  expect(new URL(requests[1] ?? '').searchParams.has('cursor')).toBe(true)
+  expect(new URL(requests[1] ?? '').searchParams.has('laneCursor')).toBe(true)
   // Checks provenance survives browser continuation and the second backend page.
   const lastEntry = dialog.getByRole('article').last()
   await expect(lastEntry.getByText(/Related to root/)).toHaveText(
@@ -86,6 +91,7 @@ test('reads expanded Lane pages and original Mufradāt for an Al-Baqarah word', 
   await dialog.getByRole('tab', { name: 'Mufradāt' }).click()
   const article = dialog.getByRole('article', { name: 'كتب' })
   await expect(article).toBeVisible()
+  expect(requests).toHaveLength(2)
   await article.getByRole('button', { name: 'Read full Arabic entry' }).click()
   await expect(
     dialog.getByRole('link', { name: 'OpenITI original · jk-l13005' }),
