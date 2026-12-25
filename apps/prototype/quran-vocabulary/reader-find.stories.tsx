@@ -1,4 +1,3 @@
-import './vocabulary-type.css'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useMemo, useState } from 'react'
 import { Button } from '@scratch-pages/ui'

@@ -6,8 +6,10 @@
   font-display: swap;
 }
 
-.vocabulary-type {
-  --theme-font-body: Geist, system-ui, sans-serif;
-  --theme-font-heading: Geist, system-ui, sans-serif;
-  font-family: var(--theme-font-body);
-}
+@custom-variant reader-open (
+  .vocabulary-reader-layout:has(.vocabulary-navigation [aria-expanded="true"]) &
+);
+@custom-variant known-word (
+  & button:is([data-known-highlight="true"], [data-known="true"])
+);
+@custom-variant pressed-word (& button[aria-pressed="true"]);

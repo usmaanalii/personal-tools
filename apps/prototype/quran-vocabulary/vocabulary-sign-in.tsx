@@ -1,4 +1,4 @@
-import './vocabulary-type.css'
+import { vocabularyTypeClassName } from './vocabulary-type'
 import type { Session } from '@scratch-pages/auth'
 import { type ReactNode, useState } from 'react'
 import { ReaderAccount, type ReaderAuth } from '../src/app/reader-account'
@@ -24,7 +24,7 @@ export function VocabularySignIn({
 
   return (
     <div
-      className={`${prototypeShellClassName} vocabulary-type min-h-dvh bg-[#f8faf5] font-ui-body text-[#152821]`}
+      className={`${prototypeShellClassName} ${vocabularyTypeClassName} min-h-dvh bg-[#f8faf5] text-[#152821]`}
     >
       <StudyHeader>
         <a

@@ -1,3 +1,4 @@
+import { studyLinksClassName, studyControlClassName } from './study-styles'
 import { useId, useRef, useState } from 'react'
 import { normalizeArabic } from '../src/features/quran/normalize-arabic'
 import { StudyButton } from './study-button'
@@ -30,10 +31,13 @@ export function StudyIndex({
 
   return (
     <>
-      <label className="study-field" htmlFor={searchId}>
+      <label
+        className="grid w-[min(100%,32rem)] gap-2 [&_span]:font-[650]"
+        htmlFor={searchId}
+      >
         <span>Search learning</span>
         <input
-          className="study-input"
+          className={`${studyControlClassName} w-full`}
           ref={searchInput}
           id={searchId}
           type="search"
@@ -53,7 +57,7 @@ export function StudyIndex({
           Reset search
         </StudyButton>
       )}
-      <div className="study-actions">
+      <div className="flex flex-wrap items-center gap-2">
         <StudyButton variant="outline" onClick={onCapture}>
           New question
         </StudyButton>
@@ -62,7 +66,7 @@ export function StudyIndex({
         </StudyButton>
       </div>
       {results.length === 0 && <p role="status">No matching learning</p>}
-      <ul className="study-links">
+      <ul className={studyLinksClassName}>
         {results.map((entry) => (
           <li key={entry.id}>
             <StudyButton

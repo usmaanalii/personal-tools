@@ -1,3 +1,4 @@
+import { vocabularyTypeClassName } from '../vocabulary-type'
 import type { ReactNode } from 'react'
 import { StudyHeader, StudyNavigation } from '../study-navigation'
 
@@ -9,7 +10,9 @@ export function LibraryLayout({
   readonly children: ReactNode
 }) {
   return (
-    <div className="vocabulary-type flex min-h-dvh flex-col bg-[#f8faf5] font-ui-body text-[#152821]">
+    <div
+      className={`${vocabularyTypeClassName} flex min-h-dvh flex-col bg-[#f8faf5] text-[#152821]`}
+    >
       <StudyHeader>{account}</StudyHeader>
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-4">
         <h1 className="m-0 mb-3 text-2xl font-semibold">Vocabulary</h1>

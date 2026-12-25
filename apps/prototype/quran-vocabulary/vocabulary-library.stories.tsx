@@ -1,4 +1,3 @@
-import './vocabulary-type.css'
 import '@scratch-pages/design-tokens/catalogue.css'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { VocabularyLibrarySearchPage } from '@scratch-pages/api-contracts/quran-vocabulary'

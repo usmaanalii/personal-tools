@@ -1,3 +1,4 @@
+import { vocabularyTypeClassName } from '../vocabulary-type'
 import { getLibraryOrigin } from '../library/library-origin'
 import { Button } from '@scratch-pages/ui'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
@@ -144,7 +145,7 @@ export function ReaderFind({
     <dialog
       ref={dialog}
       aria-labelledby={title}
-      className="vocabulary-type fixed inset-x-0 top-[var(--find-top,0px)] m-0 mx-auto box-border h-[var(--find-height,100dvh)] max-h-none w-full max-w-none flex-col overflow-hidden border-0 bg-[#f8faf5] p-0 font-ui-body text-[#152821] backdrop:bg-black/20 open:flex sm:h-auto sm:max-h-[var(--find-height,100dvh)] sm:min-h-[min(36rem,var(--find-height,100dvh))] sm:max-w-lg sm:rounded-ui-card sm:border sm:border-ui-border sm:shadow-ui-card"
+      className={`${vocabularyTypeClassName} fixed inset-x-0 top-[var(--find-top,0px)] m-0 mx-auto box-border h-[var(--find-height,100dvh)] max-h-none w-full max-w-none flex-col overflow-hidden border-0 bg-[#f8faf5] p-0 text-[#152821] backdrop:bg-black/20 open:flex sm:h-auto sm:max-h-[var(--find-height,100dvh)] sm:min-h-[min(36rem,var(--find-height,100dvh))] sm:max-w-lg sm:rounded-ui-card sm:border sm:border-ui-border sm:shadow-ui-card`}
       onCancel={(event) => {
         event.preventDefault()
         onClose()

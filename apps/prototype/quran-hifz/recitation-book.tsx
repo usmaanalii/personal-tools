@@ -74,7 +74,7 @@ export function RecitationBook({
   readonly getToken?: BookAccount['getToken'] | undefined
 }) {
   return (
-    <main className="recitation-book relative box-border min-h-dvh ps-(--book-gutter-start) pe-(--book-gutter-end) pt-[1.4rem] pb-8 font-[system-ui,sans-serif] leading-normal text-book-ink **:box-border selection:bg-book-wash selection:text-book-mark book-focus:outline-3 book-focus:outline-solid book-focus:outline-offset-2 book-focus:outline-book-mark">
+    <main className="recitation-book relative box-border min-h-dvh [body:has(:is(#root,#storybook-root)>&)]:m-0 ps-[max(clamp(1.75rem,6vw,4rem),calc((100%-53rem)/2))] pe-[max(clamp(0.65rem,3vw,2rem),calc((100%-55rem)/2))] bg-book-paper bg-[image:linear-gradient(var(--color-book-square)_1px,transparent_1px),linear-gradient(90deg,var(--color-book-square)_1px,transparent_1px)] bg-size-[0.75rem_0.75rem] before:pointer-events-none before:absolute before:inset-y-0 before:left-[max(clamp(0.55rem,2.5vw,1.6rem),calc((100%-56rem)/2))] before:border-0 before:border-s-4 before:border-double before:border-book-margin pt-[1.4rem] pb-8 font-[system-ui,sans-serif] leading-normal text-book-ink **:box-border selection:bg-book-wash selection:text-book-mark book-focus:outline-3 book-focus:outline-solid book-focus:outline-offset-2 book-focus:outline-book-mark">
       <div className="flex items-start justify-between gap-2 font-book-slab">
         <h1 className={bookTitle}>Recitation Book</h1>
         <PrototypePageMenu />

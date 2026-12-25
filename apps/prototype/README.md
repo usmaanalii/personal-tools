@@ -273,16 +273,13 @@ with the available width and the reader scrolls vertically through the page.
 The source's line breaks and relative word positions remain unchanged.
 The reader requests only the chosen page and its font.
 
-Tailwind owns the app’s presentation, including viewport-safe reader navigation
-and Arabic word target states. These styles remain with the rendering code:
+The Tailwind classes in `src/features/mushaf/mushaf-page.tsx` size the sheet
+and its lines relative to the container. They isolate the direction of each
+glyph and display the provider’s glyph string separately from the accessible
+word text. The 1441H edition preserves significant whitespace, uses its own
+opening-page proportions and offsets, and omits the printed page number on
+the first two pages. See the [1441H reference](https://tawheedtech.com/quran-downloads/files/previews/madinah-hafs-1441/juz-01.webp).
 
-- `src/features/mushaf/mushaf.css` ties the sheet height, width limit, line pitch
-  and padding to container width. It also isolates glyph direction and renders
-  the provider glyph string independently of the accessible word text.
-- `src/features/mushaf/quran-foundation-layout.css` retains the 1441H opening-page
-  ratio, heading and line offsets, and significant whitespace in Foundation
-  glyph strings. The 1441H opening pages omit the on-sheet page number,
-  consistent with the layout documented against the [1441H reference](https://tawheedtech.com/quran-downloads/files/previews/madinah-hafs-1441/juz-01.webp).
 - The renderer sets the registered page font and the size measured from the
   widest line at runtime. It supplies line padding and word gap from the same
   inputs used by the fit calculation.

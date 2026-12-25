@@ -1,3 +1,8 @@
+import {
+  studyShellClassName,
+  studyHeaderClassName,
+  studyLinksClassName,
+} from './study-styles'
 import { StudyButton } from './study-button'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createQulSource } from '../src/features/mushaf/mushaf-pages'
@@ -22,6 +27,17 @@ import {
   studyEntries,
   type StudyEntry,
 } from './study-fixtures'
+
+const detailClassName =
+  'mx-auto mt-6 grid max-w-2xl justify-items-start gap-4 modern:max-w-xl [&_h2[lang=ar]]:font-study-arabic [&_h2[lang=ar]]:text-[clamp(1.65rem,5vw,2.5rem)] [&_h2[lang=ar]]:leading-[1.6]'
+
+const conceptClassNames = {
+  modern: '',
+  classical:
+    '[--font-study:Georgia,serif] [--radius-study:0.12rem] [--color-study-canvas:#f5ede1] [--color-study-paper:#fffaf0] [--color-study-ink:#392b21] [--color-study-muted:#6b5141] [--color-study-rule:#bba18a] [--color-study-accent:#714634] [--color-study-accent-hover:#593729]',
+  connected:
+    '[--font-study:system-ui,sans-serif] [--radius-study:0.7rem] [--color-study-canvas:#edf3fb] [--color-study-ink:#172b4d] [--color-study-muted:#425571] [--color-study-rule:#a6b5c8] [--color-study-accent:#234e82] [--color-study-accent-hover:#17385f]',
+}
 
 type Screen = 'page' | 'library'
 type EntryView = {
@@ -155,7 +171,10 @@ export function StudyLibrary({
     : []
 
   const related = view.kind === 'entry' && (parent || followUps.length > 0) && (
-    <section className="study-related" aria-label="Related questions">
+    <section
+      className="grid justify-items-start gap-2 border-y border-study-rule py-3 connected:box-border connected:w-full connected:rounded-study-panel connected:border connected:bg-study-paper connected:px-3"
+      aria-label="Related questions"
+    >
       <h3>Related questions</h3>
       {parent && (
         <StudyButton
@@ -184,10 +203,16 @@ export function StudyLibrary({
   )
 
   return (
-    <main className="study-shell" data-concept={concept}>
-      <header className="study-header">
+    <main
+      className={`${studyShellClassName} ${conceptClassNames[concept]}`}
+      data-concept={concept}
+    >
+      <header className={studyHeaderClassName}>
         <h1>{conceptNames[concept]}</h1>
-        <nav className="study-nav" aria-label="Study Library">
+        <nav
+          className="flex flex-wrap items-center gap-2 [&_button]:text-[0.875rem] [&_button]:px-2 [&_button[aria-current=page]]:text-study-accent [&_button[aria-current=page]]:underline [&_button[aria-current=page]]:decoration-[0.15em] [&_button[aria-current=page]]:underline-offset-[0.35em] classical:[&_button[aria-current=page]]:decoration-double connected:[&_button[aria-current=page]]:bg-study-accent connected:[&_button[aria-current=page]]:text-study-inverse connected:[&_button[aria-current=page]]:no-underline"
+          aria-label="Study Library"
+        >
           {(concept === 'modern'
             ? ['library', 'page']
             : ['page', 'library']
@@ -221,8 +246,8 @@ export function StudyLibrary({
         </nav>
       </header>
       <div hidden={view.kind !== 'page' && view.kind !== 'occurrence'}>
-        <section className="study-reader" aria-label="Mushaf reader">
-          <header className="study-reader-header">
+        <section className="mx-auto mt-4 max-w-5xl" aria-label="Mushaf reader">
+          <header className="mb-2 flex flex-wrap items-baseline gap-3 tabular-nums [&_span]:text-study-muted">
             <h2
               ref={
                 view.kind === 'page' || view.kind === 'occurrence'
@@ -241,7 +266,7 @@ export function StudyLibrary({
           </header>
           {view.kind === 'page' &&
             (lookup === 'ready' || lookup === 'empty') && (
-              <div className="study-actions">
+              <div className="flex flex-wrap items-center gap-2 mb-3">
                 <StudyButton
                   variant="outline"
                   aria-pressed={selectingWord}
@@ -258,7 +283,7 @@ export function StudyLibrary({
               </div>
             )}
           {view.kind === 'occurrence' && (
-            <div className="study-occurrence">
+            <div className="flex flex-wrap items-center gap-2 mb-3 [&_p]:basis-full">
               <p>
                 <bdi>{view.occurrence.passage}</bdi> · Word{' '}
                 <bdi>{view.occurrence.word}</bdi>
@@ -303,8 +328,8 @@ export function StudyLibrary({
               onRecover={() => recoverLookup('page')}
             />
           )}
-          <div className="study-page-and-cues">
-            <div className="study-page">
+          <div className="mx-auto grid max-w-[31rem] items-start gap-3 classical:has-[>aside:not([hidden])]:grid-cols-[minmax(0,25rem)_3.25rem] classical:has-[>aside:not([hidden])]:justify-center connected:max-w-[47rem] md:connected:has-[>aside:not([hidden])]:grid-cols-[minmax(0,25rem)_minmax(0,18rem)] md:connected:has-[>aside:not([hidden])]:justify-center">
+            <div className="mx-auto min-w-0 w-[min(100%,25rem)] border border-solid border-study-rule bg-study-paper">
               <StudySheet
                 key={`${source.id}:${page}`}
                 number={page}
@@ -334,7 +359,7 @@ export function StudyLibrary({
         </section>
       </div>
       <div hidden={view.kind !== 'library'}>
-        <section className="study-detail" aria-label="Find saved learning">
+        <section className={detailClassName} aria-label="Find saved learning">
           <h2 ref={view.kind === 'library' ? heading : undefined} tabIndex={-1}>
             Library
           </h2>
@@ -344,7 +369,10 @@ export function StudyLibrary({
               onRecover={() => recoverLookup('library')}
             />
           )}
-          <div hidden={lookup !== 'ready'} className="study-detail-body">
+          <div
+            hidden={lookup !== 'ready'}
+            className="grid w-full justify-items-start gap-3"
+          >
             <StudyIndex
               entries={entries}
               onOpen={(entry, trigger) => openEntry(entry, trigger, 'library')}
@@ -358,7 +386,7 @@ export function StudyLibrary({
         </section>
       </div>
       <div hidden={view.kind !== 'recall'}>
-        <section className="study-detail">
+        <section className={detailClassName}>
           <h2 ref={view.kind === 'recall' ? heading : undefined} tabIndex={-1}>
             Practise recall
           </h2>
@@ -381,11 +409,11 @@ export function StudyLibrary({
         </section>
       </div>
       {view.kind === 'browse' && (
-        <section className="study-detail">
+        <section className={detailClassName}>
           <h2 ref={heading} tabIndex={-1}>
             Browse Surahs
           </h2>
-          <ul className="study-links">
+          <ul className={studyLinksClassName}>
             {studyEntries
               .flatMap(({ occurrence }) => (occurrence ? [occurrence] : []))
               .sort((first, second) => first.page - second.page)
@@ -409,13 +437,13 @@ export function StudyLibrary({
         </section>
       )}
       {view.kind === 'import' && (
-        <section className="study-detail">
+        <section className={detailClassName}>
           <h2 ref={heading} tabIndex={-1}>
             Import a structured answer
           </h2>
           <CorrectedPassage />
           <p dir="auto">{importedEntry.answer}</p>
-          <div className="study-actions">
+          <div className="flex flex-wrap items-center gap-2">
             <StudyButton
               onClick={() => {
                 if (!entries.some(({ id }) => id === importedEntry.id))
@@ -442,7 +470,7 @@ export function StudyLibrary({
         </section>
       )}
       {view.kind === 'capture' && (
-        <section className="study-detail">
+        <section className={detailClassName}>
           <h2 ref={heading} tabIndex={-1}>
             Capture a question
           </h2>
@@ -469,7 +497,7 @@ export function StudyLibrary({
         </section>
       )}
       {view.kind === 'entry' && (
-        <article className="study-detail">
+        <article className={detailClassName}>
           <StudyButton
             variant="outline"
             onClick={() => {

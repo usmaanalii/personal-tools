@@ -1,6 +1,11 @@
 @import "../src/theme.css";
 @import "tailwindcss/utilities.css" source(none);
 @import "../../../apps/prototype/quran-hifz/recitation-book.css";
+@import "../../../apps/prototype/quran-vocabulary/vocabulary-type.css";
+@import "../../../apps/prototype/study-library/study-library.css";
+@source "../../../apps/prototype/study-library/";
+@source not "../../../apps/prototype/study-library/**/*.test.*";
+@source not "../../../apps/prototype/study-library/**/*.stories.*";
 @source "../src/";
 @source "./design-history/catalogue.mjs";
 @source "./design-history/report-markdown.tsx";

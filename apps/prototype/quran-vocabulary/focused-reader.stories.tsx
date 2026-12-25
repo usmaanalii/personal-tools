@@ -1,4 +1,4 @@
-import './vocabulary-type.css'
+import { vocabularyTypeClassName } from './vocabulary-type'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
@@ -41,7 +41,7 @@ function FocusedReaderExample({
   }
 
   return (
-    <div className="vocabulary-type flex h-dvh flex-col font-ui-body">
+    <div className={`${vocabularyTypeClassName} flex h-dvh flex-col`}>
       <ReaderLayout
         onToggleControls={() => setControlsOpen((open) => !open)}
         notice={

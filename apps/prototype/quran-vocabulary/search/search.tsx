@@ -1,4 +1,4 @@
-import '../vocabulary-type.css'
+import { vocabularyTypeClassName } from '../vocabulary-type'
 import { PrototypePageMenu } from '../../src/app/prototype-layout'
 import { SearchPanel } from '../../quran/search-panel'
 import { getLibraryOrigin } from '../library/library-origin'
@@ -27,7 +27,7 @@ export function SearchPage({
 }) {
   return (
     <main
-      className={`${prototypeShellClassName} vocabulary-type mx-auto min-h-dvh max-w-2xl bg-ui-background px-4 py-8 font-ui-body text-ui-foreground sm:px-6`}
+      className={`${prototypeShellClassName} ${vocabularyTypeClassName} mx-auto min-h-dvh max-w-2xl bg-ui-background px-4 py-8 text-ui-foreground sm:px-6`}
     >
       <div className="flex items-center justify-between gap-2">
         <AccountLink href={vocabularyReaderPath} variant="outline">

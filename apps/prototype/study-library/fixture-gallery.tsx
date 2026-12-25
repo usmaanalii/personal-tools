@@ -1,3 +1,4 @@
+import { studyShellClassName, studyHeaderClassName } from './study-styles'
 import { useId } from 'react'
 import type { ReactNode } from 'react'
 import { RecallMistakes, RecallSequence } from './study-recall'
@@ -10,7 +11,7 @@ import {
 
 export function CorrectedPassage() {
   return (
-    <dl className="study-correction">
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 pb-3 [&_dd]:ms-0 [&_dt]:text-study-muted [&_[lang=ar]]:font-study-arabic [&_[lang=ar]]:leading-[1.6]">
       <dt>Remembered</dt>
       <dd>
         {correctedPassage.remembered.passage} ·{' '}
@@ -39,7 +40,10 @@ function Fixture({
   const heading = useId()
 
   return (
-    <article aria-labelledby={heading} className="study-example">
+    <article
+      aria-labelledby={heading}
+      className="grid gap-2 border-t border-study-rule py-3 [&_[lang=ar]]:font-study-arabic [&_[lang=ar]]:leading-[1.6]"
+    >
       <h2 id={heading}>{title}</h2>
       {children}
     </article>
@@ -48,14 +52,14 @@ function Fixture({
 
 export function FixtureGallery() {
   return (
-    <main className="study-shell">
-      <header className="study-header">
+    <main className={studyShellClassName}>
+      <header className={studyHeaderClassName}>
         <h1>Study Library fixtures</h1>
         <p>
           Synthetic study notes with Quran text from the bundled QUL Mushaf.
         </p>
       </header>
-      <div className="study-gallery">
+      <div className="mx-auto mt-6 grid max-w-2xl gap-4 [&_h2]:text-[1.2rem]">
         <Fixture title="Find an entry">
           <p>
             Search for <bdi lang="ar">وصية</bdi> or “Luqman advice” to find

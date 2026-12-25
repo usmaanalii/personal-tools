@@ -1,3 +1,4 @@
+import { studyLinksClassName } from './study-styles'
 import { useState } from 'react'
 import { StudyButton } from './study-button'
 import type { StudyEntry } from './study-fixtures'
@@ -28,11 +29,11 @@ export function PageLearnings({
   return (
     <aside
       hidden={hidden}
-      className="study-page-cues"
+      className="grid w-full justify-items-start gap-2 classical:relative classical:self-stretch connected:row-start-1 connected:box-border connected:rounded-study-panel connected:border connected:border-solid connected:border-study-rule connected:bg-study-paper connected:p-3 md:connected:col-start-2"
       aria-label="Page learnings"
     >
       {concept === 'connected' && <h3>Linked to this page</h3>}
-      {marginNotes && <h3 className="study-visually-hidden">Margin notes</h3>}
+      {marginNotes && <h3 className="sr-only">Margin notes</h3>}
       {onDemand && (
         <StudyButton
           variant="outline"
@@ -43,7 +44,9 @@ export function PageLearnings({
         </StudyButton>
       )}
       {(!onDemand || listOpen) && (
-        <ul className="study-links">
+        <ul
+          className={`${studyLinksClassName} classical:relative classical:top-[31%] classical:self-start classical:content-start classical:[&_button]:w-13 classical:[&_button]:text-[0.78rem] classical:[&_button]:px-1 classical:[&_bdi]:sr-only`}
+        >
           {entries.map((entry) => (
             <li key={entry.id}>
               <StudyButton

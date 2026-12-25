@@ -1,4 +1,4 @@
-import '../vocabulary-type.css'
+import { vocabularyTypeClassName } from '../vocabulary-type'
 import { PrototypeTitleRow } from '../../src/app/prototype-layout'
 import {
   ChapterBrowser,
@@ -21,7 +21,7 @@ export default function Surahs() {
 
   return (
     <main
-      className={`${prototypeShellClassName} vocabulary-type mx-auto max-w-2xl px-4 py-8 font-ui-body text-ui-foreground`}
+      className={`${prototypeShellClassName} ${vocabularyTypeClassName} mx-auto max-w-2xl px-4 py-8 text-ui-foreground`}
     >
       <div className="mb-4">
         <PrototypeTitleRow>

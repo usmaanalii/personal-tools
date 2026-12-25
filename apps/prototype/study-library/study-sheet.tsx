@@ -69,7 +69,10 @@ export function StudySheet({
 
   if (load.status === 'loading') {
     return (
-      <div className="study-sheet-message" role="status">
+      <div
+        className="relative @container aspect-100/183 wrap-normal grid gap-3 content-center justify-items-center px-3 text-center"
+        role="status"
+      >
         Loading Mushaf page {number}…
       </div>
     )
@@ -77,7 +80,7 @@ export function StudySheet({
 
   if (load.status === 'failed') {
     return (
-      <div className="study-sheet-message">
+      <div className="relative @container aspect-100/183 wrap-normal grid gap-3 content-center justify-items-center px-3 text-center">
         <p role="alert">Could not open Mushaf page {number}.</p>
         <StudyButton
           variant="outline"
@@ -101,11 +104,11 @@ export function StudySheet({
 
   return (
     <div
-      className="study-sheet"
+      className="relative @container aspect-100/183 wrap-normal group/sheet"
       data-layout={layoutSample ? 'foundation-sample' : 'qul'}
     >
       <section
-        className="study-arabic-lines"
+        className="study-arabic-lines py-[7cqi] px-(--study-line-padding)"
         aria-label={`Mushaf page ${number}`}
         dir="rtl"
         lang="ar"
@@ -123,7 +126,7 @@ export function StudySheet({
           if (line.type !== 'ayah') {
             return (
               <div
-                className="study-script-line study-script-heading"
+                className="flex h-[11.2cqi] items-baseline gap-(--study-word-gap) group-data-[layout=foundation-sample]/sheet:h-[10.8cqi] justify-center font-['Geeza_Pro',serif] text-[5cqi]"
                 key={line.number}
               >
                 {line.type === 'surah_name'
@@ -135,14 +138,17 @@ export function StudySheet({
 
           return (
             <div
-              className="study-script-line"
+              className="flex h-[11.2cqi] items-baseline gap-(--study-word-gap) group-data-[layout=foundation-sample]/sheet:h-[10.8cqi] justify-between data-[centered=true]:justify-center"
               data-centered={line.centered}
               key={line.number}
             >
               {line.tokens.map(({ ref, text, glyph }, index) => {
                 const key = ref ?? `end-${index}`
                 const print = (
-                  <span className="study-print" aria-hidden="true">
+                  <span
+                    className="[unicode-bidi:isolate-override]"
+                    aria-hidden="true"
+                  >
                     {glyph}
                   </span>
                 )
@@ -152,7 +158,7 @@ export function StudySheet({
                     <button
                       key={key}
                       type="button"
-                      className="study-glyph study-word-button"
+                      className="flex-none whitespace-nowrap font-(family-name:--study-page-font) text-(length:--study-glyph-size) leading-[1.35] text-inherit [text-rendering:geometricPrecision] cursor-pointer border-0 bg-transparent p-0 hover:bg-study-canvas"
                       data-study-word={ref}
                       aria-label={text}
                       tabIndex={ref === activeWord ? 0 : -1}
@@ -170,10 +176,10 @@ export function StudySheet({
                 return (
                   <span
                     key={key}
-                    className="study-glyph"
+                    className="flex-none whitespace-nowrap font-(family-name:--study-page-font) text-(length:--study-glyph-size) leading-[1.35] text-inherit [text-rendering:geometricPrecision] data-[marked=true]:bg-study-accent data-[marked=true]:text-study-inverse"
                     data-marked={Boolean(ref && ref === highlightedWord)}
                   >
-                    <span className="study-visually-hidden">{text}</span>
+                    <span className="sr-only">{text}</span>
                     {print}
                   </span>
                 )
@@ -182,7 +188,10 @@ export function StudySheet({
           )
         })}
       </section>
-      <span className="study-folio" aria-hidden="true">
+      <span
+        className="absolute start-[5%] bottom-[1.5cqi] text-[min(0.875rem,4cqi)] tabular-nums"
+        aria-hidden="true"
+      >
         {number}
       </span>
     </div>

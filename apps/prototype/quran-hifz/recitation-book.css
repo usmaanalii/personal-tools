@@ -19,25 +19,3 @@
 }
 
 @custom-variant book-focus (& :where(:focus-visible, [tabindex="-1"]:focus));
-
-.recitation-book {
-  --book-gutter-start: max(clamp(1.75rem, 6vw, 4rem), calc((100% - 53rem) / 2));
-  --book-gutter-end: max(clamp(0.65rem, 3vw, 2rem), calc((100% - 55rem) / 2));
-  background-color: var(--color-book-paper);
-  background-image:
-    linear-gradient(var(--color-book-square) 1px, transparent 1px),
-    linear-gradient(90deg, var(--color-book-square) 1px, transparent 1px);
-  background-size: 0.75rem 0.75rem;
-}
-
-body:has(#root > .recitation-book, #storybook-root > .recitation-book) {
-  margin: 0;
-}
-
-.recitation-book::before {
-  position: absolute;
-  inset: 0 auto 0 max(clamp(0.55rem, 2.5vw, 1.6rem), calc((100% - 56rem) / 2));
-  border-inline-start: 4px double var(--color-book-margin);
-  pointer-events: none;
-  content: "";
-}

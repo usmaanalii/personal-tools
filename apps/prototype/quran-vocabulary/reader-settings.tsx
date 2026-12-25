@@ -1,3 +1,4 @@
+import { vocabularyTypeClassName } from './vocabulary-type'
 import {
   Button,
   DialogContent,
@@ -40,7 +41,7 @@ export function ReaderSettings({
         </Button>
       </DialogTrigger>
       <DialogContent
-        className="vocabulary-type !h-dvh !max-h-dvh !w-full !rounded-none !border-0 !bg-[#f8faf5] !text-[#152821] sm:!h-fit sm:!max-h-[90dvh] sm:!max-w-lg sm:!rounded-ui-card"
+        className={`${vocabularyTypeClassName} !h-dvh !max-h-dvh !w-full !rounded-none !border-0 !bg-[#f8faf5] !text-[#152821] sm:!h-fit sm:!max-h-[90dvh] sm:!max-w-lg sm:!rounded-ui-card`}
         onCloseAutoFocus={(event) => {
           const action = afterClose.current
           if (!action && trigger.current?.isConnected) return

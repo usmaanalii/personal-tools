@@ -118,11 +118,10 @@ export function PrototypePageMenu({
                   anchor.bottom <= window.innerHeight / 2
                     ? 'auto'
                     : Math.max(0, window.innerHeight - anchor.top),
-                maxHeight: '50dvh',
               }
             : undefined
         }
-        className="max-sm:!top-auto !m-0 max-sm:!w-full sm:!w-72 max-sm:!rounded-b-none border-solid px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] [body:has(.recitation-book)_&]:!bg-book-paper [body:has(.recitation-book)_&]:!font-book-slab [body:has(.recitation-book)_&]:!text-book-ink [body:has(.vocabulary-type)_&]:!font-[Geist,system-ui,sans-serif] [body:has(.vocabulary-type)_&]:!bg-ui-background"
+        className="max-sm:!top-auto !m-0 max-sm:!w-full sm:!w-72 sm:max-h-[50dvh] max-sm:!rounded-b-none border-solid px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] [body:has(.recitation-book)_&]:!bg-book-paper [body:has(.recitation-book)_&]:!font-book-slab [body:has(.recitation-book)_&]:!text-book-ink [body:has(.vocabulary-type)_&]:!font-[Geist,system-ui,sans-serif] [body:has(.vocabulary-type)_&]:!bg-ui-background"
       >
         <div className="flex items-center justify-between gap-2">
           <DialogTitle className="m-0 text-lg">Menu</DialogTitle>

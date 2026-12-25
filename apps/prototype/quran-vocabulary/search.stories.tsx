@@ -1,4 +1,4 @@
-import './vocabulary-type.css'
+import { vocabularyTypeClassName } from './vocabulary-type'
 import '@scratch-pages/design-tokens/catalogue.css'
 import { Button } from '@scratch-pages/ui'
 import { type ComponentProps, useLayoutEffect, useRef, useState } from 'react'
@@ -18,7 +18,9 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <main className="vocabulary-type box-border w-full max-w-2xl bg-ui-background p-4 font-ui-body text-ui-foreground **:box-border">
+      <main
+        className={`${vocabularyTypeClassName} box-border w-full max-w-2xl bg-ui-background p-4 text-ui-foreground **:box-border`}
+      >
         <h1 className="font-ui-heading text-3xl font-bold">Search Quran</h1>
         <Story />
       </main>

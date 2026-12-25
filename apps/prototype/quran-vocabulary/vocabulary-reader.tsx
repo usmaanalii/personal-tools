@@ -1,4 +1,4 @@
-import './vocabulary-type.css'
+import { vocabularyTypeClassName } from './vocabulary-type'
 import { AccountLink, Button } from '@scratch-pages/ui'
 import {
   useCallback,
@@ -700,7 +700,7 @@ function Reader() {
 
   return (
     <div
-      className={`${prototypeShellClassName} vocabulary-type flex h-dvh flex-col bg-ui-background font-ui-body`}
+      className={`${prototypeShellClassName} ${vocabularyTypeClassName} flex h-dvh flex-col bg-ui-background`}
     >
       <ReaderLayout
         readingArea={readingArea}

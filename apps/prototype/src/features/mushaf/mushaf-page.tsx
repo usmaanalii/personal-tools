@@ -12,19 +12,28 @@ import { linePaddingCqi, wordGapCqi } from './mushaf-fit'
 import { createQulSource } from './mushaf-pages'
 import { acquirePage, type FittedPage } from './mushaf-resources'
 import type { MushafLine, MushafSource, WordReference } from './mushaf-source'
-import './mushaf.css'
-import './quran-foundation-layout.css'
+
+const linesClassName =
+  'box-border pointer-events-none py-[7cqi] px-(--mushaf-line-padding) group-data-[opening=true]/qul:py-[5cqi] group-data-[opening=true]/qul:px-[3cqi] group-data-[opening=true]/foundation:p-0 group-data-[layout=second]/foundation:pt-[24cqi]!'
+
+const lineClassName =
+  'flex flex-nowrap items-baseline justify-between data-[centered=true]:justify-center h-[11.2cqi] gap-(--mushaf-word-gap) group-data-[opening=true]/qul:h-[8cqi] group-data-[opening=true]/foundation:items-center group-data-[opening=true]/foundation:h-[10.2cqi] group-data-[opening=true]/foundation:gap-[0.25cqi] group-data-[layout=opening]/foundation:first:h-[22cqi] group-data-[layout=opening]/foundation:first:mb-[13cqi]'
+
+const glyphClassName =
+  'flex-none font-[family-name:inherit] text-[length:var(--mushaf-glyph-size,5.6cqi)] leading-[1.35] [text-rendering:geometricPrecision] [unicode-bidi:isolate-override] group-data-layout/foundation:whitespace-pre group-data-[opening=true]/foundation:text-[6.2cqi] group-data-[opening=true]/foundation:leading-none'
 
 export { pageCount, validPage } from './mushaf-pages'
 export type { MushafSource, WordReference } from './mushaf-source'
 
 const layouts = {
   'qul-1421h': {
-    sheet: '',
+    sheet:
+      'group/qul data-[opening=true]:[--mushaf-width-limit:calc(var(--mushaf-available-height)*1.21951)] data-[opening=true]:aspect-100/74',
     openingPageNumber: true,
   },
   'foundation-1441h': {
-    sheet: 'foundation-mushaf-sheet',
+    sheet:
+      'group/foundation data-[opening=true]:[--mushaf-width-limit:calc(var(--mushaf-available-height)*443/624)] data-[opening=true]:aspect-443/624',
     openingPageNumber: false,
   },
 } as const
@@ -99,7 +108,7 @@ export function MushafPage({
 
   return (
     <div
-      className={`mushaf-sheet relative bg-ui-surface text-ui-foreground ${layout.sheet} ${onPageSwipe ? '[touch-action:pan-y_pinch-zoom]' : ''}`}
+      className={`mushaf-sheet @container relative aspect-100/183 [--mushaf-width-limit:calc(var(--mushaf-available-height)*100/183)] w-[min(100%,var(--mushaf-width-limit,100%))] landscape:w-[min(100%,44rem)] landscape:shrink-0 bg-ui-surface text-ui-foreground ${layout.sheet} ${onPageSwipe ? '[touch-action:pan-y_pinch-zoom]' : ''}`}
       data-layout={
         number > 2 ? 'ordinary' : number === 2 ? 'second' : 'opening'
       }
@@ -288,14 +297,11 @@ function PageContent({
   return (
     <>
       {state.status === 'loading' && (
-        <div
-          className="mushaf-lines box-border pointer-events-none"
-          role="status"
-        >
+        <div className={linesClassName} role="status">
           <span className="sr-only">Loading Mushaf page {number}…</span>
           {Array.from({ length: number <= 2 ? 8 : 15 }, (_, index) => (
             <div
-              className="mushaf-line flex flex-nowrap items-baseline justify-between data-[centered=true]:justify-center"
+              className={lineClassName}
               aria-hidden="true"
               // biome-ignore lint/suspicious/noArrayIndexKey: Placeholder lines have fixed positions.
               key={index}
@@ -322,7 +328,7 @@ function PageContent({
       )}
       {state.status === 'ready' && (
         <section
-          className="mushaf-lines box-border pointer-events-none relative"
+          className={`${linesClassName} relative`}
           aria-label={`Mushaf page ${number}`}
           onKeyDown={
             arrowKeyNavigation
@@ -363,7 +369,7 @@ function PageContent({
           {state.lines.map((line, lineIndex) => (
             <div
               key={line.number}
-              className="mushaf-line flex flex-nowrap items-baseline justify-between data-[centered=true]:justify-center"
+              className={lineClassName}
               data-centered={line.centered}
             >
               <MushafLineContent
@@ -424,11 +430,17 @@ function MushafLineContent({
   readonly onWordElement: MushafPageProps['onWordElement']
 }) {
   if (line.type === 'surah_name') {
-    return <h2 className="mushaf-heading m-0">{line.text}</h2>
+    return (
+      <h2 className="m-0 font-[family-name:serif] text-[5cqi]">{line.text}</h2>
+    )
   }
 
   if (line.type === 'basmallah') {
-    return <p className="mushaf-heading m-0">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+    return (
+      <p className="m-0 font-[family-name:serif] text-[5cqi]">
+        بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+      </p>
+    )
   }
 
   return line.tokens.map(({ glyph, text, ref }, index) => {
@@ -444,7 +456,7 @@ function MushafLineContent({
         <span
           // biome-ignore lint/suspicious/noArrayIndexKey: A marker's ordinal within its source line is fixed.
           key={index}
-          className="mushaf-glyph flex-none data-[selected=true]:rounded-full data-[selected=true]:bg-ui-primary/20"
+          className={`${glyphClassName} data-[selected=true]:rounded-full data-[selected=true]:bg-ui-primary/20`}
           data-selected={Boolean(selected)}
           role="img"
           aria-label={
@@ -471,7 +483,9 @@ function MushafLineContent({
         )}
         <span
           className={
-            concealed ? 'mushaf-word-shape invisible' : 'mushaf-word-shape'
+            concealed
+              ? 'before:content-[attr(data-glyph)] invisible'
+              : 'before:content-[attr(data-glyph)]'
           }
           aria-hidden="true"
           data-glyph={glyph}
@@ -483,7 +497,7 @@ function MushafLineContent({
       return (
         <span
           key={ref}
-          className="mushaf-glyph flex-none data-[concealed=true]:rounded-sm data-[concealed=true]:bg-ui-border data-[highlighted=true]:bg-ui-primary data-[highlighted=true]:text-ui-on-primary"
+          className={`${glyphClassName} data-[concealed=true]:rounded-sm data-[concealed=true]:bg-ui-border data-[highlighted=true]:bg-ui-primary data-[highlighted=true]:text-ui-on-primary`}
           data-concealed={concealed}
           data-highlighted={highlighted && !concealed}
         >
@@ -497,7 +511,7 @@ function MushafLineContent({
         key={ref}
         ref={(element) => onWordElement?.(ref, element)}
         type="button"
-        className="mushaf-glyph flex-none pointer-events-auto cursor-pointer select-none border-0 bg-transparent p-0 text-inherit hover:bg-ui-border data-[known-highlight=true]:bg-ui-primary/15 aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary aria-pressed:hover:bg-ui-primary-hover focus-visible:relative focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus"
+        className={`${glyphClassName} pointer-events-auto cursor-pointer select-none border-0 bg-transparent p-0 text-inherit hover:bg-ui-border data-[known-highlight=true]:bg-ui-primary/15 aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary aria-pressed:hover:bg-ui-primary-hover focus-visible:relative focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus`}
         data-known-highlight={known && showKnownHighlights}
         aria-describedby={known ? knownDescriptionId : undefined}
         aria-pressed={highlighted}

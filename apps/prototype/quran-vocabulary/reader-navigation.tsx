@@ -21,11 +21,11 @@ export function ReaderNavigation({
   navigationRef,
 }: ReaderNavigationProps) {
   return (
-    <footer className="vocabulary-navigation shrink-0 border-t border-ui-border bg-ui-surface px-[max(0.25rem,env(safe-area-inset-left),env(safe-area-inset-right))] pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-ui-foreground">
+    <footer className="vocabulary-navigation absolute inset-x-0 bottom-0 z-2 max-h-[45%] shrink-0 overflow-auto border-t border-ui-border bg-(--reader-paper) [--theme-foreground:#142a22] [--theme-muted:#142a22] [&:not(:has([aria-expanded=true],:focus-visible))]:translate-y-[110%] @max-[19rem]:[&_button]:min-w-11 @max-[19rem]:[&_button]:px-0 @max-[19rem]:[&_button:last-child]:col-span-full @max-[19rem]:[&_button:last-child]:justify-self-center px-[max(0.25rem,env(safe-area-inset-left),env(safe-area-inset-right))] pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] text-ui-foreground">
       <nav
         ref={navigationRef}
         aria-label="Page navigation"
-        className="mx-auto grid max-w-xl grid-cols-[auto_auto_auto_1fr] items-center gap-0.5"
+        className="mx-auto grid max-w-xl grid-cols-[auto_auto_auto_1fr] @max-[19rem]:grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-0.5"
       >
         <Button
           variant="ghost"

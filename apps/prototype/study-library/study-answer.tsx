@@ -21,8 +21,8 @@ export function StudyAnswer({
   return (
     <>
       {comparison && (
-        <fieldset className="study-actions study-answer-format">
-          <legend className="study-visually-hidden">Answer format</legend>
+        <fieldset className="flex flex-wrap items-center gap-2 m-0 min-w-0 border-0 p-0">
+          <legend className="sr-only">Answer format</legend>
           <StudyButton
             variant="ghost"
             aria-pressed={!visual}
@@ -40,8 +40,8 @@ export function StudyAnswer({
         </fieldset>
       )}
       {visual ? (
-        <table className="study-comparison">
-          <caption className="study-visually-hidden">
+        <table className="w-full table-fixed border-collapse [&_:is(th,td)]:border-b [&_:is(th,td)]:border-study-rule [&_:is(th,td)]:p-2 [&_:is(th,td)]:text-start [&_thead_th]:bg-study-paper [&_th:first-child]:w-[24%] [&_td]:font-study-arabic [&_td]:text-[1.2em] [&_td]:leading-[1.6] [&_mark]:rounded-sm [&_mark]:bg-study-accent [&_mark]:px-1 [&_mark]:text-study-inverse">
+          <caption className="sr-only">
             {comparisonEntry.occurrence.passage}
           </caption>
           <thead>
@@ -69,12 +69,12 @@ export function StudyAnswer({
           </tbody>
         </table>
       ) : (
-        <p className="study-prose" dir="auto">
+        <p className="min-w-0 max-w-prose" dir="auto">
           {entry.answer}
         </p>
       )}
       {entry.occurrence && (
-        <details className="study-sources">
+        <details className="w-full border-y border-study-rule [&_summary]:cursor-pointer [&_summary]:py-3 [&_summary]:font-bold [&_dl]:grid [&_dl]:grid-cols-[auto_minmax(0,1fr)] [&_dl]:gap-x-3 [&_dl]:gap-y-2 [&_dl]:pb-3 [&_dd]:ms-0">
           <summary>Sources</summary>
           <dl>
             <dt>Checked wording</dt>

@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import './study-library.css'
 import { FixtureGallery } from './fixture-gallery'
 import { StudyLibrary } from './study-library'
 

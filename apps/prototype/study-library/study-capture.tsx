@@ -1,3 +1,4 @@
+import { studyControlClassName } from './study-styles'
 import { StudyButton } from './study-button'
 import { useId, useState } from 'react'
 
@@ -11,17 +12,20 @@ export function StudyCapture({
 
   return (
     <form
-      className="study-form"
+      className="grid w-[min(100%,32rem)] gap-2 [&_button]:justify-self-start"
       onSubmit={(event) => {
         event.preventDefault()
 
         if (question.trim()) onSave(question.trim())
       }}
     >
-      <label className="study-field" htmlFor={questionId}>
+      <label
+        className="grid w-[min(100%,32rem)] gap-2 [&_span]:font-[650]"
+        htmlFor={questionId}
+      >
         <span>Question</span>
         <input
-          className="study-input"
+          className={`${studyControlClassName} w-full`}
           id={questionId}
           dir="auto"
           required

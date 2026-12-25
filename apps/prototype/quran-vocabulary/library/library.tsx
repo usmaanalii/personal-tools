@@ -1,4 +1,3 @@
-import '../vocabulary-type.css'
 import { LibraryResults } from './library-results'
 import {
   LibraryFeedback,

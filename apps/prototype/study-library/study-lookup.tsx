@@ -15,7 +15,7 @@ export function StudyLookup({
   readonly onRecover: () => void
 }) {
   return (
-    <div className="study-lookup">
+    <div className="mb-3 grid w-full justify-items-start gap-3 [&_[role=alert]]:font-[650] [&_[role=alert]]:text-study-error">
       {state === 'loading' && <div role="status">Loading page learnings…</div>}
       {state === 'empty' && <div role="status">No learnings on this page.</div>}
       {state === 'failure' && (
