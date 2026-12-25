@@ -36,8 +36,11 @@ import { StudyQuestionList } from './study-question-list'
 import { StudyRecallSession } from './study-recall-session'
 import { StudyQuestionForm } from './study-question-form'
 import { StudyPassageComparison } from './study-passage-comparison'
+import { StudyMemoryMap } from './study-memory-map'
+import { StudyTransitions } from './study-transitions'
 import {
   type CapturedStudyPassage,
+  type StudyPassage,
   describeStudyLocation,
   formatPassage,
   getConfirmedPassages,
@@ -375,6 +378,32 @@ function AccountStudy({
     pendingPassageFocus.current = word ?? reference
     setSelected(word)
     setSelectedAyah(word ? undefined : reference)
+    setDirectView(false)
+    leaveLibrary()
+  }
+
+  function openPassage(passage: StudyPassage) {
+    if (passage.location) {
+      void openOriginalPage({
+        page: passage.location.page,
+        edition: passage.location.edition,
+        surah: passage.surah,
+        aayah: passage.start,
+        word: getStudyPassageWord(passage),
+      })
+      return
+    }
+
+    const aayah = `${passage.surah}:${passage.start}`
+    pendingPassageFocus.current = aayah
+    setPage(getQulPassagePage(`${passage.surah}:${passage.start}:1`))
+    setSelected(null)
+    setSelectedAyah(aayah)
+    editionRequest.current?.abort()
+    setOriginStatus('idle')
+    setAlternate(undefined)
+    setFoundationOrigin(undefined)
+    setEditionStatus('idle')
     setDirectView(false)
     leaveLibrary()
   }
@@ -1288,33 +1317,7 @@ function AccountStudy({
                     variant="outline"
                     aria-label={`Open passage ${formatPassage(passage)}${passage.location ? ` · ${describeStudyLocation(passage.location)}` : ''}`}
                     disabled={originStatus === 'loading'}
-                    onClick={() => {
-                      if (passage.location) {
-                        void openOriginalPage({
-                          page: passage.location.page,
-                          edition: passage.location.edition,
-                          surah: passage.surah,
-                          aayah: passage.start,
-                          word: getStudyPassageWord(passage),
-                        })
-                        return
-                      }
-                      const aayah = `${passage.surah}:${passage.start}`
-                      pendingPassageFocus.current = aayah
-                      setPage(
-                        getQulPassagePage(
-                          `${passage.surah}:${passage.start}:1`,
-                        ),
-                      )
-                      setSelected(null)
-                      setSelectedAyah(aayah)
-                      editionRequest.current?.abort()
-                      setAlternate(undefined)
-                      setFoundationOrigin(undefined)
-                      setEditionStatus('idle')
-                      setDirectView(false)
-                      leaveLibrary()
-                    }}
+                    onClick={() => openPassage(passage)}
                   >
                     <bdi>{formatPassage(passage)}</bdi>
                     {passage.location && (
@@ -1329,6 +1332,19 @@ function AccountStudy({
             key={`comparison:${detail.id}`}
             passages={getConfirmedPassages(detail)}
           />
+          <StudyMemoryMap
+            key={`map:${detail.id}`}
+            accountId={accountId}
+            question={detail}
+            onOpen={openPassage}
+          />
+          {detail.answer?.trim() && (
+            <StudyTransitions
+              key={`transitions:${detail.id}`}
+              accountId={accountId}
+              questionId={detail.id}
+            />
+          )}
           {detail.answer_support?.quotation && (
             <section aria-label="Quotation">
               <h3 className="font-semibold">Quotation</h3>
@@ -1340,7 +1356,7 @@ function AccountStudy({
               </blockquote>
             </section>
           )}
-          <section aria-label="Analysis">
+          <section aria-label="Analysis" id="study-analysis" tabIndex={-1}>
             {detail.answer_support && (
               <h3 className="font-semibold">Analysis</h3>
             )}

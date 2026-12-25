@@ -28,6 +28,16 @@ Reveal each answer and choose **Recalled** or **Try again**. Skip a question if 
 
 **Review due questions** starts with the oldest due date. You can still start manual recall at any time. On any session, **Recalled** advances through 1, 3, 7, 14 and then 30 calendar days. **Try again** makes the question due tomorrow and restarts the sequence. **Skip** keeps its existing review date. The summary shows the next date and the rating that set it. Reviews become due at local midnight. This browser keeps the review history per account, so the schedule is available when you reopen Recall here.
 
+## Memorisation maps and transitions
+
+Open a saved question and expand **Memorisation map**. Enter a theme, one aayah or range such as `19:65–66`, and an optional cue. **Save section** adds it to the end of the map for this question. Reopen the question to see the sections in the same order. **Hide themes** leaves the references and cues visible. Use **Reveal themes** to check your recall.
+
+Choose a section’s reference to open its first aayah. If the question records an edition and page for that starting aayah, the section keeps them even after you switch editions. Otherwise the reader uses the QUL index and leaves the saved edition unset.
+
+On an answered question, expand **Practise transitions**. Enter the preceding aayah, for example `19:65`, and choose **Save transition**. Choose **Review 19:65–66** to read the cue. Recite what comes next, then choose **Reveal next opening** to check the first three words. Choose **Recalled** or **Try again**, then **Return to explanation**. A transition stays within one Surah.
+
+This browser stores maps, transitions and the latest transition result separately for each signed-in account. They do not sync across devices. Clearing site data removes them.
+
 ## Compare passages
 
 Open a saved question with at least two confirmed passages and choose **Compare passages**. The comparison uses the bundled QUL 1421H word text, with the exact spelling and marks from the source. It underlines words that differ and labels them for assistive technology. Choose **Hide differences** to recall the missing wording, then **Reveal differences** to check it. **Close comparison** returns focus to the comparison button on the question.

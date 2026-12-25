@@ -495,6 +495,8 @@ Sign in with the shared Prototype account to save questions. You can add an answ
 
 Open **Recall** for a short practice session, or choose **Practise this answer** on a saved question. Linked answers use their original Mushaf page. [Recall and session recovery](study-library/README.md#practise-recall)
 
+Open a saved question to [build a memorisation map or practise a transition](study-library/README.md#memorisation-maps-and-transitions). Maps and transition results stay in this browser for the signed-in account.
+
 Use the usual public `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` settings and apply the Study Library database migration before building or deploying the frontend. Serve the built `study-library/index.html` at the same base path as the other Prototype routes. Use `pnpm --filter prototype test study-library` for the page tests and `supabase test db supabase/tests/database/study-library` for the local database policies. [Private data API](study-library/README.md)
 
 ## Adding a prototype route

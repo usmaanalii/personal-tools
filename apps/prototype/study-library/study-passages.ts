@@ -85,7 +85,7 @@ export async function confirmPassages(text: string, signal: AbortSignal) {
   const passages = text.split(/[,،\n]/u).map(parseStudyPassage)
   const confirmed = passages.filter((passage) => passage !== undefined)
   const invalid = 'Enter valid aayahs or ranges, such as 20:112 or 20:118–119.'
-  if (confirmed.length !== passages.length) throw new Error(invalid)
+  if (confirmed.length !== passages.length) throw new RangeError(invalid)
 
   const chapters = await getChapters(signal)
   if (
@@ -94,7 +94,7 @@ export async function confirmPassages(text: string, signal: AbortSignal) {
         !chapters.some(({ id, verses }) => id === surah && end <= verses),
     )
   )
-    throw new Error(invalid)
+    throw new RangeError(invalid)
 
   return [
     ...new Map(
