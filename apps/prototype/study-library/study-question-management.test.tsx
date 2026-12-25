@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { beforeEach, expect, it } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { server } from '../src/test-server'
 import {
   getQulAssetUrl,
@@ -29,6 +29,7 @@ function buildSavedQuestion(
     id: '4ba125c7-28c4-4154-86e0-9a5294006557',
     question: 'The original question',
     answer: null,
+    answer_revision: '21900000-0000-4000-8000-000000000008',
     edition: null,
     page: null,
     surah: null,
@@ -62,6 +63,30 @@ it('groups favourite and edit icons with a labelled follow-up action and keeps r
   expect(
     screen.getByRole('button', { name: 'Remove question' }),
   ).toHaveTextContent('Remove question')
+})
+
+it('keeps an edited answer for retry without sending a patch when its revision is missing', async () => {
+  const original = { ...buildSavedQuestion(), answer_revision: undefined }
+  const patch = vi.fn(() => HttpResponse.json([original]))
+  const answer = 'An unsaved answer'
+  server.use(
+    http.get(questions, () => HttpResponse.json([original])),
+    http.patch(questions, patch),
+  )
+
+  const { user } = renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?question=${original.id}`,
+  )
+
+  await user.click(await screen.findByRole('button', { name: 'Edit question' }))
+  await user.type(screen.getByRole('textbox', { name: 'Answer' }), answer)
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+  expect(
+    await screen.findByRole('button', { name: 'Retry changes' }),
+  ).toBeVisible()
+  expect(screen.getByRole('textbox', { name: 'Answer' })).toHaveValue(answer)
+  expect(patch).not.toHaveBeenCalled()
 })
 
 it('reopens the updated title and answer alongside the original question after an edit retry', async () => {
@@ -521,7 +546,6 @@ it('keeps the user’s explicit source check when the question reopens', async (
   const url = 'https://example.test/qaf-labelled-citation'
   const original = {
     ...buildSavedQuestion({ answer: 'Compare both openings.' }),
-    answer_revision: '21900000-0000-4000-8000-000000000008',
     answer_support: {
       quotation: '',
       memory_cue: '',

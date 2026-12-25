@@ -214,10 +214,11 @@ export function createStudyQuestionClient(
       signal: AbortSignal,
     ) {
       const { id, answer_revision } = question
-      const revision =
-        'answer' in changes || 'answer_support' in changes
-          ? answer_revision
-          : undefined
+      const editsAnswer = 'answer' in changes || 'answer_support' in changes
+
+      if (editsAnswer && !answer_revision) throw new StudyAnswerChangedError()
+
+      const revision = editsAnswer ? answer_revision : undefined
       const response = await request(signal, {
         method: 'PATCH',
         id,
