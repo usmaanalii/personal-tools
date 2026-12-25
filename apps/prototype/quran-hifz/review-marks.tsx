@@ -1,3 +1,4 @@
+import { Icon } from '@scratch-pages/ui'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import {
   formatDate,
@@ -100,12 +101,13 @@ export function ReviewMarks({
       <button
         type="button"
         className={backButton}
+        aria-label="Back to Today"
         aria-disabled={status === 'saving' && !finished}
         onClick={() => {
           if (status !== 'saving' || finished) onBack()
         }}
       >
-        Back to Today
+        <Icon name="back" /> Today
       </button>
       <h2 className={viewHeading} tabIndex={-1} ref={headingRef}>
         Review marks
@@ -198,6 +200,7 @@ export function ReviewMarks({
               className={primaryButton}
               aria-disabled={status === 'saving'}
             >
+              <Icon name={status === 'failed' ? 'retry' : 'check'} />
               {status === 'failed' ? 'Retry save' : 'Confirm review'}
             </button>
           </>

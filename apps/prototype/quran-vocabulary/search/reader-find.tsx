@@ -1,6 +1,6 @@
 import { vocabularyTypeClassName } from '../vocabulary-type'
 import { getLibraryOrigin } from '../library/library-origin'
-import { Button } from '@scratch-pages/ui'
+import { Button, IconButton } from '@scratch-pages/ui'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { SearchPanel } from '../../quran/search-panel'
 import { useChapters } from '../../quran/use-reader'
@@ -152,15 +152,12 @@ export function ReaderFind({
       }}
     >
       <StudyHeader>
-        <Button
+        <IconButton
+          icon="back"
+          label="Back to reading, close Find"
           ref={close}
-          variant="ghost"
-          size="compact"
-          aria-label="Back to reading, close Find"
           onClick={onClose}
-        >
-          Back to reading
-        </Button>
+        />
       </StudyHeader>
       <div className="flex min-h-0 flex-1 flex-col px-5 pt-4">
         <h2 id={title} className="m-0 mb-4 text-2xl font-semibold">
@@ -312,6 +309,7 @@ function ReferenceResult({
           <p className="m-0 text-sm text-ui-muted">Page {page}</p>
         </div>
         <Button
+          icon="read"
           variant="ghost"
           size="compact"
           aria-label={`Open aayah ${reference} in the reader`}

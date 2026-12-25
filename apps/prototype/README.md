@@ -1,19 +1,36 @@
 # Prototype
 
+Use the [shared icons and action labels](../../packages/ui/README.md#icons-and-actions) in each prototype. Give icon-only actions a specific accessible name and a 44px target. Keep the words when people need to know the destination, consequence or item they are choosing.
+
+| Prototype                                           | Action treatment                                                                                                   |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Mushaf layout lab and Quran.com entry               | Use chevrons and a close icon. Keep the page number and source visible.                                            |
+| Mushaf interaction lab                              | Pair the reset icon with **Clear highlights**. The words themselves remain selectable.                             |
+| Recitation Book                                     | Name the destination beside the back arrow. Keep page numbers, review marks and practice actions legible.          |
+| Study Library                                       | Use icons for edit, favourite and close. Keep **Add follow-up**, **Undo removal** and **Remove question** visible. |
+| Quran reader                                        | Use icons for paging and bookmarks. Keep chapter names, verses and recovery instructions visible.                  |
+| Quran word availability                             | Each word is the selection target. Keep its Arabic text and availability cues.                                     |
+| Qur’an data coverage                                | Use a search icon to submit. Name the scope of reset and retry actions.                                            |
+| Supabase API demo                                   | Pair the play icon with **Call the API** so the request is explicit.                                               |
+| Vocabulary reader, Surahs, search and learned words | Use the compact reader controls. Keep learning decisions, search results and view names visible.                   |
+
+The catalogue includes the [Lucide and Feather notices](public/lucide-LICENSE.txt).
+
 ## Quran vocabulary reader (work in progress)
 
 Open `/quran-vocabulary/` under the Prototype base path to inspect the current
 reader. Select an Arabic word to see its reference and meaning. The **Word meaning** panel
-sit below the Mushaf in portrait and beside it on wider landscape screens.
+sits below the Mushaf in portrait and beside it on wider landscape screens.
 Previous and next move between words, including across pages. Use Tab to enter
 the Mushaf and the arrow keys to move between words. Close the panel or press
 Escape inside it to return focus to the selected word. Direct
 word links open the same occurrence. The reader saves the current page locally.
 
 Tap the page margin to show or hide the floating controls. Keyboard users can
-Tab to the bottom tray and activate **Show controls**. Use Previous and Next to
-turn pages or select the page number to jump. The top tray lets you browse, search, open
-Vocabulary or switch between the Mushaf and **Aayah view**. Aayah view uses
+Tab to the sliders icon and activate **Show controls**. Use the chevrons to
+turn pages or select the page number to jump. The bottom tray includes **Find**
+for browsing and search, and **Vocabulary** when learning is enabled.
+The top tray lets you switch between the Mushaf and **Aayah view**. Aayah view uses
 larger word buttons and supports Up and Down within an aayah. Switching layouts
 retains the selected passage and word. **Reading settings** contains the layout
 and highlighting controls and page coverage.

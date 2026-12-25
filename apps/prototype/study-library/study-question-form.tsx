@@ -188,8 +188,10 @@ export function StudyQuestionForm({
             </ul>
           )}
           <Button
+            icon={locationPicker.active ? 'close' : 'add'}
+            size="compact"
             type="button"
-            variant="outline"
+            variant="ghost"
             ref={locationPicker.buttonRef}
             disabled={fieldsDisabled}
             onClick={locationPicker.onToggle}
@@ -274,6 +276,8 @@ export function StudyQuestionForm({
       )}
       <div className="flex flex-wrap gap-2">
         <Button
+          icon={saveFailed ? 'retry' : undefined}
+          size="compact"
           type="submit"
           ref={retryButton}
           disabled={disabled || locationPicker?.active}
@@ -287,8 +291,10 @@ export function StudyQuestionForm({
                 : 'Save question'}
         </Button>
         <Button
+          icon="close"
+          size="compact"
           type="button"
-          variant="outline"
+          variant="ghost"
           disabled={disabled}
           onClick={onCancel}
         >

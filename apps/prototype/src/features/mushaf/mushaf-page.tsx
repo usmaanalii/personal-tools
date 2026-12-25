@@ -315,6 +315,9 @@ function PageContent({
         <div className="relative p-4">
           <p role="alert">Mushaf page {number} could not be loaded.</p>
           <Button
+            icon="retry"
+            size="compact"
+            variant="ghost"
             onClick={() => {
               onRetry?.()
               setState({ status: 'loading' })

@@ -12,6 +12,18 @@ import { renderReader } from './quran-reader.test-render'
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
+it('keeps the page number visible between icon-only verse controls', async () => {
+  await renderReader()
+
+  expect(screen.getByText('Page 1')).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'Previous verses' }),
+  ).not.toHaveTextContent(/\S/)
+  expect(
+    screen.getByRole('button', { name: 'Next verses' }),
+  ).not.toHaveTextContent(/\S/)
+})
+
 it('shows the Bismillah before chapter 2 only on its first page and omits it for chapters 1 and 9', async () => {
   server.use(
     mockVersePage(({ request }) => {

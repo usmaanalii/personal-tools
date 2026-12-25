@@ -1,3 +1,4 @@
+import { Icon } from '@scratch-pages/ui'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { AccountBook } from './account-book'
 import type { BookAccount } from './enrolment'
@@ -244,7 +245,7 @@ function SampleBook({
                     setFlow({ kind: 'new', page: nextPage })
                   }}
                 >
-                  New page
+                  <Icon name="add" /> New page
                 </button>
               </section>
             )}
@@ -275,9 +276,10 @@ function SampleBook({
           <button
             type="button"
             className={backButton}
+            aria-label="Back to Today"
             onClick={() => setFlow(undefined)}
           >
-            Back to Today
+            <Icon name="back" /> Today
           </button>
           <h2 className={viewHeading} tabIndex={-1} ref={heading}>
             New page
@@ -313,7 +315,7 @@ function SampleBook({
               setFlow(undefined)
             }}
           >
-            Start today
+            <Icon name="play" /> Start today
           </button>
         </>
       )}
@@ -322,9 +324,10 @@ function SampleBook({
           <button
             type="button"
             className={backButton}
+            aria-label="Back to Mistake history"
             onClick={() => setFlow(undefined)}
           >
-            Back to Mistake history
+            <Icon name="back" /> Mistake history
           </button>
           <h2 className={viewHeading} tabIndex={-1} ref={heading}>
             Practice

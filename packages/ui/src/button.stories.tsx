@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Button } from './button'
+import { Icon as ActionIcon } from './icon'
 
 const meta = {
   title: 'Themes/Components/Button',
@@ -8,6 +9,7 @@ const meta = {
   tags: ['autodocs'],
   argTypes: {
     children: { description: 'Visible action label.' },
+    icon: { description: 'Optional symbol beside the visible label.' },
     disabled: {
       description: 'Prevents a repeated action while work is pending.',
     },
@@ -52,6 +54,6 @@ export const Icon: Story = {
     variant: 'ghost',
     size: 'icon',
     'aria-label': 'Close search',
-    children: '×',
+    children: <ActionIcon name="close" />,
   },
 }

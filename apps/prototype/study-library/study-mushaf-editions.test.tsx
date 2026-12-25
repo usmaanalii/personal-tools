@@ -441,7 +441,7 @@ it('returns to the Foundation origin after checking the aayah in QUL without an 
   ).toBeVisible()
 })
 
-it('keeps one draft and reopens each captured word on its saved edition and page', async () => {
+it('adds locations through a labelled icon and reopens each word on its saved edition and page', async () => {
   serveStudyEditions()
   const rows: StudyQuestion[] = []
   const title = 'A comparison in three Mushaf locations'
@@ -480,7 +480,12 @@ it('keeps one draft and reopens each captured word on its saved edition and page
   await user.click(within(qul).getByRole('button', { name: 'إِنَّ' }))
   const question = screen.getByRole('textbox', { name: 'Question' })
   await user.type(question, title)
-  await user.click(screen.getByRole('button', { name: 'Add Mushaf location' }))
+  const add = screen.getByRole('button', { name: 'Add Mushaf location' })
+
+  expect(add.querySelector('svg')).toBeVisible()
+  expect(add).toHaveTextContent('Add Mushaf location')
+
+  await user.click(add)
   await user.selectOptions(
     screen.getByRole('combobox', { name: 'Mushaf source' }),
     'quran-com',

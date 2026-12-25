@@ -105,7 +105,7 @@ export function PageNumberForm({
         </p>
       )}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="outline" onClick={onCancel}>
+        <Button icon="close" size="compact" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
         <Button type="submit">Go</Button>

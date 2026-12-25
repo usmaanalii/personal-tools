@@ -47,6 +47,15 @@ it('shows pinned dictionary coverage by word position and direct root', () => {
   ).toBeVisible()
 })
 
+it('offers a named search icon for an Arabic query', () => {
+  render(<QuranDataCoverage />)
+
+  const search = screen.getByRole('button', { name: 'Search' })
+
+  expect(search).not.toHaveTextContent(/\S/)
+  expect(search.querySelector('svg')).toBeVisible()
+})
+
 it('looks up a word with the keyboard and shows separate occurrences', async () => {
   serveLookup(
     'word',

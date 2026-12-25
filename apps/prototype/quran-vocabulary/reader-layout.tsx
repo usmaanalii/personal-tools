@@ -49,7 +49,7 @@ export function ReaderLayout({
         {navigation}
       </div>
       {tools && (
-        <div className="max-h-[48%] flex-none overflow-auto overscroll-contain border-t border-ui-border bg-[#edf3ea] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-(--reader-ink) sm:landscape:box-border sm:landscape:w-(--reader-tools-width) sm:landscape:max-h-none sm:landscape:border-t-0 sm:landscape:border-s sm:landscape:pt-[env(safe-area-inset-top)] @max-[19rem]:[&_.reading-controls>div:last-child]:flex-wrap @max-[19rem]:[&_.reading-controls>div:last-child]:px-0 reader-open:absolute reader-open:inset-x-0 reader-open:top-0 reader-open:z-2 reader-open:box-border reader-open:w-full reader-open:max-h-[48%] reader-open:pt-[env(safe-area-inset-top)] reader-open:border-b">
+        <div className="max-h-[48%] flex-none overflow-auto overscroll-contain border-t border-ui-border bg-[#edf3ea] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-(--reader-ink) sm:landscape:box-border sm:landscape:w-(--reader-tools-width) sm:landscape:max-h-none sm:landscape:border-t-0 sm:landscape:border-s sm:landscape:pt-[env(safe-area-inset-top)] sm:landscape:has-[section[role=dialog]]:mb-[env(safe-area-inset-bottom)] sm:landscape:has-[section[role=dialog]]:pb-0 @max-[19rem]:[&_.reading-controls>div:last-child]:flex-wrap @max-[19rem]:[&_.reading-controls>div:last-child]:px-0 reader-open:absolute reader-open:inset-x-0 reader-open:top-0 reader-open:z-2 reader-open:box-border reader-open:w-full reader-open:max-h-[48%] reader-open:pt-[env(safe-area-inset-top)] reader-open:border-b">
           {tools}
         </div>
       )}

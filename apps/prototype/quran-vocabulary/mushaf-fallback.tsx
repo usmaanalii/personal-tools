@@ -45,7 +45,9 @@ export function MushafFallback({
           : 'You can keep reading in Aayah view.'}
       </ReaderAlert>
       <Button
-        variant="outline"
+        icon="retry"
+        size="compact"
+        variant="ghost"
         aria-disabled={status === 'pending'}
         onClick={() => void retryPrint()}
       >

@@ -43,12 +43,20 @@ export function LearningActions({
       <p role="status">{getLearningStatus({ action, canUndo, pending })}</p>
       {retryAction && <ReaderAlert>Could not save this change.</ReaderAlert>}
       <div className="flex flex-wrap justify-center gap-2">
-        <Button aria-disabled={pending} onClick={() => onAction(action)}>
+        <Button
+          icon={retryAction === action ? 'retry' : undefined}
+          size="compact"
+          variant="ghost"
+          aria-disabled={pending}
+          onClick={() => onAction(action)}
+        >
           {retryAction === action ? 'Try again' : labels[action]}
         </Button>
         {canUndo && action === 'learn' && (
           <Button
-            variant="outline"
+            icon={retryAction === 'undo' ? 'retry' : 'undo'}
+            size="compact"
+            variant="ghost"
             aria-disabled={pending}
             onClick={() => onAction('undo')}
           >

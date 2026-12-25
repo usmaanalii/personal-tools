@@ -1,11 +1,15 @@
+import { Icon, type IconName } from '@scratch-pages/ui'
 import { studyControlClassName } from './study-styles'
 import type { ComponentProps } from 'react'
 
 type StudyButtonProps = ComponentProps<'button'> & {
+  readonly icon?: IconName | undefined
   readonly variant?: 'primary' | 'outline' | 'ghost'
 }
 
 export function StudyButton({
+  icon,
+  children,
   variant = 'primary',
   className = '',
   type = 'button',
@@ -17,6 +21,9 @@ export function StudyButton({
       data-treatment={variant}
       type={type}
       {...props}
-    />
+    >
+      {icon && <Icon name={icon} />}
+      {children}
+    </button>
   )
 }

@@ -110,7 +110,13 @@ function ResultReturn() {
       </div>
       {destination && (
         <>
-          <Button ref={back} onClick={() => setDestination(undefined)}>
+          <Button
+            icon="back"
+            size="compact"
+            variant="ghost"
+            ref={back}
+            onClick={() => setDestination(undefined)}
+          >
             Back to results
           </Button>
           <MushafPage

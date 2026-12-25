@@ -289,7 +289,8 @@ export function StudyLibrary({
                 <bdi>{view.occurrence.word}</bdi>
               </p>
               <StudyButton
-                variant="outline"
+                icon="back"
+                variant="ghost"
                 onClick={() => {
                   setFoundation(false)
                   setView(view.origin)
@@ -499,7 +500,8 @@ export function StudyLibrary({
       {view.kind === 'entry' && (
         <article className={detailClassName}>
           <StudyButton
-            variant="outline"
+            icon="back"
+            variant="ghost"
             onClick={() => {
               restoreReadingPosition.current = true
               setView({ kind: view.from })

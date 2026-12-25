@@ -192,8 +192,10 @@ export function StudySimilarPassages({
         </Button>
       </form>
       <Button
+        icon="search"
+        size="compact"
         className="justify-self-start"
-        variant="outline"
+        variant="ghost"
         aria-pressed={scope === 'all'}
         onClick={() => {
           const range = scope === 'focused' ? 'all' : 'focused'
@@ -241,9 +243,11 @@ export function StudySimilarPassages({
         (suggestions.passages.length > suggestions.visible ||
           suggestions.nextPage) && (
           <Button
+            icon="more"
+            size="compact"
             ref={more}
             className="justify-self-start"
-            variant="outline"
+            variant="ghost"
             aria-disabled={status === 'loading'}
             onClick={() => {
               if (status !== 'loading')

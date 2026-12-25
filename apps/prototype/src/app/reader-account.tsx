@@ -133,7 +133,9 @@ export function ReaderAccount({
               </h2>
             )}
             <Button
-              variant="outline"
+              variant="ghost"
+              size="compact"
+              icon="signOut"
               disabled={signOutState === 'pending'}
               onClick={() => void run('sign-out')}
             >

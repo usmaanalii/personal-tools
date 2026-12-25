@@ -185,7 +185,7 @@ it('previews only the uniquely matched Mushaf position and saves unresolved refe
   ).toBeVisible()
 })
 
-it('labels invalid capture fields and leaves the library empty when cancelled', async () => {
+it('labels invalid fields and leaves the library empty when the labelled cancel icon is used', async () => {
   const entry = {
     version: 2,
     question: 'Where does this expression appear?',
@@ -213,7 +213,12 @@ it('labels invalid capture fields and leaves the library empty when cancelled', 
     screen.queryByRole('button', { name: 'Save imported answer' }),
   ).not.toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: 'Cancel import' }))
+  const cancel = screen.getByRole('button', { name: 'Cancel import' })
+
+  expect(cancel.querySelector('svg')).toBeVisible()
+  expect(cancel).toHaveTextContent('Cancel import')
+
+  await user.click(cancel)
 
   expect(
     screen.queryByRole('textbox', { name: 'Capture JSON' }),

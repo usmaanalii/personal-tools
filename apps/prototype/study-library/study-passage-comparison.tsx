@@ -1,4 +1,4 @@
-import { Button } from '@scratch-pages/ui'
+import { Button, IconButton } from '@scratch-pages/ui'
 import {
   Fragment,
   useCallback,
@@ -272,8 +272,10 @@ export function StudyPassageComparison({
                   : 'Could not load the passage text.'}
               </p>
               <Button
+                icon="retry"
+                size="compact"
                 className="justify-self-start"
-                variant="outline"
+                variant="ghost"
                 onClick={() => {
                   heading.current?.focus()
                   void compare(state.pair)
@@ -295,13 +297,12 @@ export function StudyPassageComparison({
               void compare([state.pair[0], passage])
             }}
           />
-          <Button
+          <IconButton
+            icon="close"
+            label="Close comparison"
             className="justify-self-start"
-            variant="ghost"
             onClick={close}
-          >
-            Close comparison
-          </Button>
+          />
         </section>
       )}
     </div>

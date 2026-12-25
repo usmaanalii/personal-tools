@@ -57,7 +57,9 @@ function MufradatPanel({
         )}
         {status !== 'ready' && (
           <Button
-            variant="outline"
+            icon="retry"
+            size="compact"
+            variant="ghost"
             aria-disabled={status === 'loading'}
             onClick={(event) => void load(event.currentTarget)}
           >

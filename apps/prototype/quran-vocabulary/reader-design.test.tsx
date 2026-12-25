@@ -55,11 +55,16 @@ it('restores the word panel when the reader cancels search', async () => {
   expect(word).toHaveFocus()
 })
 
-it('opens the selected aayah and restores the query when returning to results', async () => {
+it('opens an aayah from icon-only search and restores the query on return', async () => {
   const user = userEvent.setup()
   renderDesign()
 
-  await user.click(screen.getByRole('button', { name: 'Search' }))
+  const search = screen.getByRole('button', { name: 'Search' })
+
+  expect(search.querySelector('svg')).toBeVisible()
+  expect(search).toHaveTextContent(/^$/)
+
+  await user.click(search)
   await user.type(screen.getByRole('searchbox'), '1:3')
   await user.click(
     within(screen.getByRole('dialog')).getByRole('button', {

@@ -36,7 +36,7 @@ export function ReaderSettings({
   return (
     <DialogRoot open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button ref={trigger} variant="ghost" size="compact">
+        <Button ref={trigger} icon="settings" variant="ghost" size="compact">
           Reading settings
         </Button>
       </DialogTrigger>
@@ -103,6 +103,7 @@ export function ReaderSettings({
             variant="ghost"
             size="compact"
             onClick={() => leave(onBackToReading)}
+            icon="back"
           >
             Back to reading
           </Button>

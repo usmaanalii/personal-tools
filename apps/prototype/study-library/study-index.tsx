@@ -48,7 +48,8 @@ export function StudyIndex({
       </label>
       {query && (
         <StudyButton
-          variant="outline"
+          icon="reset"
+          variant="ghost"
           onClick={() => {
             searchInput.current?.focus()
             setQuery('')
@@ -58,10 +59,10 @@ export function StudyIndex({
         </StudyButton>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <StudyButton variant="outline" onClick={onCapture}>
+        <StudyButton icon="add" variant="ghost" onClick={onCapture}>
           New question
         </StudyButton>
-        <StudyButton variant="outline" onClick={onImport}>
+        <StudyButton icon="add" variant="ghost" onClick={onImport}>
           Import a structured answer
         </StudyButton>
       </div>

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('fits the reader and account actions into four compact rows with matching labels', async ({
+test('keeps Find in page navigation and matches account labels to compact reading controls', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -11,10 +11,16 @@ test('fits the reader and account actions into four compact rows with matching l
   await page.getByRole('main').click({ position: { x: 3, y: 350 } })
 
   await expect(controls).toBeVisible()
-  const find = controls.getByRole('button', { name: 'Find' })
-  const font = await find.evaluate((el) => getComputedStyle(el).fontSize)
+  const find = page
+    .getByRole('navigation', { name: 'Page navigation' })
+    .getByRole('button', { name: 'Find' })
+  const read = controls.getByRole('button', { name: 'Read', exact: true })
+  const font = await read.evaluate((el) => getComputedStyle(el).fontSize)
   const close = controls.getByRole('button', { name: 'Close reading controls' })
 
+  await expect(find).toBeInViewport({ ratio: 1 })
+  await expect(find).toHaveCSS('width', '44px')
+  await expect(find).toHaveCSS('height', '44px')
   expect((await controls.boundingBox())?.height).toBeLessThanOrEqual(192)
   await expect(controls.getByRole('link', { name: 'Home' })).toBeVisible()
   await expect(controls.getByRole('link', { name: 'Sign in' })).toBeVisible()

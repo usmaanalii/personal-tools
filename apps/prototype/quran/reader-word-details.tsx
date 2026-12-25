@@ -5,6 +5,7 @@ import {
 } from '@scratch-pages/api-contracts/quran-reading'
 import {
   Button,
+  IconButton,
   TabsRoot,
   TabsList,
   TabsTrigger,
@@ -110,7 +111,8 @@ export function ReaderWordDetails({
         )}
         {(failed || (loading && transition.retrying)) && (
           <Button
-            variant="outline"
+            icon="retry"
+            variant="ghost"
             size="compact"
             aria-disabled={loading}
             onClick={(event) => {
@@ -125,34 +127,28 @@ export function ReaderWordDetails({
           </Button>
         )}
         <nav
-          className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs"
+          className="flex items-center justify-between gap-2 text-xs"
           aria-label="Word navigation"
         >
-          <Button
+          <IconButton
+            icon="previous"
+            label="Previous word"
             ref={previous}
-            variant="outline"
-            size="compact"
-            aria-label="Previous word"
             disabled={!selection.previous}
             aria-disabled={loading || undefined}
             onClick={selection.movePrevious}
-          >
-            Previous
-          </Button>
+          />
           <span>
             Word {selection.index + 1} of {selection.count}
           </span>
-          <Button
+          <IconButton
+            icon="next"
+            label="Next word"
             ref={next}
-            variant="outline"
-            size="compact"
-            aria-label="Next word"
             disabled={!selection.next}
             aria-disabled={loading || undefined}
             onClick={selection.moveNext}
-          >
-            Next
-          </Button>
+          />
         </nav>
       </div>
     </WordDialog>

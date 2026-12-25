@@ -168,6 +168,9 @@ export function AayahPage({
         <>
           <p role="alert">Could not load aayahs on page {page}.</p>
           <Button
+            icon="retry"
+            size="compact"
+            variant="ghost"
             onClick={() => {
               setState({ kind: 'loading' })
               setAttempt((previous) => previous + 1)

@@ -1,3 +1,4 @@
+import { Icon } from '@scratch-pages/ui'
 import { formatDate, today } from './recitation-fixture'
 import { getEventTotal, type SavedReview } from './review-marks'
 
@@ -71,7 +72,7 @@ export function MistakeHistory({
             className={primaryButton}
             onClick={(event) => onPractice(event.currentTarget)}
           >
-            Practice page {page}
+            <Icon name="play" /> Practice page {page}
           </button>
         </section>
       )}
@@ -119,7 +120,7 @@ export function Practice({
           aria-disabled={repetitions === 3}
           onClick={log}
         >
-          Log repetition
+          <Icon name="add" /> Log repetition
         </button>
       </section>
     </>

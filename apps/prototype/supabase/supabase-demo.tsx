@@ -46,6 +46,8 @@ export default function SupabaseDemo() {
       </PrototypeTitleRow>
       <p>Load Quran chapters directly from the Supabase Edge Function.</p>
       <Button
+        size="compact"
+        icon="play"
         className="mt-4"
         onClick={handleCallApi}
         disabled={apiState.status === 'loading'}

@@ -1,4 +1,4 @@
-import { Button } from '@scratch-pages/ui'
+import { Button, IconButton } from '@scratch-pages/ui'
 import { useEffect, useRef, useState } from 'react'
 import {
   MushafPage,
@@ -207,16 +207,14 @@ export default function MushafLab({
               />
             </div>
             <div className="grid justify-items-start gap-3 sm:justify-items-end">
-              <Button
-                variant="outline"
-                size="compact"
+              <IconButton
+                icon="close"
+                label="Close page controls"
                 onClick={() => {
                   setControlsOpen(false)
                   controlsToggle.current?.focus()
                 }}
-              >
-                Close page controls
-              </Button>
+              />
               {lastPage > 1 && (
                 <div className="flex flex-wrap items-end gap-2">
                   <form
@@ -254,24 +252,18 @@ export default function MushafLab({
                       Go
                     </Button>
                   </form>
-                  <Button
-                    variant="outline"
-                    size="compact"
-                    aria-label="Previous page"
+                  <IconButton
+                    icon="previous"
+                    label="Previous page"
                     disabled={number === 1}
                     onClick={() => changePage(number - 1)}
-                  >
-                    Previous
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="compact"
-                    aria-label="Next page"
+                  />
+                  <IconButton
+                    icon="next"
+                    label="Next page"
                     disabled={number === lastPage}
                     onClick={() => changePage(number + 1)}
-                  >
-                    Next
-                  </Button>
+                  />
                 </div>
               )}
               {source === 'tarteel' && (
@@ -352,9 +344,9 @@ export default function MushafLab({
             </strong>
             <span>{selection.ref}</span>
           </div>
-          <Button
-            variant="outline"
-            size="compact"
+          <IconButton
+            icon="close"
+            label="Close word details"
             ref={(button) => {
               if (selection.keyboard) button?.focus({ preventScroll: true })
             }}
@@ -362,9 +354,7 @@ export default function MushafLab({
             onKeyDown={(event) => {
               if (event.key === 'Escape') dismissSelection()
             }}
-          >
-            Close word details
-          </Button>
+          />
         </section>
       )}
     </main>

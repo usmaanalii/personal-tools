@@ -1,3 +1,4 @@
+import { Icon } from '@scratch-pages/ui'
 import { PrototypeTitleRow } from './prototype-layout'
 import { prototypeShellClassName } from './prototype-shell'
 
@@ -83,7 +84,7 @@ export function PrototypeHome() {
                 </small>
               </span>
               <span className="text-xl text-ui-primary" aria-hidden="true">
-                →
+                <Icon name="forward" />
               </span>
             </a>
           ))}

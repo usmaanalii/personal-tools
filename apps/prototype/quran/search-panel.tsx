@@ -6,7 +6,7 @@ import {
   type ComponentType,
   type Ref,
 } from 'react'
-import { Button, Input } from '@scratch-pages/ui'
+import { IconButton, Input } from '@scratch-pages/ui'
 import type {
   SearchRequest,
   SearchResponse,
@@ -193,10 +193,11 @@ export function SearchPanel({
             : 'Enter a chapter and verse, such as 1:3.'}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button type="submit">Search Quran</Button>
+          <IconButton icon="search" label="Search Quran" type="submit" />
           {onReset && (query || error) && (
-            <Button
-              variant="ghost"
+            <IconButton
+              icon="reset"
+              label="Reset search"
               onClick={(event) => {
                 const input =
                   event.currentTarget.form?.elements.namedItem('query')
@@ -205,9 +206,7 @@ export function SearchPanel({
                 onReset()
                 if (input instanceof HTMLInputElement) input.focus()
               }}
-            >
-              Reset search
-            </Button>
+            />
           )}
         </div>
       </form>

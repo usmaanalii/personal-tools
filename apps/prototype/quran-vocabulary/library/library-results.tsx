@@ -241,9 +241,10 @@ export function LibraryResults({
             </details>
             {canReset && (
               <Button
-                variant="outline"
+                variant="ghost"
                 size="compact"
-                className="absolute end-1 top-0.5 min-h-11 px-3"
+                icon="reset"
+                className="absolute end-1 top-0.5"
                 aria-label="Reset search and filters"
                 onClick={() => {
                   searchInput.current?.focus()

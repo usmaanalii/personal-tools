@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode, type RefObject } from 'react'
 import {
-  Button,
+  IconButton,
   DialogClose,
   DialogContent,
   DialogRoot,
@@ -55,13 +55,7 @@ export function WordDialog({
         <header className="flex min-w-0 items-center gap-3">
           <DialogTitle className="sr-only">Word meaning</DialogTitle>
           <DialogClose asChild>
-            <Button
-              variant="outline"
-              size="compact"
-              aria-label="Close word meaning"
-            >
-              Close
-            </Button>
+            <IconButton icon="close" label="Close word meaning" />
           </DialogClose>
           {summary}
         </header>

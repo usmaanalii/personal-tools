@@ -1,6 +1,6 @@
 import { arabicFontClassName } from '../src/features/quran/arabic-presentation'
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
-import { Button } from '@scratch-pages/ui'
+import { Button, IconButton } from '@scratch-pages/ui'
 import { VerseView } from './verse-view'
 import { BookmarkList } from './bookmark-list'
 import { ChapterList } from './chapter-list'
@@ -12,7 +12,6 @@ import {
 import { ReaderLayout } from './reader-layout'
 import { ReadingNavigation } from './reading-navigation'
 import { ReadingPanel } from './reading-panel'
-import { Icon } from './reader-icon'
 import type { Chapter } from '../src/features/quran/quran-api'
 import { useChapters, useReader } from './use-reader'
 import { useReaderBookmarks } from './use-reader-bookmarks'
@@ -24,9 +23,9 @@ import { ReaderWordDetails } from './reader-word-details'
 
 const destinations = [
   { id: 'read', label: 'Read' },
-  { id: 'search', label: 'Search' },
+  { id: 'search', label: 'Search', icon: 'search' },
   { id: 'chapters', label: 'Chapters' },
-  { id: 'bookmarks', label: 'Bookmarks' },
+  { id: 'bookmarks', label: 'Bookmarks', icon: 'bookmark' },
 ] as const
 
 export default function QuranReader({
@@ -257,21 +256,38 @@ function Reader({
         >
           <nav
             aria-label="Reader controls"
-            className="flex min-h-14 items-center justify-between gap-1 border-0 border-b border-solid border-ui-border px-[max(0.5rem,env(safe-area-inset-left),env(safe-area-inset-right))] py-1 sm:justify-center max-sm:[&_button[aria-haspopup=dialog]_span]:hidden"
+            className="flex min-h-14 flex-wrap items-center justify-between gap-1 border-0 border-b border-solid border-ui-border px-[max(0.5rem,env(safe-area-inset-left),env(safe-area-inset-right))] py-1 sm:justify-center max-sm:[&_button[aria-haspopup=dialog]_span]:hidden"
           >
             {toolbar}
-            {destinations.map((destination) => (
-              <Button
-                key={destination.id}
-                variant="ghost"
-                size="compact"
-                className="min-w-0 wrap-anywhere transition-none max-sm:px-1 max-sm:text-[0.75rem]"
-                aria-pressed={view === destination.id}
-                onClick={() => changeView(destination.id)}
-              >
-                {destination.label}
-              </Button>
-            ))}
+            {destinations.map((destination) => {
+              const action = {
+                'aria-pressed': view === destination.id,
+                onClick: () => changeView(destination.id),
+              }
+
+              if ('icon' in destination)
+                return (
+                  <IconButton
+                    key={destination.id}
+                    icon={destination.icon}
+                    label={destination.label}
+                    className="transition-none"
+                    {...action}
+                  />
+                )
+
+              return (
+                <Button
+                  key={destination.id}
+                  variant="ghost"
+                  size="compact"
+                  className="min-w-0 wrap-anywhere transition-none max-sm:px-1"
+                  {...action}
+                >
+                  {destination.label}
+                </Button>
+              )
+            })}
           </nav>
         </div>
       }
@@ -292,17 +308,16 @@ function Reader({
           search={
             view === 'chapters' && (
               <>
-                <Button
+                <IconButton
+                  icon="search"
+                  label="Search chapters"
                   ref={chapterSearchToggle}
-                  variant="outline"
                   aria-expanded={searchOpen}
                   onClick={() => {
                     if (searchOpen) setQuery('')
                     setSearchOpen(!searchOpen)
                   }}
-                >
-                  Search chapters
-                </Button>
+                />
                 {searchOpen && (
                   <ChapterSearch
                     query={query}
@@ -367,15 +382,12 @@ function Reader({
                     verses
                   </p>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Bookmark this chapter"
+                <IconButton
+                  icon="bookmark"
+                  label="Bookmark this chapter"
                   aria-pressed={bookmarked}
                   onClick={toggleChapterBookmark}
-                >
-                  <Icon name="bookmark" />
-                </Button>
+                />
               </>
             }
             ornament={
@@ -419,7 +431,14 @@ function Reader({
             {current.status === 'error' && (
               <div>
                 <p role="alert">{current.message}</p>
-                <Button onClick={retryVerses}>Retry verses</Button>
+                <Button
+                  icon="retry"
+                  size="compact"
+                  variant="ghost"
+                  onClick={retryVerses}
+                >
+                  Retry verses
+                </Button>
               </div>
             )}
             {verses.map((verse) => (

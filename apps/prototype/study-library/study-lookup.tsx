@@ -28,7 +28,11 @@ export function StudyLookup({
         </p>
       )}
       {state !== 'empty' && (
-        <StudyButton variant="outline" onClick={onRecover}>
+        <StudyButton
+          icon={state === 'failure' ? 'retry' : undefined}
+          variant="ghost"
+          onClick={onRecover}
+        >
           {
             {
               loading: 'Finish sample lookup',

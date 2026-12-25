@@ -17,6 +17,20 @@ function renderAtPath(path: string) {
 afterEach(() => window.history.pushState({}, '', '/'))
 
 describe('Prototype navigation', () => {
+  it('returns focus to the page menu when its close icon is activated', async () => {
+    const user = userEvent.setup()
+    renderAtPath(import.meta.env.BASE_URL)
+    const menu = screen.getByRole('button', { name: 'Page menu' })
+    await user.click(menu)
+    const close = screen.getByRole('button', { name: 'Close' })
+
+    expect(close).not.toHaveTextContent(/\S/)
+
+    await user.click(close)
+
+    expect(menu).toHaveFocus()
+  })
+
   it('links guests from the prototype home menu to sign in', async () => {
     renderAtPath(import.meta.env.BASE_URL)
     await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))

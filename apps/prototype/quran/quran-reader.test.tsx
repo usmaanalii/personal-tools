@@ -49,6 +49,27 @@ it('keeps the reader shell visible and shows chapter loading', async ({
   expect(within(reading).queryByRole('button')).not.toBeInTheDocument()
 })
 
+it('shows Search and Bookmarks as icons alongside labelled Read and Chapters destinations', async () => {
+  await renderReader()
+
+  const controls = within(
+    screen.getByRole('navigation', { name: 'Reader controls' }),
+  )
+
+  expect(
+    controls.getByRole('button', { name: 'Search' }),
+  ).not.toHaveTextContent(/\S/)
+  expect(
+    controls.getByRole('button', { name: 'Bookmarks' }),
+  ).not.toHaveTextContent(/\S/)
+  expect(controls.getByRole('button', { name: 'Read' })).toHaveTextContent(
+    'Read',
+  )
+  expect(controls.getByRole('button', { name: 'Chapters' })).toHaveTextContent(
+    'Chapters',
+  )
+})
+
 it('opens Al-Baqarah at the beginning when selected in Chapters', async () => {
   const { user } = await renderReader()
   await user.click(screen.getByRole('button', { name: 'Chapters' }))
@@ -60,6 +81,19 @@ it('opens Al-Baqarah at the beginning when selected in Chapters', async () => {
 })
 
 describe('Quran reader chapter search', () => {
+  it('shows icon-only search and close actions in chapter browsing', async () => {
+    const { user } = await renderReader()
+    await user.click(screen.getByRole('button', { name: 'Chapters' }))
+    const search = screen.getByRole('button', { name: 'Search chapters' })
+
+    await user.click(search)
+
+    expect(search).not.toHaveTextContent(/\S/)
+    expect(
+      screen.getByRole('button', { name: 'Close search' }),
+    ).not.toHaveTextContent(/\S/)
+  })
+
   it('clears the filter when the search toggle closes the field', async () => {
     const { user } = await renderReader()
     await user.click(screen.getByRole('button', { name: 'Chapters' }))

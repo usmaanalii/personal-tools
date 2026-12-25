@@ -1,4 +1,4 @@
-import { Button } from '@scratch-pages/ui'
+import { Button, IconButton } from '@scratch-pages/ui'
 import {
   type ReactNode,
   type ComponentProps,
@@ -148,14 +148,11 @@ export function WordDialog({
         >
           Word meaning
         </h2>
-        <Button
-          variant="ghost"
-          size="compact"
-          aria-label="Close word details"
+        <IconButton
+          icon="close"
+          label="Close word details"
           onClick={onDismiss}
-        >
-          Close
-        </Button>
+        />
       </header>
       <div className="flex flex-col gap-2 pb-3">
         {loadingWord ? (
@@ -187,7 +184,14 @@ export function WordDialog({
               </p>
               {navigationError && <p role="alert">{navigationError}</p>}
               {meaning === 'Unable to load meaning' && (
-                <Button onClick={onRetryMeaning}>Retry meaning</Button>
+                <Button
+                  icon="retry"
+                  size="compact"
+                  variant="ghost"
+                  onClick={onRetryMeaning}
+                >
+                  Retry meaning
+                </Button>
               )}
               <div className="flex flex-wrap items-end gap-2 pt-1">
                 <div ref={learningActions} className="empty:hidden">
@@ -199,13 +203,12 @@ export function WordDialog({
                   )}
                 </div>
                 {onFind && (
-                  <Button
+                  <IconButton
+                    icon="search"
+                    label="Search Quran"
                     data-word-search=""
-                    variant="outline"
                     onClick={onFind}
-                  >
-                    Search Quran
-                  </Button>
+                  />
                 )}
               </div>
               <WordFacts
@@ -222,8 +225,10 @@ export function WordDialog({
                 <>
                   <p role="alert">Could not load known words.</p>
                   <Button
+                    icon="retry"
+                    size="compact"
                     ref={retryKnownWordsButton}
-                    variant="outline"
+                    variant="ghost"
                     onClick={onRetryLearning}
                   >
                     Retry known words
@@ -238,10 +243,10 @@ export function WordDialog({
         aria-label="Word navigation"
         className="flex flex-wrap justify-between gap-2 border-t border-ui-border pt-2"
       >
-        <Button
+        <IconButton
+          icon="previous"
+          label="Previous word"
           ref={previousButton}
-          variant="ghost"
-          size="compact"
           disabled={!loadingWord && selected?.ref === '1:1:1'}
           aria-disabled={loadingWord || undefined}
           onClick={() => {
@@ -250,13 +255,11 @@ export function WordDialog({
               pendingMove.current = { direction: -1, ref: selected.ref }
             onPrevious()
           }}
-        >
-          Previous word
-        </Button>
-        <Button
+        />
+        <IconButton
+          icon="next"
+          label="Next word"
           ref={nextButton}
-          variant="ghost"
-          size="compact"
           disabled={!loadingWord && selected?.ref === '114:6:3'}
           aria-disabled={loadingWord || undefined}
           onClick={() => {
@@ -265,9 +268,7 @@ export function WordDialog({
               pendingMove.current = { direction: 1, ref: selected.ref }
             onNext()
           }}
-        >
-          Next word
-        </Button>
+        />
       </nav>
     </section>
   )

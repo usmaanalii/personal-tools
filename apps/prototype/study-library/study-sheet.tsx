@@ -83,7 +83,8 @@ export function StudySheet({
       <div className="relative @container aspect-100/183 wrap-normal grid gap-3 content-center justify-items-center px-3 text-center">
         <p role="alert">Could not open Mushaf page {number}.</p>
         <StudyButton
-          variant="outline"
+          icon="retry"
+          variant="ghost"
           onClick={() => {
             onRetry()
             setLoad({ status: 'loading' })

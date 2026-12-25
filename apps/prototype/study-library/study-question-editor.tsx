@@ -1,4 +1,4 @@
-import { Button, Input } from '@scratch-pages/ui'
+import { Button, IconButton, Input } from '@scratch-pages/ui'
 import { useEffect, useRef, useState } from 'react'
 import {
   answerLimit,
@@ -145,13 +145,12 @@ export function StudyQuestionEditor({
 
   if (!editing) {
     return (
-      <Button
-        variant="outline"
+      <IconButton
+        icon="edit"
+        label="Edit question"
         ref={editButton}
         onClick={() => setEditing(true)}
-      >
-        Edit question
-      </Button>
+      />
     )
   }
 
@@ -283,12 +282,19 @@ export function StudyQuestionEditor({
       </div>
       {failed && <p role="alert">Could not save changes. Try again.</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={busy}>
+        <Button
+          icon={failed ? 'retry' : undefined}
+          size="compact"
+          type="submit"
+          disabled={busy}
+        >
           {busy ? 'Saving…' : failed ? 'Retry changes' : 'Save changes'}
         </Button>
         <Button
+          icon="close"
+          size="compact"
           type="button"
-          variant="outline"
+          variant="ghost"
           disabled={busy}
           onClick={closeEditor}
         >

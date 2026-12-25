@@ -38,6 +38,32 @@ function buildSavedQuestion(
   }
 }
 
+it('groups favourite and edit icons with a labelled follow-up action and keeps removal explicit', async () => {
+  const question = buildSavedQuestion()
+  server.use(http.get(questions, () => HttpResponse.json([question])))
+
+  renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?question=${question.id}`,
+  )
+
+  const actions = within(
+    await screen.findByRole('group', { name: 'Question actions' }),
+  )
+
+  expect(
+    actions.getByRole('button', { name: 'Favourite' }),
+  ).not.toHaveTextContent(/\S/)
+  expect(
+    actions.getByRole('button', { name: 'Edit question' }),
+  ).not.toHaveTextContent(/\S/)
+  expect(
+    actions.getByRole('button', { name: 'Add follow-up' }),
+  ).toHaveTextContent('Add follow-up')
+  expect(
+    screen.getByRole('button', { name: 'Remove question' }),
+  ).toHaveTextContent('Remove question')
+})
+
 it('reopens the updated title and answer alongside the original question after an edit retry', async () => {
   const original = buildSavedQuestion()
   const state = { row: original, interrupted: false }

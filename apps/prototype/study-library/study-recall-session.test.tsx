@@ -71,7 +71,7 @@ it('starts a Surah session with the answer linked to that Surah', async () => {
   expect(screen.getByText('Answer linked to two Surahs.')).toBeVisible()
 })
 
-it('starts a topic session with answered questions carrying the matching tag', async () => {
+it('starts recall from a labelled play icon with the answer matching the topic', async () => {
   const tagged = buildQuestion({
     topics: ['Review', 'معاني'],
     answer: 'Answer tagged for review.',
@@ -95,14 +95,19 @@ it('starts a topic session with answered questions carrying the matching tag', a
     '1 answered question available.',
   )
 
-  await user.click(screen.getByRole('button', { name: 'Start recall' }))
+  const start = screen.getByRole('button', { name: 'Start recall' })
+
+  expect(start.querySelector('svg')).toBeVisible()
+  expect(start).toHaveTextContent('Start recall')
+
+  await user.click(start)
   await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
 
   expect(screen.getByRole('heading', { name: 'Question 1 of 1' })).toBeVisible()
   expect(screen.getByText(tagged.answer ?? '')).toBeVisible()
 })
 
-it('restores all available questions and focus when an empty selection is cleared', async () => {
+it('restores available questions and focus through the labelled reset icon', async () => {
   const answered = buildQuestion({ topics: ['Review'] })
   server.use(http.get(questions, () => HttpResponse.json([answered])))
   const { user } = openRecall()
@@ -121,7 +126,12 @@ it('restores all available questions and focus when an empty selection is cleare
   )
   expect(screen.getByRole('button', { name: 'Start recall' })).toBeDisabled()
 
-  await user.click(screen.getByRole('button', { name: 'Clear selection' }))
+  const clear = screen.getByRole('button', { name: 'Clear selection' })
+
+  expect(clear.querySelector('svg')).toBeVisible()
+  expect(clear).toHaveTextContent('Clear selection')
+
+  await user.click(clear)
 
   expect(screen.getByRole('status')).toHaveTextContent(
     '1 answered question available.',

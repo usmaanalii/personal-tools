@@ -90,6 +90,7 @@ export function WordFacts({
                 <>
                   <ReaderAlert>The root could not be loaded.</ReaderAlert>
                   <Button
+                    icon="retry"
                     variant="ghost"
                     size="compact"
                     onClick={() => setAttempt((previous) => previous + 1)}

@@ -15,7 +15,14 @@ function FindExample({ initialView }: { readonly initialView: FindView }) {
 
   return (
     <>
-      <Button onClick={() => setView(initialView)}>Find on page {page}</Button>
+      <Button
+        icon="search"
+        size="compact"
+        variant="ghost"
+        onClick={() => setView(initialView)}
+      >
+        Find on page {page}
+      </Button>
       <ReaderFind
         view={view}
         page={page}

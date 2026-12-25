@@ -128,7 +128,7 @@ describe('Vocabulary reader', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('shows Read, Find and Vocabulary together when opening the reading controls', async () => {
+  it('shows Read in the controls and groups the Find icon and labelled Vocabulary link with paging', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     vi.stubEnv('VITE_QURAN_VOCABULARY_LEARNING', 'true')
@@ -145,14 +145,21 @@ describe('Vocabulary reader', () => {
       await screen.findByRole('button', { name: 'Show controls' }),
     )
 
-    const destinations = within(
-      screen.getByRole('navigation', { name: 'Reading destinations' }),
+    const controls = within(
+      screen.getByRole('region', { name: 'Reading controls' }),
     )
-    expect(destinations.getByRole('button', { name: /^Read$/ })).toBeVisible()
-    expect(destinations.getByRole('button', { name: /^Find$/ })).toBeVisible()
-    expect(
-      destinations.getByRole('link', { name: /^Vocabulary$/ }),
-    ).toBeVisible()
+    const paging = within(
+      screen.getByRole('navigation', { name: 'Page navigation' }),
+    )
+
+    expect(controls.getByRole('button', { name: 'Read' })).toBeVisible()
+    const find = paging.getByRole('button', { name: 'Find' })
+
+    expect(find).toBeVisible()
+    expect(find).not.toHaveTextContent(/\S/)
+    expect(paging.getByRole('link', { name: 'Vocabulary' })).toHaveTextContent(
+      'Vocabulary',
+    )
   })
 
   it('shows Home and Sign in in the reading controls', async () => {

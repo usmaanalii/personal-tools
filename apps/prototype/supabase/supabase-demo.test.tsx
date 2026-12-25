@@ -29,6 +29,15 @@ afterEach(() => {
 })
 
 describe('Supabase demo', () => {
+  it('shows a run icon with the visible Call the API label', async () => {
+    renderAtPath('/supabase/')
+
+    const run = await screen.findByRole('button', { name: 'Call the API' })
+
+    expect(run).toHaveTextContent('Call the API')
+    expect(run.querySelector('svg')).toBeVisible()
+  })
+
   it('shows an error when Supabase configuration is missing', async () => {
     vi.stubEnv('VITE_SUPABASE_URL', '')
     renderAtPath('/supabase/')

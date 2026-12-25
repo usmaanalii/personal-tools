@@ -1,4 +1,4 @@
-import { Button } from '@scratch-pages/ui'
+import { Button, IconButton } from '@scratch-pages/ui'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import {
   MushafPage,
@@ -172,19 +172,16 @@ export function ReaderDesign({
       aria-label="Page navigation"
       className={
         navigation === 'reader'
-          ? 'grid grid-cols-3 gap-1 border-t border-ui-border bg-ui-surface px-3 py-2'
+          ? 'flex justify-between gap-1 border-t border-ui-border bg-ui-surface px-3 py-2'
           : 'flex items-center gap-1'
       }
     >
-      <Button
-        variant="ghost"
-        size="compact"
-        aria-label="Previous page"
+      <IconButton
+        icon="previous"
+        label="Previous page"
         disabled={page === 1}
         onClick={() => changePage(page - 1)}
-      >
-        {navigation === 'reader' ? 'Previous page' : 'Previous'}
-      </Button>
+      />
       <Button
         variant="outline"
         size="compact"
@@ -196,15 +193,12 @@ export function ReaderDesign({
       >
         Page {page}
       </Button>
-      <Button
-        variant="ghost"
-        size="compact"
-        aria-label="Next page"
+      <IconButton
+        icon="next"
+        label="Next page"
         disabled={page === chapters.length}
         onClick={() => changePage(page + 1)}
-      >
-        {navigation === 'reader' ? 'Next page' : 'Next'}
-      </Button>
+      />
     </nav>
   )
 
@@ -240,16 +234,14 @@ export function ReaderDesign({
           pageControls
         ) : (
           <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="compact"
+            <IconButton
+              icon="search"
+              label="Search"
               onClick={(event) => {
                 opener.current = event.currentTarget
                 setPanel({ kind: 'find' })
               }}
-            >
-              Search
-            </Button>
+            />
             <details className="relative">
               <summary className="flex min-h-11 cursor-pointer items-center rounded-ui-control px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ui-focus">
                 More
@@ -278,6 +270,7 @@ export function ReaderDesign({
           </p>
           {backTo && (
             <Button
+              icon="back"
               variant="ghost"
               size="compact"
               onClick={(event) => {
@@ -364,15 +357,12 @@ export function ReaderDesign({
                   {chapter?.surah} <bdi dir="ltr">{panel.word.ref}</bdi>
                 </span>
               </div>
-              <Button
+              <IconButton
                 ref={close}
-                variant="ghost"
-                size="compact"
-                aria-label="Close word meaning"
+                icon="close"
+                label="Close word meaning"
                 onClick={dismiss}
-              >
-                Close
-              </Button>
+              />
             </div>
             <p lang="ar" dir="rtl" className="my-3 text-4xl leading-relaxed">
               {panel.word.text}
@@ -398,7 +388,9 @@ export function ReaderDesign({
                 </Button>
               )}
               <Button
-                variant="outline"
+                icon="search"
+                variant="ghost"
+                size="compact"
                 onClick={() => setPanel({ kind: 'find', origin: panel.word })}
               >
                 Search Quran
@@ -412,15 +404,12 @@ export function ReaderDesign({
               <h2 id={title} className="m-0 text-xl font-bold">
                 Find
               </h2>
-              <Button
+              <IconButton
                 ref={close}
-                variant="ghost"
-                size="compact"
-                aria-label="Close Find"
+                icon="close"
+                label="Close Find"
                 onClick={dismiss}
-              >
-                Close
-              </Button>
+              />
             </div>
             <div className="mt-2 flex gap-2 border-b border-ui-border pb-2">
               <Button
@@ -526,15 +515,12 @@ export function ReaderDesign({
               <h2 id={title} className="m-0 text-2xl font-bold">
                 Learned words
               </h2>
-              <Button
+              <IconButton
                 ref={close}
-                variant="ghost"
-                size="compact"
-                aria-label="Close learned words"
+                icon="close"
+                label="Close learned words"
                 onClick={dismiss}
-              >
-                Close
-              </Button>
+              />
             </div>
             <ReaderDesignLibrary
               entries={learned}
@@ -554,15 +540,12 @@ export function ReaderDesign({
               <h2 id={title} className="m-0 text-xl font-bold">
                 Go to page
               </h2>
-              <Button
+              <IconButton
                 ref={close}
-                variant="ghost"
-                size="compact"
-                aria-label="Close page jump"
+                icon="close"
+                label="Close page jump"
                 onClick={dismiss}
-              >
-                Close
-              </Button>
+              />
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
               {chapters.map((entry) => (

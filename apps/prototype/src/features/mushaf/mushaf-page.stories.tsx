@@ -1,4 +1,9 @@
-import { AccountLink, AccountToolbar, Button } from '@scratch-pages/ui'
+import {
+  AccountLink,
+  AccountToolbar,
+  Button,
+  IconButton,
+} from '@scratch-pages/ui'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useId, useLayoutEffect, useState } from 'react'
 import { MushafPage, pageCount, type WordReference } from './mushaf-page'
@@ -99,9 +104,11 @@ function ReadingWithToolbar({
           <AccountToolbar homeHref="#home">
             <AccountLink href="#sign-in">Sign in</AccountLink>
           </AccountToolbar>
-          <Button variant="outline" onClick={() => setRevealed(false)}>
-            Close page controls
-          </Button>
+          <IconButton
+            icon="close"
+            label="Close page controls"
+            onClick={() => setRevealed(false)}
+          />
         </div>
       )}
       <MushafPage number={19} assetBaseUrl={assetBaseUrl}>
@@ -142,7 +149,12 @@ export const ControlledHighlights: Story = {
           <Button onClick={() => setWords(['1:1:1', '1:1:2'])}>
             Highlight first two words of Al-Fātiḥah
           </Button>
-          <Button variant="outline" onClick={() => setWords([])}>
+          <Button
+            icon="reset"
+            variant="ghost"
+            size="compact"
+            onClick={() => setWords([])}
+          >
             Clear highlights
           </Button>
         </div>
@@ -300,7 +312,12 @@ function FoundationFixtureReader({
       aria-label="Foundation fixture reader"
       className="grid min-w-0 gap-3"
     >
-      <Button variant="outline" onClick={() => setWords([])}>
+      <Button
+        icon="reset"
+        variant="ghost"
+        size="compact"
+        onClick={() => setWords([])}
+      >
         Clear highlights
       </Button>
       <MushafPage

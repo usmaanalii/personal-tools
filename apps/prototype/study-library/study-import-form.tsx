@@ -210,7 +210,12 @@ export function StudyImportForm({
         <summary className="min-h-11 cursor-pointer py-2">
           Capture instruction and sample
         </summary>
-        <Button variant="outline" onClick={() => void copyInstruction()}>
+        <Button
+          icon="copy"
+          variant="ghost"
+          size="compact"
+          onClick={() => void copyInstruction()}
+        >
           Copy capture instruction
         </Button>
         <p role="status">{copyStatus}</p>
@@ -335,7 +340,13 @@ export function StudyImportForm({
           </Button>
         </form>
       )}
-      <Button variant="outline" disabled={busy} onClick={onCancel}>
+      <Button
+        icon="close"
+        size="compact"
+        variant="ghost"
+        disabled={busy}
+        onClick={onCancel}
+      >
         Cancel import
       </Button>
     </section>

@@ -158,7 +158,9 @@ function DictionaryPanel({
           status === 'loading' ||
           hasUnavailableEntries) && (
           <Button
-            variant="outline"
+            icon="retry"
+            size="compact"
+            variant="ghost"
             aria-disabled={status === 'loading'}
             onClick={(event) => void load(event.currentTarget)}
           >

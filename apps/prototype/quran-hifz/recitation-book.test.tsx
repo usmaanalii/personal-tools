@@ -3,6 +3,15 @@ import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import { RecitationBook } from './recitation-book'
 
+it('pairs the back arrow with the Today destination on the review screen', () => {
+  render(<RecitationBook initialView="Review marks" />)
+
+  const back = screen.getByRole('button', { name: 'Back to Today' })
+
+  expect(back).toHaveTextContent(/^Today$/)
+  expect(back.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+})
+
 it('opens the weekly calendar on page 291 with separate overdue and due recitations', () => {
   render(<RecitationBook />)
 
@@ -125,7 +134,7 @@ it('starts page 291 in an empty book and returns to its selected calendar row', 
   ).toBeInTheDocument()
 })
 
-it('shows saved mistakes by aayah and returns to the practice action after three repetitions', async () => {
+it('shows saved mistakes and returns focus to the labelled practice icon after three logged repetitions', async () => {
   const user = userEvent.setup()
   render(<RecitationBook />)
   await user.click(
@@ -155,10 +164,18 @@ it('shows saved mistakes by aayah and returns to the practice action after three
   ).toBeVisible()
 
   const practice = screen.getByRole('button', { name: 'Practice page 291' })
+
+  expect(practice.querySelector('svg')).toBeVisible()
+  expect(practice).toHaveTextContent('Practice page 291')
+
   await user.click(practice)
 
   expect(screen.getByRole('heading', { name: 'Practice' })).toHaveFocus()
   const log = screen.getByRole('button', { name: 'Log repetition' })
+
+  expect(log.querySelector('svg')).toBeVisible()
+  expect(log).toHaveTextContent('Log repetition')
+
   await user.click(log)
   await user.click(log)
   await user.click(log)

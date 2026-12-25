@@ -1,3 +1,4 @@
+import { Button, IconButton } from '@scratch-pages/ui'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   CoverageLookupRequestSchema,
@@ -164,64 +165,65 @@ export function QuranCoverageLookup() {
           <option value="root">Exact root</option>
         </select>
         <label htmlFor="coverage-query">Arabic query</label>
-        <input
-          id="coverage-query"
-          name="query"
-          lang="ar"
-          dir="rtl"
-          required
-          maxLength={64}
-          className={control}
-          aria-invalid={state.status === 'invalid'}
-          aria-describedby="coverage-query-help"
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && event.nativeEvent.isComposing)
-              event.preventDefault()
-          }}
-        />
+        <div className="flex items-center gap-2">
+          <input
+            id="coverage-query"
+            name="query"
+            lang="ar"
+            dir="rtl"
+            required
+            maxLength={64}
+            className={`${control} min-w-0 flex-1`}
+            aria-invalid={state.status === 'invalid'}
+            aria-describedby="coverage-query-help"
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && event.nativeEvent.isComposing)
+                event.preventDefault()
+            }}
+          />
+          <IconButton type="submit" icon="search" label="Search" />
+        </div>
         <p id="coverage-query-help" className="m-0 text-sm text-ui-muted">
           Word lookup ignores short vowels. Exact root lookup uses the Corpus
           root spelling.
         </p>
-        <button
-          type="submit"
-          className="min-h-11 rounded-ui-control bg-ui-primary px-4 text-ui-on-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ui-focus"
-        >
-          Search
-        </button>
       </form>
       <p role="status">{lookupStatus(state)}</p>
       {state.status === 'failed' && (
-        <button
-          type="button"
-          className={control}
+        <Button
+          variant="ghost"
+          size="compact"
+          icon="retry"
           onClick={() => void search({ request: state.submitted })}
         >
           Retry lookup
-        </button>
+        </Button>
       )}
       {result && <CoverageResults result={result} />}
       {continuation && (
-        <button
-          type="button"
-          className={control}
+        <Button
+          variant="ghost"
+          size="compact"
+          icon="add"
           onClick={() => void search(continuation)}
         >
           Load more occurrences
-        </button>
+        </Button>
       )}
       {state.status === 'page_failed' && (
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={control}
+          <Button
+            variant="ghost"
+            size="compact"
+            icon="retry"
             onClick={() => void search(state.attempt)}
           >
             Retry loading more
-          </button>
-          <button
-            type="button"
-            className={control}
+          </Button>
+          <Button
+            variant="ghost"
+            size="compact"
+            icon="reset"
             onClick={() =>
               void search({
                 request: { mode: 'word', query: state.attempt.request.query },
@@ -229,7 +231,7 @@ export function QuranCoverageLookup() {
             }
           >
             Restart lookup
-          </button>
+          </Button>
         </div>
       )}
     </section>

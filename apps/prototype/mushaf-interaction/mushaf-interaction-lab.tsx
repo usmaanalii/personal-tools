@@ -25,7 +25,12 @@ export default function MushafInteractionLab() {
           clear it.
         </p>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" onClick={() => setWords([])}>
+          <Button
+            variant="ghost"
+            size="compact"
+            icon="reset"
+            onClick={() => setWords([])}
+          >
             Clear highlights
           </Button>
           <span className="text-sm text-ui-muted" role="status">

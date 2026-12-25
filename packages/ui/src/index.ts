@@ -1,4 +1,5 @@
-export { Button } from './button'
+export { Button, IconButton } from './button'
+export { Icon, type IconName } from './icon'
 export { AccountLink, AccountToolbar, ProfileLink } from './account-toolbar'
 export { Input } from './input'
 export { EmailLinkForm } from './email-link-form'

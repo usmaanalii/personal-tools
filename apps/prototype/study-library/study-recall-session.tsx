@@ -469,6 +469,9 @@ export function StudyRecallSession({
           </h3>
           <p>This question is no longer available.</p>
           <Button
+            icon="forward"
+            size="compact"
+            variant="ghost"
             className="justify-self-start"
             onClick={() => finishQuestion('skipped')}
           >
@@ -506,6 +509,9 @@ export function StudyRecallSession({
             )
           })}
           <Button
+            icon="reset"
+            size="compact"
+            variant="ghost"
             className="justify-self-start"
             onClick={() => saveSession(undefined)}
           >
@@ -525,9 +531,11 @@ export function StudyRecallSession({
                     : 'No questions are scheduled yet.'}
               </p>
               <Button
+                icon="play"
+                size="compact"
                 aria-describedby={dueStatusId}
                 className="justify-self-start"
-                variant="outline"
+                variant="ghost"
                 disabled={dueQuestions.length === 0}
                 onClick={() => startSession('explanation', dueQuestions)}
               >
@@ -591,6 +599,8 @@ export function StudyRecallSession({
           </p>
           <div className="flex flex-wrap gap-2">
             <Button
+              icon="play"
+              size="compact"
               disabled={eligible.length === 0}
               onClick={() => startManualRecall('explanation', eligible)}
             >
@@ -598,7 +608,9 @@ export function StudyRecallSession({
             </Button>
             {eligibleWords.length > 0 && (
               <Button
-                variant="outline"
+                icon="play"
+                size="compact"
+                variant="ghost"
                 onClick={() => startManualRecall('missing-word', eligibleWords)}
               >
                 Start missing-word recall
@@ -606,7 +618,9 @@ export function StudyRecallSession({
             )}
             {selection !== 'all' && (
               <Button
-                variant="outline"
+                icon="reset"
+                size="compact"
+                variant="ghost"
                 onClick={() => {
                   setSelection('all')
                   setSurah('')

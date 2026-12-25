@@ -1,5 +1,5 @@
 import { vocabularyTypeClassName } from './vocabulary-type'
-import { AccountLink, Button } from '@scratch-pages/ui'
+import { AccountLink, Button, IconButton } from '@scratch-pages/ui'
 import {
   useCallback,
   useEffect,
@@ -601,10 +601,7 @@ function Reader() {
       panelRef={controls}
       onClose={closeControls}
       readButton={controlsReadButton}
-      findButton={controlsFindButton}
-      onFind={() => setFindView('browse')}
       aayahView={layout === 'aayah'}
-      showVocabulary={learningEnabled}
       onChangeLayout={() => {
         closeControls()
         changeLayout(layout === 'aayah' ? 'mushaf' : 'aayah')
@@ -643,6 +640,10 @@ function Reader() {
 
   const pageControls = (
     <ReaderNavigation
+      findButton={controlsFindButton}
+      onFind={() => setFindView('browse')}
+      onClose={closeControls}
+      showVocabulary={learningEnabled}
       page={page}
       controlsOpen={controlsOpen}
       controlsToggle={controlsToggle}
@@ -716,10 +717,9 @@ function Reader() {
                   <p className="m-0">
                     Tap a word for its meaning or the margin for controls.
                   </p>
-                  <Button
-                    variant="ghost"
-                    size="compact"
-                    aria-label="Dismiss word lookup hint"
+                  <IconButton
+                    icon="close"
+                    label="Dismiss word lookup hint"
                     onClick={() => {
                       localStorage.setItem(
                         'quran-vocabulary-word-hint-dismissed',
@@ -728,9 +728,7 @@ function Reader() {
                       setHintDismissed(true)
                       controlsToggle.current?.focus({ preventScroll: true })
                     }}
-                  >
-                    Dismiss
-                  </Button>
+                  />
                 </div>
               )}
 
@@ -765,6 +763,7 @@ function Reader() {
             )}
             {savedPlace && !controlsOpen && !canReturnToResults && (
               <Button
+                icon="back"
                 variant="ghost"
                 size="compact"
                 className="self-start"
@@ -783,8 +782,9 @@ function Reader() {
                 </p>
                 {canReturnToResults && (
                   <Button
+                    icon="back"
                     ref={resultsButton}
-                    variant="outline"
+                    variant="ghost"
                     size="compact"
                     onClick={() => setFindView('results')}
                   >
@@ -831,7 +831,9 @@ function Reader() {
             recoveryActions={
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button
-                  variant="outline"
+                  icon="read"
+                  size="compact"
+                  variant="ghost"
                   onClick={() => {
                     heading.current?.focus({ preventScroll: true })
                     setFallbackPage(page)
@@ -840,7 +842,12 @@ function Reader() {
                 >
                   Read in Aayah view
                 </Button>
-                <Button variant="outline" onClick={() => setFindView('browse')}>
+                <Button
+                  icon="chapters"
+                  size="compact"
+                  variant="ghost"
+                  onClick={() => setFindView('browse')}
+                >
                   Browse chapters
                 </Button>
               </div>

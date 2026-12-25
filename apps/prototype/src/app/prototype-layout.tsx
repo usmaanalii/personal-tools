@@ -1,6 +1,8 @@
 import type { Session } from '@scratch-pages/auth'
 import {
   AccountLink,
+  Icon,
+  IconButton,
   AccountToolbar,
   ProfileLink,
   DialogRoot,
@@ -95,13 +97,7 @@ export function PrototypePageMenu({
         aria-label="Page menu"
         className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-ui-control border-0 bg-transparent px-2 font-[family-name:inherit] text-sm font-semibold text-inherit focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ui-focus"
       >
-        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24">
-          <path
-            d="M3 6h18M3 12h18M3 18h18"
-            stroke="currentColor"
-            strokeWidth="2"
-          />
-        </svg>
+        <Icon name="menu" />
         <span className="hidden min-[24rem]:inline">Menu</span>
       </DialogTrigger>
       <DialogContent
@@ -125,8 +121,8 @@ export function PrototypePageMenu({
       >
         <div className="flex items-center justify-between gap-2">
           <DialogTitle className="m-0 text-lg">Menu</DialogTitle>
-          <DialogClose className="min-h-11 min-w-11 cursor-pointer border-0 bg-transparent font-[family-name:inherit] text-base font-semibold text-inherit">
-            Close
+          <DialogClose asChild>
+            <IconButton icon="close" label="Close" className="text-inherit" />
           </DialogClose>
         </div>
         <nav

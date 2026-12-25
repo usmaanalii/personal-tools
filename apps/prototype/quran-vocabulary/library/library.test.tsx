@@ -561,7 +561,7 @@ test('resets filters from the collapsed panel and returns focus to search', asyn
   expect(location.search).toBe('')
 })
 
-test('removes a learned entry after confirmation and restores it with Undo removal', async () => {
+test('focuses the labelled Undo removal icon and restores the learned entry on activation', async () => {
   const entry = buildEntry()
   const removalId = '18500000-0000-4000-8000-000000000001'
   const stored = new Map([[entry.identityKey, entry]])
@@ -593,6 +593,9 @@ test('removes a learned entry after confirmation and restores it with Undo remov
   )
 
   const undo = await screen.findByRole('button', { name: 'Undo removal' })
+
+  expect(undo.querySelector('svg')).toBeVisible()
+  expect(undo).toHaveTextContent('Undo removal')
   await vi.waitFor(() => expect(undo).toHaveFocus())
   expect(screen.getByText('0 learned words')).toBeVisible()
   expect(screen.queryByText(entry.identityKey)).not.toBeInTheDocument()

@@ -45,7 +45,7 @@ function renderStudyLibrary(
   )
 }
 
-it('returns focus to the saved learning on the same page after reading its answer', async () => {
+it('returns focus to the saved learning through the labelled back icon', async () => {
   const user = userEvent.setup()
   renderStudyLibrary()
   await screen.findByRole('region', { name: 'Mushaf page 320' })
@@ -58,7 +58,12 @@ it('returns focus to the saved learning on the same page after reading its answe
   expect(
     screen.getByRole('heading', { name: comparisonEntry.title }),
   ).toBeVisible()
-  await user.click(screen.getByRole('button', { name: 'Back to page 320' }))
+  const back = screen.getByRole('button', { name: 'Back to page 320' })
+
+  expect(back.querySelector('svg')).toBeVisible()
+  expect(back).toHaveTextContent('Back to page 320')
+
+  await user.click(back)
 
   expect(screen.getByRole('heading', { name: 'Page 320' })).toBeVisible()
   expect(learning).toHaveFocus()

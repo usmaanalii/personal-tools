@@ -55,6 +55,9 @@ function FocusedReaderExample({
         }
         navigation={
           <ReaderNavigation
+            onFind={closeControls}
+            onClose={closeControls}
+            showVocabulary
             page={page}
             onPageChange={setPage}
             controlsOpen={controlsOpen}
@@ -69,9 +72,7 @@ function FocusedReaderExample({
           controlsOpen ? (
             <ReaderTools
               onClose={closeControls}
-              onFind={closeControls}
               aayahView={aayah}
-              showVocabulary
               onChangeLayout={() => {
                 setAayah((open) => !open)
                 closeControls()

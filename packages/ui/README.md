@@ -4,6 +4,26 @@
 
 `Skeleton` adapts the [shadcn/ui primitive](https://ui.shadcn.com/docs/components/skeleton) to the shared border colour and control radius, without adding dependencies. Give each placeholder dimensions that match its content. It is decorative (`aria-hidden`); callers supply a polite loading announcement and `aria-busy` on the region being updated. Pulse animation runs only when reduced motion is not requested. Storybook's Themes / Components / Skeleton examples show text and card shapes; the Quran reader supplies the loading compositions.
 
+## Icons and actions
+
+Browse **Themes → Foundations → Iconography** in Storybook. **Themes → Components → Icon button** shows the keyboard-operated favourite toggle, selected and disabled actions and a second theme.
+
+Import from `@scratch-pages/ui`. Choose the action name from `IconName`. Keep links as links and use a native button for an action.
+
+```tsx
+<IconButton icon="search" label="Search chapters" onClick={openSearch} />
+<IconButton icon="favourite" label="Favourite" aria-pressed={saved} onClick={toggle} />
+<Button variant="ghost" size="compact" icon="add" onClick={addFollowUp}>
+  Add follow-up
+</Button>
+```
+
+Use an icon alone for familiar actions such as closing a panel or stepping to the next page. Name the action and its object. The label supplies the accessible name and native browser hint. A hint may be unavailable on touch screens. Keep visible words for destructive actions, decisions and unfamiliar destinations. Use a stable label with `aria-pressed` for a toggle and `aria-expanded` for a disclosure. Leave room for the focus ring around the 44px target.
+
+`Icon` draws a decorative 20px SVG in the surrounding text colour. Add named imports from the pinned Lucide React package only in `src/icon.tsx`. Reuse the same action across apps. Check both themes, update the catalogue tests and refresh the package licence in both apps’ public directories when upgrading.
+
+## Development
+
 Use Node 24 and pnpm 9.5.0 for the Pages build. Install from the repository root with `pnpm install --frozen-lockfile`.
 
 ```sh

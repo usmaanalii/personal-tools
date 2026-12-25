@@ -1,6 +1,6 @@
 import { PrototypeTitleRow } from '../src/app/prototype-layout'
 import { z } from 'zod'
-import { Button, Input } from '@scratch-pages/ui'
+import { Button, IconButton, Input } from '@scratch-pages/ui'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getSignInHref } from '../src/app/account-location'
 import { usePrototypeSession } from '../src/app/prototype-layout'
@@ -798,7 +798,9 @@ function AccountStudy({
       {navigation}
       {!library && libraryReturn && (
         <Button
-          variant="outline"
+          icon="back"
+          size="compact"
+          variant="ghost"
           className="justify-self-start"
           disabled={Boolean(draft)}
           onClick={() => {
@@ -825,7 +827,9 @@ function AccountStudy({
           />
           {alternate && !alternate.original && (
             <Button
-              variant="outline"
+              icon="back"
+              size="compact"
+              variant="ghost"
               onClick={() => {
                 void changeEdition(foundationOrigin ? 'quran-com' : 'tarteel')
                 sourceSelect.current?.focus()
@@ -843,7 +847,9 @@ function AccountStudy({
                 Could not verify this passage in {otherEdition}.
               </p>
               <Button
-                variant="outline"
+                icon="retry"
+                size="compact"
+                variant="ghost"
                 onClick={() => void changeEdition(otherChoice)}
               >
                 Retry edition switch
@@ -932,6 +938,8 @@ function AccountStudy({
       )}
       {library && !directView && (
         <Button
+          icon="add"
+          size="compact"
           className="justify-self-start"
           disabled={Boolean(draft)}
           onClick={(event) => {
@@ -948,7 +956,9 @@ function AccountStudy({
       )}
       {library && !directView && (
         <Button
-          variant="outline"
+          icon="add"
+          variant="ghost"
+          size="compact"
           className="justify-self-start"
           disabled={Boolean(draft)}
           onClick={(event) => {
@@ -1053,7 +1063,9 @@ function AccountStudy({
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Button
-                      variant="outline"
+                      icon="read"
+                      size="compact"
+                      variant="ghost"
                       disabled={saving}
                       onClick={() =>
                         setComparison({ ...comparison, openedId: match.id })
@@ -1062,7 +1074,9 @@ function AccountStudy({
                       Open existing
                     </Button>
                     <Button
-                      variant="outline"
+                      icon="add"
+                      size="compact"
+                      variant="ghost"
                       disabled={saving}
                       onClick={() =>
                         void saveQuestion(
@@ -1106,7 +1120,9 @@ function AccountStudy({
               </Button>
             )}
             <Button
-              variant="outline"
+              icon="back"
+              size="compact"
+              variant="ghost"
               disabled={saving}
               onClick={() => {
                 setComparison(undefined)
@@ -1187,7 +1203,9 @@ function AccountStudy({
         <div className="flex flex-wrap items-center gap-3">
           <p role="status">Question removed.</p>
           <Button
-            variant="outline"
+            icon="undo"
+            size="compact"
+            variant="ghost"
             ref={undoButton}
             disabled={undoStatus === 'restoring'}
             onClick={() => void undoRemoval()}
@@ -1426,39 +1444,47 @@ function AccountStudy({
               ))}
             </ul>
           )}
-          <Button
-            variant="outline"
-            disabled={Boolean(draft)}
-            onClick={(event) => {
-              setDraft({
-                id: crypto.randomUUID(),
-                parentId: detail.id,
-                trigger: event.currentTarget,
-                locations: [],
-              })
-              setSaveFailed(false)
-            }}
+          <fieldset
+            aria-label="Question actions"
+            className="mx-0 my-2 flex min-w-0 flex-wrap items-center gap-2 border-0 border-t border-solid border-ui-border p-0 pt-2 [&_form]:w-full"
           >
-            Add follow-up
-          </Button>
+            <Button
+              icon="add"
+              variant="ghost"
+              size="compact"
+              disabled={Boolean(draft)}
+              onClick={(event) => {
+                setDraft({
+                  id: crypto.randomUUID(),
+                  parentId: detail.id,
+                  trigger: event.currentTarget,
+                  locations: [],
+                })
+                setSaveFailed(false)
+              }}
+            >
+              Add follow-up
+            </Button>
+            <IconButton
+              icon="favourite"
+              label="Favourite"
+              aria-pressed={Boolean(detail.favourite)}
+              disabled={favouriteStatus === 'saving'}
+              onClick={() => void toggleFavourite(detail)}
+            />
+            {favouriteStatus === 'failed' && (
+              <p role="alert">Could not change favourite. Try again.</p>
+            )}
+            <StudyQuestionEditor
+              key={detail.id}
+              question={detail}
+              onUpdate={(changes) => updateQuestion(detail, changes)}
+            />
+          </fieldset>
           <Button
-            variant="outline"
-            aria-pressed={Boolean(detail.favourite)}
-            disabled={favouriteStatus === 'saving'}
-            onClick={() => void toggleFavourite(detail)}
-          >
-            Favourite
-          </Button>
-          {favouriteStatus === 'failed' && (
-            <p role="alert">Could not change favourite. Try again.</p>
-          )}
-          <StudyQuestionEditor
-            key={detail.id}
-            question={detail}
-            onUpdate={(changes) => updateQuestion(detail, changes)}
-          />
-          <Button
-            variant="outline"
+            icon={removalStatus === 'failed' ? 'retry' : undefined}
+            variant="ghost"
+            size="compact"
             disabled={removalStatus === 'removing'}
             onClick={() => void removeQuestion(detail)}
           >
@@ -1488,8 +1514,9 @@ function AccountStudy({
             </p>
           )}
           {open && (
-            <Button
-              variant="outline"
+            <IconButton
+              icon="close"
+              label="Close question"
               onClick={() => {
                 setOpen(undefined)
                 setSelected(open.previousWord)
@@ -1506,9 +1533,7 @@ function AccountStudy({
                 const scrolling = document.scrollingElement
                 if (scrolling) scrolling.scrollTop = open.scrollTop
               }}
-            >
-              Close question
-            </Button>
+            />
           )}
         </section>
       )}

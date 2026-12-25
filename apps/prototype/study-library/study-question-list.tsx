@@ -176,7 +176,9 @@ export function StudyQuestionList({
           {hasFilters && (
             <Button
               className="justify-self-start"
-              variant="outline"
+              variant="ghost"
+              size="compact"
+              icon="reset"
               onClick={() => {
                 setSearch('')
                 setTopic('')

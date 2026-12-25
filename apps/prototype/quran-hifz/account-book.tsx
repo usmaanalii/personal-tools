@@ -1,3 +1,4 @@
+import { Icon } from '@scratch-pages/ui'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   MushafSourceSelect,
@@ -99,6 +100,7 @@ function Passage({
         disabled={status === 'saving'}
         onClick={save}
       >
+        <Icon name={status === 'failed' ? 'retry' : 'play'} />
         {status === 'failed'
           ? 'Retry save'
           : status === 'saving'
@@ -146,10 +148,11 @@ function NewPage({
       <button
         type="button"
         className={backButton}
+        aria-label="Back to Today"
         disabled={pending}
         onClick={onBack}
       >
-        Back to Today
+        <Icon name="back" /> Today
       </button>
       <h2 className={viewHeading} ref={heading} tabIndex={-1}>
         New page
@@ -380,7 +383,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
         ref={newPageButton}
         onClick={() => setAdding(true)}
       >
-        New page
+        <Icon name="add" /> New page
       </button>
     </>
   )
