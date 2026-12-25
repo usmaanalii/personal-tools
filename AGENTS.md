@@ -13,6 +13,7 @@ This file owns rules shared by the personal-tools workspace. App-specific additi
 
 ## Test allocation
 
+- When adding a frontend source directory or changing TypeScript configuration, compare tracked `.ts` and `.tsx` files under `apps/` and `packages/` against the combined `tsc --listFilesOnly` output for all frontend projects. Resolve any unintended omissions before reporting full type coverage.
 - Put detailed UI behavior, states and copy in Vitest integration tests with real application components and MSW at HTTP boundaries.
 - For MSW 3 Node HTTP fixtures, pass `onUnhandledFrame: 'error'` to `server.listen()` so requests without a matching handler fail instead of reaching the network.
 - Keep Playwright to short journeys through production assets: navigation, direct loading/refresh, basic responsive fit and distinct browser integration risks. Identify what each browser assertion adds beyond Vitest, including assertions inside existing tests. Use accessible selectors for user-facing outcomes; avoid CSS property assertions and synthetic application transitions in behavior tests.
