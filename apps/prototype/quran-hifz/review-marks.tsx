@@ -1,6 +1,15 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { formatDate, marks } from './recitation-fixture'
 
+import {
+  backButton,
+  ledgerTable,
+  meta,
+  paragraph,
+  primaryButton,
+  viewHeading,
+} from './recitation-styles'
+
 export type ReviewMark = {
   readonly aayah: string
   readonly events: number
@@ -78,7 +87,7 @@ export function ReviewMarks({
     <>
       <button
         type="button"
-        className="recitation-back"
+        className={backButton}
         aria-disabled={status === 'saving' && !finished}
         onClick={() => {
           if (status !== 'saving' || finished) onBack()
@@ -86,17 +95,15 @@ export function ReviewMarks({
       >
         Back to Today
       </button>
-      <h2 tabIndex={-1} ref={headingRef}>
+      <h2 className={viewHeading} tabIndex={-1} ref={headingRef}>
         Review marks
       </h2>
       <form onSubmit={submit}>
-        <p className="recitation-meta">
+        <p className={meta}>
           Page {page} · {formatDate(date)}
         </p>
-        <table className="recitation-grid">
-          <caption className="recitation-sr-only">
-            Recitation mistakes by aayah
-          </caption>
+        <table className={ledgerTable}>
+          <caption className="sr-only">Recitation mistakes by aayah</caption>
           <thead>
             <tr>
               <th scope="col">Aayah</th>
@@ -112,6 +119,7 @@ export function ReviewMarks({
                     mark.events
                   ) : (
                     <input
+                      className="min-h-11 w-18 max-w-full rounded-[0.2rem] border border-solid border-book-rule bg-book-paper text-center font-[family-name:inherit] text-base leading-[inherit] text-inherit"
                       type="text"
                       inputMode="numeric"
                       aria-label={`Events for ${mark.aayah}`}
@@ -155,25 +163,27 @@ export function ReviewMarks({
             ))}
           </tbody>
         </table>
-        <p>
+        <p className={paragraph}>
           {total} {total === 1 ? 'event' : 'events'}
         </p>
         {status === 'failed' && (
-          <p role="alert">
+          <p className={paragraph} role="alert">
             Could not save the review. Your marks are still here.
           </p>
         )}
         {finished && (
-          <p role="status" tabIndex={-1} ref={completion}>
+          <p className={paragraph} role="status" tabIndex={-1} ref={completion}>
             Recitation recorded.
           </p>
         )}
         {!finished && (
           <>
-            <p role="status">{status === 'saving' && 'Saving review…'}</p>
+            <p className={paragraph} role="status">
+              {status === 'saving' && 'Saving review…'}
+            </p>
             <button
               type="submit"
-              className="recitation-primary"
+              className={primaryButton}
               aria-disabled={status === 'saving'}
             >
               {status === 'failed' ? 'Retry save' : 'Confirm review'}

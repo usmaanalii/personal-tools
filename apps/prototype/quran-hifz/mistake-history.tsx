@@ -1,6 +1,15 @@
 import { formatDate, today } from './recitation-fixture'
 import { getEventTotal, type SavedReview } from './review-marks'
 
+import {
+  detail,
+  ledgerTable,
+  meta,
+  paragraph,
+  primaryButton,
+  subheading,
+} from './recitation-styles'
+
 export function MistakeHistory({
   page,
   reviews,
@@ -19,15 +28,14 @@ export function MistakeHistory({
   )
   const aayaat = [...new Set(events.map(({ aayah }) => aayah))].sort()
 
-  if (!events.length) return <p>No mistakes recorded for page {page}.</p>
+  if (!events.length)
+    return <p className={paragraph}>No mistakes recorded for page {page}.</p>
 
   return (
     <>
-      <p className="recitation-meta">Page {page}</p>
-      <table className="recitation-grid">
-        <caption className="recitation-sr-only">
-          Mistakes by aayah and date
-        </caption>
+      <p className={meta}>Page {page}</p>
+      <table className={ledgerTable}>
+        <caption className="sr-only">Mistakes by aayah and date</caption>
         <thead>
           <tr>
             <th scope="col">Aayah</th>
@@ -52,16 +60,15 @@ export function MistakeHistory({
       {reviews.some(
         ({ date, marks }) => date === today && getEventTotal(marks) >= 3,
       ) && (
-        <section
-          className="recitation-detail"
-          aria-label="Practice for this page"
-        >
-          <h3>{repetitions === 3 ? 'Practice complete' : 'Practice due'}</h3>
-          <p>{repetitions} of 3 repetitions complete</p>
+        <section className={detail} aria-label="Practice for this page">
+          <h3 className={subheading}>
+            {repetitions === 3 ? 'Practice complete' : 'Practice due'}
+          </h3>
+          <p className={paragraph}>{repetitions} of 3 repetitions complete</p>
           <button
             ref={returnTarget}
             type="button"
-            className="recitation-primary"
+            className={primaryButton}
             onClick={(event) => onPractice(event.currentTarget)}
           >
             Practice page {page}
@@ -85,24 +92,30 @@ export function Practice({
 }) {
   return (
     <>
-      <p className="recitation-meta">
+      <p className={meta}>
         Page {page} · Due {formatDate(today)}
       </p>
-      <section
-        className="recitation-detail"
-        aria-label="Assigned passage practice"
-      >
-        <h3>{passage ?? 'Repeat the assigned passage'}</h3>
-        <p>Finish before the next scheduled read.</p>
-        <div className="recitation-repetitions" aria-hidden="true">
+      <section className={detail} aria-label="Assigned passage practice">
+        <h3 className={subheading}>
+          {passage ?? 'Repeat the assigned passage'}
+        </h3>
+        <p className={paragraph}>Finish before the next scheduled read.</p>
+        <div className="my-4 flex flex-wrap gap-[0.65rem]" aria-hidden="true">
           {[1, 2, 3].map((number) => (
-            <span key={number}>{number <= repetitions ? '✓' : number}</span>
+            <span
+              key={number}
+              className="grid size-11 place-items-center rounded-full border-2 border-solid border-book-mark font-book-mono text-[1.1rem]/none font-bold text-book-mark"
+            >
+              {number <= repetitions ? '✓' : number}
+            </span>
           ))}
         </div>
-        <p role="status">{repetitions} of 3 complete</p>
+        <p className={paragraph} role="status">
+          {repetitions} of 3 complete
+        </p>
         <button
           type="button"
-          className="recitation-primary"
+          className={primaryButton}
           aria-disabled={repetitions === 3}
           onClick={log}
         >

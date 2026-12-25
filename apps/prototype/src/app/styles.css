@@ -1,4 +1,5 @@
 @import "@scratch-pages/ui/styles.css";
+@import "../../quran-hifz/recitation-book.css";
 @source "../";
 @source "../../mushaf";
 @source "../../mushaf-interaction";
@@ -8,6 +9,7 @@
 @source "../../quran";
 @source "../../quran-vocabulary";
 @source "../../study-library";
+@source "../../quran-hifz";
 @source not "../../**/*.stories.*";
 @source not "../../**/*.test.*";
 @source not "../../**/*.test-data.*";

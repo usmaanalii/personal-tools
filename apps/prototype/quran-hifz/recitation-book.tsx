@@ -1,4 +1,3 @@
-import './recitation-book.css'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { MistakeHistory, Practice } from './mistake-history'
 import { ReviewMarks, type SavedReview } from './review-marks'
@@ -12,6 +11,17 @@ import {
   today,
   weekStart,
 } from './recitation-fixture'
+
+import {
+  backButton,
+  bookTitle,
+  detail,
+  paragraph,
+  primaryButton,
+  subheading,
+  tabButton,
+  viewHeading,
+} from './recitation-styles'
 
 const destinations = ['Today', 'Progression', 'Mistake history'] as const
 
@@ -130,17 +140,21 @@ export function RecitationBook({
   }, [flow])
 
   return (
-    <main className="recitation-book">
-      <h1>Recitation Book</h1>
-      <p className="recitation-sample">
+    <main className="recitation-book relative box-border min-h-dvh ps-(--book-gutter-start) pe-(--book-gutter-end) pt-[1.4rem] pb-8 font-[system-ui,sans-serif] leading-normal text-book-ink **:box-border selection:bg-book-wash selection:text-book-mark book-focus:outline-3 book-focus:outline-solid book-focus:outline-offset-2 book-focus:outline-book-mark">
+      <h1 className={bookTitle}>Recitation Book</h1>
+      <p className={`${paragraph} text-[0.8rem] text-book-muted`}>
         Sample book · changes last until you reload
       </p>
       <div ref={primary} hidden={Boolean(flow)}>
-        <nav className="recitation-nav" aria-label="Recitation Book">
+        <nav
+          className="mt-[0.65rem] flex flex-wrap gap-x-[0.7rem] border-0 border-b border-solid border-book-rule"
+          aria-label="Recitation Book"
+        >
           {destinations.map((name) => (
             <button
               type="button"
               key={name}
+              className={tabButton}
               aria-current={destination === name ? 'page' : undefined}
               onClick={() => setDestination(name)}
             >
@@ -148,10 +162,10 @@ export function RecitationBook({
             </button>
           ))}
         </nav>
-        <h2>{destination}</h2>
+        <h2 className={viewHeading}>{destination}</h2>
         {destination === 'Today' && (
           <>
-            <p>
+            <p className={paragraph}>
               {formatDate(today)} · Week of {formatDate(weekStart)}
             </p>
             {pages.length > 0 && (
@@ -173,16 +187,20 @@ export function RecitationBook({
             )}
             {canAddPage && (
               <section
-                className="recitation-detail recitation-next"
+                className={`${detail} flex flex-wrap items-center justify-between gap-x-3 gap-y-2`}
                 aria-label="Start a page"
               >
                 <div>
-                  {pages.length === 0 && <h3>No pages in your book yet</h3>}
-                  <p>Page {nextPage} · Al-Isrāʾ</p>
+                  {pages.length === 0 && (
+                    <h3 className={subheading}>No pages in your book yet</h3>
+                  )}
+                  <p className="my-[0.3rem] max-w-[65ch]">
+                    Page {nextPage} · Al-Isrāʾ
+                  </p>
                 </div>
                 <button
                   type="button"
-                  className="recitation-primary"
+                  className={primaryButton}
                   aria-label={pages.length ? `New page ${nextPage}` : undefined}
                   onClick={(event) => {
                     origin.current = event.currentTarget
@@ -219,15 +237,15 @@ export function RecitationBook({
         <>
           <button
             type="button"
-            className="recitation-back"
+            className={backButton}
             onClick={() => setFlow(undefined)}
           >
             Back to Today
           </button>
-          <h2 tabIndex={-1} ref={heading}>
+          <h2 className={viewHeading} tabIndex={-1} ref={heading}>
             New page
           </h2>
-          <dl className="recitation-fields">
+          <dl className="mx-0 my-4 [&>div]:grid [&>div]:grid-cols-[1fr_2fr] [&>div]:gap-[0.65rem] [&>div]:border-0 [&>div]:border-be [&>div]:border-solid [&>div]:border-book-rule [&>div]:py-[0.55rem] [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dd]:font-book-mono [&_dd]:text-book-muted">
             <div>
               <dt>Page</dt>
               <dd>{adding.page} · Al-Isrāʾ</dd>
@@ -241,11 +259,13 @@ export function RecitationBook({
               <dd>{formatDate(today)}</dd>
             </div>
           </dl>
-          <h3>Day 1 of 7</h3>
-          <p>Memorise today. Six daily recitations follow.</p>
+          <h3 className={subheading}>Day 1 of 7</h3>
+          <p className={paragraph}>
+            Memorise today. Six daily recitations follow.
+          </p>
           <button
             type="button"
-            className="recitation-primary"
+            className={primaryButton}
             onClick={() => {
               focusNewRow.current = true
               setEnrolled((current) => [
@@ -264,12 +284,12 @@ export function RecitationBook({
         <>
           <button
             type="button"
-            className="recitation-back"
+            className={backButton}
             onClick={() => setFlow(undefined)}
           >
             Back to Mistake history
           </button>
-          <h2 tabIndex={-1} ref={heading}>
+          <h2 className={viewHeading} tabIndex={-1} ref={heading}>
             Practice
           </h2>
           <Practice
