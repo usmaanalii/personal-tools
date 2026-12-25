@@ -16,7 +16,10 @@ import {
 const recallUrl = `${import.meta.env.BASE_URL}study-library/?view=recall`
 
 function openRecall() {
-  onTestFinished(() => sessionStorage.clear())
+  onTestFinished(() => {
+    sessionStorage.clear()
+    localStorage.clear()
+  })
 
   return renderStudyLibraryPage(recallUrl)
 }
@@ -55,6 +58,200 @@ it('starts a five-item session from six answered questions and one unanswered qu
   await user.click(screen.getByRole('button', { name: 'Start recall' }))
 
   expect(screen.getByText('Question 1 of 5')).toBeVisible()
+})
+
+it('starts a Surah session with the answer linked to that Surah', async () => {
+  const linked = buildQuestion({
+    answer: 'Answer linked to two Surahs.',
+    passages: [
+      { surah: 19, start: 65, end: 66 },
+      { surah: 20, start: 112, end: 112 },
+    ],
+  })
+  const other = buildQuestion({ surah: 1, aayah: 1 })
+  server.use(http.get(questions, () => HttpResponse.json([other, linked])))
+  const { user } = openRecall()
+
+  await user.selectOptions(
+    await screen.findByRole('combobox', { name: 'Choose questions' }),
+    'surah',
+  )
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Surah' }),
+    '20',
+  )
+
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '1 answered question available.',
+  )
+
+  await user.click(screen.getByRole('button', { name: 'Start recall' }))
+  await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
+
+  expect(screen.getByRole('heading', { name: 'Question 1 of 1' })).toBeVisible()
+  expect(screen.getByText('Answer linked to two Surahs.')).toBeVisible()
+})
+
+it('starts a topic session with answered questions carrying the matching tag', async () => {
+  const tagged = buildQuestion({
+    topics: ['Review', 'معاني'],
+    answer: 'Answer tagged for review.',
+  })
+  const nearMatch = buildQuestion({ topics: ['Review notes'] })
+  const unanswered = buildQuestion({ topics: ['Review'], answer: null })
+  server.use(
+    http.get(questions, () =>
+      HttpResponse.json([nearMatch, unanswered, tagged]),
+    ),
+  )
+
+  const { user } = openRecall()
+
+  await user.selectOptions(
+    await screen.findByRole('combobox', { name: 'Choose questions' }),
+    'topic',
+  )
+  await user.type(screen.getByRole('textbox', { name: 'Topic' }), ' review ')
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '1 answered question available.',
+  )
+
+  await user.click(screen.getByRole('button', { name: 'Start recall' }))
+  await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
+
+  expect(screen.getByRole('heading', { name: 'Question 1 of 1' })).toBeVisible()
+  expect(screen.getByText(tagged.answer ?? '')).toBeVisible()
+})
+
+it('restores all available questions and focus when an empty selection is cleared', async () => {
+  const answered = buildQuestion({ topics: ['Review'] })
+  server.use(http.get(questions, () => HttpResponse.json([answered])))
+  const { user } = openRecall()
+  const selection = await screen.findByRole('combobox', {
+    name: 'Choose questions',
+  })
+
+  await user.selectOptions(selection, 'topic')
+  await user.type(
+    screen.getByRole('textbox', { name: 'Topic' }),
+    'Unknown topic',
+  )
+
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '0 answered questions available.',
+  )
+  expect(screen.getByRole('button', { name: 'Start recall' })).toBeDisabled()
+
+  await user.click(screen.getByRole('button', { name: 'Clear selection' }))
+
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '1 answered question available.',
+  )
+  expect(screen.getByRole('button', { name: 'Start recall' })).toBeEnabled()
+  expect(selection).toHaveFocus()
+})
+
+it('starts random recall with five distinct answers sampled from the eligible pool', async () => {
+  const saved = Array.from({ length: 6 }, (_, index) =>
+    buildQuestion({ answer: `Random fixture answer ${index + 1}.` }),
+  )
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0.999)
+  onTestFinished(() => random.mockRestore())
+  server.use(http.get(questions, () => HttpResponse.json(saved)))
+  const { user } = openRecall()
+
+  await user.selectOptions(
+    await screen.findByRole('combobox', { name: 'Choose questions' }),
+    'random',
+  )
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '6 answered questions available.',
+  )
+  await user.click(screen.getByRole('button', { name: 'Start recall' }))
+
+  for (const question of saved.slice(1).reverse()) {
+    await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
+    expect(screen.getByText(question.answer ?? '')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Recalled' }))
+  }
+
+  expect(screen.getByRole('heading', { name: 'Session summary' })).toBeVisible()
+  expect(screen.getByText('Recalled: 5')).toBeVisible()
+})
+
+it('reviews a question rated Try again after reopening recall until it is rated Recalled', async () => {
+  const difficult = buildQuestion({ answer: 'Explanation to practise again.' })
+  const recalled = buildQuestion({ answer: 'Explanation already recalled.' })
+  const unrated = buildQuestion()
+  server.use(
+    http.get(questions, () =>
+      HttpResponse.json([recalled, difficult, unrated]),
+    ),
+  )
+
+  const original = openRecall()
+
+  await original.user.click(
+    await screen.findByRole('button', { name: 'Start recall' }),
+  )
+  await original.user.click(
+    screen.getByRole('button', { name: 'Reveal answer' }),
+  )
+  await original.user.click(screen.getByRole('button', { name: 'Recalled' }))
+  await original.user.click(
+    screen.getByRole('button', { name: 'Reveal answer' }),
+  )
+  await original.user.click(screen.getByRole('button', { name: 'Try again' }))
+  original.unmount()
+  sessionStorage.clear()
+  const { user } = openRecall()
+
+  await user.selectOptions(
+    await screen.findByRole('combobox', { name: 'Choose questions' }),
+    'difficult',
+  )
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '1 answered question available.',
+  )
+  await user.click(screen.getByRole('button', { name: 'Start recall' }))
+  await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
+
+  expect(screen.getByRole('heading', { name: 'Question 1 of 1' })).toBeVisible()
+  expect(screen.getByText(difficult.answer ?? '')).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Recalled' }))
+  await user.click(screen.getByRole('button', { name: 'Practise again' }))
+
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '0 answered questions available.',
+  )
+})
+
+it('reports blocked difficulty storage and still counts Try again in the summary', async () => {
+  const item = buildQuestion()
+  server.use(http.get(questions, () => HttpResponse.json([item])))
+  const { user } = openRecall()
+  const start = await screen.findByRole('button', { name: 'Start recall' })
+  const setItem = Storage.prototype.setItem
+  const blocked = vi
+    .spyOn(Storage.prototype, 'setItem')
+    .mockImplementation(function (this: Storage, key, value) {
+      if (this === localStorage)
+        throw new DOMException('Storage unavailable', 'SecurityError')
+
+      setItem.call(this, key, value)
+    })
+
+  onTestFinished(() => blocked.mockRestore())
+
+  await user.click(start)
+  await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
+  await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Could not update difficult questions in this browser.',
+  )
+  expect(screen.getByText('Try again: 1')).toBeVisible()
 })
 
 it('shows the answer, memory cue, caption and image description only after keyboard reveal', async () => {

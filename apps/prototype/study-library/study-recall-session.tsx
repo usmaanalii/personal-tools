@@ -1,11 +1,12 @@
-import { Button } from '@scratch-pages/ui'
-import { useState } from 'react'
+import { Button, Input } from '@scratch-pages/ui'
+import { useId, useRef, useState } from 'react'
 import { z } from 'zod'
 import { MushafPage } from '../src/features/mushaf/mushaf-page'
 import { createQuranFoundationSource } from '../src/features/mushaf/quran-foundation-source'
+import { surahNames } from '../src/features/mushaf/surah-names'
 import { getStudyPassageWord } from './study-mushaf-location'
-import { formatPassage } from './study-passages'
-import type { StudyQuestion } from './study-question-client'
+import { formatPassage, getConfirmedPassages } from './study-passages'
+import { type StudyQuestion, topicLength } from './study-question-client'
 import { StudyVisualAnswer } from './study-visual-answer'
 
 const sessionLimit = 5
@@ -19,10 +20,31 @@ const queueSchema = z
 
 const modeSchema = z.enum(['explanation', 'missing-word'])
 const sessionSchema = z.object({ mode: modeSchema, queue: queueSchema })
+const selectionSchema = z.enum(['all', 'surah', 'topic', 'random', 'difficult'])
+const selectClass =
+  'min-h-11 w-full rounded-ui-control border border-ui-border bg-ui-surface px-2 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ui-focus'
 
 type Rating = z.infer<typeof ratingSchema>
 type RecallMode = z.infer<typeof modeSchema>
 type RecallSession = Readonly<z.infer<typeof sessionSchema>>
+
+function getRandomQuestions(
+  questions: readonly StudyQuestion[],
+  count: number,
+): readonly StudyQuestion[] {
+  if (count === 0 || questions.length === 0) return []
+
+  const index = Math.floor(Math.random() * questions.length)
+  const question = questions[index]
+  if (!question) return []
+
+  const remaining = [
+    ...questions.slice(0, index),
+    ...questions.slice(index + 1),
+  ]
+
+  return [question, ...getRandomQuestions(remaining, count - 1)]
+}
 
 function readSession(storageKey: string): RecallSession | undefined {
   try {
@@ -195,12 +217,43 @@ export function StudyRecallSession({
   const storageKey = `study-recall:${accountId}:${questionId ?? 'library'}`
   const [session, setSession] = useState(() => readSession(storageKey))
   const [saveFailed, setSaveFailed] = useState(false)
+  const [selection, setSelection] =
+    useState<z.infer<typeof selectionSchema>>('all')
+  const [surah, setSurah] = useState('')
+  const [topic, setTopic] = useState('')
+  const [difficultIds, setDifficultIds] = useState<readonly string[]>([])
+  const [difficultyUnavailable, setDifficultyUnavailable] = useState(false)
+  const topicInputId = useId()
+  const selectionInput = useRef<HTMLSelectElement>(null)
   const answered = questions.filter(
     ({ id, answer }) =>
       (!questionId || id === questionId) && Boolean(answer?.trim()),
   )
   const wordQuestions = answered.filter((question) =>
     getRecallLocation(question, 'missing-word'),
+  )
+  const normalisedTopic = topic.trim().toLowerCase()
+  const eligible = answered.filter((question) => {
+    if (selection === 'surah') {
+      return getConfirmedPassages(question).some(
+        (passage) => passage.surah === Number(surah),
+      )
+    }
+
+    if (selection === 'topic') {
+      return question.topics?.some(
+        (label) => label.toLowerCase() === normalisedTopic,
+      )
+    }
+
+    if (selection === 'difficult') {
+      return difficultIds.includes(question.id)
+    }
+
+    return true
+  })
+  const eligibleWords = wordQuestions.filter((question) =>
+    eligible.includes(question),
   )
   const missingWord = session?.mode === 'missing-word'
   const queue = session?.queue ?? []
@@ -210,6 +263,27 @@ export function StudyRecallSession({
   const current = (missingWord ? wordQuestions : answered).find(
     ({ id }) => id === pending?.id,
   )
+
+  function difficultyKey(id: string) {
+    return `study-recall-difficult:${accountId}:${id}`
+  }
+
+  function chooseQuestions(value: string) {
+    const next = selectionSchema.parse(value)
+    setSelection(next)
+    if (next !== 'difficult') return
+
+    try {
+      setDifficultIds(
+        answered
+          .filter(({ id }) => localStorage.getItem(difficultyKey(id)) === '1')
+          .map(({ id }) => id),
+      )
+      setDifficultyUnavailable(false)
+    } catch {
+      setDifficultyUnavailable(true)
+    }
+  }
 
   function saveSession(next: RecallSession | undefined) {
     try {
@@ -225,9 +299,14 @@ export function StudyRecallSession({
   }
 
   function startSession(mode: RecallMode, entries: readonly StudyQuestion[]) {
+    const chosen =
+      selection === 'random'
+        ? getRandomQuestions(entries, sessionLimit)
+        : entries.slice(0, sessionLimit)
+
     saveSession({
       mode,
-      queue: entries.slice(0, sessionLimit).map(({ id }) => ({ id })),
+      queue: chosen.map(({ id }) => ({ id })),
     })
   }
 
@@ -240,6 +319,24 @@ export function StudyRecallSession({
         item.id === pending.id ? { ...item, rating } : item,
       ),
     })
+
+    if (rating === 'skipped') return
+
+    try {
+      const key = difficultyKey(pending.id)
+      if (rating === 'again') localStorage.setItem(key, '1')
+      else localStorage.removeItem(key)
+
+      setDifficultyUnavailable(false)
+    } catch {
+      setDifficultyUnavailable(true)
+    }
+
+    setDifficultIds((ids) =>
+      rating === 'again'
+        ? [...new Set([...ids, pending.id])]
+        : ids.filter((id) => id !== pending.id),
+    )
   }
 
   return (
@@ -255,6 +352,11 @@ export function StudyRecallSession({
       {saveFailed && (
         <p role="status">
           Progress since the last save will be lost if you refresh.
+        </p>
+      )}
+      {difficultyUnavailable && (
+        <p role="alert">
+          Could not update difficult questions in this browser.
         </p>
       )}
       {current && session && (
@@ -306,20 +408,86 @@ export function StudyRecallSession({
       )}
       {queue.length === 0 && answered.length > 0 && (
         <>
-          <p>
-            {answered.length} answered{' '}
-            {answered.length === 1 ? 'question' : 'questions'} available.
+          {!questionId && (
+            <div className="grid max-w-sm gap-3">
+              <label className="grid gap-1">
+                Choose questions
+                <select
+                  className={selectClass}
+                  ref={selectionInput}
+                  value={selection}
+                  onChange={(event) =>
+                    chooseQuestions(event.currentTarget.value)
+                  }
+                >
+                  <option value="all">All answered questions</option>
+                  <option value="surah">By Surah</option>
+                  <option value="topic">By topic</option>
+                  <option value="difficult">Difficult questions</option>
+                  <option value="random">Random selection</option>
+                </select>
+              </label>
+              {selection === 'surah' && (
+                <label className="grid gap-1">
+                  Surah
+                  <select
+                    className={selectClass}
+                    value={surah}
+                    onChange={(event) => setSurah(event.currentTarget.value)}
+                  >
+                    <option value="">Choose a Surah</option>
+                    {surahNames.map((name, index) => (
+                      <option key={name} lang="ar" value={index + 1}>
+                        {index + 1} · {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {selection === 'topic' && (
+                <label className="grid gap-1" htmlFor={topicInputId}>
+                  Topic
+                  <Input
+                    id={topicInputId}
+                    dir="auto"
+                    value={topic}
+                    maxLength={topicLength}
+                    onChange={(event) => setTopic(event.currentTarget.value)}
+                  />
+                </label>
+              )}
+            </div>
+          )}
+          <p role="status">
+            {eligible.length} answered{' '}
+            {eligible.length === 1 ? 'question' : 'questions'} available.
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => startSession('explanation', answered)}>
+            <Button
+              disabled={eligible.length === 0}
+              onClick={() => startSession('explanation', eligible)}
+            >
               Start recall
             </Button>
-            {wordQuestions.length > 0 && (
+            {eligibleWords.length > 0 && (
               <Button
                 variant="outline"
-                onClick={() => startSession('missing-word', wordQuestions)}
+                onClick={() => startSession('missing-word', eligibleWords)}
               >
                 Start missing-word recall
+              </Button>
+            )}
+            {selection !== 'all' && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSelection('all')
+                  setSurah('')
+                  setTopic('')
+                  selectionInput.current?.focus()
+                }}
+              >
+                Clear selection
               </Button>
             )}
           </div>
