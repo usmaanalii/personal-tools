@@ -2,29 +2,27 @@
 
 ## Quick access
 
-- [Prototype index](https://usmaanalii.github.io/personal-tools/)
-- [Prototype sign-in](https://usmaanalii.github.io/personal-tools/sign-in/)
-- [Prototype profile](https://usmaanalii.github.io/personal-tools/profile/)
-- [Prototype Privacy Policy](https://usmaanalii.github.io/personal-tools/privacy/)
-- [Prototype Terms of Use](https://usmaanalii.github.io/personal-tools/terms/)
-- [Quran reader](https://usmaanalii.github.io/personal-tools/quran/)
-- [Recitation Book](https://usmaanalii.github.io/personal-tools/quran-hifz/)
-- [Quran vocabulary reader (QA preview)](https://usmaanalii.github.io/personal-tools/quran-vocabulary/)
-- [Browse Surahs](https://usmaanalii.github.io/personal-tools/quran-vocabulary/surahs/)
-- [Learned vocabulary](https://usmaanalii.github.io/personal-tools/quran-vocabulary/library/)
-- [Quran.com Mushaf legacy link](https://usmaanalii.github.io/personal-tools/quran-com-mushaf/)
-- [Mushaf layout lab](https://usmaanalii.github.io/personal-tools/mushaf/)
-- [Mushaf interaction lab](https://usmaanalii.github.io/personal-tools/mushaf-interaction/)
-- [Quran word availability](https://usmaanalii.github.io/personal-tools/quran-word-availability/)
-- [Qur’an data coverage](https://usmaanalii.github.io/personal-tools/quran-data-coverage/)
-- [Supabase API demo](https://usmaanalii.github.io/personal-tools/supabase/)
-- [Next.js connection lab](https://next-vercel-supabase-app.vercel.app)
-- [Next.js sign-in](https://next-vercel-supabase-app.vercel.app/sign-in)
-- [Next.js profile](https://next-vercel-supabase-app.vercel.app/profile)
-- [Shared UI Storybook](https://usmaanalii.github.io/personal-tools/storybook/)
-- [Design History · Revising from the Mushaf](https://usmaanalii.github.io/personal-tools/storybook/?path=/docs/design-history-study-library-experience--docs)
-- [Design History · Quran vocabulary audit](https://usmaanalii.github.io/personal-tools/storybook/?path=/docs/design-history-vocabulary-word-targets--docs)
-- [Edge Function API reference](https://usmaanalii.github.io/personal-tools/api-docs/)
+### Quran tools
+
+- [Quran reader](https://usmaanalii.github.io/personal-tools/quran/) — Read, search and explore the Quran.
+- [Mushaf layout lab](https://usmaanalii.github.io/personal-tools/mushaf/) — Switch between Tarteel and Quran.com Mushaf editions.
+- [Quran vocabulary](https://usmaanalii.github.io/personal-tools/quran-vocabulary/) — Learn and track Quranic vocabulary (QA preview).
+- [Recitation Book](https://usmaanalii.github.io/personal-tools/quran-hifz/) — Track memorisation and revision.
+- [Study Library](https://usmaanalii.github.io/personal-tools/study-library/) — Capture questions and practise recall.
+
+### Experiments
+
+- [Mushaf interaction lab](https://usmaanalii.github.io/personal-tools/mushaf-interaction/) — Explore interactive Mushaf features.
+- [Quran word availability](https://usmaanalii.github.io/personal-tools/quran-word-availability/) — Compare word-level data sources.
+- [Quran data coverage](https://usmaanalii.github.io/personal-tools/quran-data-coverage/) — Explore Quranic data coverage.
+- [Supabase API demo](https://usmaanalii.github.io/personal-tools/supabase/) — Test direct API connectivity.
+- [Next.js connection lab](https://next-vercel-supabase-app.vercel.app) — Test server-side API connectivity.
+
+### Platform and development
+
+- [Prototype home](https://usmaanalii.github.io/personal-tools/) — Browse all available prototypes.
+- [Storybook](https://usmaanalii.github.io/personal-tools/storybook/) — Shared UI components, themes and Design History.
+- [API documentation](https://usmaanalii.github.io/personal-tools/api-docs/) — Edge Function API reference.
 
 A small monorepo for personal web app experiments.
 
@@ -44,7 +42,7 @@ Sign in to save a newly memorised page and its passage, or try recitation and pr
 
 ### Study Library prototype
 
-Save private questions from QUL Mushaf passages and reopen them on their original page. The route is available in local builds. [Study Library setup and behaviour](apps/prototype/README.md#study-library)
+Save private questions from QUL Mushaf passages and reopen them on their original page. The route is available in the published Prototype app and local builds. [Study Library setup and behaviour](apps/prototype/README.md#study-library)
 
 ### Quran reader
 
