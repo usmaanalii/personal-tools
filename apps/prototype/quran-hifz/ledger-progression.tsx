@@ -76,7 +76,11 @@ export function LedgerProgression({
           aria-label="Selected page progression"
         >
           <h3>Page {selected.page} · Consolidation</h3>
-          <p>Day 8 enters stage 1–1 on {formatDate(selected.stageStart)}.</p>
+          <p>
+            Start spaced review on {formatDate(selected.stageStart)} (stage
+            1–1).
+          </p>
+          <p>This follows six days of daily recitation.</p>
         </section>
       )}
       <p>Dates after consolidation are pending confirmation.</p>

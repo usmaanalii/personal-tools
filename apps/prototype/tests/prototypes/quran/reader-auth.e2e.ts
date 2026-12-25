@@ -3,6 +3,13 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { mockQuranContent } from './content-fixture'
 
+async function openReaderPageMenu(page: Page) {
+  await expect(
+    page.getByRole('navigation', { name: 'Reader controls' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Page menu' }).click()
+}
+
 async function mockGoogleSignIn(
   page: Page,
   callback: string,
@@ -72,14 +79,17 @@ test('returns from Google sign-in to the static reader and restores the session 
   })
 
   await page.goto(reader)
+  await openReaderPageMenu(page)
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page
     .getByRole('button', { name: 'Sign in with Google' })
     .press('Enter', { timeout: 5_000 })
 
   await expect(page).toHaveURL(reader)
+  await openReaderPageMenu(page)
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await page.reload()
+  await openReaderPageMenu(page)
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Verses' })).toBeVisible()
 })
@@ -128,6 +138,7 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
   await page.getByRole('button', { name: 'Reading settings' }).click()
   await page.getByRole('link', { name: 'Home', exact: true }).click()
 
+  await page.getByRole('button', { name: 'Page menu' }).click()
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
   await page.getByRole('link', { name: /Mushaf layout lab/ }).click()
@@ -137,11 +148,13 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
 
   await page.goto(reader)
+  await openReaderPageMenu(page)
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await expect(
     page.getByRole('navigation', { name: 'Reader controls' }),
   ).toBeVisible()
   await page.goto('./supabase/')
+  await page.getByRole('button', { name: 'Page menu' }).click()
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await expect(
     page.getByRole('heading', { name: 'Quran chapters from Supabase' }),
@@ -182,8 +195,10 @@ test('renders a long Profile identity on a narrow screen and restores the guest 
 
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  await page.getByRole('button', { name: 'Page menu' }).click()
   await page.getByRole('link', { name: 'Home' }).click()
 
+  await page.getByRole('button', { name: 'Page menu' }).click()
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Profile' })).toHaveCount(0)
 })
@@ -227,6 +242,7 @@ test('returns from an email link to the static reader in the browser that reques
   })
 
   await page.goto(reader)
+  await openReaderPageMenu(page)
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).press('Tab')
   const email = page.getByRole('textbox', { name: 'Email address' })
@@ -243,6 +259,7 @@ test('returns from an email link to the static reader in the browser that reques
   await expect(page.getByText(/if a link can be sent/i)).toBeVisible()
   await page.goto(`${reader}?code=email-fixture`)
   await expect(page).toHaveURL(reader)
+  await openReaderPageMenu(page)
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
 })
 
@@ -301,8 +318,10 @@ test('opens the deletion dialog from a static callback and restores keyboard foc
     },
   )
   await page.goto(reader)
+  await openReaderPageMenu(page)
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).press('Enter')
+  await openReaderPageMenu(page)
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
 
   await page.goto(`${reader}?deletion_intent=${intent}&code=proof-fixture`)

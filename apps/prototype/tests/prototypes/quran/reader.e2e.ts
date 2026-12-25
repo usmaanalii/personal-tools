@@ -22,6 +22,13 @@ test('opens the Quran reader from the homepage by keyboard', async ({
   ).toBe(true)
 
   await page.keyboard.press('Tab')
+  const pageMenu = page.getByRole('button', {
+    name: 'Page menu',
+    expanded: false,
+  })
+  await expect(pageMenu).toBeFocused()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab')
   await expect(
     page.getByRole('link', { name: 'Home', exact: true }),
   ).toBeFocused()

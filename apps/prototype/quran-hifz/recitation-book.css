@@ -5,7 +5,8 @@
   font-display: swap;
 }
 
-.recitation-book {
+.recitation-book,
+#root:has(> .recitation-book) {
   --book-paper: #faf6e9;
   --book-ink: #122645;
   --book-muted: #435674;
@@ -14,29 +15,53 @@
   --book-mark: #a20c46;
   --book-margin: #bd4260;
   --book-wash: #f5e4e5;
+  --book-gutter-start: max(clamp(1.75rem, 6vw, 4rem), calc((100% - 53rem) / 2));
+  --book-gutter-end: max(clamp(0.65rem, 3vw, 2rem), calc((100% - 55rem) / 2));
   --book-slab: "Recitation Slab", Rockwell, Georgia, serif;
   --book-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
-  position: relative;
-  box-sizing: border-box;
-  width: min(100%, 58rem);
-  min-height: 32rem;
-  margin: 0.75rem auto 2rem;
-  border: 1px solid var(--book-rule);
-  border-radius: 0.65rem;
-  padding: 1.4rem clamp(0.65rem, 3vw, 2rem) 2rem clamp(1.75rem, 6vw, 4rem);
-  color: var(--book-ink);
   background-color: var(--book-paper);
   background-image:
     linear-gradient(var(--book-square) 1px, transparent 1px),
     linear-gradient(90deg, var(--book-square) 1px, transparent 1px);
   background-size: 0.75rem 0.75rem;
+}
+
+body:has(#root > .recitation-book, #storybook-root > .recitation-book) {
+  margin: 0;
+}
+
+#root:has(> .recitation-book) {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-block-size: 100dvh;
+}
+
+.recitation-book {
+  position: relative;
+  box-sizing: border-box;
+  min-block-size: 100dvh;
+  padding-block: 1.4rem 2rem;
+  padding-inline: var(--book-gutter-start) var(--book-gutter-end);
+  color: var(--book-ink);
   font-family: system-ui, sans-serif;
   line-height: 1.5;
 }
 
+#root > .recitation-book {
+  position: static;
+  min-block-size: 0;
+  background: none;
+}
+
+#root:has(> .recitation-book) > header {
+  padding-inline: var(--book-gutter-start) var(--book-gutter-end);
+}
+
 .recitation-book::before {
   position: absolute;
-  inset: 0 auto 0 clamp(0.55rem, 2.5vw, 1.6rem);
+  inset: 0 auto 0 max(clamp(0.55rem, 2.5vw, 1.6rem), calc((100% - 56rem) / 2));
   border-inline-start: 4px double var(--book-margin);
   pointer-events: none;
   content: "";
@@ -275,6 +300,7 @@
   border: 1px solid var(--book-rule);
   border-radius: 0.2rem;
   background: var(--book-paper);
+  font-size: 1rem;
   text-align: center;
 }
 

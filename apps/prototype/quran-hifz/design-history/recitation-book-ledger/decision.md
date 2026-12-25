@@ -45,6 +45,10 @@ The fixture uses a fixed week beginning 21 December 2026. For page 291, 21 Decem
 
 The page 291 review uses the synthetic event counts specified in [#232](https://github.com/usmaanalii/personal-tools/issues/232). The matched sample shows the practice range in [#233](https://github.com/usmaanalii/personal-tools/issues/233). The prototype keeps its changes in session memory. It uses the Prototype account toolbar only on the app route.
 
+### QA refinements
+
+The captures above show the first interactive version. The ledger now fills the window, and **Page menu** reveals Home and account links. Tapping a count field starts a replacement while keeping the old count until a new value is entered. New page shows the passage and start date, and Progression explains when spaced review starts after daily recitation.
+
 ### Verification
 
 The captures come from the embedded Storybook 10.6.7 build (`STORYBOOK_EMBEDDED_IN_PROTOTYPE=1 pnpm --filter @scratch-pages/ui build:storybook`) in Playwright Chromium 159.0.8154.6. Each record’s revision is the worktree base and the rendered changes were local at capture time. The viewport labels refer to the browser viewport before full-page capture. The landscape example was panned to the last stage.

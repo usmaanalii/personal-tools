@@ -229,10 +229,6 @@ export function RecitationBook({
           </h2>
           <dl className="recitation-fields">
             <div>
-              <dt>Edition</dt>
-              <dd>QUL 1421H</dd>
-            </div>
-            <div>
               <dt>Page</dt>
               <dd>{adding.page} · Al-Isrāʾ</dd>
             </div>

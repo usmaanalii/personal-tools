@@ -62,14 +62,14 @@ it('keeps edited marks through a failed save, then records the read and restores
   })
   await user.click(due)
   expect(screen.getByRole('heading', { name: 'Review marks' })).toHaveFocus()
-  const events = screen.getByRole('spinbutton', { name: 'Events for 17:91' })
+  const events = screen.getByRole('textbox', { name: 'Events for 17:91' })
   await user.clear(events)
   await user.type(events, '2')
 
   await user.click(screen.getByRole('button', { name: 'Confirm review' }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not save')
-  expect(events).toHaveValue(2)
+  expect(events).toHaveValue('2')
 
   await user.click(screen.getByRole('button', { name: 'Retry save' }))
 
@@ -91,6 +91,7 @@ it('starts page 291 in an empty book and returns to its selected calendar row', 
 
   expect(screen.getByRole('heading', { name: 'New page' })).toHaveFocus()
   expect(screen.getByText('17:87–96')).toBeVisible()
+  expect(screen.queryByText('QUL 1421H')).not.toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Start today' }))
 
@@ -109,7 +110,7 @@ it('shows saved events by aayah and returns to the practice action after three r
   await user.click(
     screen.getByRole('button', { name: /page 291, 24 December.*due today/i }),
   )
-  const events = screen.getByRole('spinbutton', { name: 'Events for 17:91' })
+  const events = screen.getByRole('textbox', { name: 'Events for 17:91' })
   await user.clear(events)
   await user.type(events, '3')
   await user.click(screen.getByRole('button', { name: 'Confirm review' }))
@@ -197,5 +198,20 @@ it('opens the next page from the populated calendar and restores the add action 
   expect(nextPage).toHaveFocus()
   expect(
     screen.getByRole('button', { name: 'Page 291', pressed: true }),
+  ).toBeVisible()
+})
+
+it('shows when spaced review starts for a newly memorised page', async () => {
+  const user = userEvent.setup()
+  render(<RecitationBook initialView="New page" />)
+  await user.click(screen.getByRole('button', { name: 'Start today' }))
+
+  await user.click(screen.getByRole('button', { name: 'Progression' }))
+
+  expect(
+    screen.getByText('Start spaced review on 31 December (stage 1–1).'),
+  ).toBeVisible()
+  expect(
+    screen.getByText('This follows six days of daily recitation.'),
   ).toBeVisible()
 })

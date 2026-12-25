@@ -18,7 +18,9 @@ test('reloads the calendar with blocked fonts and returns keyboard focus to the 
     name: 'Page 291, 23 December: Overdue',
   })
   await expect(cell).toBeVisible()
+  await page.getByRole('button', { name: 'Page menu' }).press('Enter')
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  await page.getByRole('button', { name: 'Page menu' }).press('Escape')
   await expect
     .poll(() => slabRequests.some((url) => url.includes('RobotoSlab')))
     .toBe(true)
@@ -105,4 +107,41 @@ test('renders the six fixture journeys and save states independently of the acco
     './storybook/iframe.html?id=recitation-book--completed&viewMode=story',
   )
   await expect(page.getByRole('status')).toHaveText('Recitation recorded.')
+})
+
+test('replaces an existing event count when typing after a click', async ({
+  page,
+}) => {
+  await page.goto('./quran-hifz/')
+  await page
+    .getByRole('button', { name: 'Page 291, 24 December: Due today' })
+    .click()
+  const count = page.getByRole('textbox', { name: 'Events for 17:91' })
+  await count.fill('8')
+  await page.getByRole('heading', { name: 'Review marks' }).click()
+  await count.click()
+  await page.getByRole('heading', { name: 'Review marks' }).click()
+  await expect(count).toHaveValue('8')
+
+  await count.click()
+  await page.keyboard.type('3')
+
+  await expect(count).toHaveValue('3')
+})
+
+test('fills the window with the ledger on a wide screen', async ({ page }) => {
+  const viewport = { width: 1440, height: 900 }
+  await page.setViewportSize(viewport)
+  await page.goto('./quran-hifz/')
+
+  await expect(
+    page.getByRole('table', { name: 'Weekly recitations' }),
+  ).toBeVisible()
+  const ledger = await page.getByRole('main').boundingBox()
+
+  expect(ledger?.x).toBe(0)
+  expect(ledger?.width).toBe(viewport.width)
+  expect((ledger?.y ?? 0) + (ledger?.height ?? 0)).toBeGreaterThanOrEqual(
+    viewport.height,
+  )
 })

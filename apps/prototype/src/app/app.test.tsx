@@ -17,8 +17,9 @@ function renderAtPath(path: string) {
 afterEach(() => window.history.pushState({}, '', '/'))
 
 describe('Prototype navigation', () => {
-  it('links guests from the prototype home to sign in', () => {
+  it('links guests from the prototype home menu to sign in', async () => {
     renderAtPath(import.meta.env.BASE_URL)
+    await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
 
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
       'href',
@@ -43,13 +44,31 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', `${import.meta.env.BASE_URL}quran-hifz/`)
   })
 
-  it('opens the Recitation Book with the Prototype account toolbar', async () => {
+  it('reveals Home and Sign in from the Recitation Book menu and returns focus on Escape', async () => {
+    const user = userEvent.setup()
     renderAtPath(`${import.meta.env.BASE_URL}quran-hifz/`)
-
+    await screen.findByRole('heading', { name: 'Recitation Book' })
+    const menu = screen.getByRole('button', { name: 'Page menu' })
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
     expect(
-      await screen.findByRole('heading', { name: 'Recitation Book' }),
-    ).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
+      screen.queryByRole('link', { name: 'Sign in' }),
+    ).not.toBeInTheDocument()
+
+    await user.click(menu)
+
+    expect(menu).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('link', { name: 'Home' })).toBeVisible()
+    const signIn = screen.getByRole('link', { name: 'Sign in' })
+    expect(signIn).toBeVisible()
+    signIn.focus()
+
+    await user.keyboard('{Escape}')
+
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+    expect(menu).toHaveFocus()
+    expect(
+      screen.queryByRole('link', { name: 'Sign in' }),
+    ).not.toBeInTheDocument()
   })
 
   it('links from sign-in back to the Recitation Book', () => {
@@ -63,13 +82,14 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', book)
   })
 
-  it('shows the default account toolbar on a directly opened prototype page', async () => {
+  it('reveals Home and Sign in on a directly opened prototype page', async () => {
     renderAtPath(`${import.meta.env.BASE_URL}supabase/`)
 
     expect(screen.getByRole('status')).toHaveTextContent(
       'Loading Supabase demo…',
     )
     await screen.findByRole('heading', { name: 'Quran chapters from Supabase' })
+    await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
 
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute(
       'href',
@@ -179,7 +199,7 @@ describe('Prototype navigation', () => {
     )
   })
 
-  it('keeps Home and Sign in available as the Quran reader loads', async () => {
+  it('shows the Quran reader page menu while loading and reveals its account links', async () => {
     renderAtPath('/personal-tools/quran/')
 
     expect(screen.getByRole('status')).toHaveTextContent(
@@ -190,15 +210,12 @@ describe('Prototype navigation', () => {
       screen.getByRole('region', { name: 'Current chapter' }),
     ).toHaveAttribute('aria-busy', 'true')
 
-    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute(
-      'href',
-      import.meta.env.BASE_URL,
-    )
-    expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Page menu' })).toBeVisible()
     expect(
       await screen.findByRole('heading', { name: 'Al-Fātiḥah' }),
     ).toBeVisible()
     expect(screen.queryByText('Loading Quran reader…')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
     expect(screen.getByRole('link', { name: 'Home' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
@@ -222,6 +239,7 @@ describe('Prototype navigation', () => {
     )
 
     await screen.findByRole('heading', { name: 'Al-Fātiḥah' })
+    await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
 
     const profile = screen.getByRole('link', { name: 'Profile' })
     expect(within(profile).getByText('R')).toBeVisible()
@@ -390,11 +408,12 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', `${base}privacy/`)
   })
 
-  it('shows only the shared shell when the policy HTML is opened directly', () => {
+  it('reveals the shared sign-in link over directly opened policy HTML', async () => {
     const base = import.meta.env.BASE_URL
     const params = new URLSearchParams({ returnTo: `${base}privacy/` })
 
     renderAtPath(`${base}privacy/index.html`)
+    await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
 
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
       'href',

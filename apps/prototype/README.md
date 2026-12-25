@@ -462,7 +462,7 @@ Prototype's published pairs with the catalogue.
 
 ## Recitation Book
 
-Open `/quran-hifz/` under the configured Prototype base path. The sample book opens on the weekly calendar, where each due or overdue cell leads to Review marks. Progression shows the consolidation and interval columns. Mistake history opens the selected page’s practice when a review has enough events. Use New page below the calendar to try starting a page.
+Open `/quran-hifz/` under the configured Prototype base path. The sample book opens on the weekly calendar, where each due or overdue cell leads to Review marks. Progression shows the daily recitation period and the date spaced review starts. Mistake history opens the selected page’s practice when a review has enough events. Use New page below the calendar to try starting a page.
 
 The route uses an in-memory sample ledger. Reloading resets it. Its dates cover memorisation, six daily recitations and the start of stage 1–1. See [the Design History record](quran-hifz/design-history/recitation-book-ledger/decision.md) for the scope of the sample and the rendered examples.
 
@@ -505,7 +505,7 @@ Keep the renderer and its shared data and font handling in
 
 Reading is available to guests. Open **Sign in** to use Google or request a sign-in link by email. The browser restores a valid session on reload. Bookmarks belong to the current reading visit. The Quran Edge Function accepts anonymous requests and receives no reader session token.
 
-The Prototype layout supplies the account toolbar to every Prototype page, including the public policies. Storybook runs separately. The toolbar opens **Sign in** at `/sign-in/` for guests and **Profile** at `/profile/` for signed-in readers. The Quran reader places it above the reader controls. Full-page Mushaf readers show it when you tap the reading background or use **Show page controls**. Close the controls or swipe to resume reading. Page input and keyboard-focused controls stay available while in use. The interaction lab keeps its own demonstration instructions. [Mushaf design references](../../docs/design/mushaf-controls/README.md)
+On Prototype pages with a top account toolbar, open **Page menu** to reveal **Home** and **Sign in** or **Profile**. Press Escape inside the menu to close it and return focus to its button. In the Mushaf layout lab, use **Show page controls**. In the vocabulary reader, open **Reading settings**. Storybook runs separately. [Mushaf design references](../../docs/design/mushaf-controls/README.md)
 
 Profile shows the current identity, sign-out and account deletion when enabled. A guest who opens Profile can sign in and return there. The return link on Profile opens the page that led there.
 

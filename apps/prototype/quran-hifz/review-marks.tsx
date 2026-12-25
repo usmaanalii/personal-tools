@@ -44,6 +44,10 @@ export function ReviewMarks({
       : marks.map(({ aayah }) => ({ aayah, events: 0 }))
   })
   const [status, setStatus] = useState<'ready' | 'saving' | 'failed'>('ready')
+  const [editing, setEditing] = useState<{
+    readonly aayah: string
+    readonly value: string
+  }>()
   const total = getEventTotal(draft)
   const completion = useRef<HTMLParagraphElement>(null)
   const started = useRef(false)
@@ -108,13 +112,34 @@ export function ReviewMarks({
                     mark.events
                   ) : (
                     <input
-                      type="number"
+                      type="text"
+                      inputMode="numeric"
                       aria-label={`Events for ${mark.aayah}`}
-                      min="0"
-                      value={mark.events}
+                      value={
+                        editing?.aayah === mark.aayah
+                          ? editing.value
+                          : mark.events
+                      }
+                      placeholder={String(mark.events)}
                       disabled={status === 'saving'}
+                      onFocus={() =>
+                        setEditing({ aayah: mark.aayah, value: '' })
+                      }
+                      onClick={() =>
+                        setEditing({ aayah: mark.aayah, value: '' })
+                      }
+                      onBlur={() => setEditing(undefined)}
                       onChange={(event) => {
-                        const events = event.currentTarget.valueAsNumber || 0
+                        const value = event.currentTarget.value
+                        const events = Number(value)
+
+                        if (
+                          !/^\d*$/.test(value) ||
+                          !Number.isSafeInteger(events)
+                        )
+                          return
+
+                        setEditing({ aayah: mark.aayah, value })
                         setDraft((current) =>
                           current.map((item) =>
                             item.aayah === mark.aayah

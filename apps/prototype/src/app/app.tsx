@@ -15,6 +15,7 @@ import {
 import {
   guestSession,
   PrototypeLayout,
+  PrototypePageMenu,
   PrototypeToolbarSlot,
 } from './prototype-layout'
 import { PrototypeHome } from './prototype-home'
@@ -386,9 +387,9 @@ function PrototypeRoute({
 
   if (route === 'quran') {
     const toolbar = (
-      <header>
+      <PrototypePageMenu>
         <PrototypeToolbarSlot />
-      </header>
+      </PrototypePageMenu>
     )
 
     return (
