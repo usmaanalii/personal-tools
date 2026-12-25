@@ -18,9 +18,11 @@ test('reloads the calendar with blocked fonts and returns keyboard focus to the 
     name: 'Page 291, 23 December: Overdue',
   })
   await expect(cell).toBeVisible()
-  await page.getByRole('button', { name: 'Page menu' }).press('Enter')
+  const menu = page.getByRole('button', { name: 'Page menu' })
+  await menu.press('Enter')
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
   await page.keyboard.press('Escape')
+  await expect(menu).toBeFocused()
   await expect
     .poll(() => slabRequests.some((url) => url.includes('RobotoSlab')))
     .toBe(true)
