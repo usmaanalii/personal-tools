@@ -48,15 +48,31 @@ function toLearnedWord({ occurrence, learned_at }: z.infer<typeof learnedRow>) {
   return { occurrence, learnedAt: learned_at }
 }
 
-export function createLearningStorage({
-  supabaseUrl,
-  publicKey,
-  serviceRoleKey,
-}: StorageConfig) {
+export function createLearningStorage(
+  { supabaseUrl, publicKey, serviceRoleKey }: StorageConfig,
+  {
+    authorization,
+    ownerId,
+  }: { readonly authorization: string; readonly ownerId: string },
+) {
+  const reader = { apikey: publicKey, authorization }
+  const writer = {
+    apikey: serviceRoleKey,
+    authorization: `Bearer ${serviceRoleKey}`,
+  }
+
+  const credentials = {
+    library_search: reader,
+    library_page: reader,
+    known_keys: reader,
+    learn_word: writer,
+    remove_word: writer,
+    undo_remove_word: writer,
+  }
+
   async function rpc(
-    operation: string,
+    operation: keyof typeof credentials,
     args: Readonly<Record<string, unknown>>,
-    userAuthorization?: string,
   ): Promise<unknown> {
     const response = await fetch(
       new URL(
@@ -66,8 +82,7 @@ export function createLearningStorage({
       {
         method: 'POST',
         headers: {
-          apikey: userAuthorization ? publicKey : serviceRoleKey,
-          authorization: userAuthorization ?? `Bearer ${serviceRoleKey}`,
+          ...credentials[operation],
           'content-type': 'application/json',
         },
         redirect: 'error',
@@ -82,37 +97,46 @@ export function createLearningStorage({
 
   return {
     async searchLibrary(
-      authorization: string,
       search: VocabularyLibraryQuery & Partial<LibrarySearchBoundary>,
     ) {
-      return librarySearchPage.parse(
-        await rpc('library_search', { search }, authorization),
+      const page = librarySearchPage.parse(
+        await rpc('library_search', { search }),
       )
+
+      if ('stale' in page) return page
+
+      return {
+        rows: page.rows.map(({ identity_key, meaning, group, ...row }) => ({
+          ...toLearnedWord(row),
+          identityKey: identity_key,
+          meaning,
+          group,
+        })),
+        totalLearned: page.total_learned,
+        hasUnavailableAnnotations: page.has_unavailable_annotations,
+        chapters: page.chapters,
+        revision: page.revision,
+      }
     },
-    async libraryPage(
-      authorization: string,
-      limit: number,
-      afterKey: string | null,
-    ) {
-      return libraryPage.parse(
-        await rpc(
-          'library_page',
-          { page_limit: limit, after_key: afterKey },
-          authorization,
-        ),
+    async libraryPage(limit: number, afterKey: string | null) {
+      const page = libraryPage.parse(
+        await rpc('library_page', { page_limit: limit, after_key: afterKey }),
       )
+
+      return {
+        rows: page.rows.map(({ identity_key, ...row }) => ({
+          ...toLearnedWord(row),
+          identityKey: identity_key,
+        })),
+        totalLearned: page.total_learned,
+      }
     },
-    async knownKeys(authorization: string, candidates: readonly string[]) {
+    async knownKeys(candidates: readonly string[]) {
       return z
         .array(VocabularyArabicKeySchema)
-        .parse(await rpc('known_keys', { candidates }, authorization))
+        .parse(await rpc('known_keys', { candidates }))
     },
-    async learn(
-      ownerId: string,
-      key: string,
-      version: number,
-      occurrence: string,
-    ) {
+    async learn(key: string, version: number, occurrence: string) {
       const row = learnedRow.parse(
         await rpc('learn_word', {
           owner_id: ownerId,
@@ -124,7 +148,7 @@ export function createLearningStorage({
 
       return toLearnedWord(row)
     },
-    async remove(ownerId: string, key: string) {
+    async remove(key: string) {
       return z
         .uuid()
         .nullable()
@@ -135,7 +159,7 @@ export function createLearningStorage({
           }),
         )
     },
-    async undo(ownerId: string, key: string, removalId: string) {
+    async undo(key: string, removalId: string) {
       const row = undoRow.parse(
         await rpc('undo_remove_word', {
           owner_id: ownerId,

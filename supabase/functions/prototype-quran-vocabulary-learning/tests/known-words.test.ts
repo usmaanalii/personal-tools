@@ -14,6 +14,69 @@ import {
   supabaseUrl,
 } from '../test-utils/learning.ts'
 
+test('concurrent status and removal requests use the reader’s session and the verified writer’s account separately', async () => {
+  const endpoint = createTestLearningEndpoint()
+  const writerToken = 'Bearer second-session'
+  const writerId = '18300000-0000-4000-8000-000000000002'
+  const removalId = '18300000-0000-4000-8000-000000000099'
+
+  server.use(
+    http.get(`${supabaseUrl}/auth/v1/user`, ({ request }) =>
+      HttpResponse.json({
+        id:
+          request.headers.get('authorization') === writerToken
+            ? writerId
+            : ownerId,
+        is_anonymous: false,
+      }),
+    ),
+    http.post(
+      `${supabaseUrl}/rest/v1/rpc/prototype_quran_vocabulary__known_keys`,
+      ({ request }) => {
+        expect(request.headers.get('apikey')).toBe('test-public-key')
+        expect(request.headers.get('authorization')).toBe(authorization)
+
+        return HttpResponse.json([identity])
+      },
+    ),
+    http.post(
+      `${supabaseUrl}/rest/v1/rpc/prototype_quran_vocabulary__remove_word`,
+      async ({ request }) => {
+        expect(request.headers.get('apikey')).toBe('test-service-key')
+        expect(request.headers.get('authorization')).toBe(
+          'Bearer test-service-key',
+        )
+        expect(await request.json()).toEqual({
+          owner_id: writerId,
+          word_key: identity,
+        })
+
+        return HttpResponse.json(removalId)
+      },
+    ),
+  )
+
+  const [status, removal] = await Promise.all([
+    endpoint(
+      buildResourceRequest('/status', {
+        method: 'POST',
+        body: JSON.stringify({ occurrences: [occurrence] }),
+      }),
+    ),
+    endpoint(
+      buildResourceRequest(`/${occurrence}/removals`, {
+        method: 'POST',
+        token: writerToken,
+      }),
+    ),
+  ])
+
+  expect(await status.json()).toEqual({
+    items: [{ occurrence, status: 'known' }],
+  })
+  expect(await removal.json()).toEqual({ removalId })
+})
+
 test('returns 200 and an undo receipt when the owner removes a word without a translation', async () => {
   const endpoint = createTestLearningEndpoint({ meanings: {} })
   const removalId = '18300000-0000-4000-8000-000000000099'

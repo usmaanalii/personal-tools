@@ -89,8 +89,6 @@ function problem(code: keyof typeof problemStatuses, detail: string) {
 
 export function createVocabularyLearningEndpoint(config: Configuration) {
   const { supabaseUrl, publicKey, allowedOrigins } = config
-  const storage = createLearningStorage(config)
-  const learning = createLearningOperations(config, storage)
 
   async function authenticate(authorization: string) {
     const response = await fetch(new URL('/auth/v1/user', supabaseUrl), {
@@ -103,7 +101,10 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
     return response.ok ? user.safeParse(await response.json()).data : undefined
   }
 
-  async function handleStatus(request: Request, authorization: string) {
+  async function handleStatus(
+    request: Request,
+    learning: ReturnType<typeof createLearningOperations>,
+  ) {
     const input = VocabularyBatchRequestSchema.safeParse(
       await readVocabularyJson(request),
     )
@@ -112,14 +113,15 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
       return problem('INVALID_REQUEST', 'Send a valid occurrence batch.')
     }
 
-    const items = await learning.status(authorization, input.data.occurrences)
+    const items = await learning.status(input.data.occurrences)
 
     return json(VocabularyStatusResponseSchema.parse({ items }), 200)
   }
 
   async function handleLibrary(
     request: Request,
-    authorization: string,
+    learning: ReturnType<typeof createLearningOperations>,
+    searchLibrary: ReturnType<typeof createLearningStorage>['searchLibrary'],
     ownerId: string,
   ) {
     const params = new URL(request.url).searchParams
@@ -161,7 +163,7 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
           'Use a continuation from this library query.',
         )
 
-      const page = await storage.searchLibrary(authorization, {
+      const page = await searchLibrary({
         ...search,
         ...boundary,
       })
@@ -174,20 +176,12 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
 
       const {
         rows,
-        total_learned,
+        totalLearned,
         chapters,
-        has_unavailable_annotations,
+        hasUnavailableAnnotations,
         revision,
       } = page
-      const items = rows
-        .slice(0, pageLimit)
-        .map(({ identity_key, occurrence, learned_at, meaning, group }) => ({
-          identityKey: identity_key,
-          occurrence,
-          learnedAt: learned_at,
-          meaning,
-          group,
-        }))
+      const items = rows.slice(0, pageLimit)
       const lastItem = items.at(-1)
       const nextCursor =
         rows.length > pageLimit && lastItem
@@ -202,8 +196,8 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
         VocabularyLibrarySearchPageSchema.parse({
           items,
           chapters,
-          totalLearned: total_learned,
-          hasUnavailableAnnotations: has_unavailable_annotations,
+          totalLearned,
+          hasUnavailableAnnotations,
           nextCursor,
         }),
         200,
@@ -221,11 +215,7 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
       )
     }
 
-    const { nextKey, ...page } = await learning.libraryPage(
-      authorization,
-      pageLimit,
-      after,
-    )
+    const { nextKey, ...page } = await learning.libraryPage(pageLimit, after)
     const nextCursor = nextKey
       ? await encodeLibraryCursor(ownerId, pageLimit, nextKey)
       : null
@@ -239,11 +229,13 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
     authorization: string,
     ownerId: string,
   ) {
-    if (route.operation === 'status')
-      return handleStatus(request, authorization)
+    const storage = createLearningStorage(config, { authorization, ownerId })
+    const learning = createLearningOperations(config, storage)
+
+    if (route.operation === 'status') return handleStatus(request, learning)
 
     if (route.operation === 'library')
-      return handleLibrary(request, authorization, ownerId)
+      return handleLibrary(request, learning, storage.searchLibrary, ownerId)
 
     const occurrence = VocabularyOccurrenceSchema.safeParse(
       decodePathSegment(route.occurrence),
@@ -263,7 +255,7 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
     if (route.operation === 'remove') {
       return json(
         VocabularyRemovalReceiptSchema.parse(
-          await learning.remove(ownerId, occurrence.data),
+          await learning.remove(occurrence.data),
         ),
         200,
       )
@@ -280,16 +272,14 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
 
       return json(
         VocabularyLearnedWordSchema.parse(
-          await learning.undo(ownerId, occurrence.data, removalId.data),
+          await learning.undo(occurrence.data, removalId.data),
         ),
         200,
       )
     }
 
     return json(
-      VocabularyLearnedWordSchema.parse(
-        await learning.learn(ownerId, occurrence.data),
-      ),
+      VocabularyLearnedWordSchema.parse(await learning.learn(occurrence.data)),
       200,
     )
   }

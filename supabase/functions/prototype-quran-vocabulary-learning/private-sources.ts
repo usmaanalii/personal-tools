@@ -3,7 +3,7 @@ import { VocabularyOccurrenceSchema } from '../../../packages/api-contracts/src/
 import {
   cacheVocabularyIndex,
   loadVocabularyIndex,
-} from '../prototype-vocabulary-identities/batch.ts'
+} from '../_shared/vocabulary-index.ts'
 
 type Configuration = {
   readonly supabaseUrl: string

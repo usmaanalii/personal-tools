@@ -53,6 +53,11 @@ for (const [scenario, paths, expected] of [
     ['functions', 'biome'],
   ],
   [
+    'shared vocabulary index consumed by Prototype and Edge Functions',
+    ['supabase/functions/_shared/vocabulary-index.ts'],
+    ['prototype', 'pages', 'functions', 'biome'],
+  ],
+  [
     'local dictionary server',
     ['supabase/functions/quran-reader/index.ts'],
     ['prototype', 'pages', 'functions', 'biome'],

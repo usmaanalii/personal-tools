@@ -27,6 +27,12 @@ The release discovers these four functions from [Supabase config](../config.toml
 
 The catalogue uses the shared Zod schemas and the signed-in handlers' request schemas. Operation descriptions record rules that JSON Schema cannot express, such as tied continuation values or cross-field conditions. See [#202](https://github.com/usmaanalii/personal-tools/issues/202) for the retired Reader and Mushaf paths and their replacements.
 
+### Reuse a Reader or Learning operation
+
+For a single word, [word composition](quran-reader/word-composition.ts) accepts a word reader and optional morphology and dictionary readers. Each dictionary supplies only its [page operation](quran-reader/dictionary-pages.ts). The HTTP handler wires the same sources into standalone reads. A word reader has no dependency on dictionary coverage indexes.
+
+For personal learning, the [endpoint](prototype-quran-vocabulary-learning/endpoint.ts) verifies the session before it binds the account to [storage](prototype-quran-vocabulary-learning/storage.ts). Reads use the caller’s credentials. Only learn, remove and undo use the service role for writes. The [learning operations](prototype-quran-vocabulary-learning/learning.ts) take occurrences and removal receipts. Keep bearer tokens and database column names in the adapters.
+
 ### Change an operation
 
 Update the route declarations used by the handler and the matching operation in `scripts/api-docs/`. Reuse the handler's request and response schemas. Remove the catalogue entry when removing a route, and keep a deprecated entry while its compatibility route still serves requests. Changes to the public subset require owner approval.
