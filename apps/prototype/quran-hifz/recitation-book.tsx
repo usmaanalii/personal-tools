@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { AccountBook } from './account-book'
+import type { BookAccount } from './enrolment'
 import { MistakeHistory, Practice } from './mistake-history'
 import { ReviewMarks, type SavedReview } from './review-marks'
 import { LedgerProgression } from './ledger-progression'
@@ -57,13 +59,39 @@ type RecitationView =
 
 const saveLocally = async () => {}
 
-export function RecitationBook({
-  save = saveLocally,
-  initialView = 'Today',
-}: {
+type SampleProps = {
   readonly save?: () => Promise<void>
   readonly initialView?: RecitationView
+}
+
+export function RecitationBook({
+  accountId,
+  getToken,
+  ...sample
+}: SampleProps & {
+  readonly accountId?: string | undefined
+  readonly getToken?: BookAccount['getToken'] | undefined
 }) {
+  return (
+    <main className="recitation-book relative box-border min-h-dvh ps-(--book-gutter-start) pe-(--book-gutter-end) pt-[1.4rem] pb-8 font-[system-ui,sans-serif] leading-normal text-book-ink **:box-border selection:bg-book-wash selection:text-book-mark book-focus:outline-3 book-focus:outline-solid book-focus:outline-offset-2 book-focus:outline-book-mark">
+      <h1 className={bookTitle}>Recitation Book</h1>
+      {accountId && getToken ? (
+        <AccountBook
+          key={accountId}
+          accountId={accountId}
+          getToken={getToken}
+        />
+      ) : (
+        <SampleBook {...sample} />
+      )}
+    </main>
+  )
+}
+
+function SampleBook({
+  save = saveLocally,
+  initialView = 'Today',
+}: SampleProps) {
   const [selected, setSelected] = useState(291)
   const [enrolled, setEnrolled] = useState<
     readonly ReturnType<typeof buildPage>[]
@@ -146,8 +174,7 @@ export function RecitationBook({
   }, [flow])
 
   return (
-    <main className="recitation-book relative box-border min-h-dvh ps-(--book-gutter-start) pe-(--book-gutter-end) pt-[1.4rem] pb-8 font-[system-ui,sans-serif] leading-normal text-book-ink **:box-border selection:bg-book-wash selection:text-book-mark book-focus:outline-3 book-focus:outline-solid book-focus:outline-offset-2 book-focus:outline-book-mark">
-      <h1 className={bookTitle}>Recitation Book</h1>
+    <>
       <p className={`${paragraph} text-[0.8rem] text-book-muted`}>
         Sample book · changes last until you reload
       </p>
@@ -323,6 +350,6 @@ export function RecitationBook({
           onSaved={(review) => setReviews((current) => [...current, review])}
         />
       )}
-    </main>
+    </>
   )
 }

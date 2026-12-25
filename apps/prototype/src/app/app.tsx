@@ -275,7 +275,14 @@ function PrototypeRoute({
           />
         }
       >
-        <RecitationBook />
+        <RecitationBook
+          accountId={
+            session?.status === 'authenticated'
+              ? session.identity.id
+              : undefined
+          }
+          getToken={auth?.getVocabularyAccessToken}
+        />
       </Suspense>
     )
   }

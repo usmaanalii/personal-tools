@@ -462,9 +462,13 @@ Prototype's published pairs with the catalogue.
 
 ## Recitation Book
 
-Open `/quran-hifz/` under the configured Prototype base path. The sample book opens on the weekly calendar, where each due or overdue cell leads to Review marks. Progression shows the daily recitation period and the date spaced review starts. Mistake history opens the selected page’s practice when a review has enough events. Use New page below the calendar to try starting a page.
+Open `/quran-hifz/` under the configured Prototype base path. Sign in through **Page menu** and choose **New page**. Select QUL 1421H or Quran Foundation 1441H and enter the page number. Check the printed boundaries or edit the first and last aayah in `surah:aayah` form. A passage can cross a page or surah boundary and must include part of the selected page.
 
-The route uses an in-memory sample ledger. Reloading resets it. Its dates cover memorisation, six daily recitations and the start of stage 1–1. See [the Design History record](quran-hifz/design-history/recitation-book-ledger/decision.md) for the scope of the sample and the rendered examples.
+**Start today** records Day 1 as memorisation using the device’s local date. If confirmation fails, **Retry save** keeps the passage and date. Open the same account on another device to see the weekly calendar. Select a page to inspect its passage or choose a memorisation date to revisit an earlier week.
+
+Apply the Supabase migrations before deploying. The app uses the existing Prototype account configuration and the owner-only `prototype_hifz_pages` table. QUL reads bundled word references. Set `VITE_QURAN_COM_MUSHAF_HOSTED_URL` for Foundation pages beyond page 1. Edited passages use the Quran Reader chapter catalogue to check the aayah numbers.
+
+Guests and Storybook use a sample ledger that resets on reload. Its weekly calendar links to Review marks. Progression shows when spaced review starts, and Mistake history opens practice. [Design History and rendered examples](quran-hifz/design-history/recitation-book-ledger/decision.md)
 
 Run `pnpm --filter @scratch-pages/ui storybook` and open **Prototypes → Recitation Book** for the six screen examples and the empty, saving, failed save and completed states. Run `pnpm --filter prototype test quran-hifz` for interaction tests. The built Pages artifact can be checked with `pnpm test:pages quran-hifz.e2e.ts`.
 

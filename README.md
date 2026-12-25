@@ -8,6 +8,7 @@
 - [Prototype Privacy Policy](https://usmaanalii.github.io/personal-tools/privacy/)
 - [Prototype Terms of Use](https://usmaanalii.github.io/personal-tools/terms/)
 - [Quran reader](https://usmaanalii.github.io/personal-tools/quran/)
+- [Recitation Book](https://usmaanalii.github.io/personal-tools/quran-hifz/)
 - [Quran vocabulary reader (QA preview)](https://usmaanalii.github.io/personal-tools/quran-vocabulary/)
 - [Browse Surahs](https://usmaanalii.github.io/personal-tools/quran-vocabulary/surahs/)
 - [Learned vocabulary](https://usmaanalii.github.io/personal-tools/quran-vocabulary/library/)
@@ -39,7 +40,7 @@ The Mushaf layout lab offers Tarteel / QUL and Quran.com as reading sources. The
 
 ### Recitation Book prototype
 
-Try a weekly ledger for newly memorised pages, record a sample recitation and practise a passage. [Local route, Storybook examples and checks](apps/prototype/README.md#recitation-book)
+Sign in to save a newly memorised page and its passage, or try recitation and practice in the sample ledger. [Local route, Storybook examples and checks](apps/prototype/README.md#recitation-book)
 
 ### Study Library prototype
 

@@ -1,0 +1,314 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { expect, it, onTestFinished, vi } from 'vitest'
+import App from '../src/app/app'
+import { server } from '../src/test-server'
+import { getQulAssetUrl } from '../src/features/mushaf/mushaf.test-data'
+import pageTwo from '../public/qul/p2.json'
+import page291 from '../public/qul/p291.json'
+import { chapters } from '../quran/quran-fixtures.test-data'
+
+const backend = 'https://book.example.test'
+const endpoint = `${backend}/rest/v1/prototype_hifz_pages`
+const account = '22600000-0000-4000-8000-000000000001'
+
+function openBook() {
+  vi.stubEnv('VITE_SUPABASE_URL', backend)
+  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'public-key')
+  window.history.replaceState({}, '', `${import.meta.env.BASE_URL}quran-hifz/`)
+  onTestFinished(() => {
+    vi.unstubAllEnvs()
+    window.history.replaceState({}, '', '/')
+  })
+
+  server.use(
+    http.get(getQulAssetUrl('p2.json'), () => HttpResponse.json(pageTwo)),
+  )
+
+  return {
+    user: userEvent.setup(),
+    ...render(
+      <App
+        auth={{
+          observeSession(listener) {
+            listener({
+              status: 'authenticated',
+              identity: { id: account, label: 'Learner' },
+            })
+            return () => {}
+          },
+          getVocabularyAccessToken: async () => 'learner-token',
+          signIn: async () => {},
+          signOut: async () => {},
+        }}
+      />,
+    ),
+  }
+}
+
+it('starts the full QUL page as Day 1 and restores its local memorisation date after reopening', async () => {
+  const records: unknown[] = []
+  server.use(
+    http.get(endpoint, () => HttpResponse.json(records)),
+    http.post(endpoint, async ({ request }) => {
+      if (request.headers.get('authorization') !== 'Bearer learner-token')
+        return new HttpResponse(null, { status: 401 })
+      records.push(await request.json())
+      return new HttpResponse(null, { status: 201 })
+    }),
+  )
+
+  const { user, unmount } = openBook()
+  await user.click(await screen.findByRole('button', { name: 'New page' }))
+  await user.type(screen.getByRole('spinbutton', { name: 'Page' }), '2')
+
+  expect(await screen.findByText('QUL 1421H · Page 2 · 2:1–2:5')).toBeVisible()
+  expect(screen.getByLabelText('First aayah')).toHaveValue('2:1')
+  expect(screen.getByLabelText('Last aayah')).toHaveValue('2:5')
+
+  await user.click(screen.getByRole('button', { name: 'Start today' }))
+  await screen.findByText(/Day 1 · Memorisation/)
+
+  const date = new Date().toLocaleDateString('sv-SE')
+  expect(records).toEqual([
+    {
+      user_id: account,
+      edition: 'qul-1421h',
+      page: 2,
+      first_aayah: [2, 1],
+      last_aayah: [2, 5],
+      start_date: date,
+    },
+  ])
+
+  unmount()
+  openBook()
+
+  expect(await screen.findByText('QUL 1421H · Page 2 · 2:1–2:5')).toBeVisible()
+  expect(screen.getByText(`Day 1 · Memorisation · ${date}`)).toBeVisible()
+})
+
+it('keeps crossover edits after a lost response and retries once with page 291 as the primary page', async () => {
+  const attempts: unknown[] = []
+  server.use(
+    http.get(endpoint, () => HttpResponse.json([])),
+    http.get(getQulAssetUrl('p291.json'), () => HttpResponse.json(page291)),
+    http.get(`${backend}/functions/v1/quran-reader/v3/chapters`, () =>
+      HttpResponse.json({
+        items: [...chapters, { ...chapters[0], id: 17, verses: 111 }],
+      }),
+    ),
+    http.post(endpoint, async ({ request }) => {
+      attempts.push(await request.json())
+      if (attempts.length === 1) return HttpResponse.error()
+      return new HttpResponse(null, {
+        status: request.headers
+          .get('prefer')
+          ?.includes('resolution=ignore-duplicates')
+          ? 201
+          : 409,
+      })
+    }),
+  )
+
+  const { user } = openBook()
+  await user.click(await screen.findByRole('button', { name: 'New page' }))
+  await user.type(screen.getByLabelText('Page'), '291')
+  const first = await screen.findByLabelText('First aayah')
+  const last = screen.getByLabelText('Last aayah')
+  await user.clear(first)
+  await user.type(first, '17:86')
+  await user.clear(last)
+  await user.type(last, '17:97')
+  await user.click(screen.getByRole('button', { name: 'Start today' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(/save/i)
+  expect(first).toHaveValue('17:86')
+  expect(last).toHaveValue('17:97')
+  expect(screen.getByText('QUL 1421H · Page 291 · 17:87–17:96')).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Retry save' }))
+
+  expect(
+    await screen.findByText('QUL 1421H · Page 291 · 17:86–17:97'),
+  ).toBeVisible()
+  expect(attempts).toEqual([
+    expect.objectContaining({
+      page: 291,
+      first_aayah: [17, 86],
+      last_aayah: [17, 97],
+    }),
+    attempts[0],
+  ])
+})
+
+it('blocks reversed, nonexistent and unrelated passages before saving', async () => {
+  const save = vi.fn(() => new HttpResponse(null, { status: 201 }))
+  server.use(
+    http.get(endpoint, () => HttpResponse.json([])),
+    http.post(endpoint, save),
+    http.get(`${backend}/functions/v1/quran-reader/v3/chapters`, () =>
+      HttpResponse.json({ items: chapters }),
+    ),
+  )
+
+  const { user } = openBook()
+  await user.click(await screen.findByRole('button', { name: 'New page' }))
+  await user.type(screen.getByLabelText('Page'), '2')
+  const first = await screen.findByLabelText('First aayah')
+  const last = screen.getByLabelText('Last aayah')
+
+  for (const [start, end] of [
+    ['2:5', '2:1'],
+    ['2:1', '2:287'],
+    ['2:6', '2:7'],
+    ['2:1', '2:1e2'],
+  ] as const) {
+    await user.clear(first)
+    await user.type(first, start)
+    await user.clear(last)
+    await user.type(last, end)
+    await user.click(screen.getByRole('button', { name: 'Start today' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/valid.*page 2/i)
+  }
+
+  expect(save).not.toHaveBeenCalled()
+})
+
+it('replaces the QUL boundaries and saves the selected Foundation edition without loading fonts', async () => {
+  vi.stubEnv(
+    'VITE_QURAN_COM_MUSHAF_HOSTED_URL',
+    'https://edition.example.test/pages/1',
+  )
+  const saved: unknown[] = []
+  server.use(
+    http.get(endpoint, () => HttpResponse.json([])),
+    http.post(endpoint, async ({ request }) => {
+      saved.push(await request.json())
+      return new HttpResponse(null, { status: 201 })
+    }),
+    http.get('https://edition.example.test/pages/2', () =>
+      HttpResponse.json({
+        number: 2,
+        fontSha256: 'OXTiLz6xtzuffE4RjZqRvcPGtei7xMUBuytA1xf/XGo=',
+        lines: [
+          {
+            number: 3,
+            tokens: [
+              { kind: 'word', reference: '2:4:1', arabic: 'وَ', glyph: 'ﱁ' },
+              { kind: 'word', reference: '2:6:1', arabic: 'إِنَّ', glyph: 'ﱂ' },
+            ],
+          },
+        ],
+      }),
+    ),
+  )
+
+  const { user } = openBook()
+  await user.click(await screen.findByRole('button', { name: 'New page' }))
+  await user.type(screen.getByLabelText('Page'), '2')
+  await screen.findByText('QUL 1421H · Page 2 · 2:1–2:5')
+  await user.selectOptions(screen.getByLabelText('Mushaf source'), 'quran-com')
+
+  expect(
+    await screen.findByText('Quran Foundation 1441H · Page 2 · 2:4–2:6'),
+  ).toBeVisible()
+  expect(screen.getByLabelText('First aayah')).toHaveValue('2:4')
+  expect(screen.getByLabelText('Last aayah')).toHaveValue('2:6')
+
+  await user.click(screen.getByRole('button', { name: 'Start today' }))
+  await screen.findByText(/Day 1 · Memorisation/)
+
+  expect(saved).toEqual([
+    expect.objectContaining({
+      edition: 'foundation-1441h',
+      page: 2,
+      first_aayah: [2, 4],
+      last_aayah: [2, 6],
+    }),
+  ])
+})
+
+it('focuses New page, locks the pending save and returns focus to the calendar entry', async () => {
+  const pending = Promise.withResolvers<Response>()
+  server.use(
+    http.get(endpoint, () => HttpResponse.json([])),
+    http.post(endpoint, () => pending.promise),
+  )
+
+  const { user } = openBook()
+  await user.click(await screen.findByRole('button', { name: 'New page' }))
+
+  expect(screen.getByRole('heading', { name: 'New page' })).toHaveFocus()
+
+  await user.type(screen.getByLabelText('Page'), '2')
+  await user.click(await screen.findByRole('button', { name: 'Start today' }))
+
+  expect(screen.getByLabelText('Page')).toBeDisabled()
+  expect(screen.getByLabelText('Mushaf source')).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Back to Today' })).toBeDisabled()
+
+  pending.resolve(new HttpResponse(null, { status: 201 }))
+
+  expect(
+    await screen.findByRole('button', { name: 'Page 2', pressed: true }),
+  ).toHaveFocus()
+  expect(
+    screen.getByRole('region', { name: 'Weekly calendar' }),
+  ).toHaveTextContent('Memorisation')
+})
+
+it('reopens an earlier week and distinguishes two passages on the same page', async () => {
+  const stored = {
+    edition: 'qul-1421h',
+    page: 2,
+    first_aayah: [2, 1],
+    last_aayah: [2, 5],
+    start_date: '2026-12-25',
+  }
+  server.use(
+    http.get(endpoint, () =>
+      HttpResponse.json([
+        stored,
+        { ...stored, start_date: '2026-11-01' },
+        { ...stored, start_date: '2026-11-01', first_aayah: [1, 7] },
+      ]),
+    ),
+  )
+
+  const { user } = openBook()
+  await user.selectOptions(
+    await screen.findByLabelText('Memorisation date'),
+    '2026-11-01',
+  )
+  await user.click(
+    screen.getByRole('button', { name: 'Page 2, QUL 1421H, 1:7–2:5' }),
+  )
+
+  expect(screen.getByText('QUL 1421H · Page 2 · 1:7–2:5')).toBeVisible()
+  expect(screen.getByText('Day 1 · Memorisation · 2026-11-01')).toBeVisible()
+})
+
+it('explains invalid pages, clears old boundaries and returns focus when cancelled', async () => {
+  server.use(http.get(endpoint, () => HttpResponse.json([])))
+
+  const { user } = openBook()
+  await user.click(await screen.findByRole('button', { name: 'New page' }))
+  const page = screen.getByLabelText('Page')
+  await user.type(page, '2')
+  await screen.findByLabelText('First aayah')
+  await user.clear(page)
+  await user.type(page, '605')
+
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Enter a page from 1 to 604.',
+  )
+  expect(screen.queryByLabelText('First aayah')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Start today' })).toBeNull()
+
+  await user.click(screen.getByRole('button', { name: 'Back to Today' }))
+
+  expect(screen.getByRole('button', { name: 'New page' })).toHaveFocus()
+})
