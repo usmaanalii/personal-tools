@@ -53,12 +53,21 @@ export function createLearningStorage(
   {
     authorization,
     ownerId,
-  }: { readonly authorization: string; readonly ownerId: string },
+    signal,
+  }: {
+    readonly authorization: string
+    readonly ownerId: string
+    readonly signal: AbortSignal
+  },
 ) {
-  const reader = { apikey: publicKey, authorization }
+  const reader = { headers: { apikey: publicKey, authorization }, signal }
   const writer = {
-    apikey: serviceRoleKey,
-    authorization: `Bearer ${serviceRoleKey}`,
+    headers: {
+      apikey: serviceRoleKey,
+      authorization: `Bearer ${serviceRoleKey}`,
+    },
+    // After dispatch, cancellation cannot establish whether the write committed.
+    signal: null,
   }
 
   const credentials = {
@@ -74,6 +83,10 @@ export function createLearningStorage(
     operation: keyof typeof credentials,
     args: Readonly<Record<string, unknown>>,
   ): Promise<unknown> {
+    const access = credentials[operation]
+
+    signal.throwIfAborted()
+
     const response = await fetch(
       new URL(
         `/rest/v1/rpc/prototype_quran_vocabulary__${operation}`,
@@ -82,10 +95,11 @@ export function createLearningStorage(
       {
         method: 'POST',
         headers: {
-          ...credentials[operation],
+          ...access.headers,
           'content-type': 'application/json',
         },
         redirect: 'error',
+        signal: access.signal,
         body: JSON.stringify(args),
       },
     )

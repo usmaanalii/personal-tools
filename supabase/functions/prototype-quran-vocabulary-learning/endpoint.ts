@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { createReadSignal, waitForSource } from '../_shared/read-deadline.ts'
 import { buildProblemResponse } from '../../../packages/api-contracts/src/error.ts'
 import {
   VocabularyBatchRequestSchema,
@@ -25,9 +26,14 @@ import {
 import { matchLearningResource } from './routes.ts'
 import { createLearningStorage } from './storage.ts'
 
+type LearningSources = Parameters<typeof createLearningOperations>[0]
 type Configuration = Parameters<typeof createLearningStorage>[0] &
-  Parameters<typeof createLearningOperations>[0] & {
+  Pick<LearningSources, 'loadIndex'> & {
+    readonly loadMeanings: (
+      signal: AbortSignal,
+    ) => ReturnType<LearningSources['loadMeanings']>
     readonly allowedOrigins: readonly string[]
+    readonly timeoutMs?: number
   }
 
 const user = z.object({ id: z.uuid(), is_anonymous: z.literal(false) })
@@ -90,8 +96,9 @@ function problem(code: keyof typeof problemStatuses, detail: string) {
 export function createVocabularyLearningEndpoint(config: Configuration) {
   const { supabaseUrl, publicKey, allowedOrigins } = config
 
-  async function authenticate(authorization: string) {
+  async function authenticate(authorization: string, signal: AbortSignal) {
     const response = await fetch(new URL('/auth/v1/user', supabaseUrl), {
+      signal,
       headers: { apikey: publicKey, authorization },
       redirect: 'error',
     })
@@ -228,9 +235,20 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
     route: NonNullable<ReturnType<typeof matchLearningResource>>,
     authorization: string,
     ownerId: string,
+    signal: AbortSignal,
   ) {
-    const storage = createLearningStorage(config, { authorization, ownerId })
-    const learning = createLearningOperations(config, storage)
+    const storage = createLearningStorage(config, {
+      authorization,
+      ownerId,
+      signal,
+    })
+    const learning = createLearningOperations(
+      {
+        loadIndex: () => waitForSource(config.loadIndex(), signal),
+        loadMeanings: () => config.loadMeanings(signal),
+      },
+      storage,
+    )
 
     if (route.operation === 'status') return handleStatus(request, learning)
 
@@ -310,10 +328,11 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
     }
 
     const authorization = request.headers.get('authorization')
+    const signal = createReadSignal(request.signal, config.timeoutMs)
 
     try {
       const account = authorization?.startsWith('Bearer ')
-        ? await authenticate(authorization)
+        ? await authenticate(authorization, signal)
         : undefined
 
       if (!authorization || !account) {
@@ -323,7 +342,13 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
         )
       }
 
-      return await handleResource(request, route, authorization, account.id)
+      return await handleResource(
+        request,
+        route,
+        authorization,
+        account.id,
+        signal,
+      )
     } catch (error) {
       if (error instanceof OccurrenceUnavailable) {
         return problem(

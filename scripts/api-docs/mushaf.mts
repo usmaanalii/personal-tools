@@ -5,6 +5,10 @@ import {
   mushafPageSchema,
 } from '../../packages/api-contracts/src/quran-com-mushaf.ts'
 import { apiError, jsonResponse } from './responses.mts'
+import {
+  mushafReadMethod,
+  mushafReadPath,
+} from '../../supabase/functions/quran-com-mushaf/read.ts'
 
 const readAccess = {
   security: [],
@@ -12,11 +16,20 @@ const readAccess = {
 }
 const errors = {
   403: { description: 'Origin rejected. Empty body.' },
+  405: {
+    ...apiError('Only GET is accepted. OPTIONS preflight is unsupported.'),
+    headers: {
+      Allow: {
+        required: true,
+        schema: { type: 'string', const: mushafReadMethod },
+      },
+    },
+  },
   503: apiError('The retained page is unavailable.'),
 }
 
 export const mushafPaths = {
-  '/functions/v1/quran-com-mushaf/pages/{page}': {
+  [`/functions/v1/quran-com-mushaf${mushafReadPath}`]: {
     get: {
       ...readAccess,
       operationId: 'getMushafPage',

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { defaultReadTimeoutMs } from '../_shared/read-deadline.ts'
 import { VocabularyOccurrenceSchema } from '../../../packages/api-contracts/src/quran-vocabulary.ts'
 import {
   cacheVocabularyIndex,
@@ -9,6 +10,7 @@ type Configuration = {
   readonly supabaseUrl: string
   readonly serviceRoleKey: string
   readonly bucket: string
+  readonly timeoutMs?: number
 }
 
 const meaningsSchema = z.record(VocabularyOccurrenceSchema, z.string())
@@ -17,8 +19,9 @@ export function createPrivateVocabularySources({
   supabaseUrl,
   serviceRoleKey,
   bucket,
+  timeoutMs = defaultReadTimeoutMs,
 }: Configuration) {
-  async function read(name: string) {
+  async function read(name: string, signal: AbortSignal) {
     const response = await fetch(
       new URL(
         `/storage/v1/object/authenticated/${encodeURIComponent(bucket)}/${name}`,
@@ -30,6 +33,7 @@ export function createPrivateVocabularySources({
           authorization: `Bearer ${serviceRoleKey}`,
         },
         redirect: 'error',
+        signal,
       },
     )
 
@@ -39,10 +43,14 @@ export function createPrivateVocabularySources({
   }
 
   return {
-    loadIndex: cacheVocabularyIndex(() => loadVocabularyIndex(read)),
-    async loadMeanings() {
+    loadIndex: cacheVocabularyIndex(() => {
+      const signal = AbortSignal.timeout(timeoutMs)
+
+      return loadVocabularyIndex((name) => read(name, signal))
+    }),
+    async loadMeanings(signal = AbortSignal.timeout(timeoutMs)) {
       return meaningsSchema.parse(
-        JSON.parse(await read('english-wbw-translation.json')),
+        JSON.parse(await read('english-wbw-translation.json', signal)),
       )
     },
   }

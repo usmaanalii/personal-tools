@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { createReadSignal } from '../_shared/read-deadline.ts'
 import { buildApiErrorResponse } from '../../../packages/api-contracts/src/error.ts'
 import {
   mushafPageNumberSchema,
@@ -9,6 +10,7 @@ type Config = {
   readonly databaseUrl: string
   readonly serviceKey: string
   readonly origins: readonly string[]
+  readonly timeoutMs?: number
 }
 
 const publication = z.object({
@@ -66,6 +68,7 @@ export function createMushafReadHandler(config: Config) {
 
     try {
       const response = await fetch(target, {
+        signal: createReadSignal(request.signal, config.timeoutMs),
         headers: {
           apikey: config.serviceKey,
           Accept: 'application/json',

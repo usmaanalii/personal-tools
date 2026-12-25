@@ -47,6 +47,7 @@ const rootInputs = new Map([
   ['supabase/functions/package.json', generators],
   ['supabase/functions/prototype-vocabulary-identities/batch.ts', generators],
   ['supabase/functions/_shared/vocabulary-index.ts', generators],
+  ['supabase/functions/_shared/read-deadline.ts', generators],
 ])
 
 const prefixes = [

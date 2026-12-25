@@ -1,5 +1,5 @@
 import { readDocumentedJson } from '../../tests/openapi.ts'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
 import { mushafPageSchema } from '../../../../packages/api-contracts/src/quran-com-mushaf.ts'
 import { createMushafReadHandler } from '../read.ts'
@@ -11,7 +11,7 @@ const base = 'https://edge.example/functions/v1/quran-com-mushaf'
 const endpoint = `${base}/pages/1`
 const store = `${databaseUrl}/rest/v1/rpc/quran_mushaf_read_page`
 
-function buildReadFixture() {
+function buildReadFixture(timeoutMs?: number) {
   const page = mushafPageSchema.parse({
     number: 1,
     fontSha256: 'OXTiLz6xtzuffE4RjZqRvcPGtei7xMUBuytA1xf/XGo=',
@@ -28,10 +28,73 @@ function buildReadFixture() {
     databaseUrl,
     serviceKey: 'fixture-key',
     origins: [appOrigin],
+    ...(timeoutMs !== undefined && { timeoutMs }),
   })
 
   return { handle, page }
 }
+
+it('cancels the page read and returns 503 when the caller disconnects', async () => {
+  const { handle, page } = buildReadFixture()
+  const started = Promise.withResolvers<AbortSignal>()
+  const release = Promise.withResolvers<void>()
+  const controller = new AbortController()
+
+  server.use(
+    http.get(store, async ({ request }) => {
+      started.resolve(request.signal)
+      await release.promise
+
+      return HttpResponse.json({
+        page,
+        last_synced_at: new Date().toISOString(),
+      })
+    }),
+  )
+
+  const pending = handle(
+    new Request(endpoint, {
+      headers: { Origin: appOrigin },
+      signal: controller.signal,
+    }),
+  )
+
+  const upstream = await started.promise
+  controller.abort()
+  release.resolve()
+  const response = await pending
+
+  expect(upstream.aborted).toBe(true)
+  expect(response.status).toBe(503)
+  expect(await response.json()).toEqual({
+    error: 'Mushaf page 1 is unavailable.',
+  })
+})
+
+it('returns 503 instead of a late publication after the read deadline', async () => {
+  const { handle, page } = buildReadFixture(25)
+
+  server.use(
+    http.get(store, async () => {
+      await delay(100)
+
+      return HttpResponse.json({
+        page,
+        last_synced_at: new Date().toISOString(),
+      })
+    }),
+  )
+
+  const response = await handle(
+    new Request(endpoint, { headers: { Origin: appOrigin } }),
+  )
+
+  expect(response.status).toBe(503)
+  expect(response.headers.get('Cache-Control')).toBe('no-store')
+  expect(await response.json()).toEqual({
+    error: 'Mushaf page 1 is unavailable.',
+  })
+})
 
 it('returns 404 for the retired first-page path', async () => {
   const { handle, page } = buildReadFixture()
@@ -173,16 +236,21 @@ it('returns 404 for a numbered page outside the edition', async () => {
   expect(response.status).toBe(404)
 })
 
-it('rejects POST even when a page is available', async () => {
-  const { handle } = buildReadFixture()
+it.each(['POST', 'OPTIONS'])(
+  'returns documented 405 with Allow GET for %s from an allowed origin',
+  async (method) => {
+    const { handle } = buildReadFixture()
+    const read = new Request(endpoint, { headers: { Origin: appOrigin } })
 
-  const response = await handle(
-    new Request(endpoint, { method: 'POST', headers: { Origin: appOrigin } }),
-  )
+    const response = await handle(new Request(read, { method }))
 
-  expect(response.status).toBe(405)
-  expect(response.headers.get('Allow')).toBe('GET')
-})
+    expect(response.status).toBe(405)
+    expect(response.headers.get('Allow')).toBe('GET')
+    expect(await readDocumentedJson(read, response)).toEqual({
+      error: 'Method not allowed.',
+    })
+  },
+)
 
 it('returns an unavailable response when the data store rejects the read', async () => {
   const { handle } = buildReadFixture()
