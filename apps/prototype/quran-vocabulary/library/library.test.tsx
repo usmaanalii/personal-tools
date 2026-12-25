@@ -150,7 +150,7 @@ function libraryResponse(
 
 test('returns the recent library page and chapter options when only a page size is supplied', async () => {
   mockVocabularyPage({ meanings: {} })
-  const client = createLearningClient(readerAuth.getVocabularyAccessToken)
+  const client = createLearningClient(readerAuth.getAccountAccessToken)
   const entry = buildEntry()
   mockLibrary((params) => {
     if (!params.has('sort'))

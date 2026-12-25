@@ -30,7 +30,7 @@ export function renderStudyLibraryPage(url: string) {
 
             return () => {}
           },
-          getVocabularyAccessToken: async () => 'account-token',
+          getAccountAccessToken: async () => 'account-token',
           signIn: async () => {},
           signOut: async () => {},
         }}

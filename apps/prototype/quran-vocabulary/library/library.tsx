@@ -33,7 +33,7 @@ type Removal = {
   readonly removalId: string
 }
 
-type GetAccessToken = NonNullable<ReaderAuth['getVocabularyAccessToken']>
+type GetAccessToken = NonNullable<ReaderAuth['getAccountAccessToken']>
 
 function getLibraryResults({
   pages,
@@ -58,7 +58,7 @@ function getLibraryResults({
 export default function VocabularyLibrary({
   getAccessToken,
 }: {
-  readonly getAccessToken: ReaderAuth['getVocabularyAccessToken']
+  readonly getAccessToken: ReaderAuth['getAccountAccessToken']
 }) {
   const session = usePrototypeSession()
   const enabled = import.meta.env.VITE_QURAN_VOCABULARY_LEARNING === 'true'

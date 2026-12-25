@@ -181,7 +181,7 @@ export function createSupabaseAuth({
 
   return {
     callback,
-    async getVocabularyAccessToken(accountId: string) {
+    async getAccountAccessToken(accountId: string) {
       const { data, error } = await client.getSession()
 
       if (error || data.session?.user.id !== accountId) {
@@ -256,6 +256,6 @@ export function createSupabaseAuth({
       readonly callback: Promise<CallbackResult> | undefined
       readonly deletionCallback: Promise<DeletionCallbackResult> | undefined
       readonly deletion: AccountDeletion | undefined
-      readonly getVocabularyAccessToken: (accountId: string) => Promise<string>
+      readonly getAccountAccessToken: (accountId: string) => Promise<string>
     }
 }

@@ -256,7 +256,7 @@ function PrototypeRoute({
               ? session.identity.id
               : undefined
           }
-          getToken={auth?.getVocabularyAccessToken}
+          getToken={auth?.getAccountAccessToken}
         />
       </Suspense>
     )
@@ -272,7 +272,7 @@ function PrototypeRoute({
           />
         }
       >
-        <StudyLibraryPage getAccessToken={auth?.getVocabularyAccessToken} />
+        <StudyLibraryPage getAccessToken={auth?.getAccountAccessToken} />
       </Suspense>
     )
   }
@@ -287,7 +287,7 @@ function PrototypeRoute({
           />
         }
       >
-        <VocabularyLibrary getAccessToken={auth?.getVocabularyAccessToken} />
+        <VocabularyLibrary getAccessToken={auth?.getAccountAccessToken} />
       </Suspense>
     )
   }
@@ -328,7 +328,7 @@ function PrototypeRoute({
           key={
             session?.status === 'authenticated' ? session.identity.id : 'guest'
           }
-          getAccessToken={auth?.getVocabularyAccessToken}
+          getAccessToken={auth?.getAccountAccessToken}
         />
       </Suspense>
     )

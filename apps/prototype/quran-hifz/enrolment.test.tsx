@@ -13,6 +13,14 @@ const backend = 'https://book.example.test'
 const endpoint = `${backend}/rest/v1/prototype_hifz_pages`
 const account = '22600000-0000-4000-8000-000000000001'
 
+function bookResponse(records: readonly unknown[]) {
+  const count = records.length
+
+  return HttpResponse.json(records, {
+    headers: { 'Content-Range': count ? `0-${count - 1}/${count}` : '*/0' },
+  })
+}
+
 function openBook() {
   vi.stubEnv('VITE_SUPABASE_URL', backend)
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'public-key')
@@ -38,7 +46,7 @@ function openBook() {
             })
             return () => {}
           },
-          getVocabularyAccessToken: async () => 'learner-token',
+          getAccountAccessToken: async () => 'learner-token',
           signIn: async () => {},
           signOut: async () => {},
         }}
@@ -47,10 +55,93 @@ function openBook() {
   }
 }
 
+it('shows both pages when the server returns one enrolment per ordered request', async () => {
+  const start_date = new Date().toLocaleDateString('sv-SE')
+  const records = [
+    {
+      edition: 'qul-1421h',
+      page: 2,
+      first_aayah: [2, 1],
+      last_aayah: [2, 5],
+      start_date,
+    },
+    {
+      edition: 'qul-1421h',
+      page: 3,
+      first_aayah: [2, 6],
+      last_aayah: [2, 16],
+      start_date,
+    },
+  ]
+
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      const query = new URL(request.url).searchParams
+      const offset = Number(query.get('offset'))
+
+      if (
+        query.get('user_id') !== `eq.${account}` ||
+        query.get('order') !==
+          'start_date.desc,page.asc,edition.asc,first_aayah.asc,last_aayah.asc' ||
+        query.get('select') !==
+          'edition,page,first_aayah,last_aayah,start_date' ||
+        query.get('limit') !== '100' ||
+        request.headers.get('prefer') !== 'count=exact' ||
+        !records[offset]
+      )
+        return new HttpResponse(null, { status: 400 })
+
+      return HttpResponse.json([records[offset]], {
+        status: 206,
+        headers: { 'Content-Range': `${offset}-${offset}/${records.length}` },
+      })
+    }),
+  )
+
+  openBook()
+
+  expect(await screen.findByRole('button', { name: 'Page 2' })).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Page 3' })).toBeVisible()
+})
+
+it.each([
+  { failure: 'repeats the first range', status: 206, range: '0-0/2' },
+  { failure: 'omits the requested count', status: 200, range: undefined },
+])(
+  'shows a load error instead of a partial book when the server $failure',
+  async ({ status, range }) => {
+    const record = {
+      edition: 'qul-1421h',
+      page: 2,
+      first_aayah: [2, 1],
+      last_aayah: [2, 5],
+      start_date: new Date().toLocaleDateString('sv-SE'),
+    }
+
+    server.use(
+      http.get(endpoint, () =>
+        HttpResponse.json([record], {
+          status,
+          headers: range ? { 'Content-Range': range } : {},
+        }),
+      ),
+    )
+
+    openBook()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Couldn’t open your book',
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Page 2' }),
+    ).not.toBeInTheDocument()
+  },
+)
+
 it('starts the full QUL page as Day 1 and restores its local memorisation date after reopening', async () => {
   const records: unknown[] = []
   server.use(
-    http.get(endpoint, () => HttpResponse.json(records)),
+    http.get(endpoint, () => bookResponse(records)),
     http.post(endpoint, async ({ request }) => {
       if (request.headers.get('authorization') !== 'Bearer learner-token')
         return new HttpResponse(null, { status: 401 })
@@ -92,7 +183,7 @@ it('starts the full QUL page as Day 1 and restores its local memorisation date a
 it('keeps crossover edits after a lost response and retries once with page 291 as the primary page', async () => {
   const attempts: unknown[] = []
   server.use(
-    http.get(endpoint, () => HttpResponse.json([])),
+    http.get(endpoint, () => bookResponse([])),
     http.get(getQulAssetUrl('p291.json'), () => HttpResponse.json(page291)),
     http.get(`${backend}/functions/v1/quran-reader/v3/chapters`, () =>
       HttpResponse.json({
@@ -146,7 +237,7 @@ it('keeps crossover edits after a lost response and retries once with page 291 a
 it('blocks reversed, nonexistent and unrelated passages before saving', async () => {
   const save = vi.fn(() => new HttpResponse(null, { status: 201 }))
   server.use(
-    http.get(endpoint, () => HttpResponse.json([])),
+    http.get(endpoint, () => bookResponse([])),
     http.post(endpoint, save),
     http.get(`${backend}/functions/v1/quran-reader/v3/chapters`, () =>
       HttpResponse.json({ items: chapters }),
@@ -184,7 +275,7 @@ it('replaces the QUL boundaries and saves the selected Foundation edition withou
   )
   const saved: unknown[] = []
   server.use(
-    http.get(endpoint, () => HttpResponse.json([])),
+    http.get(endpoint, () => bookResponse([])),
     http.post(endpoint, async ({ request }) => {
       saved.push(await request.json())
       return new HttpResponse(null, { status: 201 })
@@ -234,7 +325,7 @@ it('replaces the QUL boundaries and saves the selected Foundation edition withou
 it('focuses New page, locks the pending save and returns focus to the calendar entry', async () => {
   const pending = Promise.withResolvers<Response>()
   server.use(
-    http.get(endpoint, () => HttpResponse.json([])),
+    http.get(endpoint, () => bookResponse([])),
     http.post(endpoint, () => pending.promise),
   )
 
@@ -270,7 +361,7 @@ it('reopens an earlier week and distinguishes two passages on the same page', as
   }
   server.use(
     http.get(endpoint, () =>
-      HttpResponse.json([
+      bookResponse([
         stored,
         { ...stored, start_date: '2026-11-01' },
         { ...stored, start_date: '2026-11-01', first_aayah: [1, 7] },
@@ -292,7 +383,7 @@ it('reopens an earlier week and distinguishes two passages on the same page', as
 })
 
 it('explains invalid pages, clears old boundaries and returns focus when cancelled', async () => {
-  server.use(http.get(endpoint, () => HttpResponse.json([])))
+  server.use(http.get(endpoint, () => bookResponse([])))
 
   const { user } = openBook()
   await user.click(await screen.findByRole('button', { name: 'New page' }))
@@ -321,7 +412,7 @@ it('shows independent daily readings, next due dates and entry into 1–1 across
 
   server.use(
     http.get(endpoint, () =>
-      HttpResponse.json([
+      bookResponse([
         {
           edition: 'qul-1421h',
           page: 3,
@@ -367,7 +458,7 @@ it('opens on the current week after missed readings and keeps the original day 8
 
   server.use(
     http.get(endpoint, () =>
-      HttpResponse.json([
+      bookResponse([
         {
           edition: 'qul-1421h',
           page: 2,
@@ -401,7 +492,7 @@ it('shows rest and reading days through 1–9, skips rest for the next due date 
 
   server.use(
     http.get(endpoint, () =>
-      HttpResponse.json([
+      bookResponse([
         {
           edition: 'qul-1421h',
           page: 2,

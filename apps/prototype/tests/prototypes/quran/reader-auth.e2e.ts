@@ -476,6 +476,10 @@ test('shows entry into 1–1 in the 1 November cell after signing in on simulate
   await mockGoogleSignIn(page, new URL('quran/', baseURL).href, 'book-fixture')
   await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
     route.fulfill({
+      headers: {
+        'Content-Range': '0-0/1',
+        'Access-Control-Expose-Headers': 'Content-Range',
+      },
       json: [
         {
           edition: 'qul-1421h',

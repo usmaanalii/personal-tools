@@ -23,11 +23,11 @@ import {
 import {
   type BookAccount,
   type Entry,
-  entry,
   describePage,
   getPassage,
+  listPages,
   loadPage,
-  requestPages,
+  startPage,
 } from './enrolment'
 
 const field =
@@ -377,11 +377,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
   const queryClient = useAccountQueryClient()
   const book = queryOptions({
     queryKey: ['hifz-pages', accountId],
-    queryFn: async ({ signal }) => {
-      const response = await requestPages({ accountId, getToken }, { signal })
-
-      return entry.array().parse(await response.json())
-    },
+    queryFn: ({ signal }) => listPages({ accountId, getToken }, signal),
   })
   const { data: pages, isError: failed } = useQuery(book, queryClient)
   const [adding, setAdding] = useState(false)
@@ -408,7 +404,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
           setAdding(false)
         }}
         onSave={async (record) => {
-          await requestPages({ accountId, getToken }, { record })
+          await startPage({ accountId, getToken }, record)
           queryClient.setQueryData(book.queryKey, [
             record,
             ...pages.filter((page) => pageKey(page) !== pageKey(record)),

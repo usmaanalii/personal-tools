@@ -4,6 +4,8 @@ Run `pnpm --filter prototype typecheck` to check browser code, scripts, Playwrig
 
 Vocabulary, Study Library and the Recitation Book use TanStack Query for authenticated reads. Each account screen has its own in-memory cache. The reader refreshes known words on focus and when restored from browser history. The library also refreshes on history restoration. Saves update or refresh the affected results after confirmation. See [state ownership](../../docs/application-architecture.md) for the cache rules.
 
+For a new signed-in prototype, pass the active account ID and `getAccountAccessToken` to the client that needs them. The [session adapter](src/app/supabase-auth.ts) checks that the session still belongs to that account before returning a token. Each feature can use this check independently of Vocabulary.
+
 Use the [shared icons and action labels](../../packages/ui/README.md#icons-and-actions) in each prototype. Give icon-only actions a specific accessible name and a 44px target. Keep the words when people need to know the destination, consequence or item they are choosing.
 
 | Prototype                                           | Action treatment                                                                                                   |
@@ -474,6 +476,8 @@ Use **Next week** and **Previous week** to follow a passage. Recite daily on day
 Apply the Supabase migrations before deploying. The app uses the existing Prototype account configuration and the owner-only `prototype_hifz_pages` table. QUL reads bundled word references. Set `VITE_QURAN_COM_MUSHAF_HOSTED_URL` for Foundation pages beyond page 1. Edited passages use the Quran Reader chapter catalogue to check the aayah numbers.
 
 The database checks each new passage against the selected edition. Foundation saves require the corresponding page in the [published database edition](../../docs/database/README.md#recitation-book). A local page-one preview alone cannot verify a save.
+
+The calendar calls `listPages(account, signal)` for the signed-in learner. The [enrolment client](quran-hifz/enrolment.ts) reads up to 100 passages at a time in a stable order. It checks each `Content-Range` against the first total before showing the book. A missing count, repeated range or changed total prompts a reload. The browser must be able to read that response header. Use `startPage(account, record)` to save a passage.
 
 Guests and Storybook use a sample ledger that resets on reload. Its weekly calendar links to Review marks. Progression shows the start date of every stage, and Mistake history opens practice. [Design History and rendered examples](quran-hifz/design-history/recitation-book-ledger/decision.md)
 

@@ -45,7 +45,7 @@ import { ReaderAlert } from './reader-alert'
 import { ReaderTools } from './reader-tools'
 
 type Context = {
-  readonly getAccessToken: ReaderAuth['getVocabularyAccessToken']
+  readonly getAccessToken: ReaderAuth['getAccountAccessToken']
 }
 
 const rootRoute = createRootRouteWithContext<Context>()({

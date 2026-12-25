@@ -37,7 +37,7 @@ export const readerAuth = {
   },
   signIn: async () => {},
   signOut: async () => {},
-  getVocabularyAccessToken: async () => sessionToken,
+  getAccountAccessToken: async () => sessionToken,
 } satisfies ReaderAuth
 
 export function buildSwitchableReaderAuth() {
@@ -53,7 +53,7 @@ export function buildSwitchableReaderAuth() {
 
       return () => listeners.delete(listener)
     },
-    getVocabularyAccessToken: async (ownerId) => `${ownerId}-session`,
+    getAccountAccessToken: async (ownerId) => `${ownerId}-session`,
     async signOut() {
       for (const notify of listeners) {
         notify({ status: 'guest' })

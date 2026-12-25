@@ -24,7 +24,7 @@ type AccountAction = {
 }
 
 export type ReaderAuth = Auth & {
-  readonly getVocabularyAccessToken?: (accountId: string) => Promise<string>
+  readonly getAccountAccessToken?: (accountId: string) => Promise<string>
   readonly callback?: Promise<CallbackResult> | undefined
   readonly requestEmailLink?: EmailLinkAuth['requestEmailLink'] | undefined
   readonly deletion?: AccountDeletion | undefined

@@ -11,7 +11,7 @@ export type BookAccount = {
 }
 
 const aayah = z.tuple([z.int().positive(), z.int().positive()])
-export const entry = z.object({
+const entry = z.object({
   edition: z.enum(['qul-1421h', 'foundation-1441h']),
   page: z.number().refine(validPage),
   first_aayah: aayah,
@@ -21,18 +21,29 @@ export const entry = z.object({
 
 export type Entry = z.infer<typeof entry>
 
-export async function requestPages(
+const pageBatchSize = 100
+
+async function requestPages(
   { accountId, getToken }: BookAccount,
-  options: { readonly record: Entry } | { readonly signal: AbortSignal },
+  options:
+    | { readonly record: Entry }
+    | { readonly signal: AbortSignal; readonly offset: number },
 ) {
   const record = 'record' in options ? options.record : undefined
   const config = getSupabaseConfig()
   if (!config) throw new Error('Missing Supabase configuration')
 
   const url = new URL('/rest/v1/prototype_hifz_pages', config.supabaseUrl)
-  if (!record) {
+
+  if ('offset' in options) {
     url.searchParams.set('user_id', `eq.${accountId}`)
-    url.searchParams.set('order', 'start_date.desc,page.asc')
+    url.searchParams.set('select', Object.keys(entry.shape).join(','))
+    url.searchParams.set(
+      'order',
+      'start_date.desc,page.asc,edition.asc,first_aayah.asc,last_aayah.asc',
+    )
+    url.searchParams.set('limit', String(pageBatchSize))
+    url.searchParams.set('offset', String(options.offset))
   }
 
   const response = await fetch(url, {
@@ -41,7 +52,7 @@ export async function requestPages(
     headers: {
       authorization: `Bearer ${await getToken(accountId)}`,
       apikey: config.supabasePublishableKey,
-      ...(record ? { Prefer: 'resolution=ignore-duplicates' } : {}),
+      Prefer: record ? 'resolution=ignore-duplicates' : 'count=exact',
       'Content-Type': 'application/json',
     },
     body: record ? JSON.stringify({ ...record, user_id: accountId }) : null,
@@ -49,6 +60,44 @@ export async function requestPages(
   if (!response.ok) throw new Error('Book request failed')
 
   return response
+}
+
+export async function listPages(account: BookAccount, signal: AbortSignal) {
+  let pages: readonly Entry[] = []
+  let total: number | undefined
+
+  while (true) {
+    const response = await requestPages(account, {
+      signal,
+      offset: pages.length,
+    })
+    const batch = entry
+      .array()
+      .max(pageBatchSize)
+      .parse(await response.json())
+    const range = response.headers.get('content-range')
+    const next = pages.length + batch.length
+
+    if (total === undefined && range === '*/0' && !batch.length) return []
+
+    total ??= Number(range?.split('/')[1])
+
+    if (
+      !Number.isSafeInteger(total) ||
+      !batch.length ||
+      next > total ||
+      range !== `${pages.length}-${next - 1}/${total}`
+    )
+      throw new Error('Incomplete book')
+
+    pages = [...pages, ...batch]
+
+    if (next === total) return pages
+  }
+}
+
+export async function startPage(account: BookAccount, record: Entry) {
+  await requestPages(account, { record })
 }
 
 export function describePage(record: Entry) {
