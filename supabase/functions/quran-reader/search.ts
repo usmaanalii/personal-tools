@@ -47,10 +47,12 @@ function findArabicMatches(
     return undefined
   if (name.replaceAll(/<\/?em>/gu, '') !== canonical) return undefined
 
-  return Array.from(name.matchAll(/<em>([^<>]+)<\/em>/gu), (match, index) => {
-    const start = match.index - index * '<em></em>'.length
+  const markupLength = '<em></em>'.length
 
-    return { start, end: start + match[1].length }
+  return Array.from(name.matchAll(/<em>[^<>]+<\/em>/gu), (match, index) => {
+    const start = match.index - index * markupLength
+
+    return { start, end: start + match[0].length - markupLength }
   })
 }
 
@@ -117,7 +119,9 @@ export async function searchVerses(
       return []
 
     seenKeys.add(hit.key)
-    const [chapterId, verse] = hit.key.split(':').map(Number)
+    const separator = hit.key.indexOf(':')
+    const chapterId = Number(hit.key.slice(0, separator))
+    const verse = Number(hit.key.slice(separator + 1))
     const chapter = chaptersById.get(chapterId)
 
     return chapter && verse <= chapter.verses ? [{ hit, chapter, verse }] : []

@@ -28,6 +28,7 @@
     "vite": "^8.4.2"
   },
   "scripts": {
+    "typecheck": "tsc --noEmit",
     "storybook": "storybook dev -p 6006",
     "build:storybook": "storybook build"
   }

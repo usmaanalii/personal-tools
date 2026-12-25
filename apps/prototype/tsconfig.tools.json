@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "ESNext.Array", "DOM", "DOM.Iterable"],
+    "allowJs": true
+  },
+  "include": [
+    "src/vite-env.d.ts",
+    "playwright*.ts",
+    "scripts/**/*.ts",
+    "tests/**/*.ts",
+    "tests/**/*.tsx"
+  ]
+}

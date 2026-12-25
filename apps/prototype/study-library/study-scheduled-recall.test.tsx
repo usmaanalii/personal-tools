@@ -214,11 +214,11 @@ it.each([
   async ({ timezone, start, nextMidnight }) => {
     const item = buildQuestion()
     server.use(http.get(questions, () => HttpResponse.json([item])))
-    const previousZone = process.env.TZ
-    process.env.TZ = timezone
+    const previousZone = process.env['TZ']
+    process.env['TZ'] = timezone
     onTestFinished(() => {
-      if (previousZone === undefined) delete process.env.TZ
-      else process.env.TZ = previousZone
+      if (previousZone === undefined) delete process.env['TZ']
+      else process.env['TZ'] = previousZone
     })
 
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })

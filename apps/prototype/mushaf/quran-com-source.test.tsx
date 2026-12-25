@@ -87,7 +87,7 @@ function mockEditionAndSetLocation(
     http.get(`${editionApi}/:page`, ({ params }) =>
       HttpResponse.json({
         ...makeRetainedPageOne('كَلِمَةٌ'),
-        number: Number(params.page),
+        number: Number(params['page']),
         fontSha256: fixtureFontDigest,
       }),
     ),

@@ -103,7 +103,7 @@ export function createDesignReviewStore(
 function getReviewAccess(session: Session | null): ReviewAccess {
   if (!session) return 'guest'
 
-  return session.user.app_metadata?.design_review_owner === true
+  return session.user.app_metadata?.['design_review_owner'] === true
     ? 'owner'
     : 'reader'
 }

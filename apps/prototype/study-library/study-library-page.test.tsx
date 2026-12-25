@@ -206,7 +206,7 @@ it('shows one saved question after retrying a save whose response was lost', asy
         return new HttpResponse(null, { status: 400 })
 
       if (saved.size === 0) {
-        saved.set(row.id, row)
+        saved.set(row['id'], row)
 
         return HttpResponse.error()
       }
@@ -214,7 +214,7 @@ it('shows one saved question after retrying a save whose response was lost', asy
       if (request.headers.get('prefer') !== 'resolution=ignore-duplicates')
         return new HttpResponse(null, { status: 409 })
 
-      saved.set(row.id, row)
+      saved.set(row['id'], row)
 
       return new HttpResponse(null, { status: 201 })
     }),

@@ -95,7 +95,7 @@ export function MushafPage({
   onWordActivate,
   onWordElement,
   onPageSwipe,
-  arrowKeyNavigation,
+  arrowKeyNavigation = false,
 }: MushafPageProps) {
   const knownDescriptionId = useId()
   const selected = useMemo(

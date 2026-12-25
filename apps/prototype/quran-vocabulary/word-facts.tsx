@@ -22,7 +22,7 @@ export function WordFacts({
   loadGrammar = loadWordGrammar,
 }: {
   readonly word: Word
-  readonly loadGrammar?: (word: Word, signal: AbortSignal) => Promise<Grammar>
+  readonly loadGrammar: typeof loadWordGrammar | undefined
 }) {
   const [open, setOpen] = useState(false)
   const [attempt, setAttempt] = useState(0)

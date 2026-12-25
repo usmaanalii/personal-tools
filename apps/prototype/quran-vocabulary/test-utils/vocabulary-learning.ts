@@ -145,7 +145,7 @@ export function mockVocabularyLearning({
     }),
     http.put(`${learnedWordsUrl}/:occurrence`, async ({ request, params }) =>
       request.headers.get('authorization') === `Bearer ${sessionToken}` &&
-      params.occurrence === occurrence &&
+      params['occurrence'] === occurrence &&
       (await request.text()) === '' &&
       learn
         ? learn()
@@ -156,7 +156,7 @@ export function mockVocabularyLearning({
       async ({ request, params }) => {
         if (
           request.headers.get('authorization') !== `Bearer ${sessionToken}` ||
-          params.occurrence !== occurrence ||
+          params['occurrence'] !== occurrence ||
           (await request.text()) !== '' ||
           !remove
         ) {
@@ -171,15 +171,15 @@ export function mockVocabularyLearning({
       async ({ request, params }) => {
         if (
           request.headers.get('authorization') !== `Bearer ${sessionToken}` ||
-          params.occurrence !== occurrence ||
-          typeof params.removalId !== 'string' ||
+          params['occurrence'] !== occurrence ||
+          typeof params['removalId'] !== 'string' ||
           (await request.text()) !== '' ||
           !undo
         ) {
           return new HttpResponse(null, { status: 400 })
         }
 
-        return undo(params.removalId)
+        return undo(params['removalId'])
       },
     ),
   )

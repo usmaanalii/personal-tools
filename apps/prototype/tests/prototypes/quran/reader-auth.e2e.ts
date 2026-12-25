@@ -360,7 +360,7 @@ test('restores root grouping and grammar matching selection after refresh and op
       const request = route.request()
       const headers = { 'access-control-allow-origin': '*' }
 
-      if (request.headers().authorization !== 'Bearer access-fixture') {
+      if (request.headers()['authorization'] !== 'Bearer access-fixture') {
         await route.fulfill({ status: 401, headers })
         return
       }

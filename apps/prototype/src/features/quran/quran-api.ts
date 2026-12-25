@@ -165,9 +165,18 @@ export async function lookupCoverage(
   return result
 }
 
+function getDictionaryParams({ root, lemma }: LaneRequest | MufradatRequest) {
+  const params = new URLSearchParams()
+
+  if (root) params.set('root', root)
+  if (lemma) params.set('lemma', lemma)
+
+  return params
+}
+
 export async function getLaneEntries(query: LaneRequest, signal: AbortSignal) {
   const input = LaneRequestSchema.parse(query)
-  const params = new URLSearchParams(Object.entries(input))
+  const params = getDictionaryParams(input)
   async function page(
     cursor?: string,
     previousRevision?: string,
@@ -211,7 +220,7 @@ export async function getMufradatEntries(
   signal: AbortSignal,
 ) {
   const input = MufradatRequestSchema.parse(query)
-  const params = new URLSearchParams(Object.entries(input))
+  const params = getDictionaryParams(input)
   const cursors = new Set<string>()
   const articles = new Map<string, MufradatArticle>()
 

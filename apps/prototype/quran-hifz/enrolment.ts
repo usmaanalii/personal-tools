@@ -23,8 +23,9 @@ export type Entry = z.infer<typeof entry>
 
 export async function requestPages(
   { accountId, getToken }: BookAccount,
-  record?: Entry,
+  options: { readonly record: Entry } | { readonly signal: AbortSignal },
 ) {
+  const record = 'record' in options ? options.record : undefined
   const config = getSupabaseConfig()
   if (!config) throw new Error('Missing Supabase configuration')
 
@@ -35,6 +36,7 @@ export async function requestPages(
   }
 
   const response = await fetch(url, {
+    signal: 'signal' in options ? options.signal : null,
     method: record ? 'POST' : 'GET',
     headers: {
       authorization: `Bearer ${await getToken(accountId)}`,

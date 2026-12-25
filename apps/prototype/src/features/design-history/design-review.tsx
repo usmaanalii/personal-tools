@@ -109,7 +109,7 @@ function DecisionEntry({
   imageLabel,
 }: {
   readonly decision: SavedDecision
-  readonly imageLabel?: string
+  readonly imageLabel: string | undefined
 }) {
   const anchor = `decision-${decision.id}`
 

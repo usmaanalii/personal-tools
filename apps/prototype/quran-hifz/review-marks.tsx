@@ -43,7 +43,7 @@ export function ReviewMarks({
 }: {
   readonly page: RecitationPageNumber
   readonly date: number
-  readonly finished?: SavedReview
+  readonly finished: SavedReview | undefined
   readonly sampleMarks: boolean
   readonly save: () => Promise<void>
   readonly onBack: () => void

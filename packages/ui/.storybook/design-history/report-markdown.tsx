@@ -13,7 +13,7 @@ function scrollTable(event: KeyboardEvent<HTMLElement>) {
   currentTarget.scrollBy({ left: key === 'ArrowRight' ? distance : -distance })
 }
 
-const options: ComponentProps<typeof Markdown>['options'] = {
+const options: NonNullable<ComponentProps<typeof Markdown>['options']> = {
   disableParsingRawHTML: true,
   createElement(tag, props, ...children) {
     if (tag !== 'table') return createElement(tag, props, ...children)

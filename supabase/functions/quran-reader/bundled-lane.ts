@@ -87,7 +87,10 @@ export function createBundledLaneReader(
       ? await new Response(
           new Blob([raw])
             .stream()
-            .pipeThrough(new DecompressionStream('gzip'), { signal }),
+            .pipeThrough(
+              new DecompressionStream('gzip'),
+              signal ? { signal } : {},
+            ),
         ).text()
       : new TextDecoder().decode(raw)
     return JSON.parse(text)
@@ -99,7 +102,7 @@ export function createBundledLaneReader(
   const page = async (
     query: LanePageRequest,
     signal: AbortSignal,
-  ): Promise<LanePageResponse & { match?: LaneMatch }> => {
+  ): Promise<LanePageResponse & { match: LaneMatch | undefined }> => {
     signal.throwIfAborted()
     const lookup = await loadCatalogue(signal)
     signal.throwIfAborted()

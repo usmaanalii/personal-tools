@@ -54,7 +54,7 @@ test('lists catalogue entries for the configured prototype routes', async ({
     await prototypeEntries
       .and(page.locator(`[href$="/docs/${entryId}--docs"]`))
       .click()
-    await expect(preview.getByRole('heading', { level: 1 })).toHaveText(title)
+    await expect(preview.getByRole('heading', { level: 1 })).toHaveText([title])
     const link = preview.getByRole('link', { name: 'Open prototype (new tab)' })
     await expect(link).toHaveAttribute('href', `../${route}/`)
     const url = await link.evaluate((anchor: HTMLAnchorElement) => anchor.href)
@@ -233,13 +233,13 @@ test('preserves Foundation fixture word positions as the viewport changes', asyn
 for (const [route, heading] of [
   ['./', 'Prototypes'],
   ['./quran/', 'Al-Fātiḥah'],
-]) {
+] as const) {
   test(`preserves direct loading and refresh of ${route} in the combined artifact`, async ({
     page,
   }) => {
     // Assembly risk: publishing the catalogue must retain each existing static entry and its assets.
     const hostedReader =
-      route === './quran/' && Boolean(process.env.PLAYWRIGHT_BASE_URL)
+      route === './quran/' && Boolean(process.env['PLAYWRIGHT_BASE_URL'])
     if (route === './quran/' && !hostedReader) await mockQuranContent(page)
     const name = hostedReader ? 'Al-Fatihah' : heading
     await page.goto(route)

@@ -24,7 +24,7 @@ test('catalogue command requires a supplied word snapshot for publication', () =
       '--fetch-foundation',
       'foundation.json',
     ],
-    { encoding: 'utf8', env: { PATH: process.env.PATH } },
+    { encoding: 'utf8', env: { PATH: process.env['PATH'] } },
   )
 
   expect(result.status).toBe(1)
@@ -124,7 +124,7 @@ test('the QUL catalogue command creates private annotation publication SQL', asy
   const result = spawnSync(
     process.execPath,
     ['--experimental-transform-types', script, '--qul', output],
-    { encoding: 'utf8', env: { PATH: process.env.PATH } },
+    { encoding: 'utf8', env: { PATH: process.env['PATH'] } },
   )
 
   expect(result.status, result.stderr).toBe(0)

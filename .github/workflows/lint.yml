@@ -33,7 +33,9 @@ jobs:
         if: steps.select.outputs.biome == 'true'
         with:
           node-version-file: .nvmrc
-          install-scope: root
+          install-scope: workspace
+      - run: pnpm typecheck:all
+        if: steps.select.outputs.biome == 'true'
       - run: pnpm exec biome lint . --error-on-warnings
         if: steps.select.outputs.biome == 'true'
       - run: pnpm format:check

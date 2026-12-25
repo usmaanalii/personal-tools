@@ -88,7 +88,7 @@ export function Practice({
 }: {
   readonly page: number
   readonly repetitions: number
-  readonly passage?: string
+  readonly passage: string | undefined
   readonly log: () => void
 }) {
   return (

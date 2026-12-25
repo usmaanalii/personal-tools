@@ -1,5 +1,9 @@
 # Prototype
 
+Run `pnpm --filter prototype typecheck` to check browser code, scripts, Playwright configuration and tests. Use `pnpm typecheck:all` from the workspace root to include Next.js and shared UI stories.
+
+Vocabulary, Study Library and the Recitation Book use TanStack Query for authenticated reads. Each account screen has its own in-memory cache. The reader refreshes known words on focus and when restored from browser history. The library also refreshes on history restoration. Saves update or refresh the affected results after confirmation. See [state ownership](../../docs/application-architecture.md) for the cache rules.
+
 Use the [shared icons and action labels](../../packages/ui/README.md#icons-and-actions) in each prototype. Give icon-only actions a specific accessible name and a 44px target. Keep the words when people need to know the destination, consequence or item they are choosing.
 
 | Prototype                                           | Action treatment                                                                                                   |

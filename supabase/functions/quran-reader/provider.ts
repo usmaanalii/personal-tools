@@ -1,5 +1,8 @@
 import { z } from 'zod'
-import type { WordReference } from '../../../packages/api-contracts/src/quran-word-details.ts'
+import type {
+  WordReference,
+  WordOccurrenceQuerySchema,
+} from '../../../packages/api-contracts/src/quran-word-details.ts'
 import {
   ChaptersResponseSchema,
   isSequentialVersePagination,
@@ -139,7 +142,8 @@ export class InvalidWordOccurrence extends Error {}
 
 export function mapWordDetails(
   payload: unknown,
-  reference: WordReference & { arabic?: string },
+  reference: WordReference &
+    Pick<z.output<typeof WordOccurrenceQuerySchema>, 'arabic'>,
 ) {
   const { chapter, verse, position, arabic } = reference
   const record = ProviderWordVerseSchema.parse(payload).verse

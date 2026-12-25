@@ -51,30 +51,30 @@ type Context = {
 const rootRoute = createRootRouteWithContext<Context>()({
   validateSearch: (search: Record<string, unknown>) => {
     const value =
-      search.page === undefined
+      search['page'] === undefined
         ? Number(localStorage.getItem('quran-vocabulary-page'))
-        : search.page
+        : search['page']
 
-    const word = wordReferenceSchema.safeParse(search.word)
-    const start = wordReferenceSchema.safeParse(search.start)
+    const word = wordReferenceSchema.safeParse(search['word'])
+    const start = wordReferenceSchema.safeParse(search['start'])
     const ayah =
-      typeof search.ayah === 'string' &&
-      /^[1-9]\d{0,2}:[1-9]\d{0,2}$/.test(search.ayah)
-        ? search.ayah
+      typeof search['ayah'] === 'string' &&
+      /^[1-9]\d{0,2}:[1-9]\d{0,2}$/.test(search['ayah'])
+        ? search['ayah']
         : undefined
 
     return {
-      find: search.find === 1 ? 1 : undefined,
+      find: search['find'] === 1 ? 1 : undefined,
       layout:
-        search.layout === 'aayah' || search.layout === 'mushaf'
-          ? search.layout
+        search['layout'] === 'aayah' || search['layout'] === 'mushaf'
+          ? search['layout']
           : undefined,
-      origin: search.origin === 1 ? 1 : undefined,
+      origin: search['origin'] === 1 ? 1 : undefined,
       ayah,
       page: typeof value === 'number' && validPage(value) ? value : 1,
       start: start.success ? start.data : undefined,
-      view: search.view === 'word' && word.success ? 'word' : 'read',
-      word: word.success && search.view === 'word' ? word.data : undefined,
+      view: search['view'] === 'word' && word.success ? 'word' : 'read',
+      word: word.success && search['view'] === 'word' ? word.data : undefined,
     }
   },
   search: { middlewares: [retainSearchParams(['origin', 'layout'])] },
@@ -307,6 +307,8 @@ function Reader() {
 
   const learning = useVocabularyLearning({
     client: learningClient,
+    accountId,
+    layout,
     page,
     getPageWords,
     selectedRef: selected?.ref,

@@ -25,7 +25,7 @@ type SearchPanelProps = {
     verse: number,
     trigger: HTMLButtonElement,
   ) => void
-  readonly referenceError?: string
+  readonly referenceError?: string | undefined
   readonly ErrorMessage?: ComponentType<{
     readonly id: string
     readonly children: string
@@ -33,7 +33,7 @@ type SearchPanelProps = {
   readonly onEdit?: () => void
   readonly onReset?: () => void
   readonly getVerseHref?: (chapter: number, verse: number) => string | undefined
-  readonly initialSearch?: SearchRequest
+  readonly initialSearch?: SearchRequest | undefined
   readonly onSearch?: (input: SearchRequest) => void
   readonly queryDirection?: 'auto'
   readonly getResultPage?: (chapter: number, verse: number) => number

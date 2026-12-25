@@ -137,6 +137,8 @@ export async function locateStudyAayah(
     if (compareAayahs(high.ref, aayah) < 0) first = number + 1
     else if (compareAayahs(low.ref, aayah) > 0) last = number - 1
     else throw new Error('Passage absent from the destination page')
+
+    return undefined
   }
 
   const origin = Math.min(hint, last)

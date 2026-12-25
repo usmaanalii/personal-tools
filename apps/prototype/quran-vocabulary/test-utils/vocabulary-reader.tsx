@@ -6,7 +6,7 @@ import { fontIntegrity } from '../../src/features/mushaf/mushaf.test-data'
 
 export function renderAtPath(path: string, auth?: ReaderAuth) {
   window.history.pushState({}, '', path)
-  render(<App auth={auth} />)
+  render(auth ? <App auth={auth} /> : <App />)
 }
 
 export function buildSecondPageResponse() {

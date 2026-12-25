@@ -264,7 +264,7 @@ it('switches a spanning range by its visible aayah, ignores stale responses, and
       () => HttpResponse.arrayBuffer(foundationFont),
     ),
     http.get(`${editionBase}/:number`, async ({ params }) => {
-      const number = Number(params.number)
+      const number = Number(params['number'])
       if (number !== 2 && number !== 3 && number !== 4)
         return new HttpResponse(null, { status: 404 })
       if (delayed) {

@@ -29,7 +29,9 @@ test('restores the selected source on Back, Forward and refresh', async ({
 test('restores the last Quran.com Mushaf page after refresh and a return from Sign in', async ({
   page,
 }) => {
-  test.skip(!process.env.VITE_QURAN_COM_MUSHAF_HOSTED_URL?.endsWith('/pages/1'))
+  test.skip(
+    !process.env['VITE_QURAN_COM_MUSHAF_HOSTED_URL']?.endsWith('/pages/1'),
+  )
 
   await page.goto('./mushaf/?source=quran-com&page=302')
   const dense = page.getByRole('region', { name: 'Mushaf page 302' })

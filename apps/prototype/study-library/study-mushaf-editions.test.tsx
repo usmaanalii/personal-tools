@@ -41,7 +41,7 @@ function serveStudyEditions() {
     ),
     http.get(getQulAssetUrl('p3.woff2'), buildFontResponse),
     http.get(`${editionPages}/:page`, ({ params }) => {
-      const page = Number(params.page)
+      const page = Number(params['page'])
       if (page !== 3 && page !== 4)
         return new HttpResponse(null, { status: 404 })
 
@@ -229,7 +229,7 @@ it('finds the selected occurrence on the second page of a split aayah', async ()
       }),
     ),
     http.get(`${editionPages}/:page`, ({ params }) => {
-      const page = Number(params.page)
+      const page = Number(params['page'])
       if (page !== 3 && page !== 4)
         return new HttpResponse(null, { status: 404 })
 

@@ -52,7 +52,7 @@ Require **Next.js quality and E2E** and **Biome lint** in branch protection. The
 
 ## Repository lint
 
-`lint.yml` selects Biome and Ruff from their respective inputs on PRs and main pushes, using successful lint history for main. Manual runs select both tools. Biome uses a frozen root-only install. Ruff installs from `requirements-lint.txt` on Python 3.12 when selected. Each selected tool checks the repository. The existing **Biome lint** check reports both tools' results so branch protection keeps the same check name.
+`lint.yml` selects Biome and Ruff from their respective inputs on PRs and main pushes, using successful lint history for main. Manual runs select both tools. When Biome runs, the job installs the frozen workspace and runs `pnpm typecheck:all` before lint and formatting checks. Ruff installs from `requirements-lint.txt` on Python 3.12 when selected. The **Biome lint** check reports the results under the existing branch protection name.
 
 Generated output follows `.gitignore`. Biome also excludes generated Next.js declarations and `pnpm-lock.yaml`. Its formatter skips the pinned Quran foundation snapshot to preserve its recorded checksum, while lint still checks that file. Biome leaves import organisation disabled. Ruff checks Python import order. The separate Next.js quality job runs the app's additional Biome lint rules and checks its formatting with Biome.
 

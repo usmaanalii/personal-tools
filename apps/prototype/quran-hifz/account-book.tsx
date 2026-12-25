@@ -1,4 +1,6 @@
 import { Icon } from '@scratch-pages/ui'
+import { queryOptions, useQuery } from '@tanstack/react-query'
+import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { buildSchedule, getCalendarDate, getPlannedDay } from './schedule'
 import {
@@ -372,7 +374,16 @@ function WeeklyCalendar({
 }
 
 export function AccountBook({ accountId, getToken }: BookAccount) {
-  const [pages, setPages] = useState<Entry[]>()
+  const queryClient = useAccountQueryClient()
+  const book = queryOptions({
+    queryKey: ['hifz-pages', accountId],
+    queryFn: async ({ signal }) => {
+      const response = await requestPages({ accountId, getToken }, { signal })
+
+      return entry.array().parse(await response.json())
+    },
+  })
+  const { data: pages, isError: failed } = useQuery(book, queryClient)
   const [adding, setAdding] = useState(false)
   const newPageButton = useRef<HTMLButtonElement>(null)
   const cancelled = useRef(false)
@@ -385,14 +396,6 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
   }, [adding])
   const [selection, setSelection] = useState<Entry>()
   const selected = selection ?? pages?.[0]
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    requestPages({ accountId, getToken })
-      .then((response) => response.json())
-      .then((data) => setPages(entry.array().parse(data)))
-      .catch(() => setFailed(true))
-  }, [accountId, getToken])
 
   if (failed)
     return <p role="alert">Couldn’t open your book. Reload to try again.</p>
@@ -405,8 +408,8 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
           setAdding(false)
         }}
         onSave={async (record) => {
-          await requestPages({ accountId, getToken }, record)
-          setPages([
+          await requestPages({ accountId, getToken }, { record })
+          queryClient.setQueryData(book.queryKey, [
             record,
             ...pages.filter((page) => pageKey(page) !== pageKey(record)),
           ])

@@ -10,7 +10,7 @@ const appRoot = fileURLToPath(new URL('.', import.meta.url))
 const edgeFunctionsRoot = fileURLToPath(
   new URL('../../supabase/functions/', import.meta.url),
 )
-const policyEffectiveDate = process.env.VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE
+const policyEffectiveDate = process.env['VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE']
 
 const policyContactSchema = z.object({
   operator: z.string().trim().min(1),
@@ -21,7 +21,7 @@ const policyContactSchema = z.object({
 function getPolicyContact() {
   try {
     return policyContactSchema.parse(
-      JSON.parse(process.env.PROTOTYPE_POLICY_CONTACT ?? ''),
+      JSON.parse(process.env['PROTOTYPE_POLICY_CONTACT'] ?? ''),
     )
   } catch {
     throw new Error(
@@ -39,7 +39,7 @@ function escapePolicyText(text: string) {
 
 const policyContact = policyEffectiveDate ? getPolicyContact() : null
 
-if (process.env.VITE_QURAN_COM_MUSHAF_HOSTED_URL && !policyContact) {
+if (process.env['VITE_QURAN_COM_MUSHAF_HOSTED_URL'] && !policyContact) {
   throw new Error('The hosted Mushaf requires the public Prototype policies')
 }
 
@@ -51,7 +51,7 @@ if (
 }
 
 export default defineConfig({
-  base: process.env.VITE_BASE_PATH ?? '/personal-tools/',
+  base: process.env['VITE_BASE_PATH'] ?? '/personal-tools/',
   resolve: { tsconfigPaths: true },
   plugins: [
     react(),

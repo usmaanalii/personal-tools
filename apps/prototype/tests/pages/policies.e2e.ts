@@ -4,7 +4,7 @@ test('opens both public policies and reloads them under the Pages prefix', async
   page,
   expectNoAxeViolations,
 }) => {
-  test.skip(!process.env.VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE)
+  test.skip(!process.env['VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE'])
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('./')

@@ -28,6 +28,7 @@ Use Node 24 and pnpm 9.5.0 for the Pages build. Install from the repository root
 
 ```sh
 pnpm --filter @scratch-pages/ui storybook        # Local catalogue on port 6006
+pnpm --filter @scratch-pages/ui typecheck        # Components, stories and Storybook configuration
 pnpm --filter @scratch-pages/ui build:storybook  # Standalone static output
 pnpm build:pages                                # Prototype plus Storybook
 pnpm test:pages                                 # Check the combined artifact in Chromium

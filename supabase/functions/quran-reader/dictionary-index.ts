@@ -11,15 +11,25 @@ export function selectEntries(
   query: ExactDictionaryRequest,
   lookup: Lookup,
 ): { ids: string[]; match?: LaneMatch } {
-  if (query.lemma && Object.hasOwn(lookup.lemmas, query.lemma)) {
+  const lemmaIds =
+    query.lemma && Object.hasOwn(lookup.lemmas, query.lemma)
+      ? lookup.lemmas[query.lemma]
+      : undefined
+
+  if (query.lemma && lemmaIds) {
     return {
-      ids: lookup.lemmas[query.lemma],
+      ids: lemmaIds,
       match: { kind: 'lemma', key: query.lemma },
     }
   }
-  if (query.root && Object.hasOwn(lookup.roots, query.root)) {
+  const rootIds =
+    query.root && Object.hasOwn(lookup.roots, query.root)
+      ? lookup.roots[query.root]
+      : undefined
+
+  if (query.root && rootIds) {
     return {
-      ids: lookup.roots[query.root],
+      ids: rootIds,
       match: { kind: 'root', key: query.root },
     }
   }

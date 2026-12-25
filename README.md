@@ -129,6 +129,7 @@ pnpm lint:fix # Apply safe lint fixes; review the diff
 pnpm format:check
 pnpm test
 pnpm typecheck
+pnpm typecheck:all
 pnpm build
 pnpm test:e2e
 ```
@@ -170,5 +171,7 @@ pnpm --filter next-vercel-supabase-app test:e2e
 ```
 
 Root commands such as `pnpm dev`, `pnpm test`, and `pnpm build` run Prototype. Use `pnpm test:all`, `pnpm typecheck:all`, `pnpm build:all`, or `pnpm test:e2e:all` to run the corresponding scripts across the workspace; `test:all` also includes the Edge Function tests.
+
+Both apps and shared UI extend [the strict TypeScript settings](tsconfig.strict.json). Run `pnpm typecheck:all` to check both apps, the shared sources they import, Prototype scripts and browser tests, and Storybook. CI runs this command with Biome.
 
 See the app README for server-only environment variables and browser checks. After the one-time environment and credential setup, the [shared Vercel release workflow](.github/workflows/VERCEL_RELEASES.md) tests each new production build at its own URL before pointing the public domain at it. The live URLs above stay the same.

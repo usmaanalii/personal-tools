@@ -81,25 +81,24 @@ export function createQuranHandler(config: Config) {
     environment,
     timeoutMs,
   })
-  const readVersePage = createVerseReader({
-    readRequiredPage: foundation.readVersePage,
-    readMorphology: config.readMorphology,
-    lane,
-    mufradat,
+  const dictionaries = {
+    ...(lane && { lane }),
+    ...(mufradat && { mufradat }),
     timeoutMs,
+  }
+  const sources = {
+    ...dictionaries,
+    ...(config.readMorphology && { readMorphology: config.readMorphology }),
+  }
+  const readVersePage = createVerseReader({
+    ...sources,
+    readRequiredPage: foundation.readVersePage,
   })
   const readWord = createWordReader({
+    ...sources,
     readWord: foundation.readWord,
-    readMorphology: config.readMorphology,
-    lane,
-    mufradat,
-    timeoutMs,
   })
-  const handleDictionary = createDictionaryHandler({
-    lane,
-    mufradat,
-    timeoutMs,
-  })
+  const handleDictionary = createDictionaryHandler(dictionaries)
   let windowStartMs = Date.now()
   let requestCount = 0
 

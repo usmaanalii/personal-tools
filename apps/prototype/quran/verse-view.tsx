@@ -10,8 +10,8 @@ type VerseViewProps = {
   readonly active: boolean
   readonly saved: boolean
   readonly onBookmark: () => void
-  readonly bookmarkRef?: Ref<HTMLButtonElement>
-  readonly verseRef?: Ref<HTMLElement>
+  readonly bookmarkRef?: Ref<HTMLButtonElement> | undefined
+  readonly verseRef?: Ref<HTMLElement> | undefined
   readonly onActivate: () => void
   readonly selectedWord: QuranWord | undefined
   readonly onSelectWord: (word: QuranWord) => void

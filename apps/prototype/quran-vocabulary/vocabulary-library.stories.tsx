@@ -104,7 +104,7 @@ const meta = {
   args: { pending: false, onRemove: () => {} },
   decorators: [
     (Story, { parameters }) => (
-      <div data-theme={parameters.theme}>
+      <div data-theme={parameters['theme']}>
         <LibraryLayout>
           <Story />
         </LibraryLayout>

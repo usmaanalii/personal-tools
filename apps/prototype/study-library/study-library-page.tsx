@@ -2,6 +2,8 @@ import { PrototypeTitleRow } from '../src/app/prototype-layout'
 import { z } from 'zod'
 import { Button, IconButton, Input } from '@scratch-pages/ui'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { queryOptions, useQuery } from '@tanstack/react-query'
+import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { getSignInHref } from '../src/app/account-location'
 import { usePrototypeSession } from '../src/app/prototype-layout'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
@@ -168,7 +170,17 @@ function AccountStudy({
   const [library, setLibrary] = useState(
     () => new URLSearchParams(window.location.search).get('view') === 'library',
   )
-  const [questions, setQuestions] = useState<readonly StudyQuestion[]>()
+  const queryClient = useAccountQueryClient()
+  const questionList = queryOptions({
+    queryKey: ['study-questions', accountId],
+    queryFn: ({ signal }) => client.list(signal),
+  })
+  const {
+    data: questions,
+    error: listError,
+    refetch,
+  } = useQuery(questionList, queryClient)
+  const loadFailed = !questions && !!listError
   const [removed, setRemoved] = useState<StudyQuestion>()
   const [removalStatus, setRemovalStatus] = useState<
     'idle' | 'removing' | 'failed'
@@ -181,7 +193,6 @@ function AccountStudy({
   const [favouriteStatus, setFavouriteStatus] = useState<
     'idle' | 'saving' | 'failed'
   >('idle')
-  const [loadFailed, setLoadFailed] = useState(false)
   const [sessionExpired, setSessionExpired] = useState(false)
   const [draft, setDraft] = useState<{
     readonly id: string
@@ -419,20 +430,9 @@ function AccountStudy({
   useEffect(() => {
     const controller = new AbortController()
     lifetime.current = controller
-    void client.list(controller.signal).then(
-      (rows) => {
-        if (!controller.signal.aborted) setQuestions(rows)
-      },
-      (error: unknown) => {
-        if (controller.signal.aborted) return
-
-        if (error instanceof StudySessionExpiredError) setSessionExpired(true)
-        else setLoadFailed(true)
-      },
-    )
 
     return () => controller.abort()
-  }, [client])
+  }, [])
 
   useEffect(() => {
     setFavouriteStatus('idle')
@@ -444,6 +444,8 @@ function AccountStudy({
     }
 
     if (detailId) detailHeading.current?.focus()
+
+    return undefined
   }, [detailId, comparison?.openedId])
 
   useEffect(() => {
@@ -466,11 +468,7 @@ function AccountStudy({
       setSaving(true)
 
       try {
-        rows = await client.list(signal)
-        if (!signal.aborted) {
-          setQuestions(rows)
-          setLoadFailed(false)
-        }
+        rows = (await refetch({ throwOnError: true })).data
       } catch (error) {
         if (error instanceof StudySessionExpiredError && !signal.aborted) {
           setSessionExpired(true)
@@ -543,11 +541,10 @@ function AccountStudy({
         },
         signal,
       )
-      const rows = await client.list(signal)
+      if (signal.aborted) return
+      await refetch({ throwOnError: true })
       if (signal.aborted) return
 
-      setQuestions(rows)
-      setLoadFailed(false)
       setDraft(undefined)
       setComparison(undefined)
       if (
@@ -685,13 +682,12 @@ function AccountStudy({
       const updated = await client.update(question, changes, signal)
       if (signal.aborted) return
 
-      setQuestions((rows) =>
+      queryClient.setQueryData(questionList.queryKey, (rows) =>
         rows?.map((row) => (row.id === question.id ? updated : row)),
       )
     } catch (error) {
       if (error instanceof StudyAnswerChangedError && !signal.aborted) {
-        const rows = await client.list(signal)
-        if (!signal.aborted) setQuestions(rows)
+        await refetch({ throwOnError: true })
       }
 
       if (error instanceof StudySessionExpiredError && !signal.aborted)
@@ -721,7 +717,9 @@ function AccountStudy({
       const deleted = await client.remove(question.id, signal)
       if (signal.aborted) return
 
-      setQuestions((rows) => rows?.filter(({ id }) => id !== question.id))
+      queryClient.setQueryData(questionList.queryKey, (rows) =>
+        rows?.filter(({ id }) => id !== question.id),
+      )
       setRemoved(deleted ?? question)
       setUndoStatus('idle')
       setOpen(undefined)
@@ -745,10 +743,10 @@ function AccountStudy({
 
     try {
       await client.save(removed, signal)
-      const rows = await client.list(signal)
+      if (signal.aborted) return
+      await refetch({ throwOnError: true })
       if (signal.aborted) return
 
-      setQuestions(rows)
       setRemoved(undefined)
       requestAnimationFrame(() => notesHeading.current?.focus())
     } catch (error) {
@@ -759,7 +757,7 @@ function AccountStudy({
     }
   }
 
-  if (sessionExpired) {
+  if (sessionExpired || listError instanceof StudySessionExpiredError) {
     const destination = new URL(
       getSignInHref(new URL(window.location.href)),
       window.location.origin,

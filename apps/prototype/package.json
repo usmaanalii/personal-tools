@@ -15,16 +15,17 @@
     "preview": "vite preview",
     "test": "vitest run --configLoader runner",
     "test:watch": "vitest --configLoader runner",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.tools.json",
     "test:e2e": "playwright test",
     "test:smoke": "playwright test --config playwright.smoke.config.ts"
   },
   "keywords": [],
   "author": "",
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
-    "@storybook/react-vite": "10.6.7",
     "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "^1.65.2",
+    "@storybook/react-vite": "10.6.7",
+    "@tailwindcss/vite": "4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
@@ -32,25 +33,25 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "@tailwindcss/vite": "4.3.5",
-    "tailwindcss": "4.3.5",
     "edge-functions": "workspace:*",
     "jsdom": "^31.0.1",
     "msw": "^3.0.10",
+    "tailwindcss": "4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.0"
   },
   "dependencies": {
-    "zod": "4.6.7",
-    "@scratch-pages/ui": "workspace:*",
+    "@scratch-pages/api-contracts": "workspace:*",
+    "@scratch-pages/auth": "workspace:*",
     "@scratch-pages/design-tokens": "workspace:*",
+    "@scratch-pages/ui": "workspace:*",
+    "@supabase/auth-js": "2.119.2",
+    "@tanstack/react-query": "5.108.10",
     "@tanstack/react-router": "1.171.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "@scratch-pages/api-contracts": "workspace:*",
-    "@scratch-pages/auth": "workspace:*",
-    "@supabase/auth-js": "2.119.2"
+    "zod": "4.6.7"
   },
   "engines": {
     "node": "^22.22.3 || >=24.8.0"

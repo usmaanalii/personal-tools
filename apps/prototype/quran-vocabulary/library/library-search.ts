@@ -23,11 +23,11 @@ function getSearchArabic(value: string) {
 type LibrarySearch = {
   query: string
   sort: 'recent' | 'oldest' | 'arabic'
-  group?: 'surah' | 'root'
-  grammar?: ReturnType<typeof getGrammarType>
+  group: 'surah' | 'root' | undefined
+  grammar: ReturnType<typeof getGrammarType>
   grammarMatchingSource: ReturnType<typeof getGrammarMatchingSource>
   root: string
-  surah?: number
+  surah: number | undefined
 }
 
 export function getGrammarType(value: string | null) {

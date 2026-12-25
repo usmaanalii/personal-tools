@@ -107,7 +107,7 @@ function mockLibrary(
       async ({ request, params }) =>
         request.headers.get('authorization') === 'Bearer user-session' &&
         removal &&
-        params.occurrence === removal.occurrence &&
+        params['occurrence'] === removal.occurrence &&
         (await request.text()) === ''
           ? removal.remove()
           : new HttpResponse(null, { status: 400 }),
@@ -117,10 +117,10 @@ function mockLibrary(
       async ({ request, params }) =>
         request.headers.get('authorization') === 'Bearer user-session' &&
         removal?.undo &&
-        params.occurrence === removal.occurrence &&
-        typeof params.removalId === 'string' &&
+        params['occurrence'] === removal.occurrence &&
+        typeof params['removalId'] === 'string' &&
         (await request.text()) === ''
-          ? removal.undo(params.removalId)
+          ? removal.undo(params['removalId'])
           : new HttpResponse(null, { status: 400 }),
     ),
   )
