@@ -34,10 +34,12 @@ import { findRelatedQuestions } from './study-search'
 import { StudyQuestionList } from './study-question-list'
 import { StudyRecallSession } from './study-recall-session'
 import { StudyQuestionForm } from './study-question-form'
+import { StudyPassageComparison } from './study-passage-comparison'
 import {
   type CapturedStudyPassage,
   describeStudyLocation,
   formatPassage,
+  getConfirmedPassages,
   studyPassageKey,
 } from './study-passages'
 import {
@@ -1204,7 +1206,7 @@ function AccountStudy({
       {detail && (
         <section
           aria-labelledby="study-question-title"
-          className="rounded-ui-card border border-ui-border bg-ui-surface p-4"
+          className="min-w-0 rounded-ui-card border border-ui-border bg-ui-surface p-4"
         >
           <h2
             id="study-question-title"
@@ -1300,6 +1302,10 @@ function AccountStudy({
               ))}
             </ul>
           )}
+          <StudyPassageComparison
+            key={`comparison:${detail.id}`}
+            passages={getConfirmedPassages(detail)}
+          />
           {detail.answer_support?.quotation && (
             <section aria-label="Quotation">
               <h3 className="font-semibold">Quotation</h3>

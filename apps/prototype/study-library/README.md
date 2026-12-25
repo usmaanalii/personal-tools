@@ -28,6 +28,12 @@ Reveal each answer and choose **Recalled** or **Try again**. Skip a question if 
 
 **Review due questions** starts with the oldest due date. You can still start manual recall at any time. On any session, **Recalled** advances through 1, 3, 7, 14 and then 30 calendar days. **Try again** makes the question due tomorrow and restarts the sequence. **Skip** keeps its existing review date. The summary shows the next date and the rating that set it. Reviews become due at local midnight. This browser keeps the review history per account, so the schedule is available when you reopen Recall here.
 
+## Compare passages
+
+Open a saved question with at least two confirmed passages and choose **Compare passages**. The comparison uses the bundled QUL 1421H word text, with the exact spelling and marks from the source. It underlines words that differ and labels them for assistive technology. Choose **Hide differences** to recall the missing wording, then **Reveal differences** to check it. **Close comparison** returns focus to the comparison button on the question.
+
+Search for a similar Arabic phrase from Al-Isrāʾ through An-Nās. Use **Show more passages** for the next group of matches or **Search the whole Qur’an** for the wider range. A direct reference such as `1:1` opens that passage alongside the first passage, regardless of the current search range.
+
 ## Data API
 
 The Prototype calls `/rest/v1/prototype_study_questions` on its configured Supabase project. Requests carry the public API key and the signed-in user's bearer token. The database applies row-level security to each operation. A second account cannot access a row by guessing its question ID.
