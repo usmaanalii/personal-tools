@@ -7,6 +7,8 @@ import {
   buildPage,
   formatDate,
   marks,
+  pageAayahRanges,
+  type RecitationPageNumber,
   samplePages,
   today,
   weekStart,
@@ -28,7 +30,11 @@ const destinations = ['Today', 'Progression', 'Mistake history'] as const
 type Flow =
   | { readonly kind: 'new'; readonly page: 291 | 292 }
   | { readonly kind: 'practice' }
-  | { readonly kind: 'review'; readonly page: number; readonly date: number }
+  | {
+      readonly kind: 'review'
+      readonly page: RecitationPageNumber
+      readonly date: number
+    }
 
 const sampleReview = { page: 291, date: today, marks }
 
@@ -88,7 +94,7 @@ export function RecitationBook({
   const adding = flow?.kind === 'new' ? flow : undefined
   const nextPage = enrolled.length === 0 ? 291 : 292
   const canAddPage = !enrolled.some(({ page }) => page === nextPage)
-  const nextPassage = adding?.page === 292 ? '17:97–104' : '17:87–96'
+  const nextPassage = adding && `17:${pageAayahRanges[adding.page].join('–')}`
   const practiceCount = repetitions[selected] ?? 0
   const origin = useRef<HTMLButtonElement>(null)
   const practiceTrigger = useRef<HTMLButtonElement>(null)

@@ -31,8 +31,8 @@ The visual preference was expressed in conversation. The design record remains p
 The week and stage tables keep the page column pinned while the dates or stages scroll. Compared with the board, navigation and a labelled key use some space above and below the calendar. That space keeps the actions discoverable and lets the tables preserve their columns on a phone. The review uses editable numeric controls and text feedback. The practice circles carry a textual count, and the return actions restore focus without reopening or scrolling the whole ledger.
 
 - [Today](./?path=/story/recitation-book--today) keeps overdue obligations separate from today’s read. [Progression](./?path=/story/recitation-book--progression) places the consolidation column before stages 1–1 through 1–9.
-- [New page](./?path=/story/recitation-book--new-page) previews the verified QUL page 291 boundaries. [Review marks](./?path=/story/recitation-book--review-marks) shows the six editable sample aayah rows.
-- [Practice](./?path=/story/recitation-book--practice) shows the sample range and repetition count. [Mistake history](./?path=/story/recitation-book--mistake-history) shows the dated events by aayah.
+- [New page](./?path=/story/recitation-book--new-page) previews the verified QUL page 291 boundaries. [Review marks](./?path=/story/recitation-book--review-marks) lists every aayah on the page, with sample mistake counts on six rows.
+- [Practice](./?path=/story/recitation-book--practice) shows the sample range and repetition count. [Mistake history](./?path=/story/recitation-book--mistake-history) shows dated mistake counts by aayah.
 - [Empty](./?path=/story/recitation-book--empty), [saving](./?path=/story/recitation-book--saving), [failed save](./?path=/story/recitation-book--failed-save) and [completed](./?path=/story/recitation-book--completed) show the transitions around the same sample. Retry in the failed example records the retained counts.
 
 {{evidence: rendered-today, rendered-progression, rendered-progression-landscape}}
@@ -43,7 +43,7 @@ The week and stage tables keep the page column pinned while the dates or stages 
 
 The fixture uses a fixed week beginning 21 December 2026. For page 291, 21 December is day one, 22–27 December are the six daily recitations, and 28 December is day eight. The other pages entered consolidation on different days. Finishing or missing one read does not change later dates. Rest has a labelled dash in the calendar key. Dated rest rows and later stage boundaries await the dated examples in [#227](https://github.com/usmaanalii/personal-tools/issues/227).
 
-The page 291 review uses the synthetic event counts specified in [#232](https://github.com/usmaanalii/personal-tools/issues/232). The matched sample shows the practice range in [#233](https://github.com/usmaanalii/personal-tools/issues/233). The prototype keeps its changes in session memory. It uses the Prototype account toolbar only on the app route.
+The page 291 review uses the synthetic mistake counts specified in [#232](https://github.com/usmaanalii/personal-tools/issues/232). The matched sample shows the practice range in [#233](https://github.com/usmaanalii/personal-tools/issues/233). The prototype keeps its changes in session memory. It uses the Prototype account toolbar only on the app route.
 
 ### QA refinements
 

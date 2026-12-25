@@ -109,14 +109,14 @@ test('renders the six fixture journeys and save states independently of the acco
   await expect(page.getByRole('status')).toHaveText('Recitation recorded.')
 })
 
-test('replaces an existing event count when typing after a click', async ({
+test('replaces an existing mistake count when typing after a click', async ({
   page,
 }) => {
   await page.goto('./quran-hifz/')
   await page
     .getByRole('button', { name: 'Page 291, 24 December: Due today' })
     .click()
-  const count = page.getByRole('textbox', { name: 'Events for 17:91' })
+  const count = page.getByRole('textbox', { name: 'Mistakes for aayah 17:91' })
   await count.fill('8')
   await page.getByRole('heading', { name: 'Review marks' }).click()
   await count.click()

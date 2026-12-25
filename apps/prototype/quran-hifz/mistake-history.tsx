@@ -40,7 +40,7 @@ export function MistakeHistory({
           <tr>
             <th scope="col">Aayah</th>
             <th scope="col">Recitation</th>
-            <th scope="col">Events</th>
+            <th scope="col">Mistakes</th>
           </tr>
         </thead>
         {aayaat.map((aayah) => (

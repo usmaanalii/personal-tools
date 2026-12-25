@@ -18,8 +18,17 @@ export const week = Array.from(
 export const formatDate = (date: number) => dateFormat.format(date)
 export const formatWeekday = (date: number) => weekdayFormat.format(date)
 
+export const pageAayahRanges = {
+  289: [67, 75],
+  290: [76, 86],
+  291: [87, 96],
+  292: [97, 104],
+} as const
+
+export type RecitationPageNumber = keyof typeof pageAayahRanges
+
 export function buildPage(
-  page: number,
+  page: RecitationPageNumber,
   start: number,
   reads: readonly number[] = [],
 ) {

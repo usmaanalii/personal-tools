@@ -1,5 +1,10 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { formatDate, marks } from './recitation-fixture'
+import {
+  formatDate,
+  marks,
+  pageAayahRanges,
+  type RecitationPageNumber,
+} from './recitation-fixture'
 
 import {
   backButton,
@@ -35,7 +40,7 @@ export function ReviewMarks({
   onBack,
   headingRef,
 }: {
-  readonly page: number
+  readonly page: RecitationPageNumber
   readonly date: number
   readonly finished?: SavedReview
   readonly sampleMarks: boolean
@@ -46,11 +51,18 @@ export function ReviewMarks({
 }) {
   const [draft, setDraft] = useState<readonly ReviewMark[]>(() => {
     if (finished) return finished.marks
-    if (page !== 291) return [{ aayah: 'Unassigned', events: 0 }]
 
-    return sampleMarks
-      ? marks
-      : marks.map(({ aayah }) => ({ aayah, events: 0 }))
+    const [first, last] = pageAayahRanges[page]
+    const recorded = sampleMarks ? marks : []
+
+    return Array.from({ length: last - first + 1 }, (_, index) => {
+      const aayah = `17:${first + index}`
+
+      return {
+        aayah,
+        events: recorded.find((mark) => mark.aayah === aayah)?.events ?? 0,
+      }
+    })
   })
   const [status, setStatus] = useState<'ready' | 'saving' | 'failed'>('ready')
   const [editing, setEditing] = useState<{
@@ -107,7 +119,7 @@ export function ReviewMarks({
           <thead>
             <tr>
               <th scope="col">Aayah</th>
-              <th scope="col">Events</th>
+              <th scope="col">Mistakes</th>
             </tr>
           </thead>
           <tbody>
@@ -122,7 +134,7 @@ export function ReviewMarks({
                       className="min-h-11 w-18 max-w-full rounded-[0.2rem] border border-solid border-book-rule bg-book-paper text-center font-[family-name:inherit] text-base leading-[inherit] text-inherit"
                       type="text"
                       inputMode="numeric"
-                      aria-label={`Events for ${mark.aayah}`}
+                      aria-label={`Mistakes for aayah ${mark.aayah}`}
                       value={
                         editing?.aayah === mark.aayah
                           ? editing.value
@@ -164,7 +176,7 @@ export function ReviewMarks({
           </tbody>
         </table>
         <p className={paragraph}>
-          {total} {total === 1 ? 'event' : 'events'}
+          {total} {total === 1 ? 'mistake' : 'mistakes'} total
         </p>
         {status === 'failed' && (
           <p className={paragraph} role="alert">

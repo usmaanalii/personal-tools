@@ -50,6 +50,25 @@ it('keeps the selected page when switching between the calendar, stage columns a
   ).toBeVisible()
 })
 
+it('lists aayahs 17:67 through 17:75 when reviewing page 289', async () => {
+  const user = userEvent.setup()
+  render(<RecitationBook />)
+  const due = screen.getByRole('button', {
+    name: 'Page 289, 24 December: Due today',
+  })
+
+  await user.click(due)
+
+  const review = screen.getByRole('table', {
+    name: 'Recitation mistakes by aayah',
+  })
+  expect(
+    within(review)
+      .getAllByRole('rowheader')
+      .map((header) => header.textContent),
+  ).toEqual(Array.from({ length: 9 }, (_, index) => `17:${67 + index}`))
+})
+
 it('keeps edited marks through a failed save, then records the read and restores its cell focus', async () => {
   const user = userEvent.setup()
   const save = vi
@@ -62,7 +81,9 @@ it('keeps edited marks through a failed save, then records the read and restores
   })
   await user.click(due)
   expect(screen.getByRole('heading', { name: 'Review marks' })).toHaveFocus()
-  const events = screen.getByRole('textbox', { name: 'Events for 17:91' })
+  const events = screen.getByRole('textbox', {
+    name: 'Mistakes for aayah 17:91',
+  })
   await user.clear(events)
   await user.type(events, '2')
 
@@ -104,15 +125,19 @@ it('starts page 291 in an empty book and returns to its selected calendar row', 
   ).toBeInTheDocument()
 })
 
-it('shows saved events by aayah and returns to the practice action after three repetitions', async () => {
+it('shows saved mistakes by aayah and returns to the practice action after three repetitions', async () => {
   const user = userEvent.setup()
   render(<RecitationBook />)
   await user.click(
     screen.getByRole('button', { name: /page 291, 24 December.*due today/i }),
   )
-  const events = screen.getByRole('textbox', { name: 'Events for 17:91' })
-  await user.clear(events)
-  await user.type(events, '3')
+  const count = screen.getByRole('textbox', {
+    name: 'Mistakes for aayah 17:91',
+  })
+  await user.type(count, '3')
+
+  expect(screen.getByText('3 mistakes total')).toBeVisible()
+
   await user.click(screen.getByRole('button', { name: 'Confirm review' }))
   await screen.findByText('Recitation recorded.')
   await user.click(screen.getByRole('button', { name: 'Back to Today' }))
@@ -122,6 +147,9 @@ it('shows saved events by aayah and returns to the practice action after three r
   const history = screen.getByRole('table', {
     name: 'Mistakes by aayah and date',
   })
+  expect(
+    within(history).getByRole('columnheader', { name: 'Mistakes' }),
+  ).toBeVisible()
   expect(
     within(history).getByRole('row', { name: /17:91 24 December 3/ }),
   ).toBeVisible()
