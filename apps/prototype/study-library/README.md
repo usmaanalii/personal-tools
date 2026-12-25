@@ -16,6 +16,12 @@ In Library, choose **Paste a ChatGPT answer** for the version 1 capture instruct
 
 When a manual or pasted draft shares a phrase or passage with a saved question, you can open the existing entry, save the draft as its follow-up, or keep both. Return to the draft to continue editing. If the lookup fails, you can return and retry or save without comparing.
 
+## Practise recall
+
+Open **Recall** for up to five answered questions, or choose **Practise this answer** from a saved question in Library or Page notes. Use **Start missing-word recall** to practise questions with a confirmed word location. The saved Mushaf page stays in view and the missing word keeps its place until you reveal it.
+
+Reveal each answer and choose **Recalled** or **Try again**. Skip a question if it was removed. The summary counts each question once. Refreshing the same tab resumes the session with the next unrated question. The tab stores question IDs, the practice mode and ratings for your signed-in account. Saved answers and images are loaded from the Study Library.
+
 ## Data API
 
 The Prototype calls `/rest/v1/prototype_study_questions` on its configured Supabase project. Requests carry the public API key and the signed-in user's bearer token. The database applies row-level security to each operation. A second account cannot access a row by guessing its question ID.

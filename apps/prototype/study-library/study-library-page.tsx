@@ -32,6 +32,7 @@ import { StudyImportForm } from './study-import-form'
 import { StudyVisualAnswer } from './study-visual-answer'
 import { findRelatedQuestions } from './study-search'
 import { StudyQuestionList } from './study-question-list'
+import { StudyRecallSession } from './study-recall-session'
 import { StudyQuestionForm } from './study-question-form'
 import {
   type CapturedStudyPassage,
@@ -125,6 +126,8 @@ function AccountStudy({
   readonly getAccessToken: (accountId: string) => Promise<string>
   readonly page: number
 }) {
+  const recall =
+    new URLSearchParams(window.location.search).get('view') === 'recall'
   const client = useMemo(
     () => createStudyQuestionClient(accountId, () => getAccessToken(accountId)),
     [accountId, getAccessToken],
@@ -738,24 +741,54 @@ function AccountStudy({
     )
   }
 
+  const navigation = (
+    <nav aria-label="Study Library" className="flex flex-wrap gap-3">
+      <a
+        href={`${studyPath}?page=${page}`}
+        aria-current={!recall && !library && !directView ? 'page' : undefined}
+        className="min-h-11 py-2 text-ui-primary underline"
+      >
+        Mushaf
+      </a>
+      <a
+        href={`${studyPath}?view=library`}
+        aria-current={library && !directView ? 'page' : undefined}
+        className="min-h-11 py-2 text-ui-primary underline"
+      >
+        Library
+      </a>
+      <a
+        href={`${studyPath}?view=recall`}
+        aria-current={recall ? 'page' : undefined}
+        className="min-h-11 py-2 text-ui-primary underline"
+      >
+        Recall
+      </a>
+    </nav>
+  )
+
+  if (recall) {
+    return (
+      <>
+        {navigation}
+        {questions ? (
+          <StudyRecallSession
+            accountId={accountId}
+            questionId={requestedQuestion}
+            questions={questions}
+          />
+        ) : loadFailed ? (
+          <p role="alert">Could not load your saved questions.</p>
+        ) : (
+          <p role="status">Loading your questions…</p>
+        )}
+      </>
+    )
+  }
+
   return (
     <>
-      <nav aria-label="Study Library" className="flex flex-wrap gap-3">
-        <a
-          href={`${studyPath}?page=${page}`}
-          aria-current={!library && !directView ? 'page' : undefined}
-          className="min-h-11 py-2 text-ui-primary underline"
-        >
-          Mushaf
-        </a>
-        <a
-          href={`${studyPath}?view=library`}
-          aria-current={library && !directView ? 'page' : undefined}
-          className="min-h-11 py-2 text-ui-primary underline"
-        >
-          Library
-        </a>
-      </nav>
+      {navigation}
       {!library && libraryReturn && (
         <Button
           variant="outline"
@@ -1182,6 +1215,14 @@ function AccountStudy({
           >
             {detail.display_title ?? detail.question}
           </h2>
+          {detail.answer?.trim() && (
+            <a
+              href={`${studyPath}?view=recall&question=${detail.id}`}
+              className="inline-block min-h-11 py-2 text-ui-primary underline"
+            >
+              Practise this answer
+            </a>
+          )}
           {detail.display_title && (
             <p className="wrap-anywhere" dir="auto">
               {detail.question}

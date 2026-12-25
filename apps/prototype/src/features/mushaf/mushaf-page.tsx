@@ -46,6 +46,7 @@ export type MushafPageProps = {
   /** Canonical word references painted with the highlight colors. */
   readonly highlightedWords?: readonly WordReference[] | undefined
   readonly highlightedAyah?: string | undefined
+  readonly concealedWord?: WordReference | undefined
   readonly knownWords?: ReadonlySet<WordReference> | undefined
   readonly showKnownHighlights?: boolean | undefined
   /** Enables word activation and receives readable Arabic and the canonical reference. */
@@ -79,6 +80,7 @@ export function MushafPage({
   children,
   highlightedWords,
   highlightedAyah,
+  concealedWord,
   knownWords,
   showKnownHighlights,
   onWordActivate,
@@ -196,6 +198,7 @@ export function MushafPage({
         recoveryActions={recoveryActions}
         highlightedWords={highlightedWords}
         highlightedAyah={highlightedAyah}
+        concealedWord={concealedWord}
         knownWords={knownWords}
         knownDescriptionId={knownDescriptionId}
         showKnownHighlights={showKnownHighlights}
@@ -223,6 +226,7 @@ function PageContent({
   recoveryActions,
   highlightedWords,
   highlightedAyah,
+  concealedWord,
   knownWords,
   knownDescriptionId,
   showKnownHighlights,
@@ -234,6 +238,7 @@ function PageContent({
   | 'number'
   | 'highlightedWords'
   | 'highlightedAyah'
+  | 'concealedWord'
   | 'knownWords'
   | 'showKnownHighlights'
   | 'arrowKeyNavigation'
@@ -365,6 +370,7 @@ function PageContent({
                 line={line}
                 highlightedWords={highlightedWords}
                 highlightedAyah={highlightedAyah}
+                concealedWord={concealedWord}
                 previousWord={
                   state.lines
                     .slice(0, lineIndex)
@@ -394,6 +400,7 @@ function MushafLineContent({
   line,
   highlightedWords,
   highlightedAyah,
+  concealedWord,
   previousWord,
   knownWords,
   knownDescriptionId,
@@ -406,6 +413,7 @@ function MushafLineContent({
   readonly line: MushafLine
   readonly highlightedWords: readonly WordReference[] | undefined
   readonly highlightedAyah: string | undefined
+  readonly concealedWord: WordReference | undefined
   readonly previousWord: WordReference | null | undefined
   readonly knownWords: MushafPageProps['knownWords']
   readonly knownDescriptionId: string
@@ -449,25 +457,35 @@ function MushafLineContent({
       )
     }
 
+    const concealed = ref === concealedWord
     const highlighted = highlightedWords?.includes(ref) ?? false
     const known = knownWords?.has(ref)
     const content = (
       <>
-        <span className="sr-only">{text}</span>
+        {concealed ? (
+          <span className="sr-only" lang="en" dir="ltr">
+            Missing word
+          </span>
+        ) : (
+          <span className="sr-only">{text}</span>
+        )}
         <span
-          className="mushaf-word-shape"
+          className={
+            concealed ? 'mushaf-word-shape invisible' : 'mushaf-word-shape'
+          }
           aria-hidden="true"
           data-glyph={glyph}
         />
       </>
     )
 
-    if (!onWordActivate) {
+    if (concealed || !onWordActivate) {
       return (
         <span
           key={ref}
-          className="mushaf-glyph flex-none data-[highlighted=true]:bg-ui-primary data-[highlighted=true]:text-ui-on-primary"
-          data-highlighted={highlighted}
+          className="mushaf-glyph flex-none data-[concealed=true]:rounded-sm data-[concealed=true]:bg-ui-border data-[highlighted=true]:bg-ui-primary data-[highlighted=true]:text-ui-on-primary"
+          data-concealed={concealed}
+          data-highlighted={highlighted && !concealed}
         >
           {content}
         </span>
