@@ -10,6 +10,7 @@ import {
   gridButton,
   markSymbol,
   scrollTable,
+  paragraph,
   tableScroller,
 } from './recitation-styles'
 
@@ -31,6 +32,7 @@ function getMark(entry: LedgerPage, date: number): Mark {
 
   if (day === 0) return 'Memorisation'
   if (day === 7) return 'Stage 1–1 begins'
+  if (entry.restDays.includes(date)) return 'Rest'
   if (day < 0) return 'No entry'
   if (entry.reads.includes(date)) return 'Read'
   if (date < today) return 'Overdue'
@@ -163,6 +165,9 @@ export function LedgerCalendar({
           </li>
         ))}
       </ul>
+      {pages.some(({ restDays }) => restDays.length > 0) && (
+        <p className={paragraph}>The rest day in this sample is simulated.</p>
+      )}
     </>
   )
 }

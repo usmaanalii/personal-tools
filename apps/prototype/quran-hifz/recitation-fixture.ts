@@ -31,10 +31,12 @@ export function buildPage(
   page: RecitationPageNumber,
   start: number,
   reads: readonly number[] = [],
+  restDays: readonly number[] = [],
 ) {
   return {
     page,
     reads,
+    restDays,
     stageStart: start + 7 * dayMilliseconds,
     dates: Array.from(
       { length: 8 },
@@ -46,7 +48,9 @@ export function buildPage(
 export type LedgerPage = ReturnType<typeof buildPage>
 
 export const samplePages = [
-  buildPage(289, Date.UTC(2026, 11, 19), week.slice(0, 3)),
+  buildPage(289, Date.UTC(2026, 11, 19), week.slice(0, 3), [
+    Date.UTC(2026, 11, 27),
+  ]),
   buildPage(290, Date.UTC(2026, 11, 20), week.slice(0, 2)),
   buildPage(291, weekStart, week.slice(0, 2)),
 ]

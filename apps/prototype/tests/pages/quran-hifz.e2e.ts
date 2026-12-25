@@ -69,6 +69,41 @@ test('keeps page labels visible while panning stage columns in zoomed landscape'
   ).toBe(0)
 })
 
+test('shows the simulated rest date beside a pinned page number on a narrow screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto('./quran-hifz/')
+
+  const calendar = page.getByRole('region', { name: 'Weekly calendar' })
+  const row = calendar.getByRole('row').filter({
+    has: page.getByRole('rowheader', { name: 'Page 289', exact: true }),
+  })
+  const pageNumber = row.getByRole('button', { name: 'Page 289', exact: true })
+  const date = calendar.getByRole('columnheader', { name: '27 December' })
+  const dateIndex = await date.evaluate((header) =>
+    Array.from(header.parentElement?.children ?? []).indexOf(header),
+  )
+  const rest = row.getByRole('cell', { name: 'Rest', exact: true })
+  const before = await pageNumber.boundingBox()
+
+  await calendar.evaluate((element) => {
+    element.scrollLeft = element.scrollWidth
+  })
+
+  expect(
+    await calendar.evaluate((element) => element.scrollLeft),
+  ).toBeGreaterThan(0)
+  await expect(rest).toHaveJSProperty('cellIndex', dateIndex)
+  await expect(rest.getByText('—', { exact: true })).toBeInViewport()
+  await expect(rest.getByRole('button')).toHaveCount(0)
+  await expect(pageNumber).toBeInViewport()
+  expect((await pageNumber.boundingBox())?.x).toBeCloseTo(before?.x ?? -1, 0)
+  await expect(
+    page.getByText('The rest day in this sample is simulated.'),
+  ).toBeVisible()
+})
+
 test('renders the six fixture journeys and save states independently of the account shell', async ({
   page,
 }) => {
