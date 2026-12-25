@@ -1,3 +1,4 @@
+import { PrototypeTitleRow } from '../src/app/prototype-layout'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import counts from './quran-coverage-counts.json'
 import { QuranCoverageLookup } from './quran-coverage-lookup'
@@ -78,9 +79,11 @@ export default function QuranDataCoverage() {
     <main
       className={`${prototypeShellClassName} mx-auto min-h-dvh max-w-[52rem] px-4 py-8 font-ui-body text-ui-foreground sm:px-8`}
     >
-      <h1 className="mt-4 font-ui-heading text-3xl font-bold">
-        Qur’an data coverage
-      </h1>
+      <PrototypeTitleRow>
+        <h1 className="mt-4 font-ui-heading text-3xl font-bold">
+          Qur’an data coverage
+        </h1>
+      </PrototypeTitleRow>
       <table className="mb-8 w-full table-fixed border-collapse text-sm sm:text-base">
         <caption className="mb-3 text-left font-ui-heading text-xl font-semibold">
           Source coverage

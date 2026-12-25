@@ -1,11 +1,13 @@
 import {
   vocabularyLibraryPath,
   vocabularyReaderPath,
+  vocabularySearchPath,
 } from '../../quran-vocabulary/paths'
 import { VocabularySignIn } from '../../quran-vocabulary/vocabulary-sign-in'
 import { validPage } from '../features/mushaf/mushaf-pages'
 import { wordReferenceSchema } from '../features/mushaf/mushaf-source'
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { AccountToolbar } from '@scratch-pages/ui'
 import type { Session } from '@scratch-pages/auth'
 import {
   getAccountReturn,
@@ -16,7 +18,7 @@ import {
   guestSession,
   PrototypeLayout,
   PrototypePageMenu,
-  PrototypeToolbarSlot,
+  PrototypeTitleRow,
 } from './prototype-layout'
 import { PrototypeHome } from './prototype-home'
 import { showQuranComMushafPreview } from './quran-com-mushaf-preview'
@@ -63,8 +65,7 @@ export function getPrototypeRoute() {
   const pathname = getPrototypePathname(window.location.pathname)
 
   if (pathname === vocabularyLibraryPath) return 'vocabulary-library'
-  if (pathname === `${import.meta.env.BASE_URL}quran-vocabulary/search/`)
-    return 'vocabulary-search'
+  if (pathname === vocabularySearchPath) return 'vocabulary-search'
 
   return pathname.split('/').filter(Boolean).at(-1)
 }
@@ -89,25 +90,6 @@ function getVocabularySignIn(returnTo: ReturnType<typeof getAccountReturn>) {
   return word.success && validPage(page)
     ? ({ kind: 'word', word: word.data, page } as const)
     : undefined
-}
-
-function getToolbarPlacement(
-  route: string | undefined,
-  vocabularySignIn: boolean,
-) {
-  if (vocabularySignIn || route === 'vocabulary-library') return 'reader'
-  if (route === 'sign-in' || route === 'profile') return 'account'
-
-  if (
-    route === 'quran' ||
-    route === 'quran-vocabulary' ||
-    route === 'mushaf' ||
-    (showQuranComMushafPreview && route === 'quran-com-mushaf')
-  ) {
-    return 'reader'
-  }
-
-  return 'header'
 }
 
 export default function App({
@@ -138,10 +120,7 @@ export default function App({
   }, [profileSignInHref])
 
   return (
-    <PrototypeLayout
-      session={session}
-      toolbarPlacement={getToolbarPlacement(route, Boolean(vocabularySignIn))}
-    >
+    <PrototypeLayout session={session}>
       {profileSignInHref ? (
         <main className="mx-auto max-w-md px-6 py-10">
           <p role="status">Opening sign-in…</p>
@@ -173,7 +152,7 @@ function PrototypeRoute({
   readonly returnTo: ReturnType<typeof getAccountReturn>
   readonly vocabularySignIn: ReturnType<typeof getVocabularySignIn>
 }) {
-  if (route === 'privacy' || route === 'terms') return null
+  if (route === 'privacy' || route === 'terms') return <PrototypePageMenu />
 
   if (route === 'sign-in' || route === 'profile') {
     const vocabularyWord =
@@ -230,7 +209,11 @@ function PrototypeRoute({
       <main
         className={`${prototypeShellClassName} mx-auto max-w-md px-6 py-10 font-ui-body text-ui-foreground`}
       >
-        <h1 className="m-0 text-3xl font-bold">{title}</h1>
+        <PrototypeTitleRow
+          links={<AccountToolbar homeHref={import.meta.env.BASE_URL} />}
+        >
+          <h1 className="m-0 text-3xl font-bold">{title}</h1>
+        </PrototypeTitleRow>
         {route === 'profile' && signedIn && (
           <p className="mt-2 mb-6 wrap-anywhere text-ui-muted">
             {accountSession.identity.label}
@@ -393,11 +376,7 @@ function PrototypeRoute({
   }
 
   if (route === 'quran') {
-    const toolbar = (
-      <PrototypePageMenu>
-        <PrototypeToolbarSlot />
-      </PrototypePageMenu>
-    )
+    const toolbar = <PrototypePageMenu />
 
     return (
       <Suspense

@@ -9,14 +9,12 @@ import { type ReactNode, useRef, useState } from 'react'
 import { StudyHeader } from './study-navigation'
 
 export function ReaderSettings({
-  children,
   aayahView,
   onChangeLayout,
   onBackToReading,
   highlights,
   coverage,
 }: {
-  readonly children: ReactNode
   readonly aayahView: boolean
   readonly onChangeLayout: () => void
   readonly onBackToReading: () => void
@@ -107,7 +105,6 @@ export function ReaderSettings({
           >
             Back to reading
           </Button>
-          {children}
         </div>
       </DialogContent>
     </DialogRoot>

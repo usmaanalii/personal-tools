@@ -5,6 +5,7 @@ import { MistakeHistory, Practice } from './mistake-history'
 import { ReviewMarks, type SavedReview } from './review-marks'
 import { LedgerProgression } from './ledger-progression'
 import { LedgerCalendar } from './ledger-calendar'
+import { PrototypePageMenu } from '../src/app/prototype-layout'
 import {
   buildPage,
   formatDate,
@@ -74,7 +75,10 @@ export function RecitationBook({
 }) {
   return (
     <main className="recitation-book relative box-border min-h-dvh ps-(--book-gutter-start) pe-(--book-gutter-end) pt-[1.4rem] pb-8 font-[system-ui,sans-serif] leading-normal text-book-ink **:box-border selection:bg-book-wash selection:text-book-mark book-focus:outline-3 book-focus:outline-solid book-focus:outline-offset-2 book-focus:outline-book-mark">
-      <h1 className={bookTitle}>Recitation Book</h1>
+      <div className="flex items-start justify-between gap-2 font-book-slab">
+        <h1 className={bookTitle}>Recitation Book</h1>
+        <PrototypePageMenu />
+      </div>
       {accountId && getToken ? (
         <AccountBook
           key={accountId}

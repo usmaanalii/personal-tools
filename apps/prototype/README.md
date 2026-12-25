@@ -10,12 +10,13 @@ the Mushaf and the arrow keys to move between words. Close the panel or press
 Escape inside it to return focus to the selected word. Direct
 word links open the same occurrence. The reader saves the current page locally.
 
-The footer keeps Previous, Page, Next and Show controls available while reading.
-Select the page number to jump. Open **Show controls** to browse, search, open
+Tap the page margin to show or hide the floating controls. Keyboard users can
+Tab to the bottom tray and activate **Show controls**. Use Previous and Next to
+turn pages or select the page number to jump. The top tray lets you browse, search, open
 Vocabulary or switch between the Mushaf and **Aayah view**. Aayah view uses
 larger word buttons and supports Up and Down within an aayah. Switching layouts
 retains the selected passage and word. **Reading settings** contains the layout
-and highlighting controls, coverage and account links.
+and highlighting controls and page coverage.
 
 Word details link to the QUL translation source and licence. Release of uses
 that depend on permission is tracked in [#204](https://github.com/usmaanalii/personal-tools/issues/204).
@@ -37,8 +38,8 @@ Aayah view, Reading settings, Word details, Find, chapter browsing, sign-in and 
 The examples use local pages and sample glosses.
 
 The Prototype home, Mushaf lab and vocabulary preview link to the dedicated
-`/sign-in/` entry. In the vocabulary reader, reveal the controls and open
-**Reading settings** to reach sign-in. Sign-in from the word panel preserves the
+`/sign-in/` entry. In the vocabulary reader, reveal the controls and select
+**Sign in**. Sign-in from the word panel preserves the
 exact word and offers **Back to the word**. Google and email use the existing
 Quran callback. After signing in, use the word panel to explicitly mark the word as known.
 
@@ -509,7 +510,7 @@ Keep the renderer and its shared data and font handling in
 
 Reading is available to guests. Open **Sign in** to use Google or request a sign-in link by email. The browser restores a valid session on reload. Bookmarks belong to the current reading visit. The Quran Edge Function accepts anonymous requests and receives no reader session token.
 
-On Prototype pages with a top account toolbar, open **Page menu** to reveal **Home** and **Sign in** or **Profile**. Press Escape inside the menu to close it and return focus to its button. In the Mushaf layout lab, use **Show page controls**. In the vocabulary reader, open **Reading settings**. Storybook runs separately. [Mushaf design references](../../docs/design/mushaf-controls/README.md)
+Open **Menu** beside the page title or controls for **Home** and **Sign in** or **Profile**. Narrow screens show a hamburger button named **Page menu**. Phones open a bottom sheet and wide screens open a popover. Choose **Close** or press Escape to return focus to the button. Account pages offer Home only. In the Mushaf layout lab, use **Show page controls**. In Quran Vocabulary, use **Show controls**. Storybook runs separately. [Mushaf design references](../../docs/design/mushaf-controls/README.md)
 
 Profile shows the current identity, sign-out and account deletion when enabled. A guest who opens Profile can sign in and return there. The return link on Profile opens the page that led there.
 

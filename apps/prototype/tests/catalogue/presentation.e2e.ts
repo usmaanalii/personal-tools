@@ -1,5 +1,29 @@
 import { expect, test } from '../infrastructure/accessibility'
 
+test('keeps the ledger type and ink on the Profile sheet at double text size', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 600 })
+  await page.goto('iframe.html?id=prototype-page-menu--profile&viewMode=story')
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%'
+  })
+  const profile = page.getByRole('link', { name: 'Profile' })
+  await expect(profile).toBeVisible()
+
+  const ledger = await page
+    .getByText('Recitation Book', { exact: true })
+    .evaluate((el) => {
+      const style = getComputedStyle(el)
+
+      return { ink: style.color, typeface: style.fontFamily }
+    })
+
+  await expect(profile).toHaveCSS('color', ledger.ink)
+  await expect(profile).toHaveCSS('font-family', ledger.typeface)
+  await expect(profile).toBeInViewport({ ratio: 1 })
+})
+
 test('links from standalone Storybook to the Mushaf layout URL', async ({
   page,
 }) => {

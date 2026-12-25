@@ -91,6 +91,7 @@ test('returns from Google sign-in to the static reader and restores the session 
   await page.reload()
   await openReaderPageMenu(page)
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('region', { name: 'Verses' })).toBeVisible()
 })
 
@@ -104,11 +105,8 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
 
   await mockGoogleSignIn(page, reader, 'vocabulary-fixture')
   await page.goto(vocabulary)
-  await page.getByRole('button', { name: 'Show controls' }).click({
-    position: { x: 5, y: 5 },
-  })
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   const readingLocation = page.url()
-  await page.getByRole('button', { name: 'Reading settings' }).click()
   await page.getByRole('link', { name: 'Sign in' }).click()
 
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
@@ -118,10 +116,7 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
     page.getByRole('region', { name: 'Mushaf page 19' }),
   ).toBeVisible()
 
-  await page.getByRole('button', { name: 'Show controls' }).click({
-    position: { x: 5, y: 5 },
-  })
-  await page.getByRole('button', { name: 'Reading settings' }).press('Enter')
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
   await page.getByRole('link', { name: 'Profile' }).press('Enter')
   await expect(page).toHaveURL(/\/profile\//)
@@ -132,15 +127,13 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
 
   await page.getByRole('link', { name: 'Return to reader' }).click()
   await expect(page).toHaveURL(readingLocation)
-  await page.getByRole('button', { name: 'Show controls' }).click({
-    position: { x: 5, y: 5 },
-  })
-  await page.getByRole('button', { name: 'Reading settings' }).click()
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   await page.getByRole('link', { name: 'Home', exact: true }).click()
 
   await page.getByRole('button', { name: 'Page menu' }).click()
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
   await page.getByRole('link', { name: /Mushaf layout lab/ }).click()
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
 
@@ -150,12 +143,14 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
   await page.goto(reader)
   await openReaderPageMenu(page)
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect(
     page.getByRole('navigation', { name: 'Reader controls' }),
   ).toBeVisible()
   await page.goto('./supabase/')
   await page.getByRole('button', { name: 'Page menu' }).click()
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect(
     page.getByRole('heading', { name: 'Quran chapters from Supabase' }),
   ).toBeVisible()
@@ -420,9 +415,7 @@ test('restores root grouping and grammar matching selection after refresh and op
   )
 
   await page.goto('quran-vocabulary/?page=19')
-  await page
-    .getByRole('button', { name: 'Show controls' })
-    .click({ position: { x: 5, y: 5 } })
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   await page.getByRole('link', { name: 'Vocabulary' }).press('Enter')
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).click()

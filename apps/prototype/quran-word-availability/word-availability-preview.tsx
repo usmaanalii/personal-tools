@@ -1,3 +1,4 @@
+import { PrototypeTitleRow } from '../src/app/prototype-layout'
 import { useState } from 'react'
 import { availabilitySnapshots } from './word-availability-snapshots'
 import {
@@ -26,9 +27,11 @@ export default function WordAvailabilityPreview() {
       className={`${prototypeShellClassName} mx-auto min-h-dvh max-w-[48rem] px-4 py-8 font-ui-body text-ui-foreground sm:px-8`}
     >
       <ArabicFont />
-      <h1 className="mt-4 mb-2 font-ui-heading text-3xl font-bold">
-        Quran word availability
-      </h1>
+      <PrototypeTitleRow>
+        <h1 className="mt-4 mb-2 font-ui-heading text-3xl font-bold">
+          Quran word availability
+        </h1>
+      </PrototypeTitleRow>
       <p className="mt-0 mb-2 text-sm text-ui-muted">
         Left to right: {wordAvailabilitySourceOrder}.
       </p>

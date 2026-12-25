@@ -4,7 +4,12 @@
   flex-direction: column;
   min-block-size: 0;
   container-type: size;
-  --mushaf-available-height: max(18rem, calc(100cqh - 3.25rem));
+  position: relative;
+  overflow: clip;
+  --mushaf-available-height: max(
+    18rem,
+    calc(100cqh - env(safe-area-inset-top))
+  );
   --reader-paper: #fcfdf9;
   --reader-ink: #152821;
   --reader-annotation: #edf3ea;
@@ -87,9 +92,51 @@
 }
 
 .vocabulary-navigation {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  max-block-size: 45%;
+  overflow: auto;
   --theme-foreground: #142a22;
   --theme-muted: #142a22;
   background: var(--reader-paper);
+}
+
+@container (width < 19rem) {
+  .vocabulary-navigation nav {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+  }
+
+  .vocabulary-navigation button {
+    min-inline-size: 44px;
+    padding-inline: 0;
+  }
+
+  .vocabulary-navigation button:last-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  .vocabulary-reader-tools .reading-controls > div:last-child {
+    flex-wrap: wrap;
+    padding-inline: 0;
+  }
+}
+
+.vocabulary-navigation:not(:has([aria-expanded="true"], :focus-visible)) {
+  transform: translateY(110%);
+}
+
+.vocabulary-reader-layout:has(.vocabulary-navigation [aria-expanded="true"])
+  .vocabulary-reader-tools {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  box-sizing: border-box;
+  width: 100%;
+  max-block-size: 48%;
+  padding-block-start: env(safe-area-inset-top);
+  border-block-end: 1px solid var(--theme-border);
 }
 
 .vocabulary-reader-print

@@ -47,8 +47,7 @@ describe('Prototype navigation', () => {
   it('reveals Home and Sign in from the Recitation Book menu and returns focus on Escape', async () => {
     const user = userEvent.setup()
     renderAtPath(`${import.meta.env.BASE_URL}quran-hifz/`)
-    await screen.findByRole('heading', { name: 'Recitation Book' })
-    const menu = screen.getByRole('button', { name: 'Page menu' })
+    const menu = await screen.findByRole('button', { name: 'Page menu' })
     expect(menu).toHaveAttribute('aria-expanded', 'false')
     expect(
       screen.queryByRole('link', { name: 'Sign in' }),
@@ -69,6 +68,28 @@ describe('Prototype navigation', () => {
     expect(
       screen.queryByRole('link', { name: 'Sign in' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('returns to the Search Quran results from sign-in', () => {
+    const results = `${import.meta.env.BASE_URL}quran-vocabulary/search/?q=peace&language=english&page=2`
+    const search = new URLSearchParams({ returnTo: results })
+
+    renderAtPath(`${import.meta.env.BASE_URL}sign-in/?${search}`)
+
+    expect(
+      screen.getByRole('link', { name: 'Return to search' }),
+    ).toHaveAttribute('href', results)
+  })
+
+  it('returns to the chapter browser from sign-in', () => {
+    const chapters = `${import.meta.env.BASE_URL}quran-vocabulary/surahs/`
+    const search = new URLSearchParams({ returnTo: chapters })
+
+    renderAtPath(`${import.meta.env.BASE_URL}sign-in/?${search}`)
+
+    expect(
+      screen.getByRole('link', { name: 'Return to page' }),
+    ).toHaveAttribute('href', chapters)
   })
 
   it('links from sign-in back to the Recitation Book', () => {
@@ -215,7 +236,12 @@ describe('Prototype navigation', () => {
       await screen.findByRole('heading', { name: 'Al-Fātiḥah' }),
     ).toBeVisible()
     expect(screen.queryByText('Loading Quran reader…')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
+    const controls = screen.getByRole('navigation', { name: 'Reader controls' })
+
+    await userEvent.click(
+      within(controls).getByRole('button', { name: 'Page menu' }),
+    )
+
     expect(screen.getByRole('link', { name: 'Home' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })

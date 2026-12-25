@@ -1,3 +1,4 @@
+import { PrototypeTitleRow } from '../src/app/prototype-layout'
 import { useState } from 'react'
 import { Button } from '@scratch-pages/ui'
 import { getChapters, type Chapter } from '../src/features/quran/quran-api'
@@ -40,7 +41,9 @@ export default function SupabaseDemo() {
 
   return (
     <main className="[body:has(&)]:bg-ui-background mx-auto my-[12vh] max-w-[46rem] px-6 font-ui-body leading-[1.6] text-ui-foreground">
-      <h1 className="leading-[1.15]">Quran chapters from Supabase</h1>
+      <PrototypeTitleRow>
+        <h1 className="leading-[1.15]">Quran chapters from Supabase</h1>
+      </PrototypeTitleRow>
       <p>Load Quran chapters directly from the Supabase Edge Function.</p>
       <Button
         className="mt-4"

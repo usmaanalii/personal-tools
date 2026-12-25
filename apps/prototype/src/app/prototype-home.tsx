@@ -1,3 +1,4 @@
+import { PrototypeTitleRow } from './prototype-layout'
 import { prototypeShellClassName } from './prototype-shell'
 
 const basePath = import.meta.env.BASE_URL
@@ -58,9 +59,11 @@ export function PrototypeHome() {
         <p className="m-0 mb-3 text-xs font-bold tracking-widest text-ui-muted">
           PERSONAL TOOLS
         </p>
-        <h1 className="m-0 font-ui-heading text-4xl leading-tight font-bold sm:text-5xl">
-          Prototypes
-        </h1>
+        <PrototypeTitleRow>
+          <h1 className="m-0 font-ui-heading text-4xl leading-tight font-bold sm:text-5xl">
+            Prototypes
+          </h1>
+        </PrototypeTitleRow>
         <p className="mt-4 mb-6 max-w-[32rem] text-base leading-relaxed text-ui-muted">
           A small collection of ideas and experiments. Choose a page to explore.
         </p>

@@ -155,7 +155,7 @@ describe('Vocabulary reader', () => {
     ).toBeVisible()
   })
 
-  it('shows sign-in from Reading settings when page controls are open', async () => {
+  it('shows Home and Sign in in the reading controls', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -166,14 +166,10 @@ describe('Vocabulary reader', () => {
     server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
     renderAtPath('/personal-tools/quran-vocabulary/')
     await screen.findByRole('region', { name: 'Mushaf page 1' })
+
     await user.click(screen.getByRole('button', { name: 'Show controls' }))
 
-    expect(
-      screen.queryByRole('link', { name: 'Sign in' }),
-    ).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Reading settings' }))
-
+    expect(screen.getByRole('link', { name: 'Home' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
 
@@ -302,7 +298,6 @@ describe('Vocabulary reader', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Show controls' }),
     )
-    await user.click(screen.getByRole('button', { name: 'Reading settings' }))
     screen.getByRole('link', { name: 'Home' }).focus()
 
     fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }))

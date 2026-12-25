@@ -23,6 +23,7 @@ const config: StorybookConfig = {
       ? './prototypes/!(quran-com-mushaf).mdx'
       : './prototypes/*.mdx',
     '../../../apps/prototype/*/*.stories.@(ts|tsx)',
+    '../../../apps/prototype/src/app/*.stories.@(ts|tsx)',
     '../../../apps/prototype/src/features/**/*.stories.@(ts|tsx)',
     ...designHistory,
   ],

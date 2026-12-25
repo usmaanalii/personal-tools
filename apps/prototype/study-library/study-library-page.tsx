@@ -1,3 +1,4 @@
+import { PrototypeTitleRow } from '../src/app/prototype-layout'
 import { z } from 'zod'
 import { Button, Input } from '@scratch-pages/ui'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -93,7 +94,11 @@ export default function StudyLibraryPage({
     <main
       className={`${prototypeShellClassName} mx-auto grid max-w-xl gap-4 px-4 py-4 font-ui-body text-ui-foreground`}
     >
-      <h1 className="m-0 font-ui-heading text-2xl font-bold">Study Library</h1>
+      <PrototypeTitleRow>
+        <h1 className="m-0 font-ui-heading text-2xl font-bold">
+          Study Library
+        </h1>
+      </PrototypeTitleRow>
       {session?.status === 'authenticated' && getAccessToken ? (
         <AccountStudy
           key={session.identity.id}

@@ -32,7 +32,8 @@ export function ReaderLoading({
   readonly toolbar?: ReactNode
 }) {
   return (
-    <ReaderLayout navigation={toolbar}>
+    <ReaderLayout>
+      <div className="float-end ms-2">{toolbar}</div>
       {!failure && (
         <p role="status" className="sr-only">
           {message}

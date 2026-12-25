@@ -2,6 +2,7 @@ import { AccountLink, Button } from '@scratch-pages/ui'
 import { type ReactNode, type Ref, useId } from 'react'
 import { vocabularyLibraryPath } from './paths'
 import { ReaderSettings } from './reader-settings'
+import { PrototypeToolbarSlot } from '../src/app/prototype-layout'
 
 export function ReaderTools({
   panelRef,
@@ -12,7 +13,6 @@ export function ReaderTools({
   onChangeLayout,
   aayahView = false,
   showVocabulary = false,
-  settings,
   highlights,
   coverage,
 }: {
@@ -24,7 +24,6 @@ export function ReaderTools({
   readonly onChangeLayout: () => void
   readonly aayahView?: boolean
   readonly showVocabulary?: boolean
-  readonly settings?: ReactNode
   readonly highlights?: Parameters<typeof ReaderSettings>[0]['highlights']
   readonly coverage?: ReactNode
 }) {
@@ -34,7 +33,7 @@ export function ReaderTools({
     <section
       ref={panelRef}
       aria-labelledby={titleId}
-      className="grid gap-2 px-3 py-2"
+      className="reading-controls grid gap-2 px-3 py-2"
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || event.defaultPrevented) return
 
@@ -91,16 +90,12 @@ export function ReaderTools({
           onBackToReading={onClose}
           highlights={highlights}
           coverage={coverage}
-        >
-          {settings}
-        </ReaderSettings>
+        />
         <Button variant="ghost" size="compact" onClick={onChangeLayout}>
           {aayahView ? 'Mushaf view' : 'Aayah view'}
         </Button>
       </div>
-      <p className="m-0 text-sm text-ui-muted">
-        Choose a word to see its meaning.
-      </p>
+      <PrototypeToolbarSlot />
     </section>
   )
 }

@@ -1,3 +1,4 @@
+import { PrototypeTitleRow } from '../src/app/prototype-layout'
 import { Button } from '@scratch-pages/ui'
 import { useState } from 'react'
 import {
@@ -14,9 +15,11 @@ export default function MushafInteractionLab() {
       className={`${prototypeShellClassName} min-h-dvh bg-ui-background px-4 py-5 font-ui-body text-ui-foreground`}
     >
       <div className="mx-auto grid max-w-96 gap-4 landscape:max-w-[44rem]">
-        <h1 className="m-0 font-ui-heading text-2xl font-bold">
-          Mushaf interaction lab
-        </h1>
+        <PrototypeTitleRow>
+          <h1 className="m-0 font-ui-heading text-2xl font-bold">
+            Mushaf interaction lab
+          </h1>
+        </PrototypeTitleRow>
         <p className="m-0 text-sm text-ui-muted">
           Select words to highlight them. Select a highlighted word again to
           clear it.

@@ -1,0 +1,13 @@
+{
+  "id": "compact-page-menu",
+  "title": "Compact page menu",
+  "domain": "Prototype",
+  "owner": "Shared layout",
+  "target": "Page navigation and immersive reading",
+  "date": "2026-12-25",
+  "status": "accepted",
+  "issue": "https://github.com/usmaanalii/personal-tools/issues/239",
+  "approval": "https://github.com/usmaanalii/personal-tools/issues/239",
+  "publication": "local",
+  "evidence": []
+}

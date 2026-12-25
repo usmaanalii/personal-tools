@@ -25,10 +25,7 @@ import { createQulSource } from '../src/features/mushaf/mushaf-pages'
 import { acquirePage } from '../src/features/mushaf/mushaf-resources'
 import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
 import { WordDialog } from './word-dialog'
-import {
-  PrototypeToolbarSlot,
-  usePrototypeSession,
-} from '../src/app/prototype-layout'
+import { usePrototypeSession } from '../src/app/prototype-layout'
 import { getSignInHref } from '../src/app/account-location'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import type { ReaderAuth } from '../src/app/reader-account'
@@ -612,7 +609,6 @@ function Reader() {
         closeControls()
         changeLayout(layout === 'aayah' ? 'mushaf' : 'aayah')
       }}
-      settings={<PrototypeToolbarSlot />}
       highlights={
         learningClient
           ? {
@@ -633,6 +629,18 @@ function Reader() {
     />
   )
 
+  function toggleControls() {
+    if (controlsOpen) {
+      closeControls()
+      return
+    }
+
+    if (!selected && readingArea.current)
+      readingScroll.current = { page, top: readingArea.current.scrollTop }
+
+    setControlsOpen(true)
+  }
+
   const pageControls = (
     <ReaderNavigation
       page={page}
@@ -647,14 +655,7 @@ function Reader() {
           event.currentTarget === document.activeElement
             ? 'read'
             : undefined
-        if (controlsOpen) {
-          closeControls()
-          return
-        }
-
-        if (!selected && readingArea.current)
-          readingScroll.current = { page, top: readingArea.current.scrollTop }
-        setControlsOpen(true)
+        toggleControls()
       }}
     />
   )
@@ -703,6 +704,7 @@ function Reader() {
     >
       <ReaderLayout
         readingArea={readingArea}
+        onToggleControls={toggleControls}
         navigation={
           <>
             {!hintDismissed &&
@@ -710,8 +712,10 @@ function Reader() {
               !controlsOpen &&
               !ayah &&
               !start && (
-                <div className="flex items-center justify-between gap-2 border-t border-ui-border px-2 text-sm">
-                  <p className="m-0">Tap a word for its meaning.</p>
+                <div className="absolute inset-x-0 top-[env(safe-area-inset-top)] z-10 flex items-center justify-between gap-2 bg-ui-surface px-2 text-sm">
+                  <p className="m-0">
+                    Tap a word for its meaning or the margin for controls.
+                  </p>
                   <Button
                     variant="ghost"
                     size="compact"

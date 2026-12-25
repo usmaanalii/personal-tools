@@ -1,4 +1,5 @@
 import '../vocabulary-type.css'
+import { PrototypeTitleRow } from '../../src/app/prototype-layout'
 import {
   ChapterBrowser,
   ChapterRequestStatus,
@@ -23,9 +24,11 @@ export default function Surahs() {
       className={`${prototypeShellClassName} vocabulary-type mx-auto max-w-2xl px-4 py-8 font-ui-body text-ui-foreground`}
     >
       <div className="mb-4">
-        <AccountLink href={vocabularyReaderPath} variant="outline">
-          Back to reader
-        </AccountLink>
+        <PrototypeTitleRow>
+          <AccountLink href={vocabularyReaderPath} variant="outline">
+            Back to reader
+          </AccountLink>
+        </PrototypeTitleRow>
       </div>
       <ChapterIndex {...chapters} />
     </main>

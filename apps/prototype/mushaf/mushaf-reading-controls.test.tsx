@@ -254,7 +254,7 @@ it('updates the revealed toolbar when the session resolves and keeps it hidden o
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   const { rerender } = render(
-    <PrototypeLayout toolbarPlacement="reader" session={undefined}>
+    <PrototypeLayout session={undefined}>
       <MushafLab />
     </PrototypeLayout>,
   )
@@ -268,7 +268,7 @@ it('updates the revealed toolbar when the session resolves and keeps it hidden o
     screen.queryByRole('link', { name: 'Profile' }),
   ).not.toBeInTheDocument()
   rerender(
-    <PrototypeLayout toolbarPlacement="reader" session={signedIn}>
+    <PrototypeLayout session={signedIn}>
       <MushafLab />
     </PrototypeLayout>,
   )
@@ -276,7 +276,7 @@ it('updates the revealed toolbar when the session resolves and keeps it hidden o
   expect(screen.getByRole('link', { name: 'Profile' })).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Close page controls' }))
   rerender(
-    <PrototypeLayout toolbarPlacement="reader" session={guestSession}>
+    <PrototypeLayout session={guestSession}>
       <MushafLab />
     </PrototypeLayout>,
   )

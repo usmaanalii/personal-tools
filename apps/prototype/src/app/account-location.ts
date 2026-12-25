@@ -1,6 +1,8 @@
 import {
   vocabularyLibraryPath,
   vocabularyLibrarySearchKeys,
+  vocabularySearchPath,
+  vocabularySurahsPath,
 } from '../../quran-vocabulary/paths'
 import { showQuranComMushafPreview } from './quran-com-mushaf-preview'
 
@@ -10,6 +12,7 @@ const mushafParams = ['page', 'source']
 const readerParams = new Map<string, readonly string[]>([
   [`${base}quran/`, []],
   [vocabularyLibraryPath, vocabularyLibrarySearchKeys],
+  [vocabularySearchPath, ['q', 'language', 'page']],
   [
     `${base}quran-vocabulary/`,
     ['page', 'view', 'word', 'origin', 'layout', 'ayah'],
@@ -58,6 +61,8 @@ function getPublicDestination(target: string | null) {
 
   const [path] = target.split(/[?#]/, 1)
   if (!path) return undefined
+  if (path === vocabularySurahsPath)
+    return { href: path, label: 'Return to page' }
 
   const allowed = readerParams.get(path)
   if (!allowed) {
@@ -71,13 +76,13 @@ function getPublicDestination(target: string | null) {
     [...url.searchParams].filter(([key]) => allowed.includes(key)),
   )
 
-  return {
-    href: params.size > 0 ? `${path}?${params}` : path,
-    label:
-      path === vocabularyLibraryPath
-        ? 'Return to learned vocabulary'
-        : 'Return to reader',
-  }
+  const href = params.size > 0 ? `${path}?${params}` : path
+
+  if (path === vocabularySearchPath) return { href, label: 'Return to search' }
+  if (path === vocabularyLibraryPath)
+    return { href, label: 'Return to learned vocabulary' }
+
+  return { href, label: 'Return to reader' }
 }
 
 export function getAccountReturn(search: string) {

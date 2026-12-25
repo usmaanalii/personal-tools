@@ -253,13 +253,13 @@ function Reader({
       navigation={
         <div
           ref={navigation}
-          className="reader-navigation sticky inset-x-0 top-0 z-10 bg-ui-surface pt-[env(safe-area-inset-top)] [html:has(&)]:[--reader-nav-space:calc(7rem+env(safe-area-inset-top))] [html:has(&)]:scroll-pt-(--reader-nav-space) min-[20rem]:fixed"
+          className="reader-navigation sticky inset-x-0 top-0 z-10 bg-ui-surface pt-[env(safe-area-inset-top)] [html:has(&)]:scroll-pt-[calc(3.5rem+env(safe-area-inset-top))]"
         >
-          {toolbar}
           <nav
             aria-label="Reader controls"
-            className="grid min-h-14 grid-cols-4 gap-1 border-0 border-b border-solid border-ui-border px-[max(0.5rem,env(safe-area-inset-left),env(safe-area-inset-right))] py-1 sm:flex sm:justify-center"
+            className="flex min-h-14 items-center justify-between gap-1 border-0 border-b border-solid border-ui-border px-[max(0.5rem,env(safe-area-inset-left),env(safe-area-inset-right))] py-1 sm:justify-center max-sm:[&_button[aria-haspopup=dialog]_span]:hidden"
           >
+            {toolbar}
             {destinations.map((destination) => (
               <Button
                 key={destination.id}
