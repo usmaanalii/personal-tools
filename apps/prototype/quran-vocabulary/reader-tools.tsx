@@ -33,7 +33,7 @@ export function ReaderTools({
     <section
       ref={panelRef}
       aria-labelledby={titleId}
-      className="reading-controls grid gap-2 px-3 py-2"
+      className="reading-controls grid px-3 py-1 [&_a]:box-border [&_a]:min-h-11 [&_a]:rounded-ui-control [&_a]:border-0 [&_a]:bg-transparent [&_a]:px-2 [&_a]:font-ui-body [&_a]:text-sm [&_a]:font-bold [&_a]:text-ui-muted [&_a]:no-underline [&_a:hover]:bg-ui-background"
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || event.defaultPrevented) return
 
@@ -42,28 +42,38 @@ export function ReaderTools({
       }}
     >
       <header className="flex items-center justify-between">
-        <h2 id={titleId} className="m-0 text-base font-semibold">
+        <h2 id={titleId} className="m-0 ps-2 text-base font-semibold">
           Reading controls
         </h2>
         <Button
           variant="ghost"
-          size="compact"
+          size="icon"
           aria-label="Close reading controls"
           onClick={onClose}
         >
-          Close
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          >
+            <path d="M5 5l10 10M15 5 5 15" />
+          </svg>
         </Button>
       </header>
       <nav
         aria-label="Reading destinations"
-        className="flex flex-wrap items-center gap-1 border-b border-ui-border pb-1"
+        className="flex flex-wrap items-center gap-1"
       >
         <Button
           ref={readButton}
           variant="ghost"
           size="compact"
           aria-current="page"
-          className="bg-[#d9ed9e] text-[#152821]"
+          className="aria-[current=page]:bg-(--reader-selected) aria-[current=page]:text-(--reader-ink)"
           onClick={onClose}
         >
           Read
@@ -95,7 +105,12 @@ export function ReaderTools({
           {aayahView ? 'Mushaf view' : 'Aayah view'}
         </Button>
       </div>
-      <PrototypeToolbarSlot />
+      <nav
+        aria-label="Page links"
+        className="flex flex-wrap items-center justify-between border-t border-ui-border [&>div]:contents [&>div]:font-[family-name:inherit]"
+      >
+        <PrototypeToolbarSlot />
+      </nav>
     </section>
   )
 }

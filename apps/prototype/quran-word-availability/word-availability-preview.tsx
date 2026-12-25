@@ -28,7 +28,7 @@ export default function WordAvailabilityPreview() {
     >
       <ArabicFont />
       <PrototypeTitleRow>
-        <h1 className="mt-4 mb-2 font-ui-heading text-3xl font-bold">
+        <h1 className="my-3 font-ui-heading text-3xl font-bold">
           Quran word availability
         </h1>
       </PrototypeTitleRow>

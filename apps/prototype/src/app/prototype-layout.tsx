@@ -45,7 +45,7 @@ export function PrototypeTitleRow({
   readonly links?: ReactNode
 }) {
   return (
-    <div className="flex items-start justify-between gap-2 wrap-anywhere">
+    <div className="flex items-center justify-between gap-2 wrap-anywhere">
       {children}
       <PrototypePageMenu>{links}</PrototypePageMenu>
     </div>

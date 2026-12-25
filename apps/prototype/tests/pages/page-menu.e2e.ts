@@ -1,5 +1,34 @@
 import { expect, test } from '@playwright/test'
 
+test('centres the menu beside the lab and Quran data headings', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+
+  for (const route of [
+    'mushaf-interaction',
+    'quran-data-coverage',
+    'quran-word-availability',
+  ]) {
+    await page.goto(`./${route}/`)
+    const menu = page.getByRole('button', { name: 'Page menu' })
+    await expect(menu).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+
+    const [title, trigger] = await Promise.all([
+      page.getByRole('heading', { level: 1 }).boundingBox(),
+      menu.boundingBox(),
+    ])
+
+    if (!title || !trigger) throw new Error('Missing title or menu')
+
+    expect(trigger.height).toBeGreaterThanOrEqual(44)
+    expect
+      .soft(trigger.y + trigger.height / 2, route)
+      .toBeCloseTo(title.y + title.height / 2, 0)
+  }
+})
+
 test('anchors the wide menu under the Search Quran trigger', async ({
   page,
 }) => {

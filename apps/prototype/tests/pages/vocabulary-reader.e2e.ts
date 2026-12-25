@@ -1,5 +1,40 @@
 import { expect, test } from '@playwright/test'
 
+test('fits the reader and account actions into four compact rows with matching labels', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('quran-vocabulary/?page=3')
+  await page.getByRole('button', { name: 'Dismiss word lookup hint' }).click()
+  const controls = page.getByRole('region', { name: 'Reading controls' })
+
+  await page.getByRole('main').click({ position: { x: 3, y: 350 } })
+
+  await expect(controls).toBeVisible()
+  const find = controls.getByRole('button', { name: 'Find' })
+  const font = await find.evaluate((el) => getComputedStyle(el).fontSize)
+  const close = controls.getByRole('button', { name: 'Close reading controls' })
+
+  expect((await controls.boundingBox())?.height).toBeLessThanOrEqual(192)
+  await expect(controls.getByRole('link', { name: 'Home' })).toBeVisible()
+  await expect(controls.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  await expect(close).toHaveCSS('width', '44px')
+
+  for (const link of await controls.getByRole('link').all()) {
+    await expect(link).toHaveCSS('font-size', font)
+    await expect(link).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(link).toHaveCSS('border-width', '0px')
+    expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  }
+
+  await close.press('Enter')
+
+  await expect(controls).toBeHidden()
+  await expect(
+    page.getByRole('button', { name: 'Show controls' }),
+  ).toBeFocused()
+})
+
 test('toggles floating trays from the page margin with the last word in place', async ({
   page,
 }) => {

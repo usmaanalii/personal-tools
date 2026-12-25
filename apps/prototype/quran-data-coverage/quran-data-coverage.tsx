@@ -80,7 +80,7 @@ export default function QuranDataCoverage() {
       className={`${prototypeShellClassName} mx-auto min-h-dvh max-w-[52rem] px-4 py-8 font-ui-body text-ui-foreground sm:px-8`}
     >
       <PrototypeTitleRow>
-        <h1 className="mt-4 font-ui-heading text-3xl font-bold">
+        <h1 className="my-4.5 font-ui-heading text-3xl font-bold">
           Qur’an data coverage
         </h1>
       </PrototypeTitleRow>
