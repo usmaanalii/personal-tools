@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, expect, it } from 'vitest'
 import { server } from '../src/test-server'
@@ -224,6 +224,42 @@ it('restores the same question link and image after retrying removal and undoing
   expect(
     screen.getByRole('img', { name: original.image_description }),
   ).toBeVisible()
+})
+
+it('returns focus to the empty library and offers no undo for an already deleted question', async () => {
+  const question = buildSavedQuestion()
+  server.use(
+    http.get(questions, () => HttpResponse.json([question]), { once: true }),
+    http.get(questions, () => HttpResponse.json([])),
+    http.delete(questions, ({ request }) => {
+      const params = new URL(request.url).searchParams
+
+      if (
+        params.get('id') !== `eq.${question.id}` ||
+        params.get('user_id') !== `eq.${accountId}`
+      )
+        return new HttpResponse(null, { status: 400 })
+
+      return HttpResponse.json([])
+    }),
+  )
+
+  const { user } = renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?view=library`,
+  )
+
+  await user.click(await screen.findByRole('link', { name: question.question }))
+  await user.click(screen.getByRole('button', { name: 'Remove question' }))
+
+  expect(await screen.findByText('No saved questions yet.')).toBeVisible()
+  expect(
+    screen.queryByRole('button', { name: 'Undo removal' }),
+  ).not.toBeInTheDocument()
+  await waitFor(() => {
+    expect(
+      screen.getByRole('heading', { name: 'Saved questions' }),
+    ).toHaveFocus()
+  })
 })
 
 it('reopens mixed-language topics and a personal note alongside the original answer', async () => {

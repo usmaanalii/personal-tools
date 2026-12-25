@@ -720,13 +720,16 @@ function AccountStudy({
       queryClient.setQueryData(questionList.queryKey, (rows) =>
         rows?.filter(({ id }) => id !== question.id),
       )
-      setRemoved(deleted ?? question)
+      setRemoved(deleted)
       setUndoStatus('idle')
       setOpen(undefined)
+
       if (directView) {
         setDirectView(false)
         setLibrary(true)
       }
+
+      if (!deleted) requestAnimationFrame(() => notesHeading.current?.focus())
     } catch (error) {
       if (signal.aborted) return
 
