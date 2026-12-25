@@ -1,6 +1,12 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(10);
+
+insert into public.quran_mushaf_pages (number, projection) values
+  (291, '{"number":291,"lines":[
+    {"number":1,"tokens":[{"kind":"word","reference":"17:88:1"}]},
+    {"number":2,"tokens":[{"kind":"word","reference":"17:95:4"},{"kind":"end","verseNumber":95}]}
+  ]}');
 
 insert into auth.users (id) values
   ('22600000-0000-4000-8000-000000000001'),
@@ -47,6 +53,24 @@ select is_empty(
      ) inputs(edition, page, endpoint)
      where pg_temp.can_start(edition, page, endpoint) $$,
   'Invalid editions, pages and aayahs cannot be saved'
+);
+
+select throws_ok(
+  $$ insert into public.prototype_hifz_pages values
+     (auth.uid(), 'qul-1421h', 1, array[2,282], array[2,282], current_date) $$,
+  '23514', null, 'A valid passage entirely beyond the selected QUL page is rejected'
+);
+
+select results_eq(
+  $$ select aayah from generate_series(87, 96) aayah
+     where pg_temp.can_start('foundation-1441h', 291, array[17,aayah]) order by aayah $$,
+  $$ select generate_series(88, 95) $$,
+  'Foundation includes both published boundaries and excludes adjacent QUL-only aayahs'
+);
+
+select ok(
+  not pg_temp.can_start('foundation-1441h', 2, array[2,1]),
+  'An unpublished Foundation page cannot borrow the QUL boundaries'
 );
 
 set local request.jwt.claim.sub = '22600000-0000-4000-8000-000000000002';
