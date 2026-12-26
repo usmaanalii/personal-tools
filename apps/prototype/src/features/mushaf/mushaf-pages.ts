@@ -59,8 +59,12 @@ async function loadPageData(
       ? line.tokens.flatMap(({ ref }) => (ref === null ? [] : [ref]))
       : [],
   )
+
+  if (!refs.length) throw new Error('QUL page has no selectable words')
+
   if (new Set(refs).size !== refs.length)
     throw new Error('Duplicate word reference on QUL page')
+
   return page
 }
 

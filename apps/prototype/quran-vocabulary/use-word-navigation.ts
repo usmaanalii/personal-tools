@@ -199,6 +199,7 @@ export function useWordNavigation({
 
   useEffect(() => {
     navigationSequence.current += 1
+    setNavigationError(null)
 
     if (view !== 'word' || !word) {
       setSelected(null)

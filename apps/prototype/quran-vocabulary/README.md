@@ -24,6 +24,8 @@
 1. On page 3, tap the first word at the top right. **Word meaning** shows “Indeed” and identifies the first word of `2:6`.
 2. Tap the arrows in the panel to compare nearby words. Tap **×** to return to the page.
 
+If the next or previous word can’t load, the current word stays open. Tap the same arrow to try again. Reopening the word with **Forward** clears the previous error.
+
 ![The first word of 2:6 highlighted above the English meaning and word navigation](screenshots/meaning.png)
 
 ## Learn a word and check progress

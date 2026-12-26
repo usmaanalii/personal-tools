@@ -19,7 +19,7 @@ import {
 afterEach(resetVocabularyReader)
 
 describe('Vocabulary reader', () => {
-  it('clears a navigation error when reopening word details', async () => {
+  async function openWordWithNavigationError() {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -43,11 +43,33 @@ describe('Vocabulary reader', () => {
     const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
     await user.click(word)
     await user.click(screen.getByRole('button', { name: 'Next word' }))
-    await screen.findByRole('alert')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Unable to load the next word',
+    )
+
+    return { user, word }
+  }
+
+  it('clears a navigation error when reopening word details', async () => {
+    const { user, word } = await openWordWithNavigationError()
     await user.click(screen.getByRole('button', { name: 'Close word details' }))
 
     await user.click(word)
 
+    expect(screen.getByRole('dialog', { name: 'Word meaning' })).toBeVisible()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('restores the word without the old navigation error on Forward', async () => {
+    await openWordWithNavigationError()
+    window.history.back()
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+
+    window.history.forward()
+
+    expect(await screen.findByText('Surah 1, aayah 1')).toBeVisible()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
@@ -92,39 +114,54 @@ describe('Vocabulary reader', () => {
     expect(window.location.search).toContain('page=1')
   })
 
-  it('retries word navigation after the next page fails to load', async () => {
-    const user = userEvent.setup()
-    mockPageFontAndGetRegistry()
-    onTestFinished(() => {
-      vi.unstubAllGlobals()
-      Reflect.deleteProperty(document, 'fonts')
-    })
+  it.each([
+    {
+      failure: 'returns a server error',
+      respond: () => new HttpResponse(null, { status: 503 }),
+    },
+    {
+      failure: 'contains no selectable words',
+      respond: () =>
+        HttpResponse.json({
+          page: 2,
+          fontIntegrity,
+          lines: [{ type: 'surah_name', centered: true, surah: 2 }],
+        }),
+    },
+  ])(
+    'shows an error and reaches the next word on retry when page 2 $failure',
+    async ({ respond }) => {
+      const user = userEvent.setup()
+      mockPageFontAndGetRegistry()
+      onTestFinished(() => {
+        vi.unstubAllGlobals()
+        Reflect.deleteProperty(document, 'fonts')
+      })
 
-    server.use(
-      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-      http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
-      http.get(
-        getQulAssetUrl('p2.json'),
-        () => new HttpResponse(null, { status: 503 }),
-        { once: true },
-      ),
-      http.get(getQulAssetUrl('p2.json'), buildSecondPageResponse),
-      http.get('*/qul/english-wbw-translation.json', () =>
-        HttpResponse.json({}),
-      ),
-    )
+      server.use(
+        http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+        http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
+        http.get(getQulAssetUrl('p2.json'), respond, { once: true }),
+        http.get(getQulAssetUrl('p2.json'), buildSecondPageResponse),
+        http.get('*/qul/english-wbw-translation.json', () =>
+          HttpResponse.json({}),
+        ),
+      )
 
-    renderAtPath('/personal-tools/quran-vocabulary/?page=1')
-    await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
-    await user.click(screen.getByRole('button', { name: 'Next word' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Unable to load the next word',
-    )
+      renderAtPath('/personal-tools/quran-vocabulary/?page=1')
+      await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+      await user.click(screen.getByRole('button', { name: 'Next word' }))
 
-    await user.click(screen.getByRole('button', { name: 'Next word' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Unable to load the next word',
+      )
 
-    expect(await screen.findByText('Surah 2, aayah 1')).toBeVisible()
-  })
+      await user.click(screen.getByRole('button', { name: 'Next word' }))
+
+      expect(await screen.findByText('Surah 2, aayah 1')).toBeVisible()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    },
+  )
 
   it('disables next word at the end of the Mushaf', async () => {
     const user = userEvent.setup()

@@ -199,6 +199,9 @@ The default QUL source resolves `qul/` under the Vite app base. Pass
 JSON/WOFF2 pairs. Relative overrides resolve against the document URL. An
 explicit `source` takes precedence over the QUL override.
 
+The QUL reader rejects pages without selectable words or with duplicate word
+references before caching them. Retrying requests the page again.
+
 Both sources reserve the edition's sheet space and show glyphs after verifying
 the matching font digest. The renderer shares pending requests for the same
 delivery and page. It registers each verified font under an independent family
