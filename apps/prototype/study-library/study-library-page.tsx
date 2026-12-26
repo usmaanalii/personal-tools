@@ -30,6 +30,11 @@ import {
   StudySessionExpiredError,
 } from './study-question-client'
 import { StudyQuestionEditor } from './study-question-editor'
+import {
+  RemoveQuestion,
+  UndoRemoval,
+  useQuestionRemoval,
+} from './questions/question-removal'
 import { StudyImportForm } from './study-import-form'
 import { findRelatedQuestions } from './study-search'
 import { StudyQuestionList } from './study-question-list'
@@ -175,17 +180,6 @@ function AccountStudy({
     refetch,
   } = useQuery(questionList, queryClient)
   const loadFailed = !questions && !!listError
-  const [removed, setRemoved] = useState<StudyQuestion>()
-  const [removal, setRemoval] = useState<{
-    readonly id: StudyQuestion['id']
-    readonly status: 'removing' | 'failed'
-  }>()
-  const [undoStatus, setUndoStatus] = useState<'idle' | 'restoring' | 'failed'>(
-    'idle',
-  )
-  const changingQuestions =
-    removal?.status === 'removing' || undoStatus === 'restoring'
-  const undoButton = useRef<HTMLButtonElement>(null)
   const notesHeading = useRef<HTMLHeadingElement>(null)
   const [favouriteStatus, setFavouriteStatus] = useState<
     'idle' | 'saving' | 'failed'
@@ -254,13 +248,6 @@ function AccountStudy({
     ? questions?.find(({ id }) => id === openedId)
     : directQuestion
   const detailId = detail?.id
-  const removalStatus =
-    removal && removal.id === detailId ? removal.status : 'idle'
-  const removalLabel = {
-    removing: 'Removing…',
-    failed: 'Retry removal',
-    idle: 'Remove question',
-  }[removalStatus]
   const shownPage = alternate?.number ?? page
   const activeWord = alternate ? alternate.word : selected
   const alternateAyah = alternate?.word ? undefined : alternate?.aayah
@@ -468,10 +455,28 @@ function AccountStudy({
     return undefined
   }, [detailId, comparison?.openedId])
 
-  useEffect(() => {
-    if (removed && document.activeElement === document.body)
-      undoButton.current?.focus()
-  }, [removed])
+  const removalActions = useQuestionRemoval({
+    client,
+    lifetime,
+    onExpired: () => setSessionExpired(true),
+    focusNotes: () =>
+      requestAnimationFrame(() => notesHeading.current?.focus()),
+    reload: async () => {
+      await refetch({ throwOnError: true })
+    },
+    onRemoved: (id) => {
+      queryClient.setQueryData(questionList.queryKey, (rows) =>
+        rows?.filter((row) => row.id !== id),
+      )
+
+      setOpen((current) => (current?.id === id ? undefined : current))
+
+      if (!directView) return
+
+      setDirectView(false)
+      setLibrary(true)
+    },
+  })
 
   async function reviewQuestion(
     content: QuestionContent,
@@ -740,61 +745,6 @@ function AccountStudy({
       setFavouriteStatus('idle')
     } catch {
       setFavouriteStatus('failed')
-    }
-  }
-
-  async function removeQuestion(question: StudyQuestion) {
-    const signal = lifetime.current?.signal
-    if (!signal) return
-
-    setRemoval({ id: question.id, status: 'removing' })
-
-    try {
-      const deleted = await client.remove(question.id, signal)
-      if (signal.aborted) return
-
-      queryClient.setQueryData(questionList.queryKey, (rows) =>
-        rows?.filter(({ id }) => id !== question.id),
-      )
-      setRemoved(deleted)
-      setRemoval(undefined)
-      setUndoStatus('idle')
-      setOpen((current) => (current?.id === question.id ? undefined : current))
-
-      if (directView) {
-        setDirectView(false)
-        setLibrary(true)
-      }
-
-      if (!deleted) requestAnimationFrame(() => notesHeading.current?.focus())
-    } catch (error) {
-      if (signal.aborted) return
-
-      if (error instanceof StudySessionExpiredError) setSessionExpired(true)
-      else setRemoval({ id: question.id, status: 'failed' })
-    }
-  }
-
-  async function undoRemoval() {
-    const signal = lifetime.current?.signal
-    if (!removed || !signal) return
-
-    setUndoStatus('restoring')
-
-    try {
-      await client.save(removed, signal)
-      if (signal.aborted) return
-      await refetch({ throwOnError: true })
-      if (signal.aborted) return
-
-      setRemoved(undefined)
-      setUndoStatus('idle')
-      requestAnimationFrame(() => notesHeading.current?.focus())
-    } catch (error) {
-      if (signal.aborted) return
-
-      if (error instanceof StudySessionExpiredError) setSessionExpired(true)
-      else setUndoStatus('failed')
     }
   }
 
@@ -1311,24 +1261,7 @@ function AccountStudy({
           }}
         />
       )}
-      {removed && (
-        <div className="flex flex-wrap items-center gap-3">
-          <p role="status">Question removed.</p>
-          <Button
-            icon="undo"
-            size="compact"
-            variant="ghost"
-            ref={undoButton}
-            disabled={changingQuestions}
-            onClick={() => void undoRemoval()}
-          >
-            {undoStatus === 'restoring' ? 'Restoring…' : 'Undo removal'}
-          </Button>
-          {undoStatus === 'failed' && (
-            <p role="alert">Could not restore question. Try again.</p>
-          )}
-        </div>
-      )}
+      <UndoRemoval actions={removalActions} />
       {directView && !questions && !loadFailed && (
         <p role="status">Loading your question…</p>
       )}
@@ -1453,18 +1386,7 @@ function AccountStudy({
               onUpdate={(changes) => updateQuestion(detail, changes)}
             />
           </fieldset>
-          <Button
-            icon={removalStatus === 'failed' ? 'retry' : undefined}
-            variant="ghost"
-            size="compact"
-            disabled={changingQuestions}
-            onClick={() => void removeQuestion(detail)}
-          >
-            {removalLabel}
-          </Button>
-          {removalStatus === 'failed' && (
-            <p role="alert">Could not remove question. Try again.</p>
-          )}
+          <RemoveQuestion actions={removalActions} detail={detail} />
           {(directView || library) && detail.page !== null && (
             <Button
               variant="outline"
