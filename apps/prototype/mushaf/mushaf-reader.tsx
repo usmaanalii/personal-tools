@@ -141,6 +141,7 @@ export default function MushafReader() {
     <main
       className={`${prototypeShellClassName} mx-auto flex h-dvh max-w-[44rem] items-center justify-center overflow-hidden font-ui-body text-ui-foreground landscape:items-start landscape:overflow-y-auto`}
     >
+      {!controlsOpen && <h1 className="sr-only">Mushaf Reader</h1>}
       {notices.length > 0 && (
         <div
           role="status"

@@ -18,6 +18,22 @@ import { resetMushafReader } from './test-utils/mushaf-reading'
 
 afterEach(resetMushafReader)
 
+it('exposes one Mushaf Reader heading with the page controls closed or open', async () => {
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  const user = userEvent.setup()
+  const title = { level: 1, name: 'Mushaf Reader' }
+
+  render(<MushafReader />)
+  await screen.findByRole('region', { name: 'Mushaf page 1' })
+
+  expect(screen.getByRole('heading', title)).toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+
+  expect(screen.getByRole('heading', title)).toBeVisible()
+})
+
 it('hides the controls on a swipe even at the edge of the Mushaf', async () => {
   mockPageFontAndGetRegistry()
   server.use(
