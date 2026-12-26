@@ -28,6 +28,8 @@ The database checks each new passage against the selected edition. Foundation sa
 
 The calendar calls `listPages(account, signal)` for the signed-in learner. The [enrolment client](../../apps/prototype/quran-hifz/enrolment.ts) reads up to 100 passages at a time in a stable order. It checks each `Content-Range` against the first total before showing the book. A missing count, repeated range or changed total prompts a reload. The browser must be able to read that response header. Use `startPage(account, record)` to save a passage.
 
+The client also rejects duplicate enrolments across the full book and duplicate scheduled dates within one enrolment’s completions. The same passage can start on different dates. Several readings can be completed on the same day.
+
 Run `pnpm --filter @scratch-pages/ui storybook` and open **Prototypes → Recitation Book** for the screen examples and the empty, saving, failed save and completed states. Run `pnpm --filter prototype test quran-hifz` for interaction tests. The built Pages artifact can be checked with `pnpm test:pages quran-hifz.e2e.ts`.
 
 [Design decisions and rendered examples](../../apps/prototype/quran-hifz/design-history/recitation-book-ledger/decision.md)

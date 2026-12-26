@@ -66,6 +66,30 @@ it('shows both enrolments when the book loads one at a time', async () => {
   expect(screen.getByRole('button', { name: 'Page 3' })).toBeVisible()
 })
 
+it('shows a book error when consecutive ranges repeat the same enrolment', async () => {
+  const record = buildBookPage()
+
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      const offset = new URL(request.url).searchParams.get('offset')
+
+      return HttpResponse.json([record], {
+        status: 206,
+        headers: { 'Content-Range': `${offset}-${offset}/2` },
+      })
+    }),
+  )
+
+  openBook()
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Couldn’t open your book',
+  )
+  expect(
+    screen.queryByRole('button', { name: 'Page 2' }),
+  ).not.toBeInTheDocument()
+})
+
 it.each([
   { failure: 'repeats the first range', status: 206, range: '0-0/2' },
   { failure: 'omits the requested count', status: 200, range: undefined },

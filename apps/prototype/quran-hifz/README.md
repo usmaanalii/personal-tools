@@ -28,6 +28,8 @@
 
 ## Complete a scheduled reading
 
+If the book can’t open, tap **Retry**. The calendar stays hidden when the saved history contains duplicate enrolments or more than one result for the same scheduled reading.
+
 1. Under **Recitations**, find the passage and scheduled date. Missed readings stay listed separately.
 2. Recite it, enter the mistake count or leave it blank for zero, then tap **Complete**.
 3. Check the count under the scheduled date. Use **Previous week** or **Next week** to review the calendar. If saving fails, tap **Retry save** to keep the count.

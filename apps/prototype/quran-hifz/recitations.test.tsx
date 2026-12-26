@@ -83,6 +83,27 @@ it('restores both dated completions with their counts and shows Wednesday as nex
   expect(screen.getByText('No outstanding recitations.')).toBeVisible()
 })
 
+it('shows a book error for conflicting counts on the same scheduled reading', async () => {
+  const today = '2026-12-22'
+  const reading = { scheduled_date: '2026-12-21', completed_date: today }
+  const page = buildBookPage({
+    completions: [
+      { ...reading, mistakes: 1 },
+      { ...reading, mistakes: 3 },
+    ],
+  })
+
+  setToday(today)
+  server.use(http.get(endpoint, () => bookResponse([page])))
+
+  openBook()
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Couldn’t open your book',
+  )
+  expect(screen.queryByText(/Completed ·/)).not.toBeInTheDocument()
+})
+
 it('distinguishes the same passage started twice by its memorisation date in the list and calendar', async () => {
   setToday('2026-12-22')
   const recent = buildBookPage({ start_date: '2026-12-21' })

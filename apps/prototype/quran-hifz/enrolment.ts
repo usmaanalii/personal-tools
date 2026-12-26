@@ -28,7 +28,13 @@ export const completion = z.object({
   mistakes: z.int32().nonnegative(),
 })
 
-const bookPage = entry.extend({ completions: completion.array() })
+const bookPage = entry.extend({
+  completions: completion.array().refine((records) => {
+    const dates = records.map((record) => record.scheduled_date)
+
+    return new Set(dates).size === dates.length
+  }, 'Duplicate scheduled reading'),
+})
 export type BookPage = z.infer<typeof bookPage>
 export type CompletedEntry = Entry & z.infer<typeof completion>
 
@@ -113,8 +119,13 @@ export async function listPages(
 
     pages = [...pages, ...batch]
 
-    if (next === total) return pages
+    if (next === total) break
   }
+
+  if (new Set(pages.map(pageKey)).size !== pages.length)
+    throw new Error('Duplicate enrolment')
+
+  return pages
 }
 
 export async function startPage(account: BookAccount, record: Entry) {
