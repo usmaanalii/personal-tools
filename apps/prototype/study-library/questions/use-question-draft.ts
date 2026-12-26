@@ -6,8 +6,11 @@ import {
   type QuestionContent,
   type StudyQuestion,
   StudySessionExpiredError,
-} from '../study-question-client'
-import { type CapturedStudyPassage, studyPassageKey } from '../study-passages'
+} from '@prototype/src/features/study/study-question-client'
+import {
+  type CapturedStudyPassage,
+  studyPassageKey,
+} from '@prototype/src/features/study/study-passages'
 import { findRelatedQuestions } from '../study-search'
 
 export type DraftComparison = {

@@ -4,7 +4,7 @@ import {
   type createStudyQuestionClient,
   type StudyQuestion,
   StudySessionExpiredError,
-} from '../study-question-client'
+} from '@prototype/src/features/study/study-question-client'
 
 export function useQuestionRemoval({
   client,

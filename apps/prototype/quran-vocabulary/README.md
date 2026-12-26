@@ -43,3 +43,13 @@ If the next or previous word can’t load, the current word stays open. Tap the 
 If your current search hides the restored word, focus returns to **Search learned words**. If **Undo removal** fails, you can still finish your search and try again.
 
 Tap **Load more words** to continue through the list. If the library has changed and the next page is no longer available, the list restarts at the first page with your filters intact. If you see **Retry loading more words**, tap it to continue from the words already shown.
+
+## Link a question to a learned word
+
+1. In **Vocabulary**, tap **Questions** beside a saved word. **Exact occurrence** means the question already points to that word in the original QUL passage.
+2. Tap **Link a question**, choose a saved question and confirm the displayed word reference. Open the **Related word** entry to read its answer. Similar spellings alone never create links.
+3. Tap **Unlink question** to remove a manual link. The question stays in Study Library and the original word link still opens the same page.
+
+![Questions between the original word reference and Remove](screenshots/word-questions.png)
+
+![An exact occurrence with its Arabic answer and a button to link another question](screenshots/study-questions.png)

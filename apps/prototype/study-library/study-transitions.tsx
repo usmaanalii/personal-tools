@@ -8,7 +8,7 @@ import {
   formatPassage,
   parseStudyPassage,
   passageSchema,
-} from './study-passages'
+} from '@prototype/src/features/study/study-passages'
 
 const resultSchema = z.enum(['Recalled', 'Try again'])
 const transitionsSchema = z.array(

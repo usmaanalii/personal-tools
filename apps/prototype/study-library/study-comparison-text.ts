@@ -1,8 +1,11 @@
 import { createQulSource } from '../src/features/mushaf/mushaf-pages'
 import type { WordReference } from '../src/features/mushaf/mushaf-source'
 import { getQulPassagePage } from '../src/features/mushaf/qul-passage-page'
-import { getAayahReference } from './study-mushaf-location'
-import { formatPassage, type StudyPassage } from './study-passages'
+import { getAayahReference } from '@prototype/src/features/study/study-mushaf-location'
+import {
+  formatPassage,
+  type StudyPassage,
+} from '@prototype/src/features/study/study-passages'
 
 type ComparisonAayah = {
   readonly reference: string

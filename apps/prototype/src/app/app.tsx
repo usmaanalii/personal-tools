@@ -106,7 +106,10 @@ export default function App({
   }, [profileSignInHref])
 
   return (
-    <PrototypeLayout session={session}>
+    <PrototypeLayout
+      session={session}
+      getAccessToken={auth?.getAccountAccessToken}
+    >
       {profileSignInHref ? (
         <main className="mx-auto max-w-md px-6 py-10">
           <p role="status">Opening sign-in…</p>

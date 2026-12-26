@@ -1,6 +1,6 @@
 import { StudyReader } from './mushaf/study-reader'
 import { QuestionDetail } from './questions/question-detail'
-import { useStudyQuestions } from './questions/use-study-questions'
+import { useStudyQuestions } from '@prototype/src/features/study/use-study-questions'
 import {
   type DraftComparison,
   useQuestionDraft,
@@ -14,11 +14,11 @@ import { getSignInHref } from '../src/app/account-location'
 import { usePrototypeSession } from '../src/app/prototype-layout'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { MushafPage, validPage } from '../src/features/mushaf/mushaf-page'
-import { studyPath } from './study-question-client'
+import { studyPath } from '@prototype/src/features/study/study-question-client'
 import { UndoRemoval, useQuestionRemoval } from './questions/question-removal'
 import { StudyQuestionList } from './study-question-list'
 import { StudyRecallSession } from './recall/recall-session'
-import { getVisibleStudyLocation } from './study-mushaf-location'
+import { getVisibleStudyLocation } from '@prototype/src/features/study/study-mushaf-location'
 import { type StudySelection, useStudyMushaf } from './mushaf/use-study-mushaf'
 
 type OpenQuestion = StudySelection & {

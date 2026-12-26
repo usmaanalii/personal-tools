@@ -14,15 +14,18 @@ import {
   describeStudyLocation,
   formatPassage,
   studyPassageKey,
-} from './study-passages'
+} from '@prototype/src/features/study/study-passages'
 import { readStudyImage } from './study-question-form'
-import { StudyVisualAnswer } from './study-visual-answer'
-import { prepareVisualBlocks, type VisualBlock } from './study-visual-blocks'
+import { StudyVisualAnswer } from '@prototype/src/features/study/study-visual-answer'
+import {
+  prepareVisualBlocks,
+  type VisualBlock,
+} from '@prototype/src/features/study/study-visual-blocks'
 import {
   answerLimit,
   type QuestionContent,
   questionLimit,
-} from './study-question-client'
+} from '@prototype/src/features/study/study-question-client'
 
 const textareaClass =
   'w-full rounded-ui-control border border-ui-border bg-ui-background px-3 py-2'

@@ -1,5 +1,5 @@
 import { onTestFinished } from 'vitest'
-import type { StudyQuestion } from '../study-question-client'
+import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import { renderStudyLibraryPage } from './study-library-testing'
 
 export const recallUrl = `${import.meta.env.BASE_URL}study-library/?view=recall`

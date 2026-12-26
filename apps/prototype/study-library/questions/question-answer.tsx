@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
-import type { StudyQuestion } from '../study-question-client'
+import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import { StudyAnswerSources, StudyQafEvidence } from '../study-answer-sources'
-import { StudyVisualAnswer } from '../study-visual-answer'
+import { StudyVisualAnswer } from '@prototype/src/features/study/study-visual-answer'
 
 const revisionDateFormat = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'medium',

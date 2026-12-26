@@ -1,6 +1,6 @@
-import type { StudyQuestion } from '../study-question-client'
-import { getStudyPassageWord } from '../study-mushaf-location'
-import { formatPassage } from '../study-passages'
+import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
+import { getStudyPassageWord } from '@prototype/src/features/study/study-mushaf-location'
+import { formatPassage } from '@prototype/src/features/study/study-passages'
 import type { RecallMode } from './session-storage'
 
 export function getRecallLocation(question: StudyQuestion, mode: RecallMode) {

@@ -1,6 +1,6 @@
 import { Button } from '@scratch-pages/ui'
 import { useState } from 'react'
-import type { StudyQuestion } from './study-question-client'
+import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 
 type AnswerSupport = NonNullable<StudyQuestion['answer_support']>
 

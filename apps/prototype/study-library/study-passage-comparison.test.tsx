@@ -11,7 +11,7 @@ import {
   mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
 import { server } from '../src/test-server'
-import type { StudyQuestion } from './study-question-client'
+import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import {
   questions,
   renderStudyLibraryPage,

@@ -1,4 +1,7 @@
-import { type StudyQuestion, studyPath } from '../study-question-client'
+import {
+  type StudyQuestion,
+  studyPath,
+} from '@prototype/src/features/study/study-question-client'
 
 export function QuestionLinks({
   detail,

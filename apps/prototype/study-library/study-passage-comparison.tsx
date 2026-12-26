@@ -14,7 +14,10 @@ import {
   getComparisonMatches,
   loadComparisonText,
 } from './study-comparison-text'
-import { formatPassage, type StudyPassage } from './study-passages'
+import {
+  formatPassage,
+  type StudyPassage,
+} from '@prototype/src/features/study/study-passages'
 import { StudySimilarPassages } from './study-similar-passages'
 
 type PassagePair = readonly [StudyPassage, StudyPassage]

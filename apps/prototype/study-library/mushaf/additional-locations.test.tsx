@@ -6,7 +6,10 @@ import {
   buildFontResponse,
 } from '@prototype/src/features/mushaf/mushaf.test-data'
 import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
-import { questionSchema, type StudyQuestion } from '../study-question-client'
+import {
+  questionSchema,
+  type StudyQuestion,
+} from '@prototype/src/features/study/study-question-client'
 import { serveStudyEditions } from '../test-utils/study-editions'
 import { http, HttpResponse } from 'msw'
 import { server } from '@prototype/src/test-server'

@@ -9,7 +9,10 @@ import {
 import { server } from '../src/test-server'
 import type { z } from 'zod'
 import type { importEntrySchema } from './study-import'
-import { questionSchema, type StudyQuestion } from './study-question-client'
+import {
+  questionSchema,
+  type StudyQuestion,
+} from '@prototype/src/features/study/study-question-client'
 import {
   questions,
   renderStudyLibraryPage,

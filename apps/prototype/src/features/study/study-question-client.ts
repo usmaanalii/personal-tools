@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
-import { getSupabaseConfig } from '../src/app/supabase-config'
+import { wordReferenceSchema } from '../mushaf/mushaf-source'
+import { getSupabaseConfig } from '../../app/supabase-config'
 import { passageSchema, studyEditionSchema } from './study-passages'
 import { citationUrlSchema } from './study-source-url'
 import { imageDataSchema, visualBlockSchema } from './study-visual-blocks'
@@ -74,7 +74,12 @@ const contentSchema = z.object({
 
 export type QuestionContent = z.infer<typeof contentSchema>
 
+const wordLinks = z.array(
+  z.object({ id: z.uuid(), occurrence: wordReferenceSchema }),
+)
+
 export const questionSchema = contentSchema.extend({
+  prototype_study_word_links: wordLinks.optional(),
   id: z.uuid(),
   parent_id: z.uuid().nullish(),
   answer_revision: z.uuid().optional(),
@@ -94,6 +99,10 @@ export const questionSchema = contentSchema.extend({
   surah: z.number().int().nullable(),
   aayah: z.number().int().nullable(),
   word: wordReferenceSchema.nullable(),
+})
+
+const vocabularyQuestionSchema = questionSchema.required({
+  prototype_study_word_links: true,
 })
 
 export type StudyQuestion = z.infer<typeof questionSchema>
@@ -120,9 +129,17 @@ export type QuestionUpdate = Partial<
   >
 >
 
-type QuestionPage = 'summaries' | 'full'
+type QuestionPage = 'summaries' | 'full' | 'vocabulary'
 
 type QuestionRequest =
+  | { readonly method: 'DELETE'; readonly linkId: string }
+  | {
+      readonly method: 'POST'
+      readonly link: {
+        readonly question_id: string
+        readonly occurrence: string
+      }
+    }
   | {
       readonly method: 'GET'
       readonly after: Position | undefined
@@ -146,7 +163,7 @@ function buildQuestionBody(operation: QuestionRequest, accountId: string) {
   if (operation.method !== 'POST') return undefined
 
   return {
-    ...operation.question,
+    ...('link' in operation ? operation.link : operation.question),
     answer_revision: undefined,
     user_id: accountId,
   }
@@ -167,7 +184,9 @@ export function createStudyQuestionClient(
     })
     signal.throwIfAborted()
     const url = new URL(
-      '/rest/v1/prototype_study_questions',
+      'link' in operation || 'linkId' in operation
+        ? '/rest/v1/prototype_study_word_links'
+        : '/rest/v1/prototype_study_questions',
       config.supabaseUrl,
     )
 
@@ -178,6 +197,12 @@ export function createStudyQuestionClient(
       url.searchParams.set('order', 'created_at.desc,id.asc')
       url.searchParams.set('limit', String(questionBatchSize))
     }
+
+    if ('page' in operation && operation.page === 'vocabulary')
+      url.searchParams.set(
+        'select',
+        '*,prototype_study_word_links(id,occurrence)',
+      )
 
     if ('page' in operation && operation.page === 'summaries')
       url.searchParams.set('select', Object.keys(summarySchema.shape).join(','))
@@ -190,6 +215,9 @@ export function createStudyQuestionClient(
         `(created_at.lt.${created_at},and(created_at.eq.${created_at},id.gt.${id}))`,
       )
     }
+
+    if ('linkId' in operation)
+      url.searchParams.set('id', `eq.${operation.linkId}`)
 
     if ('id' in operation) url.searchParams.set('id', `eq.${operation.id}`)
 
@@ -276,13 +304,35 @@ export function createStudyQuestionClient(
         next: next ? JSON.stringify(next) : null,
       }
     },
-    async list(signal: AbortSignal) {
+    async unlinkWord(linkId: string, signal: AbortSignal) {
+      const response = await request(signal, { method: 'DELETE', linkId })
+
+      if (!response.ok) throw new Error('Could not unlink question.')
+    },
+    async linkWord(
+      questionId: string,
+      occurrence: string,
+      signal: AbortSignal,
+    ) {
+      const response = await request(signal, {
+        method: 'POST',
+        link: { question_id: questionId, occurrence },
+      })
+
+      if (!response.ok) throw new Error('Could not link question.')
+    },
+    async list(
+      signal: AbortSignal,
+      page: Exclude<QuestionPage, 'summaries'> = 'full',
+    ) {
+      const schema =
+        page === 'vocabulary' ? vocabularyQuestionSchema : questionSchema
       let rows: readonly StudyQuestion[] = []
       let after: Position | undefined
 
       while (true) {
-        const { data, next } = await readPage(signal, after, 'full')
-        const batch = questionSchema.array().parse(data)
+        const { data, next } = await readPage(signal, after, page)
+        const batch = schema.array().parse(data)
         const knownIds = new Set(rows.map(({ id }) => id))
         rows = [...rows, ...batch.filter(({ id }) => !knownIds.has(id))]
         if (!next) return rows

@@ -7,6 +7,7 @@ import {
 import { Button, Input } from '@scratch-pages/ui'
 import { type ReactNode, useId, useRef } from 'react'
 import { surahNames } from '../../src/features/mushaf/surah-names'
+import { StudyQuestions } from '../../src/features/study/study-questions'
 import { LibraryLoading } from './library-feedback'
 import { getLibraryOrigin } from './library-origin'
 import {
@@ -439,6 +440,8 @@ function EntryList({
                   {origin.verse}, page {origin.page}
                 </bdi>
               </a>
+
+              <StudyQuestions occurrence={entry.occurrence} />
 
               <Button
                 data-learned-occurrence={entry.occurrence}

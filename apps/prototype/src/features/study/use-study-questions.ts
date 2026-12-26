@@ -6,12 +6,15 @@ import {
   type QuestionUpdate,
   StudyAnswerChangedError,
   StudySessionExpiredError,
-} from '../study-question-client'
+} from './study-question-client'
 import { useAccountQueryClient } from '@prototype/src/app/use-account-query-client'
 
 export function useStudyQuestions(
   accountId: string,
   getAccessToken: (accountId: string) => Promise<string>,
+  page: Parameters<
+    ReturnType<typeof createStudyQuestionClient>['list']
+  >[1] = 'full',
 ) {
   const client = useMemo(
     () => createStudyQuestionClient(accountId, () => getAccessToken(accountId)),
@@ -20,8 +23,8 @@ export function useStudyQuestions(
   const lifetime = useRef<AbortController | null>(null)
   const queryClient = useAccountQueryClient()
   const questionList = queryOptions({
-    queryKey: ['study-questions', accountId],
-    queryFn: ({ signal }) => client.list(signal),
+    queryKey: ['study-questions', accountId, page],
+    queryFn: ({ signal }) => client.list(signal, page),
   })
   const {
     data: questions,
@@ -79,6 +82,7 @@ export function useStudyQuestions(
   return {
     questions,
     loadFailed,
+    retry: refetch,
     sessionExpired:
       sessionExpired || listError instanceof StudySessionExpiredError,
     updateQuestion,

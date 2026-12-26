@@ -6,14 +6,14 @@ import {
   describeStudyLocation,
   formatPassage,
   studyPassageKey,
-} from './study-passages'
+} from '@prototype/src/features/study/study-passages'
 import {
   answerLimit,
   imageDescriptionLimit,
   imageSizeLimit,
   questionLimit,
   type QuestionContent,
-} from './study-question-client'
+} from '@prototype/src/features/study/study-question-client'
 
 const imageTypes = ['image/png', 'image/jpeg', 'image/webp']
 const fieldClass =

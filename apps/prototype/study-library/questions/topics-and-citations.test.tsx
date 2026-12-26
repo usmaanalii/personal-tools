@@ -1,6 +1,9 @@
 import { screen, within } from '@testing-library/react'
 import { beforeEach, expect, it } from 'vitest'
-import { questionSchema, topicLength } from '../study-question-client'
+import {
+  questionSchema,
+  topicLength,
+} from '@prototype/src/features/study/study-question-client'
 import { http, HttpResponse } from 'msw'
 import { server } from '@prototype/src/test-server'
 import {

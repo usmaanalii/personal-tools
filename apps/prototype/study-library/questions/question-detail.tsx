@@ -1,13 +1,16 @@
 import { Button, IconButton } from '@scratch-pages/ui'
 import { useEffect, useRef, useState } from 'react'
 import type { useStudyMushaf } from '../mushaf/use-study-mushaf'
-import { type StudyQuestion, studyPath } from '../study-question-client'
+import {
+  type StudyQuestion,
+  studyPath,
+} from '@prototype/src/features/study/study-question-client'
 import { StudyQuestionEditor } from '../study-question-editor'
 import { QuestionAnswer } from './question-answer'
 import { QuestionLinks } from './question-links'
 import { QuestionPassages } from './question-passages'
 import { RemoveQuestion, type useQuestionRemoval } from './question-removal'
-import type { useStudyQuestions } from './use-study-questions'
+import type { useStudyQuestions } from '@prototype/src/features/study/use-study-questions'
 
 export function QuestionDetail({
   accountId,

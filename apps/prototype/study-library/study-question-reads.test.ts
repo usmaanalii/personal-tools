@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { server } from '../src/test-server'
-import { createStudyQuestionClient } from './study-question-client'
+import { createStudyQuestionClient } from '@prototype/src/features/study/study-question-client'
 import { accountId, questions } from './test-utils/study-library-testing'
 import { buildQuestion } from './test-utils/study-recall-testing'
 
