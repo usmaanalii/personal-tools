@@ -2,12 +2,20 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it } from 'vitest'
-import { HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import type { VersesResponse } from '@scratch-pages/api-contracts/quran'
 import App from '../src/app/app'
-import { server, mockVersePage } from '../src/test-server'
+import {
+  chapterCatalogueEndpoint,
+  server,
+  mockVersePage,
+} from '../src/test-server'
 import { buildWord } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import { renderWords } from './test-utils/render-word-study'
+import {
+  buildDictionaries,
+  buildNoMatch,
+} from './test-utils/occurrence-dictionaries'
 
 function buildNavigationVerse(chapter: number, verse: number, meaning: string) {
   const word = buildWord({ chapter, verse, meaning })
@@ -75,12 +83,35 @@ async function openPageBoundary() {
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
-it('keeps word details open when moving across pages in either direction', async () => {
+it('keeps Mufradāt open across pages and shows the next word’s missing entry', async () => {
+  const verses = `${chapterCatalogueEndpoint}/2/verses`
+  server.use(
+    http.get(`${verses}/20/words/2`, () =>
+      HttpResponse.json({
+        ...buildDictionaries(),
+        word: buildWord({ chapter: 2, verse: 20, position: 2 }),
+      }),
+    ),
+    http.get(`${verses}/21/words/1`, () =>
+      HttpResponse.json({
+        ...buildNoMatch(),
+        word: buildWord({ chapter: 2, verse: 21 }),
+      }),
+    ),
+  )
+
   mockNavigationPages(() => HttpResponse.json(buildNavigationPage(2)))
   const { user, dialog } = await openPageBoundary()
   await user.click(dialog.getByRole('tab', { name: 'Mufradāt' }))
+
   await user.click(dialog.getByRole('button', { name: 'Next word' }))
+
   expect(await dialog.findByText('First word on page two')).toBeVisible()
+  expect(
+    await dialog.findByText(
+      'No verified Mufradāt entry is available for this word.',
+    ),
+  ).toBeVisible()
   expect(screen.getByText('Page 2')).toBeVisible()
   expect(screen.getByText('Translation 2:21')).toBeVisible()
   expect(

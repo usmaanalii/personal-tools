@@ -26,8 +26,11 @@ function measureWord(image: ImageData, sheet: DOMRect, box: DOMRect) {
   const right = Math.round((box.right - sheet.left) * scaleX)
   const bottom = Math.round((box.bottom - sheet.top) * scaleY)
   const counts = { Mistake: 0, Peek: 0, Tashkeel: 0, Plain: 0 }
+  const strokes = new Set<Mark['kind']>()
 
   for (let y = top; y < bottom; y++) {
+    let previous: ReturnType<typeof getInk>
+
     for (let x = left; x < right; x++) {
       const offset = (y * width + x) * 4
       const ink = getInk(
@@ -37,6 +40,11 @@ function measureWord(image: ImageData, sheet: DOMRect, box: DOMRect) {
       )
 
       if (ink) counts[ink]++
+
+      // LCD text rendering can give black strokes a one-pixel coloured fringe.
+      if (ink && ink !== 'Plain' && ink === previous) strokes.add(ink)
+
+      previous = ink
     }
   }
 
@@ -44,7 +52,7 @@ function measureWord(image: ImageData, sheet: DOMRect, box: DOMRect) {
   const density =
     Object.values(counts).reduce((sum, count) => sum + count, 0) / area
 
-  return { counts, density }
+  return { counts, density, strokes }
 }
 
 export function recognise(
@@ -66,9 +74,9 @@ export function recognise(
 
   if (aligned.length < readings.length * 0.96) return null
 
-  return aligned.flatMap(({ ref, counts }) =>
+  return aligned.flatMap(({ ref, counts, strokes }) =>
     categories
-      .filter((kind) => counts[kind] >= 5)
+      .filter((kind) => counts[kind] >= 5 && strokes.has(kind))
       .map((kind) => ({ kind, ref })),
   )
 }

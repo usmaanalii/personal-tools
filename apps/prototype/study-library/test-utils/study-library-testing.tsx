@@ -4,6 +4,8 @@ import { onTestFinished, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../src/test-server'
 import App from '../../src/app/app'
+// Load the lazy route before the first UI query starts its timeout on cold CI workers.
+import '../study-library-page'
 
 export const accountId = '6a494025-4f10-43a2-863a-0d1bbbdb39cb'
 const backend = 'https://study.example.test'

@@ -44,6 +44,8 @@ Open **Prototypes → Recitation Book → Recognition**. This experiment runs se
 
 The [shared renderer from #117](https://github.com/usmaanalii/personal-tools/issues/117) supplies word references and printed positions. [#135](https://github.com/usmaanalii/personal-tools/issues/135) separates editions. The experiment only uses the QUL layout. It scales those word boxes to the image and counts qualifying ink pixels in each. It rejects an aspect ratio mismatch over 1.5% or a page where fewer than 96% of boxes have plausible ink coverage. These checks rejected a centre crop that removed 10% from each edge. They cannot identify the page or guarantee correct alignment. A different page with similar spacing could pass.
 
+LCD text rendering can leave a thin coloured edge on black letters. To filter those edges, the detector needs at least five pixels of the same mark category in a word, including two side by side on the same row. It can miss marks that are only one pixel wide.
+
 Run `pnpm --filter @scratch-pages/ui build:storybook`, then `pnpm test:catalogue recognition.e2e.ts`. The [browser fixtures](../../apps/prototype/tests/catalogue/recognition.e2e.ts) colour the printed glyphs and capture synthetic PNGs in memory. The word positions are synthetic labels across 17:90–95. No private screenshot is included.
 
 | Chromium fixture                                 | Exact word matches | Missed | False |

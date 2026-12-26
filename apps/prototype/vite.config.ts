@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { isBuiltin } from 'node:module'
+import { availableParallelism } from 'node:os'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
@@ -128,6 +129,8 @@ export default defineConfig({
     },
   },
   test: {
+    // Catalogue builds and jsdom compete for CPU during cold route loads.
+    maxWorkers: Math.min(3, availableParallelism()),
     projects: [
       {
         extends: true,
