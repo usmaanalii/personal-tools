@@ -1,4 +1,5 @@
 import { StudyReader } from './mushaf/study-reader'
+import { StudyHistoryForm } from './study-history-form'
 import { QuestionDetail } from './questions/question-detail'
 import { useStudyQuestions } from '@prototype/src/features/study/use-study-questions'
 import {
@@ -360,6 +361,15 @@ function AccountStudy({
         >
           Paste a ChatGPT answer
         </Button>
+      )}
+
+      {library && !directView && !draft && (
+        <StudyHistoryForm
+          key={shownEdition}
+          edition={shownEdition}
+          operations={operations}
+          reload={reload}
+        />
       )}
 
       {draft && (

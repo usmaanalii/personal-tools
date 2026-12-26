@@ -1,0 +1,238 @@
+import { z } from 'zod'
+import { getImportId } from './study-import'
+import { createEditionSource } from '../src/features/mushaf/edition-source'
+import {
+  editionSchema,
+  editionLabels,
+  type MushafSource,
+} from '../src/features/mushaf/mushaf-source'
+import { getQulPassagePage } from '../src/features/mushaf/qul-passage-page'
+import { locateStudyAayah } from '@prototype/src/features/study/study-mushaf-location'
+import {
+  parseStudyPassage,
+  formatPassage,
+} from '@prototype/src/features/study/study-passages'
+import { citationUrlSchema } from '@prototype/src/features/study/study-source-url'
+import {
+  answerLimit,
+  citationLength,
+  questionLimit,
+  questionSchema,
+} from '@prototype/src/features/study/study-question-client'
+import type { VisualBlock } from '@prototype/src/features/study/study-visual-blocks'
+
+const identifier = z.string().trim().min(1).max(questionLimit)
+const conversationSchema = z.object({
+  id: identifier,
+  title: identifier,
+  edition: editionSchema.optional(),
+  turns: z.unknown().array().min(1),
+})
+export const historySchema = z.object({
+  version: z.literal(1),
+  project: z.literal('Qaf'),
+  conversations: conversationSchema
+    .array()
+    .min(1)
+    .refine((rows) => new Set(rows.map((row) => row.id)).size === rows.length),
+})
+export type Conversation = z.infer<typeof conversationSchema>
+const turnSchema = z.object({
+  id: identifier,
+  question: z.string().trim().min(1).max(answerLimit),
+  answer: z.string().trim().max(answerLimit),
+  references: z.string().array(),
+  kind: z.enum(['Question', 'Follow-up', 'Correction', 'Review']),
+  parentId: identifier.optional(),
+})
+
+function getCells(line: string) {
+  return line
+    .trim()
+    .slice(1, -1)
+    .split('|')
+    .map((cell) => cell.trim())
+}
+
+function getVisuals(answer: string) {
+  return Array.from(
+    answer.matchAll(
+      /^\|.*\|[ \t]*\r?\n\|[ :|-]+\|[ \t]*(?:\r?\n\|.*\|[ \t]*)+|image_group([^]*)/gmu,
+    ),
+  ).flatMap<VisualBlock>(([raw, image]) => {
+    if (image !== undefined) {
+      const description = z
+        .object({ query: z.string().array().min(1) })
+        .safeParse(JSON.parse(image))
+
+      if (!description.success) throw new Error('Unreadable image group')
+
+      return [
+        {
+          kind: 'image',
+          label: 'Image unavailable',
+          description: description.data.query.join(' · '),
+        },
+      ]
+    }
+
+    const [header = '', , ...lines] = raw.split(/\r?\n/u)
+    const columns = getCells(header)
+    const rows = lines.map(getCells)
+
+    if (
+      columns.some((column) => !column) ||
+      rows.some((row) => row.length !== columns.length)
+    )
+      throw new Error('Unreadable table')
+
+    return [{ kind: 'table', label: 'Comparison', columns, rows }]
+  })
+}
+
+function getAnswer(answer: string) {
+  const citations = Array.from(
+    answer.matchAll(/url([^]+)([^]+)/gu),
+    ([, label, url]) => ({ label, url: citationUrlSchema.parse(url) }),
+  )
+  const urls = [...new Set(citations.map(({ url }) => url))]
+  const works = citations.flatMap(({ label, url }) =>
+    label &&
+    label.length <= citationLength &&
+    url.startsWith('https://qaf.ai/ar/passages/')
+      ? [label]
+      : [],
+  )
+  const labelled = answer.replace(
+    /url([^]+)([^]+)/gu,
+    (_, label: string, url: string) =>
+      `${label} [${urls.indexOf(citationUrlSchema.parse(url)) + 1}]`,
+  )
+  const text = labelled.replace(/image_group[^]*/gu, '[Image unavailable]')
+
+  if (text.includes('')) throw new Error('Unsupported content')
+
+  return {
+    text,
+    urls,
+    works: [...new Set(works)],
+    blocks: getVisuals(labelled),
+  }
+}
+
+export async function previewConversation(
+  chat: Conversation,
+  edition: MushafSource['edition'],
+  signal: AbortSignal,
+) {
+  const source = createEditionSource(edition)
+  const turns = chat.turns.map((value) => turnSchema.safeParse(value).data)
+  const pages = new Map<string, ReturnType<typeof locateStudyAayah>>()
+
+  async function locate(reference: string) {
+    const passage = parseStudyPassage(reference)
+
+    if (!passage || passage.start !== passage.end)
+      throw new Error('Check reference')
+
+    const aayah = formatPassage(passage)
+    const hint = getQulPassagePage(
+      `${aayah}:1`,
+      edition === 'foundation-1441h' ? undefined : edition,
+    )
+    const page =
+      pages.get(aayah) ?? locateStudyAayah(source, hint, aayah, signal)
+    pages.set(aayah, page)
+
+    return { ...passage, location: { edition, page: (await page).number } }
+  }
+
+  return Promise.all(
+    turns.map(async (turn, index) => {
+      const number = index + 1
+
+      if (!turn || turns.filter((other) => other?.id === turn.id).length !== 1)
+        return { number, message: `Rejected turn ${number}` }
+
+      const parent = turns.findIndex(
+        (other) => other && other.id === turn.parentId,
+      )
+      const linked = turn.kind === 'Follow-up' || turn.kind === 'Correction'
+      const ambiguous = linked
+        ? parent < 0 || parent >= index
+        : Boolean(turn.parentId)
+
+      if (!turn.answer || turn.kind === 'Review' || ambiguous)
+        return { number, message: `Manual review · ${turn.question}` }
+
+      try {
+        const answer = getAnswer(turn.answer)
+        const passages = await Promise.all(
+          [...new Set(turn.references)].map(locate),
+        )
+
+        if (!passages.length)
+          return {
+            number,
+            message: `Draft · Missing passage · ${turn.question}`,
+          }
+
+        const relation = linked ? `${turn.kind} to ${parent + 1}` : turn.kind
+        const [id, parentId] = await Promise.all([
+          getImportId(['Qaf', chat.id, turn.id]),
+          turn.parentId ? getImportId(['Qaf', chat.id, turn.parentId]) : null,
+        ])
+        const original = chat.edition ? editionLabels[chat.edition] : 'Unknown'
+        const question = questionSchema.parse({
+          id,
+          parent_id: parentId,
+          answer: answer.text,
+          ...(turn.question.length > questionLimit
+            ? { question: chat.title, personal_note: turn.question }
+            : { question: turn.question }),
+          edition: null,
+          page: null,
+          surah: null,
+          aayah: null,
+          word: null,
+          passages,
+          capture_details: {
+            summary: [
+              'Qaf',
+              chat.title,
+              relation,
+              `Original edition · ${original}`,
+              `Imported · ${editionLabels[edition]}`,
+              chat.id,
+              turn.id,
+            ].join(' · '),
+            qaf_works: answer.works,
+            blocks: answer.blocks,
+          },
+          answer_support: {
+            quotation: '',
+            memory_cue: '',
+            sources: answer.urls.map((url) => ({
+              id: crypto.randomUUID(),
+              kind: 'web',
+              url,
+            })),
+          },
+        })
+
+        return { number, turn, answer, passages, relation, question }
+      } catch {
+        signal.throwIfAborted()
+
+        return {
+          number,
+          message:
+            'Draft · Check references or content · ' +
+            turn.references.join(', ') +
+            ' · ' +
+            turn.question,
+        }
+      }
+    }),
+  )
+}

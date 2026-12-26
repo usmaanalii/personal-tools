@@ -147,7 +147,11 @@ type QuestionRequest =
     }
   | { readonly method: 'GET'; readonly id: string }
   | { readonly method: 'DELETE'; readonly id: string }
-  | { readonly method: 'POST'; readonly question: StudyQuestion }
+  | {
+      readonly method: 'POST'
+      readonly question: StudyQuestion
+      readonly reportInsert?: true
+    }
   | {
       readonly method: 'PATCH'
       readonly id: string
@@ -233,10 +237,13 @@ export function createStudyQuestionClient(
         apikey: config.supabasePublishableKey,
         ...(body && { 'content-type': 'application/json' }),
         ...(operation.method !== 'GET' && {
-          prefer:
-            operation.method === 'POST'
-              ? 'resolution=ignore-duplicates'
-              : 'return=representation',
+          prefer: [
+            operation.method === 'POST' && 'resolution=ignore-duplicates',
+            (operation.method !== 'POST' || 'reportInsert' in operation) &&
+              'return=representation',
+          ]
+            .filter(Boolean)
+            .join(','),
         }),
       },
       body: body ? JSON.stringify(body) : null,
@@ -382,6 +389,25 @@ export function createStudyQuestionClient(
       if (removed && removed.id !== id) throw new Error('Unexpected question.')
 
       return removed
+    },
+    async importQuestion(
+      question: StudyQuestion,
+      signal: AbortSignal,
+    ): Promise<'saved' | 'skipped'> {
+      const response = await request(signal, {
+        method: 'POST',
+        question,
+        reportInsert: true,
+      })
+      if (!response.ok) throw new Error('Could not import question.')
+
+      const rows = z
+        .object({ id: z.literal(question.id) })
+        .array()
+        .max(1)
+        .parse(await response.json())
+
+      return rows.length ? 'saved' : 'skipped'
     },
     async save(question: StudyQuestion, signal: AbortSignal) {
       const response = await request(signal, { method: 'POST', question })

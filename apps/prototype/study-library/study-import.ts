@@ -74,7 +74,9 @@ List visual blocks in reading order. Use table (label, columns, rows), diagram (
 
 ${captureSample}`
 
-export async function getImportId(entry: ImportEntry) {
+export async function getImportId(
+  entry: ImportEntry | readonly ['Qaf', string, string],
+) {
   const digest = await crypto.subtle.digest(
     'SHA-256',
     new TextEncoder().encode(JSON.stringify(entry)),

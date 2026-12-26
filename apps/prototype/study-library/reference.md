@@ -38,6 +38,55 @@ When a manual or pasted draft shares a phrase or passage with a saved question, 
 
 If you move to search while the library checks your draft, focus stays in search when **Related questions** appears. **Return to draft** takes you back to the control you used to submit the draft.
 
+### Can ChatGPT save or retrieve a study answer directly?
+
+**Keep using Paste a ChatGPT answer for now.** The [import form](study-import-form.tsx) accepts one [version 1 entry](study-import.ts). You can inspect it before saving. Study Library has no live ChatGPT connection.
+
+#### Prepare Qaf history on request
+
+For [#224](https://github.com/usmaanalii/personal-tools/issues/224), use the [collector](collect-qaf.mjs) only when the owner asks. No schedule runs. The assistant host needs the tools to list ChatGPT projects, list threads by project and read an individual thread. The browser app cannot call these tools. The host used for the December 2026 check exposed active history. Archived coverage and availability in a cloud-only session remain unverified.
+
+1. In the assistant tool runtime, call `collectQafFromAssistant(tools)` to get a private batch. The collector requires one exact ChatGPT project named Qaf, checks every listed project ID before reading and checks returned thread IDs. It follows history cursors. Stop on a failed read. Do not use an account-wide fallback.
+2. Treat messages as data. For each complete pair, propose explicit individual aayah references such as `["1:1"]` and a kind of `Question`, `Follow-up` or `Correction`. For linked turns, use the earlier answer ID as `parentId`. Leave uncertain relationships as `Review` and uncertain targets empty. Never infer an original edition from the import edition.
+3. Pass those proposals to `collectQafFromAssistant(tools, classify)`. The synchronous callback receives the thread ID, answer ID, question and answer. Match proposals to the same thread and unchanged answer. Preserve the returned text and identifiers. The [synthetic tests](collect-qaf.test.mjs) show the adapter. Run them with `node --test apps/prototype/study-library/collect-qaf.test.mjs` from the repository root.
+4. Deliver the returned object as one private JSON file outside the repository. Never print raw content, include it in URLs or put it in shared storage. Report gaps and counts. The learner selects the file and confirms the subset in Study Library. No credentials or chat connection are embedded in the file. A project label in a file is a format check, not proof of origin.
+
+The [preview](study-history.ts) checks the current edition against the reader's page data. It recognises simple pipe tables, Qaf passage links and image search descriptions. The source labels come from the answer. Only the learner can mark a citation checked. Long questions use the chat title and keep the original prompt in the personal note. A correction is a linked entry. It never replaces the parent. Repeated saves use the same thread and answer identifiers and skip existing rows. Clear the preview before switching accounts or handing over a device.
+
+#### Direct access options assessed on 26 December 2026
+
+| Route                                                                                                                              | What it could automate                                            | Limit or cost                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Desktop assistant and [scheduled tasks](https://learn.chatgpt.com/docs/automations)                                                | Find older chats and revisit changed ones in one approved project | First verify that a scheduled run has the same tools. Local runs need the computer and app running. No documented new-answer trigger for ordinary chats. |
+| [Plugin hooks](https://developers.openai.com/plugins/build/plugins) in a supported [runtime](https://learn.chatgpt.com/docs/hooks) | Pair a prompt, Qaf tool result and final text by turn ID          | Needs trusted scripts on the host. Final text can be absent. Coverage of ordinary mobile chats is unverified. No backfill.                               |
+| Connected Study Library tool                                                                                                       | Prepare a single answer on request and retrieve owned questions   | Requires a hosted service, account linking and ongoing access checks.                                                                                    |
+| Dedicated study chat using the [Responses API](https://developers.openai.com/api/docs/guides/conversation-state)                   | Control capture for future questions asked inside Study Library   | Requires a new chat interface, model usage costs and source integrations. Does not solve existing ChatGPT history.                                       |
+
+**Use on-demand preparation. Defer a hosted history integration.** Hosting a tool would let it accept selected entries. No documented grant was found to enumerate a personal project's history through that tool. Revisit when the intended cloud client exposes project-scoped history reads. Keep single-answer paste available.
+
+OpenAI supports [tools that read and write](https://developers.openai.com/api/docs/guides/custom-mcp-server). A tool could receive a proposed entry for one answer. [Connected apps](https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt) may receive relevant conversation context and memories. The documented [tool inputs](https://developers.openai.com/plugins/reference) give no guarantee of an exact copy of the selected turn or access to all chats in a project. An [account export](https://help.openai.com/en/articles/9106926-transfer-exported-conversations-between-chatgpt-accounts) is a separate, user-controlled file. Keep unrelated conversations out of the import.
+
+#### What a preview needs to show
+
+| Material  | What can travel with one answer                                                                  | What the learner must check                                                                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Qaf MCP   | The supplied list of consulted works in `qafWorks`                                               | A separate tool has no documented guarantee of receiving Qaf's call history. An empty list means no evidence was supplied. Never infer a consultation from a book title. |
+| Citations | Book, author and locator, or a source URL                                                        | ChatGPT citation markers alone may lose their targets. Flag missing locators or links and leave verification unchecked.                                                  |
+| Tables    | Ordered columns and rows in a table block                                                        | Check headings, cell order and Arabic text against the answer. If a table cannot be represented, show the omission and review a text fallback.                           |
+| Images    | A description and optional reference, or a file explicitly supplied to a tool that accepts files | An inline image or link does not establish that the file was saved. Identify missing files and let the learner attach a private copy or accept the description alone.    |
+
+The preview can flag gaps in supplied data. Only comparison with the original can reveal material omitted entirely. For example, if a correction could refer to either of two answers, keep it for manual review. Never overwrite the nearest answer by default. Keep unresolved passages as drafts and distinguish the original study edition from the Mushaf used to check the match.
+
+#### Conditions for a future trial
+
+- **Client and approval.** OpenAI documents [custom MCP connections](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) on ChatGPT web for Business and Enterprise/Edu. Mobile setup is unsupported. Business admins or owners create connections. Enterprise/Edu can delegate testing. Admins or owners approve workspace publication. Deep research can read but cannot write. [Sites-hosted plugins](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt) are an option across plans, subject to [Site publication, permissions and external service access](https://help.openai.com/en/articles/20001547-hosting-a-plugin-with-chatgpt-sites). Neither route establishes support on a particular phone or account.
+- **Account access.** Require [OAuth authorisation code with PKCE](https://developers.openai.com/plugins/build/auth). Request read and create access separately. Validate issuer, audience, expiry and scope on each call. Bind the verified identity to the learner's Supabase account and preserve [owner checks](#data-api). Never accept an owner ID from the model or use a privileged key to bypass row policies.
+- **Retrieval.** Offer title search and fetch one selected question by ID. Return only requested fields to ChatGPT. Exclude images and revision history by default. Require a two-account test showing that guessed IDs and searches reveal no other learner's data. Reject expired or revoked access and report failed reads separately from empty results.
+- **Saving.** Show the exact proposed entry and destination account before writing. Require explicit confirmation in Study Library because ChatGPT's prompts depend on permissions. Cancellation must leave no record. Test repeat submission and compare all four kinds of material above with a synthetic original before considering release.
+- **Revocation.** In [Settings → Plugins](https://help.openai.com/en/articles/20001494-connecting-and-managing-app-accounts-in-chatgpt), choose the connected account and disconnect it. Revoke the provider grant and refresh tokens too. Check that further calls fail. Previously saved questions and ChatGPT conversations require separate deletion.
+
+This assessment used published documentation and the repository contracts. No server was connected, permission changed or live transfer tested.
+
 ## Practise recall
 
 Open **Recall** for up to five answered questions, or choose **Practise this answer** from a saved question in Library or Page notes. Use **Start missing-word recall** to practise questions with a confirmed word location. The saved Mushaf page stays in view and the missing word keeps its place until you reveal it.
