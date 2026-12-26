@@ -1,6 +1,8 @@
 import { vocabularyTypeClassName } from './vocabulary-type'
 import { AccountLink, Button, IconButton } from '@scratch-pages/ui'
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -34,7 +36,7 @@ import { createLearningClient } from './learning-client'
 import { LearningActions } from './learning-actions'
 import { useVocabularyLearning } from './use-vocabulary-learning'
 import { PageCoverage } from './page-coverage'
-import { ConnectedReaderFind, type FindView } from './search/reader-find'
+import type { ConnectedReaderFind, FindView } from './search/reader-find'
 import { getLibraryOrigin } from './library/library-origin'
 import { ReaderNavigation } from './reader-navigation'
 import { ReaderLayout } from './reader-layout'
@@ -44,6 +46,36 @@ import { OccurrenceReturn } from './library/occurrence-return'
 import { vocabularyLibraryPath } from './paths'
 import { ReaderAlert } from './reader-alert'
 import { ReaderTools } from './reader-tools'
+
+function FindUnavailable({
+  view,
+  onClose,
+}: Parameters<typeof ConnectedReaderFind>[0]) {
+  const back = useRef<HTMLButtonElement>(null)
+
+  useLayoutEffect(() => {
+    if (view !== 'closed') back.current?.focus()
+  }, [view])
+
+  if (view === 'closed') return null
+
+  return (
+    <div className="grid gap-2 p-2">
+      <ReaderAlert>
+        Find could not load. Refresh the page to try again.
+      </ReaderAlert>
+      <Button ref={back} onClick={onClose}>
+        Back to reading
+      </Button>
+    </div>
+  )
+}
+
+const ReaderFind = lazy(() =>
+  import('./search/reader-find')
+    .then(({ ConnectedReaderFind }) => ({ default: ConnectedReaderFind }))
+    .catch(() => ({ default: FindUnavailable })),
+)
 
 type Context = {
   readonly getAccessToken: ReaderAuth['getAccountAccessToken']
@@ -761,7 +793,8 @@ function Reader() {
               !controlsOpen &&
               !ayah &&
               !start && (
-                <div
+                <aside
+                  aria-label="Word lookup hint"
                   className={`flex items-center justify-between gap-2 bg-ui-surface px-2 text-sm ${storageUnavailable ? 'shrink-0' : 'absolute inset-x-0 top-[env(safe-area-inset-top)] z-10'}`}
                 >
                   <p className="m-0">
@@ -776,7 +809,7 @@ function Reader() {
                       controlsToggle.current?.focus({ preventScroll: true })
                     }}
                   />
-                </div>
+                </aside>
               )}
 
             {pageControls}
@@ -927,32 +960,34 @@ function Reader() {
           />
         )}
       </ReaderLayout>
-      {findView && (
-        <ConnectedReaderFind
-          view={findView}
-          page={page}
-          showVocabulary={learningEnabled}
-          loadWords={source.loadWords}
-          onJump={(nextPage) => {
-            setFindView('closed')
-            setControlsOpen(false)
-            changePage(nextPage)
-          }}
-          onViewChange={setFindView}
-          onSelect={openFindResult}
-          onClose={() => {
-            setReturnToWordSearch(selected !== null)
-            if (controlsOpen) focusRevealedControls.current = 'find'
-            setFindView('closed')
-            if (find) {
-              void navigate({
-                replace: true,
-                search: { page, view, word, origin, start, ayah, layout },
-              })
-            }
-          }}
-        />
-      )}
+      <Suspense fallback={<p role="status">Loading Find…</p>}>
+        {findView && (
+          <ReaderFind
+            view={findView}
+            page={page}
+            showVocabulary={learningEnabled}
+            loadWords={source.loadWords}
+            onJump={(nextPage) => {
+              setFindView('closed')
+              setControlsOpen(false)
+              changePage(nextPage)
+            }}
+            onViewChange={setFindView}
+            onSelect={openFindResult}
+            onClose={() => {
+              setReturnToWordSearch(selected !== null)
+              if (controlsOpen) focusRevealedControls.current = 'find'
+              setFindView('closed')
+              if (find) {
+                void navigate({
+                  replace: true,
+                  search: { page, view, word, origin, start, ayah, layout },
+                })
+              }
+            }}
+          />
+        )}
+      </Suspense>
     </div>
   )
 }

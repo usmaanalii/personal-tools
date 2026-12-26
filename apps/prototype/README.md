@@ -43,6 +43,10 @@ and highlighting controls and page coverage.
 Word details link to the QUL translation source and licence. Release of uses
 that depend on permission is tracked in [#204](https://github.com/usmaanalii/personal-tools/issues/204).
 
+The reader downloads **Find** the first time you open it. If the download
+fails, choose **Back to reading** to stay on the same page. Refresh the page
+to try **Find** again.
+
 Open **Find**, then **Surahs**, to use the Arabic-first chapter list, or visit
 `/quran-vocabulary/surahs/`, to find a Surah by number, Arabic name or
 transliteration. Selecting a chapter opens its QUL page and highlights its

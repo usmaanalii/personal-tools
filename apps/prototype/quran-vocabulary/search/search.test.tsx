@@ -514,7 +514,9 @@ test('restores the Find query and the selected result’s focus on browser Back'
   render(<App />)
   await user.click(await screen.findByRole('button', { name: 'Show controls' }))
   await user.click(screen.getByRole('button', { name: 'Find' }))
-  await user.click(screen.getByRole('button', { name: 'Search Quran tab' }))
+  await user.click(
+    await screen.findByRole('button', { name: 'Search Quran tab' }),
+  )
   await user.type(
     screen.getByRole('textbox', { name: 'Search the Quran' }),
     '1:1',
@@ -552,7 +554,9 @@ test('previews the referenced aayah with Arabic and its Mushaf page', async () =
   render(<App />)
   await user.click(await screen.findByRole('button', { name: 'Show controls' }))
   await user.click(screen.getByRole('button', { name: 'Find' }))
-  await user.click(screen.getByRole('button', { name: 'Search Quran tab' }))
+  await user.click(
+    await screen.findByRole('button', { name: 'Search Quran tab' }),
+  )
 
   await user.type(
     screen.getByRole('textbox', { name: 'Search the Quran' }),
@@ -592,7 +596,7 @@ test('jumps to the requested page from the Page tab in Find', async () => {
   await user.click(await screen.findByRole('button', { name: 'Show controls' }))
   await user.click(screen.getByRole('button', { name: 'Find' }))
 
-  await user.click(screen.getByRole('button', { name: /^Page$/ }))
+  await user.click(await screen.findByRole('button', { name: /^Page$/ }))
   const input = screen.getByRole('spinbutton', { name: 'Page number' })
   await user.clear(input)
   await user.type(input, '2{Enter}')

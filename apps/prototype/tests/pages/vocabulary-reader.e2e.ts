@@ -139,6 +139,28 @@ test('loads Geist for the reader controls while keeping the page in its QUL font
   await expect(print).toHaveCSS('font-family', /QulPage19/)
 })
 
+test('returns focus to Find on the same page when its script fails to load', async ({
+  page,
+}) => {
+  await page.goto('quran-vocabulary/?page=3')
+  const reading = page.getByRole('region', { name: 'Mushaf page 3' })
+  await expect(reading).toBeVisible()
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
+  const find = page.getByRole('button', { name: 'Find', exact: true })
+  await page.route('**/*.js', (route) => route.abort())
+
+  await find.press('Enter')
+
+  await expect(page.getByRole('alert')).toContainText('Find could not load')
+  const back = page.getByRole('button', { name: 'Back to reading' })
+  await expect(back).toBeFocused()
+
+  await page.keyboard.press('Enter')
+
+  await expect(reading).toBeVisible()
+  await expect(find).toBeFocused()
+})
+
 test('opens Find as a full-screen destination and returns to reading', async ({
   page,
 }) => {

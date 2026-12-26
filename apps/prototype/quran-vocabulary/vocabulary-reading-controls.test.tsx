@@ -140,6 +140,27 @@ describe('Vocabulary reader', () => {
     ).toBeVisible()
   })
 
+  it('groups the word lookup instructions and dismiss button in a named landmark', async () => {
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
+    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+
+    renderAtPath('/personal-tools/quran-vocabulary/')
+
+    const hint = await screen.findByRole('complementary', {
+      name: 'Word lookup hint',
+    })
+
+    expect(hint).toHaveTextContent('Tap a word for its meaning')
+    expect(
+      within(hint).getByRole('button', { name: 'Dismiss word lookup hint' }),
+    ).toBeVisible()
+  })
+
   it('keeps the word lookup hint dismissed when reopening the reader', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
