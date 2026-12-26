@@ -1,3 +1,4 @@
+import { AccountToolbar } from '@scratch-pages/ui'
 import { prototypeShellClassName } from './prototype-shell'
 
 type RouteLoadingProps = {
@@ -22,6 +23,7 @@ export function RouteLoading({ title, message }: RouteLoadingProps) {
         >
           {message}
         </p>
+        <AccountToolbar homeHref={import.meta.env.BASE_URL} />
       </div>
     </main>
   )

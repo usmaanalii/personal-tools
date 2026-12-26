@@ -151,6 +151,62 @@ describe('Vocabulary reader', () => {
     ).toHaveFocus()
   })
 
+  it('closes the previous word when Back reaches a failed Aayah page and opens the requested word on retry', async () => {
+    const user = userEvent.setup()
+    const path = '/personal-tools/quran-vocabulary/?layout=aayah&view=word'
+    window.history.pushState({}, '', `${path}&page=1&word=1%3A1%3A1`)
+    server.use(
+      http.get(getQulAssetUrl('p2.json'), buildSecondPageResponse),
+      http.get(
+        getQulAssetUrl('p1.json'),
+        () => new HttpResponse(null, { status: 503 }),
+      ),
+      http.get('*/qul/english-wbw-translation.json', () =>
+        HttpResponse.json({ '1:1:1': 'In the name', '2:1:1': 'Alif Lam Meem' }),
+      ),
+    )
+
+    renderAtPath(`${path}&page=2&word=2%3A1%3A1`)
+    await screen.findByText('Alif Lam Meem')
+
+    window.history.back()
+
+    const retry = await screen.findByRole('button', { name: 'Retry' })
+    expect(
+      screen.queryByRole('dialog', { name: 'Word meaning' }),
+    ).not.toBeInTheDocument()
+
+    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+    await user.click(retry)
+
+    expect(await screen.findByText('In the name')).toBeVisible()
+  })
+
+  it('opens the linked word after retrying a failed Aayah page', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get(
+        getQulAssetUrl('p1.json'),
+        () => new HttpResponse(null, { status: 503 }),
+      ),
+    )
+
+    renderAtPath(
+      '/personal-tools/quran-vocabulary/?layout=aayah&page=1&view=word&word=1%3A1%3A1',
+    )
+    const retry = await screen.findByRole('button', { name: 'Retry' })
+    server.use(
+      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+      http.get('*/qul/english-wbw-translation.json', () =>
+        HttpResponse.json({ '1:1:1': 'In the name' }),
+      ),
+    )
+
+    await user.click(retry)
+
+    expect(await screen.findByText('In the name')).toBeVisible()
+  })
+
   it('opens the linked word after retrying a failed page', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()

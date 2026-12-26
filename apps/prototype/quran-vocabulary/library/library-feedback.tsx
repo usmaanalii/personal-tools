@@ -80,6 +80,8 @@ export function LibraryPagination({
   readonly saving?: boolean
   readonly onLoadMore: (button: HTMLButtonElement) => void
 }) {
+  const label = failed ? 'Retry loading more words' : 'Load more words'
+
   return (
     <>
       {failed && <ReaderAlert>Could not load more learned words.</ReaderAlert>}
@@ -94,11 +96,7 @@ export function LibraryPagination({
           onLoadMore(event.currentTarget)
         }}
       >
-        {loading
-          ? 'Loading more words…'
-          : failed
-            ? 'Retry loading more words'
-            : 'Load more words'}
+        {loading ? 'Loading more words…' : label}
       </Button>
     </>
   )

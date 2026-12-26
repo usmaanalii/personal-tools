@@ -121,6 +121,10 @@ describe('Prototype navigation', () => {
     renderAtPath(`${import.meta.env.BASE_URL}quran-data-coverage/`)
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading coverage…')
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute(
+      'href',
+      import.meta.env.BASE_URL,
+    )
     const menu = await screen.findByRole('button', { name: 'Page menu' })
 
     await userEvent.click(menu)
@@ -326,6 +330,24 @@ describe('Prototype navigation', () => {
     )
   })
 
+  it('offers Home without a second sign-in link in the vocabulary account menu', async () => {
+    const base = import.meta.env.BASE_URL
+    const params = new URLSearchParams({
+      returnTo: `${base}quran-vocabulary/library/`,
+    })
+    renderAtPath(`${base}sign-in/?${params}`)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
+
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute(
+      'href',
+      base,
+    )
+    expect(
+      screen.queryByRole('link', { name: 'Sign in' }),
+    ).not.toBeInTheDocument()
+  })
+
   it('shows the selected Arabic word and its return link during vocabulary sign-in', async () => {
     const base = import.meta.env.BASE_URL
     const returnTo = `${base}quran-vocabulary/?page=1&view=word&word=1%3A1%3A1`
@@ -388,7 +410,7 @@ describe('Prototype navigation', () => {
     ).not.toBeInTheDocument()
     expect(await screen.findByText('بِسۡمِ')).toBeVisible()
     expect(screen.getByText(address)).toBeVisible()
-    expect(requestEmailLink).toHaveBeenCalledWith(address)
+    expect(requestEmailLink).toHaveBeenCalledExactlyOnceWith(address)
 
     await user.click(screen.getByRole('button', { name: 'Change email' }))
 
@@ -431,16 +453,19 @@ describe('Prototype navigation', () => {
     expect(requestEmailLink).not.toHaveBeenCalled()
   })
 
-  it('links back to vocabulary page 42 with only the page parameter', () => {
+  it('links back to the selected vocabulary chapter start and page without unrelated parameters', () => {
     const base = import.meta.env.BASE_URL
-    const target = `${base}quran-vocabulary/?page=42&extra=ignored`
+    const target = `${base}quran-vocabulary/?page=50&start=3:1:1&extra=ignored`
     const params = new URLSearchParams({ returnTo: target })
 
     renderAtPath(`${base}sign-in/?${params}`)
 
     expect(
       screen.getByRole('link', { name: 'Return to reader' }),
-    ).toHaveAttribute('href', `${base}quran-vocabulary/?page=42`)
+    ).toHaveAttribute(
+      'href',
+      `${base}quran-vocabulary/?page=50&start=3%3A1%3A1`,
+    )
   })
 
   it('links back to Privacy Policy from the account screen', () => {

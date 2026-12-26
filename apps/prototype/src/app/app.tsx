@@ -154,6 +154,10 @@ function PrototypeRoute({
       new URLSearchParams(window.location.search).get('reason') === 'expired'
     const accountSession = reauthenticate ? guestSession : session
     const signedIn = accountSession?.status === 'authenticated'
+    const signInTitle = vocabularySignIn ? 'Sign in to track words' : 'Sign in'
+    const defaultTitle = signedIn ? 'Account' : signInTitle
+    const accountTitle = route === 'profile' ? 'Profile' : defaultTitle
+    const title = reauthenticate ? 'Sign in again' : accountTitle
     const returnHref = returnTo?.href ?? import.meta.env.BASE_URL
     const returnLabel = vocabularyWord
       ? 'Back to the word'
@@ -162,13 +166,7 @@ function PrototypeRoute({
     if (vocabularySignIn) {
       return (
         <VocabularySignIn
-          title={
-            reauthenticate
-              ? 'Sign in again'
-              : signedIn
-                ? 'Account'
-                : 'Sign in to track words'
-          }
+          title={title}
           auth={auth}
           session={accountSession}
           returnHref={returnHref}
@@ -188,14 +186,6 @@ function PrototypeRoute({
         />
       )
     }
-
-    const title = reauthenticate
-      ? 'Sign in again'
-      : route === 'profile'
-        ? 'Profile'
-        : signedIn
-          ? 'Account'
-          : 'Sign in'
 
     return (
       <main
@@ -217,17 +207,19 @@ function PrototypeRoute({
             enabled, either option can create an account.
           </p>
         )}
-        {!accountSession ? (
+        {!accountSession && (
           <p role="status">
             {route === 'profile' ? 'Loading profile…' : 'Loading sign-in…'}
           </p>
-        ) : auth ? (
+        )}
+        {accountSession && auth && (
           <ReaderAccount
             auth={auth}
             session={accountSession}
             presentation={route}
           />
-        ) : (
+        )}
+        {accountSession && !auth && (
           <p role="status">Sign-in is currently unavailable.</p>
         )}
         <a

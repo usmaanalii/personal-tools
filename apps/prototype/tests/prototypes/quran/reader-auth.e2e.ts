@@ -474,6 +474,18 @@ test('restores root grouping and grammar matching selection after refresh and op
   await expect(page).toHaveURL(/page=3&view=word/)
   await page.goBack()
   await expect(origin).toBeVisible()
+
+  await origin.press('Enter')
+  await page.getByRole('button', { name: 'Next word' }).click()
+  await expect(page.getByText('Word 4', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Close word details' }).click()
+  await page.getByRole('link', { name: 'Back to Vocabulary' }).click()
+
+  await expect(origin).toBeVisible()
+  await expect(
+    page.getByRole('searchbox', { name: 'Search learned words' }),
+  ).toHaveValue('DISBELIEVE')
+
   await page.getByRole('link', { name: 'Read' }).press('Enter')
   await expect(
     page.getByRole('region', { name: 'Mushaf page 19' }),

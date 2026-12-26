@@ -1,6 +1,36 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
+test('keeps the unsaved reading notice clear of the lookup hint on narrow screens', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.addInitScript(() => {
+    const save = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'quran-vocabulary-page')
+        throw new DOMException('Storage full', 'QuotaExceededError')
+
+      save.call(this, key, value)
+    }
+  })
+
+  await page.goto('quran-vocabulary/')
+
+  const warning = page.getByText(/Reading preferences are unavailable/)
+  const hint = page.getByText(/Tap a word for its meaning/)
+  await expect(warning).toBeInViewport()
+  await expect(hint).toBeInViewport()
+
+  const notice = await warning.boundingBox()
+  const tip = await hint.boundingBox()
+  if (!notice || !tip) throw new Error('Missing reader notice or lookup hint')
+
+  expect(
+    notice.y + notice.height <= tip.y || tip.y + tip.height <= notice.y,
+  ).toBe(true)
+})
+
 test.describe('landscape reader', () => {
   test.use({ viewport: { width: 844, height: 390 } })
 

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { HttpResponse, http } from 'msw'
 import { server } from '../src/test-server'
@@ -18,6 +18,42 @@ import {
 afterEach(resetVocabularyReader)
 
 describe('Vocabulary reader', () => {
+  it.each(['getItem', 'setItem'] as const)(
+    'keeps page one readable and the hint dismissible when storage blocks %s',
+    async (method) => {
+      const user = userEvent.setup()
+      mockPageFontAndGetRegistry()
+      const blocked = vi
+        .spyOn(Storage.prototype, method)
+        .mockImplementation(() => {
+          throw new DOMException('Storage unavailable', 'SecurityError')
+        })
+
+      onTestFinished(() => {
+        blocked.mockRestore()
+        vi.unstubAllGlobals()
+        Reflect.deleteProperty(document, 'fonts')
+      })
+
+      server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+
+      renderAtPath('/personal-tools/quran-vocabulary/')
+      await user.click(
+        await screen.findByRole('button', { name: 'Dismiss word lookup hint' }),
+      )
+
+      expect(
+        await screen.findByRole('region', { name: 'Mushaf page 1' }),
+      ).toBeVisible()
+      expect(
+        screen.queryByRole('button', { name: 'Dismiss word lookup hint' }),
+      ).not.toBeInTheDocument()
+      expect(
+        screen.getByText(/Reading preferences are unavailable/),
+      ).toBeVisible()
+    },
+  )
+
   it('uses one Tab stop for the Mushaf and moves through its words with arrow keys', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
@@ -114,11 +150,12 @@ describe('Vocabulary reader', () => {
     })
 
     server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
-    renderAtPath('/personal-tools/quran-vocabulary/')
+    const { unmount } = renderAtPath('/personal-tools/quran-vocabulary/')
+
     await user.click(
       await screen.findByRole('button', { name: 'Dismiss word lookup hint' }),
     )
-    cleanup()
+    unmount()
 
     renderAtPath('/personal-tools/quran-vocabulary/')
     await screen.findByRole('region', { name: 'Mushaf page 1' })

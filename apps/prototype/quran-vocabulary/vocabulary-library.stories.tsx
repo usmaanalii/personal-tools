@@ -56,11 +56,8 @@ function LibraryStory({
 }: LibraryStoryProps) {
   const searchControls = useLibrarySearch()
   const rootGrouping = searchControls.search.group === 'root'
-  const items = loading
-    ? undefined
-    : rootGrouping && rootItems !== undefined
-      ? (rootItems ?? undefined)
-      : entries
+  const results = rootGrouping && rootItems !== undefined ? rootItems : entries
+  const items = loading ? undefined : (results ?? undefined)
   const page = {
     items: entries,
     chapters: entries.length ? [1, 2] : [],

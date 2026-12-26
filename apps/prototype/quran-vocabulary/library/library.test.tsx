@@ -35,7 +35,7 @@ function renderLibrary({
 
 afterEach(() => window.history.replaceState({}, '', '/'))
 
-test('shows the saved filters and a loading status before the first library page arrives', async () => {
+test('shows search and a loading status before the first learned word arrives', async () => {
   const first = buildEntry()
   const response = Promise.withResolvers<Response>()
   onTestFinished(() => response.resolve(libraryResponse([first])))
@@ -749,6 +749,28 @@ test('refreshes the library when a newer change supersedes Undo removal', async 
   ).not.toBeInTheDocument()
   expect(screen.getByRole('alert')).toHaveTextContent(
     'A newer change superseded this removal.',
+  )
+})
+
+test('offers Home and a Profile link back to the current library search in the page menu', async () => {
+  const user = userEvent.setup()
+  mockLibrary(() => libraryResponse([buildEntry()]))
+  renderLibrary({ auth: readerAuth })
+  const search = await screen.findByRole('searchbox', {
+    name: 'Search learned words',
+  })
+
+  await user.type(search, 'book')
+  await user.click(screen.getByRole('button', { name: 'Page menu' }))
+
+  expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute(
+    'href',
+    import.meta.env.BASE_URL,
+  )
+  const params = new URLSearchParams({ returnTo: `${libraryPath}?q=book` })
+  expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute(
+    'href',
+    `${import.meta.env.BASE_URL}profile/?${params}`,
   )
 })
 

@@ -37,7 +37,7 @@ import { ConnectedReaderFind, type FindView } from './search/reader-find'
 import { getLibraryOrigin } from './library/library-origin'
 import { ReaderNavigation } from './reader-navigation'
 import { ReaderLayout } from './reader-layout'
-import { AayahPage } from './aayah-view'
+import { AayahPage, type Word } from './aayah-view'
 import { MushafFallback } from './mushaf-fallback'
 import { OccurrenceReturn } from './library/occurrence-return'
 import { vocabularyLibraryPath } from './paths'
@@ -48,11 +48,25 @@ type Context = {
   readonly getAccessToken: ReaderAuth['getAccountAccessToken']
 }
 
+const pageKey = 'quran-vocabulary-page'
+const hintKey = 'quran-vocabulary-word-hint-dismissed'
+
+function getReadingPreferences() {
+  try {
+    return {
+      page: Number(localStorage.getItem(pageKey)),
+      hintDismissed: localStorage.getItem(hintKey) === 'true',
+    }
+  } catch {
+    return undefined
+  }
+}
+
 const rootRoute = createRootRouteWithContext<Context>()({
   validateSearch: (search: Record<string, unknown>) => {
     const value =
       search['page'] === undefined
-        ? Number(localStorage.getItem('quran-vocabulary-page'))
+        ? getReadingPreferences()?.page
         : search['page']
 
     const word = wordReferenceSchema.safeParse(search['word'])
@@ -117,9 +131,22 @@ function Reader() {
   > | null>(null)
   const [controlsOpen, setControlsOpen] = useState(false)
   const restoreControlsFocus = useRef(false)
+  const [preferences] = useState(getReadingPreferences)
   const [hintDismissed, setHintDismissed] = useState(
-    () =>
-      localStorage.getItem('quran-vocabulary-word-hint-dismissed') === 'true',
+    preferences?.hintDismissed ?? false,
+  )
+  const [storageUnavailable, setStorageUnavailable] = useState(!preferences)
+  const savePreference = useCallback(
+    (key: string, value: string) => {
+      if (storageUnavailable) return
+
+      try {
+        localStorage.setItem(key, value)
+      } catch {
+        setStorageUnavailable(true)
+      }
+    },
+    [storageUnavailable],
   )
   const [findView, setFindView] = useState<FindView | undefined>(() =>
     find ? 'browse' : undefined,
@@ -161,10 +188,11 @@ function Reader() {
   )
   const source = useMemo(() => createQulSource(), [])
   const [savedPlace, setSavedPlace] = useState(() => {
-    const saved = Number(localStorage.getItem('quran-vocabulary-page'))
+    const saved = preferences?.page
 
     return !origin &&
       (word || ayah || start) &&
+      saved !== undefined &&
       validPage(saved) &&
       saved !== page
       ? saved
@@ -363,6 +391,35 @@ function Reader() {
     }
   }
 
+  const selectLinkedWord = useCallback(
+    (words: readonly Word[] | undefined) => {
+      if (!word) return
+
+      if (!words) {
+        setSelected(null)
+        return
+      }
+
+      const selectedWord = words.find((token) => token.ref === word)
+
+      if (!selectedWord?.ref) {
+        setMissingOccurrence(word)
+        setSelected(null)
+        return
+      }
+
+      setMissingOccurrence(undefined)
+      const { ref, text } = selectedWord
+      selectedReference.current = ref
+      setSelected((previous) =>
+        previous?.ref === ref && previous.text === text
+          ? previous
+          : { ref, text },
+      )
+    },
+    [word],
+  )
+
   useEffect(() => {
     navigationSequence.current += 1
 
@@ -371,39 +428,19 @@ function Reader() {
       return
     }
 
-    let current = true
-    const controller = new AbortController()
-    const pageResource =
-      layout === 'aayah'
-        ? undefined
-        : acquirePage(page, source, pageAttempt > 0)
-    const words = pageResource
-      ? pageResource.ready.then((loaded) =>
-          loaded?.lines.flatMap((line) =>
-            line.type === 'ayah' ? line.tokens : [],
-          ),
-        )
-      : source.loadWords(page, { signal: controller.signal })
+    if (layout === 'aayah') return
 
-    void words
+    let current = true
+    const pageResource = acquirePage(page, source, pageAttempt > 0)
+
+    void pageResource.ready
       .then((loaded) => {
         if (!current || !loaded) return
 
-        const selectedWord = loaded.find((token) => token.ref === word)
-
-        if (!selectedWord?.ref) {
-          setMissingOccurrence(word)
-          setSelected(null)
-          return
-        }
-
-        setMissingOccurrence(undefined)
-        const ref = selectedWord.ref
-        selectedReference.current = ref
-        setSelected((previous) =>
-          previous?.ref === ref && previous.text === selectedWord.text
-            ? previous
-            : { ref, text: selectedWord.text },
+        selectLinkedWord(
+          loaded.lines.flatMap((line) =>
+            line.type === 'ayah' ? line.tokens : [],
+          ),
         )
       })
       .catch(() => {
@@ -412,15 +449,14 @@ function Reader() {
 
     return () => {
       current = false
-      controller.abort()
-      pageResource?.release()
+      pageResource.release()
     }
-  }, [layout, page, pageAttempt, source, view, word])
+  }, [layout, page, pageAttempt, source, view, word, selectLinkedWord])
 
   useEffect(() => {
     if (!origin && !savedPlace && !canReturnToResults)
-      localStorage.setItem('quran-vocabulary-page', String(page))
-  }, [origin, page, savedPlace, canReturnToResults])
+      savePreference(pageKey, String(page))
+  }, [origin, page, savedPlace, canReturnToResults, savePreference])
 
   // A retry must repeat the request even when the selected word is unchanged.
   // biome-ignore lint/correctness/useExhaustiveDependencies: attempt triggers retry
@@ -711,11 +747,14 @@ function Reader() {
         navigation={
           <>
             {!hintDismissed &&
+              !origin &&
               !lookupReference &&
               !controlsOpen &&
               !ayah &&
               !start && (
-                <div className="absolute inset-x-0 top-[env(safe-area-inset-top)] z-10 flex items-center justify-between gap-2 bg-ui-surface px-2 text-sm">
+                <div
+                  className={`flex items-center justify-between gap-2 bg-ui-surface px-2 text-sm ${storageUnavailable ? 'shrink-0' : 'absolute inset-x-0 top-[env(safe-area-inset-top)] z-10'}`}
+                >
                   <p className="m-0">
                     Tap a word for its meaning or the margin for controls.
                   </p>
@@ -723,10 +762,7 @@ function Reader() {
                     icon="close"
                     label="Dismiss word lookup hint"
                     onClick={() => {
-                      localStorage.setItem(
-                        'quran-vocabulary-word-hint-dismissed',
-                        'true',
-                      )
+                      savePreference(hintKey, 'true')
                       setHintDismissed(true)
                       controlsToggle.current?.focus({ preventScroll: true })
                     }}
@@ -740,6 +776,11 @@ function Reader() {
         tools={readerTools || wordDetails}
         notice={
           <>
+            {storageUnavailable && (
+              <p className="m-0 px-3 py-1 text-center text-sm" role="status">
+                Reading preferences are unavailable. Your place won’t be saved.
+              </p>
+            )}
             {layout === 'aayah' && page === fallbackPage && (
               <MushafFallback
                 retry={async () => {
@@ -814,6 +855,7 @@ function Reader() {
             key={page}
             page={page}
             getWords={source.loadWords}
+            onWords={selectLinkedWord}
             selected={highlightedWord}
             aayah={ayah}
             knownWords={learning.knownWords}

@@ -23,7 +23,7 @@ import {
   VocabularyLibraryCursorError,
   VocabularyRemovalChangedError,
 } from '../learning-client'
-import { getProfileHref, getSignInHref } from '../../src/app/account-location'
+import { getSignInHref } from '../../src/app/account-location'
 import { usePrototypeSession } from '../../src/app/prototype-layout'
 import { prototypeShellClassName } from '../../src/app/prototype-shell'
 import { getLibraryQuery, useLibrarySearch } from './library-search'
@@ -66,22 +66,7 @@ export default function VocabularyLibrary({
 
   return (
     <div className={prototypeShellClassName}>
-      <LibraryLayout
-        account={
-          session && (
-            <a
-              className="inline-flex min-h-11 items-center text-sm text-inherit no-underline hover:underline focus-visible:outline-3 focus-visible:outline-ui-focus"
-              href={
-                session.status === 'authenticated'
-                  ? getProfileHref(location)
-                  : getSignInHref(location)
-              }
-            >
-              Account
-            </a>
-          )
-        }
-      >
+      <LibraryLayout>
         {enabled && !session && <p role="status">Loading learned words…</p>}
         {enabled && session?.status === 'authenticated' && getAccessToken && (
           <AccountLibrary

@@ -13,7 +13,7 @@ const readerParams = new Map<string, readonly string[]>([
   [vocabularySearchPath, ['q', 'language', 'page']],
   [
     `${base}quran-vocabulary/`,
-    ['page', 'view', 'word', 'origin', 'layout', 'ayah'],
+    ['page', 'view', 'word', 'origin', 'layout', 'ayah', 'start'],
   ],
   [`${base}mushaf/`, ['page', 'source']],
   [`${base}study-library/`, ['page', 'question', 'view']],
