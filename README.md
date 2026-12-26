@@ -33,7 +33,7 @@ The Mushaf Reader offers Tarteel / QUL and Quran.com as reading sources. The pub
 
 ### Recitation Book prototype
 
-Sign in to save a newly memorised page and its passage, or try recitation and practice in the sample ledger. [Local route, Storybook examples and checks](apps/prototype/README.md#recitation-book)
+Sign in to save a memorised passage, complete today’s recitations and catch up on missed readings. Guests can explore the sample ledger and practise. [Local route, Storybook examples and checks](apps/prototype/README.md#recitation-book)
 
 ### Study Library prototype
 

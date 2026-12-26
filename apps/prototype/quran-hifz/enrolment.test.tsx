@@ -1,65 +1,27 @@
-import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { expect, it, onTestFinished, vi } from 'vitest'
-import App from '../src/app/app'
+import { expect, it, vi } from 'vitest'
 import { server } from '../src/test-server'
 import { getQulAssetUrl } from '../src/features/mushaf/mushaf.test-data'
-import pageTwo from '../public/qul/p2.json'
 import page291 from '../public/qul/p291.json'
 import { chapters } from '../quran/quran-fixtures.test-data'
-
-const backend = 'https://book.example.test'
-const endpoint = `${backend}/rest/v1/prototype_hifz_pages`
-const account = '22600000-0000-4000-8000-000000000001'
-
-function bookResponse(records: readonly unknown[]) {
-  const count = records.length
-
-  return HttpResponse.json(records, {
-    headers: { 'Content-Range': count ? `0-${count - 1}/${count}` : '*/0' },
-  })
-}
-
-function openBook() {
-  vi.stubEnv('VITE_SUPABASE_URL', backend)
-  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'public-key')
-  window.history.replaceState({}, '', `${import.meta.env.BASE_URL}quran-hifz/`)
-  onTestFinished(() => {
-    vi.unstubAllEnvs()
-    window.history.replaceState({}, '', '/')
-  })
-
-  server.use(
-    http.get(getQulAssetUrl('p2.json'), () => HttpResponse.json(pageTwo)),
-  )
-
-  return {
-    user: userEvent.setup(),
-    ...render(
-      <App
-        auth={{
-          observeSession(listener) {
-            listener({
-              status: 'authenticated',
-              identity: { id: account, label: 'Learner' },
-            })
-            return () => {}
-          },
-          getAccountAccessToken: async () => 'learner-token',
-          signIn: async () => {},
-          signOut: async () => {},
-        }}
-      />,
-    ),
-  }
-}
+import { entry } from './enrolment'
+import {
+  account,
+  backend,
+  bookResponse,
+  endpoint,
+  openBook,
+  setToday,
+} from './test-utils/book'
+import { buildBookPage } from './test-utils/book-page'
 
 it('shows both pages when the server returns one enrolment per ordered request', async () => {
   const start_date = new Date().toLocaleDateString('sv-SE')
   const records = [
     {
       edition: 'qul-1421h',
+      completions: [],
       page: 2,
       first_aayah: [2, 1],
       last_aayah: [2, 5],
@@ -67,6 +29,7 @@ it('shows both pages when the server returns one enrolment per ordered request',
     },
     {
       edition: 'qul-1421h',
+      completions: [],
       page: 3,
       first_aayah: [2, 6],
       last_aayah: [2, 16],
@@ -84,7 +47,7 @@ it('shows both pages when the server returns one enrolment per ordered request',
         query.get('order') !==
           'start_date.desc,page.asc,edition.asc,first_aayah.asc,last_aayah.asc' ||
         query.get('select') !==
-          'edition,page,first_aayah,last_aayah,start_date' ||
+          'edition,page,first_aayah,last_aayah,start_date,completions:prototype_hifz_completions(scheduled_date,completed_date,mistakes)' ||
         query.get('limit') !== '100' ||
         request.headers.get('prefer') !== 'count=exact' ||
         !records[offset]
@@ -112,6 +75,7 @@ it.each([
   async ({ status, range }) => {
     const record = {
       edition: 'qul-1421h',
+      completions: [],
       page: 2,
       first_aayah: [2, 1],
       last_aayah: [2, 5],
@@ -141,7 +105,9 @@ it.each([
 it('starts the full QUL page as Day 1 and restores its local memorisation date after reopening', async () => {
   const records: unknown[] = []
   server.use(
-    http.get(endpoint, () => bookResponse(records)),
+    http.get(endpoint, () =>
+      bookResponse(records.map((record) => buildBookPage(entry.parse(record)))),
+    ),
     http.post(endpoint, async ({ request }) => {
       if (request.headers.get('authorization') !== 'Bearer learner-token')
         return new HttpResponse(null, { status: 401 })
@@ -352,19 +318,12 @@ it('focuses New page, locks the pending save and returns focus to the calendar e
 })
 
 it('reopens an earlier week and distinguishes two passages on the same page', async () => {
-  const stored = {
-    edition: 'qul-1421h',
-    page: 2,
-    first_aayah: [2, 1],
-    last_aayah: [2, 5],
-    start_date: '2026-12-25',
-  }
   server.use(
     http.get(endpoint, () =>
       bookResponse([
-        stored,
-        { ...stored, start_date: '2026-11-01' },
-        { ...stored, start_date: '2026-11-01', first_aayah: [1, 7] },
+        buildBookPage({ start_date: '2026-12-25' }),
+        buildBookPage({ start_date: '2026-11-01' }),
+        buildBookPage({ start_date: '2026-11-01', first_aayah: [1, 7] }),
       ]),
     ),
   )
@@ -378,7 +337,9 @@ it('reopens an earlier week and distinguishes two passages on the same page', as
     screen.getByRole('button', { name: 'Page 2, QUL 1421H, 1:7–2:5' }),
   )
 
-  expect(screen.getByText('QUL 1421H · Page 2 · 1:7–2:5')).toBeVisible()
+  expect(
+    screen.getByRole('heading', { name: 'QUL 1421H · Page 2 · 1:7–2:5' }),
+  ).toBeVisible()
   expect(screen.getByText('Day 1 · Memorisation · 2026-11-01')).toBeVisible()
 })
 
@@ -404,29 +365,97 @@ it('explains invalid pages, clears old boundaries and returns focus when cancell
   expect(screen.getByRole('button', { name: 'New page' })).toHaveFocus()
 })
 
-it('shows independent daily readings, next due dates and entry into 1–1 across the autumn clock change', async () => {
-  vi.setSystemTime(new Date('2026-10-25T12:00:00Z'))
-  onTestFinished(() => {
-    vi.useRealTimers()
+it('shows Monday overdue and Tuesday due for the same passage with Wednesday still scheduled', async () => {
+  setToday('2026-12-22')
+  server.use(http.get(endpoint, () => bookResponse([buildBookPage()])))
+
+  openBook()
+
+  const work = within(
+    await screen.findByRole('region', { name: 'Recitations' }),
+  )
+
+  const obligations = work.getAllByRole('listitem')
+  const days = screen.getAllByRole('cell')
+
+  expect(obligations).toHaveLength(2)
+  expect(obligations[0]).toHaveTextContent(/Page 2.*2026-12-21.*Overdue/)
+  expect(obligations[1]).toHaveTextContent(/Page 2.*2026-12-22.*Due today/)
+  expect(days[0]).toHaveTextContent('Overdue')
+  expect(days[1]).toHaveTextContent('Due today')
+  expect(days[2]).toHaveTextContent('Recite')
+})
+
+it('shows only outstanding readings from last week on a rest day and restores completed cells', async () => {
+  setToday('2026-12-28')
+  const page = buildBookPage({
+    start_date: '2026-12-21',
+    completions: [
+      {
+        scheduled_date: '2026-12-22',
+        completed_date: '2026-12-24',
+        mistakes: 2,
+      },
+      {
+        scheduled_date: '2026-12-24',
+        completed_date: '2026-12-24',
+        mistakes: 0,
+      },
+    ],
   })
+
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      const params = new URL(request.url).searchParams
+
+      if (
+        !params
+          .get('select')
+          ?.includes('completions:prototype_hifz_completions')
+      )
+        return bookResponse([entry.parse(page)])
+
+      return bookResponse([page])
+    }),
+  )
+
+  const { user } = openBook()
+  const work = within(
+    await screen.findByRole('region', { name: 'Recitations' }),
+  )
+
+  expect(screen.getAllByRole('cell')[0]).toHaveTextContent('1–1 begins · Rest')
+  expect(work.getAllByRole('listitem')).toHaveLength(4)
+  expect(work.getAllByRole('time').map((day) => day.textContent)).toEqual([
+    '2026-12-23',
+    '2026-12-25',
+    '2026-12-26',
+    '2026-12-27',
+  ])
+  expect(work.getAllByText('Overdue')).toHaveLength(4)
+
+  await user.click(screen.getByRole('button', { name: 'Previous week' }))
+
+  const cells = screen.getAllByRole('cell')
+
+  expect(cells[1]).toHaveTextContent('Completed · 2 mistakes')
+  expect(cells[2]).toHaveTextContent('Overdue')
+  expect(cells[3]).toHaveTextContent('Completed · 0 mistakes')
+})
+
+it('shows independent daily readings, next due dates and entry into 1–1 across the autumn clock change', async () => {
+  setToday('2026-10-25')
 
   server.use(
     http.get(endpoint, () =>
       bookResponse([
-        {
-          edition: 'qul-1421h',
+        buildBookPage({
           page: 3,
           first_aayah: [2, 6],
           last_aayah: [2, 16],
           start_date: '2026-10-25',
-        },
-        {
-          edition: 'qul-1421h',
-          page: 2,
-          first_aayah: [2, 1],
-          last_aayah: [2, 5],
-          start_date: '2026-10-24',
-        },
+        }),
+        buildBookPage({ start_date: '2026-10-24' }),
       ]),
     ),
   )
@@ -434,7 +463,7 @@ it('shows independent daily readings, next due dates and entry into 1–1 across
   const { user } = openBook()
 
   expect(await screen.findByText('Next due · 2026-10-26')).toBeVisible()
-  expect(screen.getByRole('cell', { name: 'Recite' })).toBeVisible()
+  expect(screen.getByRole('cell', { name: 'Due today' })).toBeVisible()
 
   await user.click(screen.getByRole('button', { name: 'Page 2' }))
 
@@ -451,22 +480,11 @@ it('shows independent daily readings, next due dates and entry into 1–1 across
 })
 
 it('opens on the current week after missed readings and keeps the original day 8 date', async () => {
-  vi.setSystemTime(new Date('2026-04-02T12:00:00'))
-  onTestFinished(() => {
-    vi.useRealTimers()
-  })
+  setToday('2026-04-02')
 
   server.use(
     http.get(endpoint, () =>
-      bookResponse([
-        {
-          edition: 'qul-1421h',
-          page: 2,
-          first_aayah: [2, 1],
-          last_aayah: [2, 5],
-          start_date: '2026-03-27',
-        },
-      ]),
+      bookResponse([buildBookPage({ start_date: '2026-03-27' })]),
     ),
   )
 
@@ -485,22 +503,11 @@ it('opens on the current week after missed readings and keeps the original day 8
 })
 
 it('shows rest and reading days through 1–9, skips rest for the next due date and stops at the last interval', async () => {
-  vi.setSystemTime(new Date('2026-03-08T12:00:00'))
-  onTestFinished(() => {
-    vi.useRealTimers()
-  })
+  setToday('2026-03-08')
 
   server.use(
     http.get(endpoint, () =>
-      bookResponse([
-        {
-          edition: 'qul-1421h',
-          page: 2,
-          first_aayah: [2, 1],
-          last_aayah: [2, 5],
-          start_date: '2026-01-01',
-        },
-      ]),
+      bookResponse([buildBookPage({ start_date: '2026-01-01' })]),
     ),
   )
 

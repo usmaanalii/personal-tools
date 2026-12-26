@@ -1,7 +1,12 @@
 import { Icon } from '@scratch-pages/ui'
-import { queryOptions, useQuery } from '@tanstack/react-query'
-import { useAccountQueryClient } from '../src/app/use-account-query-client'
+import { queryOptions, useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useAccountQueryClient } from '../src/app/use-account-query-client'
+import {
+  Recitations,
+  type CompletionSave,
+  getRecitationStatus,
+} from './recitations'
 import { buildSchedule, getCalendarDate, getPlannedDay } from './schedule'
 import {
   MushafSourceSelect,
@@ -10,6 +15,7 @@ import {
 import { pageCount, validPage } from '../src/features/mushaf/mushaf-pages'
 import {
   backButton,
+  field,
   gridButton,
   scrollTable,
   tableScroller,
@@ -22,16 +28,19 @@ import {
 
 import {
   type BookAccount,
+  type BookPage,
+  type CompletedEntry,
   type Entry,
+  listPages,
+  getCompletion,
+  pageKey,
   describePage,
   getPassage,
-  listPages,
+  hasRepeatedPassage,
   loadPage,
   startPage,
+  completeRecitation,
 } from './enrolment'
-
-const field =
-  'grid gap-1 min-w-0 [&_input]:min-h-11 [&_input]:min-w-0 [&_input]:rounded-sm [&_input]:border [&_input]:border-solid [&_input]:border-book-rule [&_input]:bg-book-paper [&_input]:px-2 [&_input]:font-book-mono [&_input]:text-base [&_input]:text-book-ink'
 
 type SavePage = (record: Entry) => Promise<void>
 
@@ -201,20 +210,18 @@ function NewPage({
   )
 }
 
-function pageKey(record: Entry) {
-  return describePage(record) + record.start_date
-}
-
 function WeeklyCalendar({
   pages,
   selected,
   onSelect,
   focusRow,
+  save,
 }: {
-  readonly pages: readonly Entry[]
-  readonly selected: Entry
-  readonly onSelect: (record: Entry) => void
+  readonly pages: readonly BookPage[]
+  readonly selected: BookPage
+  readonly onSelect: (record: BookPage) => void
   readonly focusRow: boolean
+  readonly save: CompletionSave
 }) {
   const row = useRef<HTMLButtonElement>(null)
   const today = new Date().toLocaleDateString('sv-SE')
@@ -223,7 +230,10 @@ function WeeklyCalendar({
     schedule.some((day) => day.date === today) ? today : selected.start_date,
   )
   const due = schedule.find(
-    (day) => day.activity === 'Recite' && day.date >= today,
+    (day) =>
+      day.activity === 'Recite' &&
+      day.date >= today &&
+      !getCompletion(selected, day.date),
   )
   const monday = getCalendarDate(
     anchor,
@@ -241,24 +251,33 @@ function WeeklyCalendar({
     .filter(({ days }) => days.some(Boolean))
   const dates = [...new Set(pages.map((record) => record.start_date))]
 
-  function rowLabel(record: Entry) {
+  function rowLabel(record: BookPage) {
     const label = `Page ${record.page}`
+
     if (visible.filter((item) => item.record.page === record.page).length === 1)
       return label
 
     const edition =
       record.edition === 'qul-1421h' ? 'QUL 1421H' : 'Quran Foundation 1441H'
 
-    return [
+    const passage = [
       label,
       edition,
       `${record.first_aayah.join(':')}–${record.last_aayah.join(':')}`,
     ].join(', ')
+
+    return hasRepeatedPassage(pages, record)
+      ? `${passage}, started ${record.start_date}`
+      : passage
   }
 
   useLayoutEffect(() => {
     if (focusRow) row.current?.focus()
   }, [focusRow])
+
+  useLayoutEffect(() => {
+    if (save.isSuccess) row.current?.focus()
+  }, [save.isSuccess])
 
   return (
     <>
@@ -355,7 +374,9 @@ function WeeklyCalendar({
                           {plan.begins && ' begins'} ·{' '}
                         </span>
                       )}
-                      {plan?.activity}
+                      {plan?.activity === 'Recite'
+                        ? getRecitationStatus(record, day, today)
+                        : plan?.activity}
                     </td>
                   )
                 })}
@@ -366,9 +387,17 @@ function WeeklyCalendar({
       </section>
       <section className={detail}>
         <h3 className={subheading}>{describePage(selected)}</h3>
-        <p className={meta}>Day 1 · Memorisation · {selected.start_date}</p>
+        <p className={`${meta} text-balance`}>
+          Day 1 · Memorisation · {selected.start_date}
+        </p>
         {due && <p className={meta}>Next due · {due.date}</p>}
       </section>
+      <Recitations
+        pages={pages}
+        today={today}
+        save={save}
+        onSaved={setAnchor}
+      />
     </>
   )
 }
@@ -379,10 +408,19 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
     queryKey: ['hifz-pages', accountId],
     queryFn: ({ signal }) => listPages({ accountId, getToken }, signal),
   })
-  const { data: pages, isError: failed } = useQuery(book, queryClient)
+  const { data: pages, isError: failed, refetch } = useQuery(book, queryClient)
   const [adding, setAdding] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const retrying = useRef(false)
   const newPageButton = useRef<HTMLButtonElement>(null)
   const cancelled = useRef(false)
+
+  useLayoutEffect(() => {
+    if (!pages || !retrying.current) return
+
+    heading.current?.focus()
+    retrying.current = false
+  }, [pages])
 
   useLayoutEffect(() => {
     if (!adding && cancelled.current) {
@@ -390,12 +428,48 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
       cancelled.current = false
     }
   }, [adding])
-  const [selection, setSelection] = useState<Entry>()
-  const selected = selection ?? pages?.[0]
+
+  const [selection, setSelection] = useState<string>()
+  const selected =
+    pages?.find((record) => pageKey(record) === selection) ?? pages?.[0]
+  const save = useMutation(
+    {
+      mutationFn: async (record: CompletedEntry) => {
+        await completeRecitation({ accountId, getToken }, record)
+
+        const updated = await listPages({ accountId, getToken }, null)
+        const key = pageKey(record)
+        const saved = updated.find((page) => pageKey(page) === key)
+
+        if (!saved || !getCompletion(saved, record.scheduled_date))
+          throw new Error('Missing saved recitation')
+
+        queryClient.setQueryData(book.queryKey, updated)
+        setSelection(key)
+      },
+    },
+    queryClient,
+  )
 
   if (failed)
-    return <p role="alert">Couldn’t open your book. Reload to try again.</p>
+    return (
+      <>
+        <p role="alert">Couldn’t open your book.</p>
+        <button
+          type="button"
+          className={primaryButton}
+          onClick={() => {
+            retrying.current = true
+            void refetch()
+          }}
+        >
+          <Icon name="retry" /> Retry
+        </button>
+      </>
+    )
+
   if (!pages) return <p role="status">Opening your book…</p>
+
   if (adding)
     return (
       <NewPage
@@ -405,11 +479,13 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
         }}
         onSave={async (record) => {
           await startPage({ accountId, getToken }, record)
+          const added = { ...record, completions: [] }
+
           queryClient.setQueryData(book.queryKey, [
-            record,
+            added,
             ...pages.filter((page) => pageKey(page) !== pageKey(record)),
           ])
-          setSelection(record)
+          setSelection(pageKey(added))
           setAdding(false)
         }}
       />
@@ -417,13 +493,16 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
 
   return (
     <>
-      <h2 className={viewHeading}>Today</h2>
+      <h2 className={viewHeading} ref={heading} tabIndex={-1}>
+        Today
+      </h2>
       {pages.length === 0 && <p>No pages in your book yet</p>}
       {selected && (
         <WeeklyCalendar
           pages={pages}
           selected={selected}
-          onSelect={setSelection}
+          onSelect={(record) => setSelection(pageKey(record))}
+          save={save}
           focusRow={Boolean(selection)}
         />
       )}
@@ -431,6 +510,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
         type="button"
         className={primaryButton}
         ref={newPageButton}
+        disabled={save.isPending}
         onClick={() => setAdding(true)}
       >
         <Icon name="add" /> New page

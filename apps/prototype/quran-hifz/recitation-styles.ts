@@ -1,3 +1,6 @@
+export const field =
+  'grid gap-1 min-w-0 [&_input]:min-h-11 [&_input]:min-w-0 [&_input]:rounded-sm [&_input]:border [&_input]:border-solid [&_input]:border-book-rule [&_input]:bg-book-paper [&_input]:px-2 [&_input]:font-book-mono [&_input]:text-base [&_input]:text-book-ink'
+
 const button =
   'min-h-11 cursor-pointer border-0 aria-disabled:cursor-default aria-disabled:opacity-[0.72]'
 

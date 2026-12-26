@@ -471,9 +471,13 @@ Open `/quran-hifz/` under the configured Prototype base path. Sign in through **
 
 **Start today** records Day 1 as memorisation using the device’s local date. If confirmation fails, **Retry save** keeps the passage and date. Open the same account on another device to see the weekly calendar. Select a page to inspect its passage or choose a memorisation date to revisit an earlier week.
 
-Use **Next week** and **Previous week** to follow a passage. Recite daily on days 2–7. Day 8 starts 1–1 with a rest day. The calendar shows each reading and rest day through 1–9, ending on day 76. **Next due** includes today if a recitation is scheduled. Each passage follows its own start date. Missed readings, mistakes and extra practice leave those dates unchanged.
+Use **Next week** and **Previous week** to follow a passage. Recite daily on days 2–7. Day 8 starts 1–1 with a rest day. The calendar shows each reading and rest day through 1–9, ending on day 76. **Next due** includes today if the reading is still outstanding.
 
-Apply the Supabase migrations before deploying. The app uses the existing Prototype account configuration and the owner-only `prototype_hifz_pages` table. QUL reads bundled word references. Set `VITE_QURAN_COM_MUSHAF_HOSTED_URL` for Foundation pages beyond page 1. Edited passages use the Quran Reader chapter catalogue to check the aayah numbers.
+**Recitations** lists every reading due today or overdue, even on a rest day. If you miss Monday, Tuesday shows both readings for the same passage. Completing either one leaves Wednesday’s schedule unchanged.
+
+Enter a mistake count or leave it blank for zero, then choose **Complete**. The calendar returns to the passage and shows the count and local completion date under the original scheduled date. If the save fails, **Retry save** keeps the count you entered. If the first request already succeeded, the ledger shows the count saved by that request.
+
+Apply the Supabase migrations before deploying. The app uses the existing Prototype account configuration. Each learner can read and add only their own passages in `prototype_hifz_pages` and readings in `prototype_hifz_completions`. QUL reads bundled word references. Set `VITE_QURAN_COM_MUSHAF_HOSTED_URL` for Foundation pages beyond page 1. Edited passages use the Quran Reader chapter catalogue to check the aayah numbers.
 
 The database checks each new passage against the selected edition. Foundation saves require the corresponding page in the [published database edition](../../docs/database/README.md#recitation-book). A local page-one preview alone cannot verify a save.
 

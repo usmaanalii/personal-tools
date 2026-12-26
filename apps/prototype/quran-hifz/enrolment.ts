@@ -11,7 +11,7 @@ export type BookAccount = {
 }
 
 const aayah = z.tuple([z.int().positive(), z.int().positive()])
-const entry = z.object({
+export const entry = z.object({
   edition: z.enum(['qul-1421h', 'foundation-1441h']),
   page: z.number().refine(validPage),
   first_aayah: aayah,
@@ -21,23 +21,40 @@ const entry = z.object({
 
 export type Entry = z.infer<typeof entry>
 
+export const completion = z.object({
+  scheduled_date: z.iso.date(),
+  completed_date: z.iso.date(),
+  mistakes: z.int32().nonnegative(),
+})
+
+const bookPage = entry.extend({ completions: completion.array() })
+export type BookPage = z.infer<typeof bookPage>
+export type CompletedEntry = Entry & z.infer<typeof completion>
+
 const pageBatchSize = 100
 
 async function requestPages(
   { accountId, getToken }: BookAccount,
   options:
-    | { readonly record: Entry }
-    | { readonly signal: AbortSignal; readonly offset: number },
+    | { readonly record: Entry | CompletedEntry }
+    | { readonly signal: AbortSignal | null; readonly offset: number },
 ) {
   const record = 'record' in options ? options.record : undefined
   const config = getSupabaseConfig()
   if (!config) throw new Error('Missing Supabase configuration')
 
-  const url = new URL('/rest/v1/prototype_hifz_pages', config.supabaseUrl)
+  const table =
+    record && 'scheduled_date' in record
+      ? 'prototype_hifz_completions'
+      : 'prototype_hifz_pages'
+  const url = new URL(`/rest/v1/${table}`, config.supabaseUrl)
 
   if ('offset' in options) {
     url.searchParams.set('user_id', `eq.${accountId}`)
-    url.searchParams.set('select', Object.keys(entry.shape).join(','))
+    url.searchParams.set(
+      'select',
+      `${Object.keys(entry.shape).join(',')},completions:prototype_hifz_completions(${Object.keys(completion.shape).join(',')})`,
+    )
     url.searchParams.set(
       'order',
       'start_date.desc,page.asc,edition.asc,first_aayah.asc,last_aayah.asc',
@@ -62,8 +79,11 @@ async function requestPages(
   return response
 }
 
-export async function listPages(account: BookAccount, signal: AbortSignal) {
-  let pages: readonly Entry[] = []
+export async function listPages(
+  account: BookAccount,
+  signal: AbortSignal | null,
+) {
+  let pages: readonly BookPage[] = []
   let total: number | undefined
 
   while (true) {
@@ -71,7 +91,7 @@ export async function listPages(account: BookAccount, signal: AbortSignal) {
       signal,
       offset: pages.length,
     })
-    const batch = entry
+    const batch = bookPage
       .array()
       .max(pageBatchSize)
       .parse(await response.json())
@@ -100,11 +120,40 @@ export async function startPage(account: BookAccount, record: Entry) {
   await requestPages(account, { record })
 }
 
+export async function completeRecitation(
+  account: BookAccount,
+  record: CompletedEntry,
+) {
+  await requestPages(account, { record })
+}
+
 export function describePage(record: Entry) {
   const edition =
     record.edition === 'qul-1421h' ? 'QUL 1421H' : 'Quran Foundation 1441H'
 
   return `${edition} · Page ${record.page} · ${record.first_aayah.join(':')}–${record.last_aayah.join(':')}`
+}
+
+export function pageKey(record: Entry) {
+  return describePage(record) + record.start_date
+}
+
+export function hasRepeatedPassage(
+  pages: readonly BookPage[],
+  record: BookPage,
+) {
+  const passage = describePage(record)
+
+  return pages.some(
+    (page) =>
+      page.page === record.page &&
+      page.start_date !== record.start_date &&
+      describePage(page) === passage,
+  )
+}
+
+export function getCompletion(record: BookPage, date: string) {
+  return record.completions.find((read) => read.scheduled_date === date)
 }
 
 export async function loadPage(
