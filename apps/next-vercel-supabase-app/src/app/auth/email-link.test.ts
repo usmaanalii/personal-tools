@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { http, HttpResponse } from 'msw'
 import { NextRequest } from 'next/server'
 import { expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import { server } from '../../test/server'
 import { GET as callback } from './callback/route'
 import { POST } from './email-link/route'
@@ -111,12 +112,18 @@ it('redeems the email link in the requesting browser and rejects a browser witho
   let challenge: unknown
   server.use(
     http.post(`${provider}/auth/v1/otp`, async ({ request }) => {
-      const body = (await request.json()) as { code_challenge: unknown }
+      const body = z
+        .object({ code_challenge: z.string() })
+        .parse(await request.json())
       challenge = body.code_challenge
+
       return HttpResponse.json({})
     }),
     http.post(`${provider}/auth/v1/token`, async ({ request }) => {
-      const body = (await request.json()) as { code_verifier?: string }
+      const body = z
+        .object({ code_verifier: z.string().optional() })
+        .parse(await request.json())
+
       const proof = createHash('sha256')
         .update(body.code_verifier ?? '')
         .digest('base64url')

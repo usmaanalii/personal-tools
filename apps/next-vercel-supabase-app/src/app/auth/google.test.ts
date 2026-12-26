@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { http, HttpResponse } from 'msw'
 import { NextRequest } from 'next/server'
 import { expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import { proxy } from '../../proxy'
 import { server } from '../../test/server'
 import { GET as callback } from './callback/route'
@@ -251,7 +252,10 @@ it('exchanges a Google callback with its proof key and sets private session cook
       const body = await request.json()
       expect(new URL(request.url).searchParams.get('grant_type')).toBe('pkce')
       expect(body).toMatchObject({ auth_code: 'google-return-code' })
-      const verifier = (body as { code_verifier: string }).code_verifier
+      const { code_verifier: verifier } = z
+        .object({ code_verifier: z.string() })
+        .parse(body)
+
       expect(createHash('sha256').update(verifier).digest('base64url')).toBe(
         challenge,
       )

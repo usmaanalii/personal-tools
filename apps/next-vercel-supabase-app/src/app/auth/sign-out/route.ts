@@ -33,13 +33,15 @@ export async function POST(request: NextRequest) {
   }
 
   const token = access ?? renewal?.data.session?.access_token
-  if (token) {
-    const { error } = await provider.admin.signOut(token, 'local')
-    if (error && ![401, 403, 404].includes(error.status ?? 0)) {
-      const response = new NextResponse(null, { status: 502, headers })
-      if (renewal) writeSessionCookies(response, origin, renewal.data.session)
-      return response
-    }
+  const result = token
+    ? await provider.admin.signOut(token, 'local')
+    : undefined
+
+  if (result?.error && ![401, 403, 404].includes(result.error.status ?? 0)) {
+    const response = new NextResponse(null, { status: 502, headers })
+    writeSessionCookies(response, origin, renewal?.data.session)
+
+    return response
   }
 
   const response = new NextResponse(null, { status: 204, headers })

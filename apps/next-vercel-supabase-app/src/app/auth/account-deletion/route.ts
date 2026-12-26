@@ -41,9 +41,12 @@ export async function POST(request: NextRequest) {
 
     if (upstream.status === 401) return empty(401)
     if (upstream.status === 429 && data.action === 'begin') return empty(429)
+    if (upstream.status === 409 && data.action === 'begin') return empty(409)
+
     if (upstream.status === 409) {
       const response = empty(409)
-      if (data.action !== 'begin') clearDeletionProof(response, origin)
+      clearDeletionProof(response, origin)
+
       return response
     }
 

@@ -25,12 +25,12 @@ export async function POST(request: NextRequest) {
     email: input.data.email,
     options: { emailRedirectTo: new URL('/auth/callback', origin).href },
   })
-  if (error) {
-    return new NextResponse(null, {
-      status: error.status === 429 ? 429 : 502,
-      headers,
-    })
-  }
+
+  if (error?.status === 429)
+    return new NextResponse(null, { status: 429, headers })
+  if (error) return new NextResponse(null, { status: 502, headers })
+
   rememberSignInReturn(request, response, origin)
+
   return response
 }

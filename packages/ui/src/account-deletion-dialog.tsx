@@ -222,14 +222,15 @@ export function AccountDeletionDialog({
             >
               Cancel
             </Button>
-            {verifiedIntent ? (
+            {verifiedIntent && (
               <Button
                 disabled={busy}
                 onClick={() => void confirm(verifiedIntent)}
               >
                 Permanently delete account
               </Button>
-            ) : (
+            )}
+            {!verifiedIntent && (
               <Button
                 disabled={busy || Boolean(sentIntent)}
                 onClick={() => void send()}

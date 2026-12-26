@@ -75,6 +75,7 @@ export function AccountControls({
   const signedIn = session.status === 'authenticated'
   const label = signedIn ? 'Sign out' : 'Sign in with Google'
   const progress = signedIn ? 'Signing out…' : 'Opening Google…'
+  const actionText = pending ? progress : label
 
   async function activate() {
     setPhase('pending')
@@ -116,11 +117,7 @@ export function AccountControls({
         }}
       >
         {pending || signedIn ? (
-          pending ? (
-            progress
-          ) : (
-            label
-          )
+          actionText
         ) : (
           <Image
             className="h-auto min-w-0"

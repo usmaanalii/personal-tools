@@ -23,10 +23,8 @@ export async function GET(request: NextRequest) {
     returnTo ? getSignInHref(returnTo) : '/#account',
     origin,
   )
-  recovery.searchParams.set(
-    'auth',
-    expired ? 'link-expired' : denied ? 'denied' : 'failed',
-  )
+  const failure = denied ? 'denied' : 'failed'
+  recovery.searchParams.set('auth', expired ? 'link-expired' : failure)
   response.headers.set('location', recovery.href)
   if (query.has('deletion_intent')) return response
   if (query.has('error') || expired || !query.has('code')) {

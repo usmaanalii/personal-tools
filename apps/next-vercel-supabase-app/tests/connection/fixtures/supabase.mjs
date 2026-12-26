@@ -63,33 +63,38 @@ const deletionIntents = new Map()
 
 const deletionPath = '/functions/v1/account-deletion/v1/intents'
 
-async function accountDeletion(request, response, pathname) {
-  if (pathname === deletionPath) {
-    const body = await readJson(request)
-    if (body.app !== 'next' || Object.keys(body).length !== 1) {
-      response.writeHead(400).end()
-      return
-    }
-
-    const intent = randomUUID()
-    deletionIntents.set(intent, 'sent')
-    response.writeHead(201).end(JSON.stringify({ status: 'sent', intent }))
+async function beginDeletion(request, response) {
+  const body = await readJson(request)
+  if (body.app !== 'next' || Object.keys(body).length !== 1) {
+    response.writeHead(400).end()
     return
   }
+
+  const intent = randomUUID()
+  deletionIntents.set(intent, 'sent')
+  response.writeHead(201).end(JSON.stringify({ status: 'sent', intent }))
+}
+
+async function verifyDeletion(request, response, intent) {
+  const body = await readJson(request)
+  if (body.code !== 'fixture-proof' || Object.keys(body).length !== 1) {
+    response.writeHead(409).end()
+    return
+  }
+
+  deletionIntents.set(intent, 'verified')
+  response.end(JSON.stringify({ status: 'verified' }))
+}
+
+async function accountDeletion(request, response, pathname) {
+  if (pathname === deletionPath) return beginDeletion(request, response)
 
   const [, intent, action] = pathname.slice(deletionPath.length).split('/')
   const stage = deletionIntents.get(intent)
-  if (stage === 'sent' && action === 'verify') {
-    const body = await readJson(request)
-    if (body.code !== 'fixture-proof' || Object.keys(body).length !== 1) {
-      response.writeHead(409).end()
-      return
-    }
 
-    deletionIntents.set(intent, 'verified')
-    response.end(JSON.stringify({ status: 'verified' }))
-    return
-  }
+  if (stage === 'sent' && action === 'verify')
+    return verifyDeletion(request, response, intent)
+
   if (await readBody(request)) {
     response.writeHead(400).end()
     return
@@ -108,6 +113,31 @@ async function accountDeletion(request, response, pathname) {
   response.writeHead(409).end()
 }
 
+function authorize(url, response) {
+  const redirect = url.searchParams.get('redirect_to')
+
+  if (redirect !== 'http://127.0.0.1:3100/auth/callback') {
+    response.writeHead(400).end()
+    return
+  }
+
+  const callback = new URL(redirect)
+  callback.searchParams.set('code', url.searchParams.get('code_challenge'))
+  response.writeHead(303, { Location: callback.href }).end()
+}
+
+function takeLink(email, response) {
+  const link = testMail.get(email)
+
+  if (!link) {
+    response.writeHead(404).end()
+    return
+  }
+
+  testMail.delete(email)
+  response.end(JSON.stringify({ link }))
+}
+
 // Test-only upstream: the production Next route still performs real HTTP.
 const server = createServer((request, response) => {
   const url = new URL(request.url, 'http://localhost:54329')
@@ -116,22 +146,12 @@ const server = createServer((request, response) => {
     response.end(JSON.stringify({ ok: true }))
     return
   }
-  if (url.pathname === '/auth/v1/authorize') {
-    const redirect = url.searchParams.get('redirect_to')
-    if (redirect !== 'http://127.0.0.1:3100/auth/callback') {
-      response.writeHead(400).end()
-      return
-    }
-    const callback = new URL(redirect)
-    callback.searchParams.set('code', url.searchParams.get('code_challenge'))
-    response.writeHead(303, { Location: callback.href }).end()
-    return
-  }
+  if (url.pathname === '/auth/v1/authorize') return authorize(url, response)
+
+  const respond =
+    url.searchParams.get('grant_type') === 'refresh_token' ? refresh : exchange
+
   if (url.pathname === '/auth/v1/token') {
-    const respond =
-      url.searchParams.get('grant_type') === 'refresh_token'
-        ? refresh
-        : exchange
     void respond(request, response).catch(() => response.writeHead(400).end())
     return
   }
@@ -143,36 +163,30 @@ const server = createServer((request, response) => {
     ).catch(() => response.writeHead(400).end())
     return
   }
-  if (url.pathname === '/test/email-link') {
-    const email = url.searchParams.get('email')
-    const link = testMail.get(email)
-    if (!link) {
-      response.writeHead(404).end()
-      return
-    }
-    testMail.delete(email)
-    response.end(JSON.stringify({ link }))
+  if (url.pathname === '/test/email-link')
+    return takeLink(url.searchParams.get('email'), response)
+
+  const authenticated =
+    request.headers.authorization === 'Bearer fixture-access'
+
+  if (
+    authenticated &&
+    request.method === 'POST' &&
+    (url.pathname === deletionPath ||
+      url.pathname.startsWith(`${deletionPath}/`))
+  ) {
+    void accountDeletion(request, response, url.pathname).catch(() =>
+      response.writeHead(400).end(),
+    )
     return
   }
-  if (request.headers.authorization === 'Bearer fixture-access') {
-    if (
-      request.method === 'POST' &&
-      (url.pathname === deletionPath ||
-        url.pathname.startsWith(`${deletionPath}/`))
-    ) {
-      void accountDeletion(request, response, url.pathname).catch(() =>
-        response.writeHead(400).end(),
-      )
-      return
-    }
-    if (url.pathname === '/auth/v1/user') {
-      response.end(JSON.stringify(identity))
-      return
-    }
-    if (url.pathname === '/auth/v1/logout') {
-      response.writeHead(204).end()
-      return
-    }
+  if (authenticated && url.pathname === '/auth/v1/user') {
+    response.end(JSON.stringify(identity))
+    return
+  }
+  if (authenticated && url.pathname === '/auth/v1/logout') {
+    response.writeHead(204).end()
+    return
   }
   if (
     request.url !== '/functions/v1/quran-reader/v3/chapters' ||

@@ -37,13 +37,13 @@ export function rememberSignInReturn(
   origin: string,
 ) {
   const target = request.nextUrl.searchParams.get('returnTo')
-  if (target !== null || request.cookies.has(returnCookie)) {
-    writeReturn(
-      response,
-      origin,
-      target === null ? undefined : (getAccountReturn(target) ?? '/'),
-    )
-  }
+
+  if (target === null && !request.cookies.has(returnCookie)) return
+
+  const destination =
+    target === null ? undefined : (getAccountReturn(target) ?? '/')
+
+  writeReturn(response, origin, destination)
 }
 
 export function takeSignInReturn(
