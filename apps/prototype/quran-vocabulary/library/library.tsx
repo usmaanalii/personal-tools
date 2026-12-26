@@ -174,6 +174,14 @@ function AccountLibrary({
 
     focusAfterSave.current = undefined
     focusAfterLoad.current = undefined
+
+    if (
+      destination &&
+      destination !== 'search' &&
+      document.activeElement !== document.body
+    )
+      return
+
     const newOrigin =
       newEntry &&
       Array.from(
