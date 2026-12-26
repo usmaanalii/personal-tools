@@ -62,7 +62,9 @@ This browser stores maps, transitions and the latest transition result separatel
 
 Open a saved question with at least two confirmed passages and choose **Compare passages**. The comparison uses the bundled QUL 1421H word text, with the exact spelling and marks from the source. It underlines words that differ and labels them for assistive technology. Choose **Hide differences** to recall the missing wording, then **Reveal differences** to check it. **Close comparison** returns focus to the comparison button on the question.
 
-Search for a similar Arabic phrase from Al-Isrāʾ through An-Nās. Use **Show more passages** for the next group of matches or **Search the whole Qur’an** for the wider range. A direct reference such as `1:1` opens that passage alongside the first passage, regardless of the current search range.
+**Similar passages** searches the bundled QUL text from Al-Isrāʾ through An-Nās. Enter an Arabic phrase such as `قال` with or without diacritics. The first search loads an index built from all 6,236 aayahs. Opening a match shows the original Arabic and diacritics.
+
+The list shows up to five matches at a time and skips the passages you’re comparing. Choose **Show more passages** for the next five. Toggle **Search the whole Qur’an** to include earlier Surahs or return to the default range with the same phrase. A direct reference such as `1:1` opens alongside the first passage in either range.
 
 ## Recitation mistakes
 

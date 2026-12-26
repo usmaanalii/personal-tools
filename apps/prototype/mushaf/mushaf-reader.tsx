@@ -257,7 +257,7 @@ export default function MushafReader() {
                     <label className="grid gap-1 text-sm">
                       Page number
                       <input
-                        className="min-h-11 w-24 rounded-ui-control border border-ui-border bg-ui-surface px-2 focus-visible:outline-3 focus-visible:outline-ui-focus"
+                        className="ui-field w-24"
                         type="number"
                         inputMode="numeric"
                         min={1}

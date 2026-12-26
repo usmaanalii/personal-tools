@@ -2,77 +2,34 @@ import { Button, Input } from '@scratch-pages/ui'
 import { SearchQuerySchema } from '@scratch-pages/api-contracts/quran-search'
 import { useEffect, useId, useRef, useState } from 'react'
 import { readableArabic } from '../src/features/mushaf/mushaf-source'
-import { getSearchResults } from '../src/features/quran/quran-api'
 import {
   formatPassage,
   parseStudyPassage,
   type StudyPassage,
 } from './study-passages'
+import { normalizePassageText } from './study-search-text'
 
 const suggestionLimit = 5
 const firstSuggestedSurah = 17
 type SearchScope = 'focused' | 'all'
 
-type SuggestionPage = {
+type Suggestions = {
   readonly passages: readonly StudyPassage[]
-  readonly nextPage: string | null
-  readonly cursors: readonly string[]
-}
-
-type Suggestions = SuggestionPage & {
-  readonly query: string
   readonly visible: number
   readonly focusIndex?: number | undefined
 }
 
-async function loadSuggestions(
-  query: string,
-  scope: SearchScope,
-  compared: readonly StudyPassage[],
-  visible: number,
-  signal: AbortSignal,
-  previous?: SuggestionPage,
-): Promise<SuggestionPage> {
-  if (previous && (previous.passages.length >= visible || !previous.nextPage))
-    return previous
+async function loadSuggestions(query: string) {
+  const { default: passages } = await import('virtual:study-passages')
+  const phrase = normalizePassageText(query === 'ضيزا' ? 'ضيزى' : query)
 
-  const result = await getSearchResults(
-    {
-      query,
-      language: 'arabic',
-      page: previous?.nextPage ?? null,
-    },
-    signal,
-  )
-  if (result.status === 'unavailable') throw new Error('Search unavailable')
+  return passages.flatMap(([reference, text]) => {
+    if (!text.includes(phrase)) return []
 
-  const cursors = previous?.cursors ?? []
-  if (result.nextPage && cursors.includes(result.nextPage))
-    throw new Error('Search cursor repeated')
+    const passage = parseStudyPassage(reference)
+    if (!passage) throw new Error('Invalid passage reference')
 
-  const matches = result.results
-    .filter(
-      ({ chapter, verse }) =>
-        (scope === 'all' || chapter >= firstSuggestedSurah) &&
-        !compared.some(
-          ({ surah, start, end }) =>
-            surah === chapter && start <= verse && end >= verse,
-        ),
-    )
-    .map(({ chapter, verse }) => ({ surah: chapter, start: verse, end: verse }))
-  const passages = [
-    ...new Map(
-      [...(previous?.passages ?? []), ...matches].map((passage) => [
-        formatPassage(passage),
-        passage,
-      ]),
-    ).values(),
-  ]
-
-  return loadSuggestions(query, scope, compared, visible, signal, {
-    passages,
-    nextPage: result.nextPage,
-    cursors: result.nextPage ? [...cursors, result.nextPage] : cursors,
+    return [passage]
   })
 }
 
@@ -97,44 +54,32 @@ export function StudySimilarPassages({
   const input = useRef<HTMLInputElement>(null)
   const active = useRef<AbortController>(null)
   const more = useRef<HTMLButtonElement>(null)
-  const submittedPhrase = useRef<string>(undefined)
   const reference = parseStudyPassage(query)
+  const matches = suggestions?.passages.filter(
+    ({ surah, start }) =>
+      (scope === 'all' || surah >= firstSuggestedSurah) &&
+      !compared.some(
+        (passage) =>
+          passage.surah === surah &&
+          passage.start <= start &&
+          passage.end >= start,
+      ),
+  )
 
   useEffect(() => () => active.current?.abort(), [])
 
-  async function search(
-    text: string,
-    range: SearchScope,
-    previous?: Suggestions,
-  ) {
+  async function search(text: string) {
     active.current?.abort()
     const controller = new AbortController()
     active.current = controller
-    const visible = (previous?.visible ?? 0) + suggestionLimit
-    submittedPhrase.current = text
     setStatus('loading')
-    if (!previous) setSuggestions(undefined)
+    setSuggestions(undefined)
 
     try {
-      const result = await loadSuggestions(
-        text,
-        range,
-        compared,
-        visible,
-        controller.signal,
-        previous,
-      )
+      const passages = await loadSuggestions(text)
       if (controller.signal.aborted) return
 
-      setSuggestions({
-        ...result,
-        query: text,
-        visible,
-        focusIndex:
-          previous && document.activeElement === more.current
-            ? Math.min(previous.visible, result.passages.length - 1)
-            : undefined,
-      })
+      setSuggestions({ passages, visible: suggestionLimit })
       setStatus('idle')
     } catch {
       if (!controller.signal.aborted) setStatus('failed')
@@ -167,7 +112,7 @@ export function StudySimilarPassages({
             return
           }
 
-          void search(phrase.data, scope)
+          void search(phrase.data)
         }}
       >
         <label htmlFor={inputId}>Arabic phrase or passage reference</label>
@@ -206,8 +151,11 @@ export function StudySimilarPassages({
         onClick={() => {
           const range = scope === 'focused' ? 'all' : 'focused'
           setScope(range)
-          if (submittedPhrase.current)
-            void search(submittedPhrase.current, range)
+          if (suggestions)
+            setSuggestions({
+              passages: suggestions.passages,
+              visible: suggestionLimit,
+            })
         }}
       >
         Search the whole Qur’an
@@ -221,53 +169,52 @@ export function StudySimilarPassages({
         </p>
       )}
 
-      {suggestions?.passages.length === 0 && (
+      {matches?.length === 0 && (
         <p role="status">No matching passages in this range.</p>
       )}
 
-      {suggestions && suggestions.passages.length > 0 && (
+      {suggestions && matches && matches.length > 0 && (
         <ul
           aria-label="Similar passages"
           className="m-0 grid list-none gap-2 p-0"
         >
-          {suggestions.passages
-            .slice(0, suggestions.visible)
-            .map((passage, index) => (
-              <li key={formatPassage(passage)}>
-                <Button
-                  ref={
-                    index === suggestions.focusIndex
-                      ? focusSuggestion
-                      : undefined
-                  }
-                  variant="outline"
-                  onClick={() => onSelect(passage)}
-                >
-                  <bdi>{formatPassage(passage)}</bdi>
-                </Button>
-              </li>
-            ))}
+          {matches.slice(0, suggestions.visible).map((passage, index) => (
+            <li key={formatPassage(passage)}>
+              <Button
+                ref={
+                  index === suggestions.focusIndex ? focusSuggestion : undefined
+                }
+                variant="outline"
+                onClick={() => onSelect(passage)}
+              >
+                <bdi>{formatPassage(passage)}</bdi>
+              </Button>
+            </li>
+          ))}
         </ul>
       )}
 
-      {suggestions &&
-        (suggestions.passages.length > suggestions.visible ||
-          suggestions.nextPage) && (
-          <Button
-            icon="more"
-            size="compact"
-            ref={more}
-            className="justify-self-start"
-            variant="ghost"
-            aria-disabled={status === 'loading'}
-            onClick={() => {
-              if (status !== 'loading')
-                void search(suggestions.query, scope, suggestions)
-            }}
-          >
-            Show more passages
-          </Button>
-        )}
+      {suggestions && matches && matches.length > suggestions.visible && (
+        <Button
+          icon="more"
+          size="compact"
+          ref={more}
+          className="justify-self-start"
+          variant="ghost"
+          onClick={() => {
+            setSuggestions({
+              ...suggestions,
+              visible: suggestions.visible + suggestionLimit,
+              focusIndex:
+                document.activeElement === more.current
+                  ? suggestions.visible
+                  : undefined,
+            })
+          }}
+        >
+          Show more passages
+        </Button>
+      )}
     </div>
   )
 }

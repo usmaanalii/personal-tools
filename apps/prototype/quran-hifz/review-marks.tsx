@@ -151,7 +151,7 @@ export function ReviewMarks({
                       mark.events
                     ) : (
                       <input
-                        className="min-h-11 w-18 max-w-full rounded-[0.2rem] border border-solid border-book-rule bg-book-paper text-center font-[family-name:inherit] text-base leading-[inherit] text-inherit"
+                        className="ui-field-size w-18 max-w-full rounded-[0.2rem] border border-solid border-book-rule bg-book-paper text-center font-[family-name:inherit] text-inherit"
                         type="text"
                         inputMode="numeric"
                         aria-label={`Mistakes for aayah ${mark.aayah}`}

@@ -139,7 +139,7 @@ export function StudyQuestionList({
           <label className="grid gap-1">
             Filter by Surah
             <select
-              className="min-h-11 rounded-ui-control border border-ui-border bg-ui-surface px-2"
+              className="ui-field"
               value={surah}
               onChange={(event) => setSurah(event.currentTarget.value)}
             >

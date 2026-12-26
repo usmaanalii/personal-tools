@@ -104,7 +104,7 @@ export function WeeklyCalendar({
         <label className="mt-3 grid w-fit gap-1">
           Memorisation date
           <select
-            className="min-h-11 bg-book-paper px-2 text-base text-book-ink"
+            className="ui-field-size rounded-sm border border-solid border-book-rule bg-book-paper text-book-ink"
             value={selected.start_date}
             onChange={(event) => {
               const match = pages.find(

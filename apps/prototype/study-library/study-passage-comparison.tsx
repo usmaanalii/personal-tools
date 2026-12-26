@@ -160,7 +160,7 @@ function PassageSelect({
       {label}
 
       <select
-        className="min-h-11 w-full rounded-ui-control border border-ui-border bg-ui-surface px-2 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ui-focus"
+        className="ui-field w-full"
         value={formatPassage(value)}
         onChange={(event) => {
           const passage = options.get(event.currentTarget.value)

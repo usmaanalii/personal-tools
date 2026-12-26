@@ -98,9 +98,6 @@ function dictionaryStatus(match: CoverageDictionaryStatus) {
   return `${entries} (${basis})`
 }
 
-const control =
-  'min-h-11 rounded-ui-control border border-ui-border bg-ui-surface px-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ui-focus'
-
 export function QuranCoverageLookup() {
   const [state, setState] = useState<LookupState>({ status: 'idle' })
   const pending = useRef<AbortController | null>(null)
@@ -189,7 +186,7 @@ export function QuranCoverageLookup() {
       <form onSubmit={submit} noValidate className="grid max-w-sm gap-2">
         <label htmlFor="coverage-mode">Lookup type</label>
 
-        <select id="coverage-mode" name="mode" className={control}>
+        <select id="coverage-mode" name="mode" className="ui-field">
           <option value="word">Word form</option>
 
           <option value="root">Exact root</option>
@@ -205,7 +202,7 @@ export function QuranCoverageLookup() {
             dir="rtl"
             required
             maxLength={64}
-            className={`${control} min-w-0 flex-1`}
+            className="ui-field flex-1"
             aria-invalid={state.status === 'invalid'}
             onChange={(event) => clearQueryError(event.currentTarget.value)}
             aria-describedby={

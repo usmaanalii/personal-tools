@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { getChapters } from '../src/features/quran/quran-api'
 import { pageCount } from '../src/features/mushaf/mushaf-pages'
+import { normalizeReferenceDigits } from './study-search-text'
 
 export const studyEditionSchema = z.enum(['qul-1421h', 'foundation-1441h'])
 
@@ -61,10 +62,6 @@ export function getConfirmedPassages(question: {
 
 export function formatPassage({ surah, start, end }: StudyPassage) {
   return start === end ? `${surah}:${start}` : `${surah}:${start}–${end}`
-}
-
-export function normalizeReferenceDigits(text: string) {
-  return text.replace(/[٠-٩۰-۹]/gu, (digit) => String(digit.charCodeAt(0) & 15))
 }
 
 export function parseStudyPassage(text: string) {

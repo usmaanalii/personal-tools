@@ -103,6 +103,24 @@ test('keeps the revealed toolbar inside the device safe area without moving the 
     .toBeLessThanOrEqual(621)
 })
 
+test('shows 16px text in 44px Mushaf fields on narrow screens', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto('./mushaf/?page=19')
+  await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
+
+  for (const field of [
+    page.getByRole('combobox', { name: 'Mushaf source' }),
+    page.getByRole('spinbutton', { name: 'Page number' }),
+  ]) {
+    expect.soft((await field.boundingBox())?.height).toBe(44)
+    expect
+      .soft(await field.evaluate((input) => getComputedStyle(input).fontSize))
+      .toBe('16px')
+  }
+})
+
 test('provides 44-pixel touch targets for the Mushaf account and page controls', async ({
   page,
 }) => {

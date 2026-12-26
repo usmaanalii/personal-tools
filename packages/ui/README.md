@@ -42,6 +42,7 @@ Use an icon alone for familiar actions such as closing a panel or stepping to th
 ## Compose controls
 
 - Use Button for actions and native links for destinations. Give Input a visible label. ViewSwitcher groups native buttons and leaves selection to the caller.
+- Use `Input` for single-line fields and `className="ui-field"` on native dropdowns. Both use a 2.75rem height, 1rem text and 0.75rem horizontal padding. Let the layout set the width. Use `ui-field-size` to keep those dimensions in a custom theme such as the Recitation Book.
 - Size each [Skeleton](https://ui.shadcn.com/docs/components/skeleton) to match the incoming content. It is decorative and respects reduced motion. Supply a polite status and mark the region `aria-busy`.
 - Use `DialogRoot`, `DialogTrigger`, `DialogClose`, `DialogContent` and `DialogTitle`. Content owns the Radix portal and overlay. The app supplies dimensions, accessible naming, dismissal and focus restoration.
 - Use `TabsRoot`, `TabsList`, `TabsTrigger` and `TabsContent`. Apps choose labels, selection and activation mode. Manual activation lets users move focus without starting dictionary requests.
