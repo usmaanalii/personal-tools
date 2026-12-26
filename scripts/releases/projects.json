@@ -8,13 +8,6 @@
     "node": "22.22.3",
     "productionUrl": "https://next-vercel-supabase-app.vercel.app",
     "requiresProtectionBypass": true,
-    "affected": [
-      "apps/next-vercel-supabase-app/",
-      "packages/api-contracts/",
-      "packages/auth/",
-      "packages/design-tokens/",
-      "packages/ui/"
-    ],
     "quality": [["pnpm", "--filter", "next-vercel-supabase-app", "check"]],
     "browserInstall": [
       "pnpm",

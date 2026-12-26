@@ -12,7 +12,7 @@ The workflow follows this order:
 4. Browser tests check the staged deployment against the real backend.
 5. CI promotes that same build, checks which deployment the public domain points to, and runs the browser tests there.
 
-Each app has an entry in `scripts/releases/projects.json`. It lists the Vercel team and project, app folder, Node version, files that affect the app, test commands, public URL and GitHub environment. Commands are stored as argument lists and run without a shell. The workflow controls permissions and job order; the release script checks Vercel's responses and waits for the deployment to be ready.
+Each entry in `scripts/releases/projects.json` lists the Vercel team and project, app folder, Node version, test commands, public URL and GitHub environment. Commands run without a shell. The workflow controls permissions and job order. The runner uses `vercel inspect <deployment-id> --wait` and checks the deployment identity and readiness before browser verification and again before promotion.
 
 ## Set up the Next app once
 
@@ -35,7 +35,7 @@ The script looks through up to thirty recent deployments and their statuses. If 
 
 PRs compare their base commit with the checked-out merge commit. A manual run on `main` checks and releases all configured apps and finds the deployment URLs itself.
 
-An app's own files select that app. Shared-package changes select the apps that use those packages. Changes to the root lockfile, manifest, workspace, Biome, Node, npm or Vercel-ignore settings select all apps, as do changes under `.github/` or to the release scripts. Update the affected-file lists when an app starts using another shared package.
+Next uses the same [file ownership rules](../../scripts/release-shared/verification-inputs.mjs) for verification and deployment. Update those rules when Next starts using another shared package. For additional apps, list the app directory and shared package prefixes in the project's `affected` array. Workspace settings and release tooling also select those apps.
 
 Once a successful release exists to compare against, unrelated docs or Prototype changes can skip the Next app. The required check still reports a result when no apps need testing.
 
@@ -102,14 +102,14 @@ GitHub can replace waiting runs and does not guarantee their order. Before stagi
 
 ## Time limits
 
-| Operation                                             | Limit                                 |
-| ----------------------------------------------------- | ------------------------------------- |
-| Wait for deployment readiness                         | Up to sixty checks, ten seconds apart |
-| Wait for the public domain to point to the deployment | Up to thirty checks                   |
-| Each metadata API request                             | Thirty seconds                        |
-| Each CLI command                                      | Fifteen minutes                       |
-| Promotion command                                     | Five minutes                          |
-| Whole release job                                     | Forty minutes                         |
+| Operation                                             | Limit               |
+| ----------------------------------------------------- | ------------------- |
+| Wait for deployment readiness with `vercel inspect`   | Ten minutes         |
+| Wait for the public domain to point to the deployment | Up to thirty checks |
+| Each metadata API request                             | Thirty seconds      |
+| Each CLI command                                      | Fifteen minutes     |
+| Promotion command                                     | Five minutes        |
+| Whole release job                                     | Forty minutes       |
 
 A timeout fails the release. An authentication or identity mismatch is not retried. If the platform API is unavailable, the release stops.
 

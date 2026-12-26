@@ -50,6 +50,7 @@ function buildPlatform(overrides = {}, configured = project) {
       evidence.push('staged')
       return deployment.id
     },
+    async waitForDeployment() {},
     async deployment() {
       return deployment
     },
@@ -147,46 +148,34 @@ test('refuses a changed project, competing deployment owner, or stale commit bef
   }
 })
 
-for (const [name, state, error] of [
-  ['rejects a failed build before promotion', 'ERROR', 'Deployment failed'],
-  [
-    'rejects a cancelled build before promotion',
-    'CANCELED',
-    'Deployment failed',
-  ],
-  [
-    'rejects a deployment that never becomes ready',
-    'BUILDING',
-    'Deployment readiness timeout',
-  ],
-]) {
-  test(name, async () => {
-    const io = buildPlatform()
-    const original = await io.deployment()
-    io.deployment = async () => ({ ...original, readyState: state })
-
-    await assert.rejects(release(project, sha, io), { message: error })
-
-    assert.deepEqual(io.evidence, ['staged'])
+test('a failed wait for the staged deployment stops browser checks and promotion', async () => {
+  const io = buildPlatform({
+    async waitForDeployment(id) {
+      throw new Error(`Vercel stopped waiting for ${id}`)
+    },
   })
-}
 
-test('promotes after a building deployment becomes ready', async () => {
+  const result = release(project, sha, io)
+
+  await assert.rejects(result, {
+    message: 'Vercel stopped waiting for dpl_new',
+  })
+  assert.deepEqual(io.evidence, ['staged'])
+})
+
+test('blocks browser checks and promotion if Vercel still reports a building deployment after the wait', async (t) => {
   const io = buildPlatform()
-  const original = await io.deployment()
-  let calls = 0
-  // Also allow the ordinary case: the build needs another poll, then is ready.
-  io.deployment = async () => ({
-    ...original,
-    readyState: ++calls === 1 ? 'BUILDING' : 'READY',
-  })
-  assert.equal((await release(project, sha, io)).status, 'verified')
-  assert.deepEqual(io.evidence, [
-    'staged',
-    'smoke:https://next-unique.vercel.app',
-    'promoted:dpl_new',
-    'smoke:https://next.vercel.app',
-  ])
+  const ready = await io.deployment()
+
+  t.mock.method(io, 'deployment').mock.mockImplementationOnce(async () => ({
+    ...ready,
+    readyState: 'BUILDING',
+  }))
+
+  const result = release(project, sha, io)
+
+  await assert.rejects(result, /not ready/)
+  assert.deepEqual(io.evidence, ['staged'])
 })
 
 test('a failed live check, advanced main, or changed production target cannot promote', async () => {
