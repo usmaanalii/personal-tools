@@ -1,7 +1,9 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
 import { server } from '../src/test-server'
+import { buildQuestion } from './test-utils/study-recall-testing'
+import { mockUnavailableStudyPage } from './test-utils/saved-questions'
 import {
   buildQulPageResponse,
   getQulAssetUrl,
@@ -38,7 +40,7 @@ function buildHistory(question = 'ما البداية؟') {
           {
             ...turn,
             answer:
-              'بِسْمِ urlكتاب، ص١https://qaf.ai/ar/passages/example\n| كلمة | موضع |\n| --- | --- |\n| بسم | أول |\nimage_group{"query":["a book"]}',
+              '## ١\\. المقارنة\n\n**بِسْمِ** urlكتاب، ص١https://qaf.ai/ar/passages/example\n\n---\n\n| كلمة | موضع |\n| --- | --- |\n| بسم | أول |\n\nالخلاصة\nimage_group{"query":["a book"]}',
           },
           {
             ...turn,
@@ -107,6 +109,237 @@ it('previews the selected chat with edition, sources, table, missing image and r
   expect(screen.getByText(/Draft.*1:999/)).toBeVisible()
   expect(screen.getByText('Rejected turn 6')).toBeVisible()
   expect(screen.queryByText('Unrelated question')).not.toBeInTheDocument()
+})
+
+it('shows a formatted Arabic heading, emphasis, divider and one table before the conclusion in the preview', async () => {
+  server.use(http.get(questions, () => HttpResponse.json([])))
+  const user = await previewHistory()
+
+  await user.click(
+    await screen.findByText('Read answer and sources for turn 1'),
+  )
+
+  expect(screen.getByRole('heading', { name: '١. المقارنة' })).toBeVisible()
+  expect(screen.getByRole('strong')).toHaveTextContent('بِسْمِ')
+  expect(screen.getByRole('separator')).toBeVisible()
+  expect(screen.getByRole('table')).toAppearBefore(screen.getByText(/الخلاصة/))
+  expect(screen.queryByText(/\| كلمة \|/)).toBeNull()
+})
+
+it('reopens a saved Qaf comparison with a heading and a single table in the answer', async () => {
+  mockUnavailableStudyPage()
+  const saved = buildQuestion({
+    answer: '# المقارنة\n\n| كلمة | موضع |\n| --- | --- |\n| بسم | أول |',
+    capture_details: {
+      summary: 'Qaf · Openings · Question · Original edition · Unknown',
+      qaf_works: [],
+      blocks: [
+        {
+          kind: 'table',
+          label: 'Comparison',
+          columns: ['كلمة', 'موضع'],
+          rows: [['بسم', 'أول']],
+        },
+      ],
+    },
+  })
+
+  server.use(http.get(questions, () => HttpResponse.json([saved])))
+
+  renderStudyLibraryPage(`/study-library/?question=${saved.id}`)
+
+  expect(await screen.findByRole('heading', { name: 'المقارنة' })).toBeVisible()
+  expect(screen.getByRole('cell', { name: 'أول' })).toBeVisible()
+  expect(screen.queryByText(/\| كلمة \|/)).toBeNull()
+})
+
+async function openQafAnswer(answer: string) {
+  mockUnavailableStudyPage()
+  const saved = buildQuestion({
+    answer,
+    capture_details: { summary: 'Qaf · مقارنة · Question', qaf_works: [] },
+  })
+
+  server.use(http.get(questions, () => HttpResponse.json([saved])))
+
+  const { user } = renderStudyLibraryPage(
+    `/study-library/?question=${saved.id}`,
+  )
+  await screen.findByRole('region', { name: 'Analysis' })
+
+  return user
+}
+
+const verses =
+  '(البقرة · ٥٨)\n\n# ﴿ادْخُلُوا هَذِهِ الْقَرْيَةَ فَكُلُوا﴾\n\n---\n\n(الأعراف · ١٦١)\n\n# ﴿اسْكُنُوا هَذِهِ الْقَرْيَةَ وَكُلُوا﴾'
+
+it('marks only differing words in both labelled excerpts and retains surrounding prose', async () => {
+  await openQafAnswer(`تمهيد\n\n${verses}\n\nخاتمة`)
+
+  const first = screen.getByRole('region', { name: 'البقرة · ٥٨' })
+  const second = screen.getByRole('region', { name: 'الأعراف · ١٦١' })
+  expect(first).toHaveTextContent('﴿ادْخُلُوا هَذِهِ الْقَرْيَةَ فَكُلُوا﴾')
+  expect(
+    within(first)
+      .getAllByRole('mark')
+      .map((word) => word.textContent),
+  ).toEqual(['ادْخُلُوا', 'فَكُلُوا'])
+  expect(
+    within(second)
+      .getAllByRole('mark')
+      .map((word) => word.textContent),
+  ).toEqual(['اسْكُنُوا', 'وَكُلُوا'])
+  expect(screen.getByText('تمهيد')).toAppearBefore(first)
+  expect(screen.getByText('خاتمة')).toAppearAfter(second)
+})
+
+it('reconstructs the two labelled word sequences with their connectors and explanations', async () => {
+  await openQafAnswer(
+    '(الأولى: التعقيب)\n\n## ادخلوا\n\n**فـ**\n\nتعقيب\n\n## كلوا\n\nالشرح الأول.\n\n---\n\n(الثانية: الجمع)\n\n## اسكنوا\n\n**و**\n\nجمع\n\n## كلوا\n\nالشرح الثاني.',
+  )
+
+  const sequence = screen.getByRole('region', { name: 'الأولى: التعقيب' })
+  const conjunction = screen.getByRole('region', { name: 'الثانية: الجمع' })
+
+  expect(sequence).toHaveTextContent(
+    /ادخلوا\s*فـ\s*تعقيب\s*كلوا\s*الشرح الأول/u,
+  )
+  expect(conjunction).toHaveTextContent(
+    /اسكنوا\s*و\s*جمع\s*كلوا\s*الشرح الثاني/u,
+  )
+  expect(screen.getAllByText('رسم مستعاد من نص الإجابة')).toHaveLength(2)
+})
+
+it('keeps the combined outcome and the two separate outcomes paired with their actions', async () => {
+  await openQafAnswer(
+    '(الأولى: جمع الجزاءين)\n\nعمل أ + عمل ب\n\nنتيجة أ + نتيجة ب\n\n---\n\n(الثانية: مقابلة الجزاء بالعمل)\n\nعمل أ\n\nنتيجة أ\n\nعمل ب\n\nنتيجة ب\n\nالخاتمة',
+  )
+
+  const combined = screen.getByRole('list', { name: 'الأولى: جمع الجزاءين' })
+  const separate = screen.getByRole('list', {
+    name: 'الثانية: مقابلة الجزاء بالعمل',
+  })
+
+  expect(within(combined).getByRole('listitem')).toHaveTextContent(
+    'نتيجة أ + نتيجة ب',
+  )
+  expect(within(separate).getAllByRole('listitem')).toHaveLength(2)
+  expect(within(separate).getAllByRole('listitem')[0]).toHaveTextContent(
+    /عمل أ.*نتيجة أ/u,
+  )
+  expect(within(separate).getAllByRole('listitem')[1]).toHaveTextContent(
+    /عمل ب.*نتيجة ب/u,
+  )
+  expect(screen.getByText('الخاتمة')).toAppearAfter(screen.getByText('نتيجة ب'))
+})
+
+it('illustrates the reported timing with the original caveat and keeps the explanation', async () => {
+  await openQafAnswer(
+    '## الفرق من الناحية الزمنية\n\nرسم تقريبي للدلالة الزمنية للفظين.\n\n- **ادخلوا فكلوا\\:** الأكل عقب الدخول.\n- **اسكنوا وكلوا\\:** الأكل مصاحب للسكن.',
+  )
+
+  const timeline = screen.getByRole('figure', {
+    name: 'تصوير تقريبي بحسب هذه الإجابة',
+  })
+
+  expect(timeline).toHaveTextContent(
+    /الدخول.*ثم الأكل.*السكن.*الأكل أثناء الإقامة/u,
+  )
+  expect(screen.getByText('رسم تقريبي للدلالة الزمنية للفظين.')).toBeVisible()
+  expect(screen.getByText(/الأكل مصاحب للسكن/u)).toBeVisible()
+})
+
+it('scores a new word quiz from the excerpts, explains mistakes and resets on retry', async () => {
+  const user = await openQafAnswer(
+    `${verses}\n\n## اختبر نفسك\n\n(/ ٢)\n\n[إعادة الاختبار]`,
+  )
+  const quiz = within(
+    screen.getByRole('region', { name: 'اختبار مولّد من نص الآيتين' }),
+  )
+
+  expect(quiz.getByText('ادْخُلُوا')).toBeVisible()
+  await user.click(quiz.getByRole('button', { name: 'الأعراف · ١٦١' }))
+
+  expect(quiz.getByRole('status')).toHaveTextContent(
+    'الصواب في المقطع المعروض: البقرة · ٥٨',
+  )
+  await user.click(quiz.getByRole('button', { name: 'التالي' }))
+
+  expect(quiz.getByText('اسْكُنُوا')).toBeVisible()
+  await user.click(quiz.getByRole('button', { name: 'الأعراف · ١٦١' }))
+
+  expect(quiz.getByRole('status')).toHaveTextContent('إجابة صحيحة')
+  expect(quiz.getByRole('status')).toHaveTextContent('النتيجة ١ من ٢')
+  await user.click(quiz.getByRole('button', { name: 'إعادة الاختبار' }))
+
+  expect(quiz.getByText('ادْخُلُوا')).toBeVisible()
+  expect(quiz.getByRole('status')).toBeEmptyDOMElement()
+  expect(quiz.getByRole('button', { name: 'البقرة · ٥٨' })).toBeEnabled()
+})
+
+it('marks phrases that trade places but keeps them out of the word quiz', async () => {
+  const swapped =
+    '(أ: ١)\n\n# ﴿قبل قول حطة دخول الباب بعد﴾\n\n---\n\n(ب: ٢)\n\n# ﴿قبل دخول الباب قول حطة بعد﴾'
+  await openQafAnswer(
+    `${swapped}\n\n## اختبر نفسك\n\n(/ ٥)\n\n[إعادة الاختبار]`,
+  )
+
+  const first = screen.getByRole('region', { name: 'أ: ١' })
+  expect(
+    within(first)
+      .getAllByRole('mark')
+      .map((word) => word.textContent),
+  ).toEqual(['قول', 'حطة', 'دخول', 'الباب'])
+  expect(screen.getByText('تعذّر استعادة أسئلة الاختبار الأصلي.')).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'ب: ٢' })).toBeNull()
+})
+
+it('links the numbered citation beside the Arabic text to its supplied Qaf passage', async () => {
+  server.use(http.get(questions, () => HttpResponse.json([])))
+  const user = await previewHistory()
+
+  await user.click(
+    await screen.findByText('Read answer and sources for turn 1'),
+  )
+
+  expect(screen.getByRole('link', { name: 'المصدر 1' })).toHaveAttribute(
+    'href',
+    'https://qaf.ai/ar/passages/example',
+  )
+})
+
+it('explains an empty quiz placeholder without guessing questions from unrelated prose', async () => {
+  await openQafAnswer(
+    'مقدمة\n\n## اختبر نفسك\n\n(/ ٥)\n\n[إعادة الاختبار]\n\nالمراجع',
+  )
+
+  expect(screen.getByText('تعذّر استعادة أسئلة الاختبار الأصلي.')).toBeVisible()
+  expect(screen.queryByText('(/ ٥)')).toBeNull()
+  expect(screen.getByText('المراجع')).toBeVisible()
+})
+
+it('leaves a correction that rejects the timing interpretation as prose', async () => {
+  await openQafAnswer(
+    '## الفرق من الناحية الزمنية\n\nلا يلزم أن يكون الأكل عقب الدخول، ولا يصح الجزم بأن الأكل مصاحب للسكن.',
+  )
+
+  expect(screen.getByText(/لا يلزم أن يكون/u)).toBeVisible()
+  expect(
+    screen.queryByRole('figure', { name: 'تصوير تقريبي بحسب هذه الإجابة' }),
+  ).toBeNull()
+})
+
+it('uses the actions from another timing comparison in its timeline', async () => {
+  await openQafAnswer(
+    '## الفرق من الناحية الزمنية\n\n- **وصل فقرأ:** القراءة عقب الوصول.\n- **جلس وقرأ:** القراءة مصاحبة للجلوس.',
+  )
+
+  const timeline = screen.getByRole('figure', {
+    name: 'تصوير تقريبي بحسب هذه الإجابة',
+  })
+  expect(timeline).toHaveTextContent(
+    /الوصول.*ثم القراءة.*الجلوس.*القراءة أثناء الجلوس/u,
+  )
 })
 
 it('clears the selected history and returns focus to the file picker', async () => {

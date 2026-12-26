@@ -16,6 +16,21 @@ beforeEach(() => {
   mockPageFontAndGetRegistry()
 })
 
+it('reveals the formatted Qaf section heading during recall', async () => {
+  const saved = buildQuestion({
+    answer: '## الفروق اللفظية',
+    capture_details: { summary: 'Qaf · المقارنة · Question', qaf_works: [] },
+  })
+
+  server.use(http.get(questions, () => HttpResponse.json([saved])))
+  const { user } = openRecall()
+
+  await user.click(await screen.findByRole('button', { name: 'Start recall' }))
+  await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
+
+  expect(screen.getByRole('heading', { name: 'الفروق اللفظية' })).toBeVisible()
+})
+
 it('starts with five questions when six have answers and one is unanswered', async () => {
   const unanswered = buildQuestion({ answer: null })
   const saved = [

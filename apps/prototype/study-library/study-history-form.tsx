@@ -11,7 +11,7 @@ import {
   describeStudyLocation,
   formatPassage,
 } from '@prototype/src/features/study/study-passages'
-import { StudyVisualAnswer } from '@prototype/src/features/study/study-visual-answer'
+import { QafAnswer } from './qaf-answer'
 import {
   historySchema,
   previewConversation,
@@ -102,16 +102,16 @@ function ConversationPreview({
               </p>
             ))}
 
-            <details>
+            <details className="min-w-0">
               <summary className="min-h-11 cursor-pointer py-2">
                 Read answer and sources for turn {row.number}
               </summary>
 
-              <p className="whitespace-pre-wrap" dir="auto">
-                {row.answer.text}
-              </p>
-
-              <StudyVisualAnswer blocks={row.answer.blocks} />
+              <QafAnswer
+                text={row.answer.text}
+                blocks={row.answer.blocks}
+                urls={row.answer.urls}
+              />
 
               <ol className="list-decimal ps-6">
                 {row.answer.urls.map((url) => (
@@ -279,23 +279,25 @@ export function StudyHistoryForm({
       <fieldset disabled={loading} className="min-w-0">
         {chats.map((chat) => (
           <div key={chat.id} className="min-w-0">
-            <label className="flex min-h-11 items-center gap-2">
-              <input
-                type="checkbox"
-                checked={selected.includes(chat.id)}
-                onChange={(event) => {
-                  setReport(undefined)
-                  setChosen(chosen.filter((item) => item.chatId !== chat.id))
-                  setSelected(
-                    event.target.checked
-                      ? [...selected, chat.id]
-                      : selected.filter((id) => id !== chat.id),
-                  )
-                }}
-              />
+            <h2>
+              <label className="flex min-h-11 items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={selected.includes(chat.id)}
+                  onChange={(event) => {
+                    setReport(undefined)
+                    setChosen(chosen.filter((item) => item.chatId !== chat.id))
+                    setSelected(
+                      event.target.checked
+                        ? [...selected, chat.id]
+                        : selected.filter((id) => id !== chat.id),
+                    )
+                  }}
+                />
 
-              <bdi className="wrap-anywhere">{chat.title}</bdi>
-            </label>
+                <bdi className="wrap-anywhere">{chat.title}</bdi>
+              </label>
+            </h2>
 
             {selected.includes(chat.id) && (
               <ConversationPreview

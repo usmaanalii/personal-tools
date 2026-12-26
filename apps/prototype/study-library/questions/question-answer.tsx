@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import { StudyAnswerSources, StudyQafEvidence } from '../study-answer-sources'
 import { StudyVisualAnswer } from '@prototype/src/features/study/study-visual-answer'
+import { isQafHistory, SavedAnswerText } from '../qaf-answer'
 
 const revisionDateFormat = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'medium',
@@ -35,9 +36,7 @@ export function QuestionAnswer({
       <section aria-label="Analysis" id="study-analysis" tabIndex={-1}>
         {detail.answer_support && <h3 className="font-semibold">Analysis</h3>}
 
-        <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
-          {detail.answer ?? 'Unanswered'}
-        </p>
+        <SavedAnswerText question={detail} />
       </section>
 
       {detail.answer_support?.memory_cue && (
@@ -50,7 +49,7 @@ export function QuestionAnswer({
         </section>
       )}
 
-      {detail.capture_details?.blocks && (
+      {!isQafHistory(detail) && detail.capture_details?.blocks && (
         <StudyVisualAnswer blocks={detail.capture_details.blocks} />
       )}
 

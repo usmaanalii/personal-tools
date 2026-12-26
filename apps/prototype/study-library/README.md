@@ -30,7 +30,7 @@
 
 To delete an entry, open it and tap **Remove question**. Tap **Undo removal** before leaving the view to restore it.
 
-## Import Qaf chats (local preview)
+## Import Qaf chats
 
 1. Ask the assistant with ChatGPT history access to “Collect my Qaf project for Study Library”. It should prepare a [private Qaf history file](reference.md#prepare-qaf-history-on-request) on request only. Keep it private. The file can contain all accessible conversations in that project.
 2. In **Library**, open **Import Qaf chats** and choose the file. Select conversations to preview. Check the original edition and the page matches in the current Mushaf.
@@ -38,6 +38,14 @@ To delete an entry, open it and tap **Remove question**. Tap **Undo removal** be
 4. Tick the turns to keep and tap **Save selected turns**. Check the totals and use **Retry failed turns** after a failure. **Clear preview** removes the file from the form. It leaves the file on your device and keeps saved questions.
 
 ![Mobile preview with one synthetic Arabic question selected and its follow-up unchecked](screenshots/qaf-history.png)
+
+### Review an Arabic comparison
+
+1. Expand the answer. Tap a numbered citation to open the supplied source. Check later corrections before relying on the explanation.
+2. Look for **مقارنة آلية من نص الإجابة**. Bold green and blue words show differences between the two excerpts, including changes in word order. The library reconstructs diagrams and timelines when it recognises the labels and relationships in the answer.
+3. If you see **اختبار مولّد من نص الآيتين**, choose the excerpt containing the word. Tap **التالي** after each answer. Check your score and tap **إعادة الاختبار** to try again. The library creates these questions from the excerpts when the original quiz is missing. Your score lasts only for the current session.
+
+![Two short Arabic excerpts with highlighted words and a generated practice question](screenshots/qaf-comparison.png)
 
 ## Practise recall
 

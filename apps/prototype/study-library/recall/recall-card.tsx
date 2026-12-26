@@ -7,6 +7,7 @@ import {
   editionLabels,
 } from '../../src/features/mushaf/mushaf-source'
 import { focusHeading } from '../focus-heading'
+import { isQafHistory, SavedAnswerText } from '../qaf-answer'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import { StudyVisualAnswer } from '@prototype/src/features/study/study-visual-answer'
 import { getRecallLocation } from './recall-location'
@@ -96,9 +97,7 @@ export function RecallCard({
             {current.display_title ?? current.question}
           </p>
 
-          <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
-            {current.answer}
-          </p>
+          <SavedAnswerText question={current} />
 
           {current.answer_support?.memory_cue && (
             <div>
@@ -110,7 +109,7 @@ export function RecallCard({
             </div>
           )}
 
-          {current.capture_details?.blocks && (
+          {!isQafHistory(current) && current.capture_details?.blocks && (
             <StudyVisualAnswer blocks={current.capture_details.blocks} />
           )}
 
