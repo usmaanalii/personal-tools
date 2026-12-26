@@ -1,3 +1,5 @@
+import { useQuestionDraft } from './questions/use-question-draft'
+import { DraftForm, QuestionComparison } from './questions/draft-form'
 import { PrototypeTitleRow } from '../src/app/prototype-layout'
 import { z } from 'zod'
 import { Button, IconButton, Input } from '@scratch-pages/ui'
@@ -13,7 +15,6 @@ import { pageCount } from '../src/features/mushaf/mushaf-pages'
 import {
   createStudyQuestionClient,
   type StudyQuestion,
-  type QuestionContent,
   type QuestionUpdate,
   studyPath,
   StudyAnswerChangedError,
@@ -25,16 +26,12 @@ import {
   UndoRemoval,
   useQuestionRemoval,
 } from './questions/question-removal'
-import { StudyImportForm } from './study-import-form'
-import { findRelatedQuestions } from './study-search'
 import { StudyQuestionList } from './study-question-list'
 import { StudyRecallSession } from './recall/recall-session'
-import { StudyQuestionForm } from './study-question-form'
 import { QuestionPassages } from './questions/question-passages'
 import { QuestionAnswer } from './questions/question-answer'
 import { QuestionLinks } from './questions/question-links'
 import { StudyMistakes, type MistakeDraft } from './study-mistakes'
-import { type CapturedStudyPassage, studyPassageKey } from './study-passages'
 import { getVisibleStudyLocation } from './study-mushaf-location'
 import { type StudySelection, useStudyMushaf } from './mushaf/use-study-mushaf'
 import { EditionControls } from './mushaf/edition-controls'
@@ -141,51 +138,14 @@ function AccountStudy({
     'idle' | 'saving' | 'failed'
   >('idle')
   const [sessionExpired, setSessionExpired] = useState(false)
-  const [draft, setDraft] = useState<{
-    readonly id: string
-    readonly parentId?: string
-    readonly importing?: boolean
-    readonly word?: MushafWordActivation
-    readonly origin?: {
-      readonly page: number
-      readonly edition: NonNullable<StudyQuestion['edition']>
-    }
-    readonly trigger: HTMLButtonElement
-    readonly locations: readonly CapturedStudyPassage[]
-  }>()
-  const [addingLocation, setAddingLocation] = useState(false)
   const [logging, setLogging] = useState(false)
   const [mistake, setMistake] = useState<MistakeDraft>()
   const [mistakeReturn, setMistakeReturn] = useState<{
     readonly trigger: HTMLButtonElement
     readonly top: number
   }>()
-  const [captureAayah, setCaptureAayah] = useState(false)
-  const locationPageInput = useRef<HTMLInputElement>(null)
-  const addLocationButton = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState<OpenQuestion>()
   const [libraryReturn, setLibraryReturn] = useState<OpenQuestion>()
-  const [saving, setSaving] = useState(false)
-  const [saveFailed, setSaveFailed] = useState(false)
-  const [comparison, setComparison] = useState<{
-    readonly content: QuestionContent
-    readonly wholeAayah: boolean
-    readonly importId: string | undefined
-    readonly matches: ReturnType<typeof findRelatedQuestions>
-    readonly lookupFailed: boolean
-    readonly openedId?: string
-  }>()
-  const comparisonHeading = useRef<HTMLHeadingElement>(null)
-  const comparisonTrigger = useRef<HTMLElement>(null)
-  const detailHeading = useRef<HTMLHeadingElement>(null)
-  const directQuestion = directView
-    ? questions?.find(({ id }) => id === requestedQuestion)
-    : undefined
-  const openedId = comparison?.openedId ?? open?.id
-  const detail = openedId
-    ? questions?.find(({ id }) => id === openedId)
-    : directQuestion
-  const detailId = detail?.id
   const mushaf = useStudyMushaf(initialPage, leaveLibrary)
   const {
     page,
@@ -202,7 +162,35 @@ function AccountStudy({
     openPassage,
     focusOriginalWord,
   } = mushaf
-  const { sourceSelect } = mushaf.controls
+  const editor = useQuestionDraft({
+    client,
+    lifetime,
+    questions,
+    mushaf,
+    reload: async () => (await refetch({ throwOnError: true })).data,
+    onExpired: () => setSessionExpired(true),
+  })
+  const {
+    draft,
+    saving,
+    saveFailed,
+    startDraft,
+    attachLocation,
+    comparison,
+    addingLocation,
+    captureAayah,
+    setCaptureAayah,
+    locationPageInput,
+  } = editor
+  const detailHeading = useRef<HTMLHeadingElement>(null)
+  const directQuestion = directView
+    ? questions?.find(({ id }) => id === requestedQuestion)
+    : undefined
+  const openedId = comparison?.openedId ?? open?.id
+  const detail = openedId
+    ? questions?.find(({ id }) => id === openedId)
+    : directQuestion
+  const detailId = detail?.id
 
   function leaveLibrary() {
     setDirectView(false)
@@ -254,157 +242,6 @@ function AccountStudy({
     },
   })
 
-  async function reviewQuestion(
-    content: QuestionContent,
-    wholeAayah: boolean,
-    importId?: string,
-  ) {
-    if (!draft) return
-
-    const trigger = document.activeElement
-    const signal = lifetime.current?.signal
-    if (!signal) return
-
-    if (!questions) setSaving(true)
-
-    let rows = questions
-    try {
-      rows ??= (await refetch({ throwOnError: true })).data
-    } catch (error) {
-      if (error instanceof StudySessionExpiredError && !signal.aborted) {
-        setSessionExpired(true)
-        return
-      }
-    } finally {
-      if (!questions && !signal.aborted) setSaving(false)
-    }
-
-    if (signal.aborted) return
-
-    const [surah, aayah] = draft.word?.ref.split(':').map(Number) ?? []
-    const matches = findRelatedQuestions(
-      {
-        id: importId ?? draft.id,
-        question: content.question,
-        answer: content.answer,
-        passages: [...draft.locations, ...(content.passages ?? [])],
-        surah: surah ?? null,
-        aayah: aayah ?? null,
-      },
-      rows ?? [],
-    ).filter(({ id }) => id !== draft.parentId)
-    if (rows && !matches.length) {
-      await saveQuestion(content, wholeAayah, importId)
-      return
-    }
-
-    comparisonTrigger.current = trigger instanceof HTMLElement ? trigger : null
-    setComparison({
-      content,
-      wholeAayah,
-      importId,
-      matches,
-      lookupFailed: !rows,
-    })
-    setSaveFailed(false)
-    requestAnimationFrame(() => comparisonHeading.current?.focus())
-
-    return 'review' as const
-  }
-
-  async function saveQuestion(
-    content: QuestionContent,
-    wholeAayah: boolean,
-    importId?: string,
-    parentId = draft?.parentId,
-  ) {
-    const signal = lifetime.current?.signal
-    if (!draft || !signal || saving) return
-
-    const [surah, aayah] = draft.word?.ref.split(':').map(Number) ?? []
-    const passages = [...draft.locations, ...(content.passages ?? [])]
-    setSaving(true)
-    setSaveFailed(false)
-
-    try {
-      await client.save(
-        {
-          id: importId ?? draft.id,
-          ...content,
-          ...(parentId && { parent_id: parentId }),
-          ...(passages.length > 0 && { passages }),
-          page: draft.origin?.page ?? null,
-          edition: draft.origin?.edition ?? null,
-          surah: surah ?? null,
-          aayah: aayah ?? null,
-          word: wholeAayah ? null : (draft.word?.ref ?? null),
-        },
-        signal,
-      )
-      if (signal.aborted) return
-      await refetch({ throwOnError: true })
-      if (signal.aborted) return
-
-      setDraft(undefined)
-      setComparison(undefined)
-      const highlightAayah =
-        wholeAayah &&
-        surah &&
-        aayah &&
-        draft.origin?.page === shownPage &&
-        draft.origin.edition === shownEdition
-
-      if (highlightAayah) mushaf.highlightAayah(`${surah}:${aayah}`)
-
-      setAddingLocation(false)
-      requestAnimationFrame(() =>
-        (draft.trigger.isConnected
-          ? draft.trigger
-          : sourceSelect.current
-        )?.focus(),
-      )
-    } catch (error) {
-      if (signal.aborted) return
-
-      if (error instanceof StudySessionExpiredError) setSessionExpired(true)
-      else setSaveFailed(true)
-    } finally {
-      if (!signal.aborted) setSaving(false)
-    }
-  }
-
-  function attachLocation(word: MushafWordActivation) {
-    if (!draft) return
-
-    const [surah = 0, aayah = 0, occurrence = 0] = word.ref
-      .split(':')
-      .map(Number)
-    const passage: CapturedStudyPassage = {
-      surah,
-      start: aayah,
-      end: aayah,
-      location: {
-        edition: shownEdition,
-        page: shownPage,
-        ...(captureAayah ? {} : { occurrence }),
-      },
-    }
-    const alreadyAttached =
-      draft.word?.ref === word.ref &&
-      draft.origin?.edition === shownEdition &&
-      draft.origin.page === shownPage
-    if (
-      !alreadyAttached &&
-      !draft.locations.some(
-        (location) => studyPassageKey(location) === studyPassageKey(passage),
-      )
-    ) {
-      setDraft({ ...draft, locations: [...draft.locations, passage] })
-    }
-    setAddingLocation(false)
-    requestAnimationFrame(() => addLocationButton.current?.focus())
-  }
-
   function captureWord(word: MushafWordActivation) {
     if (saving || mistake || (draft && saveFailed)) return
 
@@ -420,14 +257,7 @@ function AccountStudy({
     } else if (draft) {
       attachLocation(word)
     } else {
-      setSaveFailed(false)
-      setDraft({
-        id: crypto.randomUUID(),
-        word,
-        trigger: word.trigger,
-        origin: { page: shownPage, edition: shownEdition },
-        locations: [],
-      })
+      startDraft(word.trigger, { word })
     }
 
     mushaf.highlightWord(word.ref)
@@ -681,14 +511,7 @@ function AccountStudy({
           size="compact"
           className="justify-self-start"
           disabled={Boolean(draft)}
-          onClick={(event) => {
-            setDraft({
-              id: crypto.randomUUID(),
-              trigger: event.currentTarget,
-              locations: [],
-            })
-            setSaveFailed(false)
-          }}
+          onClick={(event) => startDraft(event.currentTarget)}
         >
           New unlinked question
         </Button>
@@ -700,182 +523,19 @@ function AccountStudy({
           size="compact"
           className="justify-self-start"
           disabled={Boolean(draft)}
-          onClick={(event) => {
-            setDraft({
-              importing: true,
-              id: crypto.randomUUID(),
-              trigger: event.currentTarget,
-              locations: [],
-            })
-            setSaveFailed(false)
-          }}
+          onClick={(event) =>
+            startDraft(event.currentTarget, { importing: true })
+          }
         >
           Paste a ChatGPT answer
         </Button>
       )}
-      {draft?.importing && (
+      {draft && (
         <div hidden={Boolean(comparison)}>
-          <StudyImportForm
-            busy={saving}
-            saveFailed={saveFailed}
-            onSave={(content, id) => reviewQuestion(content, false, id)}
-            onCancel={() => {
-              setDraft(undefined)
-              requestAnimationFrame(() => draft.trigger.focus())
-            }}
-          />
+          <DraftForm form={editor.form} library={library} />
         </div>
       )}
-      {draft && !draft.importing && (
-        <div hidden={Boolean(comparison)}>
-          <StudyQuestionForm
-            key={draft.id}
-            followUp={Boolean(draft.parentId)}
-            passage={
-              draft.word && {
-                reference: draft.word.ref.split(':').slice(0, 2).join(':'),
-                word: draft.word.text,
-              }
-            }
-            busy={saving}
-            saveFailed={saveFailed}
-            locationPicker={
-              draft.origin && !library
-                ? {
-                    locations: draft.locations,
-                    active: addingLocation,
-                    buttonRef: addLocationButton,
-                    onToggle: () => {
-                      setAddingLocation(!addingLocation)
-                      if (!addingLocation) {
-                        setCaptureAayah(false)
-                        requestAnimationFrame(() =>
-                          locationPageInput.current?.focus(),
-                        )
-                      }
-                    },
-                    onRemove: (key) => {
-                      setDraft({
-                        ...draft,
-                        locations: draft.locations.filter(
-                          (passage) => studyPassageKey(passage) !== key,
-                        ),
-                      })
-                      addLocationButton.current?.focus()
-                    },
-                  }
-                : undefined
-            }
-            onSave={reviewQuestion}
-            onCancel={() => {
-              setDraft(undefined)
-              setAddingLocation(false)
-              requestAnimationFrame(() =>
-                (draft.trigger.isConnected
-                  ? draft.trigger
-                  : sourceSelect.current
-                )?.focus(),
-              )
-            }}
-          />
-        </div>
-      )}
-      {comparison && (
-        <section
-          aria-label="Related questions"
-          className="grid gap-2 rounded-ui-card border border-ui-border bg-ui-surface p-4"
-        >
-          <h2
-            ref={comparisonHeading}
-            tabIndex={-1}
-            className="font-ui-heading text-lg font-semibold"
-          >
-            Related questions
-          </h2>
-          {!comparison.openedId && comparison.matches.length > 0 && (
-            <ul className="grid gap-3">
-              {comparison.matches.map((match) => (
-                <li key={match.id}>
-                  <p className="wrap-anywhere font-semibold" dir="auto">
-                    {match.title}
-                  </p>
-                  <p className="wrap-anywhere" dir="auto">
-                    {match.match}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      icon="read"
-                      size="compact"
-                      variant="ghost"
-                      disabled={saving}
-                      onClick={() =>
-                        setComparison({ ...comparison, openedId: match.id })
-                      }
-                    >
-                      Open existing
-                    </Button>
-                    <Button
-                      icon="add"
-                      size="compact"
-                      variant="ghost"
-                      disabled={saving}
-                      onClick={() =>
-                        void saveQuestion(
-                          comparison.content,
-                          comparison.wholeAayah,
-                          comparison.importId,
-                          match.id,
-                        )
-                      }
-                    >
-                      Add as follow-up
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          {comparison.lookupFailed && (
-            <p role="alert">
-              Could not look up related questions. Your draft is still here.
-            </p>
-          )}
-          {saveFailed && (
-            <p role="alert">Could not save your question. Try again.</p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            {!comparison.openedId && (
-              <Button
-                disabled={saving}
-                onClick={() =>
-                  void saveQuestion(
-                    comparison.content,
-                    comparison.wholeAayah,
-                    comparison.importId,
-                  )
-                }
-              >
-                {comparison.lookupFailed
-                  ? 'Save without comparison'
-                  : 'Keep both'}
-              </Button>
-            )}
-            <Button
-              icon="back"
-              size="compact"
-              variant="ghost"
-              disabled={saving}
-              onClick={() => {
-                setComparison(undefined)
-                setSaveFailed(false)
-                requestAnimationFrame(() => comparisonTrigger.current?.focus())
-              }}
-            >
-              Return to draft
-            </Button>
-          </div>
-        </section>
-      )}
+      <QuestionComparison review={editor.review} />
       {!directView && (library || libraryReturn) && (
         <div hidden={!library}>
           <StudyQuestionList
@@ -1015,15 +675,9 @@ function AccountStudy({
               variant="ghost"
               size="compact"
               disabled={Boolean(draft)}
-              onClick={(event) => {
-                setDraft({
-                  id: crypto.randomUUID(),
-                  parentId: detail.id,
-                  trigger: event.currentTarget,
-                  locations: [],
-                })
-                setSaveFailed(false)
-              }}
+              onClick={(event) =>
+                startDraft(event.currentTarget, { parentId: detail.id })
+              }
             >
               Add follow-up
             </Button>

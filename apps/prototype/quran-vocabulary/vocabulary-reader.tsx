@@ -1,90 +1,47 @@
+import { WordLearningControls } from './word-learning-controls'
+import { parseReaderSearch } from './reader-search'
+import { useWordNavigation } from './use-word-navigation'
 import { vocabularyTypeClassName } from './vocabulary-type'
-import { AccountLink, Button, IconButton } from '@scratch-pages/ui'
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { Button, IconButton } from '@scratch-pages/ui'
+import { useEffect, useMemo, useState } from 'react'
 import {
   createRootRouteWithContext,
   createRouter,
   retainSearchParams,
   RouterProvider,
 } from '@tanstack/react-router'
-import {
-  MushafPage,
-  type MushafWordActivation,
-  type WordReference,
-  validPage,
-} from '../src/features/mushaf/mushaf-page'
+import { MushafPage, validPage } from '../src/features/mushaf/mushaf-page'
 import { createQulSource } from '../src/features/mushaf/mushaf-pages'
 import { acquirePage } from '../src/features/mushaf/mushaf-resources'
-import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
 import { WordDialog } from './word-dialog'
 import { usePrototypeSession } from '../src/app/prototype-layout'
-import { getSignInHref } from '../src/app/account-location'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import type { ReaderAuth } from '../src/app/reader-account'
 import { getSupabaseConfig } from '../src/app/supabase-config'
 import { createLearningClient } from './learning-client'
-import { LearningActions } from './learning-actions'
 import { useVocabularyLearning } from './use-vocabulary-learning'
 import { PageCoverage } from './page-coverage'
 import { getLibraryOrigin } from './library/library-origin'
 import { ReaderNavigation } from './reader-navigation'
 import { ReaderLayout } from './reader-layout'
-import { AayahPage, type Word } from './aayah-view'
+import { AayahPage } from './aayah-view'
 import { MushafFallback } from './mushaf-fallback'
 import { OccurrenceReturn } from './library/occurrence-return'
 import { vocabularyLibraryPath } from './paths'
-import { ReaderAlert } from './reader-alert'
 import { ReaderTools } from './reader-tools'
 
 import { DeferredReaderFind } from './search/deferred-reader-find'
 import { useFindHistory } from './search/use-find-history'
 import { useReaderControls } from './use-reader-controls'
 import { useWordMeaning } from './use-word-meaning'
-import {
-  getReadingPreferences,
-  useReadingPreferences,
-} from './use-reading-preferences'
+import { useReadingPreferences } from './use-reading-preferences'
 
 type Context = {
   readonly getAccessToken: ReaderAuth['getAccountAccessToken']
 }
 
 const rootRoute = createRootRouteWithContext<Context>()({
-  validateSearch: (search: Record<string, unknown>) => {
-    const value =
-      search['page'] === undefined
-        ? getReadingPreferences()?.page
-        : search['page']
-
-    const word = wordReferenceSchema.safeParse(search['word'])
-    const start = wordReferenceSchema.safeParse(search['start'])
-    const ayah =
-      typeof search['ayah'] === 'string' &&
-      /^[1-9]\d{0,2}:[1-9]\d{0,2}$/.test(search['ayah'])
-        ? search['ayah']
-        : undefined
-
-    return {
-      find: search['find'] === 1 ? 1 : undefined,
-      layout:
-        search['layout'] === 'aayah' || search['layout'] === 'mushaf'
-          ? search['layout']
-          : undefined,
-      origin: search['origin'] === 1 ? 1 : undefined,
-      ayah,
-      page: typeof value === 'number' && validPage(value) ? value : 1,
-      start: start.success ? start.data : undefined,
-      view: search['view'] === 'word' && word.success ? 'word' : 'read',
-      word: word.success && search['view'] === 'word' ? word.data : undefined,
-    }
-  },
+  validateSearch: parseReaderSearch,
   search: { middlewares: [retainSearchParams(['origin', 'layout'])] },
   component: Reader,
 })
@@ -110,8 +67,8 @@ function Reader() {
       ? session.identity.id
       : undefined
   const { getAccessToken } = rootRoute.useRouteContext()
-  const { page, view, word, origin, start, ayah, layout, find } =
-    rootRoute.useSearch()
+  const search = rootRoute.useSearch()
+  const { page, view, word, origin, start, ayah, layout, find } = search
   const learningClient = useMemo(
     () =>
       accountId && getAccessToken
@@ -121,10 +78,6 @@ function Reader() {
         : undefined,
     [accountId, getAccessToken],
   )
-  const [selected, setSelected] = useState<Pick<
-    MushafWordActivation,
-    'ref' | 'text'
-  > | null>(null)
   const {
     preferences,
     savePage,
@@ -151,25 +104,38 @@ function Reader() {
     controlsFindButton,
     focusRevealedControls,
   } = useReaderControls(findOpen)
-  const { meaning, hasTranslation, retryMeaning } = useWordMeaning(selected)
-  const [returnToWordSearch, setReturnToWordSearch] = useState(false)
-  const readingArea = useRef<HTMLElement>(null)
-  const readingScroll = useRef<
-    { readonly page: number; readonly top: number } | undefined
-  >(undefined)
   const [showKnownHighlights, setShowKnownHighlights] = useState(true)
   const [pageAttempt, setPageAttempt] = useState(0)
   const [fallbackPage, setFallbackPage] = useState<number>()
-  const [missingOccurrence, setMissingOccurrence] = useState<WordReference>()
-  const [navigationError, setNavigationError] = useState<string | null>(null)
-  const heading = useRef<HTMLHeadingElement | null>(null)
-  const wordElements = useRef(new Map<WordReference, HTMLButtonElement>())
-  const selectedReference = useRef<WordReference | null>(null)
-  const pendingFocus = useRef<WordReference | null>(null)
-  const pendingLookupReveal = useRef<WordReference | undefined>(undefined)
-  const pendingAyahReveal = useRef<WordReference | undefined>(undefined)
-  const navigationSequence = useRef(0)
   const source = useMemo(() => createQulSource(), [])
+  const navigate = rootRoute.useNavigate()
+  const {
+    heading,
+    lookupReference,
+    readingArea,
+    rememberScroll,
+    selected,
+    clearSelection,
+    returnToWordSearch,
+    setReturnToWordSearch,
+    missingOccurrence,
+    navigationError,
+    getPageWords,
+    showWord,
+    selectLinkedWord,
+    activateWord,
+    registerWord,
+    dismissWord,
+  } = useWordNavigation({
+    navigate,
+    search,
+    source,
+    pageAttempt,
+    controlsOpen,
+    findOpen,
+    onActivate: () => setControlsOpen(false),
+  })
+  const { meaning, hasTranslation, retryMeaning } = useWordMeaning(selected)
   const [savedPlace, setSavedPlace] = useState(() => {
     const saved = preferences?.page
 
@@ -193,75 +159,8 @@ function Reader() {
 
     return undefined
   }, [origin])
-  const navigate = rootRoute.useNavigate()
   const highlightedWord = selected?.ref ?? start
   const highlightedWords = highlightedWord ? [highlightedWord] : undefined
-  const lookupReference = findOpen || controlsOpen ? undefined : selected?.ref
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: A layout change mounts different word elements.
-  useLayoutEffect(() => {
-    pendingLookupReveal.current = undefined
-
-    const element = lookupReference && wordElements.current.get(lookupReference)
-
-    if (element) element.scrollIntoView?.({ block: 'nearest' })
-    else pendingLookupReveal.current = lookupReference
-
-    if (
-      selected ||
-      controlsOpen ||
-      !readingScroll.current ||
-      !readingArea.current
-    )
-      return
-
-    if (readingScroll.current.page === page)
-      readingArea.current.scrollTop = readingScroll.current.top
-
-    readingScroll.current = undefined
-  }, [controlsOpen, layout, lookupReference, page, selected])
-
-  useLayoutEffect(() => {
-    const reference = wordReferenceSchema.safeParse(`${ayah}:1`)
-    pendingAyahReveal.current = undefined
-
-    if (view === 'word' || !reference.success) return
-    if (getLibraryOrigin(reference.data).page !== page) return
-
-    const element = wordElements.current.get(reference.data)
-    if (element) element.scrollIntoView?.({ block: 'nearest' })
-    else pendingAyahReveal.current = reference.data
-  }, [ayah, page, view])
-
-  useEffect(
-    () => () => {
-      navigationSequence.current += 1
-    },
-    [],
-  )
-
-  const getPageWords = useCallback(
-    async (number: number) => {
-      if (layout === 'aayah') return source.loadWords(number, {})
-
-      const pageResource = acquirePage(number, source, false)
-      try {
-        const loaded = await pageResource.ready
-
-        return (
-          loaded?.lines.flatMap((line) =>
-            line.type === 'ayah'
-              ? line.tokens.filter((token) => token.ref !== null)
-              : [],
-          ) ?? []
-        )
-      } finally {
-        pageResource.release()
-      }
-    },
-    [layout, source],
-  )
-
   const learning = useVocabularyLearning({
     client: learningClient,
     accountId,
@@ -272,226 +171,20 @@ function Reader() {
     hasTranslation,
   })
 
-  async function showWord(direction: -1 | 1) {
-    if (!selected) return
-
-    const sequence = ++navigationSequence.current
-    setNavigationError(null)
-
-    try {
-      const words = await getPageWords(page)
-      if (sequence !== navigationSequence.current) return
-      const index = words.findIndex((word) => word.ref === selected.ref)
-      if (index < 0) return
-
-      const next = words[index + direction]
-
-      if (next?.ref) {
-        selectedReference.current = next.ref
-        setSelected({ ...selected, ref: next.ref, text: next.text })
-        await navigate({ search: { page, ayah, view: 'word', word: next.ref } })
-        return
-      }
-
-      const destinationNumber = page + direction
-      if (!validPage(destinationNumber)) return
-
-      const destinationWords = await getPageWords(destinationNumber)
-      if (sequence !== navigationSequence.current) return
-      const word =
-        direction === 1 ? destinationWords[0] : destinationWords.at(-1)
-
-      if (!word?.ref) return
-
-      await navigate({
-        search: { page: destinationNumber, view: 'word', word: word.ref },
-      })
-      if (sequence !== navigationSequence.current) return
-      selectedReference.current = word.ref
-      setSelected({ ...selected, ref: word.ref, text: word.text })
-    } catch {
-      if (sequence !== navigationSequence.current) return
-
-      setNavigationError(
-        `Unable to load the ${direction === 1 ? 'next' : 'previous'} word`,
-      )
-    }
-  }
-
-  const selectLinkedWord = useCallback(
-    (words: readonly Word[] | undefined) => {
-      if (!word) return
-
-      if (!words) {
-        setSelected(null)
-        return
-      }
-
-      const selectedWord = words.find((token) => token.ref === word)
-
-      if (!selectedWord?.ref) {
-        setMissingOccurrence(word)
-        setSelected(null)
-        return
-      }
-
-      setMissingOccurrence(undefined)
-      const { ref, text } = selectedWord
-      selectedReference.current = ref
-      setSelected((previous) =>
-        previous?.ref === ref && previous.text === text
-          ? previous
-          : { ref, text },
-      )
-    },
-    [word],
-  )
-
-  useEffect(() => {
-    navigationSequence.current += 1
-
-    if (view !== 'word' || !word) {
-      setSelected(null)
-      return
-    }
-
-    if (layout === 'aayah') return
-
-    let current = true
-    const pageResource = acquirePage(page, source, pageAttempt > 0)
-
-    void pageResource.ready
-      .then((loaded) => {
-        if (!current || !loaded) return
-
-        selectLinkedWord(
-          loaded.lines.flatMap((line) =>
-            line.type === 'ayah' ? line.tokens : [],
-          ),
-        )
-      })
-      .catch(() => {
-        if (current) setSelected(null)
-      })
-
-    return () => {
-      current = false
-      pageResource.release()
-    }
-  }, [layout, page, pageAttempt, source, view, word, selectLinkedWord])
-
   useEffect(() => {
     if (!origin && !savedPlace && !canReturnToResults) savePage(page)
   }, [origin, page, savedPlace, canReturnToResults, savePage])
-
-  function renderLearningControls() {
-    const needsSignIn = session?.status === 'guest' || learning.expiredAction
-
-    if (learningEnabled && selected && needsSignIn)
-      return renderLearningSignIn(selected.ref)
-    if (!learning.action) return null
-
-    return (
-      <LearningActions
-        action={learning.action}
-        canUndo={learning.canUndo}
-        pending={learning.pending}
-        retryAction={learning.retryAction}
-        onAction={(action) => void learning.saveWordLearningAction(action)}
-      />
-    )
-  }
-
-  function renderLearningSignIn(ref: WordReference) {
-    const search = new URLSearchParams({
-      page: String(page),
-      view: 'word',
-      word: ref,
-    })
-    if (layout) search.set('layout', layout)
-    if (ayah) search.set('ayah', ayah)
-    if (origin) search.set('origin', String(origin))
-
-    const returnUrl = new URL(
-      `${import.meta.env.BASE_URL}quran-vocabulary/?${search}`,
-      window.location.origin,
-    )
-
-    if (!learning.expiredAction) {
-      return (
-        <AccountLink href={getSignInHref(returnUrl)}>
-          Sign in to track words
-        </AccountLink>
-      )
-    }
-
-    const signIn = new URL(getSignInHref(returnUrl), window.location.origin)
-    signIn.searchParams.set('reason', 'expired')
-
-    return (
-      <div className="grid justify-items-start gap-2">
-        <ReaderAlert>
-          Your session expired.{' '}
-          {learning.expiredAction === 'learn'
-            ? 'This word is still unmarked.'
-            : 'This change was not saved.'}
-        </ReaderAlert>
-        <AccountLink href={signIn.pathname + signIn.search}>
-          Sign in again
-        </AccountLink>
-      </div>
-    )
-  }
 
   function openFindResult(chapter: number, verse: number) {
     const ayah = `${chapter}:${verse}`
     const { page: resultPage } = getLibraryOrigin(`${ayah}:1`)
     rememberResult(ayah)
 
-    navigationSequence.current += 1
-    setSelected(null)
+    clearSelection()
     setControlsOpen(false)
     void navigate({
       search: { page: resultPage, ayah, view: 'read', word: undefined },
     })
-  }
-
-  function activateWord(word: MushafWordActivation) {
-    if (!selected && !controlsOpen && readingArea.current)
-      readingScroll.current = { page, top: readingArea.current.scrollTop }
-    setControlsOpen(false)
-    setReturnToWordSearch(false)
-    navigationSequence.current += 1
-    setNavigationError(null)
-    selectedReference.current = word.ref
-    setSelected(word)
-    void navigate({
-      search: { page, ayah, view: 'word', word: word.ref },
-    })
-  }
-
-  function registerWord(ref: WordReference, element: HTMLButtonElement | null) {
-    if (!element) {
-      wordElements.current.delete(ref)
-      return
-    }
-
-    wordElements.current.set(ref, element)
-    if (pendingLookupReveal.current === ref) {
-      pendingLookupReveal.current = undefined
-      element.scrollIntoView?.({ block: 'nearest' })
-    }
-
-    if (pendingAyahReveal.current === ref) {
-      pendingAyahReveal.current = undefined
-      element.scrollIntoView?.({ block: 'nearest' })
-    }
-
-    if (pendingFocus.current !== ref) return
-
-    pendingFocus.current = null
-
-    if (document.activeElement === heading.current) element.focus()
   }
 
   function changePage(nextPage: number) {
@@ -539,8 +232,7 @@ function Reader() {
       return
     }
 
-    if (!selected && readingArea.current)
-      readingScroll.current = { page, top: readingArea.current.scrollTop }
+    rememberScroll()
 
     setControlsOpen(true)
   }
@@ -578,28 +270,19 @@ function Reader() {
       learningUnverified={learning.selectedUnverified}
       learningRemovalChanged={learning.removalChanged}
       onRetryLearning={learning.refresh}
-      learning={renderLearningControls()}
+      learning={
+        <WordLearningControls
+          learning={learning}
+          guest={session?.status === 'guest'}
+          enabled={learningEnabled}
+          word={selected.ref}
+          location={search}
+        />
+      }
       navigationError={navigationError}
       onFind={() => setFindView('search')}
       focusSearchOnOpen={returnToWordSearch}
-      onDismiss={() => {
-        navigationSequence.current += 1
-        const ref = view === 'word' && word ? word : selectedReference.current
-        const element = ref ? wordElements.current.get(ref) : undefined
-
-        if (element)
-          element.focus({ preventScroll: readingScroll.current?.page === page })
-        else if (ref) {
-          pendingFocus.current = ref
-          heading.current?.focus({ preventScroll: true })
-        }
-
-        setReturnToWordSearch(false)
-        setSelected(null)
-        void navigate({
-          search: { page, ayah, view: 'read', word: undefined },
-        })
-      }}
+      onDismiss={dismissWord}
       onPrevious={() => void showWord(-1)}
       onNext={() => void showWord(1)}
       onRetryMeaning={retryMeaning}

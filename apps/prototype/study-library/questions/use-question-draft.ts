@@ -1,0 +1,317 @@
+import { type RefObject, useRef, useState } from 'react'
+import type { MushafWordActivation } from '@prototype/src/features/mushaf/mushaf-page'
+import type { useStudyMushaf } from '../mushaf/use-study-mushaf'
+import {
+  type createStudyQuestionClient,
+  type QuestionContent,
+  type StudyQuestion,
+  StudySessionExpiredError,
+} from '../study-question-client'
+import { type CapturedStudyPassage, studyPassageKey } from '../study-passages'
+import { findRelatedQuestions } from '../study-search'
+
+export function useQuestionDraft({
+  client,
+  lifetime,
+  questions,
+  reload,
+  onExpired,
+  mushaf,
+}: {
+  readonly client: Pick<ReturnType<typeof createStudyQuestionClient>, 'save'>
+  readonly lifetime: RefObject<AbortController | null>
+  readonly questions: readonly StudyQuestion[] | undefined
+  readonly reload: () => Promise<readonly StudyQuestion[] | undefined>
+  readonly onExpired: () => void
+  readonly mushaf: Pick<
+    ReturnType<typeof useStudyMushaf>,
+    'shownEdition' | 'shownPage' | 'highlightAayah' | 'controls'
+  >
+}) {
+  const { shownEdition, shownPage } = mushaf
+  const { sourceSelect } = mushaf.controls
+  const [draft, setDraft] = useState<{
+    readonly id: string
+    readonly parentId?: string
+    readonly importing?: boolean
+    readonly word?: MushafWordActivation
+    readonly origin?: {
+      readonly page: number
+      readonly edition: NonNullable<StudyQuestion['edition']>
+    }
+    readonly trigger: HTMLButtonElement
+    readonly locations: readonly CapturedStudyPassage[]
+  }>()
+  const [addingLocation, setAddingLocation] = useState(false)
+  const [captureAayah, setCaptureAayah] = useState(false)
+  const locationPageInput = useRef<HTMLInputElement>(null)
+  const addLocationButton = useRef<HTMLButtonElement>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveFailed, setSaveFailed] = useState(false)
+  const [comparison, setComparison] = useState<{
+    readonly content: QuestionContent
+    readonly wholeAayah: boolean
+    readonly importId: string | undefined
+    readonly matches: ReturnType<typeof findRelatedQuestions>
+    readonly lookupFailed: boolean
+    readonly openedId?: string
+  }>()
+  const comparisonHeading = useRef<HTMLHeadingElement>(null)
+  const comparisonTrigger = useRef<HTMLElement>(null)
+
+  function startDraft(
+    trigger: HTMLButtonElement,
+    options: {
+      readonly parentId?: StudyQuestion['id']
+      readonly importing?: boolean
+      readonly word?: MushafWordActivation
+    } = {},
+  ) {
+    setSaveFailed(false)
+    setDraft({
+      id: crypto.randomUUID(),
+      trigger,
+      locations: [],
+      ...options,
+      ...(options.word && {
+        origin: { page: shownPage, edition: shownEdition },
+      }),
+    })
+  }
+
+  function closeDraft() {
+    if (!draft) return
+
+    setDraft(undefined)
+
+    if (draft.importing) {
+      requestAnimationFrame(() => draft.trigger.focus())
+      return
+    }
+
+    setAddingLocation(false)
+    requestAnimationFrame(() =>
+      (draft.trigger.isConnected
+        ? draft.trigger
+        : sourceSelect.current
+      )?.focus(),
+    )
+  }
+
+  async function reviewQuestion(
+    content: QuestionContent,
+    wholeAayah: boolean,
+    importId?: string,
+  ) {
+    if (!draft) return
+
+    const trigger = document.activeElement
+    const signal = lifetime.current?.signal
+    if (!signal) return
+
+    if (!questions) setSaving(true)
+
+    let rows = questions
+    try {
+      rows ??= await reload()
+    } catch (error) {
+      if (error instanceof StudySessionExpiredError && !signal.aborted) {
+        onExpired()
+        return
+      }
+    } finally {
+      if (!questions && !signal.aborted) setSaving(false)
+    }
+
+    if (signal.aborted) return
+
+    const [surah, aayah] = draft.word?.ref.split(':').map(Number) ?? []
+    const matches = findRelatedQuestions(
+      {
+        id: importId ?? draft.id,
+        question: content.question,
+        answer: content.answer,
+        passages: [...draft.locations, ...(content.passages ?? [])],
+        surah: surah ?? null,
+        aayah: aayah ?? null,
+      },
+      rows ?? [],
+    ).filter(({ id }) => id !== draft.parentId)
+    if (rows && !matches.length) {
+      await saveQuestion(content, wholeAayah, importId)
+      return
+    }
+
+    comparisonTrigger.current = trigger instanceof HTMLElement ? trigger : null
+    setComparison({
+      content,
+      wholeAayah,
+      importId,
+      matches,
+      lookupFailed: !rows,
+    })
+    setSaveFailed(false)
+    requestAnimationFrame(() => comparisonHeading.current?.focus())
+
+    return 'review' as const
+  }
+
+  async function saveQuestion(
+    content: QuestionContent,
+    wholeAayah: boolean,
+    importId?: string,
+    parentId = draft?.parentId,
+  ) {
+    const signal = lifetime.current?.signal
+    if (!draft || !signal || saving) return
+
+    const [surah, aayah] = draft.word?.ref.split(':').map(Number) ?? []
+    const passages = [...draft.locations, ...(content.passages ?? [])]
+    setSaving(true)
+    setSaveFailed(false)
+
+    try {
+      await client.save(
+        {
+          id: importId ?? draft.id,
+          ...content,
+          ...(parentId && { parent_id: parentId }),
+          ...(passages.length > 0 && { passages }),
+          page: draft.origin?.page ?? null,
+          edition: draft.origin?.edition ?? null,
+          surah: surah ?? null,
+          aayah: aayah ?? null,
+          word: wholeAayah ? null : (draft.word?.ref ?? null),
+        },
+        signal,
+      )
+      if (signal.aborted) return
+      await reload()
+      if (signal.aborted) return
+
+      closeDraft()
+      setComparison(undefined)
+      const highlightAayah =
+        wholeAayah &&
+        surah &&
+        aayah &&
+        draft.origin?.page === shownPage &&
+        draft.origin.edition === shownEdition
+
+      if (highlightAayah) mushaf.highlightAayah(`${surah}:${aayah}`)
+    } catch (error) {
+      if (signal.aborted) return
+
+      if (error instanceof StudySessionExpiredError) onExpired()
+      else setSaveFailed(true)
+    } finally {
+      if (!signal.aborted) setSaving(false)
+    }
+  }
+
+  function attachLocation(word: MushafWordActivation) {
+    if (!draft) return
+
+    const [surah = 0, aayah = 0, occurrence = 0] = word.ref
+      .split(':')
+      .map(Number)
+    const passage: CapturedStudyPassage = {
+      surah,
+      start: aayah,
+      end: aayah,
+      location: {
+        edition: shownEdition,
+        page: shownPage,
+        ...(captureAayah ? {} : { occurrence }),
+      },
+    }
+    const alreadyAttached =
+      draft.word?.ref === word.ref &&
+      draft.origin?.edition === shownEdition &&
+      draft.origin.page === shownPage
+    if (
+      !alreadyAttached &&
+      !draft.locations.some(
+        (location) => studyPassageKey(location) === studyPassageKey(passage),
+      )
+    ) {
+      setDraft({ ...draft, locations: [...draft.locations, passage] })
+    }
+    setAddingLocation(false)
+    requestAnimationFrame(() => addLocationButton.current?.focus())
+  }
+
+  function returnToDraft() {
+    setComparison(undefined)
+    setSaveFailed(false)
+    requestAnimationFrame(() => comparisonTrigger.current?.focus())
+  }
+
+  function saveComparedQuestion(parentId?: StudyQuestion['id']) {
+    if (!comparison) return
+
+    void saveQuestion(
+      comparison.content,
+      comparison.wholeAayah,
+      comparison.importId,
+      parentId,
+    )
+  }
+
+  function openMatch(openedId: StudyQuestion['id']) {
+    if (comparison) setComparison({ ...comparison, openedId })
+  }
+
+  function toggleLocation() {
+    setAddingLocation(!addingLocation)
+    if (addingLocation) return
+
+    setCaptureAayah(false)
+    requestAnimationFrame(() => locationPageInput.current?.focus())
+  }
+
+  function removeLocation(key: string) {
+    if (!draft) return
+
+    setDraft({
+      ...draft,
+      locations: draft.locations.filter(
+        (passage) => studyPassageKey(passage) !== key,
+      ),
+    })
+    addLocationButton.current?.focus()
+  }
+
+  return {
+    draft,
+    saving,
+    saveFailed,
+    startDraft,
+    attachLocation,
+    comparison,
+    addingLocation,
+    captureAayah,
+    setCaptureAayah,
+    locationPageInput,
+    form: {
+      draft,
+      saving,
+      saveFailed,
+      reviewQuestion,
+      closeDraft,
+      addingLocation,
+      addLocationButton,
+      toggleLocation,
+      removeLocation,
+    },
+    review: {
+      comparison,
+      comparisonHeading,
+      saving,
+      saveFailed,
+      openMatch,
+      saveComparedQuestion,
+      returnToDraft,
+    },
+  }
+}
