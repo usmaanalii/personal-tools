@@ -6,6 +6,7 @@ import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
 import { pageCount } from '../src/features/mushaf/mushaf-pages'
 import { studyEditionSchema, describeStudyLocation } from './study-passages'
 import { getLocalReviewDate } from './study-review-schedule'
+import { focusHeading } from './focus-heading'
 
 const kinds = z.enum(['Wrong wording', 'Forgotten word', 'Vowel error'])
 const marks = {
@@ -288,8 +289,4 @@ export function StudyMistakes({
       )}
     </div>
   )
-}
-
-function focusHeading(heading: HTMLHeadingElement | null) {
-  heading?.focus()
 }

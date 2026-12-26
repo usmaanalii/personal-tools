@@ -1,0 +1,127 @@
+import { Button } from '@scratch-pages/ui'
+import { useState } from 'react'
+import { MushafPage } from '../../src/features/mushaf/mushaf-page'
+import { createQuranFoundationSource } from '../../src/features/mushaf/quran-foundation-source'
+import { focusHeading } from '../focus-heading'
+import type { StudyQuestion } from '../study-question-client'
+import { StudyVisualAnswer } from '../study-visual-answer'
+import { getRecallLocation } from './recall-location'
+import type { Rating, RecallMode } from './session-storage'
+
+function RecallPassage({
+  page,
+  edition,
+  reference,
+  concealedWord,
+}: {
+  readonly page: number
+  readonly edition: StudyQuestion['edition']
+  readonly reference: string | undefined
+  readonly concealedWord: StudyQuestion['word'] | undefined
+}) {
+  const [foundation] = useState(() =>
+    edition === 'foundation-1441h' ? createQuranFoundationSource() : undefined,
+  )
+
+  return (
+    <div>
+      <p className="font-semibold">
+        {foundation ? 'Quran Foundation 1441H' : 'QUL 1421H'} · Page {page}
+        {reference && (
+          <>
+            {' '}
+            · <bdi>{reference}</bdi>
+          </>
+        )}
+      </p>
+      <MushafPage
+        number={page}
+        source={foundation}
+        concealedWord={concealedWord ?? undefined}
+      />
+    </div>
+  )
+}
+
+export function RecallCard({
+  current,
+  mode,
+  position,
+  total,
+  onRate,
+}: {
+  readonly current: StudyQuestion
+  readonly mode: RecallMode
+  readonly position: number
+  readonly total: number
+  readonly onRate: (rating: Rating) => void
+}) {
+  const [revealed, setRevealed] = useState(false)
+  const location = getRecallLocation(current, mode)
+  const missingWord = mode === 'missing-word'
+
+  return (
+    <>
+      <h3 className="font-semibold" tabIndex={-1} ref={focusHeading}>
+        Question {position} of {total}
+      </h3>
+      <p>
+        {missingWord
+          ? 'Recall the missing word.'
+          : 'Recall the saved explanation.'}
+      </p>
+      {location && (
+        <RecallPassage
+          page={location.page}
+          edition={location.edition}
+          reference={location.reference}
+          concealedWord={missingWord && !revealed ? location.word : undefined}
+        />
+      )}
+      {revealed ? (
+        <section className="grid gap-3" aria-labelledby="study-recall-answer">
+          <h4 id="study-recall-answer" tabIndex={-1} ref={focusHeading}>
+            Answer
+          </h4>
+          <p className="wrap-anywhere font-semibold" dir="auto">
+            {current.display_title ?? current.question}
+          </p>
+          <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
+            {current.answer}
+          </p>
+          {current.answer_support?.memory_cue && (
+            <div>
+              <p className="font-semibold">Memory cue</p>
+              <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
+                {current.answer_support.memory_cue}
+              </p>
+            </div>
+          )}
+          {current.capture_details?.blocks && (
+            <StudyVisualAnswer blocks={current.capture_details.blocks} />
+          )}
+          {current.image_data && current.image_description && (
+            <img
+              src={current.image_data}
+              alt={current.image_description}
+              className="max-h-80 max-w-full object-contain"
+            />
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => onRate('recalled')}>Recalled</Button>
+            <Button variant="outline" onClick={() => onRate('again')}>
+              Try again
+            </Button>
+          </div>
+        </section>
+      ) : (
+        <Button
+          className="justify-self-start"
+          onClick={() => setRevealed(true)}
+        >
+          Reveal answer
+        </Button>
+      )}
+    </>
+  )
+}

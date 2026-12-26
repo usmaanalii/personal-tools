@@ -1,0 +1,32 @@
+import type { StudyQuestion } from '../study-question-client'
+import { getStudyPassageWord } from '../study-mushaf-location'
+import { formatPassage } from '../study-passages'
+import type { RecallMode } from './session-storage'
+
+export function getRecallLocation(question: StudyQuestion, mode: RecallMode) {
+  const { page, edition, surah, aayah, word, passages } = question
+  const needsWord = mode === 'missing-word'
+  const reference =
+    surah !== null && aayah !== null ? `${surah}:${aayah}` : undefined
+
+  if (page !== null && (!needsWord || word)) {
+    return {
+      page,
+      edition,
+      word,
+      reference,
+    }
+  }
+
+  const passage = passages?.find(
+    ({ location }) => location && (!needsWord || location.occurrence),
+  )
+  if (!passage?.location) return undefined
+
+  return {
+    page: passage.location.page,
+    edition: passage.location.edition,
+    word: getStudyPassageWord(passage),
+    reference: formatPassage(passage),
+  }
+}

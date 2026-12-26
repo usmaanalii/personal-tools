@@ -1,43 +1,31 @@
 import { Button, Input } from '@scratch-pages/ui'
 import { useEffect, useId, useRef, useState } from 'react'
 import { z } from 'zod'
-import { MushafPage } from '../src/features/mushaf/mushaf-page'
-import { createQuranFoundationSource } from '../src/features/mushaf/quran-foundation-source'
-import { surahNames } from '../src/features/mushaf/surah-names'
-import { getStudyPassageWord } from './study-mushaf-location'
-import { formatPassage, getConfirmedPassages } from './study-passages'
-import { type StudyQuestion, topicLength } from './study-question-client'
+import { surahNames } from '../../src/features/mushaf/surah-names'
+import { focusHeading } from '../focus-heading'
+import { getConfirmedPassages } from '../study-passages'
+import { type StudyQuestion, topicLength } from '../study-question-client'
 import {
   getLocalReviewDate,
   getNextReviewMidnight,
   getReviewSchedule,
   readStudyReviews,
   saveStudyReview,
-} from './study-review-schedule'
-import { StudyVisualAnswer } from './study-visual-answer'
+} from '../study-review-schedule'
+import { RecallCard } from './recall-card'
+import { getRecallLocation } from './recall-location'
+import {
+  type Rating,
+  type RecallMode,
+  type RecallSession,
+  readSession,
+  sessionLimit,
+  writeSession,
+} from './session-storage'
 
-const sessionLimit = 5
-const ratingSchema = z.enum(['recalled', 'again', 'skipped'])
-const queueSchema = z
-  .array(z.object({ id: z.uuid(), rating: ratingSchema.optional() }))
-  .max(sessionLimit)
-  .refine(
-    (entries) => new Set(entries.map(({ id }) => id)).size === entries.length,
-  )
-
-const modeSchema = z.enum(['explanation', 'missing-word'])
-const sessionSchema = z.object({
-  id: z.uuid().optional(),
-  mode: modeSchema,
-  queue: queueSchema,
-})
 const selectionSchema = z.enum(['all', 'surah', 'topic', 'random', 'difficult'])
 const selectClass =
   'min-h-11 w-full rounded-ui-control border border-ui-border bg-ui-surface px-2 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ui-focus'
-
-type Rating = z.infer<typeof ratingSchema>
-type RecallMode = z.infer<typeof modeSchema>
-type RecallSession = Readonly<z.infer<typeof sessionSchema>>
 
 const reviewDateFormatter = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'long',
@@ -76,166 +64,6 @@ function getRandomQuestions(
   ]
 
   return [question, ...getRandomQuestions(remaining, count - 1)]
-}
-
-function readSession(storageKey: string): RecallSession | undefined {
-  try {
-    const stored = sessionStorage.getItem(storageKey)
-
-    return stored ? sessionSchema.safeParse(JSON.parse(stored)).data : undefined
-  } catch {
-    return undefined
-  }
-}
-
-function focusHeading(heading: HTMLHeadingElement | null) {
-  heading?.focus()
-}
-
-function getRecallLocation(question: StudyQuestion, mode: RecallMode) {
-  const { page, edition, surah, aayah, word, passages } = question
-  const needsWord = mode === 'missing-word'
-  const reference =
-    surah !== null && aayah !== null ? `${surah}:${aayah}` : undefined
-
-  if (page !== null && (!needsWord || word)) {
-    return {
-      page,
-      edition,
-      word,
-      reference,
-    }
-  }
-
-  const passage = passages?.find(
-    ({ location }) => location && (!needsWord || location.occurrence),
-  )
-  if (!passage?.location) return undefined
-
-  return {
-    page: passage.location.page,
-    edition: passage.location.edition,
-    word: getStudyPassageWord(passage),
-    reference: formatPassage(passage),
-  }
-}
-
-function RecallPassage({
-  page,
-  edition,
-  reference,
-  concealedWord,
-}: {
-  readonly page: number
-  readonly edition: StudyQuestion['edition']
-  readonly reference: string | undefined
-  readonly concealedWord: StudyQuestion['word'] | undefined
-}) {
-  const [foundation] = useState(() =>
-    edition === 'foundation-1441h' ? createQuranFoundationSource() : undefined,
-  )
-
-  return (
-    <div>
-      <p className="font-semibold">
-        {foundation ? 'Quran Foundation 1441H' : 'QUL 1421H'} · Page {page}
-        {reference && (
-          <>
-            {' '}
-            · <bdi>{reference}</bdi>
-          </>
-        )}
-      </p>
-      <MushafPage
-        number={page}
-        source={foundation}
-        concealedWord={concealedWord ?? undefined}
-      />
-    </div>
-  )
-}
-
-function RecallCard({
-  current,
-  mode,
-  position,
-  total,
-  onRate,
-}: {
-  readonly current: StudyQuestion
-  readonly mode: RecallMode
-  readonly position: number
-  readonly total: number
-  readonly onRate: (rating: Rating) => void
-}) {
-  const [revealed, setRevealed] = useState(false)
-  const location = getRecallLocation(current, mode)
-  const missingWord = mode === 'missing-word'
-
-  return (
-    <>
-      <h3 className="font-semibold" tabIndex={-1} ref={focusHeading}>
-        Question {position} of {total}
-      </h3>
-      <p>
-        {missingWord
-          ? 'Recall the missing word.'
-          : 'Recall the saved explanation.'}
-      </p>
-      {location && (
-        <RecallPassage
-          page={location.page}
-          edition={location.edition}
-          reference={location.reference}
-          concealedWord={missingWord && !revealed ? location.word : undefined}
-        />
-      )}
-      {revealed ? (
-        <section className="grid gap-3" aria-labelledby="study-recall-answer">
-          <h4 id="study-recall-answer" tabIndex={-1} ref={focusHeading}>
-            Answer
-          </h4>
-          <p className="wrap-anywhere font-semibold" dir="auto">
-            {current.display_title ?? current.question}
-          </p>
-          <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
-            {current.answer}
-          </p>
-          {current.answer_support?.memory_cue && (
-            <div>
-              <p className="font-semibold">Memory cue</p>
-              <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
-                {current.answer_support.memory_cue}
-              </p>
-            </div>
-          )}
-          {current.capture_details?.blocks && (
-            <StudyVisualAnswer blocks={current.capture_details.blocks} />
-          )}
-          {current.image_data && current.image_description && (
-            <img
-              src={current.image_data}
-              alt={current.image_description}
-              className="max-h-80 max-w-full object-contain"
-            />
-          )}
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => onRate('recalled')}>Recalled</Button>
-            <Button variant="outline" onClick={() => onRate('again')}>
-              Try again
-            </Button>
-          </div>
-        </section>
-      ) : (
-        <Button
-          className="justify-self-start"
-          onClick={() => setRevealed(true)}
-        >
-          Reveal answer
-        </Button>
-      )}
-    </>
-  )
 }
 
 export function StudyRecallSession({
@@ -352,8 +180,7 @@ export function StudyRecallSession({
 
   function saveSession(next: RecallSession | undefined) {
     try {
-      if (next) sessionStorage.setItem(storageKey, JSON.stringify(next))
-      else sessionStorage.removeItem(storageKey)
+      writeSession(storageKey, next)
 
       setSaveFailed(false)
     } catch {
