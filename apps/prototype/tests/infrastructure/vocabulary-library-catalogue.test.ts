@@ -10,6 +10,40 @@ import {
   buildQulLibraryAnnotations,
 } from '../../scripts/vocabulary/library-catalogue.ts'
 import { importCorpus } from 'edge-functions/quran-reader/corpus'
+import {
+  pinnedFoundationReference,
+  readPinnedCorpus,
+} from 'edge-functions/quran-reader/assets/source'
+import { WordOccurrenceSchema } from 'edge-functions/quran-reader/morphology-data'
+import { z } from 'zod'
+
+test('both catalogues assign Particle to particle stems and exclude prefix-only matches', async () => {
+  const [reference, corpus, qul] = await Promise.all([
+    readFile(pinnedFoundationReference, 'utf8'),
+    readPinnedCorpus(),
+    buildQulLibraryAnnotations(),
+  ])
+
+  const { words } = z
+    .object({ words: WordOccurrenceSchema.array() })
+    .parse(JSON.parse(reference))
+
+  const foundation = buildLibraryCatalogueRows(
+    words,
+    {},
+    importCorpus(corpus.text),
+  )
+
+  for (const rows of [foundation, qul]) {
+    const grammar = new Map(rows.map((row) => [row.occurrence, row.grammar]))
+
+    expect.soft(grammar.get('1:2:1')).toEqual(['noun'])
+    expect.soft(grammar.get('2:3:4')).toEqual(['noun', 'verb'])
+    expect.soft(grammar.get('2:4:8')).toEqual(['particle'])
+    expect.soft(grammar.get('2:2:3')).toEqual(['particle'])
+    expect.soft(grammar.get('2:12:2')).toEqual(['noun', 'particle'])
+  }
+})
 
 test('catalogue command requires a supplied word snapshot for publication', () => {
   const script = fileURLToPath(

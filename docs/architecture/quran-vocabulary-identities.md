@@ -143,9 +143,13 @@ Replaying the Foundation SQL preserves the QUL rows. A Foundation catalogue
 update invalidates both modes' continuations because they share meanings. A
 QUL annotation update invalidates QUL continuations.
 
+When the grammar rules change, rebuild both catalogues from the same revision
+and republish them even if the source texts are unchanged. Deploying the
+generator alone leaves the old categories in the database.
+
 1. Apply the library search and grammar matching migrations. With an
-   authorised Postgres connection, load the Foundation catalogue if it has
-   not been published, then load the QUL annotations.
+   authorised Postgres connection, load the Foundation catalogue first,
+   then load the QUL annotations.
 
    ```sh
    psql -X -v ON_ERROR_STOP=1 -f /private/path/vocabulary-catalogue.sql

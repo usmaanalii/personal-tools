@@ -82,12 +82,16 @@ its original learning context. When the word reappears, focus returns to its
 Remove button unless you’ve already moved to another control.
 
 The server filters and groups the full library using Quranic Arabic Corpus
-annotations verified at the original learning occurrence. Categorisation
-uses all annotated segments. The noun
-filter includes nominal categories such as pronouns and adjectives. The
-particle filter includes prepositions and conjunctions. A word can match
-several types or appear in several root groups while counting as one learned
-identity. The original meaning and saved identity remain tied to the learning record.
+annotations verified where you first learned each word. With either spelling
+source, **Particle** matches a particle, preposition or conjunction tagged as
+a stem. The article in ٱلْحَمْدُ (1:2:1) and the prefixed conjunction in
+وَيُقِيمُونَ (2:3:4) don’t qualify those words for **Particle**.
+
+**Noun** and **Verb** still use all annotated segments. **Noun** includes
+pronouns and adjectives. For example, إِنَّهُمْ (2:12:2) matches **Particle**
+for its stem and **Noun** for its attached pronoun. A word can match several
+types or appear in several root groups while counting as one learned word.
+Its original meaning and saved identity stay tied to the learning record.
 
 Words without a verified root have their own group. Words whose annotations are
 temporarily unavailable stay visible in linguistic searches and appear in a
