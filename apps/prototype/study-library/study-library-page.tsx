@@ -216,7 +216,10 @@ function AccountStudy({
   const [addingLocation, setAddingLocation] = useState(false)
   const [logging, setLogging] = useState(false)
   const [mistake, setMistake] = useState<MistakeDraft>()
-  const [mistakeReturn, setMistakeReturn] = useState<HTMLButtonElement>()
+  const [mistakeReturn, setMistakeReturn] = useState<{
+    readonly trigger: HTMLButtonElement
+    readonly top: number
+  }>()
   const [captureAayah, setCaptureAayah] = useState(false)
   const locationPageInput = useRef<HTMLInputElement>(null)
   const addLocationButton = useRef<HTMLButtonElement>(null)
@@ -998,8 +1001,16 @@ function AccountStudy({
               icon="back"
               variant="ghost"
               onClick={() => {
-                mistakeReturn.focus()
+                const { trigger, top } = mistakeReturn
+
+                trigger.focus({ preventScroll: true })
                 setMistakeReturn(undefined)
+                requestAnimationFrame(() => {
+                  const offset = trigger.getBoundingClientRect().top - top
+
+                  if (offset)
+                    window.scrollBy({ top: offset, behavior: 'instant' })
+                })
               }}
             >
               Return to mistake history
@@ -1033,7 +1044,10 @@ function AccountStudy({
             onOpen={(item, trigger) => {
               const [surah = 0, aayah = 0] = item.word.split(':').map(Number)
 
-              setMistakeReturn(trigger)
+              setMistakeReturn({
+                trigger,
+                top: trigger.getBoundingClientRect().top,
+              })
               void openOriginalPage({ ...item, surah, aayah })
             }}
             onFinish={() => {
