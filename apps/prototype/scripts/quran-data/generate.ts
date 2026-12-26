@@ -16,6 +16,15 @@ const ReferenceSchema = z.object({
   words: z.array(WordOccurrenceSchema),
 })
 
+async function prepareNoticesDirectory(outputDirectory: string) {
+  await mkdir(outputDirectory, { recursive: true })
+
+  if ((await readdir(outputDirectory)).some((name) => name !== 'NOTICE.txt'))
+    throw new Error(
+      'Move existing corpus assets out of the browser notices directory',
+    )
+}
+
 export async function generateData({
   outputDirectory,
   sourceArchive,
@@ -53,11 +62,7 @@ export async function generateData({
   const result = importCorpus(text, reference?.words)
 
   if (noticesOnly) {
-    await mkdir(outputDirectory, { recursive: true })
-    if ((await readdir(outputDirectory)).some((name) => name !== 'NOTICE.txt'))
-      throw new Error(
-        'Move existing corpus assets out of the browser notices directory',
-      )
+    await prepareNoticesDirectory(outputDirectory)
     await writeFile(join(outputDirectory, 'NOTICE.txt'), result.notices)
     return result.report
   }

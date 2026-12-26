@@ -60,13 +60,14 @@ export async function generateVocabulary(
     const signatures = new Set(
       candidates.map(({ proposal }) => proposal.signature).filter(Boolean),
     )
-    const reasons = []
-    if (signatures.size > 1) reasons.push('different_analyses')
-    if (
+    const unverified =
       rewritten.length &&
       candidates.some(({ alignment }) => alignment !== 'verified')
-    )
-      reasons.push('unverified_spelling')
+    const reasons = [
+      ...(signatures.size > 1 ? ['different_analyses'] : []),
+      ...(unverified ? ['unverified_spelling'] : []),
+    ]
+
     return reasons.length
       ? [
           {

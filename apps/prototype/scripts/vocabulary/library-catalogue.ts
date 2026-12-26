@@ -159,18 +159,13 @@ commit;
 }
 
 async function writeCatalogue(args: readonly string[]) {
-  if (args[0] === '--qul') {
-    const [, qulOutputPath, extraArgument] = args
-
-    if (!qulOutputPath || extraArgument)
-      throw new Error('Supply a QUL output SQL path')
-
-    await writeQulCatalogue(qulOutputPath)
-
-    return
-  }
-
   const [foundationPath, meaningsPath, outputPath] = args
+
+  if (foundationPath === '--qul' && (!meaningsPath || outputPath))
+    throw new Error('Supply a QUL output SQL path')
+
+  if (foundationPath === '--qul' && meaningsPath)
+    return writeQulCatalogue(meaningsPath)
 
   if (!foundationPath || !meaningsPath || !outputPath) {
     throw new Error(

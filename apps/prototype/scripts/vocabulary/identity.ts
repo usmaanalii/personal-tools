@@ -10,6 +10,21 @@ const nounCase: Readonly<Record<string, string>> = {
   GEN: '[ٍِ]',
 }
 
+function getArticleRule(article: MorphologySegment | undefined, word: string) {
+  if (
+    article?.rawFeatures !== 'PREFIX|Al+' ||
+    !/^(?:\{)?lo?$/.test(article.form) ||
+    !/^[ء-غف-يٱ]/u.test(word)
+  )
+    return undefined
+
+  if (!/^[تثدذرزسشصضطظلن]/u.test(word)) return 'definite_article'
+  if (article.form.endsWith('l') && /^[تثدذرزسشصضطظلن][َُِ]?ّ/u.test(word))
+    return 'assimilated_article'
+
+  return undefined
+}
+
 export function morphologyIdentity(
   segments: readonly MorphologySegment[],
   baseline: string,
@@ -32,28 +47,34 @@ export function morphologyIdentity(
     return { key: baseline, rules: [], signature }
   }
 
-  const rules: string[] = []
   const forms = segments.map((segment) => normalizeArabic(segment.arabic))
   const stemIndex = segments.indexOf(stem)
-  let word = forms[stemIndex] ?? ''
+  const original = forms[stemIndex] ?? ''
   const articleIndex = stemIndex - 1
-  const article = segments[articleIndex]
-  if (
-    article?.rawFeatures === 'PREFIX|Al+' &&
-    /^(?:\{)?lo?$/.test(article.form) &&
-    /^[ء-غف-يٱ]/u.test(word)
-  ) {
-    const sunLetter = /^[تثدذرزسشصضطظلن]/u.test(word)
-    if (
-      !sunLetter ||
-      (article.form.endsWith('l') && /^[تثدذرزسشصضطظلن][َُِ]?ّ/u.test(word))
-    ) {
-      if (sunLetter) word = word.replace(/^(.[َُِ]?)ّ/u, '$1')
-      forms[articleIndex] = ''
-      rules.push(sunLetter ? 'assimilated_article' : 'definite_article')
-    }
-  }
+  const article = getArticleRule(segments[articleIndex], original)
+  const word =
+    article === 'assimilated_article'
+      ? original.replace(/^(.[َُِ]?)ّ/u, '$1')
+      : original
+  const withoutCase = removeNounCase(word, stem)
+  const rules = [
+    ...(article ? [article] : []),
+    ...(withoutCase !== word ? ['noun_case'] : []),
+  ]
+  const key = forms
+    .map((form, index) => {
+      if (article && index === articleIndex) return ''
+      if (index === stemIndex) return withoutCase
 
+      return form
+    })
+    .join('')
+    .normalize('NFC')
+
+  return { key, rules, signature }
+}
+
+function removeNounCase(word: string, stem: MorphologySegment) {
   const features = stem.rawFeatures.split('|')
   const endings = features.filter((token) => Object.hasOwn(nounCase, token))
   const grammaticalCase = endings.length === 1 ? endings[0] : undefined
@@ -62,22 +83,16 @@ export function morphologyIdentity(
   const numberEnding =
     features.some((token) => /^[MF]?D$/.test(token)) ||
     (features.includes('MP') && /(?:uwna|iyna)$/.test(stem.form))
-  if (ending && !numberEnding) {
-    const tanwinCarrier =
-      grammaticalCase === 'ACC' &&
-      features.includes('INDEF') &&
-      stem.form.endsWith('FA') &&
-      stem.lemma &&
-      !stem.lemma.endsWith('ا')
-    const withoutCase = tanwinCarrier
-      ? word.replace(/ً(ّ?)ا$/u, '$1')
-      : word.replace(new RegExp(`${ending}(?=ّ?$)`, 'u'), '')
-    if (withoutCase !== word) {
-      word = withoutCase
-      rules.push('noun_case')
-    }
-  }
+  if (!ending || numberEnding) return word
 
-  forms[stemIndex] = word
-  return { key: forms.join('').normalize('NFC'), rules, signature }
+  const tanwinCarrier =
+    grammaticalCase === 'ACC' &&
+    features.includes('INDEF') &&
+    stem.form.endsWith('FA') &&
+    stem.lemma &&
+    !stem.lemma.endsWith('ا')
+
+  return tanwinCarrier
+    ? word.replace(/ً(ّ?)ا$/u, '$1')
+    : word.replace(new RegExp(`${ending}(?=ّ?$)`, 'u'), '')
 }

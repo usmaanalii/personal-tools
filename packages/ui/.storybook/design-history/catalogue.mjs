@@ -13,12 +13,12 @@ function renderEvidence(entry, directory, output, index) {
   const importedPath = relative(output, path).split(sep).join('/')
   const imported = `import ${variable} from ${JSON.stringify(`./${importedPath}?url&no-inline`)}`
 
-  if (entry.kind === 'screenshot' || entry.kind === 'mockup') {
-    const context =
-      entry.kind === 'mockup'
-        ? `Concept mockup · ${entry.viewport}`
-        : entry.viewport
+  const context =
+    entry.kind === 'mockup'
+      ? `Concept mockup · ${entry.viewport}`
+      : entry.viewport
 
+  if (entry.kind === 'screenshot' || entry.kind === 'mockup') {
     return {
       imported,
       visual: {
@@ -116,7 +116,8 @@ function renderDecision(decision, directory, evidenceMetadata, entries) {
     /^\{\{evidence:[ \t]*([a-z0-9, \t-]+)\}\}[ \t]*$/gm,
   )
   const body = parts.flatMap((part, index) => {
-    if (index % 2 === 0) return part.trim() ? [markdown(part)] : []
+    if (index % 2 === 0 && !part.trim()) return []
+    if (index % 2 === 0) return [markdown(part)]
 
     const figures = part.split(',').flatMap((reference) => {
       const id = reference.trim()
