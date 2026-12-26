@@ -31,6 +31,7 @@ export function DraftForm({
       <StudyImportForm
         busy={saving}
         saveFailed={saveFailed}
+        onPrepare={form.clearSaveError}
         onSave={(content, id) => reviewQuestion(content, false, id)}
         onCancel={closeDraft}
       />

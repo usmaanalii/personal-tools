@@ -17,6 +17,7 @@
 3. To import instead, tap **Paste a ChatGPT answer** in **Library**. Follow the capture instructions, paste the JSON and tap **Preview answer**.
 4. If the JSON is invalid, focus returns to **Capture JSON**. Edit the text to clear the error and try again. A successful preview focuses **Question**. If you moved to another control while waiting, focus stays there.
 5. Check the matched words and image descriptions, then tap **Save imported answer**.
+6. If saving fails, your edits stay in the preview. Focus returns to **Save imported answer** unless you moved elsewhere. Try saving again, or preview another answer to clear the error.
 
 To delete an entry, open it and tap **Remove question**. Tap **Undo removal** before leaving the view to restore it.
 

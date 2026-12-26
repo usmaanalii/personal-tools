@@ -100,6 +100,43 @@ it('keeps focus on Page menu when the answer preview arrives', async () => {
   expect(menu).toHaveFocus()
 })
 
+it('shows a failed save only on the submitted answer and clears it for a new preview', async () => {
+  const entry = {
+    version: 1,
+    question: 'Which opening?',
+    summary: '',
+    explanation: 'Compare the openings.',
+    references: [],
+    sources: [],
+    qafWorks: [],
+  } satisfies Capture
+
+  const user = await previewAnswer(entry)
+  server.use(
+    http.post(questions, () => new HttpResponse(null, { status: 503 })),
+  )
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Save imported answer' }),
+  )
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Could not save the imported answer',
+  )
+
+  const next = { ...entry, question: 'Which ending?' }
+  const input = screen.getByRole('textbox', { name: 'Capture JSON' })
+
+  await user.clear(input)
+  await user.paste(JSON.stringify(next))
+  await user.click(screen.getByRole('button', { name: 'Preview answer' }))
+
+  expect(await screen.findByRole('textbox', { name: 'Question' })).toHaveValue(
+    next.question,
+  )
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
 it.each(['Question', 'Text fallback'])(
   'marks a whitespace-only %s invalid until corrected',
   async (name) => {

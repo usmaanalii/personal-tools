@@ -44,11 +44,13 @@ function getPreviewError(error: unknown) {
 export function StudyImportForm({
   busy,
   saveFailed,
+  onPrepare,
   onSave,
   onCancel,
 }: {
   readonly busy: boolean
   readonly saveFailed: boolean
+  readonly onPrepare: () => void
   readonly onSave: (
     content: QuestionContent,
     id: string,
@@ -57,6 +59,7 @@ export function StudyImportForm({
 }) {
   const jsonInput = useRef<HTMLTextAreaElement>(null)
   const questionInput = useRef<HTMLInputElement>(null)
+  const saveButton = useRef<HTMLButtonElement>(null)
   const preparation = useRef<AbortController>(null)
   const [preview, setPreview] = useState<Preview>()
   const [preparing, setPreparing] = useState(false)
@@ -93,7 +96,13 @@ export function StudyImportForm({
     target?.focus()
   }, [preview, errors])
 
+  useEffect(() => {
+    if (saveFailed && !busy && document.activeElement === document.body)
+      saveButton.current?.focus()
+  }, [saveFailed, busy])
+
   async function prepare(raw: string) {
+    onPrepare()
     setPreview(undefined)
     setErrors([])
     setAttachments({})
@@ -379,7 +388,11 @@ export function StudyImportForm({
             <p role="alert">Could not save the imported answer. Try again.</p>
           )}
 
-          <Button type="submit" disabled={busy || readingImage}>
+          <Button
+            ref={saveButton}
+            type="submit"
+            disabled={busy || readingImage}
+          >
             Save imported answer
           </Button>
         </form>

@@ -319,6 +319,7 @@ export function useQuestionDraft({
       draft,
       saving,
       saveFailed,
+      clearSaveError: () => setSaveFailed(false),
       reviewQuestion,
       closeDraft,
       addingLocation,
