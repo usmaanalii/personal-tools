@@ -76,6 +76,8 @@ export function bindReader(getConfig: () => SupabaseConfig) {
           .data
       : undefined
 
+    signal.throwIfAborted()
+
     if (problem?.code === 'INVALID_CURSOR')
       throw new InvalidQuranCursor(problem.detail)
 

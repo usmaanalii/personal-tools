@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../test-server'
 import { createReaderClient } from './reader-client'
@@ -378,6 +378,35 @@ it('rejects nonsequential verse pagination', async () => {
   await expect(getVerses(1, 1, new AbortController().signal)).rejects.toThrow(
     'Quran pagination has an unexpected format.',
   )
+})
+
+it('rejects with the cancellation reason when aborted while reading a problem response', async () => {
+  const controller = new AbortController()
+  const reason = new DOMException('Left the reader', 'AbortError')
+  const body = new ReadableStream<Uint8Array>(
+    {
+      pull(stream) {
+        controller.abort(reason)
+        stream.error(reason)
+      },
+    },
+    { highWaterMark: 0 },
+  )
+
+  const request = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+    new Response(body, {
+      status: 400,
+      headers: { 'Content-Type': 'application/problem+json' },
+    }),
+  )
+
+  onTestFinished(() => {
+    request.mockRestore()
+  })
+
+  const chapters = getChapters(controller.signal)
+
+  await expect(chapters).rejects.toBe(reason)
 })
 
 it('rejects a chapter request with an already aborted signal', async () => {
