@@ -1,0 +1,80 @@
+import type { ComponentProps } from 'react'
+import type { StudyQuestion } from '../study-question-client'
+import { StudyAnswerSources, StudyQafEvidence } from '../study-answer-sources'
+import { StudyVisualAnswer } from '../study-visual-answer'
+
+const revisionDateFormat = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'medium',
+  timeZone: 'UTC',
+})
+
+export function QuestionAnswer({
+  detail,
+  onUpdate,
+}: {
+  readonly detail: StudyQuestion
+  readonly onUpdate: NonNullable<
+    ComponentProps<typeof StudyAnswerSources>['onUpdate']
+  >
+}) {
+  return (
+    <>
+      {detail.answer_support?.quotation && (
+        <section aria-label="Quotation">
+          <h3 className="font-semibold">Quotation</h3>
+          <blockquote
+            className="mx-0 whitespace-pre-wrap wrap-anywhere"
+            dir="auto"
+          >
+            {detail.answer_support.quotation}
+          </blockquote>
+        </section>
+      )}
+      <section aria-label="Analysis" id="study-analysis" tabIndex={-1}>
+        {detail.answer_support && <h3 className="font-semibold">Analysis</h3>}
+        <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
+          {detail.answer ?? 'Unanswered'}
+        </p>
+      </section>
+      {detail.answer_support?.memory_cue && (
+        <section aria-label="Memory cue">
+          <h3 className="font-semibold">Memory cue</h3>
+          <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
+            {detail.answer_support.memory_cue}
+          </p>
+        </section>
+      )}
+      {detail.capture_details?.blocks && (
+        <StudyVisualAnswer blocks={detail.capture_details.blocks} />
+      )}
+      <StudyAnswerSources
+        key={`sources-${detail.id}`}
+        support={detail.answer_support}
+        onUpdate={onUpdate}
+      />
+      {detail.capture_details && (
+        <StudyQafEvidence works={detail.capture_details.qaf_works} />
+      )}
+      {Boolean(detail.archived_answers?.length) && (
+        <details className="my-3">
+          <summary className="min-h-11 cursor-pointer py-2">
+            Superseded answers
+          </summary>
+          <ol aria-label="Superseded answers" className="grid gap-3">
+            {detail.archived_answers?.map(({ answer, superseded_at }) => (
+              <li key={superseded_at}>
+                Superseded on{' '}
+                <time dateTime={superseded_at}>
+                  {revisionDateFormat.format(new Date(superseded_at))}
+                </time>
+                <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
+                  {answer}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+    </>
+  )
+}

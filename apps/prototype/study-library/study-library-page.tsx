@@ -30,23 +30,18 @@ import {
   StudySessionExpiredError,
 } from './study-question-client'
 import { StudyQuestionEditor } from './study-question-editor'
-import { StudyAnswerSources, StudyQafEvidence } from './study-answer-sources'
 import { StudyImportForm } from './study-import-form'
-import { StudyVisualAnswer } from './study-visual-answer'
 import { findRelatedQuestions } from './study-search'
 import { StudyQuestionList } from './study-question-list'
 import { StudyRecallSession } from './recall/recall-session'
 import { StudyQuestionForm } from './study-question-form'
-import { StudyPassageComparison } from './study-passage-comparison'
-import { StudyMemoryMap } from './study-memory-map'
-import { StudyTransitions } from './study-transitions'
+import { QuestionPassages } from './questions/question-passages'
+import { QuestionAnswer } from './questions/question-answer'
+import { QuestionLinks } from './questions/question-links'
 import { StudyMistakes, type MistakeDraft } from './study-mistakes'
 import {
   type CapturedStudyPassage,
   type StudyPassage,
-  describeStudyLocation,
-  formatPassage,
-  getConfirmedPassages,
   studyPassageKey,
 } from './study-passages'
 import {
@@ -76,11 +71,6 @@ type OpenQuestion = {
   readonly previousAyah: string | undefined
   readonly previousAlternate?: AlternateMushaf | undefined
 }
-
-const revisionDateFormat = new Intl.DateTimeFormat('en-GB', {
-  dateStyle: 'medium',
-  timeZone: 'UTC',
-})
 
 function getStudyPage() {
   const page = Number(new URLSearchParams(window.location.search).get('page'))
@@ -271,12 +261,6 @@ function AccountStudy({
     failed: 'Retry removal',
     idle: 'Remove question',
   }[removalStatus]
-  const parent = detail?.parent_id
-    ? questions?.find(({ id }) => id === detail.parent_id)
-    : undefined
-  const followUps = detail
-    ? questions?.filter(({ parent_id }) => parent_id === detail.id)
-    : undefined
   const shownPage = alternate?.number ?? page
   const activeWord = alternate ? alternate.word : selected
   const alternateAyah = alternate?.word ? undefined : alternate?.aayah
@@ -1389,121 +1373,18 @@ function AccountStudy({
               {detail.capture_details.summary}
             </p>
           )}
-          {Boolean(detail.capture_details?.unlinked_references?.length) && (
-            <ul aria-label="Unlinked references" className="grid gap-2">
-              {detail.capture_details?.unlinked_references?.map(
-                ({ reference, word, message }, index) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: Supplied references retain their captured order.
-                  <li key={index}>
-                    <bdi>{reference}</bdi>
-                    {word && (
-                      <>
-                        {' '}
-                        · <bdi lang="ar">{word}</bdi>
-                      </>
-                    )}{' '}
-                    · {message}
-                  </li>
-                ),
-              )}
-            </ul>
-          )}
-          {Boolean(detail.passages?.length) && (
-            <ul aria-label="Confirmed passages">
-              {detail.passages?.map((passage) => (
-                <li key={studyPassageKey(passage)}>
-                  <Button
-                    variant="outline"
-                    aria-label={`Open passage ${formatPassage(passage)}${passage.location ? ` · ${describeStudyLocation(passage.location)}` : ''}`}
-                    disabled={originStatus === 'loading'}
-                    onClick={() => openPassage(passage)}
-                  >
-                    <bdi>{formatPassage(passage)}</bdi>
-                    {passage.location && (
-                      <span> · {describeStudyLocation(passage.location)}</span>
-                    )}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <StudyPassageComparison
-            key={`comparison:${detail.id}`}
-            passages={getConfirmedPassages(detail)}
-          />
-          <StudyMemoryMap
-            key={`map:${detail.id}`}
+          <QuestionPassages
             accountId={accountId}
-            question={detail}
-            onOpen={openPassage}
+            detail={detail}
+            opening={originStatus === 'loading'}
+            openPassage={openPassage}
           />
-          {detail.answer?.trim() && (
-            <StudyTransitions
-              key={`transitions:${detail.id}`}
-              accountId={accountId}
-              questionId={detail.id}
-            />
-          )}
-          {detail.answer_support?.quotation && (
-            <section aria-label="Quotation">
-              <h3 className="font-semibold">Quotation</h3>
-              <blockquote
-                className="mx-0 whitespace-pre-wrap wrap-anywhere"
-                dir="auto"
-              >
-                {detail.answer_support.quotation}
-              </blockquote>
-            </section>
-          )}
-          <section aria-label="Analysis" id="study-analysis" tabIndex={-1}>
-            {detail.answer_support && (
-              <h3 className="font-semibold">Analysis</h3>
-            )}
-            <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
-              {detail.answer ?? 'Unanswered'}
-            </p>
-          </section>
-          {detail.answer_support?.memory_cue && (
-            <section aria-label="Memory cue">
-              <h3 className="font-semibold">Memory cue</h3>
-              <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
-                {detail.answer_support.memory_cue}
-              </p>
-            </section>
-          )}
-          {detail.capture_details?.blocks && (
-            <StudyVisualAnswer blocks={detail.capture_details.blocks} />
-          )}
-          <StudyAnswerSources
-            key={`sources-${detail.id}`}
-            support={detail.answer_support}
+          <QuestionAnswer
+            detail={detail}
             onUpdate={(support) =>
               updateQuestion(detail, { answer_support: support })
             }
           />
-          {detail.capture_details && (
-            <StudyQafEvidence works={detail.capture_details.qaf_works} />
-          )}
-          {Boolean(detail.archived_answers?.length) && (
-            <details className="my-3">
-              <summary className="min-h-11 cursor-pointer py-2">
-                Superseded answers
-              </summary>
-              <ol aria-label="Superseded answers" className="grid gap-3">
-                {detail.archived_answers?.map(({ answer, superseded_at }) => (
-                  <li key={superseded_at}>
-                    Superseded on{' '}
-                    <time dateTime={superseded_at}>
-                      {revisionDateFormat.format(new Date(superseded_at))}
-                    </time>
-                    <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
-                      {answer}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            </details>
-          )}
           {Boolean(detail.topics?.length) && (
             <ul
               aria-label="Topics"
@@ -1534,31 +1415,7 @@ function AccountStudy({
               className="max-h-80 max-w-full object-contain"
             />
           )}
-          {parent && (
-            <p>
-              Parent question{' '}
-              <a
-                className="inline-block min-h-11 wrap-anywhere py-2 text-ui-primary underline"
-                href={`${studyPath}?question=${parent.id}`}
-              >
-                <bdi>{parent.display_title ?? parent.question}</bdi>
-              </a>
-            </p>
-          )}
-          {Boolean(followUps?.length) && (
-            <ul aria-label="Follow-up questions">
-              {followUps?.map((child) => (
-                <li key={child.id}>
-                  <a
-                    className="inline-block min-h-11 wrap-anywhere py-2 text-ui-primary underline"
-                    href={`${studyPath}?question=${child.id}`}
-                  >
-                    <bdi>{child.display_title ?? child.question}</bdi>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
+          <QuestionLinks detail={detail} questions={questions} />
           <fieldset
             aria-label="Question actions"
             className="mx-0 my-2 flex min-w-0 flex-wrap items-center gap-2 border-0 border-t border-solid border-ui-border p-0 pt-2 [&_form]:w-full"
