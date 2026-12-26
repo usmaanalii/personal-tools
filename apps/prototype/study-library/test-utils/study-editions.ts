@@ -76,7 +76,7 @@ export function serveStudyEditions() {
           id: '4ba125c7-28c4-4154-86e0-9a5294006557',
           question: 'What is the first word?',
           answer: null,
-          edition: 'qul-1421h',
+          edition: 'qul-1405h',
           page: 3,
           surah: 2,
           aayah: 6,

@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(11);
 
 insert into public.quran_mushaf_pages (number, projection) values
   (291, '{"number":291,"lines":[
@@ -43,6 +43,13 @@ exception when check_violation then
   return false;
 end;
 $$;
+
+select results_eq(
+  $$ select aayah from generate_series(76, 83) aayah
+     where pg_temp.can_start('qul-1405h', 121, array[5,aayah]) order by aayah $$,
+  $$ select generate_series(77, 82) $$,
+  'QUL 1405H page 121 accepts only 5:77 through 5:82'
+);
 
 select is_empty(
   $$ select edition, page, endpoint from (values

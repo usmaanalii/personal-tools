@@ -6,7 +6,7 @@ import { entry } from '../enrolment'
 import { bookResponse, endpoint, openBook, setToday } from '../test-utils/book'
 import { buildBookPage } from '../test-utils/book-page'
 
-it('reopens an earlier week and distinguishes passages with different start dates', async () => {
+it('reopens an earlier week and distinguishes passages by edition and start date', async () => {
   const earlier = buildBookPage({ start_date: '2026-10-31' })
   const later = buildBookPage({ start_date: '2026-11-01' })
 
@@ -16,6 +16,7 @@ it('reopens an earlier week and distinguishes passages with different start date
         buildBookPage({ start_date: '2026-12-25' }),
         later,
         earlier,
+        buildBookPage({ start_date: later.start_date, edition: 'qul-1405h' }),
         buildBookPage({ start_date: '2026-11-01', first_aayah: [1, 7] }),
       ]),
     ),
@@ -27,6 +28,9 @@ it('reopens an earlier week and distinguishes passages with different start date
     later.start_date,
   )
 
+  expect(
+    screen.getByRole('button', { name: 'Page 2, QUL 1405H, 2:1–2:5' }),
+  ).toBeVisible()
   expect(
     screen.getByRole('button', {
       name: `Page 2, QUL 1421H, 2:1–2:5, started ${earlier.start_date}`,

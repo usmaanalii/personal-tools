@@ -25,6 +25,7 @@
       "**",
       "!supabase/functions/quran-reader/assets/data/quran/foundation-chapters-1-2.json",
       "!apps/prototype/public/qul/*.json",
+      "!apps/prototype/public/qul-1405h/*.json",
       "!**/design-history/*/evidence/**/*.md",
       "!docs/database/schema.md"
     ],

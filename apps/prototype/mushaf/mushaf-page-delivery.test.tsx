@@ -42,7 +42,7 @@ it('returns to page 1 and explains the Quran.com page limit', async () => {
   expect(screen.queryByRole('spinbutton', { name: 'Page number' })).toBeNull()
 })
 
-it('replaces an invalid reader link with Tarteel page 1 in the same history entry', async () => {
+it('replaces an invalid reader link with QUL 1405H page 1 in the same history entry', async () => {
   const user = userEvent.setup()
   window.history.replaceState(null, '', '?source=unknown&page=2.5&keep=1')
   const historyLength = window.history.length
@@ -55,7 +55,7 @@ it('replaces an invalid reader link with Tarteel page 1 in the same history entr
   ).toBeVisible()
   expect(screen.getByText(/unknown Mushaf source/i)).toBeVisible()
   expect(screen.getByText(/invalid page number/i)).toBeVisible()
-  expect(window.location.search).toBe('?source=tarteel&page=1&keep=1')
+  expect(window.location.search).toBe('?source=qul-1405h&page=1&keep=1')
   expect(window.history.length).toBe(historyLength)
 
   await user.click(screen.getByRole('button', { name: 'بِسۡمِ' }))

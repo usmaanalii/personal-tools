@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import { screen, within } from '@testing-library/react'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import {
+  buildFontResponse,
+  buildQulPageResponse,
   fontIntegrity,
   getQulAssetUrl,
 } from '@prototype/src/features/mushaf/mushaf.test-data'
@@ -17,6 +19,149 @@ import {
   questions,
   renderStudyLibraryPage,
 } from '../test-utils/study-library-testing'
+
+it('defaults to 1405H for the Mushaf link and saved question', async () => {
+  serveStudyEditions()
+  const saved: unknown[] = []
+  const base = import.meta.env.BASE_URL
+  server.use(
+    http.get(`${base}qul-1405h/p1.json`, buildQulPageResponse),
+    http.get(`${base}qul-1405h/p1.woff2`, buildFontResponse),
+    http.post(questions, async ({ request }) => {
+      saved.push(await request.json())
+
+      return new HttpResponse(null, { status: 201 })
+    }),
+  )
+
+  const { user } = renderStudyLibraryPage(`${base}study-library/?page=1`)
+
+  await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+  await user.type(
+    screen.getByRole('textbox', { name: 'Question' }),
+    'Where does this word occur?',
+  )
+  await user.click(screen.getByRole('button', { name: 'Save question' }))
+
+  expect(screen.getByRole('link', { name: 'Mushaf' })).toHaveAttribute(
+    'href',
+    `${base}study-library/?page=1&source=qul-1405h`,
+  )
+  expect(saved).toEqual([
+    expect.objectContaining({ edition: 'qul-1405h', page: 1, word: '1:1:1' }),
+  ])
+})
+
+function buildPageHandlers(path: string) {
+  const base = import.meta.env.BASE_URL
+
+  return [
+    http.get(`${base}${path}.json`, () =>
+      HttpResponse.text(readFileSync(`public/${path}.json`, 'utf8')),
+    ),
+    http.get(`${base}${path}.woff2`, () =>
+      HttpResponse.arrayBuffer(
+        new Uint8Array(readFileSync(`public/${path}.woff2`)).buffer,
+      ),
+    ),
+  ]
+}
+
+it('keeps the 1421H source and page in the Study Mushaf link from Tarteel', async () => {
+  serveStudyEditions()
+  server.use(...buildPageHandlers('qul/p120'))
+  const href = `${import.meta.env.BASE_URL}study-library/?page=120&source=tarteel`
+
+  renderStudyLibraryPage(href)
+
+  expect(
+    await screen.findByRole('heading', { name: 'QUL 1421H · Page 120' }),
+  ).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Mushaf' })).toHaveAttribute(
+    'href',
+    href,
+  )
+})
+
+it('returns to the original 1405H page after browsing another page for a location', async () => {
+  serveStudyEditions()
+  const base = import.meta.env.BASE_URL
+  server.use(
+    http.get(`${base}qul-1405h/p1.json`, buildQulPageResponse),
+    http.get(`${base}qul-1405h/p1.woff2`, buildFontResponse),
+    ...buildPageHandlers('qul-1405h/p2'),
+  )
+
+  const { user } = renderStudyLibraryPage(
+    `${base}study-library/?page=1&source=qul-1405h`,
+  )
+
+  await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+  await user.click(screen.getByRole('button', { name: 'Add Mushaf location' }))
+  const input = screen.getByRole('spinbutton', { name: 'Mushaf page' })
+  await user.clear(input)
+  await user.type(input, '2')
+  await user.click(screen.getByRole('button', { name: 'Go to page' }))
+  await screen.findByRole('region', { name: 'Mushaf page 2' })
+  await user.click(
+    screen.getByRole('button', { name: 'Return to original study page' }),
+  )
+
+  expect(
+    await screen.findByRole('heading', { name: 'QUL 1405H · Page 1' }),
+  ).toBeVisible()
+})
+
+it('opens a saved 1405H word on page 121, follows it to 1421H page 120 and returns', async () => {
+  serveStudyEditions()
+  const item = buildQuestion({
+    edition: 'qul-1405h',
+    page: 121,
+    surah: 5,
+    aayah: 77,
+    word: '5:77:1',
+  })
+  server.use(
+    http.get(questions, () => HttpResponse.json([item])),
+    ...buildPageHandlers('qul-1405h/p121'),
+    ...buildPageHandlers('qul/p120'),
+  )
+
+  const { user } = renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?view=library`,
+  )
+
+  await user.click(await screen.findByRole('link', { name: item.question }))
+  await user.click(
+    screen.getByRole('button', { name: 'Open original Mushaf page' }),
+  )
+
+  const source = await screen.findByLabelText('Mushaf source')
+  expect(
+    await screen.findByRole('heading', { name: 'QUL 1405H · Page 121' }),
+  ).toBeVisible()
+  expect(source).toHaveDisplayValue('QUL 1405H')
+
+  await user.selectOptions(source, 'tarteel')
+
+  expect(
+    await screen.findByRole('heading', { name: 'QUL 1421H · Page 120' }),
+  ).toBeVisible()
+  expect(
+    await screen.findByRole('button', { name: 'قُلۡ', pressed: true }),
+  ).toBeVisible()
+
+  await user.click(
+    screen.getByRole('button', { name: 'Return to original study page' }),
+  )
+
+  expect(
+    await screen.findByRole('heading', { name: 'QUL 1405H · Page 121' }),
+  ).toBeVisible()
+  expect(
+    await screen.findByRole('button', { name: 'قُلۡ', pressed: true }),
+  ).toBeVisible()
+})
 
 it('keeps the linked word on the destination page and restores it on return after inspecting another word', async () => {
   serveStudyEditions()
@@ -52,7 +197,7 @@ it('keeps the linked word on the destination page and restores it on return afte
     within(qul).getByRole('button', { name: 'إِنَّ', pressed: true }),
   ).toBeVisible()
   expect(
-    screen.getByRole('heading', { name: 'QUL 1421H · Page 3' }),
+    screen.getByRole('heading', { name: 'QUL 1405H · Page 3' }),
   ).toBeVisible()
   expect(source).toHaveFocus()
 })
@@ -488,7 +633,7 @@ it('returns to the Foundation origin after checking the aayah in QUL without an 
 
   await user.selectOptions(
     screen.getByRole('combobox', { name: 'Mushaf source' }),
-    'tarteel',
+    'qul-1405h',
   )
 
   const qul = await screen.findByRole('region', { name: 'Mushaf page 3' })

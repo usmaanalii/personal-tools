@@ -16,6 +16,56 @@ import { resetVocabularyReader } from './test-utils/vocabulary-reader'
 afterEach(resetVocabularyReader)
 
 describe('Vocabulary reader', () => {
+  it('defaults to 1405H and remembers a switch to 1421H', async () => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+      localStorage.removeItem('quran-vocabulary-edition')
+    })
+
+    const path = '/personal-tools/quran-vocabulary/'
+    const directory = `${import.meta.env.BASE_URL}qul/`
+    server.use(
+      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+      http.get(`${directory}p1.woff2`, buildFontResponse),
+      http.get(`${directory}p1.json`, () =>
+        HttpResponse.json({
+          page: 1,
+          fontIntegrity,
+          lines: [
+            {
+              type: 'ayah',
+              centered: true,
+              tokens: [{ glyph: 'ﭒ', ref: '1:1:2', text: 'ٱللَّهِ' }],
+            },
+          ],
+        }),
+      ),
+    )
+
+    const reader = renderAtPath(path)
+    await screen.findByRole('button', { name: 'بِسۡمِ' })
+    await user.click(screen.getByRole('button', { name: 'Show controls' }))
+    await user.click(screen.getByRole('button', { name: 'Reading settings' }))
+    expect(screen.getByLabelText('Mushaf edition')).toHaveDisplayValue(
+      'QUL 1405H',
+    )
+    await user.selectOptions(
+      screen.getByLabelText('Mushaf edition'),
+      'QUL 1421H',
+    )
+    await user.click(screen.getByRole('button', { name: 'Back to reading' }))
+
+    expect(await screen.findByRole('button', { name: 'ٱللَّهِ' })).toBeVisible()
+
+    reader.unmount()
+    renderAtPath(path)
+
+    expect(await screen.findByRole('button', { name: 'ٱللَّهِ' })).toBeVisible()
+  })
+
   it.each(['getItem', 'setItem'] as const)(
     'keeps page 1 readable after dismissing the hint when storage blocks %s',
     async (method) => {

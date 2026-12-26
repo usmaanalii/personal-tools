@@ -484,7 +484,7 @@ it('keeps the Tarteel page visible when Quran.com replies late', async ({
   expect(screen.queryByRole('region', { name: 'Selected word' })).toBeNull()
   await requested.promise
 
-  await user.selectOptions(source, 'tarteel')
+  await user.selectOptions(source, 'qul-1405h')
   pending.resolve()
   expect(await screen.findByRole('button', { name: tarteelWord })).toBeVisible()
   expect(screen.queryByRole('button', { name: foundationWord })).toBeNull()

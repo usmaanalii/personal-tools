@@ -208,7 +208,7 @@ it('keeps the primary Mushaf anchor and the manually entered passages after reop
   expect(rows).toEqual([
     expect.objectContaining({
       page: 3,
-      edition: 'qul-1421h',
+      edition: 'qul-1405h',
       surah: 2,
       aayah: 6,
       word: '2:6:1',
@@ -236,7 +236,7 @@ it('reopens the original word after switching editions during a delayed page loa
     .buffer
   const row = question({
     question: 'A study anchor with a page-spanning range',
-    edition: 'qul-1421h',
+    edition: 'qul-1405h',
     page: 3,
     surah: 2,
     aayah: 6,
@@ -299,11 +299,11 @@ it('reopens the original word after switching editions during a delayed page loa
   const source = screen.getByRole('combobox', { name: 'Mushaf source' })
   await user.selectOptions(source, 'quran-com')
   await waitFor(() => expect(hasStarted).toBe(true))
-  await user.selectOptions(source, 'tarteel')
+  await user.selectOptions(source, 'qul-1405h')
   finishStale()
   await waitFor(() => expect(hasFinished).toBe(true))
   expect(
-    screen.getByRole('heading', { name: 'QUL 1421H · Page 2' }),
+    screen.getByRole('heading', { name: 'QUL 1405H · Page 2' }),
   ).toBeVisible()
 
   await user.selectOptions(source, 'quran-com')
@@ -332,7 +332,7 @@ it('reopens the original word after switching editions during a delayed page loa
     name: 'Mushaf page 3',
   })
   expect(
-    screen.getByRole('heading', { name: 'QUL 1421H · Page 3' }),
+    screen.getByRole('heading', { name: 'QUL 1405H · Page 3' }),
   ).toBeVisible()
   expect(
     within(originalPage).getByRole('button', { name: 'إِنَّ', pressed: true }),

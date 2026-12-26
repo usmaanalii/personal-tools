@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { http } from 'msw'
 import { server } from '../test-server'
 import {
@@ -13,6 +13,17 @@ import { renderAtPath } from './test-utils/render-at-path'
 afterEach(() => window.history.pushState({}, '', '/'))
 
 describe('Prototype navigation', () => {
+  it('returns to the selected 1405H study page after sign-in', () => {
+    const returnTo = `${import.meta.env.BASE_URL}study-library/?page=121&source=qul-1405h`
+    const search = new URLSearchParams({ returnTo })
+
+    renderAtPath(`${import.meta.env.BASE_URL}sign-in/?${search}`)
+
+    expect(
+      screen.getByRole('link', { name: 'Return to reader' }),
+    ).toHaveAttribute('href', returnTo)
+  })
+
   it('returns to the Search Quran results from sign-in', () => {
     const results = `${import.meta.env.BASE_URL}quran-vocabulary/search/?q=peace&language=english&page=2`
     const search = new URLSearchParams({ returnTo: results })
@@ -192,24 +203,31 @@ describe('Prototype navigation', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('shows the selected Arabic word and its return link during vocabulary sign-in', async () => {
-    const base = import.meta.env.BASE_URL
-    const returnTo = `${base}quran-vocabulary/?page=1&view=word&word=1%3A1%3A1`
-    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  it.each(['qul', 'qul-1405h'])(
+    'shows the selected Arabic word and its return link during vocabulary sign-in for %s',
+    async (directory) => {
+      const base = import.meta.env.BASE_URL
+      const returnTo = `${base}quran-vocabulary/?page=1&view=word&word=1%3A1%3A1`
+      if (directory === 'qul')
+        localStorage.setItem('quran-vocabulary-edition', 'qul-1421h')
 
-    renderAtPath(`${base}sign-in/?${new URLSearchParams({ returnTo })}`)
+      onTestFinished(() => localStorage.removeItem('quran-vocabulary-edition'))
+      server.use(http.get(`${base}${directory}/p1.json`, buildQulPageResponse))
 
-    expect(
-      await screen.findByRole('heading', { name: 'Sign in to track words' }),
-    ).toBeVisible()
-    expect(await screen.findByText('بِسۡمِ')).toBeVisible()
-    expect(
-      await screen.findByText('Al-Fātiḥah', { exact: false }),
-    ).toHaveTextContent('Al-Fātiḥah · 1:1')
-    expect(
-      screen.getByRole('link', { name: 'Back to the word' }),
-    ).toHaveAttribute('href', returnTo)
-  })
+      renderAtPath(`${base}sign-in/?${new URLSearchParams({ returnTo })}`)
+
+      expect(
+        await screen.findByRole('heading', { name: 'Sign in to track words' }),
+      ).toBeVisible()
+      expect(await screen.findByText('بِسۡمِ')).toBeVisible()
+      expect(
+        await screen.findByText('Al-Fātiḥah', { exact: false }),
+      ).toHaveTextContent('Al-Fātiḥah · 1:1')
+      expect(
+        screen.getByRole('link', { name: 'Back to the word' }),
+      ).toHaveAttribute('href', returnTo)
+    },
+  )
 
   it('shows the submitted address and lets the reader change it after requesting a sign-in link', async () => {
     const user = userEvent.setup()

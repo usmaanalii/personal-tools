@@ -14,6 +14,8 @@ import { getSignInHref } from '../src/app/account-location'
 import { usePrototypeSession } from '../src/app/prototype-layout'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { MushafPage, validPage } from '../src/features/mushaf/mushaf-page'
+import { createQulSource } from '../src/features/mushaf/mushaf-pages'
+import type { MushafSource } from '../src/features/mushaf/mushaf-source'
 import { studyPath } from '@prototype/src/features/study/study-question-client'
 import { UndoRemoval, useQuestionRemoval } from './questions/question-removal'
 import { StudyQuestionList } from './study-question-list'
@@ -42,6 +44,13 @@ export default function StudyLibraryPage({
 }) {
   const session = usePrototypeSession()
   const page = getStudyPage()
+  const [initialSource] = useState(() => {
+    const source = new URLSearchParams(window.location.search).get('source')
+
+    if (source === 'tarteel') return createQulSource(undefined, 'qul-1421h')
+
+    return source === 'qul-1405h' ? createQulSource() : undefined
+  })
   const accountStatus = session
     ? 'Study Library is unavailable.'
     : 'Loading account…'
@@ -70,10 +79,15 @@ export default function StudyLibraryPage({
           accountId={session.identity.id}
           getAccessToken={getAccessToken}
           page={page}
+          initialSource={initialSource}
         />
       ) : (
         <>
-          <MushafPage number={page} assetBaseUrl={assetBaseUrl} />
+          <MushafPage
+            number={page}
+            source={initialSource}
+            assetBaseUrl={assetBaseUrl}
+          />
 
           {accessNotice}
         </>
@@ -86,7 +100,9 @@ function AccountStudy({
   accountId,
   getAccessToken,
   page: initialPage,
+  initialSource,
 }: {
+  readonly initialSource: MushafSource | undefined
   readonly accountId: string
   readonly getAccessToken: (accountId: string) => Promise<string>
   readonly page: number
@@ -126,9 +142,15 @@ function AccountStudy({
     ? questions?.find(({ id }) => id === openedId)
     : directQuestion
   const detailId = detail?.id
-  const mushaf = useStudyMushaf(initialPage, leaveLibrary, detailId)
+  const mushaf = useStudyMushaf(
+    initialPage,
+    leaveLibrary,
+    detailId,
+    initialSource,
+  )
   const {
     page,
+    shownPage,
     shownEdition,
     visibleWords,
     alternate,
@@ -229,7 +251,11 @@ function AccountStudy({
   const navigation = (
     <nav aria-label="Study Library" className="flex flex-wrap gap-3">
       <a
-        href={`${studyPath}?page=${page}`}
+        href={
+          shownEdition === 'foundation-1441h'
+            ? `${studyPath}?page=${page}`
+            : `${studyPath}?page=${shownPage}&source=${mushaf.controls.shownChoice}`
+        }
         aria-current={!recall && !library && !directView ? 'page' : undefined}
         className="min-h-11 py-2 text-ui-primary underline"
       >

@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(19);
 
 insert into auth.users (id) values
   ('21700000-0000-4000-8000-000000000001'),
@@ -141,6 +141,14 @@ select results_eq(
      where id = '21700000-0000-4000-8000-000000000004' returning image_description $$,
   $$ values ('A synthetic diagram'::text) $$,
   'Removing an unlinked question removes its image row'
+);
+
+select lives_ok(
+  $$ insert into public.prototype_study_questions
+     (id, user_id, question, edition, page, surah, aayah, word, passages)
+     values (gen_random_uuid(), auth.uid(), 'Which word?', 'qul-1405h', 121, 5, 77, '5:77:1',
+       '[{"surah":5,"start":78,"end":78,"location":{"edition":"qul-1405h","page":121}}]') $$,
+  'An owner can save a 1405H word and an additional 1405H passage'
 );
 
 reset role;

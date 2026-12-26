@@ -1,7 +1,11 @@
 import { Button } from '@scratch-pages/ui'
 import { useState } from 'react'
 import { MushafPage } from '../../src/features/mushaf/mushaf-page'
-import { createQuranFoundationSource } from '../../src/features/mushaf/quran-foundation-source'
+import { createEditionSource } from '../../src/features/mushaf/edition-source'
+import {
+  defaultQulEdition,
+  editionLabels,
+} from '../../src/features/mushaf/mushaf-source'
 import { focusHeading } from '../focus-heading'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import { StudyVisualAnswer } from '@prototype/src/features/study/study-visual-answer'
@@ -19,14 +23,14 @@ function RecallPassage({
   readonly reference: string | undefined
   readonly concealedWord: StudyQuestion['word'] | undefined
 }) {
-  const [foundation] = useState(() =>
-    edition === 'foundation-1441h' ? createQuranFoundationSource() : undefined,
+  const [source] = useState(() =>
+    createEditionSource(edition ?? defaultQulEdition),
   )
 
   return (
     <div>
       <p className="font-semibold">
-        {foundation ? 'Quran Foundation 1441H' : 'QUL 1421H'} · Page {page}
+        {editionLabels[source.edition]} · Page {page}
         {reference && (
           <>
             {' '}
@@ -37,7 +41,7 @@ function RecallPassage({
 
       <MushafPage
         number={page}
-        source={foundation}
+        source={source}
         concealedWord={concealedWord ?? undefined}
       />
     </div>

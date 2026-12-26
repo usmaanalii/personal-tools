@@ -229,7 +229,7 @@ it('groups questions by the exact word occurrence and lists repeated words separ
           id: `4ba125c7-28c4-4154-86e0-9a529400655${index}`,
           question,
           answer: null,
-          edition: 'qul-1421h',
+          edition: 'qul-1405h',
           page: 1,
           surah: 1,
           aayah: 1,

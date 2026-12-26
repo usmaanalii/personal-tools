@@ -6,22 +6,40 @@ import {
   qulPageSchema,
 } from '../../src/features/mushaf/mushaf-pages'
 
-test('links every QUL word occurrence to its actual edition page', () => {
-  const mismatches = Array.from(
-    { length: pageCount },
-    (_, index) => index + 1,
-  ).flatMap((page) => {
-    const url = new URL(`../../public/qul/p${page}.json`, import.meta.url)
-    const { lines } = qulPageSchema.parse(JSON.parse(readFileSync(url, 'utf8')))
-
-    return lines.flatMap((line) =>
-      line.type === 'ayah'
-        ? line.tokens.flatMap(({ ref }) =>
-            ref && getLibraryOrigin(ref).page !== page ? [ref] : [],
-          )
-        : [],
-    )
-  })
-
-  expect(mismatches).toEqual([])
+test('opens 5:77 on page 121 by default', () => {
+  expect(getLibraryOrigin('5:77:1').page).toBe(121)
 })
+
+test.each(['qul', 'qul-1405h'] as const)(
+  'links every %s word occurrence to its actual edition page',
+  (directory) => {
+    const mismatches = Array.from(
+      { length: pageCount },
+      (_, index) => index + 1,
+    ).flatMap((page) => {
+      const url = new URL(
+        `../../public/${directory}/p${page}.json`,
+        import.meta.url,
+      )
+      const { lines } = qulPageSchema.parse(
+        JSON.parse(readFileSync(url, 'utf8')),
+      )
+
+      return lines.flatMap((line) =>
+        line.type === 'ayah'
+          ? line.tokens.flatMap(({ ref }) =>
+              ref &&
+              getLibraryOrigin(
+                ref,
+                directory === 'qul' ? 'qul-1421h' : directory,
+              ).page !== page
+                ? [ref]
+                : [],
+            )
+          : [],
+      )
+    })
+
+    expect(mismatches).toEqual([])
+  },
+)

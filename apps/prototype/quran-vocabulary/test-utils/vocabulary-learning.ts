@@ -93,7 +93,7 @@ export function mockVocabularyPage({
 
   server.use(
     http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-    http.get(getQulAssetUrl('english-wbw-translation.json'), () =>
+    http.get(getQulAssetUrl('english-wbw-translation.json', 'qul'), () =>
       HttpResponse.json(meanings),
     ),
   )

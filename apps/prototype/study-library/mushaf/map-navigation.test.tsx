@@ -90,7 +90,7 @@ it('opens a map section in its original edition after switching to Foundation', 
   await screen.findByRole('region', { name: 'Mushaf page 4' })
 
   await user.click(
-    screen.getByRole('button', { name: '2:6–7 · QUL 1421H · Page 3' }),
+    screen.getByRole('button', { name: '2:6–7 · QUL 1405H · Page 3' }),
   )
 
   const page = await screen.findByRole('region', { name: 'Mushaf page 3' })

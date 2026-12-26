@@ -10,12 +10,14 @@ import { type ReactNode, useRef, useState } from 'react'
 import { StudyHeader } from './study-navigation'
 
 export function ReaderSettings({
+  editionControl,
   aayahView,
   onChangeLayout,
   onBackToReading,
   highlights,
   coverage,
 }: {
+  readonly editionControl?: ReactNode
   readonly aayahView: boolean
   readonly onChangeLayout: () => void
   readonly onBackToReading: () => void
@@ -60,6 +62,8 @@ export function ReaderSettings({
           <DialogTitle className="!m-0 !text-2xl !font-semibold">
             Reading settings
           </DialogTitle>
+
+          {editionControl}
 
           {highlights && (
             <div className="flex items-center justify-between gap-3 border-t border-ui-border pt-3">

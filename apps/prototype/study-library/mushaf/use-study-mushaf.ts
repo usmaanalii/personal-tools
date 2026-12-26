@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { validPage } from '../../src/features/mushaf/mushaf-page'
+import { defaultQulEdition } from '../../src/features/mushaf/mushaf-source'
 import type {
   MushafPageAssets,
   MushafSource,
 } from '../../src/features/mushaf/mushaf-source'
-import type { MushafSourceChoice } from '../../src/features/mushaf/mushaf-source-select'
-import { createQuranFoundationSource } from '../../src/features/mushaf/quran-foundation-source'
 import {
-  createQulSource,
-  pageCount,
-} from '../../src/features/mushaf/mushaf-pages'
+  choiceEditions,
+  type MushafSourceChoice,
+} from '../../src/features/mushaf/mushaf-source-select'
+import { createEditionSource } from '../../src/features/mushaf/edition-source'
+import { pageCount } from '../../src/features/mushaf/mushaf-pages'
 import { getQulPassagePage } from '../../src/features/mushaf/qul-passage-page'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import type { StudyPassage } from '@prototype/src/features/study/study-passages'
@@ -38,15 +39,36 @@ export type StudySelection = {
   readonly previousAlternate?: AlternateMushaf | undefined
 }
 
+function getChoice(edition: MushafSource['edition']): MushafSourceChoice {
+  if (edition === 'foundation-1441h') return 'quran-com'
+
+  return edition === 'qul-1421h' ? 'tarteel' : edition
+}
+
 export function useStudyMushaf(
   initialPage: number,
   leaveLibrary: () => void,
   questionId: StudyQuestion['id'] | undefined,
+  initialSource?: MushafSource,
 ) {
   const [page, setPage] = useState(initialPage)
   const [visiblePage, setVisiblePage] = useState<MushafPageAssets>()
-  const [alternate, setAlternate] = useState<AlternateMushaf>()
-  const [foundationOrigin, setFoundationOrigin] = useState<AlternateMushaf>()
+  const [originalSource, setOriginalSource] = useState<
+    AlternateMushaf | undefined
+  >(
+    () =>
+      initialSource && {
+        source: initialSource,
+        number: initialPage,
+        aayah: undefined,
+        word: null,
+        wordMismatch: false,
+        original: true,
+      },
+  )
+  const [alternate, setAlternate] = useState(originalSource)
+  const [requestedChoice, setRequestedChoice] =
+    useState<MushafSourceChoice>(defaultQulEdition)
   const [editionStatus, setEditionStatus] = useState<
     'idle' | 'loading' | 'failed'
   >('idle')
@@ -95,8 +117,11 @@ export function useStudyMushaf(
   const shownPage = alternate?.number ?? page
   const activeWord = alternate ? alternate.word : selected
   const alternateAyah = alternate?.word ? undefined : alternate?.aayah
-  const shownEdition = alternate?.source.edition ?? 'qul-1421h'
-  const shownChoice = shownEdition === 'qul-1421h' ? 'tarteel' : 'quran-com'
+  const shownEdition = alternate?.source.edition ?? defaultQulEdition
+  const shownChoice = getChoice(shownEdition)
+  const originalChoice = getChoice(
+    originalSource?.source.edition ?? defaultQulEdition,
+  )
   const visibleWords =
     visiblePage?.number === shownPage ? getReferencedWords(visiblePage) : []
 
@@ -115,16 +140,16 @@ export function useStudyMushaf(
   async function changeEdition(choice: MushafSourceChoice) {
     cancelPageRequest()
 
-    if (choice === shownChoice) {
+    if (choice === shownChoice && choice !== originalChoice) {
       setEditionStatus('idle')
       return
     }
 
-    const originalChoice = foundationOrigin ? 'quran-com' : 'tarteel'
+    setRequestedChoice(choice)
 
     if (choice === originalChoice) {
       setVisiblePage(undefined)
-      setAlternate(foundationOrigin)
+      setAlternate(originalSource)
       setEditionStatus('idle')
       return
     }
@@ -145,15 +170,13 @@ export function useStudyMushaf(
     setEditionStatus('loading')
 
     try {
-      const source =
-        choice === 'quran-com'
-          ? createQuranFoundationSource()
-          : createQulSource()
+      const edition = choiceEditions[choice]
+      const source = createEditionSource(edition)
       const verified = await locateStudyAayah(
         source,
-        choice === 'tarteel'
-          ? getQulPassagePage(activeWord ?? `${aayah}:1`)
-          : shownPage,
+        edition === 'foundation-1441h'
+          ? shownPage
+          : getQulPassagePage(activeWord ?? `${aayah}:1`, edition),
         aayah,
         controller.signal,
         choice === 'quran-com' ? originalWord?.ref : undefined,
@@ -174,7 +197,8 @@ export function useStudyMushaf(
     }
   }
 
-  async function openFoundationPage(
+  async function openEditionPage(
+    edition: MushafSource['edition'],
     originalPage: number,
     reference: string,
     word: StudyQuestion['word'],
@@ -185,7 +209,7 @@ export function useStudyMushaf(
     setOriginStatus('loading')
 
     try {
-      const source = createQuranFoundationSource()
+      const source = createEditionSource(edition)
       const verified = await source.load(originalPage, controller.signal, false)
       controller.signal.throwIfAborted()
 
@@ -206,7 +230,7 @@ export function useStudyMushaf(
 
       setVisiblePage(verified)
       setAlternate(original)
-      setFoundationOrigin(original)
+      setOriginalSource(original)
       setPage(getQulPassagePage(word ?? `${reference}:1`))
       originQuestion.current = undefined
       setOriginStatus('idle')
@@ -231,19 +255,19 @@ export function useStudyMushaf(
     cancelPageRequest()
     setEditionStatus('idle')
     const reference = `${surah}:${aayah}`
-    const foundation = edition === 'foundation-1441h'
-
     if (
-      foundation &&
-      !(await openFoundationPage(originalPage, reference, word))
+      edition &&
+      edition !== defaultQulEdition &&
+      !(await openEditionPage(edition, originalPage, reference, word))
     )
       return
 
-    if (!foundation && alternate) setVisiblePage(undefined)
+    if ((!edition || edition === defaultQulEdition) && alternate)
+      setVisiblePage(undefined)
 
-    if (!foundation) {
+    if (!edition || edition === defaultQulEdition) {
       setAlternate(undefined)
-      setFoundationOrigin(undefined)
+      setOriginalSource(undefined)
       setPage(originalPage)
     }
 
@@ -272,7 +296,7 @@ export function useStudyMushaf(
     setSelectedAyah(aayah)
     cancelPageRequest()
     setAlternate(undefined)
-    setFoundationOrigin(undefined)
+    setOriginalSource(undefined)
     setEditionStatus('idle')
     leaveLibrary()
   }
@@ -401,7 +425,8 @@ export function useStudyMushaf(
       editionStatus,
       alternate,
       shownChoice,
-      foundationOrigin,
+      originalChoice,
+      requestedChoice,
     } as const,
   }
 }

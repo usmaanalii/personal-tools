@@ -1,5 +1,9 @@
 import { Button } from '@scratch-pages/ui'
-import { MushafSourceSelect } from '../../src/features/mushaf/mushaf-source-select'
+import {
+  choiceEditions,
+  MushafSourceSelect,
+} from '../../src/features/mushaf/mushaf-source-select'
+import { editionLabels } from '../../src/features/mushaf/mushaf-source'
 import type { useStudyMushaf } from './use-study-mushaf'
 
 export function EditionControls({
@@ -13,18 +17,17 @@ export function EditionControls({
     editionStatus,
     alternate,
     shownChoice,
-    foundationOrigin,
+    originalChoice,
+    requestedChoice,
   } = controls
-  const otherChoice = shownChoice === 'tarteel' ? 'quran-com' : 'tarteel'
-  const otherEdition =
-    shownChoice === 'tarteel' ? 'Quran Foundation 1441H' : 'QUL 1421H'
+  const otherEdition = editionLabels[choiceEditions[requestedChoice]]
 
   return (
     <>
       <MushafSourceSelect
         studyEditions
         selectRef={sourceSelect}
-        value={editionStatus === 'loading' ? otherChoice : shownChoice}
+        value={editionStatus === 'loading' ? requestedChoice : shownChoice}
         onChange={(choice) => void changeEdition(choice)}
       />
 
@@ -34,7 +37,7 @@ export function EditionControls({
           size="compact"
           variant="ghost"
           onClick={() => {
-            void changeEdition(foundationOrigin ? 'quran-com' : 'tarteel')
+            void changeEdition(originalChoice)
             sourceSelect.current?.focus()
           }}
         >
@@ -54,7 +57,7 @@ export function EditionControls({
             icon="retry"
             size="compact"
             variant="ghost"
-            onClick={() => void changeEdition(otherChoice)}
+            onClick={() => void changeEdition(requestedChoice)}
           >
             Retry edition switch
           </Button>

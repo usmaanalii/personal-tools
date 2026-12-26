@@ -45,7 +45,7 @@ The shared page menu opens `sign-in/` or `profile/`. Google and email return thr
 
 ## Mushaf Reader
 
-QUL 1421H uses bundled page and font pairs. [Regenerate QUL assets](../../docs/prototype/mushaf.md#prepare-qul-pages) when the edition changes.
+QUL 1405H is the default for reading, study, vocabulary and new Recitation Book pages. QUL 1421H remains available. Both use bundled page and font pairs. [Regenerate QUL assets](../../docs/prototype/mushaf.md#prepare-qul-pages) when the edition changes.
 
 ### Quran.com source
 

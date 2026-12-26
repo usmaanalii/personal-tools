@@ -2,6 +2,13 @@
 
 [Open Mushaf Reader](https://usmaanalii.github.io/personal-tools/mushaf/) to read a printed page, locate a word or start a study note.
 
+## Read the 1405H print
+
+1. Tap the margin to show **Mushaf source**. The reader opens in **QUL 1405H** by default.
+2. Open page `121`. It begins at 5:77. Tap **Study this page** to carry the edition into Study Library.
+
+![Mushaf Reader on page 121 of QUL 1405H](screenshots/1405h.png)
+
 ## Open a page
 
 1. Tap the blank margin to show the controls. Under **Mushaf source**, choose **Tarteel / QUL**.

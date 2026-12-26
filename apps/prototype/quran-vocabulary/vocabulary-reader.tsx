@@ -12,6 +12,10 @@ import {
 } from '@tanstack/react-router'
 import { MushafPage } from '../src/features/mushaf/mushaf-page'
 import { createQulSource } from '../src/features/mushaf/mushaf-pages'
+import {
+  editionLabels,
+  qulEditionSchema,
+} from '../src/features/mushaf/mushaf-source'
 import { acquirePage } from '../src/features/mushaf/mushaf-resources'
 import { WordDialog } from './word-dialog'
 import { usePrototypeSession } from '../src/app/prototype-layout'
@@ -87,6 +91,8 @@ function Reader() {
     rememberResult,
   } = useFindHistory(Boolean(find), ayah, view)
   const {
+    edition,
+    changeEdition,
     savedPlace,
     clearSavedPlace,
     hintDismissed,
@@ -107,7 +113,7 @@ function Reader() {
   const [showKnownHighlights, setShowKnownHighlights] = useState(true)
   const [pageAttempt, setPageAttempt] = useState(0)
   const [fallbackPage, setFallbackPage] = useState<number>()
-  const source = useMemo(() => createQulSource(), [])
+  const source = useMemo(() => createQulSource(undefined, edition), [edition])
   const navigate = rootRoute.useNavigate()
   const {
     heading,
@@ -183,6 +189,36 @@ function Reader() {
 
   const readerTools = controlsOpen && !findOpen && (
     <ReaderTools
+      editionControl={
+        <label className="grid gap-1 text-sm">
+          Mushaf edition
+          <select
+            className="ui-field min-h-11"
+            value={edition}
+            onChange={(event) => {
+              const next = qulEditionSchema.parse(event.currentTarget.value)
+              changeEdition(next)
+              clearSelection()
+              setFallbackPage(undefined)
+              const target = word ?? start ?? (ayah && `${ayah}:1`)
+
+              if (target)
+                void navigate({
+                  search: {
+                    ...search,
+                    page: getLibraryOrigin(target, next).page,
+                  },
+                })
+            }}
+          >
+            {qulEditionSchema.options.map((value) => (
+              <option key={value} value={value}>
+                {editionLabels[value]}
+              </option>
+            ))}
+          </select>
+        </label>
+      }
       panelRef={controls}
       onClose={closeControls}
       readButton={controlsReadButton}

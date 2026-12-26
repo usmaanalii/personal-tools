@@ -5,6 +5,7 @@ import {
   type MushafWordActivation,
 } from '@prototype/src/features/mushaf/mushaf-page'
 import { pageCount } from '@prototype/src/features/mushaf/mushaf-pages'
+import { editionLabels } from '@prototype/src/features/mushaf/mushaf-source'
 import type { useQuestionDraft } from '../questions/use-question-draft'
 import { StudyMistakes, type MistakeDraft } from '../study-mistakes'
 import { EditionControls } from './edition-controls'
@@ -82,10 +83,7 @@ export function StudyReader({
         ref={pageHeading}
         className="scroll-mt-4 font-ui-heading text-lg font-semibold"
       >
-        {shownEdition === 'foundation-1441h'
-          ? 'Quran Foundation 1441H'
-          : 'QUL 1421H'}{' '}
-        · Page {shownPage}
+        {editionLabels[shownEdition]} · Page {shownPage}
       </h2>
 
       {addingLocation && (

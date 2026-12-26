@@ -24,7 +24,7 @@ Search also matches imported table titles, headings and cells, and imported imag
 
 When writing a question from the Mushaf, choose **Add Mushaf location** to link another word or its whole aayah to the same draft. Switch editions or go to another page, then select the word. Each captured location remembers its own edition and page, including the occurrence for word links. Open it from the question's **Confirmed passages**. Typed references keep their aayah or range without recording an edition or page.
 
-Study starts in QUL 1421H. The Mushaf source control can locate the passage in Quran Foundation 1441H using its own page assets. A matching canonical word reference and spelling keep the exact highlight. If only the aayah can be verified, the Study Library identifies it and explains why the word is unmarked. A failed switch leaves the current page visible and offers a retry. The configured Foundation preview determines which pages are available.
+Study starts in QUL 1405H. The Mushaf source control can locate the passage in QUL 1421H or Quran Foundation 1441H using each edition’s own page assets. A matching canonical word reference and spelling keep the exact highlight. If only the aayah can be verified, the Study Library identifies it and explains why the word is unmarked. A failed switch leaves the current page visible and offers a retry. The configured Foundation preview determines which pages are available.
 
 ### Edit or import a question
 
@@ -64,7 +64,7 @@ This browser stores maps, transitions and the latest transition result separatel
 
 ## Compare passages
 
-Open a saved question with at least two confirmed passages and choose **Compare passages**. The comparison uses the bundled QUL 1421H word text, with the exact spelling and marks from the source. It underlines words that differ and labels them for assistive technology. Choose **Hide differences** to recall the missing wording, then **Reveal differences** to check it. **Close comparison** returns focus to the comparison button on the question.
+Open a saved question with at least two confirmed passages and choose **Compare passages**. The comparison uses the bundled QUL 1405H word text, with the exact spelling and marks from the source. It underlines words that differ and labels them for assistive technology. Choose **Hide differences** to recall the missing wording, then **Reveal differences** to check it. **Close comparison** returns focus to the comparison button on the question.
 
 **Similar passages** searches the bundled QUL text from Al-Isrāʾ through An-Nās. Enter an Arabic phrase such as `قال` with or without diacritics. The first search loads an index built from all 6,236 aayahs. Opening a match shows the original Arabic and diacritics.
 
@@ -122,7 +122,7 @@ The Prototype calls `/rest/v1/prototype_study_questions` on its configured Supab
 | PATCH  | Filter by `user_id` and `id`. Send only changed editable fields. Set `Prefer: return=representation`.                             | Array containing the updated row, or an empty array if the row is unavailable.                                       |
 | DELETE | Filter by `user_id` and `id`. Set `Prefer: return=representation`.                                                                | Array containing the deleted row, or an empty array if the row was already unavailable.                              |
 
-`question` holds the original cue of up to 280 characters. Store the original `page`, `surah`, `aayah` and `edition` for a Mushaf capture. The editions are `qul-1421h` and `foundation-1441h`. `word` holds the optional canonical word reference in `surah:aayah:word` form. Additional confirmed references use the `passages` array with `surah`, `start` and `end` for each aayah or inclusive range. A captured passage includes a `location` with `edition`, `page` and an optional one-based `occurrence`. A word occurrence requires a single aayah. Typed references omit `location`. An unlinked draft has null location fields and an empty `passages` array. Displaying a different edition leaves the saved locations intact.
+`question` holds the original cue of up to 280 characters. Store the original `page`, `surah`, `aayah` and `edition` for a Mushaf capture. The editions are `qul-1421h`, `qul-1405h` and `foundation-1441h`. `word` holds the optional canonical word reference in `surah:aayah:word` form. Additional confirmed references use the `passages` array with `surah`, `start` and `end` for each aayah or inclusive range. A captured passage includes a `location` with `edition`, `page` and an optional one-based `occurrence`. A word occurrence requires a single aayah. Typed references omit `location`. An unlinked draft has null location fields and an empty `passages` array. Displaying a different edition leaves the saved locations intact.
 
 Editable fields are `display_title`, `answer`, `answer_support`, `favourite`, `topics` and `personal_note`. Topics preserve their display spelling. An answer update archives the previous text. Answer and citation edits filter on the opaque `answer_revision` so a check submitted from an older copy cannot mark a newer answer as checked. If the revision is missing, the client sends no edit, refreshes the question and keeps the draft for retry. Edits to the title, favourite, topics or note alone need no revision.
 

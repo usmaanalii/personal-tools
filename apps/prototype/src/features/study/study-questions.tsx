@@ -30,10 +30,10 @@ type Target =
 
 function isExactWord(question: StudyQuestion, occurrence: string) {
   return (
-    (question.edition === 'qul-1421h' && question.word === occurrence) ||
+    (question.edition?.startsWith('qul-') && question.word === occurrence) ||
     question.passages?.some(
       (passage) =>
-        passage.location?.edition === 'qul-1421h' &&
+        passage.location?.edition.startsWith('qul-') &&
         getStudyPassageWord(passage) === occurrence,
     )
   )

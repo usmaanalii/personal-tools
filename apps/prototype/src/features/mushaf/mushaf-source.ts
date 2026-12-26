@@ -32,10 +32,25 @@ export type MushafPageAssets = {
   readonly font: FontFace
 }
 
+export const defaultQulEdition = 'qul-1405h'
+export const editionSchema = z.enum([
+  defaultQulEdition,
+  'qul-1421h',
+  'foundation-1441h',
+])
+export const qulEditionSchema = editionSchema.exclude(['foundation-1441h'])
+export type QulEdition = z.infer<typeof qulEditionSchema>
+
+export const editionLabels = {
+  'qul-1405h': 'QUL 1405H',
+  'qul-1421h': 'QUL 1421H',
+  'foundation-1441h': 'Quran Foundation 1441H',
+}
+
 export type MushafSource = {
   /** Identity includes edition and the configured delivery location. */
   readonly id: string
-  readonly edition: 'qul-1421h' | 'foundation-1441h'
+  readonly edition: z.infer<typeof editionSchema>
   readonly pageCount: number
   readonly reuse: 'static' | 'in-flight'
   readonly load: (

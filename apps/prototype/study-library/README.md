@@ -2,6 +2,13 @@
 
 [Open Study Library](https://usmaanalii.github.io/personal-tools/study-library/) and sign in to save questions beside a passage. Questions and images sync across devices. Review dates, maps, transitions and mistake history stay in this browser.
 
+## Study the 1405H print
+
+1. In Mushaf Reader, choose **QUL 1405H**, open page `121` and tap **Study this page**.
+2. Select a word to start a question. Saved questions keep their original edition when you change **Mushaf source**.
+
+![Study Library showing QUL 1405H page 121](screenshots/1405h.png)
+
 ## Save a question beside a word
 
 1. In **Mushaf**, open QUL page 1. Tap the first word of `1:1`. Choose **Word** or **Aayah** to set the link.

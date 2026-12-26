@@ -27,7 +27,7 @@ const meta = {
     },
     source: {
       description:
-        'Defaults to QUL (1421H). Use createQuranFoundationSource for the independent 1441H edition. The source provides its page count and owns asset verification.',
+        'Defaults to QUL (1405H). Use createQuranFoundationSource for the independent 1441H edition. The source provides its page count and owns asset verification.',
       control: false,
     },
     onRetry: {

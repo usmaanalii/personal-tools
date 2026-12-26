@@ -2,6 +2,13 @@
 
 [Open Recitation Book](https://usmaanalii.github.io/personal-tools/quran-hifz/) to schedule revision and record mistakes. Try the sample book first. It uses a simulated date and resets on reload.
 
+## Add a 1405H page
+
+1. Tap **New page** and check that **Mushaf source** shows the default, **QUL 1405H**.
+2. Enter `121` and check the suggested range of 5:77 to 5:82 before saving.
+
+![Recitation Book showing the suggested aayahs for page 121](screenshots/1405h.png)
+
 ## Try a review without signing in
 
 1. In **Today**, find page **291**. Tap the circle for today. Diamonds mark overdue readings.

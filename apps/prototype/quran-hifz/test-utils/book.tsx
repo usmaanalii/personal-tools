@@ -5,7 +5,7 @@ import { onTestFinished, vi } from 'vitest'
 import App from '@prototype/src/app/app'
 import { server } from '@prototype/src/test-server'
 import { getQulAssetUrl } from '@prototype/src/features/mushaf/mushaf.test-data'
-import pageTwo from '@prototype/public/qul/p2.json'
+import pageTwo from '@prototype/public/qul-1405h/p2.json'
 
 export const backend = 'https://book.example.test'
 export const endpoint = `${backend}/rest/v1/prototype_hifz_pages`

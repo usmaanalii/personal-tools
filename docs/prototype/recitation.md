@@ -4,7 +4,7 @@ Use the weekly calendar to track a passage from its first reading through revisi
 
 ## Start a passage
 
-Sign in through **Page menu** and choose **New page**. Select QUL 1421H or Quran Foundation 1441H and enter the page number. Check the printed boundaries or edit the first and last aayah in `surah:aayah` form. A passage can cross a page or surah boundary and must include part of the selected page.
+Sign in through **Page menu** and choose **New page**. Enter the page number in QUL 1405H (default), QUL 1421H or Quran Foundation 1441H. Existing entries keep their edition. Check the printed boundaries or edit the first and last aayah in `surah:aayah` form. A passage can cross a page or surah boundary and must include part of the selected page.
 
 **Start today** uses the local date when you press the button. If the reader cannot confirm the save, it locks the submitted range. **Retry save** sends the same passage and date, even after midnight. To change the range, go back to **Today** and start a new entry.
 
@@ -36,7 +36,7 @@ Run `pnpm --filter @scratch-pages/ui storybook` and open **Prototypes → Recita
 
 ## Check screenshot recognition in Storybook
 
-Open **Prototypes → Recitation Book → Recognition**. This experiment runs separately from the ledger. Choose a full, upright QUL 1421H page 291 sheet with no surrounding controls. Compare the preview with the highlighted words. Each reference gives the surah, aayah and word number. Select a word to remove its marks or add a missing mistake. With a keyboard, use the arrow keys and Enter. Use the ordinary **Recitations** form to record a count. The experiment saves nothing.
+Open **Prototypes → Recitation Book → Recognition**. This experiment runs separately from the ledger. Choose a full, upright QUL 1405H page 291 sheet with no surrounding controls. Compare the preview with the highlighted words. Each reference gives the surah, aayah and word number. Select a word to remove its marks or add a missing mistake. With a keyboard, use the arrow keys and Enter. Use the ordinary **Recitations** form to record a count. The experiment saves nothing.
 
 **Discard image**, cancelling the file picker, replacing the image and leaving the story clear the temporary preview and candidates. The browser decodes the file into a bitmap, draws it to a canvas and closes the bitmap. The picker resets immediately. A superseded decode cannot repopulate the canvas. The original file stays on your device.
 

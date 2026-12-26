@@ -20,64 +20,67 @@ const questions = new URL(
   vocabularyLearningUrl,
 ).href
 
-test('opens only the exact QUL word when other questions share its spelling or lack a word', async () => {
-  const entry = buildEntry()
-  const exact = buildQuestion({
-    passages: [
-      {
-        surah: 2,
-        start: 2,
-        end: 2,
-        location: { edition: 'qul-1421h', page: 2, occurrence: 2 },
+test.each(['qul-1421h', 'qul-1405h'] as const)(
+  'opens only the exact %s word when other questions share its spelling or lack a word',
+  async (edition) => {
+    const entry = buildEntry()
+    const exact = buildQuestion({
+      passages: [
+        {
+          surah: 2,
+          start: 2,
+          end: 2,
+          location: { edition, page: 2, occurrence: 2 },
+        },
+      ],
+      capture_details: {
+        summary: 'Example',
+        qaf_works: [],
+        blocks: [{ kind: 'image', label: 'Sketch', description: 'Two arrows' }],
       },
-    ],
-    capture_details: {
-      summary: 'Example',
-      qaf_works: [],
-      blocks: [{ kind: 'image', label: 'Sketch', description: 'Two arrows' }],
-    },
-  })
+    })
 
-  const other = buildQuestion({
-    question: entry.identityKey,
-    surah: 2,
-    aayah: 2,
-    edition: 'qul-1421h',
-    page: 2,
-    word: '2:2:3',
-  })
+    const other = buildQuestion({
+      question: entry.identityKey,
+      surah: 2,
+      aayah: 2,
+      edition: 'qul-1421h',
+      page: 2,
+      word: '2:2:3',
+    })
 
-  const missing = buildQuestion({
-    question: 'Aayah only',
-    passages: [{ surah: 2, start: 2, end: 2 }],
-  })
+    const missing = buildQuestion({
+      question: 'Aayah only',
+      passages: [{ surah: 2, start: 2, end: 2 }],
+    })
 
-  const user = userEvent.setup()
-  mockLibrary(() => libraryResponse([entry]))
-  server.use(
-    http.get(questions, () =>
-      HttpResponse.json(
-        [exact, other, missing].map((row) => ({
-          ...row,
-          prototype_study_word_links: [],
-        })),
+    const user = userEvent.setup()
+    mockLibrary(() => libraryResponse([entry]))
+    server.use(
+      http.get(questions, () =>
+        HttpResponse.json(
+          [exact, other, missing].map((row) => ({
+            ...row,
+            prototype_study_word_links: [],
+          })),
+        ),
       ),
-    ),
-  )
+    )
 
-  renderLibrary({ auth: readerAuth })
-  await user.click(
-    await screen.findByRole('button', { name: 'Study questions for 2:2:2' }),
-  )
-  await user.click(await screen.findByText(exact.question))
+    renderLibrary({ auth: readerAuth })
+    await user.click(
+      await screen.findByRole('button', { name: 'Study questions for 2:2:2' }),
+    )
+    await user.click(await screen.findByText(exact.question))
 
-  expect(screen.getByText('Exact occurrence')).toBeVisible()
-  expect(screen.getByText('Two arrows')).toBeVisible()
-  expect(screen.queryByText(missing.question)).not.toBeInTheDocument()
-  expect(
-    within(screen.getByRole('dialog')).queryByText(other.question),
-  ).not.toBeInTheDocument()
-})
+    expect(screen.getByText('Exact occurrence')).toBeVisible()
+    expect(screen.getByText('Two arrows')).toBeVisible()
+    expect(screen.queryByText(missing.question)).not.toBeInTheDocument()
+    expect(
+      within(screen.getByRole('dialog')).queryByText(other.question),
+    ).not.toBeInTheDocument()
+  },
+)
 
 test('reopens a manually related question at the original learned occurrence', async () => {
   const word = buildEntry()

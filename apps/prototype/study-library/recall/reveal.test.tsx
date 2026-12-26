@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import { beforeEach, expect, it } from 'vitest'
 import {
   buildQulPageResponse,
+  buildFontResponse,
   getQulAssetUrl,
   mockPageFontAndGetRegistry,
 } from '@prototype/src/features/mushaf/mushaf.test-data'
@@ -64,37 +65,49 @@ it('shows the answer, memory cue, caption and image description only after keybo
   expect(screen.getByRole('img', { name: description })).toBeVisible()
 })
 
-it('keeps the original Mushaf passage visible while recalling and revealing an explanation', async () => {
-  const item = buildQuestion({
-    edition: 'qul-1421h',
-    page: 1,
-    surah: 1,
-    aayah: 1,
-    word: '1:1:1',
-  })
+it.each(['qul-1421h', 'qul-1405h'] as const)(
+  'keeps the original %s passage visible while recalling and revealing an explanation',
+  async (edition) => {
+    const directory = edition === 'qul-1405h' ? 'qul-1405h' : 'qul'
+    const base = `${import.meta.env.BASE_URL}${directory}/`
+    const item = buildQuestion({
+      edition,
+      page: 1,
+      surah: 1,
+      aayah: 1,
+      word: '1:1:1',
+    })
 
-  server.use(
-    http.get(questions, () => HttpResponse.json([item])),
-    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-  )
-  const { user } = openRecall()
+    server.use(
+      http.get(questions, () => HttpResponse.json([item])),
+      http.get(`${base}p1.json`, buildQulPageResponse),
+      http.get(`${base}p1.woff2`, buildFontResponse),
+    )
 
-  await user.click(await screen.findByRole('button', { name: 'Start recall' }))
+    const { user } = openRecall()
 
-  const passage = await screen.findByRole('region', { name: 'Mushaf page 1' })
-  expect(within(passage).getByText('بِسۡمِ')).toBeInTheDocument()
+    await user.click(
+      await screen.findByRole('button', { name: 'Start recall' }),
+    )
 
-  await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
+    const passage = await screen.findByRole('region', { name: 'Mushaf page 1' })
+    expect(
+      screen.getByText(new RegExp(`QUL ${edition.slice(4, 8)}H · Page 1`)),
+    ).toBeVisible()
+    expect(within(passage).getByText('بِسۡمِ')).toBeInTheDocument()
 
-  expect(passage).toBeVisible()
-  expect(screen.getByText(item.answer ?? '')).toBeVisible()
-})
+    await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
+
+    expect(passage).toBeVisible()
+    expect(screen.getByText(item.answer ?? '')).toBeVisible()
+  },
+)
 
 it('keeps the word hidden after refresh until the reader presses Enter', async () => {
   const word = 'بِسۡمِ'
   const item = buildQuestion({
     display_title: word,
-    edition: 'qul-1421h',
+    edition: 'qul-1405h',
     page: 1,
     surah: 1,
     aayah: 1,
@@ -133,7 +146,7 @@ it('conceals a word from an imported answer with a confirmed Mushaf location', a
         surah: 1,
         start: 1,
         end: 1,
-        location: { edition: 'qul-1421h', page: 1, occurrence: 1 },
+        location: { edition: 'qul-1405h', page: 1, occurrence: 1 },
       },
     ],
   })

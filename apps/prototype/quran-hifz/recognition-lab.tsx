@@ -98,7 +98,7 @@ export function RecognitionLab() {
       <h1 className={bookTitle}>Check recitation marks</h1>
 
       <p className={paragraph}>
-        QUL 1421H · Page 291. Choose a screenshot of the full sheet, without
+        QUL 1405H · Page 291. Choose a screenshot of the full sheet, without
         toolbars. The image stays on this device.
       </p>
 

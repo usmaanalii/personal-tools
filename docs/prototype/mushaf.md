@@ -4,7 +4,7 @@
 
 ## Navigate and select words
 
-The reader starts on page 1 of Tarteel / QUL QCF V2 (1421H). Share the edition and page with `?source=quran-com&page=302`. Switching to a source without the current page returns to page 1 with a coverage notice.
+The reader starts on page 1 of QUL QCF V1 (1405H). Use `?source=tarteel` for QUL 1421H. Share the edition and page with `?source=quran-com&page=302`. Switching to a source without the current page returns to page 1 with a coverage notice.
 
 Tap the background or activate **Show page controls**. Swipe right for next and left for previous, use the buttons or enter a page number. Select a word for QPC Hafs Arabic and its one-based reference. Select it again to deselect or close details to restore focus.
 
@@ -54,6 +54,22 @@ loads. Retry refreshes both assets so a stale browser copy can be replaced.
 The Arabic chapter-name list is extracted from
 [Risan Bagja's quran-json 3.1.2](https://www.npmjs.com/package/quran-json/v/3.1.2)
 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+### QUL 1405H
+
+Open `mushaf/?source=qul-1405h&page=121` or use `createQulSource(undefined, 'qul-1405h')`. Page 121 starts with 5:77, which falls on page 120 in the 1421H edition.
+
+Pair the [V1 layout](https://qul.tarteel.ai/resources/mushaf-layout/kfgqpc-v1-layout-1405h-print) with [V1 glyphs](https://qul.tarteel.ai/resources/quran-script/qpc-v1-glyphs-word-by-word) and [V1 fonts](https://qul.tarteel.ai/resources/font/238). The supplied font archive is a ZIP despite its extension. Pass it directly to the script with the same readable Hafs text used for V2.
+
+```sh
+qul_downloads=apps/prototype/data/qul/downloads
+python3 apps/prototype/scripts/qul/prepare.py \
+  "$qul_downloads/qpc-v1-15-lines.db" "$qul_downloads/qpc-v1-glyph-codes-wbw.json" \
+  "$qul_downloads/qpc-hafs-word-by-word.json" "$qul_downloads/QPC V1 Font.woff2.bz2" \
+  apps/prototype/public/qul-1405h --all
+```
+
+Keep the first non-null word reference from each page in numerical order in `src/features/mushaf/qul-1405h-page-starts.json` under the app directory. Check the [database ranges](../database/README.md) before release.
 
 ### Measure performance
 
@@ -134,7 +150,7 @@ export function ReadingPanel() {
 }
 ```
 
-The default source is QUL's 1421H layout. For the independent 1441H Quran
+The default source is QUL's 1405H layout. For the independent 1441H Quran
 Foundation edition, create one source per delivery configuration and reuse it
 across renders. The source resolves the same approved delivery configuration
 as the Mushaf Reader.
@@ -194,7 +210,7 @@ Set `onRetry` to move focus to a stable surrounding control when requested,
 as in the Mushaf Reader. Navigation, gestures, viewport constraints and word
 details belong to the surrounding prototype.
 
-The default QUL source resolves `qul/` under the Vite app base. Pass
+The default QUL source resolves `qul-1405h/` under the Vite app base. Pass
 `assetBaseUrl` ending in a slash to use another location for the prepared QUL
 JSON/WOFF2 pairs. Relative overrides resolve against the document URL. An
 explicit `source` takes precedence over the QUL override.
@@ -220,5 +236,5 @@ side at the same page number and uses the controlled highlight API with the
 Foundation adapter. It builds synthetic HTTP responses from the permitted QUL
 assets and includes no Foundation projection or font files. Use the authorised
 delivery path to verify Foundation edition fidelity. Standalone
-Storybook serves the prepared pairs under its own `qul/` directory. The combined Pages build shares
+Storybook serves the prepared pairs under its own `qul-1405h/` directory. The combined Pages build shares
 Prototype's published pairs with the catalogue.

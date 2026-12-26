@@ -154,7 +154,7 @@ it('links only the verified references in an imported answer', async () => {
   })
   expect(catalogue).toHaveBeenCalledTimes(1)
   expect(
-    within(positions).getByText(/QUL 1421H · Page 1 · Word 1/u),
+    within(positions).getByText(/QUL 1405H · Page 1 · Word 1/u),
   ).toBeVisible()
   expect(
     within(positions).getByText(/Word unavailable · Unlinked/u),

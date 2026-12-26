@@ -104,6 +104,8 @@ separate root group. The endpoint serves private results with `Cache-Control: no
 
 Follow [Learning setup](../architecture/quran-vocabulary-identities.md#local-and-hosted-setup) and [publish the private catalogue](../architecture/quran-vocabulary-identities.md#publish-the-private-library-catalogue) before deploying the function. Verify signed-in search before publishing the client. Use the [Learning client](reader.md#call-the-api) to read statuses or a library page. It supplies the default sort. Older clients that send only a limit or cursor receive ordinal pages.
 
-When replacing the QUL edition, update [the page index](../../apps/prototype/src/features/mushaf/qul-page-starts.json) with the first word reference on each page in order. The infrastructure test checks origin links against every word in the published page files.
+Choose **Reading settings** → **Mushaf edition** to switch between QUL 1405H (default) and QUL 1421H. The device remembers this choice and uses it to locate words.
+
+When regenerating assets, update the [1421H index](../../apps/prototype/src/features/mushaf/qul-page-starts.json) or [1405H index](../../apps/prototype/src/features/mushaf/qul-1405h-page-starts.json) with the first word reference on each page in order.
 
 Use **Prototypes / Quran vocabulary** in Storybook to check layouts, settings, navigation, sign-in and learning with sample data.

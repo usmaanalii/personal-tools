@@ -134,7 +134,7 @@ it('focuses the recorded occurrence of a repeated word and returns to its histor
 
   const history = screen.getByRole('region', { name: /Vowel error.*1:3:2/ })
   const entry = within(history).getByRole('button', {
-    name: /^Open word · QUL 1421H · Page 1.*1:3:2/,
+    name: /^Open word · QUL 1405H · Page 1.*1:3:2/,
   })
 
   expect(within(history).getByText('1 occurrence')).toBeVisible()

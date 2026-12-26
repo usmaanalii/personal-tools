@@ -3,7 +3,8 @@ import { http, HttpResponse } from 'msw'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { server } from '../src/test-server'
 import { getQulAssetUrl } from '../src/features/mushaf/mushaf.test-data'
-import page291 from '../public/qul/p291.json'
+import page291 from '../public/qul-1405h/p291.json'
+import page121 from '../public/qul-1405h/p121.json'
 import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import { entry } from './enrolment'
 import {
@@ -14,6 +15,38 @@ import {
   openBook,
 } from './test-utils/book'
 import { buildBookPage } from './test-utils/book-page'
+
+it('defaults to QUL 1405H and reopens page 121 with its 5:77–5:82 range', async () => {
+  const records: unknown[] = []
+  server.use(
+    http.get(`${import.meta.env.BASE_URL}qul-1405h/p121.json`, () =>
+      HttpResponse.json(page121),
+    ),
+    http.get(endpoint, () =>
+      bookResponse(records.map((record) => buildBookPage(entry.parse(record)))),
+    ),
+    http.post(endpoint, async ({ request }) => {
+      records.push(await request.json())
+
+      return new HttpResponse(null, { status: 201 })
+    }),
+  )
+
+  const { user, unmount } = openBook()
+  const passage = 'QUL 1405H · Page 121 · 5:77–5:82'
+
+  await user.click(await screen.findByRole('button', { name: 'New page' }))
+  expect(screen.getByLabelText('Mushaf source')).toHaveDisplayValue('QUL 1405H')
+  await user.click(screen.getByLabelText('Page'))
+  await user.paste('121')
+  await screen.findByText(passage)
+  await user.click(screen.getByRole('button', { name: 'Start today' }))
+  await screen.findByText(/Day 1 · Memorisation/)
+  unmount()
+  openBook()
+
+  expect(await screen.findByText(passage)).toBeVisible()
+})
 
 it('shows both enrolments when the book loads one at a time', async () => {
   const start_date = new Date().toLocaleDateString('sv-SE')
@@ -147,7 +180,7 @@ it('keeps the local Day 1 date when a QUL page saved in Tokyo reopens in Los Ang
   await user.click(await screen.findByRole('button', { name: 'New page' }))
   await user.type(screen.getByRole('spinbutton', { name: 'Page' }), '2')
 
-  expect(await screen.findByText('QUL 1421H · Page 2 · 2:1–2:5')).toBeVisible()
+  expect(await screen.findByText('QUL 1405H · Page 2 · 2:1–2:5')).toBeVisible()
   expect(screen.getByLabelText('First aayah')).toHaveValue('2:1')
   expect(screen.getByLabelText('Last aayah')).toHaveValue('2:5')
 
@@ -157,7 +190,7 @@ it('keeps the local Day 1 date when a QUL page saved in Tokyo reopens in Los Ang
   expect(records).toEqual([
     {
       user_id: account,
-      edition: 'qul-1421h',
+      edition: 'qul-1405h',
       page: 2,
       first_aayah: [2, 1],
       last_aayah: [2, 5],
@@ -170,7 +203,7 @@ it('keeps the local Day 1 date when a QUL page saved in Tokyo reopens in Los Ang
   openBook()
 
   expect(new Date().getDate()).toBe(24)
-  expect(await screen.findByText('QUL 1421H · Page 2 · 2:1–2:5')).toBeVisible()
+  expect(await screen.findByText('QUL 1405H · Page 2 · 2:1–2:5')).toBeVisible()
   expect(screen.getByText('Day 1 · Memorisation · 2026-12-25')).toBeVisible()
 })
 
@@ -220,14 +253,14 @@ it('retries the edited passage with its original Start today date after midnight
   expect(last).toHaveValue('17:97')
   expect(first).toBeDisabled()
   expect(last).toBeDisabled()
-  expect(screen.getByText('QUL 1421H · Page 291 · 17:87–17:96')).toBeVisible()
+  expect(screen.getByText('QUL 1405H · Page 291 · 17:87–17:96')).toBeVisible()
 
   vi.setSystemTime(new Date('2026-12-26T00:01:00'))
   await user.click(screen.getByRole('button', { name: 'Retry save' }))
 
   expect(
     await screen.findByRole('heading', {
-      name: 'QUL 1421H · Page 291 · 17:86–17:97',
+      name: 'QUL 1405H · Page 291 · 17:86–17:97',
     }),
   ).toBeVisible()
   expect(attempts).toEqual([
@@ -318,7 +351,7 @@ it('saves the Foundation page with its own aayah range after switching from QUL'
   const { user } = openBook()
   await user.click(await screen.findByRole('button', { name: 'New page' }))
   await user.type(screen.getByLabelText('Page'), '2')
-  await screen.findByText('QUL 1421H · Page 2 · 2:1–2:5')
+  await screen.findByText('QUL 1405H · Page 2 · 2:1–2:5')
   await user.selectOptions(screen.getByLabelText('Mushaf source'), 'quran-com')
 
   expect(

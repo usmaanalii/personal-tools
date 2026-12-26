@@ -1,8 +1,10 @@
 import { z } from 'zod'
 import {
+  defaultQulEdition,
   loadVerifiedFont,
   type MushafPageAssets,
   type MushafSource,
+  type QulEdition,
   readableArabic,
   wordReferenceSchema,
 } from './mushaf-source'
@@ -106,14 +108,19 @@ async function loadPage(
   }
 }
 
-export function createQulSource(assetBaseUrl?: string) {
+export function createQulSource(
+  assetBaseUrl?: string,
+  edition: QulEdition = defaultQulEdition,
+) {
+  const folder = edition === 'qul-1405h' ? edition : 'qul'
   const directory = assetBaseUrl
     ? new URL(assetBaseUrl, document.baseURI).href
-    : new URL(`${import.meta.env.BASE_URL}qul/`, window.location.origin).href
+    : new URL(`${import.meta.env.BASE_URL}${folder}/`, window.location.origin)
+        .href
 
   return {
-    id: `qul-1421h:${directory}`,
-    edition: 'qul-1421h',
+    id: `${edition}:${directory}`,
+    edition,
     pageCount,
     reuse: 'static',
     load: (number, signal, reload) =>

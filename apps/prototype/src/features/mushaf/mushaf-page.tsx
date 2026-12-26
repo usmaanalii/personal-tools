@@ -27,7 +27,7 @@ export type MushafWordActivation = {
 export type MushafPageProps = {
   /** One-based page number supported by the selected source. */
   readonly number: number
-  /** Verified page source. Defaults to the QUL 1421H edition. */
+  /** Verified page source. Defaults to the QUL 1405H edition. */
   readonly source?: MushafSource | undefined
   /** Optional QUL asset directory URL with a trailing slash. Defaults to Prototype’s QUL assets. */
   readonly assetBaseUrl?: string | undefined

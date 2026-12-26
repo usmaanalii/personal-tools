@@ -3,7 +3,12 @@ import { getChapters } from '../quran/quran-api'
 import { pageCount } from '../mushaf/mushaf-pages'
 import { normalizeReferenceDigits } from './study-search-text'
 
-export const studyEditionSchema = z.enum(['qul-1421h', 'foundation-1441h'])
+import {
+  editionLabels,
+  editionSchema as studyEditionSchema,
+} from '../mushaf/mushaf-source'
+
+export { studyEditionSchema }
 
 const studyLocationSchema = z.object({
   edition: studyEditionSchema,
@@ -31,7 +36,7 @@ export function describeStudyLocation({
   page,
   occurrence,
 }: z.infer<typeof studyLocationSchema>) {
-  const context = `${edition === 'qul-1421h' ? 'QUL 1421H' : 'Quran Foundation 1441H'} · Page ${page}`
+  const context = `${editionLabels[edition]} · Page ${page}`
   return occurrence ? `${context} · Word ${occurrence}` : context
 }
 

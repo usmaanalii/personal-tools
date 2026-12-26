@@ -36,7 +36,12 @@ const config: StorybookConfig = {
     { from: '../../../apps/prototype/public/fonts', to: '/fonts' },
     ...(embedded
       ? []
-      : [{ from: '../../../apps/prototype/public/qul', to: '/qul' }]),
+      : [
+          {
+            from: '../../../apps/prototype/public/qul-1405h',
+            to: '/qul-1405h',
+          },
+        ]),
   ],
   framework: '@storybook/react-vite',
   addons: ['@storybook/addon-docs'],
@@ -52,7 +57,7 @@ const config: StorybookConfig = {
         embedded ? '../' : 'https://usmaanalii.github.io/personal-tools/',
       ),
       'import.meta.env.STORYBOOK_QUL_ASSETS': JSON.stringify(
-        embedded ? '../qul/' : './qul/',
+        embedded ? '../qul-1405h/' : './qul-1405h/',
       ),
     }
     return mergeConfig(config, {

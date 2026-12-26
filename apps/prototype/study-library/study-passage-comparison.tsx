@@ -107,7 +107,7 @@ function ComparedPassages({ texts }: { readonly texts: ComparedTexts }) {
 
   return (
     <>
-      <p className="m-0 text-sm">QUL 1421H wording</p>
+      <p className="m-0 text-sm">QUL 1405H wording</p>
 
       <p className="m-0 text-sm">
         {concealed

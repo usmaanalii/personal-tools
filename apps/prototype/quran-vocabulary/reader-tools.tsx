@@ -4,6 +4,7 @@ import { ReaderSettings } from './reader-settings'
 import { PrototypeToolbarSlot } from '../src/app/prototype-layout'
 
 export function ReaderTools({
+  editionControl,
   panelRef,
   readButton,
   onClose,
@@ -12,6 +13,7 @@ export function ReaderTools({
   highlights,
   coverage,
 }: {
+  readonly editionControl?: ReactNode
   readonly panelRef?: Ref<HTMLElement>
   readonly readButton?: Ref<HTMLButtonElement>
   readonly onClose: () => void
@@ -60,6 +62,7 @@ export function ReaderTools({
 
       <div className="flex flex-wrap items-start gap-2">
         <ReaderSettings
+          editionControl={editionControl}
           aayahView={aayahView}
           onChangeLayout={onChangeLayout}
           onBackToReading={onClose}

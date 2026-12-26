@@ -111,9 +111,13 @@ test('shows the link to the requested aayah after retrying the chapter list', as
 test('marks the matching aayah number after the page loads on retry', async () => {
   mockVocabularyPage({ meanings: {} })
   server.use(
-    http.get('*/qul/p1.json', () => new HttpResponse(null, { status: 503 }), {
-      once: true,
-    }),
+    http.get(
+      '*/qul-1405h/p1.json',
+      () => new HttpResponse(null, { status: 503 }),
+      {
+        once: true,
+      },
+    ),
   )
   window.history.replaceState(
     {},

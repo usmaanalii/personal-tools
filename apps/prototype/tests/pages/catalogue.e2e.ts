@@ -69,7 +69,7 @@ test('shows the Mushaf options and page preview on a direct link to the docs', a
   await page.goto('./storybook/?path=/docs/themes-components-mushafpage--docs')
   const preview = page.frameLocator('iframe[title="storybook-preview-iframe"]')
   await expect(
-    preview.getByRole('row', { name: /source.*Defaults to QUL/ }),
+    preview.getByRole('row', { name: /source.*Defaults to QUL \(1405H\)/ }),
   ).toBeVisible()
   await expect(
     preview.getByRole('row', { name: /highlightedWords.*Controlled list/ }),

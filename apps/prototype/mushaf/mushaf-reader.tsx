@@ -7,7 +7,9 @@ import {
   validPage,
 } from '../src/features/mushaf/mushaf-page'
 import { createQuranFoundationSource } from '../src/features/mushaf/quran-foundation-source'
+import { createQulSource } from '../src/features/mushaf/mushaf-pages'
 import {
+  getSourceChoice,
   MushafSourceSelect,
   type MushafSourceChoice as SourceName,
 } from '../src/features/mushaf/mushaf-source-select'
@@ -17,11 +19,10 @@ import { PrototypeToolbarSlot } from '../src/app/prototype-layout'
 function readLocation(foundationPageCount: number) {
   const url = new URL(window.location.href)
   const requestedSource = url.searchParams.get('source')
-  const source: SourceName =
-    requestedSource === 'quran-com' ? 'quran-com' : 'tarteel'
+  const source = getSourceChoice(requestedSource)
   const unknownSource = requestedSource !== null && requestedSource !== source
   const notices = unknownSource
-    ? ['Unknown Mushaf source. Showing Tarteel / QUL.']
+    ? ['Unknown Mushaf source. Showing QUL 1405H.']
     : []
 
   if (unknownSource) url.searchParams.set('source', source)
@@ -43,7 +44,12 @@ function readLocation(foundationPageCount: number) {
 }
 
 export default function MushafReader() {
-  const [foundation] = useState(() => createQuranFoundationSource())
+  const [sources] = useState(() => ({
+    'quran-com': createQuranFoundationSource(),
+    'qul-1405h': createQulSource(),
+    tarteel: createQulSource(undefined, 'qul-1421h'),
+  }))
+  const foundation = sources['quran-com']
   const [location, setLocation] = useState(() =>
     readLocation(foundation.pageCount),
   )
@@ -196,9 +202,13 @@ export default function MushafReader() {
               </h1>
 
               <p className="mt-0 mb-3 text-sm text-ui-muted">
-                {source === 'tarteel'
-                  ? 'QCF V2 (1421H print)'
-                  : 'QCF V2 (1441H print)'}
+                {
+                  {
+                    tarteel: 'QCF V2 (1421H print)',
+                    'qul-1405h': 'QCF V1 (1405H print)',
+                    'quran-com': 'QCF V2 (1441H print)',
+                  }[source]
+                }
 
                 {' · '}
 
@@ -297,10 +307,10 @@ export default function MushafReader() {
                 </div>
               )}
 
-              {source === 'tarteel' && (
+              {source !== 'quran-com' && (
                 <a
                   className="inline-flex min-h-11 items-center text-ui-primary underline focus-visible:outline-3 focus-visible:outline-ui-focus"
-                  href={`${import.meta.env.BASE_URL}study-library/?page=${number}`}
+                  href={`${import.meta.env.BASE_URL}study-library/?page=${number}&source=${source}`}
                 >
                   Study this page
                 </a>
@@ -313,7 +323,7 @@ export default function MushafReader() {
       <div className="flex w-full justify-center [--mushaf-available-height:100dvh]">
         <MushafPage
           number={number}
-          source={source === 'quran-com' ? foundation : undefined}
+          source={sources[source]}
           onPageSwipe={(page) => {
             const focused = document.activeElement
             if (

@@ -1,3 +1,4 @@
+import { defaultQulEdition } from '@prototype/src/features/mushaf/mushaf-source'
 import { Icon } from '@scratch-pages/ui'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
@@ -141,7 +142,7 @@ export function NewPage({
   readonly onSave: SavePage
   readonly onBack: () => void
 }) {
-  const [choice, setChoice] = useState<MushafSourceChoice>('tarteel')
+  const [choice, setChoice] = useState<MushafSourceChoice>(defaultQulEdition)
   const [page, setPage] = useState('')
   const [pending, setPending] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)

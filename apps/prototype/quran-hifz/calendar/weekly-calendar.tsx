@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { editionLabels } from '@prototype/src/features/mushaf/mushaf-source'
 import {
   type BookPage,
   describePage,
@@ -74,8 +75,7 @@ export function WeeklyCalendar({
     if (visible.filter((item) => item.record.page === record.page).length === 1)
       return label
 
-    const edition =
-      record.edition === 'qul-1421h' ? 'QUL 1421H' : 'Quran Foundation 1441H'
+    const edition = editionLabels[record.edition]
 
     const passage = [
       label,

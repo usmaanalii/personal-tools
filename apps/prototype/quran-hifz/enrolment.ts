@@ -4,7 +4,14 @@ import { getChapters } from '../src/features/quran/quran-api'
 import { getSupabaseConfig } from '../src/app/supabase-config'
 import { createQulSource, validPage } from '../src/features/mushaf/mushaf-pages'
 import { createQuranFoundationSource } from '../src/features/mushaf/quran-foundation-source'
-import type { MushafSourceChoice } from '../src/features/mushaf/mushaf-source-select'
+import {
+  choiceEditions,
+  type MushafSourceChoice,
+} from '../src/features/mushaf/mushaf-source-select'
+import {
+  editionLabels,
+  editionSchema,
+} from '../src/features/mushaf/mushaf-source'
 
 export type BookAccount = {
   readonly accountId: string
@@ -13,7 +20,7 @@ export type BookAccount = {
 
 const aayah = z.tuple([z.int().positive(), z.int().positive()])
 export const entry = z.object({
-  edition: z.enum(['qul-1421h', 'foundation-1441h']),
+  edition: editionSchema,
   page: z.number().refine(validPage),
   first_aayah: aayah,
   last_aayah: aayah,
@@ -140,8 +147,7 @@ export async function completeRecitation(
 }
 
 export function describePage(record: Entry) {
-  const edition =
-    record.edition === 'qul-1421h' ? 'QUL 1421H' : 'Quran Foundation 1441H'
+  const edition = editionLabels[record.edition]
 
   return `${edition} · Page ${record.page} · ${record.first_aayah.join(':')}–${record.last_aayah.join(':')}`
 }
@@ -174,7 +180,9 @@ export async function loadPage(
   signal: AbortSignal,
 ): Promise<Entry> {
   const source =
-    choice === 'tarteel' ? createQulSource() : createQuranFoundationSource()
+    choice === 'quran-com'
+      ? createQuranFoundationSource()
+      : createQulSource(undefined, choiceEditions[choice])
   const words = await source.loadWords(page, { signal })
   const references = words.map(({ ref }) =>
     ref?.split(':').slice(0, 2).map(Number),

@@ -105,7 +105,7 @@ it('reopens each added location in its saved edition', async () => {
   await user.click(screen.getByRole('button', { name: 'Add Mushaf location' }))
   await user.selectOptions(
     screen.getByRole('combobox', { name: 'Mushaf source' }),
-    'tarteel',
+    'qul-1405h',
   )
   const pageInput = screen.getByRole('spinbutton', { name: 'Mushaf page' })
   await user.clear(pageInput)
@@ -116,7 +116,7 @@ it('reopens each added location in its saved edition', async () => {
     screen.getByRole('checkbox', { name: 'Link the whole aayah' }),
   )
   await user.click(within(secondQul).getByRole('button', { name: 'أُو۟لَـٰٓئِكَ' }))
-  expect(within(additions).getByText('2:5 · QUL 1421H · Page 2')).toBeVisible()
+  expect(within(additions).getByText('2:5 · QUL 1405H · Page 2')).toBeVisible()
   await waitFor(() => {
     expect(
       screen.getByRole('button', { name: 'Add Mushaf location' }),
@@ -147,7 +147,7 @@ it('reopens each added location in its saved edition', async () => {
   ).toHaveLength(1)
   expect(rows).toEqual([
     expect.objectContaining({
-      edition: 'qul-1421h',
+      edition: 'qul-1405h',
       page: 3,
       word: '2:6:1',
       passages: [
@@ -161,7 +161,7 @@ it('reopens each added location in its saved edition', async () => {
           surah: 2,
           start: 5,
           end: 5,
-          location: { edition: 'qul-1421h', page: 2 },
+          location: { edition: 'qul-1405h', page: 2 },
         },
         { surah: 1, start: 6, end: 7 },
       ],
@@ -203,7 +203,7 @@ it('reopens each added location in its saved edition', async () => {
   const additionalQul = renderStudyLibraryPage(detailRoute)
   await additionalQul.user.click(
     await screen.findByRole('button', {
-      name: 'Open passage 2:5 · QUL 1421H · Page 2',
+      name: 'Open passage 2:5 · QUL 1405H · Page 2',
     }),
   )
   const reopenedAdditionalQul = await screen.findByRole('region', {

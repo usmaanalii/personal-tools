@@ -16,7 +16,7 @@ const readerParams = new Map<string, readonly string[]>([
     ['page', 'view', 'word', 'origin', 'layout', 'ayah', 'start'],
   ],
   [`${base}mushaf/`, ['page', 'source']],
-  [`${base}study-library/`, ['page', 'question', 'view']],
+  [`${base}study-library/`, ['page', 'question', 'view', 'source']],
 ])
 const prototypePaths = new Set(
   ['privacy', 'quran-data-coverage', 'quran-hifz', 'terms'].map(

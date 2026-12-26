@@ -48,7 +48,7 @@ test('shows the original Mushaf page and highlighted word, then restores the dat
   await expect(word).toHaveAttribute('aria-pressed', 'true')
   await expect(word).toBeInViewport({ ratio: 1 })
   await expect(
-    page.getByRole('heading', { name: 'QUL 1421H · Page 1' }),
+    page.getByRole('heading', { name: 'QUL 1405H · Page 1' }),
   ).toBeInViewport({ ratio: 1 })
   await expect(
     page.getByRole('region', { name: 'Mushaf page 1' }),

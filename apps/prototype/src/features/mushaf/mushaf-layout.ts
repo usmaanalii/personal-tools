@@ -26,12 +26,15 @@ export const lineClassName =
 export const glyphClassName =
   'flex-none font-[family-name:inherit] text-[length:var(--mushaf-glyph-size,5.6cqi)] leading-[1.35] [text-rendering:geometricPrecision] [unicode-bidi:isolate-override] group-data-layout/foundation:whitespace-pre group-data-[opening=true]/foundation:text-[6.2cqi] group-data-[opening=true]/foundation:leading-none'
 
+const qulLayout = {
+  sheet:
+    'group/qul data-[opening=true]:[--mushaf-width-limit:calc(var(--mushaf-available-height)*1.21951)] data-[opening=true]:aspect-100/74',
+  openingPageNumber: true,
+}
+
 export const layouts = {
-  'qul-1421h': {
-    sheet:
-      'group/qul data-[opening=true]:[--mushaf-width-limit:calc(var(--mushaf-available-height)*1.21951)] data-[opening=true]:aspect-100/74',
-    openingPageNumber: true,
-  },
+  'qul-1421h': qulLayout,
+  'qul-1405h': qulLayout,
   'foundation-1441h': {
     sheet:
       'group/foundation data-[opening=true]:[--mushaf-width-limit:calc(var(--mushaf-available-height)*443/624)] data-[opening=true]:aspect-443/624',

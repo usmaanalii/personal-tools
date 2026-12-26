@@ -18,6 +18,31 @@ import { resetMushafReader } from './test-utils/mushaf-reading'
 
 afterEach(resetMushafReader)
 
+it('defaults to 1405H and keeps the edition in its study link', async () => {
+  mockPageFontAndGetRegistry()
+  const directory = `${import.meta.env.BASE_URL}qul-1405h/`
+  server.use(
+    http.get(`${directory}p1.json`, buildQulPageResponse),
+    http.get(`${directory}p1.woff2`, buildFontResponse),
+  )
+
+  window.history.replaceState(null, '', '?page=1')
+  const user = userEvent.setup()
+
+  render(<MushafReader />)
+  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+
+  expect(screen.getByLabelText('Mushaf source')).toHaveDisplayValue('QUL 1405H')
+  expect(
+    await screen.findByRole('region', { name: 'Mushaf page 1' }),
+  ).toBeVisible()
+  expect(screen.getByText(/QCF V1 \(1405H print\)/)).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Study this page' })).toHaveAttribute(
+    'href',
+    `${import.meta.env.BASE_URL}study-library/?page=1&source=qul-1405h`,
+  )
+})
+
 it('exposes one Mushaf Reader heading with the page controls closed or open', async () => {
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
@@ -415,9 +440,13 @@ it('updates the account link as the session starts and expires', async () => {
   expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
 })
 
-it('links from the QUL controls to study the current Mushaf page', async () => {
+it('keeps the 1421H edition when opening Study from a Tarteel link', async () => {
+  window.history.replaceState(null, '', '?source=tarteel&page=1')
   mockPageFontAndGetRegistry()
-  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  server.use(
+    http.get(getQulAssetUrl('p1.json', 'qul'), buildQulPageResponse),
+    http.get(getQulAssetUrl('p1.woff2', 'qul'), buildFontResponse),
+  )
   render(<MushafReader />)
   const user = userEvent.setup()
 
@@ -427,6 +456,6 @@ it('links from the QUL controls to study the current Mushaf page', async () => {
 
   expect(screen.getByRole('link', { name: 'Study this page' })).toHaveAttribute(
     'href',
-    `${import.meta.env.BASE_URL}study-library/?page=1`,
+    `${import.meta.env.BASE_URL}study-library/?page=1&source=tarteel`,
   )
 })

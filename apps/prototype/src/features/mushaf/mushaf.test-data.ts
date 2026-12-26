@@ -5,8 +5,11 @@ import { server } from '../../test-server'
 export const fontIntegrity =
   'sha256-3z9hmASpL9tAVxktxD3XSOp3itxSvEmM6AUkwBS4ERk='
 
-export const getQulAssetUrl = (file: string) =>
-  new URL(`${import.meta.env.BASE_URL}qul/${file}`, window.location.origin).href
+export const getQulAssetUrl = (file: string, directory = 'qul-1405h') =>
+  new URL(
+    `${import.meta.env.BASE_URL}${directory}/${file}`,
+    window.location.origin,
+  ).href
 
 export function buildQulPageResponse() {
   return HttpResponse.json({
