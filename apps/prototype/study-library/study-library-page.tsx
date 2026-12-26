@@ -186,7 +186,7 @@ function AccountStudy({
     ? questions?.find(({ id }) => id === openedId)
     : directQuestion
   const detailId = detail?.id
-  const mushaf = useStudyMushaf(initialPage, leaveLibrary)
+  const mushaf = useStudyMushaf(initialPage, leaveLibrary, detailId)
   const {
     page,
     shownPage,
@@ -203,6 +203,12 @@ function AccountStudy({
     focusOriginalWord,
   } = mushaf
   const { sourceSelect } = mushaf.controls
+
+  function changeQuestion(question: OpenQuestion | undefined) {
+    if (detailId) mushaf.cancelQuestionPage(detailId)
+
+    setOpen(question)
+  }
 
   function leaveLibrary() {
     setDirectView(false)
@@ -241,6 +247,8 @@ function AccountStudy({
       await refetch({ throwOnError: true })
     },
     onRemoved: (id) => {
+      mushaf.cancelQuestionPage(id)
+
       queryClient.setQueryData(questionList.queryKey, (rows) =>
         rows?.filter((row) => row.id !== id),
       )
@@ -312,6 +320,18 @@ function AccountStudy({
     return 'review' as const
   }
 
+  function closeDraft(trigger: HTMLButtonElement) {
+    setDraft(undefined)
+    setAddingLocation(false)
+
+    requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return
+
+      const target = trigger.isConnected ? trigger : sourceSelect.current
+      target?.focus()
+    })
+  }
+
   async function saveQuestion(
     content: QuestionContent,
     wholeAayah: boolean,
@@ -345,7 +365,7 @@ function AccountStudy({
       await refetch({ throwOnError: true })
       if (signal.aborted) return
 
-      setDraft(undefined)
+      closeDraft(draft.trigger)
       setComparison(undefined)
       const highlightAayah =
         wholeAayah &&
@@ -355,14 +375,6 @@ function AccountStudy({
         draft.origin.edition === shownEdition
 
       if (highlightAayah) mushaf.highlightAayah(`${surah}:${aayah}`)
-
-      setAddingLocation(false)
-      requestAnimationFrame(() =>
-        (draft.trigger.isConnected
-          ? draft.trigger
-          : sourceSelect.current
-        )?.focus(),
-      )
     } catch (error) {
       if (signal.aborted) return
 
@@ -719,10 +731,7 @@ function AccountStudy({
             busy={saving}
             saveFailed={saveFailed}
             onSave={(content, id) => reviewQuestion(content, false, id)}
-            onCancel={() => {
-              setDraft(undefined)
-              requestAnimationFrame(() => draft.trigger.focus())
-            }}
+            onCancel={() => closeDraft(draft.trigger)}
           />
         </div>
       )}
@@ -767,16 +776,7 @@ function AccountStudy({
                 : undefined
             }
             onSave={reviewQuestion}
-            onCancel={() => {
-              setDraft(undefined)
-              setAddingLocation(false)
-              requestAnimationFrame(() =>
-                (draft.trigger.isConnected
-                  ? draft.trigger
-                  : sourceSelect.current
-                )?.focus(),
-              )
-            }}
+            onCancel={() => closeDraft(draft.trigger)}
           />
         </div>
       )}
@@ -884,7 +884,7 @@ function AccountStudy({
             failed={loadFailed}
             headingRef={library ? notesHeading : null}
             onOpen={(question, trigger) =>
-              setOpen({
+              changeQuestion({
                 id: question.id,
                 trigger,
                 scrollTop: document.scrollingElement?.scrollTop ?? 0,
@@ -906,7 +906,7 @@ function AccountStudy({
           failed={loadFailed}
           headingRef={notesHeading}
           onOpen={(question, trigger) => {
-            setOpen({
+            changeQuestion({
               id: question.id,
               trigger,
               scrollTop: document.scrollingElement?.scrollTop ?? 0,
@@ -1065,7 +1065,7 @@ function AccountStudy({
               icon="close"
               label="Close question"
               onClick={() => {
-                setOpen(undefined)
+                changeQuestion(undefined)
                 mushaf.restoreSelection(open)
                 const returnTarget = open.trigger.isConnected
                   ? open.trigger

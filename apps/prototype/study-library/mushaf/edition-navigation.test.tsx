@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { screen, within } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import {
   fontIntegrity,
   getQulAssetUrl,
@@ -12,6 +12,7 @@ import {
 } from '../test-utils/study-editions'
 import { http, HttpResponse } from 'msw'
 import { server } from '@prototype/src/test-server'
+import { buildQuestion } from '../test-utils/study-recall-testing'
 import {
   questions,
   renderStudyLibraryPage,
@@ -95,6 +96,120 @@ it('saves a word from Quran Foundation with its own edition and page', async () 
       word: '2:6:1',
     }),
   ])
+})
+
+it('opens the original page on retry after closing a question during loading', async () => {
+  serveStudyEditions()
+  const question = buildQuestion({
+    edition: 'foundation-1441h',
+    page: 4,
+    surah: 2,
+    aayah: 6,
+    word: '2:6:1',
+  })
+
+  const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 404 })))
+
+  server.use(
+    http.get(questions, () => HttpResponse.json([question])),
+    http.get(`${editionPages}/4`, () => pending.promise, { once: true }),
+  )
+
+  const { user } = renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?view=library`,
+  )
+
+  const link = await screen.findByRole('link', { name: question.question })
+  const name = 'Open original Mushaf page'
+  await user.click(link)
+  await user.click(screen.getByRole('button', { name }))
+
+  await user.click(screen.getByRole('button', { name: 'Close question' }))
+  await user.click(link)
+  await user.click(screen.getByRole('button', { name }))
+
+  expect(
+    await screen.findByRole('region', { name: 'Mushaf page 4' }),
+  ).toBeVisible()
+})
+
+it('shows the next question without the previous page verification error', async () => {
+  serveStudyEditions()
+  const first = buildQuestion({
+    edition: 'foundation-1441h',
+    page: 4,
+    surah: 2,
+    aayah: 6,
+  })
+
+  const next = buildQuestion({ question: 'What follows this passage?' })
+  server.use(
+    http.get(questions, () => HttpResponse.json([first, next])),
+    http.get(
+      `${editionPages}/4`,
+      () => new HttpResponse(null, { status: 404 }),
+    ),
+  )
+
+  const { user } = renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?view=library`,
+  )
+
+  await user.click(await screen.findByRole('link', { name: first.question }))
+  await user.click(
+    screen.getByRole('button', { name: 'Open original Mushaf page' }),
+  )
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Could not verify the original Mushaf page',
+  )
+
+  await user.click(screen.getByRole('link', { name: next.question }))
+
+  expect(screen.getByRole('heading', { name: next.question })).toBeVisible()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+it('cancels the original page request when its question is removed', async () => {
+  serveStudyEditions()
+  const question = buildQuestion({
+    edition: 'foundation-1441h',
+    page: 4,
+    surah: 2,
+    aayah: 6,
+  })
+
+  const started = Promise.withResolvers<AbortSignal>()
+  const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 404 })))
+
+  server.use(
+    http.get(questions, () => HttpResponse.json([question])),
+    http.delete(questions, () => HttpResponse.json([question])),
+    http.get(`${editionPages}/4`, ({ request }) => {
+      started.resolve(request.signal)
+
+      return pending.promise
+    }),
+  )
+
+  const { user } = renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?question=${question.id}`,
+  )
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Open original Mushaf page' }),
+  )
+
+  const signal = await started.promise
+
+  await user.click(screen.getByRole('button', { name: 'Remove question' }))
+
+  expect(
+    await screen.findByRole('button', { name: 'Undo removal' }),
+  ).toBeVisible()
+  expect(signal.aborted).toBe(true)
 })
 
 it('reopens a saved Quran Foundation origin after a direct detail load', async () => {
@@ -199,7 +314,7 @@ it('finds the selected occurrence on the second page of a split aayah', async ()
   ).toBeVisible()
 })
 
-it('restores the previous word when the reader closes a Foundation note', async () => {
+it('restores the previous word and keeps focus on the note after a quick draft cancellation', async () => {
   serveStudyEditions()
   const firstQuestion = 'The first Foundation word'
   const nextQuestion = 'The second Foundation word'
@@ -236,6 +351,13 @@ it('restores the previous word when the reader closes a Foundation note', async 
   const first = within(foundation).getByRole('button', { name: 'إِنَّ' })
   const second = within(foundation).getByRole('button', { name: 'ٱلَّذِينَ' })
   await user.click(first)
+  vi.useFakeTimers({
+    toFake: ['requestAnimationFrame', 'cancelAnimationFrame'],
+  })
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
   await user.click(screen.getByRole('button', { name: 'Cancel' }))
   const note = screen.getByRole('link', { name: nextQuestion })
 
@@ -245,6 +367,7 @@ it('restores the previous word when the reader closes a Foundation note', async 
   expect(first).toHaveAttribute('aria-pressed', 'false')
 
   await user.click(screen.getByRole('button', { name: 'Close question' }))
+  vi.advanceTimersToNextFrame()
 
   expect(first).toHaveAttribute('aria-pressed', 'true')
   expect(note).toHaveFocus()

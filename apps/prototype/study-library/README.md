@@ -6,6 +6,10 @@ Questions and their images sync through Supabase. Mistake history, review dates,
 
 ## Questions and passages
 
+If you close a question, switch to another one or remove it while its original Mushaf page is loading, the library cancels the request. To retry after closing a question, reopen it and choose **Open original Mushaf page**.
+
+After you save or cancel a draft, focus returns to the control that opened it unless you’ve already moved to another control.
+
 Select a word and choose whether to attach the question to that word or the whole aayah. Open **Library** for an unlinked question. An unanswered question can have a title, favourite, topics, a personal note and one described PNG, JPEG or WebP image up to 256 KiB. **Undo removal** is available in the current view.
 
 If another device changes the answer, copy your draft, choose **Cancel edit** and reopen the editor to compare the latest text. Replacing an image in an import preview removes the previous attachment. If the replacement is invalid, choose another file or keep only the description.
