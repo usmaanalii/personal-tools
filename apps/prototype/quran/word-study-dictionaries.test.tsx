@@ -132,44 +132,61 @@ it('shows ambiguous Mufradāt matches once per article across distinct stems', a
   ).toEqual(['OpenITI original · jk-l7446', 'OpenITI original · jk-l5840'])
 })
 
-it('keeps the original Lane entries when a continuation belongs to a different revision', async () => {
-  const { lane, ...details } = buildDictionaries()
-  const cursor = ['a'.repeat(64), '1', 'b'.repeat(64), 'c'.repeat(64)].join('.')
+it.each([
+  { failure: 'changes revision', total: 2, lookup: 0 },
+  { failure: 'repeats a cursor', total: 3, lookup: 0 },
+  { failure: 'returns a different lookup', total: 2, lookup: 1 },
+])(
+  'keeps the original Lane entries and offers retry when a continuation $failure',
+  async ({ failure, total, lookup }) => {
+    const { lane, ...details } = buildDictionaries()
+    const cursor = ['a'.repeat(64), '1', 'b'.repeat(64), 'c'.repeat(64)].join(
+      '.',
+    )
 
-  server.use(
-    http.get(occurrence, ({ request }) => {
-      const next = new URL(request.url).searchParams.has('laneCursor')
+    server.use(
+      http.get(occurrence, ({ request }) => {
+        const next =
+          new URL(request.url).searchParams.get('laneCursor') === cursor
+        const changed = next && failure === 'changes revision'
+        const more = !next || failure === 'repeats a cursor'
 
-      return HttpResponse.json({
-        ...details,
-        lane: {
-          ...lane,
-          total: 2,
-          status: 'ambiguous',
-          items: next ? [buildLaneEntry('n20832')] : lane.items,
-          revision: next ? 'e'.repeat(64) : lane.revision,
-          nextCursor: next ? null : cursor,
-        },
-      })
-    }),
-  )
+        return HttpResponse.json({
+          ...details,
+          lane: {
+            ...lane,
+            total,
+            lookups: [...lane.lookups, { root: 'كتب' }],
+            lookup: next ? lookup : lane.lookup,
+            status: 'ambiguous',
+            items: next ? [buildLaneEntry('n20832')] : lane.items,
+            revision: changed ? 'e'.repeat(64) : lane.revision,
+            nextCursor: more ? cursor : null,
+          },
+        })
+      }),
+    )
 
-  const { user, word } = await renderWords({
-    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
-  })
+    const { user, word } = await renderWords({
+      verseWords: [buildWord({ grammar: buildGrammarFixture() })],
+    })
 
-  await user.click(word)
-  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
-  await user.click(
-    await screen.findByRole('button', { name: 'Load more Lane entries' }),
-  )
+    await user.click(word)
+    await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Load more Lane entries' }),
+    )
 
-  expect(
-    await screen.findByText('Dictionary temporarily unavailable.'),
-  ).toBeVisible()
-  expect(screen.getByText('Entry n20831')).toBeVisible()
-  expect(screen.queryByText('Entry n20832')).not.toBeInTheDocument()
-})
+    expect(
+      await screen.findByText('Dictionary temporarily unavailable.'),
+    ).toBeVisible()
+    expect(screen.getByText('Entry n20831')).toBeVisible()
+    expect(screen.queryByText('Entry n20832')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Retry dictionary' }),
+    ).toBeVisible()
+  },
+)
 
 it('keeps a readable Lane article during a partial failure and restores the missing entry on retry', async () => {
   const { lane, ...details } = buildDictionaries()

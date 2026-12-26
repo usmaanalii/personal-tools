@@ -72,6 +72,11 @@ export function createOccurrenceDictionaries() {
 
       if (!page) throw new Error('Missing dictionary result')
 
+      const expectedLookup = previous.length ? next?.lookup : 0
+
+      if ((page.lookup ?? 0) !== expectedLookup)
+        throw new Error('Unexpected dictionary lookup')
+
       if (
         'revision' in page &&
         previous.some(
@@ -79,6 +84,18 @@ export function createOccurrenceDictionaries() {
         )
       )
         throw new Error('Dictionary revision changed')
+
+      if (
+        'nextCursor' in page &&
+        page.nextCursor &&
+        previous.some(
+          (prior) =>
+            'nextCursor' in prior &&
+            prior.lookup === page.lookup &&
+            prior.nextCursor === page.nextCursor,
+        )
+      )
+        throw new Error('Repeated dictionary cursor')
 
       if (page.status === 'temporarily_unavailable' && !('items' in page))
         throw new Error('Dictionary temporarily unavailable')
