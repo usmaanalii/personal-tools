@@ -150,6 +150,7 @@ function AccountPage({
   if (vocabularySignIn) {
     return (
       <VocabularySignIn
+        key={accountSession?.status ?? 'guest'}
         title={title}
         auth={auth}
         session={accountSession}

@@ -26,7 +26,7 @@ function renderWithSession(
     callback?: Promise<CallbackResult>
     signOut?: Auth['signOut']
     requestEmailLink?: EmailLinkAuth['requestEmailLink']
-    path?: '/sign-in/' | '/profile/' | '/quran/'
+    path?: '/sign-in/' | `/sign-in/?${string}` | '/profile/' | '/quran/'
   } = {},
 ) {
   const listeners = new Set<(session: Session) => void>()
@@ -167,6 +167,38 @@ it('clears the current identity after signing out from Profile', async () => {
     screen.getByRole('link', { name: 'Continue to sign in' }),
   ).toBeVisible()
   expect(screen.queryByText('Reader account')).not.toBeInTheDocument()
+})
+
+it('restores the vocabulary sign-in heading and Google button after an email confirmation and session change', async () => {
+  const params = new URLSearchParams({
+    returnTo: `${import.meta.env.BASE_URL}quran-vocabulary/library/`,
+  })
+
+  const { user, publish } = renderWithSession(
+    { status: 'guest' },
+    { path: `/sign-in/?${params}`, requestEmailLink: async () => 'accepted' },
+  )
+
+  await user.type(
+    screen.getByRole('textbox', { name: 'Email address' }),
+    'reader@example.test',
+  )
+
+  await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
+
+  expect(
+    await screen.findByRole('heading', { name: 'Check your email' }),
+  ).toBeVisible()
+
+  act(() => publish(createAuthenticatedSession({ id: 'reader' })))
+  await user.click(screen.getByRole('button', { name: 'Sign out' }))
+
+  expect(
+    screen.getByRole('heading', { name: 'Sign in to track words' }),
+  ).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'Sign in with Google' }),
+  ).toBeEnabled()
 })
 
 it('offers Google sign-in without the previous attempt’s error after a session ends', async () => {
