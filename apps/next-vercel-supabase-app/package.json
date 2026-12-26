@@ -21,7 +21,7 @@
   "dependencies": {
     "@scratch-pages/ui": "workspace:*",
     "@scratch-pages/design-tokens": "workspace:*",
-    "@supabase/auth-js": "2.120.1",
+    "@supabase/auth-js": "2.121.0",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",

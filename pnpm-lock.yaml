@@ -42,8 +42,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/ui
       '@supabase/auth-js':
-        specifier: 2.120.1
-        version: 2.120.1
+        specifier: 2.121.0
+        version: 2.121.0
       next:
         specifier: 16.4.6
         version: 16.4.6(@playwright/test@1.66.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -124,8 +124,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/ui
       '@supabase/auth-js':
-        specifier: 2.120.1
-        version: 2.120.1
+        specifier: 2.121.0
+        version: 2.121.0
       '@tanstack/react-query':
         specifier: 5.108.10
         version: 5.108.10(@types/react@19.3.4)(react@19.3.1)
@@ -1618,8 +1618,8 @@ packages:
       react-docgen-typescript:
         optional: true
 
-  '@supabase/auth-js@2.120.1':
-    resolution: {integrity: sha512-2JxJ/DYBORUZIJEaYjjsMqQ9Z8lwD0sok/r9ytrbr6LQ4P2KwQ7mwFYaBrFzX5hdxNu3Lj6ifBNg3ZhfIej/oQ==}
+  '@supabase/auth-js@2.121.0':
+    resolution: {integrity: sha512-NFOwPDrGJ+ojtTh2MAph3XRalBpwgCIg39owOxJL/MJGp0MN1SKO//J8N0XVmyA1rzc+xnKBM/NwW8RXdXG8Cw==}
     engines: {node: '>=22.0.0'}
 
   '@swc/helpers@0.5.23':
@@ -4164,7 +4164,7 @@ snapshots:
       react-docgen: 8.0.4
       react-docgen-typescript: 2.4.0(typescript@7.0.2)
 
-  '@supabase/auth-js@2.120.1':
+  '@supabase/auth-js@2.121.0':
     dependencies:
       tslib: 2.8.1
 
