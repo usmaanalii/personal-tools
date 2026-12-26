@@ -92,7 +92,7 @@ Open `/quran-data-coverage/` under the Prototype base path. The lookup uses the 
 
 Word form lookup uses NFC, removes tatweel and Arabic marks U+064B–U+0652, and collapses whitespace. It preserves hamza, weak letters, alif wasla, and the source spelling in results. Root lookup uses NFC and exact root spelling. Dictionary selection uses the exact imported lemma and root, with an explicit lemma override taking precedence even when empty.
 
-**Load more occurrences** continues the submitted word lookup, even if you edit the form. If the next page fails, repeats a position or conflicts with the reported total, the earlier positions stay visible. Retry the same page or use **Restart lookup** to fetch the first page again. Submitting the form starts a new lookup.
+**Load more occurrences** continues the submitted word lookup, even if you edit the form. If the next page fails, repeats a position or cursor, or conflicts with the reported total, the earlier positions stay visible. Retry the same page or use **Restart lookup** to fetch the first page again. If the server rejects an expired cursor, only **Restart lookup** is available. It preserves your edits. Submit the form to start a new lookup.
 
 For local lookup, run `pnpm --filter edge-functions reader:assets`. Serve the [Reader function](../../supabase/functions/quran-reader/README.md#configuration) with access to those files, point `VITE_SUPABASE_URL` to the local gateway and allow the browser origin through `QF_ALLOWED_ORIGINS`. Coverage uses pinned data without Foundation credentials.
 

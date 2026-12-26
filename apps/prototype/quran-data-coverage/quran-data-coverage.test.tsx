@@ -1,3 +1,4 @@
+import { buildProblemResponse } from '@scratch-pages/api-contracts/error'
 import {
   COVERAGE_PAGE_SIZE,
   type CoveragePageResponse,
@@ -265,6 +266,64 @@ it('reports one Corpus occurrence with dictionary evidence for both analyses', a
   const second = screen.getByRole('group', { name: 'Corpus segment 3' })
   expect(within(second).getByText('Lane: No lexical key')).toBeVisible()
   expect(within(second).getByText('Mufradāt: No lexical key')).toBeVisible()
+})
+
+it('keeps earlier results and offers only a restart for an expired lookup', async () => {
+  const query = 'كان'
+  const first = {
+    mode: 'word',
+    total: 2,
+    nextCursor: 'expired',
+    items: [
+      { chapter: 2, verse: 2, position: 1, spelling: query, analyses: [] },
+    ],
+  } satisfies CoveragePageResponse
+
+  serveLookup('word', query, (cursor) =>
+    cursor === 'expired'
+      ? buildProblemResponse(
+          {
+            status: 400,
+            code: 'INVALID_CURSOR',
+            title: 'Invalid cursor',
+            detail: 'Restart the lookup to see current results.',
+          },
+          {},
+        )
+      : HttpResponse.json(first),
+  )
+
+  const user = userEvent.setup()
+  render(<QuranDataCoverage />)
+  const input = screen.getByRole('textbox', { name: 'Arabic query' })
+  await user.type(input, `${query}{Enter}`)
+  const more = await screen.findByRole('button', {
+    name: 'Load more occurrences',
+  })
+
+  await user.clear(input)
+  await user.type(input, 'كاتب')
+  await user.click(more)
+
+  const restart = await screen.findByRole('button', { name: 'Restart lookup' })
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'Restart the lookup to see current results.',
+  )
+  expect(screen.getByText('2:2, word 1')).toBeVisible()
+  expect(
+    screen.queryByRole('button', { name: 'Retry loading more' }),
+  ).not.toBeInTheDocument()
+
+  serveLookup(
+    'word',
+    query,
+    initialResult({ ...first, nextCursor: null, total: 1 }),
+  )
+
+  await user.click(restart)
+
+  expect(await screen.findByText('1 Corpus occurrence')).toHaveFocus()
+  expect(input).toHaveValue('كاتب')
 })
 
 it('keeps earlier occurrences and offers retry when a page points back to an earlier cursor', async () => {

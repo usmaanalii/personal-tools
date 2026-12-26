@@ -14,6 +14,7 @@
 1. Scroll to **Lookup**. Choose **Word form**, enter `أظلم` in **Arabic query** and tap the magnifying glass.
 2. Read the chapter, verse and word number beside each match. Check each segment for its root, lemma and dictionary matches.
 3. Tap **Load more occurrences** when available. If a page fails or points back to an earlier page, tap **Retry loading more** to keep the earlier results or **Restart lookup** to begin again.
+4. If the next page has expired, only **Restart lookup** appears. It searches for the original word again. Any edits in **Arabic query** stay in the field until you submit them.
 
 ![Sample lookup showing the position, root and dictionary matches for أظلم](screenshots/lookup.png)
 

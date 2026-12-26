@@ -7,7 +7,10 @@ import {
   type CoverageLookupRequest,
   type CoveragePageResponse,
 } from '@scratch-pages/api-contracts/quran-coverage'
-import { lookupCoverage } from '../src/features/quran/quran-api'
+import {
+  InvalidQuranCursor,
+  lookupCoverage,
+} from '../src/features/quran/quran-api'
 
 type LookupQuery = Pick<CoverageLookupRequest, 'mode' | 'query'>
 type WordResult = Extract<CoveragePageResponse, { mode: 'word' }> & {
@@ -24,7 +27,7 @@ type LookupState =
   | { status: 'idle' | 'invalid' }
   | { status: 'pending'; attempt: LookupAttempt }
   | { status: 'ready'; result: LookupResult; submitted: LookupQuery }
-  | { status: 'page_failed'; attempt: Continuation }
+  | { status: 'page_failed'; attempt: Continuation; expired: boolean }
   | { status: 'failed'; submitted: LookupQuery }
 
 function parseLookupPage(
@@ -83,6 +86,8 @@ function lookupStatus(state: LookupState) {
     case 'failed':
       return 'Lookup temporarily unavailable.'
     case 'page_failed':
+      if (state.expired) return 'Restart the lookup to see current results.'
+
       return 'More occurrences could not be loaded.'
   }
 }
@@ -126,12 +131,14 @@ export function QuranCoverageLookup() {
         submitted,
         result: parseLookupPage(attempt, page),
       })
-    } catch {
+    } catch (error) {
       if (controller.signal.aborted) return
+
+      const expired = error instanceof InvalidQuranCursor
 
       setState(
         attempt.previous
-          ? { status: 'page_failed', attempt }
+          ? { status: 'page_failed', attempt, expired }
           : { status: 'failed', submitted },
       )
     } finally {
@@ -167,6 +174,18 @@ export function QuranCoverageLookup() {
   }
 
   const result = getLookupResult(state)
+
+  const retryPage = state.status === 'page_failed' && !state.expired && (
+    <Button
+      variant="ghost"
+      size="compact"
+      icon="retry"
+      onClick={() => resumeLookup(state.attempt)}
+    >
+      Retry loading more
+    </Button>
+  )
+
   const continuation: Continuation | undefined =
     state.status === 'ready' && result?.mode === 'word' && result.nextCursor
       ? {
@@ -260,14 +279,7 @@ export function QuranCoverageLookup() {
 
       {state.status === 'page_failed' && (
         <div className="flex flex-wrap gap-2">
-          <Button
-            variant="ghost"
-            size="compact"
-            icon="retry"
-            onClick={() => resumeLookup(state.attempt)}
-          >
-            Retry loading more
-          </Button>
+          {retryPage}
 
           <Button
             variant="ghost"
