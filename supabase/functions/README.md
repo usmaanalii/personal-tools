@@ -1,6 +1,6 @@
 # Edge Functions
 
-This workspace owns the `quran-reader`, `quran-com-mushaf` and `account-deletion` Edge Functions and their API-contract tests. Install dependencies from the repository root with `pnpm install`.
+This workspace owns the `quran-reader`, `quran-com-mushaf`, `prototype-quran-vocabulary-learning` and `account-deletion` Edge Functions and their API contract tests. Install dependencies from the repository root with `pnpm install`.
 
 See the [Edge Function architecture and contracts](../../docs/architecture/edge-function-contracts.md) for capability ownership, versioned API contracts and migration evidence.
 
@@ -27,7 +27,22 @@ The release discovers these four functions from [Supabase config](../config.toml
 
 The catalogue uses the shared Zod schemas and the signed-in handlers' request schemas. Operation descriptions record rules that JSON Schema cannot express, such as tied continuation values or cross-field conditions. See [#202](https://github.com/usmaanalii/personal-tools/issues/202) for the retired Reader and Mushaf paths and their replacements.
 
+### Export a prototype contract
+
+Pass the OpenAPI `operationId` values after `--only`. For example, a chapter picker needs one read. A reader that marks learned words needs a verse page and a signed-in status lookup.
+
+```sh
+pnpm --silent api:spec public-candidate --only listQuranChapterCatalogue
+pnpm --silent api:spec full --only getQuranVersePage listVocabularyOccurrenceStatuses
+```
+
+The generator writes one OpenAPI document to stdout. Each operation keeps its parameters, response schemas and access rules. Unknown IDs and signed-in IDs outside `full` stop generation before any JSON is written. Keep selected documents local. The Pages build always publishes the complete approved subset.
+
+For the combined example, request `include=words`. Derive each occurrence from chapter, verse and position. Send at most 200 occurrences per status request within the 4,096-byte body limit. Skip the call for guests or pages without words. If Learning fails, keep the verses readable and show that status is unavailable.
+
 ### Reuse a Reader or Learning operation
+
+On the server, [createReaderHandler](quran-reader/reader-http.ts) takes an origin list and just the reads a prototype needs. For example, `createReaderHandler({ origins, lane: { page } })` serves Lane without credentials, coverage or an index. See [Reader composition](quran-reader/README.md#compose-reader-sources) for the combined setup.
 
 For a single word, [word composition](quran-reader/word-composition.ts) accepts a word reader and optional morphology and dictionary readers. Each dictionary supplies only its [page operation](quran-reader/dictionary-pages.ts). The HTTP handler wires the same sources into standalone reads. A word reader has no dependency on dictionary coverage indexes.
 
@@ -79,7 +94,8 @@ pnpm --filter edge-functions check:deno # requires Deno 2.9.6
 Vitest runs in Node with real Web Request/Response objects. Quran Foundation OAuth/content responses are intercepted by MSW at the HTTP boundary; application handlers remain real. Unexpected outbound requests fail the suite. No hosted credentials or running Supabase project are required.
 
 ```text
-quran-reader/handler.ts            # composed reader HTTP contract
+quran-reader/reader-http.ts        # shared HTTP policy and optional reads
+quran-reader/handler.ts            # Quran Foundation setup for the deployed Reader
 quran-reader/index.ts              # Deno environment and server registration
 quran-reader/tests/                 # reader HTTP contracts, provider behaviour and bundled data
 quran-com-mushaf/tests/             # layout, Content Sync, publication and reads
@@ -122,7 +138,7 @@ checks that the session rejects an UPDATE without a WHERE clause.
 
 ## Development and deployment
 
-`quran-reader` requires server-only Quran Foundation credentials and an allowed browser origin list; see [Quran setup and deployment](quran-reader/README.md). Never put provider credentials in frontend configuration or test fixtures.
+The deployed `quran-reader` needs server-only Quran Foundation credentials for chapters, verse pages, words and search. Bundled dictionary and coverage reads can run independently. See [Quran setup and deployment](quran-reader/README.md) for allowed origins and configuration. Never put provider credentials in frontend configuration or test fixtures.
 
 ### Quran.com Mushaf page 1 refresh
 

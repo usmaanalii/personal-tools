@@ -13,10 +13,10 @@ import { assertOpenApiStructure } from './validate.mts'
 const generator = fileURLToPath(new URL('./generate.mts', import.meta.url))
 const root = new URL('../../', import.meta.url)
 
-function generate(scope) {
+function generate(scope, ...options) {
   return execFileSync(
     process.execPath,
-    ['--disable-warning=ExperimentalWarning', generator, scope],
+    ['--disable-warning=ExperimentalWarning', generator, scope, ...options],
     {
       encoding: 'utf8',
     },
@@ -142,6 +142,68 @@ test('includes only versioned signed-in operations in the full catalogue', () =>
   assert.equal(full.components.securitySchemes.userBearer.scheme, 'bearer')
   assert.ok(privatePaths.every((path) => candidate.paths[path] === undefined))
   assert.equal(candidate.components?.securitySchemes?.userBearer, undefined)
+})
+
+test('exports only the selected chapter read without unused tags or authentication', async () => {
+  const path = '/functions/v1/quran-reader/v3/chapters'
+  const full = JSON.parse(generate('full'))
+  const chapter = full.paths[path].get
+
+  const source = generate('full', '--only', chapter.operationId)
+  const document = JSON.parse(source)
+
+  assert.deepEqual(document.paths, { [path]: { get: chapter } })
+  assert.deepEqual(
+    document.tags.map(({ name }) => name),
+    chapter.tags,
+  )
+  assert.equal(document.components?.securitySchemes, undefined)
+  await assertOpenApiStructure(source)
+})
+
+test('combines the selected verse and learning status operations with their own security requirements', async () => {
+  const verses = '/functions/v1/quran-reader/v3/chapters/{chapter}/verses'
+  const status =
+    '/functions/v1/prototype-quran-vocabulary-learning/v1/me/learned-words/status'
+  const full = JSON.parse(generate('full'))
+
+  const source = generate(
+    'full',
+    '--only',
+    'getQuranVersePage',
+    'listVocabularyOccurrenceStatuses',
+  )
+  const document = JSON.parse(source)
+
+  assert.deepEqual(document.paths, {
+    [verses]: full.paths[verses],
+    [status]: full.paths[status],
+  })
+  assert.deepEqual(
+    document.components?.securitySchemes,
+    full.components.securitySchemes,
+  )
+  await assertOpenApiStructure(source)
+})
+
+test('rejects a public selection containing a signed-in operation without writing a partial specification', () => {
+  const privateId = 'listLearnedWords'
+
+  assert.throws(
+    () =>
+      generate(
+        'public-candidate',
+        '--only',
+        'listQuranChapterCatalogue',
+        privateId,
+      ),
+    (error) =>
+      error.status === 1 &&
+      error.stdout === '' &&
+      error.stderr.includes(
+        `Unknown operation in public-candidate: ${privateId}`,
+      ),
+  )
 })
 
 test('requires an explicit catalogue scope before writing a specification', () => {

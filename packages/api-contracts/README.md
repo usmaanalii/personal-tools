@@ -16,6 +16,8 @@ import {
 import { ProblemDetailsSchema } from '@scratch-pages/api-contracts/error'
 ```
 
+For a client that consumes OpenAPI, [export only the operations it calls](../../supabase/functions/README.md#export-a-prototype-contract). A single document can combine Reader and signed-in Learning operations.
+
 ## Quran Reader v3
 
 Use the shared schemas at the wire boundary. The [Reader v3 route matrix](../../docs/architecture/edge-function-contracts.md#quran-reader-v3) lists the paths, limits and source statuses.
