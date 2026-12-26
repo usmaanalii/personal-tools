@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { beforeEach, expect, it } from 'vitest'
-import { questionSchema } from '../study-question-client'
+import { questionSchema, topicLength } from '../study-question-client'
 import { http, HttpResponse } from 'msw'
 import { server } from '@prototype/src/test-server'
 import {
@@ -15,7 +15,7 @@ import {
 
 beforeEach(mockUnavailableStudyPage)
 
-it('describes the topic limit and the error on the invalid topics field', async () => {
+it('focuses Topics and clears the error at the length limit while keeping the guidance', async () => {
   const saved = buildSavedQuestion()
   server.use(http.get(questions, () => HttpResponse.json([saved])))
   const { user } = renderStudyLibraryPage(
@@ -25,13 +25,23 @@ it('describes the topic limit and the error on the invalid topics field', async 
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
   const topics = screen.getByRole('textbox', { name: 'Topics' })
   await user.click(topics)
-  await user.paste('a'.repeat(81))
+  await user.paste('a'.repeat(topicLength + 1))
   await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
   expect(topics).toBeInvalid()
+  expect(topics).toHaveFocus()
   expect(topics).toHaveAccessibleDescription(
     /80 characters each. Use fewer or shorter topics/,
   )
+
+  await user.keyboard('{End}{Backspace}')
+
+  expect(topics).toHaveValue('a'.repeat(topicLength))
+  expect(topics).toBeValid()
+  expect(topics).toHaveAccessibleDescription(/80 characters each\.$/)
+  expect(
+    screen.queryByText('Use fewer or shorter topics.'),
+  ).not.toBeInTheDocument()
 })
 
 it('reopens mixed-language topics and a personal note alongside the original answer', async () => {
@@ -128,7 +138,7 @@ it('shows one matching question across topic and unanswered filters and restores
   expect(screen.getByRole('link', { name: answered.question })).toBeVisible()
 })
 
-it('identifies the missing author and locator when saving an incomplete citation', async () => {
+it('focuses the first missing citation field and identifies both missing fields', async () => {
   const saved = buildSavedQuestion()
   server.use(http.get(questions, () => HttpResponse.json([saved])))
   const { user } = renderStudyLibraryPage(
@@ -142,6 +152,7 @@ it('identifies the missing author and locator when saving an incomplete citation
 
   expect(book).toBeValid()
   const author = screen.getByRole('textbox', { name: 'Author' })
+  expect(author).toHaveFocus()
   expect(author).toBeInvalid()
   expect(author).toHaveAccessibleDescription(
     'Enter a book, author and locator.',
@@ -151,6 +162,10 @@ it('identifies the missing author and locator when saving an incomplete citation
   await user.type(author, 'Author')
 
   expect(author).toBeValid()
+
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+  expect(screen.getByRole('textbox', { name: 'Locator' })).toHaveFocus()
 })
 
 it('shows a supplied book citation, quotation and memory cue after editing an uncited answer', async () => {
@@ -204,6 +219,32 @@ it('shows a supplied book citation, quotation and memory cue after editing an un
   expect(
     within(screen.getByRole('region', { name: 'Memory cue' })).getByText(cue),
   ).toBeVisible()
+})
+
+it('focuses an unsupported source URL and clears its error after correction', async () => {
+  const saved = buildSavedQuestion()
+  server.use(http.get(questions, () => HttpResponse.json([saved])))
+  const { user } = renderStudyLibraryPage(
+    `/study-library/?question=${saved.id}`,
+  )
+
+  await user.click(await screen.findByRole('button', { name: 'Edit question' }))
+  const source = screen.getByRole('textbox', { name: 'Source URL' })
+  await user.type(source, 'ftp://example.test/book')
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+  expect(source).toHaveFocus()
+  expect(source).toBeInvalid()
+  expect(source).toHaveAccessibleDescription(
+    'Enter an HTTP or HTTPS link without sign-in credentials.',
+  )
+
+  await user.keyboard('{Control>}a{/Control}')
+  await user.paste('https://example.test/book')
+
+  expect(source).toBeValid()
+  expect(source).not.toHaveAccessibleDescription()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
 it('reopens a supplied URL citation as an unchecked link', async () => {

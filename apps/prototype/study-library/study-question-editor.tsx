@@ -5,6 +5,7 @@ import {
   citationLength,
   type StudyQuestion,
   questionLimit,
+  questionSchema,
   type QuestionUpdate,
   topicLength,
   topicLimit,
@@ -12,6 +13,21 @@ import {
 import { citationUrlSchema } from './study-source-url'
 
 const citationFields = ['Book', 'Author', 'Locator']
+
+function parseTopics(value: string) {
+  const topics = value
+    .split(/[,،]/u)
+    .map((topic) => topic.trim())
+    .filter(Boolean)
+
+  return questionSchema.shape.topics.unwrap().safeParse([...new Set(topics)])
+}
+
+function focusField(form: HTMLFormElement, name: string) {
+  const field = form.elements.namedItem(name)
+
+  if (field instanceof HTMLInputElement) field.focus()
+}
 
 function getMissingFields(form: HTMLFormElement) {
   const fields = new FormData(form)
@@ -39,6 +55,7 @@ export function StudyQuestionEditor({
   const [urlError, setUrlError] = useState(false)
   const title = useRef<HTMLInputElement>(null)
   const editButton = useRef<HTMLButtonElement>(null)
+  const saveButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (question) title.current?.focus()
@@ -57,6 +74,12 @@ export function StudyQuestionEditor({
   }
 
   const conflict = question?.answer_revision !== latest.answer_revision
+  const retry = failed && !conflict
+
+  useEffect(() => {
+    if (retry && !busy && document.activeElement === document.body)
+      saveButton.current?.focus()
+  }, [retry, busy])
 
   async function saveChanges(form: HTMLFormElement) {
     if (!question || busy || conflict) return
@@ -64,15 +87,6 @@ export function StudyQuestionEditor({
     const fields = new FormData(form)
     const displayTitle = String(fields.get('title') ?? '').trim() || null
     const answer = String(fields.get('answer') ?? '').trim() || null
-    const rawTopics = String(fields.get('topics') ?? '')
-    const topics = Array.from(
-      new Set(
-        rawTopics
-          .split(/[,،]/u)
-          .map((topic) => topic.trim())
-          .filter(Boolean),
-      ),
-    )
     const personalNote = String(fields.get('note') ?? '').trim() || null
     const quotation = String(fields.get('quotation') ?? '').trim()
     const memoryCue = String(fields.get('memory-cue') ?? '').trim()
@@ -85,13 +99,16 @@ export function StudyQuestionEditor({
     const missingFields = getMissingFields(form)
     setMissing(missingFields)
 
-    if (missingFields.length) {
+    if (missingFields[0]) {
+      focusField(form, missingFields[0].toLowerCase())
       return
     }
 
     const parsedUrl = url ? citationUrlSchema.safeParse(url) : undefined
+
     if (parsedUrl && !parsedUrl.success) {
       setUrlError(true)
+      focusField(form, 'source-url')
       return
     }
 
@@ -101,14 +118,15 @@ export function StudyQuestionEditor({
       quotation !== (question.answer_support?.quotation ?? '') ||
       memoryCue !== (question.answer_support?.memory_cue ?? '')
 
-    if (
-      topics.length > topicLimit ||
-      topics.some((topic) => topic.length > topicLength)
-    ) {
+    const parsedTopics = parseTopics(String(fields.get('topics') ?? ''))
+
+    if (!parsedTopics.success) {
       setTopicError(true)
+      focusField(form, 'topics')
       return
     }
 
+    const topics = parsedTopics.data
     const changes: QuestionUpdate = {
       ...(displayTitle !== (question.display_title ?? null) && {
         display_title: displayTitle,
@@ -178,7 +196,6 @@ export function StudyQuestionEditor({
     )
   }
 
-  const retry = failed && !conflict
   const saveLabel = retry ? 'Retry changes' : 'Save changes'
 
   return (
@@ -294,6 +311,14 @@ export function StudyQuestionEditor({
           type="url"
           maxLength={2048}
           aria-invalid={urlError}
+          onChange={({ currentTarget }) => {
+            if (!urlError) return
+
+            const value = currentTarget.value.trim()
+
+            if (!value || citationUrlSchema.safeParse(value).success)
+              setUrlError(false)
+          }}
           aria-describedby={urlError ? 'study-source-url-error' : undefined}
           disabled={busy}
         />
@@ -314,6 +339,10 @@ export function StudyQuestionEditor({
           dir="auto"
           defaultValue={question.topics?.join(', ') ?? ''}
           aria-invalid={topicError}
+          onChange={({ currentTarget }) => {
+            if (topicError)
+              setTopicError(!parseTopics(currentTarget.value).success)
+          }}
           aria-describedby={
             topicError
               ? 'study-topic-help study-topic-error'
@@ -360,6 +389,7 @@ export function StudyQuestionEditor({
 
       <div className="flex flex-wrap gap-2">
         <Button
+          ref={saveButton}
           icon={retry ? 'retry' : undefined}
           size="compact"
           type="submit"

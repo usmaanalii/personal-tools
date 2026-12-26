@@ -14,6 +14,8 @@
 
 1. In **Library**, search for part of the question or a reference such as `1:1`. Tap the result.
 2. Tap **Edit question** to correct the answer or add a source. Save, then open **Superseded answers** to see an earlier answer. Use **Add follow-up** for a separate linked question.
+   - If a citation, source URL or topic needs correcting, focus moves to the field. Correct it to clear the error.
+   - If saving fails, your edits stay in the form. Focus moves to **Retry changes** unless you moved elsewhere.
 3. To import instead, tap **Paste a ChatGPT answer** in **Library**. Follow the capture instructions, paste the JSON and tap **Preview answer**.
 4. If the JSON is invalid, focus returns to **Capture JSON**. Edit the text to clear the error and try again. A successful preview focuses **Question**. If you moved to another control while waiting, focus stays there.
 5. Check the matched words and image descriptions, then tap **Save imported answer**.
