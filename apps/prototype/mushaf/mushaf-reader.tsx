@@ -1,5 +1,5 @@
 import { Button, IconButton } from '@scratch-pages/ui'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   MushafPage,
   type MushafWordActivation,
@@ -57,6 +57,7 @@ export default function MushafReader() {
   const focusRevealedControls = useRef(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const closeDetails = useRef<HTMLButtonElement>(null)
+  const historyFocus = useRef<Element>(null)
 
   useEffect(() => {
     if (selection?.keyboard)
@@ -87,6 +88,7 @@ export default function MushafReader() {
     function restoreLocation() {
       const restored = readLocation(foundation.pageCount)
 
+      historyFocus.current = document.activeElement
       window.history.replaceState(window.history.state, '', restored.url)
       setLocation(restored)
       setEntered(String(restored.number))
@@ -98,11 +100,29 @@ export default function MushafReader() {
     return () => window.removeEventListener('popstate', restoreLocation)
   }, [foundation.pageCount])
 
+  useLayoutEffect(() => {
+    const previous = historyFocus.current
+    historyFocus.current = null
+
+    if (!previous) return
+    if (previous.isConnected && !previous.matches(':disabled')) return
+
+    const active = document.activeElement
+
+    if (active === previous || active === document.body) focusReader()
+  })
+
   useEffect(() => {
     if (location.notices.length && window.location.href !== location.url.href) {
       window.history.replaceState(window.history.state, '', location.url)
     }
   }, [location])
+
+  function focusReader() {
+    const target = heading.current ?? controlsToggle.current
+
+    target?.focus({ preventScroll: true })
+  }
 
   function changePage(
     page: number,
@@ -289,11 +309,7 @@ export default function MushafReader() {
             setControlsOpen(false)
             if (page !== undefined) changePage(page)
           }}
-          onRetry={() =>
-            (heading.current ?? controlsToggle.current)?.focus({
-              preventScroll: true,
-            })
-          }
+          onRetry={focusReader}
           highlightedWords={selection ? [selection.ref] : undefined}
           onWordActivate={(next) => {
             if (notices.length > 0) {

@@ -8,6 +8,8 @@
 2. Enter `19` in **Page number** and tap **Go**. Close the controls with **×** to see the whole page.
 3. Swipe right for page 20 or left for the previous page.
 
+Use **Back** or **Forward** to revisit a page. If the focused control disappears or becomes disabled, keyboard focus moves to the reader heading when the controls are open, or to **Show page controls** when they’re closed.
+
 ![Page controls with Tarteel / QUL and page 19 selected](screenshots/pages.png)
 
 ## Identify a word
