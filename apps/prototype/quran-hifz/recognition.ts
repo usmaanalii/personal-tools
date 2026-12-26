@@ -1,6 +1,6 @@
 import type { WordReference } from '@prototype/src/features/mushaf/mushaf-page'
 
-const categories = ['Mistake', 'Peek', 'Tashkeel'] as const
+export const categories = ['Mistake', 'Peek', 'Tashkeel'] as const
 
 export type Mark = {
   readonly kind: (typeof categories)[number]

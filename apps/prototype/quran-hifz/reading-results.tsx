@@ -1,0 +1,106 @@
+import { type BookPage, describePage, pageKey, entry } from './enrolment'
+import type { CompletionSave } from './recitations'
+import { detail, primaryButton, subheading } from './recitation-styles'
+import { scoreMarks, getPracticeDeadline } from './practice'
+import { getToday } from './schedule'
+
+export function ReadingResults({
+  pages,
+  save,
+}: {
+  readonly pages: readonly BookPage[]
+  readonly save: CompletionSave
+}) {
+  const results = pages.flatMap((page) =>
+    page.completions.map((read) => ({ page, read })),
+  )
+
+  if (!results.length) return null
+
+  return (
+    <section className={detail} aria-label="Reading results">
+      <h3 className={subheading}>Reading results</h3>
+
+      {results.map(({ page, read }) => {
+        const { score, reason } = read.marks?.length
+          ? scoreMarks(read.marks)
+          : { score: read.mistakes, reason: 'Manual count' }
+        const due = score >= 3
+        const count = read.repetitions ?? 0
+        const deadline = getPracticeDeadline(page, read)
+        const incomplete =
+          getToday() > deadline ||
+          page.completions.some(
+            (other) => other.scheduled_date > read.scheduled_date,
+          )
+        const failed =
+          save.isError &&
+          save.variables.scheduled_date === read.scheduled_date &&
+          pageKey(save.variables) === pageKey(page)
+        const action = failed ? 'Retry repetition' : 'Log repetition'
+        const label = `${describePage(page)}, started ${page.start_date}, scheduled ${read.scheduled_date}`
+
+        return (
+          <article
+            key={pageKey(page) + read.scheduled_date}
+            aria-label={label}
+            className="grid justify-items-start gap-2 border-0 border-b border-solid border-book-rule py-3"
+          >
+            <span>
+              {describePage(page)} · {read.scheduled_date}
+            </span>
+
+            <strong>
+              Count {read.mistakes} · Score {score}
+            </strong>
+
+            <span>
+              {reason} · {due ? 'Score reached 3' : 'No extra practice'}
+            </span>
+
+            {due && count === 3 && (
+              <span role="status">3 of 3 repetitions · Practice complete</span>
+            )}
+
+            {due && count < 3 && incomplete && (
+              <span>
+                {count} of 3 repetitions · {3 - count} incomplete
+              </span>
+            )}
+
+            {due && count < 3 && !incomplete && (
+              <>
+                <span role="status">
+                  {count} of 3 repetitions · By {deadline}
+                </span>
+
+                {failed && (
+                  <p role="alert">
+                    Couldn’t confirm this repetition. Retry to check the saved
+                    count.
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  disabled={save.isPending}
+                  onClick={() =>
+                    save.mutate({
+                      ...entry.parse(page),
+                      ...read,
+                      repetitions: count + 1,
+                    })
+                  }
+                  aria-label={`${action} for ${label}`}
+                  className={primaryButton}
+                >
+                  {action}
+                </button>
+              </>
+            )}
+          </article>
+        )
+      })}
+    </section>
+  )
+}

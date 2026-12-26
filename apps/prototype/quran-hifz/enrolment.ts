@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { getToday } from './schedule'
+import { currentMark } from './practice'
 import { getChapters } from '../src/features/quran/quran-api'
 import { getSupabaseConfig } from '../src/app/supabase-config'
 import { createQulSource, validPage } from '../src/features/mushaf/mushaf-pages'
@@ -33,6 +34,8 @@ export const completion = z.object({
   scheduled_date: z.iso.date(),
   completed_date: z.iso.date(),
   mistakes: z.int32().nonnegative(),
+  marks: currentMark.array().optional(),
+  repetitions: z.int().min(0).max(3).optional(),
 })
 
 const bookPage = entry.extend({
@@ -62,6 +65,26 @@ async function requestPages(
       ? 'prototype_hifz_completions'
       : 'prototype_hifz_pages'
   const url = new URL(`/rest/v1/${table}`, config.supabaseUrl)
+  const repetitions =
+    record && 'repetitions' in record && typeof record.repetitions === 'number'
+      ? record.repetitions
+      : undefined
+
+  if (record && 'scheduled_date' in record && repetitions !== undefined) {
+    const identity = {
+      ...entry.parse(record),
+      user_id: accountId,
+      scheduled_date: record.scheduled_date,
+    }
+
+    for (const [key, value] of Object.entries(identity)) {
+      const filter = Array.isArray(value) ? `{${value.join(',')}}` : value
+
+      url.searchParams.set(key, `eq.${filter}`)
+    }
+
+    url.searchParams.set('repetitions', `eq.${repetitions - 1}`)
+  }
 
   if ('offset' in options) {
     url.searchParams.set('user_id', `eq.${accountId}`)
@@ -77,16 +100,18 @@ async function requestPages(
     url.searchParams.set('offset', String(options.offset))
   }
 
+  const method = record ? 'POST' : 'GET'
+  const body = record ? JSON.stringify({ ...record, user_id: accountId }) : null
   const response = await fetch(url, {
     signal: 'signal' in options ? options.signal : null,
-    method: record ? 'POST' : 'GET',
+    method: repetitions === undefined ? method : 'PATCH',
     headers: {
       authorization: `Bearer ${await getToken(accountId)}`,
       apikey: config.supabasePublishableKey,
       Prefer: record ? 'resolution=ignore-duplicates' : 'count=exact',
       'Content-Type': 'application/json',
     },
-    body: record ? JSON.stringify({ ...record, user_id: accountId }) : null,
+    body: repetitions === undefined ? body : JSON.stringify({ repetitions }),
   })
   if (!response.ok) throw new Error('Book request failed')
 
@@ -211,6 +236,16 @@ function precedes(
 ) {
   return (
     chapter < otherChapter || (chapter === otherChapter && verse < otherVerse)
+  )
+}
+
+export function containsWord(record: Entry, ref: string) {
+  const verse = parseReference(ref.split(':').slice(0, 2).join(':'))
+
+  return (
+    verse &&
+    !precedes(verse, record.first_aayah) &&
+    !precedes(record.last_aayah, verse)
   )
 }
 

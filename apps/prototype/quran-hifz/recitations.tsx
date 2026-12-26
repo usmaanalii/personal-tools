@@ -10,8 +10,10 @@ import {
   hasRepeatedPassage,
   pageKey,
 } from './enrolment'
-import { detail, field, primaryButton, subheading } from './recitation-styles'
+import { detail, primaryButton, subheading } from './recitation-styles'
+import { ReadingForm } from './reading-form'
 import { buildSchedule } from './schedule'
+import { ReadingResults } from './reading-results'
 
 export type CompletionSave = UseMutationResult<void, Error, CompletedEntry>
 
@@ -101,21 +103,17 @@ export function Recitations({
               key={pageKey(record) + date}
               className="border-0 border-b border-solid border-book-rule py-3"
             >
-              <form
-                aria-label={label}
-                className="flex flex-wrap items-end justify-between gap-2"
-                onSubmit={(event) => {
-                  event.preventDefault()
-
-                  const form = event.currentTarget
-                  const fields = new FormData(form)
-
+              <ReadingForm
+                label={label}
+                record={record}
+                disabled={save.isPending}
+                onComplete={(form, result) => {
                   save.mutate(
                     {
                       ...entry.parse(record),
                       scheduled_date: date,
                       completed_date: today,
-                      mistakes: Number(fields.get('mistakes')),
+                      ...result,
                     },
                     {
                       onSuccess: () => {
@@ -124,6 +122,18 @@ export function Recitations({
                     },
                   )
                 }}
+                submit={
+                  <button
+                    type="submit"
+                    ref={status === 'error' ? focusRetry : undefined}
+                    className={primaryButton}
+                    disabled={save.isPending}
+                    aria-label={`${action} ${label}`}
+                  >
+                    <Icon name={status === 'error' ? 'retry' : 'check'} />{' '}
+                    {action}
+                  </button>
+                }
               >
                 <div className="grid gap-1">
                   <span>{passage}</span>
@@ -143,43 +153,19 @@ export function Recitations({
                   </span>
                 </div>
 
-                <div className="flex items-end gap-3">
-                  <label className={field}>
-                    Mistakes
-                    <input
-                      aria-label={`Mistakes for ${label}`}
-                      disabled={save.isPending}
-                      type="number"
-                      name="mistakes"
-                      min="0"
-                      placeholder="0"
-                      className="w-20"
-                    />
-                  </label>
-
-                  <button
-                    type="submit"
-                    ref={status === 'error' ? focusRetry : undefined}
-                    className={primaryButton}
-                    disabled={save.isPending}
-                    aria-label={`${action} ${label}`}
-                  >
-                    <Icon name={status === 'error' ? 'retry' : 'check'} />{' '}
-                    {action}
-                  </button>
-                </div>
-
                 {status === 'error' && (
                   <p role="alert" className="m-0 w-full text-book-mark">
                     Couldn’t confirm this recitation. Retry to check the saved
                     count.
                   </p>
                 )}
-              </form>
+              </ReadingForm>
             </li>
           )
         })}
       </ul>
+
+      <ReadingResults pages={pages} save={save} />
     </section>
   )
 }

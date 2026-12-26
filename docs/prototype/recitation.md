@@ -20,7 +20,17 @@ Enter a mistake count or leave it blank for zero, then choose **Complete**. The 
 
 If the save fails, **Retry save** keeps the count you entered. If the first request already succeeded, the ledger shows the count saved by that request. If you move focus to the page menu while the book reloads or saves an entry, focus stays there.
 
+## Score a reading and log practice
+
+A manual count has the same score. To record details, choose **Mark words** and add each current mistake, peek or tashkeel mark by word reference. Select a history colour only if a highlight covers that word. Adding the same reference again replaces its mark.
+
+Adjacent marked words in one aayah count as one run, even when the kind changes. A correct word or a new aayah starts a separate run. Each run contributes once, using the strongest highlight on its marked words. The provisional weights are 1 for no highlight, 1.25 for green, 1.5 for yellow and 2 for red. Two separate yellow runs give a count of 2 and a score of 3. The calendar keeps the original count.
+
+At a score of 3 or more, **Reading results** offers three repetitions. Finish by the earlier of two calendar days after completion and the day before the next scheduled reading. If the next reading is already due, practise today before completing it. You can split the repetitions any way you like. The next reading for that enrolment supersedes unfinished practice without changing the schedule.
+
 ## Set up and verify saves
+
+Apply `20261226195600_hifz_practice.sql` before releasing the updated client. The ledger reads the marks and repetition total on each completion. Only the learner can log practice. The client updates the repetition total only when the previous count still matches, then reads the book again to confirm it. Retrying a lost response cannot add the same repetition twice.
 
 Apply the Supabase migrations before deploying. The app uses the existing Prototype account configuration. Each learner can read and add only their own passages in `prototype_hifz_pages` and readings in `prototype_hifz_completions`. QUL reads bundled word references. Set `VITE_QURAN_COM_MUSHAF_HOSTED_URL` for Foundation pages beyond page 1. Edited passages use the Quran Reader chapter catalogue to check the aayah numbers.
 

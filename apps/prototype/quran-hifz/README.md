@@ -49,3 +49,19 @@ If the book can’t open, tap **Retry**. The calendar stays hidden when the save
 1. Under **Recitations**, find the passage and scheduled date. Missed readings stay listed separately.
 2. Recite it, enter the mistake count or leave it blank for zero, then tap **Complete**.
 3. Check the count under the scheduled date. Use **Previous week** or **Next week** to review the calendar. If saving fails, the count stays in the form. Focus moves to **Retry save** unless you moved elsewhere.
+
+## Record marked words
+
+1. In a scheduled reading, tap **Mark words**. Enter the surah, aayah and word number, for example `2:2:1`.
+2. Choose **Mistake**, **Peek** or **Tashkeel**. If that word also has a historical highlight, choose its colour under **History**. Tap **Add mark**.
+3. Repeat for each marked word. Check the count and score before you tap **Complete**. Use **Remove** to correct a mark. **Manual count** clears the marks.
+
+![Two yellow marks separated by a correct word give a count of 2 and a score of 3](screenshots/marks.png)
+
+## Log extra practice
+
+1. Under **Reading results**, check why practice is due. A score of 3 or more gives you three repetitions.
+2. Tap **Log repetition** after each reading. You can do all three today or spread them over the time shown. If saving fails, tap **Retry repetition**.
+3. Reopen the book to check your total. The next scheduled reading stays on time. Any repetitions left when you complete it or pass the deadline appear as incomplete.
+
+![Reading results showing one of three repetitions saved and the practice deadline](screenshots/repetitions.png)

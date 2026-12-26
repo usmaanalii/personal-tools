@@ -55,7 +55,12 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
         const key = pageKey(record)
         const saved = updated.find((page) => pageKey(page) === key)
 
-        if (!saved || !getCompletion(saved, record.scheduled_date))
+        const confirmed = saved && getCompletion(saved, record.scheduled_date)
+
+        if (
+          !confirmed ||
+          (confirmed.repetitions ?? 0) < (record.repetitions ?? 0)
+        )
           throw new Error('Missing saved recitation')
 
         queryClient.setQueryData(book.queryKey, updated)

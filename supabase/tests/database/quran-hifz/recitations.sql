@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(4);
+select plan(7);
 
 insert into auth.users (id) values
   ('22800000-0000-4000-8000-000000000001'),
@@ -54,6 +54,34 @@ select throws_ok(
      ('22800000-0000-4000-8000-000000000002', 'qul-1421h', 2, array[2,1], array[2,5],
       date '2026-12-20', date '2026-12-22', date '2026-12-22', 0) $$,
   '42501', null, 'A learner cannot complete a reading for another account'
+);
+
+insert into public.prototype_hifz_completions
+select *, date '2026-12-23', date '2026-12-23', 2,
+  '[{"ref":"2:2:1","kind":"Peek","history":"Red"},{"ref":"2:2:3","kind":"Mistake"}]'::jsonb
+from public.prototype_hifz_pages;
+
+update public.prototype_hifz_completions set repetitions = 1 where scheduled_date = '2026-12-23';
+
+select results_eq(
+  $$ select mistakes, marks->0->>'history', repetitions
+     from public.prototype_hifz_completions order by scheduled_date $$,
+  $$ values (2, null::text, 0), (0, null, 0), (2, 'Red', 1) $$,
+  'The learner retains raw counts, highlights and practice on their own readings'
+);
+
+select throws_ok(
+  $$ update public.prototype_hifz_completions set mistakes = 0 $$,
+  '42501', null, 'Logging repetitions does not grant permission to change the original count'
+);
+
+set local request.jwt.claim.sub = '22800000-0000-4000-8000-000000000002';
+update public.prototype_hifz_completions set repetitions = 2;
+
+set local request.jwt.claim.sub = '22800000-0000-4000-8000-000000000001';
+select is(
+  (select repetitions from public.prototype_hifz_completions where scheduled_date = '2026-12-23'),
+  1, 'Logging repetitions in another account leaves this learner’s practice unchanged'
 );
 
 select * from finish();

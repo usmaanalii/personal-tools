@@ -79,7 +79,7 @@ it('shows both enrolments when the book loads one at a time', async () => {
         query.get('order') !==
           'start_date.desc,page.asc,edition.asc,first_aayah.asc,last_aayah.asc' ||
         query.get('select') !==
-          'edition,page,first_aayah,last_aayah,start_date,completions:prototype_hifz_completions(scheduled_date,completed_date,mistakes)' ||
+          'edition,page,first_aayah,last_aayah,start_date,completions:prototype_hifz_completions(scheduled_date,completed_date,mistakes,marks,repetitions)' ||
         query.get('limit') !== '100' ||
         request.headers.get('prefer') !== 'count=exact' ||
         !records[offset]

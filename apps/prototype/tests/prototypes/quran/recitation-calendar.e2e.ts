@@ -150,3 +150,25 @@ test('keeps the 22 December completion in its original column after reloading in
   await expect(completed).toHaveJSProperty('cellIndex', column)
   await expect(completed).toHaveText(/2026-12-22/)
 })
+
+test('hides the manual count when the word editor opens in the built ledger', async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-21T12:00:00'))
+  await mockGoogleSignIn(page, new URL('quran/', baseURL).href, 'marks-fixture')
+  await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
+    route.fulfill({ headers: bookHeaders, json: [buildBookPage()] }),
+  )
+
+  await openSignedInBook(page)
+  const count = page.getByLabel(/Mistakes for/)
+  await expect(count).toBeVisible()
+
+  await page.getByRole('button', { name: 'Mark words' }).click()
+
+  await expect(
+    page.getByRole('textbox', { name: 'Word reference' }),
+  ).toBeFocused()
+  await expect(count).toBeHidden()
+})

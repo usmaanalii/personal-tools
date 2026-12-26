@@ -173,6 +173,8 @@ Table
 | <code>scheduled_date</code> | <code>date</code> | — | No |
 | <code>completed_date</code> | <code>date</code> | — | No |
 | <code>mistakes</code> | <code>integer</code> | <code>0</code> | No |
+| <code>marks</code> | <code>jsonb</code> | <code>&#x27;[]&#x27;::jsonb</code> | No |
+| <code>repetitions</code> | <code>integer</code> | <code>0</code> | No |
 
 ### Constraints
 
@@ -181,7 +183,9 @@ Table
 | <code>completion_order</code> | <code>CHECK ((completed_date &gt;= scheduled_date))</code> |
 | <code>enrolled_passage</code> | <code>FOREIGN KEY (user_id, edition, page, first_aayah, last_aayah, start_date) REFERENCES public.prototype_hifz_pages(user_id, edition, page, first_aayah, last_aayah, start_date) ON DELETE CASCADE</code> |
 | <code>nonnegative_mistakes</code> | <code>CHECK ((mistakes &gt;= 0))</code> |
+| <code>prototype_hifz_completions_marks_check</code> | <code>CHECK ((jsonb_typeof(marks) = &#x27;array&#x27;::text))</code> |
 | <code>prototype_hifz_completions_pkey</code> | <code>PRIMARY KEY (user_id, edition, page, first_aayah, last_aayah, start_date, scheduled_date)</code> |
+| <code>prototype_hifz_completions_repetitions_check</code> | <code>CHECK (((repetitions &gt;= 0) AND (repetitions &lt;= 3)))</code> |
 
 ### Indexes
 
@@ -196,6 +200,7 @@ Enabled: Yes. Forced for owner: No.
 | Policy | Mode | Command | Roles | Using | With check |
 | --- | --- | --- | --- | --- | --- |
 | <code>Learners complete their recitations</code> | <code>PERMISSIVE</code> | <code>INSERT</code> | <code>authenticated</code> | — | <code>(user_id = ( SELECT auth.uid() AS uid))</code> |
+| <code>Learners log their own repetitions</code> | <code>PERMISSIVE</code> | <code>UPDATE</code> | <code>authenticated</code> | <code>(user_id = ( SELECT auth.uid() AS uid))</code> | <code>(user_id = ( SELECT auth.uid() AS uid))</code> |
 | <code>Learners read their completions</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>authenticated</code> | <code>(user_id = ( SELECT auth.uid() AS uid))</code> | — |
 
 ## <code>public.prototype_hifz_pages</code>
@@ -477,6 +482,7 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Column</code> | <code>public.design_history__decisions.question_id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.design_history__decisions.rationale</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.design_history__decisions.record_id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_hifz_completions.repetitions</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Column</code> | <code>public.prototype_study_questions.aayah</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.prototype_study_questions.answer</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.prototype_study_questions.answer</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |

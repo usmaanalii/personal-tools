@@ -1,0 +1,323 @@
+import { screen, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+import { expect, it } from 'vitest'
+import { server } from '../src/test-server'
+import { completion } from './enrolment'
+import {
+  account,
+  backend,
+  bookResponse,
+  endpoint,
+  openBook,
+  setToday,
+} from './test-utils/book'
+import { buildBookPage } from './test-utils/book-page'
+import { scoreMarks } from './practice'
+
+it('counts adjacent marks once per aayah and starts a new run after a correct word', () => {
+  const result = scoreMarks([
+    { ref: '2:2:4', kind: 'Peek' },
+    { ref: '2:2:1', kind: 'Mistake' },
+    { ref: '2:2:2', kind: 'Tashkeel' },
+    { ref: '2:3:5', kind: 'Tashkeel' },
+  ])
+
+  expect(result).toMatchObject({ mistakes: 3, score: 3 })
+})
+
+it('adds only the strongest overlapping highlight in each run to the score', () => {
+  const result = scoreMarks([
+    { ref: '2:2:9', kind: 'Peek', history: 'Green' },
+    { ref: '2:2:10', kind: 'Mistake', history: 'Red' },
+    { ref: '2:2:12', kind: 'Tashkeel', history: 'Yellow' },
+    { ref: '2:3:1', kind: 'Peek', history: 'Green' },
+  ])
+
+  expect(result).toMatchObject({ mistakes: 3, score: 4.75 })
+})
+
+const readings = `${backend}/rest/v1/prototype_hifz_completions`
+
+it('shows unweighted manual scores and offers three same-day repetitions only at three or more', async () => {
+  const today = '2026-12-21'
+  const pages = [0, 2, 3, 4].map((mistakes) =>
+    buildBookPage({
+      last_aayah: [2, mistakes + 1],
+      completions: [{ scheduled_date: today, completed_date: today, mistakes }],
+    }),
+  )
+
+  setToday(today)
+  server.use(http.get(endpoint, () => bookResponse(pages)))
+
+  openBook()
+
+  const results = within(
+    await screen.findByRole('region', { name: 'Reading results' }),
+  )
+
+  expect(results.getByText('Count 0 · Score 0')).toBeVisible()
+  expect(results.getByText('Count 2 · Score 2')).toBeVisible()
+  expect(results.getAllByText('Manual count · No extra practice')).toHaveLength(
+    2,
+  )
+  expect(results.getByText('Count 3 · Score 3')).toBeVisible()
+  expect(results.getByText('Count 4 · Score 4')).toBeVisible()
+  expect(results.getAllByText('Manual count · Score reached 3')).toHaveLength(2)
+  expect(
+    results.getAllByText('0 of 3 repetitions · By 2026-12-21'),
+  ).toHaveLength(2)
+  expect(
+    results.getAllByRole('button', { name: /Log repetition/ }),
+  ).toHaveLength(2)
+})
+
+it('saves two recurring runs as two mistakes and explains why their score of three triggers practice', async () => {
+  const today = '2026-12-21'
+  const page = buildBookPage()
+  const saved: unknown[] = []
+  setToday(today)
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      const selection = new URL(request.url).searchParams.get('select')
+
+      return bookResponse([
+        { ...page, completions: selection?.includes('marks') ? saved : [] },
+      ])
+    }),
+    http.post(readings, async ({ request }) => {
+      saved.push(await request.json())
+
+      return new HttpResponse(null, { status: 201 })
+    }),
+  )
+
+  const { user } = openBook()
+  const form = within(await screen.findByRole('form', { name: /scheduled/ }))
+
+  await user.click(form.getByRole('button', { name: 'Mark words' }))
+  const word = form.getByLabelText('Word reference')
+  await user.type(word, '2:2:1')
+  await user.selectOptions(form.getByLabelText('History'), 'Yellow')
+  await user.click(form.getByRole('button', { name: 'Add mark' }))
+  await user.type(word, '2:2:3')
+  await user.selectOptions(form.getByLabelText('Mark'), 'Peek')
+  await user.selectOptions(form.getByLabelText('History'), 'Yellow')
+  await user.click(form.getByRole('button', { name: 'Add mark' }))
+  await user.click(form.getByRole('button', { name: /Complete/ }))
+
+  expect(await screen.findByText('Count 2 · Score 3')).toBeVisible()
+  expect(
+    screen.getByText('Yellow ×1.5 + Yellow ×1.5 · Score reached 3'),
+  ).toBeVisible()
+  expect(screen.getByRole('button', { name: /Log repetition/ })).toBeVisible()
+  expect(saved).toEqual([
+    expect.objectContaining({
+      mistakes: 2,
+      marks: [
+        { ref: '2:2:1', kind: 'Mistake', history: 'Yellow' },
+        { ref: '2:2:3', kind: 'Peek', history: 'Yellow' },
+      ],
+    }),
+  ])
+})
+
+it('confirms one repetition after a lost response and retry, then restores all three after reopening', async () => {
+  const today = '2026-12-21'
+  const page = buildBookPage()
+  const attempts: unknown[] = []
+  setToday(today)
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      const selection = new URL(request.url).searchParams.get('select')
+      const repetitions = selection?.includes('repetitions')
+        ? attempts.at(-1)
+        : 0
+
+      return bookResponse([
+        {
+          ...page,
+          completions: [
+            {
+              scheduled_date: today,
+              completed_date: today,
+              mistakes: 3,
+              repetitions: repetitions ?? 0,
+            },
+          ],
+        },
+      ])
+    }),
+    http.patch(readings, async ({ request }) => {
+      const params = Object.fromEntries(new URL(request.url).searchParams)
+
+      expect(request.headers.get('authorization')).toBe('Bearer learner-token')
+      expect(params).toMatchObject({
+        user_id: `eq.${account}`,
+        edition: `eq.${page.edition}`,
+        page: 'eq.2',
+        first_aayah: 'eq.{2,1}',
+        last_aayah: 'eq.{2,5}',
+        start_date: `eq.${page.start_date}`,
+        scheduled_date: `eq.${today}`,
+      })
+
+      const body = await request.json()
+      expect(body).toEqual({ repetitions: expect.any(Number) })
+
+      attempts.push(
+        completion.pick({ repetitions: true }).parse(body).repetitions,
+      )
+
+      if (attempts.length === 1) return HttpResponse.error()
+
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+
+  const { user, unmount } = openBook()
+  const log = () => screen.findByRole('button', { name: /Log repetition/ })
+
+  await user.click(await log())
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    /confirm this repetition/,
+  )
+  expect(screen.getByText(/0 of 3 repetitions/)).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: /Retry repetition/ }))
+
+  expect(await screen.findByText(/1 of 3 repetitions/)).toBeVisible()
+
+  await user.click(await log())
+  await screen.findByText(/2 of 3 repetitions/)
+  await user.click(await log())
+
+  expect(
+    await screen.findByText('3 of 3 repetitions · Practice complete'),
+  ).toBeVisible()
+
+  unmount()
+  openBook()
+
+  expect(
+    await screen.findByText('3 of 3 repetitions · Practice complete'),
+  ).toBeVisible()
+  expect(attempts).toEqual([1, 1, 2, 3])
+  expect(screen.queryByRole('button', { name: /Log repetition/ })).toBeNull()
+})
+
+it('keeps one completed repetition and marks two incomplete after the next reading on the same day', async () => {
+  const today = '2026-12-22'
+  const earlier = {
+    scheduled_date: '2026-12-21',
+    completed_date: today,
+    mistakes: 4,
+    repetitions: 1,
+  }
+  const page = buildBookPage({ completions: [earlier] })
+
+  setToday(today)
+  server.use(
+    http.get(endpoint, () => bookResponse([page]), { once: true }),
+    http.post(readings, () => new HttpResponse(null, { status: 201 })),
+    http.get(endpoint, () =>
+      bookResponse([
+        {
+          ...page,
+          completions: [
+            { scheduled_date: today, completed_date: today, mistakes: 0 },
+            earlier,
+          ],
+        },
+      ]),
+    ),
+  )
+
+  const { user } = openBook()
+
+  expect(
+    await screen.findByText('1 of 3 repetitions · By 2026-12-22'),
+  ).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: /Complete .*Page 2/ }))
+
+  expect(
+    await screen.findByText('1 of 3 repetitions · 2 incomplete'),
+  ).toBeVisible()
+  expect(screen.getByText('Next due · 2026-12-23')).toBeVisible()
+  expect(screen.queryByRole('button', { name: /Log repetition/ })).toBeNull()
+})
+
+it('allows a second day of practice, stops before the next scheduled read and expires after two days', async () => {
+  const today = '2026-12-22'
+  const reading = (date: string) => ({
+    scheduled_date: date,
+    completed_date: date,
+    mistakes: 3,
+    repetitions: 2,
+  })
+  const pages = [
+    buildBookPage({
+      start_date: '2026-12-05',
+      completions: [reading('2026-12-20')],
+    }),
+    buildBookPage({
+      start_date: '2026-12-12',
+      completions: [reading('2026-12-20')],
+    }),
+    buildBookPage({
+      start_date: '2026-11-27',
+      completions: [reading('2026-12-19')],
+    }),
+  ]
+
+  setToday(today)
+  server.use(http.get(endpoint, () => bookResponse(pages)))
+
+  openBook()
+
+  const results = within(
+    await screen.findByRole('region', { name: 'Reading results' }),
+  )
+
+  expect(results.getByText('2 of 3 repetitions · By 2026-12-22')).toBeVisible()
+  expect(
+    results.getByRole('button', { name: /Log repetition/ }),
+  ).toHaveAccessibleName(/started 2026-12-05/)
+  expect(
+    results.getAllByText('2 of 3 repetitions · 1 incomplete'),
+  ).toHaveLength(2)
+})
+
+it('rejects words outside the passage and lets the reader remove a mark before returning to manual entry', async () => {
+  setToday('2026-12-21')
+  server.use(http.get(endpoint, () => bookResponse([buildBookPage()])))
+
+  const { user } = openBook()
+  const form = within(await screen.findByRole('form', { name: /scheduled/ }))
+
+  await user.click(form.getByRole('button', { name: 'Mark words' }))
+  const word = form.getByLabelText('Word reference')
+  await user.type(word, '2:6:1')
+  await user.click(form.getByRole('button', { name: 'Add mark' }))
+
+  expect(form.getByRole('alert')).toHaveTextContent(/2:1–2:5/)
+  expect(word).toHaveFocus()
+
+  await user.clear(word)
+  await user.type(word, '2:2:2')
+  await user.selectOptions(form.getByLabelText('History'), 'Red')
+  await user.click(form.getByRole('button', { name: 'Add mark' }))
+
+  expect(form.getByText('Count 1 · Score 2')).toBeVisible()
+  expect(form.queryByRole('alert')).toBeNull()
+
+  await user.click(form.getByRole('button', { name: 'Remove 2:2:2' }))
+
+  expect(form.getByText('Count 0 · Score 0')).toBeVisible()
+
+  await user.click(form.getByRole('button', { name: 'Manual count' }))
+
+  expect(form.getByRole('spinbutton', { name: /Mistakes/ })).toHaveFocus()
+})
