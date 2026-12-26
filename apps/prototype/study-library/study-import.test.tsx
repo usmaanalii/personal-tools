@@ -12,6 +12,7 @@ import {
   questions,
   renderStudyLibraryPage,
 } from './test-utils/study-library-testing'
+import { captureSample } from './study-import'
 
 it('shows one edited answer after repeating a pasted import', async () => {
   const entry = {
@@ -185,6 +186,34 @@ it('links only the verified references in an imported answer', async () => {
       'Example lexicon',
     ),
   ).toBeVisible()
+})
+
+it('focuses invalid Capture JSON, clears the error on edit and focuses Question on retry', async () => {
+  server.use(http.get(questions, () => HttpResponse.json([])))
+  const { user } = renderStudyLibraryPage('/study-library/?view=library')
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Paste a ChatGPT answer' }),
+  )
+
+  const input = screen.getByRole('textbox', { name: 'Capture JSON' })
+  await user.type(input, 'invalid')
+  await user.click(screen.getByRole('button', { name: 'Preview answer' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Paste one valid JSON object.',
+  )
+  expect(input).toBeInvalid()
+  expect(input).toHaveFocus()
+
+  await user.clear(input)
+
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(input).not.toBeInvalid()
+
+  await user.paste(captureSample)
+  await user.click(screen.getByRole('button', { name: 'Preview answer' }))
+
+  expect(await screen.findByRole('textbox', { name: 'Question' })).toHaveFocus()
 })
 
 it('flags invalid fields and discards the import on Cancel', async () => {

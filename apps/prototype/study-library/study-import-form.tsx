@@ -81,8 +81,17 @@ export function StudyImportForm({
     return () => preparation.current?.abort()
   }, [])
   useEffect(() => {
-    if (preview) questionInput.current?.focus()
-  }, [preview])
+    if (!preview && !errors.length) return
+
+    const active = document.activeElement
+
+    if (active !== document.body && !jsonInput.current?.form?.contains(active))
+      return
+
+    const target = preview ? questionInput.current : jsonInput.current
+
+    target?.focus()
+  }, [preview, errors])
 
   async function prepare(raw: string) {
     setPreview(undefined)
@@ -251,7 +260,11 @@ export function StudyImportForm({
           spellCheck={false}
           aria-invalid={Boolean(errors.length)}
           aria-describedby={errors.length ? 'study-import-errors' : undefined}
-          onChange={() => setPreview(undefined)}
+          onChange={() => {
+            setPreview(undefined)
+
+            if (errors.length) setErrors([])
+          }}
           disabled={busy || preparing || readingImage}
         />
 
@@ -271,13 +284,17 @@ export function StudyImportForm({
       {preview && (
         <form
           className="grid gap-3"
-          aria-label="Answer preview"
+          aria-labelledby="study-import-preview"
           onSubmit={(event) => {
             event.preventDefault()
             if (!busy && !readingImage)
               save(new FormData(event.currentTarget), preview)
           }}
         >
+          <h2 id="study-import-preview" className="sr-only">
+            Answer preview
+          </h2>
+
           <fieldset className="grid min-w-0 gap-2 border-0 p-0" disabled={busy}>
             <label htmlFor="study-import-question">Question</label>
 

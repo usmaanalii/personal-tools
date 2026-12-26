@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, expect, it } from 'vitest'
+import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import {
   getQulAssetUrl,
   mockPageFontAndGetRegistry,
@@ -48,6 +49,56 @@ async function previewAnswer(entry: Capture) {
 
   return user
 }
+
+it('introduces the answer preview with a level two heading above Sources', async () => {
+  await previewAnswer({
+    version: 1,
+    question: 'Which opening?',
+    summary: '',
+    explanation: 'Compare the openings.',
+    references: [],
+    sources: [],
+    qafWorks: [],
+  })
+
+  const preview = await screen.findByRole('form', { name: 'Answer preview' })
+
+  expect(within(preview).getAllByRole('heading').slice(0, 2)).toEqual([
+    within(preview).getByRole('heading', { level: 2, name: 'Answer preview' }),
+    within(preview).getByRole('heading', { level: 3, name: 'Sources' }),
+  ])
+})
+
+it('keeps focus on Page menu when the answer preview arrives', async () => {
+  const pending = Promise.withResolvers<Response>()
+  server.use(
+    http.get(
+      'https://study.example.test/functions/v1/quran-reader/v3/chapters',
+      () => pending.promise,
+    ),
+  )
+
+  const user = await previewAnswer({
+    version: 1,
+    question: 'Which opening?',
+    summary: '',
+    explanation: 'Compare the openings.',
+    references: [{ range: '1:1' }],
+    sources: [],
+    qafWorks: [],
+  })
+
+  const menu = screen.getByRole('button', { name: 'Page menu' })
+  await user.tab()
+  expect(menu).toHaveFocus()
+
+  pending.resolve(HttpResponse.json({ items: chapters }))
+
+  expect(
+    await screen.findByRole('form', { name: 'Answer preview' }),
+  ).toBeVisible()
+  expect(menu).toHaveFocus()
+})
 
 it.each(['Question', 'Text fallback'])(
   'marks a whitespace-only %s invalid until corrected',
