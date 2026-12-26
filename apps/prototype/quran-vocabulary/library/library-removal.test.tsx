@@ -63,6 +63,59 @@ test('restores the removed word and returns focus to its removal button after Un
   )
 })
 
+test('keeps focus in search when the restored word loads after Undo', async () => {
+  const entry = buildEntry()
+  const other = buildEntry({
+    identityKey: 'رَبّ',
+    occurrence: '1:2:3',
+    meaning: 'Lord',
+  })
+
+  const refresh = Promise.withResolvers<Response>()
+  const removalId = '18500000-0000-4000-8000-000000000001'
+  const read = vi.fn<() => Response | Promise<Response>>(() =>
+    libraryResponse([entry, other]),
+  )
+
+  mockLibrary(read, {
+    occurrence: entry.occurrence,
+    remove: () => {
+      read.mockImplementation(() => libraryResponse([other]))
+
+      return HttpResponse.json({ removalId })
+    },
+    undo: (receipt) => {
+      if (receipt !== removalId) return new HttpResponse(null, { status: 400 })
+
+      read.mockImplementation(() => refresh.promise)
+
+      return HttpResponse.json({
+        occurrence: entry.occurrence,
+        learnedAt: entry.learnedAt,
+      })
+    },
+  })
+
+  const user = userEvent.setup()
+  renderLibrary({ auth: readerAuth })
+
+  await user.click(
+    await screen.findByRole('button', {
+      name: /Remove from known words: the Book/,
+    }),
+  )
+
+  await user.click(await screen.findByRole('button', { name: 'Undo removal' }))
+  await screen.findByText('Restored to known words.')
+  const search = screen.getByRole('searchbox', { name: 'Search learned words' })
+  await user.click(search)
+
+  refresh.resolve(libraryResponse([entry, other]))
+
+  expect(await screen.findByText('the Book')).toBeVisible()
+  expect(search).toHaveFocus()
+})
+
 test('keeps the word visible until removal succeeds on retry', async () => {
   const entry = buildEntry()
   const stored = new Map([[entry.identityKey, entry]])

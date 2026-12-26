@@ -78,7 +78,8 @@ to load from a QUL link, choose **Use Quran.com spelling** to keep the other
 search settings.
 Use **Reset** beside **Sort and filter** to clear the search and restore the
 default view. Remove a word from the library and use **Undo removal** to restore
-its original learning context.
+its original learning context. When the word reappears, focus returns to its
+Remove button unless you’ve already moved to another control.
 
 The server filters and groups the full library using Quranic Arabic Corpus
 annotations verified at the original learning occurrence. Categorisation
