@@ -199,6 +199,7 @@ function GuestActions({
   readonly onStart: () => void
 }) {
   const [signInState, setSignInState] = useState<ActionStatus>()
+  const { requestEmailLink } = auth
 
   useEffect(() => {
     function resetRedirect(event: PageTransitionEvent) {
@@ -246,9 +247,14 @@ function GuestActions({
       {signInState === 'failed' && (
         <p role="alert">Could not start sign-in. Try again.</p>
       )}
-      {auth.requestEmailLink && (
+      {requestEmailLink && (
         <EmailLinkForm
-          requestLink={auth.requestEmailLink}
+          requestLink={(email) => {
+            onStart()
+            setSignInState(undefined)
+
+            return requestEmailLink(email)
+          }}
           disabled={signInState === 'pending'}
           presentation={presentation === 'sign-in' ? 'inline' : 'disclosure'}
           confirmation={emailConfirmation}
