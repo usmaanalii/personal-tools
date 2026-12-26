@@ -50,7 +50,7 @@ LCD text rendering can leave a thin coloured edge on black letters. To filter th
 
 Run `pnpm --filter @scratch-pages/ui build:storybook`, then `pnpm test:catalogue recognition.e2e.ts`. The [browser fixtures](../../apps/prototype/tests/catalogue/recognition.e2e.ts) colour the printed glyphs and capture synthetic PNG and JPEG images in memory. No private screenshot is included.
 
-The JPEG test covers three light brown peeks and one coral mistake. The detector checks for these lighter shades only on pale backgrounds because black lettering on pink can have coral edges. It may miss light marks on stronger highlights.
+The JPEG test covers three light brown peeks and one coral mistake. Black letters can have brown or coral edges. To avoid counting these as marks, the detector checks for lighter shades only on pale backgrounds with little black ink in the word. It may miss light marks on stronger highlights or partly black words.
 
 | Chromium fixture                                 | Exact word matches | Missed | False |
 | ------------------------------------------------ | -----------------: | -----: | ----: |
