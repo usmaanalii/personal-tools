@@ -89,7 +89,12 @@ export function StudyQuestionForm({
   useEffect(() => {
     if (disabled || !error?.field) return
 
-    const field = questionInput.current?.form?.elements.namedItem(error.field)
+    const form = questionInput.current?.form
+    const active = document.activeElement
+
+    if (active !== document.body && !form?.contains(active)) return
+
+    const field = form?.elements.namedItem(error.field)
 
     if (field instanceof HTMLInputElement) field.focus()
   }, [error, disabled])
@@ -100,7 +105,8 @@ export function StudyQuestionForm({
     return () => validation.current?.abort()
   }, [])
   useEffect(() => {
-    if (saveFailed && !disabled) retryButton.current?.focus()
+    if (saveFailed && !disabled && document.activeElement === document.body)
+      retryButton.current?.focus()
   }, [saveFailed, disabled])
 
   async function submit(form: HTMLFormElement) {

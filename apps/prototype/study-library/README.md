@@ -8,7 +8,7 @@ Questions and their images sync through Supabase. Mistake history, review dates,
 
 While the original Mushaf page loads, you can still edit the question or start a draft. The library cancels the request so the page won’t open while you type. Closing, switching or removing the question also cancels the request. To try again, open the question and choose **Open original Mushaf page**.
 
-After you save or cancel a draft, focus returns to the control that opened it unless you’ve already moved to another control.
+After you save or cancel a draft or edit, focus returns to the control that opened it unless you’ve moved to another control. If you leave the form while a passage check or save is in progress, an error won’t pull focus back into the form.
 
 Select a word and choose whether to attach the question to that word or the whole aayah. Open **Library** for an unlinked question. An unanswered question can have a title, favourite, topics, a personal note and one described PNG, JPEG or WebP image up to 256 KiB. **Undo removal** is available in the current view.
 

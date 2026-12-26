@@ -1,18 +1,58 @@
 import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { expect, it } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
 import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import {
   buildQulPageResponse,
   fontIntegrity,
   getQulAssetUrl,
-  mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
+import { mockUnavailableStudyPage } from './test-utils/saved-questions'
 import { server } from '../src/test-server'
 import {
   questions,
   renderStudyLibraryPage,
 } from './test-utils/study-library-testing'
+
+beforeEach(mockUnavailableStudyPage)
+
+it('keeps focus in search when passage validation reports an invalid range', async () => {
+  const pending = Promise.withResolvers<Response>()
+  server.use(
+    http.get(questions, () => HttpResponse.json([])),
+    http.get(
+      'https://study.example.test/functions/v1/quran-reader/v3/chapters',
+      () => pending.promise,
+    ),
+  )
+
+  const { user } = renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?view=library`,
+  )
+
+  const search = await screen.findByRole('searchbox', {
+    name: 'Search questions',
+  })
+
+  await user.click(
+    screen.getByRole('button', { name: 'New unlinked question' }),
+  )
+
+  await user.type(screen.getByRole('textbox', { name: 'Question' }), 'Why?')
+  await user.type(
+    screen.getByRole('textbox', { name: 'Confirmed passages' }),
+    '1:7-8',
+  )
+
+  await user.click(screen.getByRole('button', { name: 'Save question' }))
+  await user.type(search, 'mercy')
+  pending.resolve(HttpResponse.json({ items: chapters }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Enter valid aayahs or ranges',
+  )
+  expect(search).toHaveFocus()
+})
 
 it('saves confirmed references from two Surahs with the original wording', async () => {
   const saved: unknown[] = []
@@ -51,7 +91,6 @@ it('saves confirmed references from two Surahs with the original wording', async
 
 it('lists an overlapping range once when two of its aayahs are visible', async () => {
   const question = 'A question about the opening sequence'
-  mockPageFontAndGetRegistry()
   server.use(
     http.get(getQulAssetUrl('p1.json'), () =>
       HttpResponse.json({
@@ -133,7 +172,6 @@ it('shows the same question once under either linked Surah', async () => {
 
 it('opens the verified Mushaf page for a confirmed link with no saved edition', async () => {
   const question = 'Was this aayah from Al-Baqarah?'
-  mockPageFontAndGetRegistry()
   server.use(
     http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
     http.get(questions, () =>
@@ -164,7 +202,6 @@ it('opens the verified Mushaf page for a confirmed link with no saved edition', 
 })
 
 it('groups questions by the exact word occurrence and lists repeated words separately', async () => {
-  mockPageFontAndGetRegistry()
   server.use(
     http.get(getQulAssetUrl('p1.json'), () =>
       HttpResponse.json({
@@ -217,7 +254,7 @@ it('groups questions by the exact word occurrence and lists repeated words separ
   ).toBeVisible()
 })
 
-it('keeps the draft after an out-of-range reference and saves the corrected range', async () => {
+it('focuses the invalid range, keeps the draft and saves the corrected range', async () => {
   const saved: unknown[] = []
   const question = 'A remembered question about Maryam'
   server.use(
@@ -250,6 +287,7 @@ it('keeps the draft after an out-of-range reference and saves the corrected rang
   )
   expect(draft).toHaveValue(question)
   expect(passages).toHaveValue('1:7-8')
+  expect(passages).toHaveFocus()
   expect(saved).toHaveLength(0)
 
   await user.clear(passages)
@@ -285,7 +323,6 @@ it('shows the next page note even if a previous question disappears between read
     aayah: 1,
     word: null,
   }
-  mockPageFontAndGetRegistry()
   server.use(
     http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
     http.get(questions, ({ request }) => {

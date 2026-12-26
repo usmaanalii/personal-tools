@@ -50,7 +50,10 @@ export function StudyQuestionEditor({
     setTopicError(false)
     setMissing([])
     setUrlError(false)
-    requestAnimationFrame(() => editButton.current?.focus())
+
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) editButton.current?.focus()
+    })
   }
 
   const conflict = question?.answer_revision !== latest.answer_revision

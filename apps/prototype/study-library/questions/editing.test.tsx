@@ -40,6 +40,33 @@ it('shows favourite and edit icons beside labelled follow-up and removal actions
   ).toHaveTextContent('Remove question')
 })
 
+it('keeps focus on Favourite when a delayed title edit is saved', async () => {
+  const original = buildSavedQuestion()
+  const title = 'A clearer title'
+  const pending = Promise.withResolvers<Response>()
+  server.use(
+    http.get(questions, () => HttpResponse.json([original])),
+    http.patch(questions, () => pending.promise),
+  )
+
+  const { user } = renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?question=${original.id}`,
+  )
+
+  await user.click(await screen.findByRole('button', { name: 'Edit question' }))
+  await user.type(screen.getByRole('textbox', { name: 'Display title' }), title)
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+  const favourite = screen.getByRole('button', { name: 'Favourite' })
+  favourite.focus()
+
+  pending.resolve(HttpResponse.json([{ ...original, display_title: title }]))
+
+  expect(await screen.findByRole('heading', { name: title })).toBeVisible()
+  await new Promise(requestAnimationFrame)
+
+  expect(favourite).toHaveFocus()
+})
+
 it('keeps the edited answer ready for retry when its revision is missing', async () => {
   const original = { ...buildSavedQuestion(), answer_revision: undefined }
   const patch = vi.fn(() => HttpResponse.json([original]))
@@ -201,6 +228,36 @@ it('shows only the favourited question after reloading the library', async () =>
   expect(
     screen.queryByRole('link', { name: other.question }),
   ).not.toBeInTheDocument()
+})
+
+it('offers a follow-up retry without taking focus from Favourite', async () => {
+  const parent = buildSavedQuestion()
+  const pending = Promise.withResolvers<Response>()
+  server.use(
+    http.get(questions, () => HttpResponse.json([parent])),
+    http.post(questions, () => pending.promise),
+  )
+
+  const { user } = renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?question=${parent.id}`,
+  )
+
+  await user.click(await screen.findByRole('button', { name: 'Add follow-up' }))
+  await user.type(
+    screen.getByRole('textbox', { name: 'Follow-up title' }),
+    'Which source explains this?',
+  )
+
+  await user.click(screen.getByRole('button', { name: 'Save follow-up' }))
+  const favourite = screen.getByRole('button', { name: 'Favourite' })
+  favourite.focus()
+
+  pending.resolve(new HttpResponse(null, { status: 503 }))
+
+  expect(
+    await screen.findByRole('button', { name: 'Retry save' }),
+  ).toBeEnabled()
+  expect(favourite).toHaveFocus()
 })
 
 it('shows the saved follow-up with a link back to the original question', async () => {
