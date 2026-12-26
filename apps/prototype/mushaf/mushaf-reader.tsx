@@ -53,11 +53,11 @@ export default function MushafReader() {
   const [selection, setSelection] = useState<MushafWordActivation | null>(null)
   const [controlsOpen, setControlsOpen] = useState(false)
   const controlsToggle = useRef<HTMLButtonElement>(null)
-  const controls = useRef<HTMLDivElement>(null)
+  const controls = useRef<HTMLFieldSetElement>(null)
   const focusRevealedControls = useRef(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const closeDetails = useRef<HTMLButtonElement>(null)
-  const historyFocus = useRef<Element>(null)
+  const focusBeforeNavigation = useRef<Element>(null)
 
   useEffect(() => {
     if (selection?.keyboard)
@@ -88,7 +88,7 @@ export default function MushafReader() {
     function restoreLocation() {
       const restored = readLocation(foundation.pageCount)
 
-      historyFocus.current = document.activeElement
+      focusBeforeNavigation.current = document.activeElement
       window.history.replaceState(window.history.state, '', restored.url)
       setLocation(restored)
       setEntered(String(restored.number))
@@ -101,8 +101,8 @@ export default function MushafReader() {
   }, [foundation.pageCount])
 
   useLayoutEffect(() => {
-    const previous = historyFocus.current
-    historyFocus.current = null
+    const previous = focusBeforeNavigation.current
+    focusBeforeNavigation.current = null
 
     if (!previous) return
     if (previous.isConnected && !previous.matches(':disabled')) return
@@ -138,18 +138,17 @@ export default function MushafReader() {
     if (url.href !== window.location.href)
       window.history.pushState(null, '', url)
 
+    focusBeforeNavigation.current = document.activeElement
+
     if (page !== number || nextSource !== source) setSelection(null)
 
     setLocation({ url, source: nextSource, number: page, notices: nextNotices })
     setEntered(String(page))
+  }
 
-    if (
-      nextSource === source &&
-      page !== number &&
-      (page === 1 || page === lastPage)
-    ) {
-      heading.current?.focus({ preventScroll: true })
-    }
+  function closeControls() {
+    setControlsOpen(false)
+    controlsToggle.current?.focus()
   }
 
   function dismissSelection() {
@@ -175,9 +174,14 @@ export default function MushafReader() {
       )}
 
       {controlsOpen && (
-        <div
+        <fieldset
           ref={controls}
-          className="fixed top-[env(safe-area-inset-top)] right-[env(safe-area-inset-right)] left-[env(safe-area-inset-left)] z-20 mx-auto max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-[44rem] overflow-y-auto rounded-ui-card border border-ui-border bg-ui-surface p-4 shadow-ui-card"
+          aria-label="Page controls"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && !event.defaultPrevented)
+              closeControls()
+          }}
+          className="fixed top-[env(safe-area-inset-top)] right-[env(safe-area-inset-right)] left-[env(safe-area-inset-left)] z-20 mx-auto max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-w-0 max-w-[44rem] overflow-y-auto rounded-ui-card border border-ui-border bg-ui-surface p-4 shadow-ui-card"
         >
           <PrototypeToolbarSlot location={location.url} />
 
@@ -235,10 +239,7 @@ export default function MushafReader() {
               <IconButton
                 icon="close"
                 label="Close page controls"
-                onClick={() => {
-                  setControlsOpen(false)
-                  controlsToggle.current?.focus()
-                }}
+                onClick={closeControls}
               />
 
               {lastPage > 1 && (
@@ -306,7 +307,7 @@ export default function MushafReader() {
               )}
             </div>
           </div>
-        </div>
+        </fieldset>
       )}
 
       <div className="flex w-full justify-center [--mushaf-available-height:100dvh]">

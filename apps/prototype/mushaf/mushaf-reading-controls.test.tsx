@@ -278,6 +278,24 @@ it('focuses the reader heading when Back disables the focused Previous page butt
   expect(screen.getByRole('heading', { name: 'Mushaf Reader' })).toHaveFocus()
 })
 
+it('keeps focus in Page number after submitting the first page', async () => {
+  const user = userEvent.setup()
+  serveOpeningPages()
+  window.history.replaceState(null, '', '?page=2')
+  render(<MushafReader />)
+  await screen.findByRole('region', { name: 'Mushaf page 2' })
+  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+  const input = screen.getByRole('spinbutton', { name: 'Page number' })
+
+  await user.clear(input)
+  await user.type(input, '1{Enter}')
+
+  expect(
+    await screen.findByRole('region', { name: 'Mushaf page 1' }),
+  ).toBeVisible()
+  expect(input).toHaveFocus()
+})
+
 it('focuses the reader heading when Previous page reaches the first QUL page', async () => {
   const user = userEvent.setup()
   window.history.replaceState(null, '', '?page=2')
@@ -314,6 +332,23 @@ it('moves keyboard focus to Home when the reader reveals page controls', async (
   expect(screen.getByRole('link', { name: 'Home' })).toHaveFocus()
   await user.tab()
   expect(screen.getByRole('link', { name: 'Sign in' })).toHaveFocus()
+})
+
+it('closes the controls and focuses Show page controls on Escape from Home', async () => {
+  const user = userEvent.setup()
+  serveOpeningPages()
+  render(<MushafReader />)
+  await user.tab()
+  await user.keyboard('{Enter}')
+  expect(screen.getByRole('link', { name: 'Home' })).toHaveFocus()
+  expect(screen.getByRole('group', { name: 'Page controls' })).toBeVisible()
+
+  await user.keyboard('{Escape}')
+
+  expect(screen.queryByRole('link', { name: 'Home' })).not.toBeInTheDocument()
+  expect(
+    screen.getByRole('button', { name: 'Show page controls' }),
+  ).toHaveFocus()
 })
 
 it('hides the toolbar when browser history restores the page', async () => {
