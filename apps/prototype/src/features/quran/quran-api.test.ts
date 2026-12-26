@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../test-server'
+import { createReaderClient } from './reader-client'
 import {
   getChapters,
   getVersePage,
@@ -194,6 +195,41 @@ it('rejects an occurrence response that omits the requested dictionary', async (
   await expect(result).rejects.toThrow(
     'Quran content has an unexpected format.',
   )
+})
+
+it('returns the selected public verse page from the configured Reader without a session', async () => {
+  const config = {
+    supabaseUrl: 'https://reader.example',
+    supabasePublishableKey: 'reader-key',
+  }
+
+  const reader = createReaderClient(config)
+  const { number, arabic, translation } = buildOpeningVerse()
+  const page = buildVersePageFixture(1, {
+    verses: [{ number, arabic, translationHtml: translation }],
+    translationName: 'Translator',
+    nextPage: 2,
+  })
+
+  server.use(
+    http.get(
+      `${config.supabaseUrl}/functions/v1/quran-reader/v3/chapters/1/verses`,
+      ({ request }) => {
+        if (
+          request.headers.has('authorization') ||
+          request.headers.get('apikey') !== config.supabasePublishableKey ||
+          new URL(request.url).search !== '?page=1'
+        )
+          return new HttpResponse(null, { status: 400 })
+
+        return HttpResponse.json(page)
+      },
+    ),
+  )
+
+  const result = await reader.verses(1, 1)
+
+  expect(result).toEqual(page)
 })
 
 function mockOpeningPage() {
