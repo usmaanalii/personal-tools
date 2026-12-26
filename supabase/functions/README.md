@@ -77,6 +77,8 @@ pnpm --filter edge-functions test:coverage
 pnpm --filter edge-functions check:deno # requires Deno 2.9.6
 ```
 
+`pnpm test:functions` checks the [consumer bundles](../../packages/api-contracts/README.md#verification-and-deployment) before running the handler tests.
+
 Vitest runs real handlers against MSW responses and rejects unexpected outbound requests. No hosted credentials are needed. The [test setup](tests/) is shared. Keep each function's tests in its own `tests/` directory. Coverage excludes Deno entry points. Verify secrets, gateway authentication and hosted CORS separately.
 
 ### Database tests

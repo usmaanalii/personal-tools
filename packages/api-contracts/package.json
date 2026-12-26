@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "test": "node --test consumer-bundles.test.mjs"
+  },
   "exports": {
     "./quran": "./src/quran.ts",
     "./quran-reading": "./src/quran-reading.ts",
@@ -20,5 +23,8 @@
   },
   "dependencies": {
     "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }

@@ -24,7 +24,7 @@
     "lint:fix": "biome lint . --write",
     "format:check": "biome format .",
     "hooks:install": "git config --local core.hooksPath .githooks",
-    "test:functions": "pnpm --filter edge-functions test",
+    "test:functions": "pnpm --filter @scratch-pages/api-contracts test && pnpm --filter edge-functions test",
     "api:spec": "node --disable-warning=ExperimentalWarning scripts/api-docs/generate.mts",
     "api:build": "node scripts/api-docs/build-viewer.mjs",
     "api:preview": "node scripts/api-docs/preview.mjs",
