@@ -11,7 +11,10 @@ test('opens a shared button through Storybook and refreshes its direct link', as
   await expect(
     preview.getByRole('button', { name: 'Check connection', exact: true }),
   ).toBeVisible()
-  await page.getByRole('link', { name: 'Retry', exact: true }).click()
+  await page
+    .getByRole('navigation', { name: 'Stories' })
+    .getByRole('row', { name: 'Retry', exact: true })
+    .click()
   await expect(
     preview.getByRole('button', { name: 'Try again', exact: true }),
   ).toBeVisible()
@@ -22,7 +25,7 @@ test('opens a shared button through Storybook and refreshes its direct link', as
   ).toBeVisible()
 })
 
-test('lists catalogue entries for the configured prototype routes', async ({
+test('opens the configured prototype docs from the catalogue sidebar', async ({
   page,
 }) => {
   const destinations = [
@@ -37,23 +40,22 @@ test('lists catalogue entries for the configured prototype routes', async ({
 
   await page.goto('./storybook/')
   const sidebar = page.getByRole('navigation', { name: 'Stories' })
-  await expect(sidebar.getByText(/^(Prototypes|Themes)$/)).toHaveText([
-    'Prototypes',
-    'Themes',
-  ])
+
   await expect(
-    sidebar.getByRole('button', { name: /^(Foundations|Components)$/ }),
+    sidebar.getByRole('row', { name: /^(Prototypes|Themes)$/ }),
+  ).toHaveText(['Prototypes', 'Themes'])
+  await expect(
+    sidebar.getByRole('row', { name: /^(Foundations|Components)$/ }),
   ).toHaveText(['Foundations', 'Components'])
-  const prototypeEntries = sidebar
-    .getByRole('link')
-    .and(page.locator('[href*="/prototypes-"]'))
-  await expect(prototypeEntries).toHaveCount(destinations.length)
+
   const preview = page.frameLocator('iframe[title="storybook-preview-iframe"]')
 
   for (const [title, route, entryId] of destinations) {
-    await prototypeEntries
-      .and(page.locator(`[href$="/docs/${entryId}--docs"]`))
-      .click()
+    await sidebar.getByRole('row', { name: title, exact: true }).click()
+
+    await expect(page).toHaveURL(
+      (url) => url.searchParams.get('path') === `/docs/${entryId}--docs`,
+    )
     await expect(preview.getByRole('heading', { level: 1 })).toHaveText([title])
     const link = preview.getByRole('link', { name: 'Open prototype (new tab)' })
     await expect(link).toHaveAttribute('href', `../${route}/`)

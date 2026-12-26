@@ -17,6 +17,12 @@ const designHistory = generateDesignHistory(
 )
 
 const config: StorybookConfig = {
+  storySorts: [
+    {
+      order: ['Prototypes', 'Themes', ['Foundations', 'Components']],
+      method: 'alphabetical',
+    },
+  ],
   stories: [
     '../src/**/*.stories.@(ts|tsx)',
     './prototypes/*.mdx',
