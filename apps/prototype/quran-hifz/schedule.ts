@@ -1,3 +1,7 @@
+export function getToday() {
+  return new Date().toLocaleDateString('sv-SE')
+}
+
 export function getCalendarDate(startDate: string, offset: number) {
   const start = new Date(startDate)
   const date = Date.UTC(

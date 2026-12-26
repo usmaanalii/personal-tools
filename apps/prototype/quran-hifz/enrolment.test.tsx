@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { expect, it, vi } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import { server } from '../src/test-server'
 import { getQulAssetUrl } from '../src/features/mushaf/mushaf.test-data'
 import page291 from '../public/qul/p291.json'
@@ -102,7 +102,14 @@ it.each([
   },
 )
 
-it('starts the full QUL page as Day 1 and restores its local memorisation date after reopening', async () => {
+it('keeps the local Day 1 date when a QUL page saved in Tokyo reopens in Los Angeles', async () => {
+  vi.stubEnv('TZ', 'Asia/Tokyo')
+  vi.setSystemTime(new Date('2026-12-24T16:00:00Z'))
+  onTestFinished(() => {
+    vi.useRealTimers()
+    vi.unstubAllEnvs()
+  })
+
   const records: unknown[] = []
   server.use(
     http.get(endpoint, () =>
@@ -127,7 +134,6 @@ it('starts the full QUL page as Day 1 and restores its local memorisation date a
   await user.click(screen.getByRole('button', { name: 'Start today' }))
   await screen.findByText(/Day 1 · Memorisation/)
 
-  const date = new Date().toLocaleDateString('sv-SE')
   expect(records).toEqual([
     {
       user_id: account,
@@ -135,18 +141,25 @@ it('starts the full QUL page as Day 1 and restores its local memorisation date a
       page: 2,
       first_aayah: [2, 1],
       last_aayah: [2, 5],
-      start_date: date,
+      start_date: '2026-12-25',
     },
   ])
 
   unmount()
+  vi.stubEnv('TZ', 'America/Los_Angeles')
   openBook()
 
+  expect(new Date().getDate()).toBe(24)
   expect(await screen.findByText('QUL 1421H · Page 2 · 2:1–2:5')).toBeVisible()
-  expect(screen.getByText(`Day 1 · Memorisation · ${date}`)).toBeVisible()
+  expect(screen.getByText('Day 1 · Memorisation · 2026-12-25')).toBeVisible()
 })
 
-it('keeps crossover edits after a lost response and retries once with page 291 as the primary page', async () => {
+it('retries the edited passage with its original Start today date after midnight', async () => {
+  vi.setSystemTime(new Date('2026-12-24T23:59:50'))
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
   const attempts: unknown[] = []
   server.use(
     http.get(endpoint, () => bookResponse([])),
@@ -178,21 +191,29 @@ it('keeps crossover edits after a lost response and retries once with page 291 a
   await user.type(first, '17:86')
   await user.clear(last)
   await user.type(last, '17:97')
+
+  vi.setSystemTime(new Date('2026-12-25T00:01:00'))
   await user.click(screen.getByRole('button', { name: 'Start today' }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent(/save/i)
   expect(first).toHaveValue('17:86')
   expect(last).toHaveValue('17:97')
+  expect(first).toBeDisabled()
+  expect(last).toBeDisabled()
   expect(screen.getByText('QUL 1421H · Page 291 · 17:87–17:96')).toBeVisible()
 
+  vi.setSystemTime(new Date('2026-12-26T00:01:00'))
   await user.click(screen.getByRole('button', { name: 'Retry save' }))
 
   expect(
-    await screen.findByText('QUL 1421H · Page 291 · 17:86–17:97'),
+    await screen.findByRole('heading', {
+      name: 'QUL 1421H · Page 291 · 17:86–17:97',
+    }),
   ).toBeVisible()
   expect(attempts).toEqual([
     expect.objectContaining({
       page: 291,
+      start_date: '2026-12-25',
       first_aayah: [17, 86],
       last_aayah: [17, 97],
     }),
@@ -200,7 +221,7 @@ it('keeps crossover edits after a lost response and retries once with page 291 a
   ])
 })
 
-it('blocks reversed, nonexistent and unrelated passages before saving', async () => {
+it('describes invalid ranges on both aayah fields and blocks saving', async () => {
   const save = vi.fn(() => new HttpResponse(null, { status: 201 }))
   server.use(
     http.get(endpoint, () => bookResponse([])),
@@ -229,6 +250,10 @@ it('blocks reversed, nonexistent and unrelated passages before saving', async ()
     await user.click(screen.getByRole('button', { name: 'Start today' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/valid.*page 2/i)
+    expect(first).toBeInvalid()
+    expect(last).toBeInvalid()
+    expect(first).toHaveAccessibleDescription(/valid range.*page 2/i)
+    expect(last).toHaveAccessibleDescription(/valid range.*page 2/i)
   }
 
   expect(save).not.toHaveBeenCalled()
@@ -288,41 +313,53 @@ it('replaces the QUL boundaries and saves the selected Foundation edition withou
   ])
 })
 
-it('focuses New page, locks the pending save and returns focus to the calendar entry', async () => {
-  const pending = Promise.withResolvers<Response>()
-  server.use(
-    http.get(endpoint, () => bookResponse([])),
-    http.post(endpoint, () => pending.promise),
-  )
+it.each(['empty', 'populated'])(
+  'focuses the new calendar entry after saving when the book is %s',
+  async (book) => {
+    const pending = Promise.withResolvers<Response>()
+    const pages =
+      book === 'empty'
+        ? []
+        : [buildBookPage({ page: 3, first_aayah: [2, 6], last_aayah: [2, 16] })]
 
-  const { user } = openBook()
-  await user.click(await screen.findByRole('button', { name: 'New page' }))
+    server.use(
+      http.get(endpoint, () => bookResponse(pages)),
+      http.post(endpoint, () => pending.promise),
+    )
 
-  expect(screen.getByRole('heading', { name: 'New page' })).toHaveFocus()
+    const { user } = openBook()
+    await user.click(await screen.findByRole('button', { name: 'New page' }))
 
-  await user.type(screen.getByLabelText('Page'), '2')
-  await user.click(await screen.findByRole('button', { name: 'Start today' }))
+    expect(screen.getByRole('heading', { name: 'New page' })).toHaveFocus()
 
-  expect(screen.getByLabelText('Page')).toBeDisabled()
-  expect(screen.getByLabelText('Mushaf source')).toBeDisabled()
-  expect(screen.getByRole('button', { name: 'Back to Today' })).toBeDisabled()
+    await user.type(screen.getByLabelText('Page'), '2')
+    await user.click(await screen.findByRole('button', { name: 'Start today' }))
 
-  pending.resolve(new HttpResponse(null, { status: 201 }))
+    expect(screen.getByLabelText('Page')).toBeDisabled()
+    expect(screen.getByLabelText('Mushaf source')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Back to Today' })).toBeDisabled()
 
-  expect(
-    await screen.findByRole('button', { name: 'Page 2', pressed: true }),
-  ).toHaveFocus()
-  expect(
-    screen.getByRole('region', { name: 'Weekly calendar' }),
-  ).toHaveTextContent('Memorisation')
-})
+    pending.resolve(new HttpResponse(null, { status: 201 }))
 
-it('reopens an earlier week and distinguishes two passages on the same page', async () => {
+    expect(
+      await screen.findByRole('button', { name: 'Page 2', pressed: true }),
+    ).toHaveFocus()
+    expect(
+      screen.getByRole('region', { name: 'Weekly calendar' }),
+    ).toHaveTextContent('Memorisation')
+  },
+)
+
+it('reopens an earlier week and distinguishes passages with different start dates', async () => {
+  const earlier = buildBookPage({ start_date: '2026-10-31' })
+  const later = buildBookPage({ start_date: '2026-11-01' })
+
   server.use(
     http.get(endpoint, () =>
       bookResponse([
         buildBookPage({ start_date: '2026-12-25' }),
-        buildBookPage({ start_date: '2026-11-01' }),
+        later,
+        earlier,
         buildBookPage({ start_date: '2026-11-01', first_aayah: [1, 7] }),
       ]),
     ),
@@ -331,8 +368,21 @@ it('reopens an earlier week and distinguishes two passages on the same page', as
   const { user } = openBook()
   await user.selectOptions(
     await screen.findByLabelText('Memorisation date'),
-    '2026-11-01',
+    later.start_date,
   )
+
+  expect(
+    screen.getByRole('button', {
+      name: `Page 2, QUL 1421H, 2:1–2:5, started ${earlier.start_date}`,
+    }),
+  ).toBeVisible()
+  expect(
+    screen.getByRole('button', {
+      name: `Page 2, QUL 1421H, 2:1–2:5, started ${later.start_date}`,
+      pressed: true,
+    }),
+  ).toBeVisible()
+
   await user.click(
     screen.getByRole('button', { name: 'Page 2, QUL 1421H, 1:7–2:5' }),
   )
@@ -348,15 +398,18 @@ it('explains invalid pages, clears old boundaries and returns focus when cancell
 
   const { user } = openBook()
   await user.click(await screen.findByRole('button', { name: 'New page' }))
-  const page = screen.getByLabelText('Page')
-  await user.type(page, '2')
+  const pageInput = screen.getByLabelText('Page')
+
+  await user.type(pageInput, '2')
   await screen.findByLabelText('First aayah')
-  await user.clear(page)
-  await user.type(page, '605')
+  await user.clear(pageInput)
+  await user.type(pageInput, '605')
 
   expect(screen.getByRole('alert')).toHaveTextContent(
     'Enter a page from 1 to 604.',
   )
+  expect(pageInput).toBeInvalid()
+  expect(pageInput).toHaveAccessibleDescription('Enter a page from 1 to 604.')
   expect(screen.queryByLabelText('First aayah')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Start today' })).toBeNull()
 

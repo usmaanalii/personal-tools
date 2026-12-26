@@ -7,7 +7,12 @@ import {
   type CompletionSave,
   getRecitationStatus,
 } from './recitations'
-import { buildSchedule, getCalendarDate, getPlannedDay } from './schedule'
+import {
+  buildSchedule,
+  getCalendarDate,
+  getPlannedDay,
+  getToday,
+} from './schedule'
 import {
   MushafSourceSelect,
   type MushafSourceChoice,
@@ -55,20 +60,29 @@ function Passage({
 }) {
   const [first, setFirst] = useState(record.first_aayah.join(':'))
   const [last, setLast] = useState(record.last_aayah.join(':'))
+  const [submitted, setSubmitted] = useState<Entry>()
   const [status, setStatus] = useState<
     'editing' | 'saving' | 'failed' | 'invalid'
   >('editing')
+  const invalid = status === 'invalid'
+  const locked = status === 'saving' || Boolean(submitted)
+  const saveLabel = status === 'failed' ? 'Retry save' : 'Start today'
 
   async function save() {
     setPending(true)
     setStatus('saving')
+
     try {
-      const passage = await getPassage(record, first, last)
+      const passage =
+        submitted ??
+        (await getPassage({ ...record, start_date: getToday() }, first, last))
+
       if (!passage) {
         setStatus('invalid')
         return
       }
 
+      setSubmitted(passage)
       await onSave(passage)
     } catch {
       setStatus('failed')
@@ -83,26 +97,30 @@ function Passage({
       <label className={field}>
         First aayah
         <input
-          disabled={status === 'saving'}
+          disabled={locked}
           value={first}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? 'book-range-error' : undefined}
           onChange={(event) => setFirst(event.target.value)}
         />
       </label>
       <label className={field}>
         Last aayah
         <input
-          disabled={status === 'saving'}
+          disabled={locked}
           value={last}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? 'book-range-error' : undefined}
           onChange={(event) => setLast(event.target.value)}
         />
       </label>
-      {status === 'invalid' && (
-        <p role="alert">
+      {invalid && (
+        <p id="book-range-error" role="alert">
           Enter a valid range in surah:aayah order that includes part of page{' '}
           {record.page}.
         </p>
       )}
-      <p>Memorise today · {record.start_date}</p>
+      <p>Memorise today · {submitted?.start_date ?? getToday()}</p>
       {status === 'failed' && (
         <p role="alert">Couldn’t confirm the save. Retry to check your page.</p>
       )}
@@ -113,11 +131,7 @@ function Passage({
         onClick={save}
       >
         <Icon name={status === 'failed' ? 'retry' : 'play'} />
-        {status === 'failed'
-          ? 'Retry save'
-          : status === 'saving'
-            ? 'Saving…'
-            : 'Start today'}
+        {status === 'saving' ? 'Saving…' : saveLabel}
       </button>
     </>
   )
@@ -137,6 +151,7 @@ function NewPage({
 
   const [record, setRecord] = useState<Entry>()
   const [failed, setFailed] = useState(false)
+  const invalidPage = page !== '' && !validPage(Number(page))
 
   useLayoutEffect(() => heading.current?.focus(), [])
 
@@ -188,6 +203,8 @@ function NewPage({
             type="number"
             min="1"
             max={pageCount}
+            aria-invalid={invalidPage}
+            aria-describedby={invalidPage ? 'book-page-error' : undefined}
             value={page}
             onChange={(event) => {
               setPage(event.target.value)
@@ -196,8 +213,10 @@ function NewPage({
             }}
           />
         </label>
-        {page && !validPage(Number(page)) && (
-          <p role="alert">Enter a page from 1 to {pageCount}.</p>
+        {invalidPage && (
+          <p id="book-page-error" role="alert">
+            Enter a page from 1 to {pageCount}.
+          </p>
         )}
         {failed && (
           <p role="alert">Couldn’t load this page. Enter the page again.</p>
@@ -224,7 +243,7 @@ function WeeklyCalendar({
   readonly save: CompletionSave
 }) {
   const row = useRef<HTMLButtonElement>(null)
-  const today = new Date().toLocaleDateString('sv-SE')
+  const today = getToday()
   const schedule = buildSchedule(selected.start_date)
   const [anchor, setAnchor] = useState(() =>
     schedule.some((day) => day.date === today) ? today : selected.start_date,

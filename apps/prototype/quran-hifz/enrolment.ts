@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { getToday } from './schedule'
 import { getChapters } from '../src/features/quran/quran-api'
 import { getSupabaseConfig } from '../src/app/supabase-config'
 import { createQulSource, validPage } from '../src/features/mushaf/mushaf-pages'
@@ -173,7 +174,7 @@ export async function loadPage(
     page,
     first_aayah: aayah.parse(references[0]),
     last_aayah: aayah.parse(references.at(-1)),
-    start_date: new Date().toLocaleDateString('sv-SE'),
+    start_date: getToday(),
   }
 }
 

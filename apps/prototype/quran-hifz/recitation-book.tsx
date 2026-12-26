@@ -42,6 +42,13 @@ type Flow =
 
 const sampleReview = { page: 291, date: today, marks }
 
+function getOpeningDestination(view: RecitationView) {
+  if (view === 'Practice') return 'Mistake history'
+  if (view === 'Mistake history' || view === 'Progression') return view
+
+  return 'Today'
+}
+
 function getOpeningFlow(view: RecitationView): Flow | undefined {
   if (view === 'New page') return { kind: 'new', page: 291 }
   if (view === 'Practice') return { kind: 'practice' }
@@ -110,11 +117,7 @@ function SampleBook({
   const focusNewRow = useRef(false)
   const primary = useRef<HTMLDivElement>(null)
   const [destination, setDestination] = useState<(typeof destinations)[number]>(
-    initialView === 'Practice' || initialView === 'Mistake history'
-      ? 'Mistake history'
-      : initialView === 'Progression'
-        ? 'Progression'
-        : 'Today',
+    getOpeningDestination(initialView),
   )
   const [reviews, setReviews] = useState<readonly SavedReview[]>(
     initialView === 'Practice' ||
