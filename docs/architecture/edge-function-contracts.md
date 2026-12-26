@@ -29,7 +29,11 @@ Keep ownership naming and resource checks in #139. This change keeps all deploya
 
 ## Quran Reader v3
 
-All rows are GET under `quran-reader/v3`. Integers in path or query use decimal digits without signs, leading zeroes or spaces. Each row inherits 400 `INVALID_QUERY`, 403 `ORIGIN_NOT_ALLOWED`, 405 `METHOD_NOT_ALLOWED`, and 429 `RATE_LIMITED`. The Reader allows 60 attempts per isolate per minute after origin, method and preliminary route validation. An attempt can consume budget before the operation validates its parameters. A local 429 includes `Retry-After: 60`, exposed to allowed browser origins. An upstream 429 omits that header. Service failures use 503 `CONTENT_UNAVAILABLE` when a required capability is unavailable, or 502 `UPSTREAM_UNAVAILABLE` when required provider content fails or violates the provider contract. The sections below specify when to return a successful partial result.
+All rows are GET under `quran-reader/v3`. Integers in path or query use decimal digits without signs, leading zeroes or spaces. Each row inherits 400 `INVALID_QUERY`, 403 `ORIGIN_NOT_ALLOWED`, 405 `METHOD_NOT_ALLOWED`, and 429 `RATE_LIMITED`.
+
+Reader admits up to 60 attempts per isolate per minute after origin, method and preliminary route validation. When chapter or verse reading is enabled, all other operations share a ceiling of 58 within those 60. An attempt can consume budget before the operation validates its parameters. A local 429 includes `Retry-After: 60`, exposed to allowed browser origins. An upstream 429 omits that header.
+
+Service failures use 503 `CONTENT_UNAVAILABLE` when a required capability is unavailable, or 502 `UPSTREAM_UNAVAILABLE` when required provider content fails or violates the provider contract. The sections below specify when to return a successful partial result.
 
 ### Chapters and verses
 

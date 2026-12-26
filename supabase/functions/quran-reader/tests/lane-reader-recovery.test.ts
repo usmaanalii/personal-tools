@@ -124,6 +124,28 @@ it('rereads evicted Lane entries with identical results', async () => {
   ])
 })
 
+it('returns a Lane entry on retry after the first manifest read times out', async ({
+  onTestFinished,
+}) => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
+  const { readAsset, directory, firstId } = createLaneFixture()
+  readAsset.mockReturnValueOnce(new Promise(() => {}))
+  const reader = createBundledLaneReader(readAsset, directory)
+  const query = { lemma: 'ٱسْم' }
+  const signal = new AbortController().signal
+  const first = reader.page(query, signal).catch((error: unknown) => error)
+
+  await vi.advanceTimersByTimeAsync(8_000)
+  const retry = await reader.page(query, signal)
+
+  expect(await first).toBeInstanceOf(Error)
+  expect(retry).toMatchObject({ entries: [{ entry: { id: firstId } }] })
+})
+
 it('returns a Lane match on a later lookup after a failed shared catalogue read', async () => {
   const { readAsset, directory, firstId } = createLaneFixture()
   const failure = new Error('Index unavailable')

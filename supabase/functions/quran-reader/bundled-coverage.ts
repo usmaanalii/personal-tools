@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import { CoverageIndexSchema } from './coverage.ts'
 import { cacheIndex } from './dictionary-index.ts'
-import { readerTimeoutMs } from './wait-for-source.ts'
 
 const ManifestSchema = z.object({ sha256: z.string().regex(/^[a-f0-9]{64}$/) })
 
@@ -33,5 +32,5 @@ export function createBundledCoverageIndex(
     return CoverageIndexSchema.parse({ ...decoded, revision })
   }
 
-  return cacheIndex(load, readerTimeoutMs)
+  return cacheIndex(load).read
 }

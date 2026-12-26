@@ -100,20 +100,29 @@ async function probeLaneBurst() {
   })
   const separate = createReaderHandler(options)
   const before = verseReads
-  const burstSize = 60
+  const admitted = 58
 
-  for (let attempt = 0; attempt < burstSize; attempt++) {
+  for (let attempt = 0; attempt < admitted; attempt++) {
     await measure('lane', shared)
   }
 
-  const [limited, control] = await Promise.all([
+  const overflow = await Promise.all([
+    shared(buildRequest('lane')),
+    shared(buildRequest('lane')),
+  ])
+
+  const [first, second, control] = await Promise.all([
+    shared(buildRequest('verse')),
     shared(buildRequest('verse')),
     separate(buildRequest('verse')),
   ])
 
+  const limited = await shared(buildRequest('verse'))
+
   return {
-    successfulLaneReads: burstSize,
-    sharedVerseStatus: limited.status,
+    successfulLaneReads: admitted,
+    rejectedLaneStatuses: overflow.map((response) => response.status),
+    sharedVerseStatuses: [first.status, second.status, limited.status],
     retryAfter: limited.headers.get('retry-after'),
     separateVerseStatus: control.status,
     verseReads: verseReads - before,

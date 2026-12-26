@@ -242,30 +242,77 @@ describe('Quran content proxy', () => {
 })
 
 describe('Quran API recovery and request contracts', () => {
-  it('returns a browser-readable retry delay after 60 attempts and resets the budget at the next minute', async () => {
+  it('allows 60 search attempts before 429 when no reading routes are configured', async () => {
+    const handler = createReaderHandler({
+      origins: [origin],
+      search: async () => ({
+        status: 'ready',
+        results: [],
+        nextPage: null,
+        coverage: 'complete',
+      }),
+    })
+
+    const search = () =>
+      handler(buildQuranRequest('v3/search?query=mercy&language=english'))
+
+    const responses = await Promise.all(Array.from({ length: 60 }, search))
+    const limited = await search()
+
+    expect(responses.every((response) => response.status === 200)).toBe(true)
+    expect(limited.status).toBe(429)
+  })
+
+  it('limits search after 58 attempts, admits two reading requests and resets both limits next minute', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(0)
-    mockUpstreamChapters()
-    const handler = buildQuranHandler()
-    for (let i = 0; i < 60; i++)
-      expect(
-        (
-          await handler(
-            buildQuranRequest('v3/search?query=mercy&language=invalid'),
-          )
-        ).status,
-      ).toBe(400)
+    const handler = createReaderHandler({
+      origins: [origin],
+      readChapters: async () => [
+        {
+          id: 1,
+          name: 'Al-Fatihah',
+          arabic: 'الفاتحة',
+          meaning: 'Opening',
+          place: 'Meccan',
+          verses: 7,
+        },
+      ],
+      readVersePage: async () => ({
+        verses: [{ number: 1, arabic: 'بِسْمِ', translationHtml: 'In the name' }],
+        translationName: 'Fixture',
+        nextPage: null,
+      }),
+    })
+
+    const search = () =>
+      handler(buildQuranRequest('v3/search?query=mercy&language=invalid'))
     const request = buildQuranRequest()
+    const verse = () => handler(buildQuranRequest('v3/chapters/1/verses'))
+
+    for (let i = 0; i < 58; i++) expect((await search()).status).toBe(400)
+
+    const rejected = await search()
+    const chapter = await handler(request)
+    const page = await verse()
     const limited = await handler(request)
+
+    expect(rejected.status).toBe(429)
+    expect(rejected.headers.get('Retry-After')).toBe('60')
+    expect(chapter.status).toBe(200)
+    expect(page.status).toBe(200)
     expect(limited.status).toBe(429)
     expect(limited.headers.get('Retry-After')).toBe('60')
     expect(limited.headers.get('Access-Control-Expose-Headers')).toBe(
       'Retry-After',
     )
     assertDocumentedResponse(request, limited, await limited.json())
+
     vi.setSystemTime(59_999)
     expect((await handler(buildQuranRequest())).status).toBe(429)
+
     vi.setSystemTime(60_000)
+    expect((await search()).status).toBe(400)
     expect((await handler(buildQuranRequest())).status).toBe(200)
   })
 })

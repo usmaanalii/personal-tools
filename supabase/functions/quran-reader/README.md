@@ -111,7 +111,7 @@ Deploy `quran-reader` to the existing `scratch-pages-hello-world` project from t
 
 Verse pages and search hydration reject a provider `verse_key` that contradicts the requested chapter and verse. A page also rejects conflicting `current_page` metadata. Both fields are optional. Every verse source must return verses within the requested 20-verse range and either the following page number or `null`. A conflict returns 502. If optional words refer to another chapter or verse, the reader keeps the verse text and drops that verse’s word list before enrichment.
 
-The chapter catalogue uses one request deadline across the token wait, content read and any token renewal. Cancelling a catalogue read leaves token acquisition available to other callers. Coverage readers can also cancel independently. The shared coverage index load expires after eight seconds, so a later request can start a fresh load. Dictionary indexes keep their separate 200 ms budget.
+The chapter catalogue uses one request deadline across the token wait, content read and any token renewal. Cancelling a catalogue read leaves token acquisition available to other callers. Coverage readers can also cancel independently. Shared coverage and dictionary index loads expire after eight seconds. Verse and coverage requests wait at most 200 ms for optional dictionary hints.
 
 Responses are `no-store`; chapter and verse content are not cached. Access tokens remain server-side, are reused within a warm function instance, and are re-requested 30 seconds before expiry. Concurrent token acquisition shares one promise. A content 401 invalidates that token and retries once; a repeated failure is surfaced safely. Environments have separate function configurations and token state.
 
@@ -205,7 +205,11 @@ deployment smoke suite after publication.
 
 Fixed HTTPS upstream hosts and allowlisted operations prevent arbitrary URL forwarding. Secrets/tokens stay in server memory and outbound auth headers; no upstream error bodies or auth headers are returned or logged. Requests reject redirects. Owned verse pages share an 8-second request deadline. Shared token acquisition and upstream calls for other routes have an 8-second timeout per fetch. The frontend validates response shapes and renders translation content as inert text rather than injecting HTML.
 
-CORS only controls which browser origins may read responses. It does not authenticate callers: non-browser callers can supply an allowed Origin. The aggregate budget of 60 valid requests per minute **per warm function instance** bounds local work, but is not a distributed rate limit and resets when an instance restarts. Shared token requests reduce duplicate authentication only inside one instance. This does not provide global denial-of-service or quota protection. Review project usage and upstream quotas before broader public rollout; add a distributed limiter if required by observed traffic or provider limits.
+CORS only controls which browser origins may read responses. Non-browser callers can supply an allowed Origin.
+
+Each warm function instance admits up to 60 attempts per minute. When the handler serves chapters or verses, all other routes together can use at most 58. This leaves room to open the chapter catalogue and a verse page after a dictionary or search burst. Either reading route can use both slots. Handlers without reading routes retain the full 60. See the [local isolation benchmark](../../../scripts/quran/README.md#reader-v3-isolation).
+
+The counters reset together at the next window or when the instance restarts. Shared token requests reduce duplicate authentication only inside one instance. Review project usage and upstream quotas before broader public rollout. Use a distributed limiter if observed traffic or provider limits require one.
 
 Before running a cache saturation benchmark, calculate the minimum requests needed to fill the cache from the pinned data. Check that those requests fit within one worker’s rate limit and lifetime. If the target is unreachable, report the occupancy the worker reached and label the memory measurements as partial-cache results.
 
@@ -334,8 +338,8 @@ References: [Word fields](https://api-docs.quran.foundation/docs/api/field-refer
 Quran Foundation, morphology and both dictionary indexes. If the deadline expires
 before the required page is ready, the handler returns the existing `502`
 response. If only an optional source is still pending, the page is returned with
-that source marked temporarily unavailable. Morphology and the dictionary
-indexes keep their independent 200 ms deadlines.
+that source marked temporarily unavailable. Morphology and dictionary
+availability checks each have a 200 ms budget.
 
 Client cancellation aborts the verse fetch and stops that request waiting for
 morphology, dictionary indexes or a token. Other requests can still use the
@@ -558,8 +562,11 @@ read failure when the client opens the dictionary.
 
 The function shares each checksum-verified index with its article endpoint
 within the worker. The handler receives each bundled dictionary as a source
-with its own index and article operations. Concurrent requests share an in-flight load with a 200 ms
-deadline. The next request can retry a failed or timed-out load. Cancelling an
+with its own index and article operations. Concurrent requests share an index
+load. A verse or coverage hint can time out after 200 ms while a dictionary
+page continues waiting for the same load within its request deadline.
+Word details retain their 500 ms dictionary budget. If only hints requested
+the index, a later request can retry after the hint timeout. Cancelling an
 article or verse request stops its wait and lets other requests continue using the same
 load. Verses access only the bundled Lane catalogue and Mufradāt index and
 their manifests. The loads run in parallel after grammar enrichment. A slow or

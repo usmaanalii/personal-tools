@@ -112,8 +112,12 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
       readWord: config.readWord,
     })
   const handleDictionary = createDictionaryHandler({ ...pages, timeoutMs })
+  const attemptLimit = 60
+  const readingReserve = readChapters || readPage ? 2 : 0
+  const otherLimit = attemptLimit - readingReserve
   let windowStartMs = Date.now()
   let requestCount = 0
+  let otherCount = 0
 
   return async (request: Request): Promise<Response> => {
     const getReadSignal = () =>
@@ -240,14 +244,21 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
     if (Date.now() - windowStartMs >= 60_000) {
       windowStartMs = Date.now()
       requestCount = 0
+      otherCount = 0
     }
-    // A bounded per-isolate budget, not a global or per-user rate limiter.
-    if (++requestCount > 60)
+
+    const reading = chapterCatalogue || versePage !== null
+
+    if (requestCount >= attemptLimit || (!reading && otherCount >= otherLimit))
       return error('Too many requests. Please try again shortly.', 429, {
         ...headers,
         'Retry-After': '60',
         ...(origin && { 'Access-Control-Expose-Headers': 'Retry-After' }),
       })
+
+    requestCount++
+    if (!reading) otherCount++
+
     if (search) {
       const query = SearchPageQuerySchema.safeParse(
         Object.fromEntries(url.searchParams),

@@ -47,14 +47,15 @@ test('paired reads return the same verse and Lane bodies as separate runs and re
   }
 })
 
-test('after 60 Lane reads the shared handler returns 429 for a verse while a separate verse handler returns 200', () => {
+test('a 60-request Lane burst leaves two verse reads before the shared limit and the separate reader still returns 200', () => {
   const { afterLaneBurst } = measure('mixed')
 
   assert.deepEqual(afterLaneBurst, {
-    successfulLaneReads: 60,
-    sharedVerseStatus: 429,
+    successfulLaneReads: 58,
+    rejectedLaneStatuses: [429, 429],
+    sharedVerseStatuses: [200, 200, 429],
     retryAfter: '60',
     separateVerseStatus: 200,
-    verseReads: 1,
+    verseReads: 3,
   })
 })

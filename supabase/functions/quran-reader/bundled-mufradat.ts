@@ -10,6 +10,7 @@ import {
   type MufradatRequest,
 } from '../../../packages/api-contracts/src/quran-mufradat.ts'
 import { cacheIndex, selectEntries } from './dictionary-index.ts'
+import { createDictionaryManifestReader } from './dictionary-manifest.ts'
 import { waitForSource } from './wait-for-source.ts'
 
 export class InvalidMufradatCursor extends InvalidDictionaryCursor {}
@@ -18,30 +19,14 @@ const IndexSchema = z.object({
   roots: z.record(z.string(), z.array(MufradatEntryIdSchema)),
   lemmas: z.record(z.string(), z.array(MufradatEntryIdSchema)),
 })
-const ManifestSchema = z.object({
-  files: z.record(z.string(), z.string().regex(/^[a-f0-9]{64}$/)),
-})
 const maxCachedMufradatEntries = 256
 
 export function createBundledMufradatReader(
   readFile: (path: URL) => Promise<Uint8Array>,
   directory = new URL('./mufradat-data/', import.meta.url),
 ) {
-  let cachedManifest: z.infer<typeof ManifestSchema> | null = null
+  const loadManifest = createDictionaryManifestReader(readFile, directory)
   const entries = new Map<string, MufradatEntry>()
-  async function loadManifest() {
-    const manifest =
-      cachedManifest ??
-      ManifestSchema.parse(
-        JSON.parse(
-          new TextDecoder().decode(
-            await readFile(new URL('manifest.json', directory)),
-          ),
-        ),
-      )
-    cachedManifest = manifest
-    return manifest
-  }
 
   async function read(path: string, signal?: AbortSignal): Promise<unknown> {
     signal?.throwIfAborted()
@@ -56,9 +41,10 @@ export function createBundledMufradatReader(
     signal?.throwIfAborted()
     return JSON.parse(new TextDecoder().decode(raw))
   }
-  const loadIndex = cacheIndex(async () =>
+  const index = cacheIndex(async () =>
     IndexSchema.parse(await read('index.json')),
   )
+
   function readEntries(ids: string[], signal: AbortSignal) {
     return Promise.all(
       ids.map(async (id) => {
@@ -83,7 +69,7 @@ export function createBundledMufradatReader(
       cursor: string | undefined,
       signal: AbortSignal,
     ) {
-      const { ids, match } = selectEntries(query, await loadIndex(signal))
+      const { ids, match } = selectEntries(query, await index.read(signal))
       const revision = (await loadManifest()).files['index.json']
       if (!revision) throw new Error('Missing Mufradat index revision')
       const bytes = new TextEncoder().encode(
@@ -112,10 +98,11 @@ export function createBundledMufradatReader(
         nextCursor: next < ids.length ? `${revision}.${next}.${binding}` : null,
       }
     },
-    loadCoverageIndex: loadIndex,
+    loadCoverageIndex: index.readAvailability,
     async loadIndex(signal?: AbortSignal) {
-      const index = await loadIndex(signal)
-      return (query: MufradatRequest) => selectEntries(query, index).ids
+      const lookup = await index.readAvailability(signal)
+
+      return (query: MufradatRequest) => selectEntries(query, lookup).ids
     },
   }
 }

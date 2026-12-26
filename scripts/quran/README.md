@@ -39,17 +39,17 @@ runs opened no Lane files. Lane and mixed runs each opened three. These
 figures exclude gateway and provider latency. Repeating one root exercises a
 warm cache and says little about many distinct lookups or hosted memory limits.
 
-After 60 successful Lane requests in one window, the shared handler returned
-429 with `Retry-After: 60` for the next verse. A separate verse handler returned
-200. The budget belongs to the handler, so adding a frontend adapter alone
-would leave that contention in place.
+At that revision, 60 successful Lane requests blocked the next verse on the
+shared handler. A separate verse handler returned 200.
 
-Keep dictionary reads opt-in. Before splitting deployments, check how often
-verse reads hit the worker limit during dictionary traffic and distinguish
-those rejections from provider throttling. If reading needs guaranteed
-capacity, evaluate reserving part of the existing budget for reading and
-measure the resulting dictionary rejection rate. A separate limit per route
-would increase total admitted traffic unless an overall cap remains.
+The current burst probe sends 60 Lane requests to a fresh combined handler.
+Expect 58 successful reads and two 429 responses. Two concurrent verse reads
+then succeed. The third gets 429 with `Retry-After: 60`. A separate reader
+still returns 200. On a worker that already served two reading requests,
+the remaining capacity can all go to other routes.
+
+Before changing the reserve or splitting deployments, compare local 429s
+across routes in hosted traffic. Provider throttling omits `Retry-After`.
 
 ## Historical v2 baseline
 

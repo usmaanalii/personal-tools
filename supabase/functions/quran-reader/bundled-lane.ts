@@ -11,6 +11,7 @@ import {
   type LaneRequest,
 } from '../../../packages/api-contracts/src/quran-lane.ts'
 import { cacheIndex, selectEntries } from './dictionary-index.ts'
+import { createDictionaryManifestReader } from './dictionary-manifest.ts'
 import { waitForSource } from './wait-for-source.ts'
 
 import { InvalidDictionaryCursor } from './dictionary-pages.ts'
@@ -27,9 +28,6 @@ export const LaneCatalogueSchema = LaneIndexSchema.extend({
     z.string().regex(/^packs\/n\d+\.json\.gz$/),
   ),
 })
-const ManifestSchema = z.object({
-  files: z.record(z.string(), z.string().regex(/^[a-f0-9]{64}$/)),
-})
 const maxCachedLaneEntries = 256
 
 async function checksum(raw: Uint8Array) {
@@ -43,7 +41,7 @@ export function createBundledLaneReader(
   readFile: (path: URL) => Promise<Uint8Array>,
   directory = new URL('./lane-data/', import.meta.url),
 ) {
-  let manifest: Promise<z.infer<typeof ManifestSchema>> | undefined
+  const loadManifest = createDictionaryManifestReader(readFile, directory)
   const cache = new Map<string, LaneEntry>()
 
   function cacheEntry(id: string, entry: LaneEntry) {
@@ -54,21 +52,6 @@ export function createBundledLaneReader(
 
       if (!oldest.done) cache.delete(oldest.value)
     }
-  }
-
-  async function readManifest() {
-    const raw = await readFile(new URL('manifest.json', directory))
-
-    return ManifestSchema.parse(JSON.parse(new TextDecoder().decode(raw)))
-  }
-
-  function loadManifest() {
-    manifest ??= readManifest().catch((error) => {
-      manifest = undefined
-      throw error
-    })
-
-    return manifest
   }
 
   async function read(
@@ -98,15 +81,16 @@ export function createBundledLaneReader(
     return JSON.parse(text)
   }
 
-  const loadCatalogue = cacheIndex(async () =>
+  const catalogue = cacheIndex(async () =>
     LaneCatalogueSchema.parse(await read('catalogue.json')),
   )
+
   const page = async (
     query: LanePageRequest,
     signal: AbortSignal,
   ): Promise<LanePageResponse & { match: LaneMatch | undefined }> => {
     signal.throwIfAborted()
-    const lookup = await loadCatalogue(signal)
+    const lookup = await catalogue.read(signal)
     signal.throwIfAborted()
     const { files } = await loadManifest()
     const revision = files['catalogue.json'] ?? ''
@@ -168,9 +152,10 @@ export function createBundledLaneReader(
   }
   return {
     page,
-    loadCoverageIndex: loadCatalogue,
+    loadCoverageIndex: catalogue.readAvailability,
     async loadIndex(signal?: AbortSignal) {
-      const lookup = await loadCatalogue(signal)
+      const lookup = await catalogue.readAvailability(signal)
+
       return (query: LaneRequest) => selectEntries(query, lookup).ids
     },
   }

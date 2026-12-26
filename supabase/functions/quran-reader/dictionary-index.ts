@@ -1,6 +1,6 @@
 import type { ExactDictionaryRequest } from '../../../packages/api-contracts/src/quran-dictionary-request.ts'
 import type { LaneMatch } from '../../../packages/api-contracts/src/quran-lane.ts'
-import { waitForSource } from './wait-for-source.ts'
+import { readerTimeoutMs, waitForSource } from './wait-for-source.ts'
 
 type Lookup = {
   roots: Record<string, string[]>
@@ -39,35 +39,66 @@ export function selectEntries(
 export type LoadDictionaryIndex = (
   signal?: AbortSignal,
 ) => Promise<(query: ExactDictionaryRequest) => readonly string[]>
-const dictionaryIndexBudgetMs = 200
+const availabilityBudgetMs = 200
 
-export function cacheIndex<T>(
-  load: () => Promise<T>,
-  indexBudgetMs = dictionaryIndexBudgetMs,
-): (signal?: AbortSignal) => Promise<T> {
-  async function loadWithDeadline() {
-    const expiresAt = Date.now() + indexBudgetMs
+export function cacheIndex<T>(load: () => Promise<T>) {
+  async function withDeadline(work: Promise<T>, budgetMs: number) {
+    const expiresAt = Date.now() + budgetMs
     const timeout = new Error('Index deadline exceeded')
     let timer: ReturnType<typeof setTimeout> | undefined
     const deadline = new Promise<never>((_resolve, reject) => {
-      timer = setTimeout(() => reject(timeout), indexBudgetMs)
+      timer = setTimeout(() => reject(timeout), budgetMs)
     })
+
     try {
-      const index = await Promise.race([load(), deadline])
+      const index = await Promise.race([work, deadline])
+
       if (Date.now() >= expiresAt) throw timeout
+
       return index
     } finally {
       clearTimeout(timer)
     }
   }
 
-  let pending: Promise<T> | undefined
-  return async (signal) => {
-    signal?.throwIfAborted()
-    pending ??= loadWithDeadline().catch((error) => {
-      pending = undefined
+  function startLoad() {
+    const work = withDeadline(load(), readerTimeoutMs).catch((error) => {
+      if (pending?.work === work) pending = undefined
+
       throw error
     })
-    return waitForSource(pending, signal)
+
+    return { work, requestedDirectly: false }
   }
+
+  let pending: ReturnType<typeof startLoad> | undefined
+
+  async function read(signal?: AbortSignal) {
+    signal?.throwIfAborted()
+    pending ??= startLoad()
+
+    if (!pending.requestedDirectly)
+      pending = { ...pending, requestedDirectly: true }
+
+    return waitForSource(pending.work, signal)
+  }
+
+  async function readAvailability(signal?: AbortSignal) {
+    signal?.throwIfAborted()
+    pending ??= startLoad()
+    const current = pending
+
+    const hint = withDeadline(current.work, availabilityBudgetMs).catch(
+      (error) => {
+        if (!current.requestedDirectly && pending === current)
+          pending = undefined
+
+        throw error
+      },
+    )
+
+    return waitForSource(hint, signal)
+  }
+
+  return { read, readAvailability }
 }
