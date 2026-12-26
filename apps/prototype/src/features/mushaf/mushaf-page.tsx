@@ -1,12 +1,6 @@
+import { usePageSwipe } from './use-page-swipe'
 import { Button, Skeleton } from '@scratch-pages/ui'
-import {
-  type ReactNode,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { type ReactNode, useEffect, useId, useMemo, useState } from 'react'
 import { createQulSource } from './mushaf-pages'
 import { acquirePage, type FittedPage } from './mushaf-resources'
 import type { MushafLine, MushafSource, WordReference } from './mushaf-source'
@@ -94,86 +88,14 @@ export function MushafPage({
     [source, assetBaseUrl],
   )
   const layout = layouts[selected.edition]
-  const touchStart = useRef<{ x: number; y: number; page: number } | null>(null)
-  const ignoreSwipeClick = useRef(false)
+  const swipeHandlers = usePageSwipe(number, selected.pageCount, onPageSwipe)
 
   return (
     <div
       className={`mushaf-sheet @container relative aspect-100/183 [--mushaf-width-limit:calc(var(--mushaf-available-height)*100/183)] w-[min(100%,var(--mushaf-width-limit,100%))] landscape:w-[min(100%,44rem)] landscape:shrink-0 bg-ui-surface text-ui-foreground ${layout.sheet} ${onPageSwipe ? '[touch-action:pan-y_pinch-zoom]' : ''}`}
       data-layout={getPageLayout(number)}
       data-opening={number <= 2}
-      onPointerDown={() => {
-        ignoreSwipeClick.current = false
-      }}
-      onClickCapture={(event) => {
-        if (!ignoreSwipeClick.current || event.detail === 0) return
-
-        ignoreSwipeClick.current = false
-        event.preventDefault()
-        event.stopPropagation()
-      }}
-      onTouchStart={
-        onPageSwipe
-          ? (event) => {
-              ignoreSwipeClick.current = false
-              const touch =
-                event.touches.length === 1 ? event.touches[0] : undefined
-
-              touchStart.current = touch
-                ? { x: touch.clientX, y: touch.clientY, page: number }
-                : null
-            }
-          : undefined
-      }
-      onTouchCancel={() => {
-        touchStart.current = null
-      }}
-      onTouchEnd={
-        onPageSwipe
-          ? (event) => {
-              const start = touchStart.current
-
-              touchStart.current = null
-
-              const touch = event.changedTouches[0]
-
-              if (
-                !start ||
-                start.page !== number ||
-                !touch ||
-                event.touches.length !== 0
-              )
-                return
-
-              const horizontal = touch.clientX - start.x
-              const vertical = touch.clientY - start.y
-
-              if (
-                Math.abs(horizontal) < 60 ||
-                Math.abs(horizontal) <= Math.abs(vertical) * 1.5
-              )
-                return
-
-              ignoreSwipeClick.current = true
-              const selection = document.getSelection()
-              if (
-                selection &&
-                !selection.isCollapsed &&
-                event.currentTarget.contains(selection.anchorNode)
-              )
-                return
-
-              event.preventDefault()
-              const nextPage = number + (horizontal > 0 ? 1 : -1)
-
-              onPageSwipe(
-                nextPage >= 1 && nextPage <= selected.pageCount
-                  ? nextPage
-                  : undefined,
-              )
-            }
-          : undefined
-      }
+      {...swipeHandlers}
       style={pageSpacing}
     >
       {children}

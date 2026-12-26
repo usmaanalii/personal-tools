@@ -1,3 +1,5 @@
+import { StudyReader } from './mushaf/study-reader'
+import { QuestionDetail } from './questions/question-detail'
 import { useStudyQuestions } from './questions/use-study-questions'
 import {
   type DraftComparison,
@@ -6,30 +8,18 @@ import {
 import { DraftForm, QuestionComparison } from './questions/draft-form'
 import { PrototypeTitleRow } from '../src/app/prototype-layout'
 import { z } from 'zod'
-import { Button, IconButton, Input } from '@scratch-pages/ui'
-import { useEffect, useRef, useState } from 'react'
+import { Button } from '@scratch-pages/ui'
+import { useRef, useState } from 'react'
 import { getSignInHref } from '../src/app/account-location'
 import { usePrototypeSession } from '../src/app/prototype-layout'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { MushafPage, validPage } from '../src/features/mushaf/mushaf-page'
-import type { MushafWordActivation } from '../src/features/mushaf/mushaf-page'
-import { pageCount } from '../src/features/mushaf/mushaf-pages'
-import { type StudyQuestion, studyPath } from './study-question-client'
-import { StudyQuestionEditor } from './study-question-editor'
-import {
-  RemoveQuestion,
-  UndoRemoval,
-  useQuestionRemoval,
-} from './questions/question-removal'
+import { studyPath } from './study-question-client'
+import { UndoRemoval, useQuestionRemoval } from './questions/question-removal'
 import { StudyQuestionList } from './study-question-list'
 import { StudyRecallSession } from './recall/recall-session'
-import { QuestionPassages } from './questions/question-passages'
-import { QuestionAnswer } from './questions/question-answer'
-import { QuestionLinks } from './questions/question-links'
-import { StudyMistakes, type MistakeDraft } from './study-mistakes'
 import { getVisibleStudyLocation } from './study-mushaf-location'
 import { type StudySelection, useStudyMushaf } from './mushaf/use-study-mushaf'
-import { EditionControls } from './mushaf/edition-controls'
 
 type OpenQuestion = StudySelection & {
   readonly id: string
@@ -122,19 +112,9 @@ function AccountStudy({
     () => new URLSearchParams(window.location.search).get('view') === 'library',
   )
   const notesHeading = useRef<HTMLHeadingElement>(null)
-  const [favouriteStatus, setFavouriteStatus] = useState<
-    'idle' | 'saving' | 'failed'
-  >('idle')
-  const [logging, setLogging] = useState(false)
-  const [mistake, setMistake] = useState<MistakeDraft>()
-  const [mistakeReturn, setMistakeReturn] = useState<{
-    readonly trigger: HTMLButtonElement
-    readonly top: number
-  }>()
   const [open, setOpen] = useState<OpenQuestion>()
   const [libraryReturn, setLibraryReturn] = useState<OpenQuestion>()
   const [comparison, setComparison] = useState<DraftComparison>()
-  const detailHeading = useRef<HTMLHeadingElement>(null)
   const directQuestion = directView
     ? questions?.find(({ id }) => id === requestedQuestion)
     : undefined
@@ -146,18 +126,11 @@ function AccountStudy({
   const mushaf = useStudyMushaf(initialPage, leaveLibrary, detailId)
   const {
     page,
-    shownPage,
     shownEdition,
     visibleWords,
-    activeWord,
     alternate,
     selected,
     selectedAyah,
-    originStatus,
-    changeCapturePage,
-    openOriginalPage,
-    openPassage,
-    focusOriginalWord,
   } = mushaf
   const editor = useQuestionDraft({
     comparison,
@@ -167,17 +140,7 @@ function AccountStudy({
     mushaf,
     reload,
   })
-  const {
-    draft,
-    saving,
-    saveFailed,
-    startDraft,
-    attachLocation,
-    addingLocation,
-    captureAayah,
-    setCaptureAayah,
-    locationPageInput,
-  } = editor
+  const { draft, startDraft } = editor
 
   function changeQuestion(question: OpenQuestion | undefined) {
     if (detailId) mushaf.cancelQuestionPage(detailId)
@@ -191,19 +154,6 @@ function AccountStudy({
     setLibrary(false)
     setOpen(undefined)
   }
-
-  useEffect(() => {
-    setFavouriteStatus('idle')
-    if (comparison?.openedId) {
-      const frame = requestAnimationFrame(() => detailHeading.current?.focus())
-
-      return () => cancelAnimationFrame(frame)
-    }
-
-    if (detailId) detailHeading.current?.focus()
-
-    return undefined
-  }, [detailId, comparison?.openedId])
 
   const removalActions = useQuestionRemoval({
     ...operations,
@@ -226,36 +176,17 @@ function AccountStudy({
     },
   })
 
-  function captureWord(word: MushafWordActivation) {
-    if (saving || mistake || (draft && saveFailed)) return
+  function closeQuestion() {
+    if (!open) return
 
-    if (draft && !logging && !addingLocation) return
-
-    if (logging) {
-      setMistake({
-        id: crypto.randomUUID(),
-        word,
-        edition: shownEdition,
-        page: shownPage,
-      })
-    } else if (draft) {
-      attachLocation(word)
-    } else {
-      startDraft(word.trigger, { word })
-    }
-
-    mushaf.highlightWord(word.ref)
-  }
-
-  async function toggleFavourite(question: StudyQuestion) {
-    setFavouriteStatus('saving')
-
-    try {
-      await updateQuestion(question, { favourite: !question.favourite })
-      setFavouriteStatus('idle')
-    } catch {
-      setFavouriteStatus('failed')
-    }
+    changeQuestion(undefined)
+    mushaf.restoreSelection(open)
+    const returnTarget = open.trigger.isConnected
+      ? open.trigger
+      : notesHeading.current
+    returnTarget?.focus({ preventScroll: true })
+    const scrolling = document.scrollingElement
+    if (scrolling) scrolling.scrollTop = open.scrollTop
   }
 
   if (sessionExpired) {
@@ -347,123 +278,12 @@ function AccountStudy({
           Return to library results
         </Button>
       )}
-      {!directView && !library && (
-        <div>
-          <EditionControls controls={mushaf.controls} />
-          <h2 className="font-ui-heading text-lg font-semibold">
-            {shownEdition === 'foundation-1441h'
-              ? 'Quran Foundation 1441H'
-              : 'QUL 1421H'}{' '}
-            · Page {shownPage}
-          </h2>
-          {addingLocation && (
-            <form
-              className="mb-3 flex flex-wrap items-end gap-2"
-              onSubmit={(event) => {
-                event.preventDefault()
-                changeCapturePage(
-                  Number(new FormData(event.currentTarget).get('capturePage')),
-                )
-              }}
-            >
-              <p className="basis-full" role="status">
-                Select the word you want to link on this Mushaf page.
-              </p>
-              <label htmlFor="study-capture-page" className="grid w-32 gap-1">
-                Mushaf page
-                <Input
-                  key={`${shownEdition}:${shownPage}`}
-                  ref={locationPageInput}
-                  id="study-capture-page"
-                  name="capturePage"
-                  type="number"
-                  min={1}
-                  max={alternate?.source.pageCount ?? pageCount}
-                  defaultValue={shownPage}
-                  required
-                />
-              </label>
-              <Button type="submit" variant="outline">
-                Go to page
-              </Button>
-              <label className="flex min-h-11 items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={captureAayah}
-                  onChange={(event) =>
-                    setCaptureAayah(event.currentTarget.checked)
-                  }
-                />
-                Link the whole aayah
-              </label>
-            </form>
-          )}
-          {mistakeReturn && (
-            <Button
-              icon="back"
-              variant="ghost"
-              onClick={() => {
-                const { trigger, top } = mistakeReturn
-
-                trigger.focus({ preventScroll: true })
-                setMistakeReturn(undefined)
-                requestAnimationFrame(() => {
-                  const offset = trigger.getBoundingClientRect().top - top
-
-                  if (offset)
-                    window.scrollBy({ top: offset, behavior: 'instant' })
-                })
-              }}
-            >
-              Return to mistake history
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            aria-pressed={logging}
-            disabled={Boolean(draft || mistake)}
-            onClick={() => setLogging(!logging)}
-          >
-            Log mistakes
-          </Button>
-          {logging && !mistake && (
-            <p role="status">Select a word to record a mistake.</p>
-          )}
-          <MushafPage
-            number={shownPage}
-            source={alternate?.source}
-            onPageReady={mushaf.onPageReady}
-            arrowKeyNavigation
-            highlightedWords={activeWord ? [activeWord] : []}
-            highlightedAyah={mushaf.highlightedAyah}
-            onWordElement={focusOriginalWord}
-            onWordActivate={captureWord}
-          />
-          <StudyMistakes
-            accountId={accountId}
-            draft={mistake}
-            unavailable={Boolean(draft) || originStatus === 'loading'}
-            onOpen={(item, trigger) => {
-              const [surah = 0, aayah = 0] = item.word.split(':').map(Number)
-
-              setMistakeReturn({
-                trigger,
-                top: trigger.getBoundingClientRect().top,
-              })
-              void openOriginalPage({ ...item, surah, aayah })
-            }}
-            onFinish={() => {
-              setMistake(undefined)
-              mistake?.word.trigger.focus()
-            }}
-          />
-          {mistakeReturn && originStatus === 'failed' && (
-            <p role="alert">
-              Could not verify the recorded page. Try opening the word again.
-            </p>
-          )}
-        </div>
-      )}
+      <StudyReader
+        accountId={accountId}
+        visible={!directView && !library}
+        mushaf={mushaf}
+        editor={editor}
+      />
       {library && !directView && (
         <Button
           icon="add"
@@ -548,148 +368,22 @@ function AccountStudy({
         <p>Question unavailable.</p>
       )}
       {detail && (
-        <section
-          aria-labelledby="study-question-title"
-          className="min-w-0 rounded-ui-card border border-ui-border bg-ui-surface p-4"
-        >
-          <h2
-            id="study-question-title"
-            className="wrap-anywhere font-ui-heading text-xl font-bold"
-            ref={detailHeading}
-            tabIndex={-1}
-            dir="auto"
-          >
-            {detail.display_title ?? detail.question}
-          </h2>
-          {detail.answer?.trim() && (
-            <a
-              href={`${studyPath}?view=recall&question=${detail.id}`}
-              className="inline-block min-h-11 py-2 text-ui-primary underline"
-            >
-              Practise this answer
-            </a>
-          )}
-          {detail.display_title && (
-            <p className="wrap-anywhere" dir="auto">
-              {detail.question}
-            </p>
-          )}
-          {detail.capture_details?.summary && (
-            <p
-              className="whitespace-pre-wrap wrap-anywhere font-semibold"
-              dir="auto"
-            >
-              {detail.capture_details.summary}
-            </p>
-          )}
-          <QuestionPassages
-            accountId={accountId}
-            detail={detail}
-            opening={originStatus === 'loading'}
-            openPassage={openPassage}
-          />
-          <QuestionAnswer
-            detail={detail}
-            onUpdate={(support) =>
-              updateQuestion(detail, { answer_support: support })
-            }
-          />
-          {Boolean(detail.topics?.length) && (
-            <ul
-              aria-label="Topics"
-              className="flex list-none flex-wrap gap-2 p-0"
-            >
-              {detail.topics?.map((topic) => (
-                <li
-                  key={topic}
-                  className="rounded-ui-control bg-ui-background px-2 py-1"
-                >
-                  <bdi>{topic}</bdi>
-                </li>
-              ))}
-            </ul>
-          )}
-          {detail.personal_note && (
-            <section aria-label="Personal note">
-              <h3 className="font-semibold">Personal note</h3>
-              <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
-                {detail.personal_note}
-              </p>
-            </section>
-          )}
-          {detail.image_data && detail.image_description && (
-            <img
-              src={detail.image_data}
-              alt={detail.image_description}
-              className="max-h-80 max-w-full object-contain"
-            />
-          )}
-          <QuestionLinks detail={detail} questions={questions} />
-          <fieldset
-            aria-label="Question actions"
-            className="mx-0 my-2 flex min-w-0 flex-wrap items-center gap-2 border-0 border-t border-solid border-ui-border p-0 pt-2 [&_form]:w-full"
-          >
-            <Button
-              icon="add"
-              variant="ghost"
-              size="compact"
-              disabled={Boolean(draft)}
-              onClick={(event) =>
-                startDraft(event.currentTarget, { parentId: detail.id })
-              }
-            >
-              Add follow-up
-            </Button>
-            <IconButton
-              icon="favourite"
-              label="Favourite"
-              aria-pressed={Boolean(detail.favourite)}
-              disabled={favouriteStatus === 'saving'}
-              onClick={() => void toggleFavourite(detail)}
-            />
-            {favouriteStatus === 'failed' && (
-              <p role="alert">Could not change favourite. Try again.</p>
-            )}
-            <StudyQuestionEditor
-              key={detail.id}
-              question={detail}
-              onUpdate={(changes) => updateQuestion(detail, changes)}
-            />
-          </fieldset>
-          <RemoveQuestion actions={removalActions} detail={detail} />
-          {(directView || library) && detail.page !== null && (
-            <Button
-              variant="outline"
-              disabled={originStatus === 'loading'}
-              onClick={() => void openOriginalPage(detail)}
-            >
-              {originStatus === 'loading'
-                ? 'Opening original Mushaf page…'
-                : 'Open original Mushaf page'}
-            </Button>
-          )}
-          {originStatus === 'failed' && (
-            <p role="alert">
-              Could not verify the original Mushaf page. Try again.
-            </p>
-          )}
-          {open && (
-            <IconButton
-              icon="close"
-              label="Close question"
-              onClick={() => {
-                changeQuestion(undefined)
-                mushaf.restoreSelection(open)
-                const returnTarget = open.trigger.isConnected
-                  ? open.trigger
-                  : notesHeading.current
-                returnTarget?.focus({ preventScroll: true })
-                const scrolling = document.scrollingElement
-                if (scrolling) scrolling.scrollTop = open.scrollTop
-              }}
-            />
-          )}
-        </section>
+        <QuestionDetail
+          accountId={accountId}
+          detail={detail}
+          questions={questions}
+          comparing={Boolean(comparison?.openedId)}
+          mushaf={mushaf}
+          showOriginalPage={directView || library}
+          updateQuestion={updateQuestion}
+          removalActions={removalActions}
+          onFollowUp={
+            draft
+              ? undefined
+              : (trigger) => startDraft(trigger, { parentId: detail.id })
+          }
+          onClose={open ? closeQuestion : undefined}
+        />
       )}
     </>
   )

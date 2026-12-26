@@ -3,14 +3,14 @@ import { parseReaderSearch } from './reader-search'
 import { useWordNavigation } from './use-word-navigation'
 import { vocabularyTypeClassName } from './vocabulary-type'
 import { Button, IconButton } from '@scratch-pages/ui'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   createRootRouteWithContext,
   createRouter,
   retainSearchParams,
   RouterProvider,
 } from '@tanstack/react-router'
-import { MushafPage, validPage } from '../src/features/mushaf/mushaf-page'
+import { MushafPage } from '../src/features/mushaf/mushaf-page'
 import { createQulSource } from '../src/features/mushaf/mushaf-pages'
 import { acquirePage } from '../src/features/mushaf/mushaf-resources'
 import { WordDialog } from './word-dialog'
@@ -79,13 +79,6 @@ function Reader() {
     [accountId, getAccessToken],
   )
   const {
-    preferences,
-    savePage,
-    hintDismissed,
-    storageUnavailable,
-    dismissHint,
-  } = useReadingPreferences()
-  const {
     findView,
     setFindView,
     resultsButton,
@@ -93,6 +86,13 @@ function Reader() {
     canReturnToResults,
     rememberResult,
   } = useFindHistory(Boolean(find), ayah, view)
+  const {
+    savedPlace,
+    clearSavedPlace,
+    hintDismissed,
+    storageUnavailable,
+    dismissHint,
+  } = useReadingPreferences(search, canReturnToResults)
   const {
     controlsOpen,
     setControlsOpen,
@@ -136,17 +136,6 @@ function Reader() {
     onActivate: () => setControlsOpen(false),
   })
   const { meaning, hasTranslation, retryMeaning } = useWordMeaning(selected)
-  const [savedPlace, setSavedPlace] = useState(() => {
-    const saved = preferences?.page
-
-    return !origin &&
-      (word || ayah || start) &&
-      saved !== undefined &&
-      validPage(saved) &&
-      saved !== page
-      ? saved
-      : undefined
-  })
   const libraryReferrer = useMemo(() => {
     if (!origin || !document.referrer) return undefined
 
@@ -171,10 +160,6 @@ function Reader() {
     hasTranslation,
   })
 
-  useEffect(() => {
-    if (!origin && !savedPlace && !canReturnToResults) savePage(page)
-  }, [origin, page, savedPlace, canReturnToResults, savePage])
-
   function openFindResult(chapter: number, verse: number) {
     const ayah = `${chapter}:${verse}`
     const { page: resultPage } = getLibraryOrigin(`${ayah}:1`)
@@ -188,7 +173,7 @@ function Reader() {
   }
 
   function changePage(nextPage: number) {
-    setSavedPlace(undefined)
+    clearSavedPlace()
     void navigate({ search: { page: nextPage, view: 'read', word: undefined } })
   }
 
