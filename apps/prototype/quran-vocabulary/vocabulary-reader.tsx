@@ -1,8 +1,6 @@
 import { vocabularyTypeClassName } from './vocabulary-type'
 import { AccountLink, Button, IconButton } from '@scratch-pages/ui'
 import {
-  lazy,
-  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -10,7 +8,6 @@ import {
   useRef,
   useState,
 } from 'react'
-import { z } from 'zod'
 import {
   createRootRouteWithContext,
   createRouter,
@@ -36,7 +33,6 @@ import { createLearningClient } from './learning-client'
 import { LearningActions } from './learning-actions'
 import { useVocabularyLearning } from './use-vocabulary-learning'
 import { PageCoverage } from './page-coverage'
-import type { ConnectedReaderFind, FindView } from './search/reader-find'
 import { getLibraryOrigin } from './library/library-origin'
 import { ReaderNavigation } from './reader-navigation'
 import { ReaderLayout } from './reader-layout'
@@ -47,52 +43,17 @@ import { vocabularyLibraryPath } from './paths'
 import { ReaderAlert } from './reader-alert'
 import { ReaderTools } from './reader-tools'
 
-function FindUnavailable({
-  view,
-  onClose,
-}: Parameters<typeof ConnectedReaderFind>[0]) {
-  const back = useRef<HTMLButtonElement>(null)
-
-  useLayoutEffect(() => {
-    if (view !== 'closed') back.current?.focus()
-  }, [view])
-
-  if (view === 'closed') return null
-
-  return (
-    <div className="grid gap-2 p-2">
-      <ReaderAlert>
-        Find could not load. Refresh the page to try again.
-      </ReaderAlert>
-      <Button ref={back} onClick={onClose}>
-        Back to reading
-      </Button>
-    </div>
-  )
-}
-
-const ReaderFind = lazy(() =>
-  import('./search/reader-find')
-    .then(({ ConnectedReaderFind }) => ({ default: ConnectedReaderFind }))
-    .catch(() => ({ default: FindUnavailable })),
-)
+import { DeferredReaderFind } from './search/deferred-reader-find'
+import { useFindHistory } from './search/use-find-history'
+import { useReaderControls } from './use-reader-controls'
+import { useWordMeaning } from './use-word-meaning'
+import {
+  getReadingPreferences,
+  useReadingPreferences,
+} from './use-reading-preferences'
 
 type Context = {
   readonly getAccessToken: ReaderAuth['getAccountAccessToken']
-}
-
-const pageKey = 'quran-vocabulary-page'
-const hintKey = 'quran-vocabulary-word-hint-dismissed'
-
-function getReadingPreferences() {
-  try {
-    return {
-      page: Number(localStorage.getItem(pageKey)),
-      hintDismissed: localStorage.getItem(hintKey) === 'true',
-    }
-  } catch {
-    return undefined
-  }
 }
 
 const rootRoute = createRootRouteWithContext<Context>()({
@@ -164,63 +125,50 @@ function Reader() {
     MushafWordActivation,
     'ref' | 'text'
   > | null>(null)
-  const [controlsOpen, setControlsOpen] = useState(false)
-  const restoreControlsFocus = useRef(false)
-  const [preferences] = useState(getReadingPreferences)
-  const [hintDismissed, setHintDismissed] = useState(
-    preferences?.hintDismissed ?? false,
-  )
-  const [storageUnavailable, setStorageUnavailable] = useState(!preferences)
-  const savePreference = useCallback(
-    (key: string, value: string) => {
-      if (storageUnavailable) return
-
-      try {
-        localStorage.setItem(key, value)
-      } catch {
-        setStorageUnavailable(true)
-      }
-    },
-    [storageUnavailable],
-  )
-  const [findView, setFindView] = useState<FindView | undefined>(() =>
-    find ? 'browse' : undefined,
-  )
-  const [findDestination, setFindDestination] = useState<string>()
+  const {
+    preferences,
+    savePage,
+    hintDismissed,
+    storageUnavailable,
+    dismissHint,
+  } = useReadingPreferences()
+  const {
+    findView,
+    setFindView,
+    resultsButton,
+    findOpen,
+    canReturnToResults,
+    rememberResult,
+  } = useFindHistory(Boolean(find), ayah, view)
+  const {
+    controlsOpen,
+    setControlsOpen,
+    closeControls,
+    controls,
+    pageNavigation,
+    controlsToggle,
+    controlsReadButton,
+    controlsFindButton,
+    focusRevealedControls,
+  } = useReaderControls(findOpen)
+  const { meaning, hasTranslation, retryMeaning } = useWordMeaning(selected)
   const [returnToWordSearch, setReturnToWordSearch] = useState(false)
   const readingArea = useRef<HTMLElement>(null)
   const readingScroll = useRef<
     { readonly page: number; readonly top: number } | undefined
   >(undefined)
-  const resultsButton = useRef<HTMLButtonElement>(null)
   const [showKnownHighlights, setShowKnownHighlights] = useState(true)
-  const [meaning, setMeaning] = useState('Meaning unavailable')
-  const [attempt, setAttempt] = useState(0)
   const [pageAttempt, setPageAttempt] = useState(0)
   const [fallbackPage, setFallbackPage] = useState<number>()
   const [missingOccurrence, setMissingOccurrence] = useState<WordReference>()
   const [navigationError, setNavigationError] = useState<string | null>(null)
   const heading = useRef<HTMLHeadingElement | null>(null)
-  const controls = useRef<HTMLElement>(null)
-  const pageNavigation = useRef<HTMLElement>(null)
-  const controlsToggle = useRef<HTMLButtonElement>(null)
-  const focusRevealedControls = useRef<'read' | 'find' | undefined>(undefined)
-  const controlsReadButton = useRef<HTMLButtonElement>(null)
-  const controlsFindButton = useRef<HTMLButtonElement>(null)
-  const findCheckpoint = useRef<{
-    readonly from: string
-    readonly aayah: string
-  } | null>(null)
   const wordElements = useRef(new Map<WordReference, HTMLButtonElement>())
   const selectedReference = useRef<WordReference | null>(null)
   const pendingFocus = useRef<WordReference | null>(null)
   const pendingLookupReveal = useRef<WordReference | undefined>(undefined)
   const pendingAyahReveal = useRef<WordReference | undefined>(undefined)
   const navigationSequence = useRef(0)
-  const translations = useRef<Record<string, string> | null>(null)
-  const translationRequest = useRef<Promise<Record<string, string>> | null>(
-    null,
-  )
   const source = useMemo(() => createQulSource(), [])
   const [savedPlace, setSavedPlace] = useState(() => {
     const saved = preferences?.page
@@ -246,8 +194,6 @@ function Reader() {
     return undefined
   }, [origin])
   const navigate = rootRoute.useNavigate()
-  const findOpen = findView !== undefined && findView !== 'closed'
-  const canReturnToResults = ayah !== undefined && ayah === findDestination
   const highlightedWord = selected?.ref ?? start
   const highlightedWords = highlightedWord ? [highlightedWord] : undefined
   const lookupReference = findOpen || controlsOpen ? undefined : selected?.ref
@@ -287,62 +233,6 @@ function Reader() {
     else pendingAyahReveal.current = reference.data
   }, [ayah, page, view])
 
-  useEffect(() => {
-    if (canReturnToResults && findView === 'closed' && view === 'read') {
-      resultsButton.current?.focus({ preventScroll: true })
-    }
-  }, [canReturnToResults, findView, view])
-
-  useEffect(() => {
-    const target = focusRevealedControls.current
-    if (!controlsOpen || findOpen || !target) return
-
-    focusRevealedControls.current = undefined
-    const element =
-      target === 'read'
-        ? controlsReadButton.current
-        : controlsFindButton.current
-    element?.focus({ preventScroll: true })
-  }, [controlsOpen, findOpen])
-
-  useEffect(() => {
-    function restoreFind() {
-      const checkpoint = findCheckpoint.current
-      if (!checkpoint) return
-
-      if (window.location.search === checkpoint.from) {
-        setFindView('results')
-      } else if (
-        new URLSearchParams(window.location.search).get('ayah') ===
-        checkpoint.aayah
-      ) {
-        setFindView('closed')
-      }
-    }
-
-    window.addEventListener('popstate', restoreFind)
-    return () => window.removeEventListener('popstate', restoreFind)
-  }, [])
-
-  useEffect(() => {
-    function restoreReadingMode(event: PageTransitionEvent) {
-      if (!event.persisted) return
-
-      restoreControlsFocus.current = controlsOpen
-      setControlsOpen(false)
-    }
-
-    window.addEventListener('pageshow', restoreReadingMode)
-    return () => window.removeEventListener('pageshow', restoreReadingMode)
-  }, [controlsOpen])
-
-  useLayoutEffect(() => {
-    if (controlsOpen || !restoreControlsFocus.current) return
-
-    restoreControlsFocus.current = false
-    controlsToggle.current?.focus({ preventScroll: true })
-  }, [controlsOpen])
-
   useEffect(
     () => () => {
       navigationSequence.current += 1
@@ -379,10 +269,7 @@ function Reader() {
     page,
     getPageWords,
     selectedRef: selected?.ref,
-    hasTranslation:
-      meaning !== 'Meaning unavailable' &&
-      meaning !== 'Loading meaning…' &&
-      meaning !== 'Unable to load meaning',
+    hasTranslation,
   })
 
   async function showWord(direction: -1 | 1) {
@@ -494,60 +381,8 @@ function Reader() {
   }, [layout, page, pageAttempt, source, view, word, selectLinkedWord])
 
   useEffect(() => {
-    if (!origin && !savedPlace && !canReturnToResults)
-      savePreference(pageKey, String(page))
-  }, [origin, page, savedPlace, canReturnToResults, savePreference])
-
-  // A retry must repeat the request even when the selected word is unchanged.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: attempt triggers retry
-  useEffect(() => {
-    if (!selected) return
-
-    if (translations.current) {
-      setMeaning(
-        translations.current[selected.ref]?.trim() || 'Meaning unavailable',
-      )
-
-      return
-    }
-
-    let current = true
-
-    setMeaning('Loading meaning…')
-
-    if (!translationRequest.current) {
-      translationRequest.current = fetch(
-        `${import.meta.env.BASE_URL}qul/english-wbw-translation.json`,
-      )
-        .then((response) => {
-          if (!response.ok) throw new Error('Translation unavailable')
-
-          return response.json()
-        })
-        .then((data: unknown) => {
-          const parsed = z.record(z.string(), z.string()).parse(data)
-
-          translations.current = parsed
-          return parsed
-        })
-        .finally(() => {
-          translationRequest.current = null
-        })
-    }
-
-    void translationRequest.current
-      .then((parsed) => {
-        if (current)
-          setMeaning(parsed[selected.ref]?.trim() || 'Meaning unavailable')
-      })
-      .catch(() => {
-        if (current) setMeaning('Unable to load meaning')
-      })
-
-    return () => {
-      current = false
-    }
-  }, [selected, attempt])
+    if (!origin && !savedPlace && !canReturnToResults) savePage(page)
+  }, [origin, page, savedPlace, canReturnToResults, savePage])
 
   function renderLearningControls() {
     const needsSignIn = session?.status === 'guest' || learning.expiredAction
@@ -611,13 +446,11 @@ function Reader() {
   function openFindResult(chapter: number, verse: number) {
     const ayah = `${chapter}:${verse}`
     const { page: resultPage } = getLibraryOrigin(`${ayah}:1`)
-    findCheckpoint.current = { from: window.location.search, aayah: ayah }
+    rememberResult(ayah)
 
     navigationSequence.current += 1
     setSelected(null)
     setControlsOpen(false)
-    setFindDestination(ayah)
-    setFindView('closed')
     void navigate({
       search: { page: resultPage, ayah, view: 'read', word: undefined },
     })
@@ -659,11 +492,6 @@ function Reader() {
     pendingFocus.current = null
 
     if (document.activeElement === heading.current) element.focus()
-  }
-
-  function closeControls() {
-    setControlsOpen(false)
-    controlsToggle.current?.focus({ preventScroll: true })
   }
 
   function changePage(nextPage: number) {
@@ -774,7 +602,7 @@ function Reader() {
       }}
       onPrevious={() => void showWord(-1)}
       onNext={() => void showWord(1)}
-      onRetryMeaning={() => setAttempt((value) => value + 1)}
+      onRetryMeaning={retryMeaning}
     />
   )
 
@@ -804,8 +632,7 @@ function Reader() {
                     icon="close"
                     label="Dismiss word lookup hint"
                     onClick={() => {
-                      savePreference(hintKey, 'true')
-                      setHintDismissed(true)
+                      dismissHint()
                       controlsToggle.current?.focus({ preventScroll: true })
                     }}
                   />
@@ -960,34 +787,32 @@ function Reader() {
           />
         )}
       </ReaderLayout>
-      <Suspense fallback={<p role="status">Loading Find…</p>}>
-        {findView && (
-          <ReaderFind
-            view={findView}
-            page={page}
-            showVocabulary={learningEnabled}
-            loadWords={source.loadWords}
-            onJump={(nextPage) => {
-              setFindView('closed')
-              setControlsOpen(false)
-              changePage(nextPage)
-            }}
-            onViewChange={setFindView}
-            onSelect={openFindResult}
-            onClose={() => {
-              setReturnToWordSearch(selected !== null)
-              if (controlsOpen) focusRevealedControls.current = 'find'
-              setFindView('closed')
-              if (find) {
-                void navigate({
-                  replace: true,
-                  search: { page, view, word, origin, start, ayah, layout },
-                })
-              }
-            }}
-          />
-        )}
-      </Suspense>
+      {findView && (
+        <DeferredReaderFind
+          view={findView}
+          page={page}
+          showVocabulary={learningEnabled}
+          loadWords={source.loadWords}
+          onJump={(nextPage) => {
+            setFindView('closed')
+            setControlsOpen(false)
+            changePage(nextPage)
+          }}
+          onViewChange={setFindView}
+          onSelect={openFindResult}
+          onClose={() => {
+            setReturnToWordSearch(selected !== null)
+            if (controlsOpen) focusRevealedControls.current = 'find'
+            setFindView('closed')
+            if (find) {
+              void navigate({
+                replace: true,
+                search: { page, view, word, origin, start, ayah, layout },
+              })
+            }
+          }}
+        />
+      )}
     </div>
   )
 }
