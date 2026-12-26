@@ -24,8 +24,6 @@ import {
 } from './session-storage'
 
 const selectionSchema = z.enum(['all', 'surah', 'topic', 'random', 'difficult'])
-const selectClass =
-  'min-h-11 w-full rounded-ui-control border border-ui-border bg-ui-surface px-2 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ui-focus'
 
 const reviewDateFormatter = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'long',
@@ -380,7 +378,7 @@ export function StudyRecallSession({
               <label className="grid gap-1">
                 Choose questions
                 <select
-                  className={selectClass}
+                  className="ui-field w-full"
                   ref={selectionInput}
                   value={selection}
                   onChange={(event) =>
@@ -398,7 +396,7 @@ export function StudyRecallSession({
                 <label className="grid gap-1">
                   Surah
                   <select
-                    className={selectClass}
+                    className="ui-field w-full"
                     value={surah}
                     onChange={(event) => setSurah(event.currentTarget.value)}
                   >

@@ -20,3 +20,11 @@
   --spacing: var(--scale-space-1);
   --default-transition-duration: var(--theme-motion-fast);
 }
+
+@utility ui-field-size {
+  @apply box-border h-11 min-w-0 px-3 text-base;
+}
+
+@utility ui-field {
+  @apply ui-field-size rounded-ui-control border border-solid border-ui-border bg-ui-surface font-ui-body text-ui-foreground placeholder:text-ui-muted focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ui-focus disabled:opacity-60;
+}

@@ -135,7 +135,7 @@ export function LibraryResults({
                 <label className="grid min-w-0 gap-1 text-sm font-semibold">
                   Sort by
                   <select
-                    className={selectClassName}
+                    className="ui-field w-full"
                     value={search.sort}
                     onChange={({ currentTarget }) => {
                       const sort = currentTarget.value
@@ -155,7 +155,7 @@ export function LibraryResults({
                 <label className="grid min-w-0 gap-1 text-sm font-semibold">
                   Original Surah
                   <select
-                    className={selectClassName}
+                    className="ui-field w-full"
                     value={search.surah ?? ''}
                     onChange={({ currentTarget }) =>
                       updateSearch({
@@ -175,7 +175,7 @@ export function LibraryResults({
                 <label className="grid min-w-0 gap-1 text-sm font-semibold">
                   Grammatical type
                   <select
-                    className={selectClassName}
+                    className="ui-field w-full"
                     value={search.grammar ?? ''}
                     onChange={({ currentTarget }) =>
                       updateSearch({
@@ -227,7 +227,7 @@ export function LibraryResults({
                 <label className="grid min-w-0 gap-1 text-sm font-semibold">
                   Grammar matching
                   <select
-                    className={selectClassName}
+                    className="ui-field w-full"
                     value={search.grammarMatchingSource}
                     onChange={({ currentTarget }) =>
                       updateSearch({
@@ -354,9 +354,6 @@ function getGroupLabel(group: LibraryGroup) {
       return 'Annotations temporarily unavailable'
   }
 }
-
-const selectClassName =
-  'min-h-11 w-full rounded-ui-control border border-ui-border bg-ui-surface px-2 text-ui-foreground focus-visible:outline-3 focus-visible:outline-ui-focus'
 
 function EntryList({
   entries,

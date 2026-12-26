@@ -15,6 +15,29 @@ async function openSignedInBook(page: Page) {
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
 }
 
+test('matches the width of the source and page fields when enrolling a page', async ({
+  page,
+  baseURL,
+}) => {
+  await mockGoogleSignIn(page, new URL('quran/', baseURL).href, 'book-fixture')
+  await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
+    route.fulfill({ headers: bookHeaders, json: [buildBookPage()] }),
+  )
+
+  await openSignedInBook(page)
+  await page.getByRole('button', { name: 'New page' }).click()
+  const source = page.getByRole('combobox', { name: 'Mushaf source' })
+  const pageNumber = page.getByRole('spinbutton', { name: 'Page' })
+
+  const width = await pageNumber.evaluate(
+    (field) => field.getBoundingClientRect().width,
+  )
+
+  expect(
+    await source.evaluate((field) => field.getBoundingClientRect().width),
+  ).toBe(width)
+})
+
 test('places stage 1–1 under 1 November for a 25 October start', async ({
   page,
   baseURL,
