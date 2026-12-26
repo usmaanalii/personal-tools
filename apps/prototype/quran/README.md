@@ -17,7 +17,7 @@
 ## Look up a word
 
 1. Tap the first Arabic word in `1:1`. **Grammar** shows the meaning and breaks the word into a prefix and a stem.
-2. Tap **Dictionary** or **Mufradāt** to read available entries. Tap **Load more** for further matches. If the next page fails, earlier entries stay visible. Tap **Retry dictionary** or **Retry Mufradāt** to try again.
+2. Tap **Dictionary** or **Mufradāt** to read available entries. Tap **Load more** for further matches. If the next page fails, earlier entries stay visible. Keyboard focus moves from **Load more** to **Retry dictionary** or **Retry Mufradāt** unless you’ve moved it elsewhere.
 3. Use the bottom arrows to move between words. Tap **×** to return to the verse.
 
 ![Grammar for the opening word with the prefix and noun shown separately](screenshots/grammar.png)

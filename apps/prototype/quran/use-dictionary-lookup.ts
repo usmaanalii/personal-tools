@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import {
   occurrenceKey,
   type QuranWord,
@@ -31,6 +37,15 @@ export function useDictionaryLookup<Result>({
   const [result, setResult] = useState<Result | null>(null)
   const pending = useRef<AbortController | null>(null)
   const section = useRef<HTMLElement>(null)
+  const retryButton = useRef<HTMLButtonElement>(null)
+  const focusRetry = useRef(false)
+
+  useLayoutEffect(() => {
+    if (status !== 'failed' || !focusRetry.current) return
+
+    focusRetry.current = false
+    retryButton.current?.focus()
+  }, [status])
 
   const load = useCallback(
     async (trigger?: HTMLButtonElement) => {
@@ -40,18 +55,25 @@ export function useDictionaryLookup<Result>({
       pending.current = controller
       setStatus('loading')
 
+      function fail() {
+        focusRetry.current = trigger === document.activeElement
+        setStatus('failed')
+      }
+
       try {
         const value = await read(word, controller.signal, Boolean(trigger))
         if (controller.signal.aborted) return
 
         const complete = isComplete?.(value) ?? true
         setResult(value)
-        setStatus(complete ? 'ready' : 'failed')
 
-        if (trigger === document.activeElement && complete)
-          section.current?.focus()
+        if (!complete) return fail()
+
+        setStatus('ready')
+
+        if (trigger === document.activeElement) section.current?.focus()
       } catch {
-        if (!controller.signal.aborted) setStatus('failed')
+        if (!controller.signal.aborted) fail()
       } finally {
         if (pending.current === controller) pending.current = null
       }
@@ -68,5 +90,5 @@ export function useDictionaryLookup<Result>({
     }
   }, [load])
 
-  return { result, status, section, load }
+  return { result, status, section, retryButton, load }
 }

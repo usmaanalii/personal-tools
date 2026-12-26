@@ -34,7 +34,7 @@ function MufradatPanel({
   readonly word: QuranWord
   readonly reader: DictionaryReader<MufradatResult>
 }) {
-  const { result, status, section, load } = useDictionaryLookup({
+  const { result, status, section, retryButton, load } = useDictionaryLookup({
     word,
     read: reader,
     initialStatus: 'loading',
@@ -71,6 +71,7 @@ function MufradatPanel({
 
         {status !== 'ready' && (
           <Button
+            ref={retryButton}
             icon="retry"
             size="compact"
             variant="ghost"

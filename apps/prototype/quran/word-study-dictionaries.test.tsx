@@ -90,6 +90,50 @@ it('reports unavailable morphology in both dictionary tabs', async () => {
   }
 })
 
+it('focuses Retry Mufradāt after a failed continuation and preserves focus moved to the article on retry', async ({
+  onTestFinished,
+}) => {
+  const { mufradat, ...details } = buildDictionaries()
+  const lookups = [...mufradat.lookups, { root: 'كتب' }]
+  const retry = Promise.withResolvers<Response>()
+  onTestFinished(() => retry.resolve(HttpResponse.error()))
+
+  server.use(
+    http.get(occurrence, ({ request }) => {
+      if (new URL(request.url).searchParams.get('mufradatLookup') === '1')
+        return new HttpResponse(null, { status: 503 })
+
+      return HttpResponse.json({
+        ...details,
+        mufradat: { ...mufradat, lookups },
+      })
+    }),
+  )
+
+  const { user, word } = await renderWords({
+    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
+  })
+
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
+  await user.click(
+    await screen.findByRole('button', { name: 'Load more Mufradāt entries' }),
+  )
+
+  await screen.findByText('Mufradāt temporarily unavailable.')
+  expect(screen.getByRole('button', { name: 'Retry Mufradāt' })).toHaveFocus()
+
+  server.use(http.get(occurrence, () => retry.promise))
+  await user.keyboard('{Enter}')
+  await screen.findByText('Loading Mufradāt…')
+  const expand = screen.getByRole('button', { name: 'Read full Arabic entry' })
+  await user.click(expand)
+  retry.resolve(new HttpResponse(null, { status: 503 }))
+
+  await screen.findByText('Mufradāt temporarily unavailable.')
+  expect(expand).toHaveFocus()
+})
+
 it('shows ambiguous Mufradāt matches once per article across distinct stems', async () => {
   const { mufradat, ...details } = buildDictionaries()
   const lookups = [...mufradat.lookups, { root: 'كتب' }]
@@ -137,7 +181,7 @@ it.each([
   { failure: 'repeats a cursor', total: 3, lookup: 0 },
   { failure: 'returns a different lookup', total: 2, lookup: 1 },
 ])(
-  'keeps the original Lane entries and offers retry when a continuation $failure',
+  'keeps the original Lane entries and focuses retry when a continuation $failure',
   async ({ failure, total, lookup }) => {
     const { lane, ...details } = buildDictionaries()
     const cursor = ['a'.repeat(64), '1', 'b'.repeat(64), 'c'.repeat(64)].join(
@@ -184,7 +228,7 @@ it.each([
     expect(screen.queryByText('Entry n20832')).not.toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Retry dictionary' }),
-    ).toBeVisible()
+    ).toHaveFocus()
   },
 )
 

@@ -24,6 +24,7 @@ The three indicators below each word show Corpus, Lane and Mufradāt from left t
 
 - **Grammar** opens first. It shows prefixes, stems, suffixes and available root and lemma annotations. Some words have several stems. **Retry grammar** reloads the verse page and updates only the selected occurrence. Leaving the panel cancels the retry. Recovery keeps the meaning visible and returns focus to the analysis if Retry still has focus.
 - **Dictionary** and **Mufradāt** share the first [word request](../../apps/prototype/quran/occurrence-dictionaries.ts). Opening either tab requests both sources. **Load more** follows that dictionary's cursor, then its next lookup. If a page repeats a cursor within a lookup, returns the wrong lookup index or changes revision, the reader keeps earlier entries and offers a retry. Retry affects only that source. An expired cursor restarts it.
+- If **Load more** still has focus when a request fails, focus moves to that dictionary’s retry button. A successful retry returns focus to the dictionary if the button still has focus.
 - A **Lemma match** identifies a headword. **Related to root** may include other words and senses. Neither tells you which sense fits the verse. Check [Lane provenance](../../supabase/functions/quran-reader/assets/data/lane/README.md#match-provenance-45) and [Mufradāt edition and licence](../../supabase/functions/quran-reader/assets/data/mufradat/README.md).
 
 ### Navigate the dialog

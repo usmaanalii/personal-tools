@@ -123,7 +123,7 @@ function DictionaryPanel({
   readonly word: QuranWord
   readonly reader: DictionaryReader<LaneResults>
 }) {
-  const { result, status, section, load } = useDictionaryLookup({
+  const { result, status, section, retryButton, load } = useDictionaryLookup({
     word,
     read: reader,
     initialStatus: 'idle',
@@ -180,6 +180,7 @@ function DictionaryPanel({
 
         {(status === 'failed' || status === 'loading') && (
           <Button
+            ref={retryButton}
             icon="retry"
             size="compact"
             variant="ghost"
