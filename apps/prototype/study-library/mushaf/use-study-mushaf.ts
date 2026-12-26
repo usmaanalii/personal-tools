@@ -38,7 +38,11 @@ export type StudySelection = {
   readonly previousAlternate?: AlternateMushaf | undefined
 }
 
-export function useStudyMushaf(initialPage: number, leaveLibrary: () => void) {
+export function useStudyMushaf(
+  initialPage: number,
+  leaveLibrary: () => void,
+  questionId: StudyQuestion['id'] | undefined,
+) {
   const [page, setPage] = useState(initialPage)
   const [visiblePage, setVisiblePage] = useState<MushafPageAssets>()
   const [alternate, setAlternate] = useState<AlternateMushaf>()
@@ -47,6 +51,7 @@ export function useStudyMushaf(initialPage: number, leaveLibrary: () => void) {
     'idle' | 'loading' | 'failed'
   >('idle')
   const editionRequest = useRef<AbortController>(null)
+  const originQuestion = useRef<StudyQuestion['id'] | undefined>(undefined)
   const sourceSelect = useRef<HTMLSelectElement>(null)
   const [originStatus, setOriginStatus] = useState<
     'idle' | 'loading' | 'failed'
@@ -79,9 +84,18 @@ export function useStudyMushaf(initialPage: number, leaveLibrary: () => void) {
 
   useEffect(() => () => editionRequest.current?.abort(), [])
 
-  async function changeEdition(choice: MushafSourceChoice) {
+  function cancelPageRequest() {
     editionRequest.current?.abort()
+    originQuestion.current = undefined
     setOriginStatus('idle')
+  }
+
+  function cancelQuestionPage(id: StudyQuestion['id']) {
+    if (originQuestion.current === id) cancelPageRequest()
+  }
+
+  async function changeEdition(choice: MushafSourceChoice) {
+    cancelPageRequest()
 
     if (choice === shownChoice) {
       setEditionStatus('idle')
@@ -149,6 +163,7 @@ export function useStudyMushaf(initialPage: number, leaveLibrary: () => void) {
   ) {
     const controller = new AbortController()
     editionRequest.current = controller
+    originQuestion.current = questionId
     setOriginStatus('loading')
 
     try {
@@ -175,6 +190,7 @@ export function useStudyMushaf(initialPage: number, leaveLibrary: () => void) {
       setAlternate(original)
       setFoundationOrigin(original)
       setPage(getQulPassagePage(word ?? `${reference}:1`))
+      originQuestion.current = undefined
       setOriginStatus('idle')
 
       return true
@@ -194,7 +210,7 @@ export function useStudyMushaf(initialPage: number, leaveLibrary: () => void) {
     const { page: originalPage, edition, surah, aayah, word } = question
     if (originalPage === null || surah === null || aayah === null) return
 
-    editionRequest.current?.abort()
+    cancelPageRequest()
     setEditionStatus('idle')
     const reference = `${surah}:${aayah}`
     const foundation = edition === 'foundation-1441h'
@@ -211,7 +227,6 @@ export function useStudyMushaf(initialPage: number, leaveLibrary: () => void) {
       setAlternate(undefined)
       setFoundationOrigin(undefined)
       setPage(originalPage)
-      setOriginStatus('idle')
     }
 
     pendingPassageFocus.current = word ?? reference
@@ -237,8 +252,7 @@ export function useStudyMushaf(initialPage: number, leaveLibrary: () => void) {
     setPage(getQulPassagePage(`${passage.surah}:${passage.start}:1`))
     setSelected(null)
     setSelectedAyah(aayah)
-    editionRequest.current?.abort()
-    setOriginStatus('idle')
+    cancelPageRequest()
     setAlternate(undefined)
     setFoundationOrigin(undefined)
     setEditionStatus('idle')
@@ -253,9 +267,8 @@ export function useStudyMushaf(initialPage: number, leaveLibrary: () => void) {
     )
       return
 
-    editionRequest.current?.abort()
+    cancelPageRequest()
     setEditionStatus('idle')
-    setOriginStatus('idle')
     setVisiblePage(undefined)
     if (alternate) {
       setAlternate({
@@ -351,6 +364,7 @@ export function useStudyMushaf(initialPage: number, leaveLibrary: () => void) {
     selected,
     selectedAyah,
     originStatus,
+    cancelQuestionPage,
     changeCapturePage,
     openOriginalPage,
     openPassage,

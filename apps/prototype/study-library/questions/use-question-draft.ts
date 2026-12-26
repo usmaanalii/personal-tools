@@ -10,7 +10,18 @@ import {
 import { type CapturedStudyPassage, studyPassageKey } from '../study-passages'
 import { findRelatedQuestions } from '../study-search'
 
+export type DraftComparison = {
+  readonly content: QuestionContent
+  readonly wholeAayah: boolean
+  readonly importId: string | undefined
+  readonly matches: ReturnType<typeof findRelatedQuestions>
+  readonly lookupFailed: boolean
+  readonly openedId?: StudyQuestion['id']
+}
+
 export function useQuestionDraft({
+  comparison,
+  setComparison,
   client,
   lifetime,
   questions,
@@ -18,6 +29,8 @@ export function useQuestionDraft({
   onExpired,
   mushaf,
 }: {
+  readonly comparison: DraftComparison | undefined
+  readonly setComparison: (value: DraftComparison | undefined) => void
   readonly client: Pick<ReturnType<typeof createStudyQuestionClient>, 'save'>
   readonly lifetime: RefObject<AbortController | null>
   readonly questions: readonly StudyQuestion[] | undefined
@@ -48,14 +61,6 @@ export function useQuestionDraft({
   const addLocationButton = useRef<HTMLButtonElement>(null)
   const [saving, setSaving] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
-  const [comparison, setComparison] = useState<{
-    readonly content: QuestionContent
-    readonly wholeAayah: boolean
-    readonly importId: string | undefined
-    readonly matches: ReturnType<typeof findRelatedQuestions>
-    readonly lookupFailed: boolean
-    readonly openedId?: string
-  }>()
   const comparisonHeading = useRef<HTMLHeadingElement>(null)
   const comparisonTrigger = useRef<HTMLElement>(null)
 
@@ -84,18 +89,16 @@ export function useQuestionDraft({
 
     setDraft(undefined)
 
-    if (draft.importing) {
-      requestAnimationFrame(() => draft.trigger.focus())
-      return
-    }
-
     setAddingLocation(false)
-    requestAnimationFrame(() =>
-      (draft.trigger.isConnected
+
+    requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return
+
+      const target = draft.trigger.isConnected
         ? draft.trigger
         : sourceSelect.current
-      )?.focus(),
-    )
+      target?.focus()
+    })
   }
 
   async function reviewQuestion(
@@ -288,7 +291,6 @@ export function useQuestionDraft({
     saveFailed,
     startDraft,
     attachLocation,
-    comparison,
     addingLocation,
     captureAayah,
     setCaptureAayah,

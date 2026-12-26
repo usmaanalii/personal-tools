@@ -1,4 +1,7 @@
-import { useQuestionDraft } from './questions/use-question-draft'
+import {
+  type DraftComparison,
+  useQuestionDraft,
+} from './questions/use-question-draft'
 import { DraftForm, QuestionComparison } from './questions/draft-form'
 import { PrototypeTitleRow } from '../src/app/prototype-layout'
 import { z } from 'zod'
@@ -146,7 +149,17 @@ function AccountStudy({
   }>()
   const [open, setOpen] = useState<OpenQuestion>()
   const [libraryReturn, setLibraryReturn] = useState<OpenQuestion>()
-  const mushaf = useStudyMushaf(initialPage, leaveLibrary)
+  const [comparison, setComparison] = useState<DraftComparison>()
+  const detailHeading = useRef<HTMLHeadingElement>(null)
+  const directQuestion = directView
+    ? questions?.find(({ id }) => id === requestedQuestion)
+    : undefined
+  const openedId = comparison?.openedId ?? open?.id
+  const detail = openedId
+    ? questions?.find(({ id }) => id === openedId)
+    : directQuestion
+  const detailId = detail?.id
+  const mushaf = useStudyMushaf(initialPage, leaveLibrary, detailId)
   const {
     page,
     shownPage,
@@ -163,6 +176,8 @@ function AccountStudy({
     focusOriginalWord,
   } = mushaf
   const editor = useQuestionDraft({
+    comparison,
+    setComparison,
     client,
     lifetime,
     questions,
@@ -176,21 +191,17 @@ function AccountStudy({
     saveFailed,
     startDraft,
     attachLocation,
-    comparison,
     addingLocation,
     captureAayah,
     setCaptureAayah,
     locationPageInput,
   } = editor
-  const detailHeading = useRef<HTMLHeadingElement>(null)
-  const directQuestion = directView
-    ? questions?.find(({ id }) => id === requestedQuestion)
-    : undefined
-  const openedId = comparison?.openedId ?? open?.id
-  const detail = openedId
-    ? questions?.find(({ id }) => id === openedId)
-    : directQuestion
-  const detailId = detail?.id
+
+  function changeQuestion(question: OpenQuestion | undefined) {
+    if (detailId) mushaf.cancelQuestionPage(detailId)
+
+    setOpen(question)
+  }
 
   function leaveLibrary() {
     setDirectView(false)
@@ -229,6 +240,8 @@ function AccountStudy({
       await refetch({ throwOnError: true })
     },
     onRemoved: (id) => {
+      mushaf.cancelQuestionPage(id)
+
       queryClient.setQueryData(questionList.queryKey, (rows) =>
         rows?.filter((row) => row.id !== id),
       )
@@ -544,7 +557,7 @@ function AccountStudy({
             failed={loadFailed}
             headingRef={library ? notesHeading : null}
             onOpen={(question, trigger) =>
-              setOpen({
+              changeQuestion({
                 id: question.id,
                 trigger,
                 scrollTop: document.scrollingElement?.scrollTop ?? 0,
@@ -566,7 +579,7 @@ function AccountStudy({
           failed={loadFailed}
           headingRef={notesHeading}
           onOpen={(question, trigger) => {
-            setOpen({
+            changeQuestion({
               id: question.id,
               trigger,
               scrollTop: document.scrollingElement?.scrollTop ?? 0,
@@ -719,7 +732,7 @@ function AccountStudy({
               icon="close"
               label="Close question"
               onClick={() => {
-                setOpen(undefined)
+                changeQuestion(undefined)
                 mushaf.restoreSelection(open)
                 const returnTarget = open.trigger.isConnected
                   ? open.trigger
