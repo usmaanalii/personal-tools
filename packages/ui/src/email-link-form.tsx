@@ -164,6 +164,7 @@ export function EmailLinkForm({
             className={confirmedEmail ? 'flex flex-wrap gap-2' : 'grid gap-2'}
           >
             <Button
+              key={confirmedEmail ? 'resend' : 'send'}
               type="submit"
               variant={confirmedEmail ? 'ghost' : 'primary'}
               disabled={disabled || pending}
