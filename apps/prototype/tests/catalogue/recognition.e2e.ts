@@ -1,0 +1,218 @@
+import { expect, test, type Page } from '@playwright/test'
+import page291 from '../../public/qul/p291.json'
+
+const references = page291.lines.flatMap((line) =>
+  line.tokens.map((token) => token.ref).filter(Boolean),
+)
+
+const story = './iframe.html?id=recitation-book--recognition&viewMode=story'
+
+async function capturePage(
+  page: Page,
+  colours: Readonly<Record<string, string>>,
+  backgrounds = ['#c2efcd', '#ffe4af', '#ffacac'],
+) {
+  const sheet = page.getByRole('region', { name: 'QUL page 291' })
+  const words = sheet.getByRole('button')
+  await expect(words).toHaveCount(references.length)
+
+  await words.evaluateAll(
+    (elements, { references, colours, backgrounds }) => {
+      elements.forEach((word, index) => {
+        const ref = references[index]
+        const colour = ref && colours[ref]
+        const history = backgrounds[index % backgrounds.length]
+        word.setAttribute(
+          'style',
+          `color: ${colour || 'black'}; background: ${history}`,
+        )
+      })
+    },
+    { references, colours, backgrounds },
+  )
+
+  return sheet.screenshot()
+}
+
+test('lists the five red mistakes and three brown peeks at their printed words over coloured history', async ({
+  page,
+}) => {
+  await page.goto(story)
+  const buffer = await capturePage(page, {
+    '17:90:1': '#d51932',
+    '17:91:4': '#875029',
+    '17:92:2': '#d51932',
+    '17:92:8': '#875029',
+    '17:93:2': '#d51932',
+    '17:93:16': '#d51932',
+    '17:94:7': '#875029',
+    '17:95:5': '#d51932',
+  })
+
+  await page
+    .getByLabel('Screenshot', { exact: true })
+    .setInputFiles({ name: 'sample.png', mimeType: 'image/png', buffer })
+
+  await expect(
+    page.getByRole('img', { name: 'Screenshot preview' }),
+  ).toBeVisible()
+  await expect(page.getByRole('listitem')).toHaveText([
+    'Mistake · 17:90:1',
+    'Peek · 17:91:4',
+    'Mistake · 17:92:2',
+    'Peek · 17:92:8',
+    'Mistake · 17:93:2',
+    'Mistake · 17:93:16',
+    'Peek · 17:94:7',
+    'Mistake · 17:95:5',
+  ])
+})
+
+test('finds an orange tashkeel mark on a reduced page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(story)
+  const sheet = page.getByRole('region', { name: 'QUL page 291' })
+  const word = sheet.getByRole('button').nth(references.indexOf('17:94:7'))
+
+  await word.evaluate((element) =>
+    element.setAttribute(
+      'style',
+      'background:linear-gradient(#ed830c 35%,black 35%);background-clip:text;color:transparent',
+    ),
+  )
+
+  const buffer = await sheet.screenshot()
+
+  await page
+    .getByLabel('Screenshot', { exact: true })
+    .setInputFiles({ name: 'orange.png', mimeType: 'image/png', buffer })
+
+  await expect(page.getByRole('listitem')).toHaveText(['Tashkeel · 17:94:7'])
+})
+
+test('rejects a proportional centre crop and lets the learner toggle a manual mistake', async ({
+  page,
+}) => {
+  await page.goto(story)
+  await capturePage(page, { '17:90:1': '#d51932' })
+  const sheet = page.getByRole('region', { name: 'QUL page 291' })
+  const box = await sheet.boundingBox()
+
+  if (!box) throw new Error('Missing page')
+
+  const buffer = await page.screenshot({
+    clip: {
+      x: box.x + box.width / 10,
+      y: box.y + box.height / 10,
+      width: box.width * 0.8,
+      height: box.height * 0.8,
+    },
+  })
+  const first = sheet.getByRole('button').first()
+
+  await page
+    .getByLabel('Screenshot', { exact: true })
+    .setInputFiles({ name: 'crop.png', mimeType: 'image/png', buffer })
+
+  await expect(page.getByRole('status')).toContainText('Cannot align')
+  await expect(page.getByRole('listitem')).toHaveCount(0)
+
+  await first.click()
+
+  await expect(page.getByRole('listitem')).toHaveText(['Mistake · 17:87:1'])
+
+  await first.click()
+
+  await expect(page.getByRole('listitem')).toHaveCount(0)
+})
+
+async function getStorage(page: Page) {
+  return page.evaluate(async () => ({
+    local: { ...localStorage },
+    session: { ...sessionStorage },
+    databases: await indexedDB.databases(),
+    caches: await caches.keys(),
+  }))
+}
+
+test('keeps selection local and clears pixels and results on cancel, discard and page exit', async ({
+  page,
+}) => {
+  await page.goto(story)
+  const buffer = await capturePage(page, { '17:90:1': '#d51932' })
+  const picker = page.getByLabel('Screenshot', { exact: true })
+  const preview = page.getByRole('img', {
+    name: 'Screenshot preview',
+    includeHidden: true,
+  })
+  const storage = await getStorage(page)
+  const requests: string[] = []
+  const logs: string[] = []
+  page.on('request', (request) => requests.push(request.url()))
+  page.on('console', (message) => logs.push(message.type()))
+
+  for (const action of ['cancel', 'discard', 'exit']) {
+    await picker.setInputFiles({
+      name: 'local.png',
+      mimeType: 'image/png',
+      buffer,
+    })
+    await expect(page.getByRole('listitem')).toHaveText(['Mistake · 17:90:1'])
+    await expect(picker).toHaveValue('')
+
+    if (action === 'cancel') await picker.dispatchEvent('cancel')
+    if (action === 'discard')
+      await page.getByRole('button', { name: 'Discard image' }).click()
+    if (action === 'exit')
+      await page.evaluate(() =>
+        window.dispatchEvent(new PageTransitionEvent('pagehide')),
+      )
+
+    await expect(preview).toBeHidden()
+    await expect(preview).toHaveJSProperty('width', 0)
+    await expect(page.getByRole('listitem')).toHaveCount(0)
+  }
+
+  expect(requests).toEqual([])
+  expect(logs).toEqual([])
+  expect(await getStorage(page)).toEqual(storage)
+})
+
+test('clears the previous preview and offers manual entry for an unreadable replacement', async ({
+  page,
+}) => {
+  await page.goto(story)
+  const buffer = await capturePage(page, { '17:90:1': '#d51932' })
+  const picker = page.getByLabel('Screenshot', { exact: true })
+  const preview = page.getByRole('img', { name: 'Screenshot preview' })
+
+  await picker.setInputFiles({
+    name: 'local.png',
+    mimeType: 'image/png',
+    buffer,
+  })
+  await expect(preview).toBeVisible()
+
+  await picker.setInputFiles({
+    name: 'broken.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('broken'),
+  })
+
+  await expect(page.getByRole('status')).toContainText('Enter marks manually')
+  await expect(preview).toBeHidden()
+  await expect(page.getByRole('listitem')).toHaveCount(0)
+})
+
+test('distinguishes red lettering from black lettering on deep red history', async ({
+  page,
+}) => {
+  await page.goto(story)
+  const buffer = await capturePage(page, { '17:87:1': '#d51932' }, ['#ff6060'])
+
+  await page
+    .getByLabel('Screenshot', { exact: true })
+    .setInputFiles({ name: 'history.png', mimeType: 'image/png', buffer })
+
+  await expect(page.getByRole('listitem')).toHaveText(['Mistake · 17:87:1'])
+})

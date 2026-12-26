@@ -33,3 +33,28 @@ The client also rejects duplicate enrolments across the full book and duplicate 
 Run `pnpm --filter @scratch-pages/ui storybook` and open **Prototypes → Recitation Book** for the screen examples and the empty, saving, failed save and completed states. Run `pnpm --filter prototype test quran-hifz` for interaction tests. The built Pages artifact can be checked with `pnpm test:pages quran-hifz.e2e.ts`.
 
 [Design decisions and rendered examples](../../apps/prototype/quran-hifz/design-history/recitation-book-ledger/decision.md)
+
+## Check screenshot recognition in Storybook
+
+Open **Prototypes → Recitation Book → Recognition**. This experiment runs separately from the ledger. Choose a full, upright QUL 1421H page 291 sheet with no surrounding controls. Compare the preview with the highlighted words. Each reference gives the surah, aayah and word number. Select a word to remove its marks or add a missing mistake. With a keyboard, use the arrow keys and Enter. Use the ordinary **Recitations** form to record a count. The experiment saves nothing.
+
+**Discard image**, cancelling the file picker, replacing the image and leaving the story clear the temporary preview and candidates. The browser decodes the file into a bitmap, draws it to a canvas and closes the bitmap. The picker resets immediately. A superseded decode cannot repopulate the canvas. The original file stays on your device.
+
+### What the experiment can recognise
+
+The [shared renderer from #117](https://github.com/usmaanalii/personal-tools/issues/117) supplies word references and printed positions. [#135](https://github.com/usmaanalii/personal-tools/issues/135) separates editions. The experiment only uses the QUL layout. It scales those word boxes to the image and counts qualifying ink pixels in each. It rejects an aspect ratio mismatch over 1.5% or a page where fewer than 96% of boxes have plausible ink coverage. These checks rejected a centre crop that removed 10% from each edge. They cannot identify the page or guarantee correct alignment. A different page with similar spacing could pass.
+
+Run `pnpm --filter @scratch-pages/ui build:storybook`, then `pnpm test:catalogue recognition.e2e.ts`. The [browser fixtures](../../apps/prototype/tests/catalogue/recognition.e2e.ts) colour the printed glyphs and capture synthetic PNGs in memory. The word positions are synthetic labels across 17:90–95. No private screenshot is included.
+
+| Chromium fixture                                 | Exact word matches | Missed | False |
+| ------------------------------------------------ | -----------------: | -----: | ----: |
+| Red mistakes on mixed history                    |                5/5 |      0 |     0 |
+| Brown peeks on mixed history                     |                3/3 |      0 |     0 |
+| Orange upper glyph on a separate sheet           |                1/1 |      0 |     0 |
+| Red word and 140 black words on deep red history |                1/1 |      0 |     0 |
+
+The samples use red `#d51932`, brown `#875029` and orange `#ed830c` with green, amber, pink and deep red backgrounds. The orange example simulates tashkeel by colouring the top of a glyph. The detector recognises colour at a word position. It cannot distinguish an individual vowel sign or group adjacent words into one event.
+
+On macOS with Playwright mobile emulation at 390 × 844, both engines returned all eight mixed-history labels at both scales. Median time from file change to rendered status over five selections was 6.7 ms in Chromium and 12 ms in WebKit at 358 × 657 pixels. At 1074 × 1971 it was 24.2 ms and 37 ms respectively. Physical phone runtime, real Tarteel colours and crops, dark mode, JPEG compression, other pages and Foundation 1441H remain unverified. Treat every match as a suggestion.
+
+The isolated Storybook browser check observed no requests (including Supabase) or console messages after selection. Local and session storage, IndexedDB listings and Cache Storage names stayed unchanged. It checked cleared canvas pixels and results after discard and simulated cancel and page exit. The replacement check used an unreadable file. These checks cover the experiment, not browser or operating system file history.

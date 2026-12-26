@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useRef, type ComponentProps } from 'react'
 import { RecitationBook } from './recitation-book'
+import { RecognitionLab } from './recognition-lab'
 
 const meta = {
   title: 'Prototypes/Recitation Book',
@@ -65,3 +66,8 @@ export const FailedSave: Story = {
   },
 }
 export const Completed: Story = { args: { initialView: 'Completed' } }
+
+export const Recognition: Story = {
+  render: () => <RecognitionLab />,
+  tags: ['!autodocs'],
+}
