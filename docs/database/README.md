@@ -31,7 +31,7 @@ The generator renders the PNG from the same Mermaid source and records that sour
 
 ### Recitation Book
 
-Before enabling Foundation saves, verify that `public.quran_mushaf_pages` contains the published edition. The database accepts a passage when its first and last aayah form a valid interval that intersects the selected page. A passage may extend across either boundary. A missing Foundation page blocks a new save. The [migration](../../supabase/migrations/20261225232000_hifz_page_overlap.sql) pins QUL 1421H bounds from the first and last non-null word references in each bundled page. Foundation 1441H uses word references from its own published projection.
+Before enabling Foundation saves, verify that `public.quran_mushaf_pages` contains the published edition. The database accepts a passage when its first and last aayah form a valid interval that intersects the selected page. A passage may extend across either boundary. A missing Foundation page blocks a new save. The [migration](../../supabase/migrations/20261225235048_hifz_page_overlap.sql) pins QUL 1421H bounds from the first and last non-null word references in each bundled page. Foundation 1441H uses word references from its own published projection.
 
 The trigger leaves existing enrolments intact. After applying the migration in staging, run this read-only check as the migration owner. Review any nonzero count before rollout. Check publication first for missing pages. The query returns counts without learner identifiers.
 
