@@ -60,7 +60,11 @@ export function useStudyMushaf(
   const [selected, setSelected] = useState<StudyQuestion['word']>(null)
   const pendingPassageFocus = useRef<string | null>(null)
   const focusOriginalWord = useCallback(
-    (reference: string, element: HTMLButtonElement | null) => {
+    (
+      reference: string,
+      element: HTMLButtonElement | null,
+      pageHeading?: HTMLHeadingElement | null,
+    ) => {
       const target = pendingPassageFocus.current
       if (
         !element ||
@@ -70,7 +74,21 @@ export function useStudyMushaf(
         return
 
       pendingPassageFocus.current = null
-      element.focus()
+      element.focus({ preventScroll: Boolean(pageHeading) })
+
+      if (!pageHeading) return
+
+      pageHeading.scrollIntoView({ block: 'start' })
+
+      const sheet = element.closest('section') ?? element
+      const bounds = sheet.getBoundingClientRect()
+
+      if (bounds.bottom <= window.innerHeight) return
+
+      const targetElement =
+        bounds.height <= window.innerHeight ? sheet : element
+
+      targetElement.scrollIntoView({ block: 'center' })
     },
     [],
   )

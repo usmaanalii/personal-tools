@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { mockGoogleSignIn } from './sign-in-fixture'
 
-test('restores the dated mistake button and its reading position after visiting the word', async ({
+test('shows the original Mushaf page and highlighted word, then restores the dated entry and reading position', async ({
   page,
   baseURL,
 }) => {
@@ -43,7 +43,17 @@ test('restores the dated mistake button and its reading position after visiting 
   if (!box) throw new Error('The dated entry must be visible')
 
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+
   await expect(word).toBeFocused()
+  await expect(word).toHaveAttribute('aria-pressed', 'true')
+  await expect(word).toBeInViewport({ ratio: 1 })
+  await expect(
+    page.getByRole('heading', { name: 'QUL 1421H · Page 1' }),
+  ).toBeInViewport({ ratio: 1 })
+  await expect(
+    page.getByRole('region', { name: 'Mushaf page 1' }),
+  ).toBeInViewport({ ratio: 1 })
+
   await page.getByRole('button', { name: 'Return to mistake history' }).click()
 
   await expect(entry).toBeFocused()

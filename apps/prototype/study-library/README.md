@@ -48,8 +48,11 @@ To delete an entry, open it and tap **Remove question**. Tap **Undo removal** be
 
 1. In **Mushaf**, turn on **Log mistakes** and tap the word. Choose **Wrong wording**, **Forgotten word** or **Vowel error**.
 2. Check the date and tap **Save mistake**. The daily count increases. Turn off **Log mistakes** to write questions again.
-3. Tap **Open word** beside a date to revisit it. **Resolve** keeps its history. Recording it again reopens it.
+3. Tap **Open word** beside a date. The reader scrolls to the original page and highlights the word. If the page is taller than the screen, the reader centres the word.
+4. Tap **Return to mistake history** above the page to go back to the same dated entry. **Resolve** keeps its history. Recording it again reopens it.
 
 ![Forgotten word selected for the first word of 1:1, with a date and optional explanation](screenshots/mistake.png)
+
+![QUL page 1 with the second ٱلرَّحِيمِ highlighted and Return to mistake history above it](screenshots/open-mistake.png)
 
 Signing out leaves the mistake history on this phone. Anyone with access to browser storage can read it. Clearing site data removes it.

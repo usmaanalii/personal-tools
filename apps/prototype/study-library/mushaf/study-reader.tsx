@@ -1,5 +1,5 @@
 import { Button, Input } from '@scratch-pages/ui'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   MushafPage,
   type MushafWordActivation,
@@ -22,6 +22,7 @@ export function StudyReader({
   readonly editor: ReturnType<typeof useQuestionDraft>
 }) {
   const [logging, setLogging] = useState(false)
+  const pageHeading = useRef<HTMLHeadingElement>(null)
   const [mistake, setMistake] = useState<MistakeDraft>()
   const [mistakeReturn, setMistakeReturn] = useState<{
     readonly trigger: HTMLButtonElement
@@ -77,7 +78,10 @@ export function StudyReader({
     <div>
       <EditionControls controls={mushaf.controls} />
 
-      <h2 className="font-ui-heading text-lg font-semibold">
+      <h2
+        ref={pageHeading}
+        className="scroll-mt-4 font-ui-heading text-lg font-semibold"
+      >
         {shownEdition === 'foundation-1441h'
           ? 'Quran Foundation 1441H'
           : 'QUL 1421H'}{' '}
@@ -168,7 +172,13 @@ export function StudyReader({
         arrowKeyNavigation
         highlightedWords={activeWord ? [activeWord] : []}
         highlightedAyah={mushaf.highlightedAyah}
-        onWordElement={focusOriginalWord}
+        onWordElement={(reference, element) =>
+          focusOriginalWord(
+            reference,
+            element,
+            mistakeReturn && pageHeading.current,
+          )
+        }
         onWordActivate={captureWord}
       />
 
