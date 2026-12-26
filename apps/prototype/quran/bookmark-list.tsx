@@ -25,6 +25,7 @@ export function BookmarkList({
           onSelect={onOpenChapter}
         />
       ))}
+
       {savedVerses.map((item) => {
         const chapter = chapters.find(
           (chapter) => chapter.id === item.chapterId,
@@ -41,12 +42,14 @@ export function BookmarkList({
             <span className="block text-base font-semibold wrap-anywhere">
               {chapter.name} {item.chapterId}:{item.verseNumber}
             </span>
+
             <span className="mt-2 block text-sm leading-relaxed wrap-anywhere text-ui-muted">
               {item.translation}
             </span>
           </button>
         )
       })}
+
       {savedChapters.length === 0 && savedVerses.length === 0 && (
         <p className="m-0 p-6 text-sm leading-relaxed text-ui-muted">
           Your saved verses will find a home here.

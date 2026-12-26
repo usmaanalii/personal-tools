@@ -20,6 +20,7 @@ function FindUnavailable({
       <ReaderAlert>
         Find could not load. Refresh the page to try again.
       </ReaderAlert>
+
       <Button ref={back} onClick={onClose}>
         Back to reading
       </Button>

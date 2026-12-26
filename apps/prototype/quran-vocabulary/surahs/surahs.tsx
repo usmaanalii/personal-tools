@@ -30,6 +30,7 @@ export default function Surahs() {
           </AccountLink>
         </PrototypeTitleRow>
       </div>
+
       <ChapterIndex {...chapters} />
     </main>
   )
@@ -54,9 +55,11 @@ export function ChapterIndex({ state, retry }: ReturnType<typeof useChapters>) {
       {state.status === 'loading' && (
         <ChapterRequestStatus message="Loading chapters…" />
       )}
+
       {state.status === 'error' && (
         <ChapterRequestStatus message={state.message} failed onRetry={retry} />
       )}
+
       {state.status === 'ready' && (
         <ChapterBrowser
           total={visibleChapters.length}
@@ -78,6 +81,7 @@ export function ChapterIndex({ state, retry }: ReturnType<typeof useChapters>) {
               No chapters match this search. Try another search.
             </p>
           )}
+
           {visibleChapters.map((chapter) => {
             const start = `${chapter.id}:1:1`
             const { page } = getLibraryOrigin(start)

@@ -34,6 +34,7 @@ function RecallPassage({
           </>
         )}
       </p>
+
       <MushafPage
         number={page}
         source={foundation}
@@ -65,11 +66,13 @@ export function RecallCard({
       <h3 className="font-semibold" tabIndex={-1} ref={focusHeading}>
         Question {position} of {total}
       </h3>
+
       <p>
         {missingWord
           ? 'Recall the missing word.'
           : 'Recall the saved explanation.'}
       </p>
+
       {location && (
         <RecallPassage
           page={location.page}
@@ -78,28 +81,35 @@ export function RecallCard({
           concealedWord={missingWord && !revealed ? location.word : undefined}
         />
       )}
+
       {revealed ? (
         <section className="grid gap-3" aria-labelledby="study-recall-answer">
           <h4 id="study-recall-answer" tabIndex={-1} ref={focusHeading}>
             Answer
           </h4>
+
           <p className="wrap-anywhere font-semibold" dir="auto">
             {current.display_title ?? current.question}
           </p>
+
           <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
             {current.answer}
           </p>
+
           {current.answer_support?.memory_cue && (
             <div>
               <p className="font-semibold">Memory cue</p>
+
               <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
                 {current.answer_support.memory_cue}
               </p>
             </div>
           )}
+
           {current.capture_details?.blocks && (
             <StudyVisualAnswer blocks={current.capture_details.blocks} />
           )}
+
           {current.image_data && current.image_description && (
             <img
               src={current.image_data}
@@ -107,8 +117,10 @@ export function RecallCard({
               className="max-h-80 max-w-full object-contain"
             />
           )}
+
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => onRate('recalled')}>Recalled</Button>
+
             <Button variant="outline" onClick={() => onRate('again')}>
               Try again
             </Button>

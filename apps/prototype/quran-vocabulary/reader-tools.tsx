@@ -38,6 +38,7 @@ export function ReaderTools({
         <h2 id={titleId} className="m-0 me-auto ps-2 text-base font-semibold">
           Reading controls
         </h2>
+
         <Button
           ref={readButton}
           icon="read"
@@ -49,12 +50,14 @@ export function ReaderTools({
         >
           Read
         </Button>
+
         <IconButton
           icon="close"
           label="Close reading controls"
           onClick={onClose}
         />
       </header>
+
       <div className="flex flex-wrap items-start gap-2">
         <ReaderSettings
           aayahView={aayahView}
@@ -63,10 +66,12 @@ export function ReaderTools({
           highlights={highlights}
           coverage={coverage}
         />
+
         <Button variant="ghost" size="compact" onClick={onChangeLayout}>
           {aayahView ? 'Mushaf view' : 'Aayah view'}
         </Button>
       </div>
+
       <nav
         aria-label="Page links"
         className="flex flex-wrap items-center justify-between border-t border-ui-border [&>div]:contents [&>div]:font-[family-name:inherit]"

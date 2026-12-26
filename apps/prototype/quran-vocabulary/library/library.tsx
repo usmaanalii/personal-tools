@@ -69,6 +69,7 @@ export default function VocabularyLibrary({
     <div className={prototypeShellClassName}>
       <LibraryLayout>
         {enabled && !session && <p role="status">Loading learned words…</p>}
+
         {enabled && session?.status === 'authenticated' && getAccessToken && (
           <AccountLibrary
             key={session.identity.id}
@@ -76,7 +77,9 @@ export default function VocabularyLibrary({
             getAccessToken={getAccessToken}
           />
         )}
+
         {!enabled && <p>Vocabulary learning is currently unavailable.</p>}
+
         {enabled && session?.status === 'guest' && (
           <LibraryGuest signInHref={getSignInHref(location)} />
         )}
@@ -306,6 +309,7 @@ function AccountLibrary({
           }
         />
       )}
+
       <LibraryResults
         page={page}
         items={activePage?.items}
@@ -322,6 +326,7 @@ function AccountLibrary({
           undoRef={undoButton}
         />
       </LibraryResults>
+
       {activePage?.nextCursor && (
         <LibraryPagination
           loading={loadingMore}

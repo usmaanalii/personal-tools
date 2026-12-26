@@ -107,6 +107,7 @@ it('leaves the form unsubmitted when the default button is pressed', async () =>
       }}
     >
       <Button>Open options</Button>
+
       <Button type="submit">Save</Button>
     </form>,
   )

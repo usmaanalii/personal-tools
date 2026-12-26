@@ -11,10 +11,13 @@ export function LibraryLayout({ children }: { readonly children: ReactNode }) {
       <StudyHeader>
         <PrototypePageMenu />
       </StudyHeader>
+
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-4">
         <h1 className="m-0 mb-3 text-2xl font-semibold">Vocabulary</h1>
+
         {children}
       </main>
+
       <StudyNavigation current="Vocabulary" />
     </div>
   )

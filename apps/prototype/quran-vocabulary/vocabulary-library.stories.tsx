@@ -266,6 +266,7 @@ function PaginationExample({
   return (
     <div className="grid gap-3">
       <LibraryStory entries={entries} pending={false} onRemove={() => {}} />
+
       {(failed || loading) && (
         <LibraryPagination
           loading={loading}
@@ -303,6 +304,7 @@ export const UnavailableOrigin: Story = {
   render: (args) => (
     <>
       <LibraryStory {...args} />
+
       <OccurrenceReturn unavailable />
     </>
   ),

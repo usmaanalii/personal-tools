@@ -40,10 +40,12 @@ export function MushafFallback({
     >
       <ReaderAlert>
         <strong className="block">Printed page unavailable</strong>
+
         {status === 'failed'
           ? 'The printed page is still unavailable.'
           : 'You can keep reading in Aayah view.'}
       </ReaderAlert>
+
       <Button
         icon="retry"
         size="compact"

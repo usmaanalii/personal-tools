@@ -85,8 +85,10 @@ export function RecitationBook({
     <main className="recitation-book relative box-border min-h-dvh [body:has(:is(#root,#storybook-root)>&)]:m-0 ps-[max(clamp(1.75rem,6vw,4rem),calc((100%-53rem)/2))] pe-[max(clamp(0.65rem,3vw,2rem),calc((100%-55rem)/2))] bg-book-paper bg-[image:linear-gradient(var(--color-book-square)_1px,transparent_1px),linear-gradient(90deg,var(--color-book-square)_1px,transparent_1px)] bg-size-[0.75rem_0.75rem] before:pointer-events-none before:absolute before:inset-y-0 before:left-[max(clamp(0.55rem,2.5vw,1.6rem),calc((100%-56rem)/2))] before:border-0 before:border-s-4 before:border-double before:border-book-margin pt-[1.4rem] pb-8 font-[system-ui,sans-serif] leading-normal text-book-ink **:box-border selection:bg-book-wash selection:text-book-mark book-focus:outline-3 book-focus:outline-solid book-focus:outline-offset-2 book-focus:outline-book-mark">
       <div className="flex items-start justify-between gap-2 font-book-slab">
         <h1 className={bookTitle}>Recitation Book</h1>
+
         <PrototypePageMenu />
       </div>
+
       {accountId && getToken ? (
         <AccountBook
           key={accountId}
@@ -187,6 +189,7 @@ function SampleBook({
       <p className={`${paragraph} text-[0.8rem] text-book-muted`}>
         Sample book · changes last until you reload
       </p>
+
       <div ref={primary} hidden={Boolean(flow)}>
         <nav
           className="mt-[0.65rem] flex flex-wrap gap-x-[0.7rem] border-0 border-b border-solid border-book-rule"
@@ -204,12 +207,15 @@ function SampleBook({
             </button>
           ))}
         </nav>
+
         <h2 className={viewHeading}>{destination}</h2>
+
         {destination === 'Today' && (
           <>
             <p className={paragraph}>
               {formatDate(today)} · Week of {formatDate(weekStart)}
             </p>
+
             {pages.length > 0 && (
               <LedgerCalendar
                 pages={pages}
@@ -227,6 +233,7 @@ function SampleBook({
                 }}
               />
             )}
+
             {canAddPage && (
               <section
                 className={`${detail} flex flex-wrap items-center justify-between gap-x-3 gap-y-2`}
@@ -236,10 +243,12 @@ function SampleBook({
                   {pages.length === 0 && (
                     <h3 className={subheading}>No pages in your book yet</h3>
                   )}
+
                   <p className="my-[0.3rem] max-w-[65ch]">
                     Page {nextPage} · Al-Isrāʾ
                   </p>
                 </div>
+
                 <button
                   type="button"
                   className={primaryButton}
@@ -255,6 +264,7 @@ function SampleBook({
             )}
           </>
         )}
+
         {destination === 'Progression' && (
           <LedgerProgression
             pages={pages}
@@ -262,6 +272,7 @@ function SampleBook({
             onSelect={setSelected}
           />
         )}
+
         {destination === 'Mistake history' && (
           <MistakeHistory
             page={selected}
@@ -275,6 +286,7 @@ function SampleBook({
           />
         )}
       </div>
+
       {adding && (
         <>
           <button
@@ -285,27 +297,37 @@ function SampleBook({
           >
             <Icon name="back" /> Today
           </button>
+
           <h2 className={viewHeading} tabIndex={-1} ref={heading}>
             New page
           </h2>
+
           <dl className="mx-0 my-4 [&>div]:grid [&>div]:grid-cols-[1fr_2fr] [&>div]:gap-[0.65rem] [&>div]:border-0 [&>div]:border-be [&>div]:border-solid [&>div]:border-book-rule [&>div]:py-[0.55rem] [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dd]:font-book-mono [&_dd]:text-book-muted">
             <div>
               <dt>Page</dt>
+
               <dd>{adding.page} · Al-Isrāʾ</dd>
             </div>
+
             <div>
               <dt>Passage</dt>
+
               <dd>{nextPassage}</dd>
             </div>
+
             <div>
               <dt>Start date</dt>
+
               <dd>{formatDate(today)}</dd>
             </div>
           </dl>
+
           <h3 className={subheading}>Day 1 of 7</h3>
+
           <p className={paragraph}>
             Memorise today. Six daily recitations follow.
           </p>
+
           <button
             type="button"
             className={primaryButton}
@@ -323,6 +345,7 @@ function SampleBook({
           </button>
         </>
       )}
+
       {flow?.kind === 'practice' && (
         <>
           <button
@@ -333,9 +356,11 @@ function SampleBook({
           >
             <Icon name="back" /> Mistake history
           </button>
+
           <h2 className={viewHeading} tabIndex={-1} ref={heading}>
             Practice
           </h2>
+
           <Practice
             page={selected}
             repetitions={practiceCount}
@@ -349,6 +374,7 @@ function SampleBook({
           />
         </>
       )}
+
       {reviewing && (
         <ReviewMarks
           headingRef={heading}

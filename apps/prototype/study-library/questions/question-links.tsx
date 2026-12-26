@@ -27,6 +27,7 @@ export function QuestionLinks({
           </a>
         </p>
       )}
+
       {Boolean(followUps?.length) && (
         <ul aria-label="Follow-up questions">
           {followUps?.map((child) => (

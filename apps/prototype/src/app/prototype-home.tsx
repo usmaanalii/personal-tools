@@ -57,14 +57,17 @@ export function PrototypeHome() {
         <p className="m-0 mb-3 text-xs font-bold tracking-widest text-ui-muted">
           PERSONAL TOOLS
         </p>
+
         <PrototypeTitleRow>
           <h1 className="m-0 font-ui-heading text-4xl leading-tight font-bold sm:text-5xl">
             Prototypes
           </h1>
         </PrototypeTitleRow>
+
         <p className="mt-4 mb-6 max-w-[32rem] text-base leading-relaxed text-ui-muted">
           A small collection of ideas and experiments. Choose a page to explore.
         </p>
+
         {[
           { name: 'Prototypes', links: destinations },
           { name: 'Developer tools', links: tools },
@@ -75,6 +78,7 @@ export function PrototypeHome() {
                 Developer tools
               </h2>
             )}
+
             {links.map((destination) => (
               <a
                 key={destination.path}
@@ -85,10 +89,12 @@ export function PrototypeHome() {
                   <strong className="block text-base font-semibold">
                     {destination.title}
                   </strong>
+
                   <small className="mt-2 block text-sm leading-relaxed text-ui-muted">
                     {destination.description}
                   </small>
                 </span>
+
                 <span className="text-xl text-ui-primary" aria-hidden="true">
                   <Icon name="forward" />
                 </span>
@@ -96,6 +102,7 @@ export function PrototypeHome() {
             ))}
           </nav>
         ))}
+
         {import.meta.env.VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE && (
           <nav
             className="mt-8 flex flex-wrap gap-x-6 gap-y-2"
@@ -107,6 +114,7 @@ export function PrototypeHome() {
             >
               Privacy Policy
             </a>
+
             <a
               href={`${basePath}terms/`}
               className="text-ui-foreground underline"

@@ -14,11 +14,13 @@ function renderArabic({ arabic, arabicMatches }: SearchResult) {
       {arabicMatches.map(({ start, end }, index) => (
         <Fragment key={start}>
           {arabic.slice(arabicMatches[index - 1]?.end ?? 0, start)}
+
           <mark className="bg-ui-primary/20 text-inherit">
             {arabic.slice(start, end)}
           </mark>
         </Fragment>
       ))}
+
       {arabic.slice(arabicMatches.at(-1)?.end)}
     </>
   )
@@ -90,6 +92,7 @@ export function SearchResults({
       <p role="status" className={status ? undefined : 'sr-only'}>
         {status}
       </p>
+
       {state.status === 'ready' && state.coverage === 'limited' && (
         <div
           className={
@@ -101,6 +104,7 @@ export function SearchResults({
           <p className="m-0">
             Search is limited to chapters available in the reader.
           </p>
+
           {onRetryPartial && (
             <Button
               icon="retry"
@@ -113,6 +117,7 @@ export function SearchResults({
           )}
         </div>
       )}
+
       {getResultPage &&
         state.status === 'ready' &&
         !state.results.length &&
@@ -122,9 +127,11 @@ export function SearchResults({
             1:3.
           </p>
         )}
+
       {state.status === 'error' && (
         <>
           <p role="alert">Search is temporarily unavailable.</p>
+
           <Button
             icon="retry"
             size="compact"
@@ -135,6 +142,7 @@ export function SearchResults({
           </Button>
         </>
       )}
+
       {state.status === 'ready' &&
         state.results.map((result) => {
           const content = (
@@ -149,17 +157,20 @@ export function SearchResults({
                 <span className="block font-semibold">
                   {result.chapterName} {result.chapter}:{result.verse}
                 </span>
+
                 {getResultPage && (
                   <span className="text-sm font-semibold text-ui-primary">
                     Open aayah
                   </span>
                 )}
               </span>
+
               {getResultPage && (
                 <span className="block text-sm text-ui-muted">
                   Page {getResultPage(result.chapter, result.verse)}
                 </span>
               )}
+
               <span
                 className={
                   getResultPage
@@ -172,7 +183,9 @@ export function SearchResults({
               >
                 {renderArabic(result)}
               </span>
+
               <span className="block wrap-anywhere">{result.translation}</span>
+
               <span className="mt-2 block text-sm text-ui-muted">
                 {result.translationName}
               </span>
@@ -203,6 +216,7 @@ export function SearchResults({
             </button>
           )
         })}
+
       {nextPage && (
         <IconButton
           icon="next"

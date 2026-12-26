@@ -44,6 +44,7 @@ export function getRecitationStatus(
       <span>
         Completed&nbsp;· {read.mistakes}&nbsp;{unit}
       </span>
+
       <time
         className="block whitespace-nowrap text-xs text-book-muted"
         dateTime={read.completed_date}
@@ -77,7 +78,9 @@ export function Recitations({
   return (
     <section aria-label="Recitations" className={detail}>
       <h3 className={subheading}>Recitations</h3>
+
       {recitations.length === 0 && <p>No outstanding recitations.</p>}
+
       <ul className="m-0 list-none p-0">
         {recitations.map(({ record, date, repeated }) => {
           const passage = describePage(record)
@@ -125,18 +128,22 @@ export function Recitations({
               >
                 <div className="grid gap-1">
                   <span>{passage}</span>
+
                   {repeated && (
                     <span className="text-book-muted">
                       Started {record.start_date}
                     </span>
                   )}
+
                   <span className="font-book-mono">
                     <time dateTime={date}>{date}</time>
+
                     <strong className="ms-3 text-book-mark">
                       {getDueStatus(date, today)}
                     </strong>
                   </span>
                 </div>
+
                 <div className="flex items-end gap-3">
                   <label className={field}>
                     Mistakes
@@ -150,6 +157,7 @@ export function Recitations({
                       className="w-20"
                     />
                   </label>
+
                   <button
                     type="submit"
                     className={primaryButton}
@@ -160,6 +168,7 @@ export function Recitations({
                     {action}
                   </button>
                 </div>
+
                 {status === 'error' && (
                   <p role="alert" className="m-0 w-full text-book-mark">
                     Couldn’t confirm this recitation. Retry to check the saved

@@ -34,8 +34,10 @@ export function PageJump({
           </span>
         </Button>
       </DialogTrigger>
+
       <DialogContent className={`${vocabularyTypeClassName} p-4`}>
         <DialogTitle>Go to page</DialogTitle>
+
         <PageNumberForm
           page={page}
           onCancel={() => setOpen(false)}
@@ -81,6 +83,7 @@ export function PageNumberForm({
       }}
     >
       <label htmlFor={inputId}>Page number</label>
+
       <Input
         ref={input}
         id={inputId}
@@ -95,6 +98,7 @@ export function PageNumberForm({
         required
         defaultValue={page}
       />
+
       {invalid ? (
         <ReaderAlert id={rangeId}>
           Enter a page number from 1 to {pageCount}.
@@ -104,10 +108,12 @@ export function PageNumberForm({
           Pages 1–{pageCount}
         </p>
       )}
+
       <div className="flex flex-wrap justify-end gap-2">
         <Button icon="close" size="compact" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
+
         <Button type="submit">Go</Button>
       </div>
     </form>

@@ -144,9 +144,11 @@ export function StudySimilarPassages({
   return (
     <div className="grid gap-2 border-t border-ui-border pt-3">
       <h4 className="m-0 font-semibold">Similar passages</h4>
+
       <p className="m-0 text-sm">
         {scope === 'focused' ? 'Al-Isrāʾ through An-Nās' : 'Whole Qur’an'}
       </p>
+
       <form
         className="grid gap-2"
         onSubmit={(event) => {
@@ -169,6 +171,7 @@ export function StudySimilarPassages({
         }}
       >
         <label htmlFor={inputId}>Arabic phrase or passage reference</label>
+
         <Input
           id={inputId}
           ref={input}
@@ -182,15 +185,18 @@ export function StudySimilarPassages({
           }}
           required
         />
+
         {inputError && (
           <p id={errorId} role="alert">
             Enter an Arabic phrase or a valid reference such as 20:118.
           </p>
         )}
+
         <Button className="justify-self-start" variant="outline" type="submit">
           {reference ? 'Compare reference' : 'Find similar passages'}
         </Button>
       </form>
+
       <Button
         icon="search"
         size="compact"
@@ -206,15 +212,19 @@ export function StudySimilarPassages({
       >
         Search the whole Qur’an
       </Button>
+
       {status === 'loading' && <p role="status">Finding similar passages…</p>}
+
       {status === 'failed' && (
         <p role="alert">
           Could not find similar passages. Try the search again.
         </p>
       )}
+
       {suggestions?.passages.length === 0 && (
         <p role="status">No matching passages in this range.</p>
       )}
+
       {suggestions && suggestions.passages.length > 0 && (
         <ul
           aria-label="Similar passages"
@@ -239,6 +249,7 @@ export function StudySimilarPassages({
             ))}
         </ul>
       )}
+
       {suggestions &&
         (suggestions.passages.length > suggestions.visible ||
           suggestions.nextPage) && (

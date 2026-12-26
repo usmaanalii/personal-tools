@@ -29,6 +29,7 @@ export function MushafSourceSelect({
         <option value="tarteel">
           {studyEditions ? 'QUL 1421H' : 'Tarteel / QUL'}
         </option>
+
         <option value="quran-com">
           {studyEditions ? 'Quran Foundation 1441H' : 'Quran.com'}
         </option>

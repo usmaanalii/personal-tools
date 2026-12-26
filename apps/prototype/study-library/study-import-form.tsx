@@ -212,6 +212,7 @@ export function StudyImportForm({
         <summary className="min-h-11 cursor-pointer py-2">
           Capture instruction and sample
         </summary>
+
         <Button
           icon="copy"
           variant="ghost"
@@ -220,12 +221,16 @@ export function StudyImportForm({
         >
           Copy capture instruction
         </Button>
+
         <p role="status">{copyStatus}</p>
+
         <pre className="whitespace-pre-wrap wrap-anywhere">
           {captureInstruction.split(captureSample)[0]}
         </pre>
+
         <pre className="whitespace-pre-wrap wrap-anywhere">{captureSample}</pre>
       </details>
+
       <form
         className="grid gap-2"
         onSubmit={(event) => {
@@ -237,6 +242,7 @@ export function StudyImportForm({
         }}
       >
         <label htmlFor="study-import-json">Capture JSON</label>
+
         <textarea
           id="study-import-json"
           ref={jsonInput}
@@ -248,6 +254,7 @@ export function StudyImportForm({
           onChange={() => setPreview(undefined)}
           disabled={busy || preparing || readingImage}
         />
+
         {errors.length > 0 && (
           <ul id="study-import-errors" role="alert">
             {errors.map((error) => (
@@ -255,10 +262,12 @@ export function StudyImportForm({
             ))}
           </ul>
         )}
+
         <Button type="submit" disabled={busy || preparing || readingImage}>
           Preview answer
         </Button>
       </form>
+
       {preview && (
         <form
           className="grid gap-3"
@@ -271,6 +280,7 @@ export function StudyImportForm({
         >
           <fieldset className="grid min-w-0 gap-2 border-0 p-0" disabled={busy}>
             <label htmlFor="study-import-question">Question</label>
+
             <Input
               id="study-import-question"
               name="question"
@@ -282,7 +292,9 @@ export function StudyImportForm({
               maxLength={questionLimit}
               defaultValue={preview.entry.question}
             />
+
             <label htmlFor="study-import-summary">Summary</label>
+
             <textarea
               id="study-import-summary"
               name="summary"
@@ -292,7 +304,9 @@ export function StudyImportForm({
               maxLength={answerLimit}
               defaultValue={preview.entry.summary}
             />
+
             <label htmlFor="study-import-explanation">Explanation</label>
+
             <textarea
               id="study-import-explanation"
               name="explanation"
@@ -303,6 +317,7 @@ export function StudyImportForm({
               defaultValue={preview.entry.explanation}
             />
           </fieldset>
+
           <fieldset
             className="min-w-0 border-0 p-0"
             disabled={busy || readingImage}
@@ -312,19 +327,23 @@ export function StudyImportForm({
               onImage={(position, file) => void attachImage(position, file)}
             />
           </fieldset>
+
           {imageError && <p role="alert">{imageError}</p>}
+
           {preview.positions.length > 0 && (
             <ul aria-label="Mushaf positions" className="grid gap-2">
               {preview.positions.map((position, index) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: Preview positions follow the original reference order.
                 <li key={index}>
                   <bdi>{position.reference}</bdi>
+
                   {position.word && (
                     <>
                       {' '}
                       · <bdi lang="ar">{position.word}</bdi>
                     </>
                   )}
+
                   <p>
                     {'matched' in position
                       ? `Matched ${formatPassage(position.matched)} · ${describeStudyLocation(position.matched.location)}`
@@ -334,16 +353,21 @@ export function StudyImportForm({
               ))}
             </ul>
           )}
+
           <StudyAnswerSources support={preview.support} />
+
           <StudyQafEvidence works={preview.entry.qafWorks} />
+
           {saveFailed && (
             <p role="alert">Could not save the imported answer. Try again.</p>
           )}
+
           <Button type="submit" disabled={busy || readingImage}>
             Save imported answer
           </Button>
         </form>
       )}
+
       <Button
         icon="close"
         size="compact"

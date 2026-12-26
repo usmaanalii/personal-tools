@@ -19,6 +19,7 @@ export function WordContent({
       <p className="m-0 min-w-0 text-ui-muted wrap-anywhere">
         {chapterName} · Verse {word.verse}
       </p>
+
       <div className="min-w-0 text-right">
         <p
           className="m-0 [font:500_28px/1.5_'Noto_Naskh_Arabic',serif]"
@@ -28,6 +29,7 @@ export function WordContent({
         >
           {word.arabic}
         </p>
+
         <p className="m-0 wrap-anywhere">
           {word.transliteration ?? 'Transliteration unavailable'}
         </p>

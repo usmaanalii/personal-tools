@@ -35,9 +35,11 @@ function Entry({
       <h3 id={id} lang="ar" dir="rtl" translate="no" className="mt-0 text-xl">
         {entry.headword}
       </h3>
+
       <p id={`${id}-identity`} className="text-sm text-ui-muted">
         Entry {entry.id}
       </p>
+
       {match?.kind === 'lemma' && (
         <p>
           Lemma match ·{' '}
@@ -46,6 +48,7 @@ function Entry({
           </bdi>
         </p>
       )}
+
       {match?.kind === 'root' && (
         <p>
           Related to root ·{' '}
@@ -54,7 +57,9 @@ function Entry({
           </bdi>
         </p>
       )}
+
       {!match && <p>Match basis unavailable.</p>}
+
       <div className="my-3">
         {(full ? blocks : blocks.slice(0, 2)).map((block, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: Pinned source blocks keep their original order; expansion only appends blocks.
@@ -62,6 +67,7 @@ function Entry({
             {block.kind === 'sense' && (
               <strong className="my-3 block">Sense {block.label}</strong>
             )}
+
             {block.runs.map((run, ordinal) => (
               <span
                 // biome-ignore lint/suspicious/noArrayIndexKey: Run ordinals identify immutable spans within the pinned source block.
@@ -77,6 +83,7 @@ function Entry({
           </span>
         ))}
       </div>
+
       <Button
         variant="outline"
         aria-expanded={full}
@@ -133,10 +140,13 @@ function DictionaryPanel({
           Root-related entries may discuss other words and senses. A lemma match
           identifies a headword, not the meaning in this verse.
         </p>
+
         {status === 'loading' && <p role="status">Loading dictionary…</p>}
+
         {status === 'failed' && !hasUnavailableEntries && (
           <p role="status">Dictionary temporarily unavailable.</p>
         )}
+
         {entries?.length === 0 && (
           <p role="status">
             {word.grammar?.status === 'available' && !result?.unknown
@@ -144,12 +154,14 @@ function DictionaryPanel({
               : 'Verified morphology is unavailable for this word.'}
           </p>
         )}
+
         {entries?.map(
           (item) =>
             item.entry && (
               <Entry key={item.id} entry={item.entry} match={item.match} />
             ),
         )}
+
         {result?.more && status !== 'failed' && (
           <Button
             variant="outline"
@@ -159,11 +171,13 @@ function DictionaryPanel({
             Load more Lane entries
           </Button>
         )}
+
         {hasUnavailableEntries && (
           <p role="status">
             Some dictionary entries are temporarily unavailable.
           </p>
         )}
+
         {(status === 'failed' || status === 'loading') && (
           <Button
             icon="retry"
@@ -175,6 +189,7 @@ function DictionaryPanel({
             Retry dictionary
           </Button>
         )}
+
         <div
           role="note"
           aria-label="Dictionary sources"
@@ -184,6 +199,7 @@ function DictionaryPanel({
             Dictionary senses are not the contextual verse meaning. Root
             relationships do not establish historical etymology.
           </p>
+
           {entries?.map((item) =>
             item.entry ? (
               <p key={item.id}>
@@ -194,6 +210,7 @@ function DictionaryPanel({
               <p key={item.id}>Entry {item.id} is temporarily unavailable.</p>
             ),
           )}
+
           <p>
             Lane’s Arabic-English Lexicon · Perseus Digital Library, with
             Alpheios corrections.{' '}

@@ -82,6 +82,7 @@ export function QuestionDetail({
       >
         {detail.display_title ?? detail.question}
       </h2>
+
       {detail.answer?.trim() && (
         <a
           href={`${studyPath}?view=recall&question=${detail.id}`}
@@ -90,11 +91,13 @@ export function QuestionDetail({
           Practise this answer
         </a>
       )}
+
       {detail.display_title && (
         <p className="wrap-anywhere" dir="auto">
           {detail.question}
         </p>
       )}
+
       {detail.capture_details?.summary && (
         <p
           className="whitespace-pre-wrap wrap-anywhere font-semibold"
@@ -103,18 +106,21 @@ export function QuestionDetail({
           {detail.capture_details.summary}
         </p>
       )}
+
       <QuestionPassages
         accountId={accountId}
         detail={detail}
         opening={originStatus === 'loading'}
         openPassage={openPassage}
       />
+
       <QuestionAnswer
         detail={detail}
         onUpdate={(support) =>
           updateQuestion(detail, { answer_support: support })
         }
       />
+
       {Boolean(detail.topics?.length) && (
         <ul aria-label="Topics" className="flex list-none flex-wrap gap-2 p-0">
           {detail.topics?.map((topic) => (
@@ -127,14 +133,17 @@ export function QuestionDetail({
           ))}
         </ul>
       )}
+
       {detail.personal_note && (
         <section aria-label="Personal note">
           <h3 className="font-semibold">Personal note</h3>
+
           <p className="whitespace-pre-wrap wrap-anywhere" dir="auto">
             {detail.personal_note}
           </p>
         </section>
       )}
+
       {detail.image_data && detail.image_description && (
         <img
           src={detail.image_data}
@@ -142,7 +151,9 @@ export function QuestionDetail({
           className="max-h-80 max-w-full object-contain"
         />
       )}
+
       <QuestionLinks detail={detail} questions={questions} />
+
       <fieldset
         aria-label="Question actions"
         className="mx-0 my-2 flex min-w-0 flex-wrap items-center gap-2 border-0 border-t border-solid border-ui-border p-0 pt-2 [&_form]:w-full"
@@ -156,6 +167,7 @@ export function QuestionDetail({
         >
           Add follow-up
         </Button>
+
         <IconButton
           icon="favourite"
           label="Favourite"
@@ -163,9 +175,11 @@ export function QuestionDetail({
           disabled={favouriteStatus === 'saving'}
           onClick={() => void toggleFavourite(detail)}
         />
+
         {favouriteStatus === 'failed' && (
           <p role="alert">Could not change favourite. Try again.</p>
         )}
+
         <StudyQuestionEditor
           key={detail.id}
           question={detail}
@@ -173,7 +187,9 @@ export function QuestionDetail({
           onUpdate={(changes) => updateQuestion(detail, changes)}
         />
       </fieldset>
+
       <RemoveQuestion actions={removalActions} detail={detail} />
+
       {showOriginalPage && detail.page !== null && (
         <Button
           variant="outline"
@@ -185,11 +201,13 @@ export function QuestionDetail({
             : 'Open original Mushaf page'}
         </Button>
       )}
+
       {originStatus === 'failed' && (
         <p role="alert">
           Could not verify the original Mushaf page. Try again.
         </p>
       )}
+
       {onClose && (
         <IconButton icon="close" label="Close question" onClick={onClose} />
       )}

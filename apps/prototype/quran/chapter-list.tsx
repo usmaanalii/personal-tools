@@ -35,12 +35,15 @@ function ChapterContent({ chapter }: { chapter: Chapter }) {
   return (
     <>
       <span className="text-center text-sm text-ui-muted">{chapter.id}</span>
+
       <span className="min-w-0 wrap-anywhere">
         <b className="block text-base font-semibold">{chapter.name}</b>
+
         <span className="mt-1 block text-sm text-ui-muted">
           {chapter.meaning} · {chapter.place}
         </span>
       </span>
+
       <span
         className={`${arabicFontClassName} col-start-2 row-start-2 text-[20px] leading-[1.8] text-ui-primary sm:col-auto sm:row-auto`}
         translate="no"
@@ -49,8 +52,10 @@ function ChapterContent({ chapter }: { chapter: Chapter }) {
       >
         {chapter.arabic}
       </span>
+
       <span className="col-start-3 row-start-1 text-right text-sm text-ui-muted sm:col-auto sm:row-auto">
         {chapter.verses}
+
         <span className="block text-xs">VERSES</span>
       </span>
     </>

@@ -274,6 +274,7 @@ function Reader({
             className="flex min-h-14 flex-wrap items-center justify-between gap-1 border-0 border-b border-solid border-ui-border px-[max(0.5rem,env(safe-area-inset-left),env(safe-area-inset-right))] py-1 sm:justify-center max-sm:[&_button[aria-haspopup=dialog]_span]:hidden"
           >
             {toolbar}
+
             {destinations.map((destination) => {
               const action = {
                 'aria-pressed': view === destination.id,
@@ -315,6 +316,7 @@ function Reader({
           onOpenVerse={navigateToVerse}
         />
       </div>
+
       {(view === 'chapters' || view === 'bookmarks') && (
         <ChapterBrowser
           total={view === 'chapters' ? chapters.length : bookmarks.count}
@@ -333,6 +335,7 @@ function Reader({
                     setSearchOpen(!searchOpen)
                   }}
                 />
+
                 {searchOpen && (
                   <ChapterSearch
                     query={query}
@@ -372,14 +375,17 @@ function Reader({
           )}
         </ChapterBrowser>
       )}
+
       {view === 'read' && (
         <>
           {navigationError && <p role="alert">{navigationError}</p>}
+
           {current.status === 'loading' && (
             <p role="status" className="sr-only">
               Loading verses…
             </p>
           )}
+
           <ReadingPanel
             busy={current.status === 'loading'}
             header={
@@ -392,11 +398,13 @@ function Reader({
                   >
                     {chapter.name}
                   </h1>
+
                   <p className="mt-1 mb-0 text-sm leading-relaxed text-ui-muted">
                     {chapter.meaning} · {chapter.place} · {chapter.verses}{' '}
                     verses
                   </p>
                 </div>
+
                 <IconButton
                   icon="bookmark"
                   label="Bookmark this chapter"
@@ -443,9 +451,11 @@ function Reader({
             }
           >
             {current.status === 'loading' && <VerseSkeleton />}
+
             {current.status === 'error' && (
               <div>
                 <p role="alert">{current.message}</p>
+
                 <Button
                   icon="retry"
                   size="compact"
@@ -459,6 +469,7 @@ function Reader({
                 </Button>
               </div>
             )}
+
             {verses.map((verse) => (
               <VerseView
                 key={`${key}-${verse.number}`}
@@ -481,15 +492,18 @@ function Reader({
                 onSelectWord={wordSelection.select}
               />
             ))}
+
             {current.status === 'ready' && (
               <p className="my-2 px-3 text-sm leading-relaxed text-ui-muted">
                 {current.data.translationName} · Quran Foundation
               </p>
             )}
+
             {verses.some((verse) => verse.words?.length) && (
               <WordAvailabilityLegend />
             )}
           </ReadingPanel>
+
           <ReaderWordDetails
             selection={wordSelection}
             chapterName={chapter.name}

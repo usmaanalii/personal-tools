@@ -51,6 +51,7 @@ export function VerseWords({
                   onClick={() => onSelectWord(item)}
                 >
                   {item.arabic}
+
                   <WordAvailabilityCircles availability={item.availability} />
                 </button>{' '}
                 <span id={descriptionId} lang="en" hidden>
@@ -60,6 +61,7 @@ export function VerseWords({
             )
           })
         : verse.arabic}
+
       <span className={ayahMarkClassName}>۝{verse.number}</span>
     </p>
   )

@@ -78,6 +78,7 @@ function ReviewFigures({
             className="block"
           >
             <strong className="mb-1 block text-sm">{figure.imageLabel}</strong>
+
             <img
               src={figure.src}
               alt={figure.alt}
@@ -85,6 +86,7 @@ function ReviewFigures({
               className={`box-border block h-auto w-full rounded-ui-control ${selected ? 'border-4 border-ui-primary' : 'border border-ui-border'}`}
             />
           </a>
+
           <figcaption className="mt-2 text-sm">
             {selected && <strong className="block">Selected design</strong>}
             {figure.state} · {figure.viewport}
@@ -116,13 +118,17 @@ function DecisionEntry({
   return (
     <li id={anchor} className="my-3 break-words">
       <strong>{getAnswerLabel(decision.answer_label, imageLabel)}</strong>
+
       {' · '}
+
       <time dateTime={decision.decided_at}>
         {decision.decided_at.slice(0, 10)}
       </time>
+
       {decision.rationale && (
         <p className="whitespace-pre-wrap">{decision.rationale}</p>
       )}
+
       <a
         href={getDecisionHref(decision.record_id, decision.id)}
         target="_top"
@@ -202,6 +208,7 @@ function ReviewAnswer({
         >
           {question.question}
         </legend>
+
         {question.options.map(({ id, label, imageLabel }) => (
           <label
             key={id}
@@ -214,9 +221,11 @@ function ReviewAnswer({
               required
               className="size-4 accent-ui-primary"
             />
+
             {getAnswerLabel(label, imageLabel)}
           </label>
         ))}
+
         <label className="mt-2 grid gap-1">
           Rationale (optional)
           <textarea
@@ -227,10 +236,12 @@ function ReviewAnswer({
             className="box-border w-full rounded-ui-control border border-ui-border bg-ui-surface p-3 font-ui-body text-base text-ui-text"
           />
         </label>
+
         <p className="my-1 text-sm text-ui-muted">
           Your answer and rationale will be public in Design History.
         </p>
       </fieldset>
+
       <Button
         type="submit"
         aria-disabled={status === 'saving'}
@@ -238,10 +249,13 @@ function ReviewAnswer({
       >
         Publish decision
       </Button>
+
       <p role="status" className="text-sm">
         {status === 'saving' && 'Publishing…'}
+
         {status === 'failed' &&
           'Could not publish the decision. Your answer is still here. Try again.'}
+
         {status === 'saved' && 'Decision published.'}
       </p>
     </form>
@@ -309,28 +323,35 @@ export function DesignReview({
       className="my-10 min-w-0 font-ui-body wrap-anywhere text-ui-text"
     >
       <h2 id="design-decisions-heading">Design decisions</h2>
+
       {!store && (
         <p>Decision publishing is unavailable in this Storybook build.</p>
       )}
+
       {store && access === 'guest' && (
         <p>
           <a href={`${prototypeBase}sign-in/`} target="_blank" rel="noreferrer">
             Sign in to publish a decision
           </a>
+
           {' (opens a new tab). Return here after signing in.'}
         </p>
       )}
+
       {store && access === 'reader' && (
         <p>Only the design owner can publish an answer.</p>
       )}
+
       {store && history === 'loading' && (
         <p role="status">Loading published decisions…</p>
       )}
+
       {store && history === 'failed' && (
         <p role="status">
           Could not load published decisions. Reload this page to try again.
         </p>
       )}
+
       {questions.map((reviewQuestion) => {
         const question = getQuestionWithImageLabels(reviewQuestion)
         const answers = entries.filter(
@@ -367,6 +388,7 @@ export function DesignReview({
         ) : (
           <>
             <p className="font-semibold">{question.question}</p>
+
             <ul>
               {question.options.map(({ id, label, imageLabel }) => (
                 <li key={id}>{getAnswerLabel(label, imageLabel)}</li>
@@ -382,6 +404,7 @@ export function DesignReview({
             className="my-8 border-t border-ui-border pt-4"
           >
             <h3 id={headingId}>{question.title}</h3>
+
             {answers.length > 0 && (
               <ol aria-label={`${question.title} decision history`}>
                 {answers.map((decision) => (
@@ -397,7 +420,9 @@ export function DesignReview({
                 ))}
               </ol>
             )}
+
             <ReviewFigures figures={selectedFigures} selected />
+
             {latest ? (
               <details key={latest.id}>
                 <summary
@@ -411,12 +436,15 @@ export function DesignReview({
                 >
                   {summary}
                 </summary>
+
                 <ReviewFigures figures={otherFigures} />
+
                 {prompt}
               </details>
             ) : (
               <>
                 <ReviewFigures figures={question.figures} />
+
                 {prompt}
               </>
             )}

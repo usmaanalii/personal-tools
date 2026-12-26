@@ -51,6 +51,7 @@ export default function VocabularySignInContext({
           {chapter}:{aayah}
         </bdi>
       </p>
+
       {arabic && (
         <p
           lang="ar"

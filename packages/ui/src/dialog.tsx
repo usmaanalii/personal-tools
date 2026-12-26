@@ -35,6 +35,7 @@ export const DialogContent = forwardRef<
 >(({ className, overlayClassName, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay className={overlayClassName} />
+
     <DialogPrimitive.Content
       {...props}
       ref={ref}

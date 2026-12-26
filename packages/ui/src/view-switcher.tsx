@@ -18,6 +18,7 @@ export function ViewSwitcher<Value extends string>({
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0">
       <legend className="sr-only">{label}</legend>
+
       <div className="flex flex-wrap gap-2">
         {options.map((option) => (
           <Button

@@ -84,6 +84,7 @@ export const OpeningPages: Story = {
   render: () => (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-4">
       <MushafPage number={1} assetBaseUrl={assetBaseUrl} />
+
       <MushafPage number={2} assetBaseUrl={assetBaseUrl} />
     </div>
   ),
@@ -103,6 +104,7 @@ function ReadingWithToolbar({
           <AccountToolbar homeHref="#home">
             <AccountLink href="#sign-in">Sign in</AccountLink>
           </AccountToolbar>
+
           <IconButton
             icon="close"
             label="Close page controls"
@@ -110,6 +112,7 @@ function ReadingWithToolbar({
           />
         </div>
       )}
+
       <MushafPage number={19} assetBaseUrl={assetBaseUrl}>
         <button
           type="button"
@@ -148,6 +151,7 @@ export const ControlledHighlights: Story = {
           <Button onClick={() => setWords(['1:1:1', '1:1:2'])}>
             Highlight first two words of Al-Fātiḥah
           </Button>
+
           <Button
             icon="reset"
             variant="ghost"
@@ -157,6 +161,7 @@ export const ControlledHighlights: Story = {
             Clear highlights
           </Button>
         </div>
+
         <MushafPage
           {...args}
           highlightedWords={words}
@@ -187,15 +192,18 @@ export const EmbeddedReaders: Story = {
         >
           {matching ? 'Remove matching page' : 'Add matching page'}
         </Button>
+
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] items-start gap-4">
           <section aria-label="Reader" className="min-w-0">
             <MushafPage {...args} />
           </section>
+
           {matching && (
             <section aria-label="Matching page" className="min-w-0 max-w-56">
               <MushafPage {...args} />
             </section>
           )}
+
           <section aria-label="Final page" className="min-w-0">
             <MushafPage number={pageCount} assetBaseUrl={assetBaseUrl} />
           </section>
@@ -256,6 +264,7 @@ function AssetState({ number, failure }: { number: number; failure: boolean }) {
       >
         {failure ? 'Restore asset source' : 'Finish loading'}
       </Button>
+
       <MushafPage number={number} assetBaseUrl={demoDirectory} />
     </div>
   )
@@ -286,12 +295,14 @@ export const FoundationAndQul: Story = {
           The Foundation adapter uses synthetic responses and permitted QUL
           fonts in this example. The right-hand reader shows the QUL edition.
         </p>
+
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] items-start gap-4">
           <FoundationFixtureReader
             key={number}
             number={number}
             source={source}
           />
+
           <section aria-label="QUL reader" className="min-w-0">
             <MushafPage number={number} assetBaseUrl={assetBaseUrl} />
           </section>
@@ -319,6 +330,7 @@ function FoundationFixtureReader({
       >
         Clear highlights
       </Button>
+
       <MushafPage
         number={number}
         source={source}

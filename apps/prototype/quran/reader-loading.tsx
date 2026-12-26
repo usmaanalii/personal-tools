@@ -13,8 +13,11 @@ export function VerseSkeleton() {
           className="space-y-3 border-0 border-b border-solid border-ui-border pb-6"
         >
           <Skeleton className="ml-auto h-8 w-5/6" />
+
           <Skeleton className="ml-auto h-8 w-2/3" />
+
           <Skeleton className="h-4 w-full" />
+
           <Skeleton className="h-4 w-3/4" />
         </div>
       ))}
@@ -34,11 +37,13 @@ export function ReaderLoading({
   return (
     <ReaderLayout>
       <div className="float-end ms-2">{toolbar}</div>
+
       {!failure && (
         <p role="status" className="sr-only">
           {message}
         </p>
       )}
+
       <ReadingPanel
         busy={!failure}
         header={

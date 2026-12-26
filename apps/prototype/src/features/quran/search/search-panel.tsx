@@ -143,6 +143,7 @@ export function SearchPanel({
           Search
         </h1>
       )}
+
       <form
         className="space-y-3"
         onSubmit={(event) => {
@@ -193,13 +194,16 @@ export function SearchPanel({
             onChange={(event) => editQuery(event.target.value)}
           />
         </label>
+
         <p id={hintId} className="text-sm text-ui-muted">
           {getResultPage
             ? 'Search Arabic, English or a reference like 1:3.'
             : 'Enter a chapter and verse, such as 1:3.'}
         </p>
+
         <div className="flex flex-wrap gap-2">
           <IconButton icon="search" label="Search Quran" type="submit" />
+
           {onReset && (query || error) && (
             <IconButton
               icon="reset"
@@ -216,6 +220,7 @@ export function SearchPanel({
           )}
         </div>
       </form>
+
       {error &&
         (ErrorMessage ? (
           <ErrorMessage id={errorId}>{error}</ErrorMessage>
@@ -224,11 +229,13 @@ export function SearchPanel({
             {error}
           </p>
         ))}
+
       {response?.status === 'unavailable' && (
         <p role="status" className="text-ui-muted">
           Quran text search is not available yet.
         </p>
       )}
+
       {response && response.status !== 'unavailable' && (
         <SearchResults
           state={response}

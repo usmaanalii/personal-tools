@@ -296,6 +296,7 @@ function Reader() {
                   <p className="m-0">
                     Tap a word for its meaning or the margin for controls.
                   </p>
+
                   <IconButton
                     icon="close"
                     label="Dismiss word lookup hint"
@@ -318,6 +319,7 @@ function Reader() {
                 Reading preferences are unavailable. Your place won’t be saved.
               </p>
             )}
+
             {layout === 'aayah' && page === fallbackPage && (
               <MushafFallback
                 retry={async () => {
@@ -335,12 +337,14 @@ function Reader() {
                 }}
               />
             )}
+
             {origin && !controlsOpen && (
               <OccurrenceReturn
                 unavailable={missingOccurrence === word && word !== undefined}
                 libraryReferrer={libraryReferrer}
               />
             )}
+
             {savedPlace && !controlsOpen && !canReturnToResults && (
               <Button
                 icon="back"
@@ -355,11 +359,13 @@ function Reader() {
                 Return to saved place
               </Button>
             )}
+
             {ayah && !controlsOpen && (
               <div className="flex flex-wrap items-center justify-center gap-2 border-b border-ui-border bg-ui-surface px-3 py-1 text-center text-sm text-ui-foreground">
                 <p role="status" className="m-0">
                   Search result: {ayah}
                 </p>
+
                 {canReturnToResults && (
                   <Button
                     icon="back"
@@ -373,6 +379,7 @@ function Reader() {
                 )}
               </div>
             )}
+
             {start && (
               <p
                 role="status"
@@ -387,6 +394,7 @@ function Reader() {
         <h1 ref={heading} tabIndex={-1} className="sr-only">
           Quran vocabulary reader
         </h1>
+
         {layout === 'aayah' ? (
           <AayahPage
             key={page}
@@ -423,6 +431,7 @@ function Reader() {
                 >
                   Read in Aayah view
                 </Button>
+
                 <Button
                   icon="chapters"
                   size="compact"
@@ -455,6 +464,7 @@ function Reader() {
           />
         )}
       </ReaderLayout>
+
       {findView && (
         <DeferredReaderFind
           view={findView}

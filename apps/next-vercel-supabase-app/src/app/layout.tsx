@@ -29,6 +29,7 @@ export default async function RootLayout({
                 <AccountLink href="/sign-in">Sign in</AccountLink>
               </AccountDestination>
             )}
+
             {session.status === 'authenticated' && (
               <AccountDestination href="/profile">
                 <ProfileLink
@@ -39,6 +40,7 @@ export default async function RootLayout({
             )}
           </AccountToolbar>
         </header>
+
         {children}
       </body>
     </html>

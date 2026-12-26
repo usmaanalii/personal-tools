@@ -84,29 +84,35 @@ export default function QuranDataCoverage() {
           Qur’an data coverage
         </h1>
       </PrototypeTitleRow>
+
       <table className="mb-8 w-full table-fixed border-collapse text-sm sm:text-base">
         <caption className="mb-3 text-left font-ui-heading text-xl font-semibold">
           Source coverage
         </caption>
+
         <thead>
           <tr className="border-b border-ui-border text-left">
             <th scope="col" className="w-[58%] p-2">
               Measure and evidence
             </th>
+
             <th scope="col" className="p-2">
               Coverage
             </th>
           </tr>
         </thead>
+
         <tbody>
           {sourceCoverage.map((row) => (
             <tr key={row.label} className="border-b border-ui-border align-top">
               <th scope="row" className="p-2 text-left">
                 {row.label}
+
                 <span className="block font-normal text-ui-muted">
                   {row.scope}
                 </span>
               </th>
+
               <td className="p-2">
                 {row.count === null
                   ? 'Unknown'
@@ -116,26 +122,32 @@ export default function QuranDataCoverage() {
           ))}
         </tbody>
       </table>
+
       <table className="w-full table-fixed border-collapse text-sm sm:text-base">
         <caption className="mb-3 text-left font-ui-heading text-xl font-semibold">
           Dictionary coverage
         </caption>
+
         <thead>
           <tr className="border-b border-ui-border text-left">
             <th scope="col" className="w-[34%] p-2">
               Population
             </th>
+
             <th scope="col" className="p-2">
               Lane
             </th>
+
             <th scope="col" className="break-words p-2">
               Mufradāt
             </th>
+
             <th scope="col" className="p-2">
               Either
             </th>
           </tr>
         </thead>
+
         <tbody>
           {dictionaryCoverage.map(
             ({ label, total, lane, mufradat, either }) => (
@@ -143,40 +155,49 @@ export default function QuranDataCoverage() {
                 <th scope="row" className="p-2 text-left">
                   {label}
                 </th>
+
                 <td className="p-2">{coverageCount(lane, total)}</td>
+
                 <td className="p-2">{coverageCount(mufradat, total)}</td>
+
                 <td className="p-2">{coverageCount(either, total)}</td>
               </tr>
             ),
           )}
         </tbody>
       </table>
+
       <p className="text-sm text-ui-muted">
         Dictionary coverage reflects indexed associations. Word positions can
         match through a lemma or root. Distinct roots use direct root indexes.
       </p>
+
       <ul className="space-y-2 pl-5 text-sm">
         <li>
           <a href={`${import.meta.env.BASE_URL}quran-data/NOTICE.txt`}>
             Quranic Arabic Corpus 0.4 and Tanzil 1.0.2 notices
           </a>
         </li>
+
         <li>
           <a href={`${import.meta.env.BASE_URL}quran-lexicons/NOTICE.txt`}>
             Lane’s Lexicon source notice (revision 7dd04e1)
           </a>
         </li>
+
         <li>
           <a href={`${import.meta.env.BASE_URL}quran-mufradat/NOTICE.txt`}>
             Mufradāt source notice (OpenITI revision 6290621)
           </a>
         </li>
+
         <li>
           <a href="https://api-docs.quran.foundation/docs/tutorials/faq/">
             Quran Foundation Content API documentation
           </a>
         </li>
       </ul>
+
       <QuranCoverageLookup />
     </main>
   )

@@ -88,6 +88,7 @@ function LearningSignIn({
           ? 'This word is still unmarked.'
           : 'This change was not saved.'}
       </ReaderAlert>
+
       <AccountLink href={signIn.pathname + signIn.search}>
         Sign in again
       </AccountLink>

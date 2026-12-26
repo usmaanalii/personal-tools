@@ -18,10 +18,13 @@ export function ReadingPanel({
       <header className="flex min-h-11 items-start justify-between gap-3 border-0 border-b border-solid border-ui-border pb-2">
         {header}
       </header>
+
       {ornament}
+
       <section aria-label="Verses" aria-busy={busy} className="verse-list">
         {children}
       </section>
+
       {footer}
     </section>
   )

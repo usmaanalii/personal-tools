@@ -139,12 +139,15 @@ export function AccountDeletionDialog({
           Delete account
         </Button>
       </DialogTrigger>
+
       {cancelled && <p role="status">Account deletion cancelled.</p>}
+
       {stage === 'pending' && !open && (
         <p role="status" ref={pendingStatus} tabIndex={-1}>
           {pendingMessage}
         </p>
       )}
+
       <DialogContent
         aria-describedby={description}
         className="space-y-3 p-4 sm:p-6"
@@ -155,45 +158,57 @@ export function AccountDeletionDialog({
         }}
       >
         <DialogTitle>Delete account</DialogTitle>
+
         <p id={description} className="wrap-anywhere">
           Deleting {identity.label} permanently removes the account and its
           associated data from both apps.
         </p>
+
         {stage === 'sending' && <p role="status">Sending verification link…</p>}
+
         {sentIntent && stage === 'ready' && (
           <p role="status">
             Open the link in this browser, then confirm deletion.
           </p>
         )}
+
         {stage === 'send-failed' && (
           <p role="alert">Could not send a verification link. Try again.</p>
         )}
+
         {stage === 'rate-limited' && (
           <p role="alert">
             Wait a minute before requesting another verification link.
           </p>
         )}
+
         {stage === 'cancelling' && (
           <p role="status">Cancelling account deletion…</p>
         )}
+
         {stage === 'confirming' && <p role="status">Deleting account…</p>}
+
         {stage === 'confirm-failed' && (
           <p role="alert">Could not confirm account deletion. Try again.</p>
         )}
+
         {showClose ? (
           <>
             {stage === 'pending' && <p role="status">{pendingMessage}</p>}
+
             {stage === 'invalid' && (
               <p role="alert">
                 This deletion request is no longer valid. Request a new link.
               </p>
             )}
+
             {stage === 'cancel-failed' && (
               <p role="alert">
                 Could not confirm cancellation. The verification link may still
                 be valid.
               </p>
             )}
+
             <div className="flex flex-wrap gap-2">
               <IconButton
                 icon="close"
@@ -201,6 +216,7 @@ export function AccountDeletionDialog({
                 ref={closeButton}
                 onClick={() => changeOpen(false)}
               />
+
               {stage === 'cancel-failed' && activeIntent && (
                 <Button
                   icon="retry"
@@ -222,6 +238,7 @@ export function AccountDeletionDialog({
             >
               Cancel
             </Button>
+
             {verifiedIntent && (
               <Button
                 disabled={busy}
@@ -230,6 +247,7 @@ export function AccountDeletionDialog({
                 Permanently delete account
               </Button>
             )}
+
             {!verifiedIntent && (
               <Button
                 disabled={busy || Boolean(sentIntent)}
