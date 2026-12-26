@@ -7,9 +7,10 @@ import {
   type Ref,
 } from 'react'
 import { IconButton, Input } from '@scratch-pages/ui'
-import type {
-  SearchRequest,
-  SearchResponse,
+import {
+  SearchPageQuerySchema,
+  type SearchRequest,
+  type SearchResponse,
 } from '@scratch-pages/api-contracts/quran-search'
 import {
   getSearchResults,
@@ -58,6 +59,7 @@ export function SearchPanel({
   const [query, setQuery] = useState(initialSearch?.query ?? '')
   const [inputError, setInputError] = useState('')
   const errorId = useId()
+  const hintId = useId()
   const inputId = useId()
   const [response, setResponse] = useState<
     | SearchResponse
@@ -155,6 +157,13 @@ export function SearchPanel({
             return
           }
 
+          const term = SearchPageQuerySchema.shape.query
+
+          if (!term.safeParse(text).success) {
+            setInputError(`Enter ${term.maxLength} characters or fewer.`)
+            return
+          }
+
           const reference = /^(\d+):(\d+)$/.exec(text)
 
           if (reference) {
@@ -183,11 +192,11 @@ export function SearchPanel({
             }
             value={query}
             aria-invalid={error ? true : undefined}
-            aria-describedby={error ? errorId : undefined}
+            aria-describedby={error ? errorId : hintId}
             onChange={(event) => editQuery(event.target.value)}
           />
         </label>
-        <p className="text-sm text-ui-muted">
+        <p id={hintId} className="text-sm text-ui-muted">
           {getResultPage
             ? 'Search Arabic, English or a reference like 1:3.'
             : 'Enter a chapter and verse, such as 1:3.'}

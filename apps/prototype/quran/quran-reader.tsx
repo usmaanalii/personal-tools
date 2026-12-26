@@ -137,18 +137,20 @@ function Reader({
   useLayoutEffect(() => {
     if (!viewChanged.current) return
     viewChanged.current = false
-    const heading =
-      view === 'read'
-        ? readingHeading.current
-        : view === 'search'
-          ? searchHeading.current
-          : browsingHeading.current
-    const positionPx =
-      view === 'read'
-        ? readingPositionPx.current
-        : view === 'search'
-          ? searchPositionPx.current
-          : 0
+    const browse = { heading: browsingHeading.current, positionPx: 0 }
+    const { heading, positionPx } = {
+      read: {
+        heading: readingHeading.current,
+        positionPx: readingPositionPx.current,
+      },
+      search: {
+        heading: searchHeading.current,
+        positionPx: searchPositionPx.current,
+      },
+      chapters: browse,
+      bookmarks: browse,
+    }[view]
+
     if (view === 'search' && searchFocus.current?.isConnected)
       searchFocus.current.focus({ preventScroll: true })
     else if (positionPx === 0) heading?.focus({ preventScroll: true })
@@ -435,7 +437,10 @@ function Reader({
                   icon="retry"
                   size="compact"
                   variant="ghost"
-                  onClick={retryVerses}
+                  onClick={() => {
+                    readingHeading.current?.focus()
+                    retryVerses()
+                  }}
                 >
                   Retry verses
                 </Button>

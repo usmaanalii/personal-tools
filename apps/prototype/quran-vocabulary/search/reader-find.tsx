@@ -101,14 +101,13 @@ export function ReaderFind({
       return
     }
 
-    const target =
-      view === 'search'
-        ? input.current
-        : view === 'browse'
-          ? browse.current
-          : view === 'page'
-            ? pagePane.current?.querySelector('input')
-            : close.current
+    const target = {
+      search: input.current,
+      browse: browse.current,
+      page: pagePane.current?.querySelector('input'),
+      results: close.current,
+    }[view]
+
     target?.focus({ preventScroll: true })
   }, [view])
 

@@ -277,7 +277,7 @@ describe('Quran request recovery and pagination', () => {
     expect(screen.getByText(secondPageText)).toBeVisible()
   })
 
-  it('hides old verses when a new chapter fails and lets readers retry', async () => {
+  it('replaces old verses with an error and focuses the retried chapter', async () => {
     const { user } = await renderReader()
     server.use(mockVersePage(() => HttpResponse.json({}, { status: 502 })))
     await user.click(screen.getByRole('button', { name: /NEXT/ }))
@@ -288,10 +288,13 @@ describe('Quran request recovery and pagination', () => {
       screen.queryByText('All praise is for Allah—Lord of all worlds,'),
     ).not.toBeInTheDocument()
     server.resetHandlers()
+
     await user.click(screen.getByRole('button', { name: 'Retry verses' }))
+
     expect(
       await screen.findByText('Test translation for chapter 2.'),
     ).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Al-Baqarah' })).toHaveFocus()
   })
 })
 

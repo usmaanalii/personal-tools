@@ -75,6 +75,11 @@ export function SearchResults({
   const status = getStatus(state)
   const nextPage = state.status === 'ready' ? state.nextPage : null
 
+  function retrySearch(retry: () => void) {
+    results.current?.focus()
+    retry()
+  }
+
   return (
     <section
       ref={results}
@@ -101,7 +106,7 @@ export function SearchResults({
               icon="retry"
               variant="ghost"
               size="compact"
-              onClick={onRetryPartial}
+              onClick={() => retrySearch(onRetryPartial)}
             >
               Retry search for complete results
             </Button>
@@ -120,7 +125,12 @@ export function SearchResults({
       {state.status === 'error' && (
         <>
           <p role="alert">Search is temporarily unavailable.</p>
-          <Button icon="retry" size="compact" variant="ghost" onClick={onRetry}>
+          <Button
+            icon="retry"
+            size="compact"
+            variant="ghost"
+            onClick={() => retrySearch(onRetry)}
+          >
             Retry search
           </Button>
         </>
