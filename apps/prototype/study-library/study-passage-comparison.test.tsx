@@ -1,6 +1,8 @@
 import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, expect, it } from 'vitest'
+import passages from 'virtual:study-passages'
+import { SearchPageResponseSchema } from '@scratch-pages/api-contracts/quran-search'
 import qulPage from '../public/qul/p320.json'
 import nextQulPage from '../public/qul/p321.json'
 import {
@@ -20,7 +22,9 @@ const searchEndpoint = new URL(
   questions,
 ).href
 
-function buildSearchResult(chapter: number, verse: number, arabic: string) {
+function buildSearchResult([reference, arabic]: (typeof passages)[number]) {
+  const [chapter, verse] = reference.split(':').map(Number)
+
   return {
     chapter,
     verse,
@@ -141,29 +145,45 @@ it('conceals differing words for keyboard recall until they are revealed again',
   expect(first).toHaveTextContent('إِنَّ لَكَ أَلَّا تَجُوعَ فِيهَا وَلَا تَعۡرَىٰ')
 })
 
-it('initially offers five other matching passages from Al-Isrāʾ through An-Nās', async () => {
-  const phrase = 'فيها ولا'
+it('suggests 17:61–63 for قال when the first 200 matches are in earlier Surahs', async () => {
+  const phrase = 'قال'
+  const firstMatches = passages
+    .filter(([, text]) => text.includes(phrase))
+    .slice(0, 200)
+
   server.use(
     http.get(searchEndpoint, ({ request }) => {
       const query = new URL(request.url).searchParams
+      const page = Number(query.get('cursor') ?? 1)
+
       if (query.get('query') !== phrase || query.get('language') !== 'arabic')
         return new HttpResponse(null, { status: 404 })
 
-      return HttpResponse.json({
-        status: 'ready',
-        coverage: 'complete',
-        nextCursor: null,
-        items: [
-          buildSearchResult(1, 2, phrase),
-          buildSearchResult(20, 118, phrase),
-          buildSearchResult(20, 119, phrase),
-          ...Array.from({ length: 6 }, (_, index) =>
-            buildSearchResult(17, index + 2, phrase),
-          ),
-        ],
-      })
+      return HttpResponse.json(
+        SearchPageResponseSchema.parse({
+          status: 'ready',
+          coverage: 'complete',
+          nextCursor: page === 10 ? null : String(page + 1),
+          items: firstMatches
+            .slice((page - 1) * 20, page * 20)
+            .map(buildSearchResult),
+        }),
+      )
     }),
   )
+
+  await searchFromComparison(phrase)
+
+  expect(firstMatches).toHaveLength(200)
+  expect(firstMatches.every(([ref]) => Number(ref.split(':')[0]) < 17)).toBe(
+    true,
+  )
+  expect(await screen.findByRole('button', { name: '17:61' })).toBeVisible()
+  expect(screen.getByRole('button', { name: '17:62' })).toBeVisible()
+  expect(screen.getByRole('button', { name: '17:63' })).toBeVisible()
+})
+
+async function searchFromComparison(phrase: string) {
   const { user } = renderLinkedQuestion([
     { surah: 20, start: 118, end: 118 },
     { surah: 20, start: 119, end: 119 },
@@ -172,15 +192,25 @@ it('initially offers five other matching passages from Al-Isrāʾ through An-Nā
   await user.click(
     await screen.findByRole('button', { name: 'Compare passages' }),
   )
-  await user.type(
-    await screen.findByRole('textbox', {
-      name: 'Arabic phrase or passage reference',
-    }),
-    phrase,
-  )
+  const input = screen.getByRole('textbox', {
+    name: 'Arabic phrase or passage reference',
+  })
+  await user.type(input, phrase)
   await user.click(
     screen.getByRole('button', { name: 'Find similar passages' }),
   )
+
+  return { user, input }
+}
+
+it('suggests 17:110 for الرحمن', async () => {
+  await searchFromComparison('الرحمن')
+
+  expect(await screen.findByRole('button', { name: '17:110' })).toBeVisible()
+})
+
+it('suggests the repeated phrase فبأي آلاء ربكما تكذبان in Ar-Raḥmān', async () => {
+  await searchFromComparison('فبأي آلاء ربكما تكذبان')
 
   const suggestions = await screen.findByRole('list', {
     name: 'Similar passages',
@@ -189,110 +219,84 @@ it('initially offers five other matching passages from Al-Isrāʾ through An-Nā
     within(suggestions)
       .getAllByRole('button')
       .map((button) => button.textContent),
-  ).toEqual(['17:2', '17:3', '17:4', '17:5', '17:6'])
-  expect(screen.getByText('Al-Isrāʾ through An-Nās')).toBeVisible()
+  ).toEqual(['55:13', '55:16', '55:18', '55:21', '55:23'])
 })
 
-it('shows more matching passages on request across search pages', async () => {
-  const phrase = 'فيها ولا'
-  server.use(
-    http.get(searchEndpoint, ({ request }) => {
-      const query = new URL(request.url).searchParams
-      const cursor = query.get('cursor')
-      if (query.get('query') !== phrase || (cursor && cursor !== 'second-page'))
-        return new HttpResponse(null, { status: 404 })
+it('shows no matches for the alternate spelling الرحمان', async () => {
+  await searchFromComparison('الرحمان')
 
-      return HttpResponse.json({
-        status: 'ready',
-        coverage: 'complete',
-        nextCursor: cursor ? null : 'second-page',
-        items: cursor
-          ? [buildSearchResult(17, 7, phrase)]
-          : Array.from({ length: 5 }, (_, index) =>
-              buildSearchResult(17, index + 2, phrase),
-            ),
-      })
-    }),
-  )
-  const { user } = renderLinkedQuestion([
-    { surah: 20, start: 118, end: 118 },
-    { surah: 20, start: 119, end: 119 },
-  ])
+  expect(
+    await screen.findByText('No matching passages in this range.'),
+  ).toBeVisible()
+})
 
-  await user.click(
-    await screen.findByRole('button', { name: 'Compare passages' }),
-  )
-  await user.type(
-    await screen.findByRole('textbox', {
-      name: 'Arabic phrase or passage reference',
-    }),
-    phrase,
-  )
-  await user.click(
-    screen.getByRole('button', { name: 'Find similar passages' }),
-  )
+it('suggests 53:22 for ضيزا', async () => {
+  await searchFromComparison('ضيزا')
+
+  expect(await screen.findByRole('button', { name: '53:22' })).toBeVisible()
+})
+
+it('excludes both compared aayahs from the matches for فيها ولا', async () => {
+  await searchFromComparison('فيها ولا')
+
   const suggestions = await screen.findByRole('list', {
     name: 'Similar passages',
   })
-
   expect(
-    within(suggestions).queryByRole('button', { name: '17:7' }),
-  ).not.toBeInTheDocument()
+    within(suggestions)
+      .getAllByRole('button')
+      .map((button) => button.textContent),
+  ).toEqual(['20:74', '23:108', '52:23', '87:13'])
+  expect(screen.getByText('Al-Isrāʾ through An-Nās')).toBeVisible()
+})
+
+it('shows five more matches for قال and focuses the sixth passage', async () => {
+  const { user } = await searchFromComparison('قال')
+  const suggestions = await screen.findByRole('list', {
+    name: 'Similar passages',
+  })
+  const references = () =>
+    within(suggestions)
+      .getAllByRole('button')
+      .map((button) => button.textContent)
+
+  const first = ['17:49', '17:61', '17:62', '17:63', '17:90']
+  expect(references()).toEqual(first)
 
   await user.click(screen.getByRole('button', { name: 'Show more passages' }))
 
   expect(
-    await within(suggestions).findByRole('button', { name: '17:7' }),
+    within(suggestions).getByRole('button', { name: '17:94' }),
   ).toHaveFocus()
-  expect(within(suggestions).getAllByRole('button')).toHaveLength(6)
+  expect(references()).toEqual([
+    ...first,
+    '17:94',
+    '17:98',
+    '17:101',
+    '17:102',
+    '18:4',
+  ])
 })
 
-it('adds earlier matches when the search expands and keeps the original passage visible', async () => {
-  const phrase = 'فيها ولا'
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-    http.get(searchEndpoint, () =>
-      HttpResponse.json({
-        status: 'ready',
-        coverage: 'complete',
-        nextCursor: null,
-        items: [
-          buildSearchResult(2, 5, phrase),
-          buildSearchResult(20, 117, phrase),
-        ],
-      }),
-    ),
-  )
-  const { user } = renderLinkedQuestion([
-    { surah: 1, start: 1, end: 1 },
-    { surah: 20, start: 118, end: 118 },
-  ])
+it('shows earlier matches only while whole Qur’an search is selected', async () => {
+  const phrase = 'قال'
+  const { user, input } = await searchFromComparison(phrase)
+  const scope = screen.getByRole('button', { name: 'Search the whole Qur’an' })
+  const earlier = { name: '2:11' }
 
-  await user.click(
-    await screen.findByRole('button', { name: 'Compare passages' }),
-  )
-  const requested = await screen.findByRole('region', { name: '1:1' })
-  await user.type(
-    screen.getByRole('textbox', { name: 'Arabic phrase or passage reference' }),
-    phrase,
-  )
-  await user.click(
-    screen.getByRole('button', { name: 'Find similar passages' }),
-  )
-  const suggestions = await screen.findByRole('list', {
-    name: 'Similar passages',
-  })
+  expect(await screen.findByRole('button', { name: '17:61' })).toBeVisible()
+  expect(screen.queryByRole('button', earlier)).not.toBeInTheDocument()
 
-  expect(
-    within(suggestions).queryByRole('button', { name: '2:5' }),
-  ).not.toBeInTheDocument()
+  await user.click(scope)
 
-  await user.click(
-    screen.getByRole('button', { name: 'Search the whole Qur’an' }),
-  )
+  expect(screen.getByRole('button', earlier)).toBeVisible()
+  expect(input).toHaveValue(phrase)
+  expect(screen.getByRole('region', { name: '20:118' })).toBeVisible()
 
-  expect(await screen.findByRole('button', { name: '2:5' })).toBeVisible()
-  expect(requested).toHaveTextContent('بِسۡمِ')
+  await user.click(scope)
+
+  expect(screen.getByRole('button', { name: '17:61' })).toBeVisible()
+  expect(screen.queryByRole('button', earlier)).not.toBeInTheDocument()
 })
 
 it('compares a directly entered earlier reference without widening suggestions', async () => {

@@ -1,18 +1,8 @@
 import type { StudyQuestion } from './study-question-client'
-import {
-  formatPassage,
-  getConfirmedPassages,
-  normalizeReferenceDigits,
-} from './study-passages'
+import { formatPassage, getConfirmedPassages } from './study-passages'
+import { normalizeStudySearch } from './study-search-text'
 
-export function normalizeStudySearch(text: string) {
-  return normalizeReferenceDigits(text)
-    .normalize('NFD')
-    .replace(/[\p{M}ـ]/gu, '')
-    .toLowerCase()
-    .replace(/\s+/gu, ' ')
-    .trim()
-}
+export { normalizeStudySearch }
 
 export function rankQuestion(question: StudyQuestion, query: string) {
   const passages = getConfirmedPassages(question)

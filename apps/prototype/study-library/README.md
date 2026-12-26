@@ -30,6 +30,11 @@ To delete an entry, open it and tap **Remove question**. Tap **Undo removal** be
 
 1. While writing a question, tap **Add Mushaf location** and select a second passage. Save and reopen the question.
 2. Tap **Compare passages**. Differences are underlined. Use **Hide differences** to test yourself and **Reveal differences** to check.
+3. Under **Similar passages**, enter `قال` and tap **Find similar passages**. With `20:118` and `20:119` open, the first five matches include `17:61`, `17:62` and `17:63`.
+4. Tap **Show more passages** for the next five. Tap **Search the whole Qur’an** to include earlier Surahs. Tap it again to return to Al-Isrāʾ through An-Nās.
+5. Tap a match to compare it with the first passage. To open a specific aayah in either range, enter `1:1` and tap **Compare reference**.
+
+![Five suggestions for قال in Al-Isrāʾ, including 17:61, 17:62 and 17:63](screenshots/similar-passages.png)
 
 ## Memorise a sequence
 

@@ -1,5 +1,10 @@
 /// <reference types="vite/client" />
 
+declare module 'virtual:study-passages' {
+  const passages: readonly (readonly [string, string])[]
+  export default passages
+}
+
 interface ViteTypeOptions {
   strictImportMetaEnv: unknown
 }
