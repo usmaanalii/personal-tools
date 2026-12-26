@@ -42,7 +42,9 @@ Open **Prototypes → Recitation Book → Recognition**. This experiment runs se
 
 ### What the experiment can recognise
 
-The [shared renderer from #117](https://github.com/usmaanalii/personal-tools/issues/117) supplies word references and printed positions. [#135](https://github.com/usmaanalii/personal-tools/issues/135) separates editions. The experiment only uses the QUL layout. It scales those word boxes to the image and counts qualifying ink pixels in each. It rejects an aspect ratio mismatch over 1.5% or a page where fewer than 96% of boxes have plausible ink coverage. These checks rejected a centre crop that removed 10% from each edge. They cannot identify the page or guarantee correct alignment. A different page with similar spacing could pass.
+The [shared renderer from #117](https://github.com/usmaanalii/personal-tools/issues/117) supplies QUL word references and printed positions. [#135](https://github.com/usmaanalii/personal-tools/issues/135) separates editions. Keep all 15 lines visible across the full width. You can leave the chapter heading and page number in place. **Page aligned. No coloured marks detected.** means the detector found the layout but no qualifying coloured text. Pale background highlights alone do not count as mistakes.
+
+For sheets within 1.5% of the printed aspect ratio, the detector scales word positions directly. For taller images, it looks for 15 regularly spaced lines and uses the first and last to align the word boxes. Wider images outside that tolerance, inconsistent line spacing and pages with plausible ink coverage in fewer than 96% of boxes fall back to manual entry. These checks cannot identify the page. A different page with similar spacing could pass.
 
 LCD text rendering can leave a thin coloured edge on black letters. To filter those edges, the detector needs at least five pixels of the same mark category in a word, including two side by side on the same row. It can miss marks that are only one pixel wide.
 

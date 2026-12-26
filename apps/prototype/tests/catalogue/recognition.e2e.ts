@@ -7,7 +7,7 @@ const references = page291.lines.flatMap((line) =>
 
 const story = './iframe.html?id=recitation-book--recognition&viewMode=story'
 
-async function capturePage(
+async function colourPage(
   page: Page,
   colours: Readonly<Record<string, string>>,
   backgrounds = ['#c2efcd', '#ffe4af', '#ffacac'],
@@ -31,7 +31,31 @@ async function capturePage(
     { references, colours, backgrounds },
   )
 
+  return sheet
+}
+
+async function capturePage(...args: Parameters<typeof colourPage>) {
+  const sheet = await colourPage(...args)
+
   return sheet.screenshot()
+}
+
+async function captureFullPage(
+  page: Page,
+  colours: Readonly<Record<string, string>>,
+) {
+  const sheet = await colourPage(page, colours, ['#f7f7ed', '#edffcb'])
+
+  return sheet.screenshot({
+    style: `
+      section[aria-label="QUL page 291"]::before {
+        display: block; content: "Al-Isra · Juz 15"; height: 110px;
+      }
+      section[aria-label="QUL page 291"]::after {
+        display: block; content: "291"; height: 60px; text-align: right;
+      }
+    `,
+  })
 }
 
 test('lists the five red mistakes and three brown peeks at their printed words over coloured history', async ({
@@ -68,6 +92,47 @@ test('lists the five red mistakes and three brown peeks at their printed words o
   ])
 })
 
+test('locates marks across the full sheet between a chapter heading and page number', async ({
+  page,
+}) => {
+  await page.goto(story)
+  const buffer = await captureFullPage(page, {
+    '17:87:1': '#d51932',
+    '17:93:16': '#875029',
+    '17:96:9': '#d51932',
+  })
+
+  await page.getByLabel('Screenshot', { exact: true }).setInputFiles({
+    name: 'full-page.png',
+    mimeType: 'image/png',
+    buffer,
+  })
+
+  await expect(page.getByRole('listitem')).toHaveText([
+    'Mistake · 17:87:1',
+    'Peek · 17:93:16',
+    'Mistake · 17:96:9',
+  ])
+})
+
+test('reports successful alignment with no coloured marks on a full page with only history', async ({
+  page,
+}) => {
+  await page.goto(story)
+  const buffer = await captureFullPage(page, {})
+
+  await page.getByLabel('Screenshot', { exact: true }).setInputFiles({
+    name: 'history.png',
+    mimeType: 'image/png',
+    buffer,
+  })
+
+  await expect(page.getByRole('status')).toHaveText(
+    'Page aligned. No coloured marks detected.',
+  )
+  await expect(page.getByRole('listitem')).toHaveCount(0)
+})
+
 test('finds an orange tashkeel mark on a reduced page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(story)
@@ -94,8 +159,8 @@ test('rejects a proportional centre crop and lets the learner toggle a manual mi
   page,
 }) => {
   await page.goto(story)
-  await capturePage(page, { '17:90:1': '#d51932' })
-  const sheet = page.getByRole('region', { name: 'QUL page 291' })
+  const sheet = await colourPage(page, { '17:90:1': '#d51932' })
+  await sheet.scrollIntoViewIfNeeded()
   const box = await sheet.boundingBox()
 
   if (!box) throw new Error('Missing page')

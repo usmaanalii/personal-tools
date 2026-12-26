@@ -55,18 +55,92 @@ function measureWord(image: ImageData, sheet: DOMRect, box: DOMRect) {
   return { counts, density, strokes }
 }
 
+function getTextCentres({ data, width, height }: ImageData) {
+  const rows = Array.from({ length: height }, (_, y) => y).filter((y) => {
+    const start = y * width * 4
+    let ink = 0
+
+    for (let offset = start + 1; offset < start + width * 4; offset += 4) {
+      if ((data[offset] ?? 255) < 120) ink++
+    }
+
+    return ink >= width * 0.06
+  })
+
+  // Bridge gaps within a line, then ignore short bands such as the page number.
+  const gap = width * 0.035
+  const starts = rows.filter(
+    (y, index) => y - (rows[index - 1] ?? -height) > gap,
+  )
+  const ends = rows.filter(
+    (y, index) => (rows[index + 1] ?? height * 2) - y > gap,
+  )
+
+  return starts.flatMap((start, index) => {
+    const end = ends[index] ?? start
+
+    return end - start >= width * 0.025 ? [(start + end) / 2] : []
+  })
+}
+
+function getSheetBounds(
+  image: ImageData,
+  sheet: DOMRect,
+  boxes: readonly DOMRect[],
+) {
+  const ratio = (image.width * sheet.height) / (image.height * sheet.width)
+
+  if (Math.abs(ratio - 1) <= 0.015) return sheet
+  if (ratio > 1) return null
+
+  const printed = new Set(boxes.map((box) => box.top + box.height / 2))
+  const centres = getTextCentres(image)
+
+  if (centres.length !== printed.size || printed.size < 2) return null
+
+  const first = Math.min(...centres)
+  const last = Math.max(...centres)
+  const top = Math.min(...printed)
+  const bottom = Math.max(...printed)
+  const scale = (last - first) / (bottom - top)
+  const spacing = (last - first) / (centres.length - 1)
+
+  if (Math.abs((scale * sheet.width) / image.width - 1) > 0.1) return null
+  if (
+    centres.some(
+      (y, index) => Math.abs(y - first - index * spacing) > spacing * 0.25,
+    )
+  )
+    return null
+
+  return new DOMRect(
+    sheet.left,
+    top - first / scale,
+    sheet.width,
+    image.height / scale,
+  )
+}
+
 export function recognise(
   image: ImageData,
   sheet: DOMRect,
   words: ReadonlyMap<WordReference, HTMLElement>,
 ) {
-  const ratio = (image.width * sheet.height) / (image.height * sheet.width)
-
-  if (!words.size || Math.abs(ratio - 1) > 0.015) return null
-
-  const readings = Array.from(words, ([ref, element]) => ({
+  const positions = Array.from(words, ([ref, element]) => ({
     ref,
-    ...measureWord(image, sheet, element.getBoundingClientRect()),
+    box: element.getBoundingClientRect(),
+  }))
+  const bounds = getSheetBounds(
+    image,
+    sheet,
+    positions.map(({ box }) => box),
+  )
+
+  if (!words.size || !bounds) return null
+
+  const readings = positions.map(({ ref, box }) => ({
+    ref,
+    ...measureWord(image, bounds, box),
   }))
   const aligned = readings.filter(
     ({ density }) => density > 0.015 && density < 0.48,

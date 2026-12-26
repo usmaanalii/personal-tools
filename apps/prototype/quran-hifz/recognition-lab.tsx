@@ -15,6 +15,7 @@ const messages = {
   empty: '',
   failed: 'Cannot read this image. Enter marks manually.',
   unmatched: 'Cannot align this image. Enter marks manually.',
+  unmarked: 'Page aligned. No coloured marks detected.',
   matched: 'Unverified matches. Check each word.',
 }
 
@@ -24,7 +25,7 @@ export function RecognitionLab() {
   const preview = useRef<HTMLCanvasElement>(null)
   const [marks, setMarks] = useState<readonly Mark[]>([])
   const [status, setStatus] = useState<keyof typeof messages>('empty')
-  const hasPreview = status === 'matched' || status === 'unmatched'
+  const hasPreview = status !== 'empty' && status !== 'failed'
   const picker = useRef<HTMLInputElement>(null)
   const generation = useRef(0)
 
@@ -80,7 +81,10 @@ export function RecognitionLab() {
       )
 
       setMarks(result ?? [])
-      setStatus(result ? 'matched' : 'unmatched')
+
+      if (!result) return setStatus('unmatched')
+
+      setStatus(result.length ? 'matched' : 'unmarked')
     } catch {
       if (selection !== generation.current) return
 
