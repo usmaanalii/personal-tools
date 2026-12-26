@@ -30,6 +30,8 @@ Leave a blank line between sibling JSX elements, fragments and expressions, incl
 
 Run `pnpm lint:fix` to format the workspace and apply safe lint fixes. Formatting first expands compact JSX so the rule can insert blank lines. The hook runs the formatter and spacing fix on staged files. Review the diff. For formatting alone, run `pnpm exec biome format --write <path>`. Run `node --test scripts/biome/*.test.mjs` to check the rule against the installed Biome version.
 
+Set `"resolutionKind": "config"` for local Biome plugins in the root `biome.json`. This ensures that the Next.js app’s inherited configuration resolves plugin paths relative to the root configuration.
+
 For Python, install the pinned Ruff in a root virtual environment the hook can find.
 
 ```sh
