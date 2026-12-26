@@ -8,6 +8,8 @@
 
 Changing views preserves the reading position and search results for this visit. **Bookmarks** stores chapters and verses until refresh. Opening a saved verse focuses its bookmark control. Back and Forward revisit pages. A fresh load starts at the first available chapter.
 
+If you move focus to another control while a search result or saved verse loads, focus stays on that control. Leaving **Read** cancels the pending jump to the verse.
+
 ### Shared chapters and search
 
 Reader and Vocabulary share [chapter loading and retries](../../apps/prototype/src/features/quran/use-chapters.ts). Each route supplies its own controls and list to the [chapter browser](../../apps/prototype/src/components/chapter-browser.tsx). The [search panel](../../apps/prototype/src/features/quran/search/search-panel.tsx) retains the query and results for the visit and retries the exact failed request.

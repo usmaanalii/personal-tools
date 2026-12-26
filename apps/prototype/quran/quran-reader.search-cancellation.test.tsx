@@ -1,10 +1,79 @@
 import { act, screen } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { HttpResponse } from 'msw'
 import { server, mockVersePage } from '../src/test-server'
 import { renderReader } from './quran-reader.test-render'
 
 afterEach(() => window.history.pushState({}, '', '/'))
+
+function delayVersePage() {
+  const pending = Promise.withResolvers<void>()
+  onTestFinished(() => pending.resolve())
+  server.use(
+    mockVersePage(async () => {
+      await pending.promise
+
+      return undefined
+    }),
+  )
+
+  return pending.resolve
+}
+
+it('keeps focus on the chapter bookmark when a searched verse loads', async () => {
+  const { user } = await renderReader()
+  const release = delayVersePage()
+  await user.click(screen.getByRole('button', { name: 'Search' }))
+  await user.type(
+    screen.getByRole('textbox', { name: 'Search the Quran' }),
+    '2:1',
+  )
+
+  await user.click(screen.getByRole('button', { name: 'Search Quran' }))
+  await user.tab()
+  release()
+
+  expect(await screen.findByText('2:1')).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'Bookmark this chapter' }),
+  ).toHaveFocus()
+})
+
+async function openPendingBookmark() {
+  const { user } = await renderReader()
+  await user.click(screen.getByRole('button', { name: 'Bookmark verse 1' }))
+  await user.click(screen.getByRole('button', { name: /^NEXT/ }))
+  await screen.findByText('2:1')
+  await user.click(screen.getByRole('button', { name: 'Bookmarks' }))
+
+  const release = delayVersePage()
+  await user.click(screen.getByRole('button', { name: 'Al-Fātiḥah 1:1' }))
+
+  return { user, release }
+}
+
+it('keeps focus on the chapter bookmark when a saved verse loads', async () => {
+  const { user, release } = await openPendingBookmark()
+
+  await user.tab()
+  release()
+
+  expect(await screen.findByText('1:1')).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'Bookmark this chapter' }),
+  ).toHaveFocus()
+})
+
+it('keeps focus on the chapter heading after leaving a pending bookmark and returning to Read', async () => {
+  const { user, release } = await openPendingBookmark()
+
+  await user.click(screen.getByRole('button', { name: 'Chapters' }))
+  await user.click(screen.getByRole('button', { name: 'Read' }))
+  release()
+
+  expect(await screen.findByText('1:1')).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'Al-Fātiḥah' })).toHaveFocus()
+})
 
 it('cancels the earlier request and focuses the latest verse selection', async ({
   onTestFinished,

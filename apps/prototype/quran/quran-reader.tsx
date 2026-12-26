@@ -120,6 +120,7 @@ function Reader({
     if (view === 'read') {
       wordSelection.clear()
       readingPositionPx.current = window.scrollY
+      savedVerseJump.current = null
       pendingSearchVerse.current = null
       setHighlightedVerse(null)
     }
@@ -176,6 +177,9 @@ function Reader({
     )
       return
     savedVerseJump.current = null
+
+    if (document.activeElement !== readingHeading.current) return
+
     button?.focus({ preventScroll: true })
     button?.scrollIntoView({ block: 'center' })
   }, [view, current])
@@ -194,6 +198,12 @@ function Reader({
       setNavigationError('The requested verse is unavailable.')
       return
     }
+
+    if (document.activeElement !== readingHeading.current) {
+      setHighlightedVerse(null)
+      return
+    }
+
     verse.focus({ preventScroll: true })
     verse.scrollIntoView({ block: 'start' })
 
