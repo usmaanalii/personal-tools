@@ -1,0 +1,33 @@
+# Recitation Book
+
+[Open Recitation Book](https://usmaanalii.github.io/personal-tools/quran-hifz/) to schedule revision and record mistakes. Try the sample book first. It uses a simulated date and resets on reload.
+
+## Try a review without signing in
+
+1. In **Today**, find page **291**. Tap the circle for today. Diamonds mark overdue readings.
+2. Under **Review marks**, enter `3` beside `17:87`. Scroll down and tap **Confirm review**. Wait for **Recitation recorded**.
+3. Return to **Today** and tap **Progression** to see when the page moves from daily recitation to spaced review.
+
+![Sample weekly calendar showing page 291 with an overdue reading and one due today](screenshots/week.png)
+
+## Practise a difficult page
+
+1. In the sample book, select **291** and tap **Mistake history**. Three or more mistakes in today’s review trigger **Practice due**.
+2. Tap **Practice page 291**. Recite the passage and tap **Log repetition** each time.
+3. After three repetitions, return to **Mistake history** to see **Practice complete**.
+
+![Mistake history showing three mistakes on aayah 17:87 and the practice button](screenshots/practice.png)
+
+## Schedule your own passage
+
+1. Tap **Menu** → **Sign in**. Open **New page** in your account.
+2. Choose **QUL 1421H** and enter page `2`. Check the suggested range, `2:1` to `2:5`. Edit the first or last aayah if needed.
+3. Tap **Start today**. The calendar selects the new passage. Today is for memorisation. Daily readings begin tomorrow.
+
+![Signed-in New page form with the first and last aayah filled in for page 2](screenshots/newpage.png)
+
+## Complete a scheduled reading
+
+1. Under **Recitations**, find the passage and scheduled date. Missed readings stay listed separately.
+2. Recite it, enter the mistake count or leave it blank for zero, then tap **Complete**.
+3. Check the count under the scheduled date. Use **Previous week** or **Next week** to review the calendar. If saving fails, tap **Retry save** to keep the count.

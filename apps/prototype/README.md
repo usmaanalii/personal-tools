@@ -2,6 +2,17 @@
 
 Run the Quran reading and study tools locally or add a route to the static site. Each route has its own HTML entry so direct links and refresh work on GitHub Pages.
 
+## Mobile guides
+
+| Walkthrough                                    | Try it on your phone                                   | Developer reference                                         |
+| ---------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------- |
+| [Quran reader](quran/README.md)                | Find a verse, study a word and return to a bookmark.   | [Reader](../../docs/prototype/reader.md)                    |
+| [Mushaf Reader](mushaf/README.md)              | Switch editions and identify a word on a printed page. | [Page assets](../../docs/prototype/mushaf.md)               |
+| [Quran Vocabulary](quran-vocabulary/README.md) | Look up a word and review saved vocabulary.            | [Learning](../../docs/prototype/vocabulary.md)              |
+| [Recitation Book](quran-hifz/README.md)        | Schedule a passage and record a reading.               | [Scheduling](../../docs/prototype/recitation.md)            |
+| [Study Library](study-library/README.md)       | Save questions, practise recall and track mistakes.    | [Storage and behaviour](study-library/reference.md)         |
+| [Data coverage](quran-data-coverage/README.md) | Check an Arabic word or root across sources.           | [Source data](../../docs/prototype/reader.md#data-coverage) |
+
 ## Development
 
 Use Node 24, Python 3 and `unzip`. Follow the [workspace setup](../../README.md#run-locally) and run commands from the repository root.
@@ -12,16 +23,9 @@ For live data or sign-in, copy [`.env.example`](.env.example) to `apps/prototype
 pnpm dev
 ```
 
-Open [the local directory](http://localhost:5173/personal-tools/) on Vite's default port. Paths below are relative to `/personal-tools/`.
+Open [the local directory](http://localhost:5173/personal-tools/) on Vite's default port. Each guide's directory name is its route under `/personal-tools/`.
 
-| Open                                                                                   | Use it to                                                                                   |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| [Quran reader](../../docs/prototype/reader.md) · `quran/`                              | Search verses, bookmark a passage for this visit or inspect grammar and dictionaries.       |
-| [Mushaf Reader](../../docs/prototype/mushaf.md) · `mushaf/`                            | Switch editions, jump to a printed page or select a word.                                   |
-| [Quran Vocabulary](../../docs/prototype/vocabulary.md) · `quran-vocabulary/`           | Look up a word, mark it as known or filter your library.                                    |
-| [Recitation Book](../../docs/prototype/recitation.md) · `quran-hifz/`                  | Schedule a memorised passage and record readings. Guests can practise with a sample ledger. |
-| [Study Library](study-library/README.md) · `study-library/`                            | Save questions, log mistakes and practise recall.                                           |
-| [Data coverage](../../docs/prototype/reader.md#data-coverage) · `quran-data-coverage/` | Check a word form or root against the pinned sources.                                       |
+When a mobile journey changes, repeat it on the current build and update the route README and affected screenshots together. Use a 390 × 844 touch viewport and sample data. Check the labels, result and image descriptions. Keep screenshots in the route’s `screenshots/` folder and add new guides to the table above.
 
 ## Quran API setup
 

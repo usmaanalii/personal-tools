@@ -1,0 +1,39 @@
+# Quran Vocabulary
+
+[Open Quran Vocabulary](https://usmaanalii.github.io/personal-tools/quran-vocabulary/) to check a word while reading. Your phone remembers the page. Sign in to keep a vocabulary list when learning is enabled.
+
+## Open a page or change the layout
+
+1. Dismiss the first-use hint and tap the page margin. The reading controls appear above and below the text.
+2. Tap the page number, enter `3` and tap **Go**. Use the bottom arrows to turn pages.
+3. For larger word buttons, tap the margin and choose **Aayah view**. Choose **Mushaf view** to restore the printed layout.
+
+![Reading controls with Aayah view at the top and page 3 of 604 at the bottom](screenshots/controls.png)
+
+## Find a passage
+
+1. Tap the margin, then the magnifying glass at the bottom to open **Find**.
+2. Under **Surahs**, search for `2` and tap **Al-Baqarah** to see its first word highlighted.
+3. For a specific aayah, open **Find** → **Search Quran**, enter `1:3` and submit. Tap **Open aayah** to see its marker on page 1.
+4. For a text search, enter an Arabic or English phrase. Open a match, then tap **Back to results** to compare others.
+
+![Search Quran with the Open aayah button beside Al-Fātiḥah 1:3](screenshots/search.png)
+
+## Look up a word
+
+1. On page 3, tap the first word at the top right. **Word meaning** shows “Indeed” and identifies the first word of `2:6`.
+2. Tap the arrows in the panel to compare nearby words. Tap **×** to return to the page.
+
+![The first word of 2:6 highlighted above the English meaning and word navigation](screenshots/meaning.png)
+
+## Learn a word and check progress
+
+1. Expand **Word details**. If prompted, sign in and tap **Back to the word**.
+2. Tap **Mark as known**. Wait for **Known**. Equivalent occurrences now share that status.
+3. Open **Reading settings** from the margin. Turn on **Highlight known words** to underline them and check the page coverage.
+
+## Review saved words
+
+1. Open **Vocabulary** from the reading controls. Search in Arabic or English, or choose **By surah** or **By root**.
+2. Use **Sort and filter** to narrow the list. Tap a word’s original reference to read it in context. **Back to Vocabulary** restores the filtered list.
+3. To correct a mistake, remove the word. **Undo removal** restores its original context. **Reset** clears the filters.

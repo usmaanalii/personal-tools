@@ -30,7 +30,7 @@ The generator renders the PNG from the same Mermaid source and records that sour
 | Deletion intents and audit | [Account deletion](../operations/account-deletion.md#recovery-and-audit). Intents cascade with the user. The private audit survives. |
 | Quran.com Mushaf           | [Edition publication](../operations/mushaf.md). One transaction updates the revision, pages and opening-page projection.             |
 | Learned words              | [Learning records and catalogue](../architecture/quran-vocabulary-identities.md#learning-records)                                    |
-| Study questions            | [Private questions and attachments](../../apps/prototype/study-library/README.md#data-api)                                           |
+| Study questions            | [Private questions and attachments](../../apps/prototype/study-library/reference.md#data-api)                                        |
 | Design decisions           | [Owner permission and publication](../design/history.md#review-and-publish)                                                          |
 
 ### Recitation Book
