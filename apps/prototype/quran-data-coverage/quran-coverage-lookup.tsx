@@ -80,17 +80,19 @@ function lookupStatus(state: LookupState) {
 }
 
 function dictionaryStatus(match: CoverageDictionaryStatus) {
-  if (match.status === 'indexed') {
-    const entries =
-      match.count === 1 ? '1 indexed match' : `${match.count} indexed matches`
-    return `${entries} (${match.basis === 'root' ? 'root association' : 'lemma match'})`
-  }
-  return {
-    missing: 'No indexed match',
-    no_key: 'No lexical key',
-    unknown: 'Unknown',
-    temporarily_unavailable: 'Temporarily unavailable',
-  }[match.status]
+  if (match.status !== 'indexed')
+    return {
+      missing: 'No indexed match',
+      no_key: 'No lexical key',
+      unknown: 'Unknown',
+      temporarily_unavailable: 'Temporarily unavailable',
+    }[match.status]
+
+  const entries =
+    match.count === 1 ? '1 indexed match' : `${match.count} indexed matches`
+  const basis = match.basis === 'root' ? 'root association' : 'lemma match'
+
+  return `${entries} (${basis})`
 }
 
 const control =

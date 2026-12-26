@@ -19,29 +19,27 @@ function readLocation(foundationPageCount: number) {
   const requestedSource = url.searchParams.get('source')
   const source: SourceName =
     requestedSource === 'quran-com' ? 'quran-com' : 'tarteel'
-  const notices: string[] = []
+  const unknownSource = requestedSource !== null && requestedSource !== source
+  const notices = unknownSource
+    ? ['Unknown Mushaf source. Showing Tarteel / QUL.']
+    : []
 
-  if (requestedSource !== null && requestedSource !== source) {
-    url.searchParams.set('source', source)
-    notices.push('Unknown Mushaf source. Showing Tarteel / QUL.')
-  }
+  if (unknownSource) url.searchParams.set('source', source)
 
   const requestedPage = url.searchParams.get('page')
   const lastPage = source === 'quran-com' ? foundationPageCount : pageCount
   const number = requestedPage === null ? 1 : Number(requestedPage)
 
-  if (!validPage(number) || number > lastPage) {
-    url.searchParams.set('page', '1')
-    notices.push(
-      lastPage === 1
-        ? 'Quran.com only supports page 1 in this preview.'
-        : `Invalid page number. Showing page 1 of ${lastPage}.`,
-    )
+  if (validPage(number) && number <= lastPage)
+    return { url, source, number, notices } as const
 
-    return { url, source, number: 1, notices } as const
-  }
+  url.searchParams.set('page', '1')
+  const notice =
+    lastPage === 1
+      ? 'Quran.com only supports page 1 in this preview.'
+      : `Invalid page number. Showing page 1 of ${lastPage}.`
 
-  return { url, source, number, notices } as const
+  return { url, source, number: 1, notices: [...notices, notice] } as const
 }
 
 export default function MushafReader() {

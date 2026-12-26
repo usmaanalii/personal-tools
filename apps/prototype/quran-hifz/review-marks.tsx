@@ -125,56 +125,57 @@ export function ReviewMarks({
             </tr>
           </thead>
           <tbody>
-            {draft.map((mark) => (
-              <tr key={mark.aayah}>
-                <th scope="row">{mark.aayah}</th>
-                <td>
-                  {finished ? (
-                    mark.events
-                  ) : (
-                    <input
-                      className="min-h-11 w-18 max-w-full rounded-[0.2rem] border border-solid border-book-rule bg-book-paper text-center font-[family-name:inherit] text-base leading-[inherit] text-inherit"
-                      type="text"
-                      inputMode="numeric"
-                      aria-label={`Mistakes for aayah ${mark.aayah}`}
-                      value={
-                        editing?.aayah === mark.aayah
-                          ? editing.value
-                          : mark.events
-                      }
-                      placeholder={String(mark.events)}
-                      disabled={status === 'saving'}
-                      onFocus={() =>
-                        setEditing({ aayah: mark.aayah, value: '' })
-                      }
-                      onClick={() =>
-                        setEditing({ aayah: mark.aayah, value: '' })
-                      }
-                      onBlur={() => setEditing(undefined)}
-                      onChange={(event) => {
-                        const value = event.currentTarget.value
-                        const events = Number(value)
+            {draft.map((mark) => {
+              const count =
+                editing?.aayah === mark.aayah ? editing.value : mark.events
 
-                        if (
-                          !/^\d*$/.test(value) ||
-                          !Number.isSafeInteger(events)
-                        )
-                          return
+              return (
+                <tr key={mark.aayah}>
+                  <th scope="row">{mark.aayah}</th>
+                  <td>
+                    {finished ? (
+                      mark.events
+                    ) : (
+                      <input
+                        className="min-h-11 w-18 max-w-full rounded-[0.2rem] border border-solid border-book-rule bg-book-paper text-center font-[family-name:inherit] text-base leading-[inherit] text-inherit"
+                        type="text"
+                        inputMode="numeric"
+                        aria-label={`Mistakes for aayah ${mark.aayah}`}
+                        value={count}
+                        placeholder={String(mark.events)}
+                        disabled={status === 'saving'}
+                        onFocus={() =>
+                          setEditing({ aayah: mark.aayah, value: '' })
+                        }
+                        onClick={() =>
+                          setEditing({ aayah: mark.aayah, value: '' })
+                        }
+                        onBlur={() => setEditing(undefined)}
+                        onChange={(event) => {
+                          const value = event.currentTarget.value
+                          const events = Number(value)
 
-                        setEditing({ aayah: mark.aayah, value })
-                        setDraft((current) =>
-                          current.map((item) =>
-                            item.aayah === mark.aayah
-                              ? { ...item, events }
-                              : item,
-                          ),
-                        )
-                      }}
-                    />
-                  )}
-                </td>
-              </tr>
-            ))}
+                          if (
+                            !/^\d*$/.test(value) ||
+                            !Number.isSafeInteger(events)
+                          )
+                            return
+
+                          setEditing({ aayah: mark.aayah, value })
+                          setDraft((current) =>
+                            current.map((item) =>
+                              item.aayah === mark.aayah
+                                ? { ...item, events }
+                                : item,
+                            ),
+                          )
+                        }}
+                      />
+                    )}
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
         <p className={paragraph}>

@@ -350,6 +350,7 @@ export function DesignReview({
         )
         const headingId = `review-${question.id}`
         const canPublish = store && access === 'owner' && history === 'ready'
+        const summary = canPublish ? 'Change decision' : 'Review question'
         const prompt = canPublish ? (
           <ReviewAnswer
             onSaved={(saved) => {
@@ -408,7 +409,7 @@ export function DesignReview({
                   }}
                   className="min-h-11 cursor-pointer rounded-ui-control py-2 font-semibold focus-visible:outline-3 focus-visible:outline-ui-focus"
                 >
-                  {canPublish ? 'Change decision' : 'Review question'}
+                  {summary}
                 </summary>
                 <ReviewFigures figures={otherFigures} />
                 {prompt}

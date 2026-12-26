@@ -96,9 +96,9 @@ function MufradatEntryArticle({ entry }: { readonly entry: MufradatArticle }) {
   const id = useId()
   const [full, setFull] = useState(false)
   const excerpt = entry.paragraphs[0] ?? ''
-  const visibleParagraphs = full
-    ? entry.paragraphs
-    : [excerpt.length > 320 ? `${excerpt.slice(0, 320)}…` : excerpt]
+  const preview = excerpt.length > 320 ? `${excerpt.slice(0, 320)}…` : excerpt
+  const visibleParagraphs = full ? entry.paragraphs : [preview]
+
   return (
     <>
       <article aria-labelledby={id}>

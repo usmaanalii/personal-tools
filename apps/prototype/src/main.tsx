@@ -22,7 +22,7 @@ const config = getSupabaseConfig()
 
 if (config) {
   const pendingReturn =
-    incoming && incoming.kind !== 'deletion' ? takeSignInReturn() : undefined
+    incoming && incoming.kind !== 'deletion' && takeSignInReturn()
   const redirectTo = new URL(
     `${import.meta.env.BASE_URL}quran/`,
     window.location.origin,
@@ -37,21 +37,20 @@ if (config) {
           import.meta.env.VITE_ACCOUNT_DELETION_ENABLED === 'true',
       })
 
-      if (pendingReturn) {
-        const result = await auth.callback
-        if (result === 'complete') {
-          window.location.replace(pendingReturn)
-          return
-        }
+      const result = pendingReturn && (await auth.callback)
 
-        if (result) {
-          const origin = window.location.origin
-          window.history.replaceState(
-            window.history.state,
-            '',
-            getSignInHref(new URL(pendingReturn, origin)),
-          )
-        }
+      if (pendingReturn && result === 'complete') {
+        window.location.replace(pendingReturn)
+        return
+      }
+
+      if (pendingReturn && result) {
+        const origin = window.location.origin
+        window.history.replaceState(
+          window.history.state,
+          '',
+          getSignInHref(new URL(pendingReturn, origin)),
+        )
       }
 
       const signInReturn =

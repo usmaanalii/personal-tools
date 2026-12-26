@@ -17,6 +17,12 @@ export type RetryGrammar = (
   signal: AbortSignal,
 ) => Promise<'recovered' | 'failed'>
 
+function getReaderErrorMessage(error: unknown) {
+  return error instanceof Error
+    ? error.message
+    : 'Unable to load Quran content.'
+}
+
 function sameOccurrence(word: QuranWord, candidate: QuranWord) {
   return occurrenceKey(candidate) === occurrenceKey(word)
 }
@@ -44,10 +50,7 @@ export function useChapters() {
           setState({
             attempt,
             status: 'error',
-            message:
-              error instanceof Error
-                ? error.message
-                : 'Unable to load Quran content.',
+            message: getReaderErrorMessage(error),
           })
       })
     return () => controller.abort()
@@ -97,10 +100,7 @@ export function useReader(chapters: readonly [Chapter, ...Chapter[]]) {
               ? {
                   ...current,
                   status: 'error',
-                  message:
-                    error instanceof Error
-                      ? error.message
-                      : 'Unable to load Quran content.',
+                  message: getReaderErrorMessage(error),
                 }
               : state,
           )

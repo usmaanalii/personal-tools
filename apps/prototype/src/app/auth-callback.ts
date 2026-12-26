@@ -74,15 +74,10 @@ export function takeAuthCallback(): AuthCallback | undefined {
   if (hasFragment) url.hash = ''
   window.history.replaceState(window.history.state, '', url)
 
-  if (isDeletion) {
-    return {
-      kind: 'deletion',
-      proof:
-        intent && intents.length === 1 && validCode
-          ? { intent, code }
-          : undefined,
-    }
-  }
+  if (isDeletion && intent && intents.length === 1 && validCode)
+    return { kind: 'deletion', proof: { intent, code } }
+
+  if (isDeletion) return { kind: 'deletion', proof: undefined }
 
   if (expired) return { kind: 'error', result: 'link-expired' }
   if (denied) return { kind: 'error', result: 'cancelled' }

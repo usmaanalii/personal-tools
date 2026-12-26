@@ -54,11 +54,10 @@ function getPublicDestination(target: string | null) {
     return { href: path, label: 'Return to page' }
 
   const allowed = readerParams.get(path)
-  if (!allowed) {
-    return prototypePaths.has(path)
-      ? { href: path, label: 'Return to page' }
-      : undefined
-  }
+
+  if (!allowed && prototypePaths.has(path))
+    return { href: path, label: 'Return to page' }
+  if (!allowed) return undefined
 
   const url = new URL(target, window.location.origin)
   const params = new URLSearchParams(

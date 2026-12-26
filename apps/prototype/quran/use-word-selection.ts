@@ -58,12 +58,19 @@ export function useWordSelection({
       pageVerses
         .find((verse) => verse.number === verseNumber)
         ?.words?.at(direction === 1 ? 0 : -1)
-    if (destinationPage === page) {
-      const destination = destinationWord(verses)
-      if (destination) setSelected(destination)
-      else setTransition({ status: 'unavailable', verse: verseNumber })
+    const localWord =
+      destinationPage === page ? destinationWord(verses) : undefined
+
+    if (localWord) {
+      setSelected(localWord)
       return
     }
+
+    if (destinationPage === page) {
+      setTransition({ status: 'unavailable', verse: verseNumber })
+      return
+    }
+
     const controller = new AbortController()
     request.current = controller
     setTransition({

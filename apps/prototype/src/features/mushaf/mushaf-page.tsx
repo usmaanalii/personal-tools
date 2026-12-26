@@ -13,6 +13,20 @@ import { createQulSource } from './mushaf-pages'
 import { acquirePage, type FittedPage } from './mushaf-resources'
 import type { MushafLine, MushafSource, WordReference } from './mushaf-source'
 
+const pageSpacing: CSSProperties & Record<`--mushaf-${string}`, string> = {
+  '--mushaf-line-padding': `${linePaddingCqi}cqi`,
+  '--mushaf-word-gap': `${wordGapCqi}cqi`,
+}
+
+function getPageTypography(
+  page: FittedPage,
+): CSSProperties & Record<'--mushaf-glyph-size', string> {
+  return {
+    fontFamily: page.font.family,
+    '--mushaf-glyph-size': `${page.fontSize}cqi`,
+  }
+}
+
 const linesClassName =
   'box-border pointer-events-none py-[7cqi] px-(--mushaf-line-padding) group-data-[opening=true]/qul:py-[5cqi] group-data-[opening=true]/qul:px-[3cqi] group-data-[opening=true]/foundation:p-0 group-data-[layout=second]/foundation:pt-[24cqi]!'
 
@@ -195,12 +209,7 @@ export function MushafPage({
             }
           : undefined
       }
-      style={
-        {
-          '--mushaf-line-padding': `${linePaddingCqi}cqi`,
-          '--mushaf-word-gap': `${wordGapCqi}cqi`,
-        } as CSSProperties
-      }
+      style={pageSpacing}
     >
       {children}
       {knownWords?.size ? (
@@ -367,12 +376,7 @@ function PageContent({
                 }
               : undefined
           }
-          style={
-            {
-              fontFamily: state.font.family,
-              '--mushaf-glyph-size': `${state.fontSize}cqi`,
-            } as CSSProperties
-          }
+          style={getPageTypography(state)}
           lang="ar"
           dir="rtl"
           translate="no"
@@ -471,9 +475,9 @@ function MushafLineContent({
           data-selected={Boolean(selected)}
           role="img"
           aria-label={
-            selected ? `Search result: ${highlightedAyah}` : undefined
+            (selected && `Search result: ${highlightedAyah}`) || undefined
           }
-          aria-hidden={selected ? undefined : true}
+          aria-hidden={!selected || undefined}
         >
           {glyph}
         </span>

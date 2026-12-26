@@ -37,8 +37,9 @@ export function describeWordAvailability(
     .map(({ key, label }) => {
       const status = availability[key]
       const { available, label: statusLabel } = statuses[status]
-      if (wording === 'binary')
-        return `${label}: ${available ? 'Available' : 'Unavailable'}.`
+      const binary = available ? 'Available' : 'Unavailable'
+
+      if (wording === 'binary') return `${label}: ${binary}.`
 
       const description =
         key === 'corpus' && status === 'missing' ? 'No analysis' : statusLabel

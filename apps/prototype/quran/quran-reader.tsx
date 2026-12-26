@@ -122,14 +122,16 @@ function Reader({
       pendingSearchVerse.current = null
       setHighlightedVerse(null)
     }
+    const focused = document.activeElement
+    const searchTarget =
+      focused instanceof HTMLElement &&
+      searchContainer.current?.contains(focused)
+        ? focused
+        : null
+
     if (view === 'search') {
       searchPositionPx.current = window.scrollY
-      const focused = document.activeElement
-      searchFocus.current =
-        focused instanceof HTMLElement &&
-        searchContainer.current?.contains(focused)
-          ? focused
-          : null
+      searchFocus.current = searchTarget
     }
     viewChanged.current = true
     setView(destination)

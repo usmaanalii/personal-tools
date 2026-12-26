@@ -162,8 +162,9 @@ function SampleBook({
   )
 
   useLayoutEffect(() => {
+    if (flow?.kind === 'practice') origin.current ??= practiceTrigger.current
+
     if (flow) {
-      if (flow.kind === 'practice') origin.current ??= practiceTrigger.current
       heading.current?.focus()
       return
     }

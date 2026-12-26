@@ -96,12 +96,6 @@ export default function App({
 
   const session = auth || authLoading ? observedSession : guestSession
   const route = getPrototypeRoute()
-  const returnTo =
-    route === 'sign-in' || route === 'profile'
-      ? getAccountReturn(window.location.search)
-      : undefined
-  const vocabularySignIn =
-    route === 'sign-in' ? getVocabularySignIn(returnTo) : undefined
   const guestProfile = route === 'profile' && session?.status === 'guest'
   const profileSignInHref = guestProfile
     ? getSignInHref(new URL(window.location.href))
@@ -119,15 +113,106 @@ export default function App({
           <a href={profileSignInHref}>Continue to sign in</a>
         </main>
       ) : (
-        <PrototypeRoute
-          route={route}
-          auth={auth}
-          session={session}
-          returnTo={returnTo}
-          vocabularySignIn={vocabularySignIn}
-        />
+        <PrototypeRoute route={route} auth={auth} session={session} />
       )}
     </PrototypeLayout>
+  )
+}
+
+function AccountPage({
+  route,
+  auth,
+  session,
+}: {
+  readonly route: 'sign-in' | 'profile'
+  readonly auth: ReaderAuth | undefined
+  readonly session: Session | undefined
+}) {
+  const returnTo = getAccountReturn(window.location.search)
+  const vocabularySignIn =
+    route === 'sign-in' ? getVocabularySignIn(returnTo) : undefined
+  const vocabularyWord =
+    vocabularySignIn?.kind === 'word' ? vocabularySignIn : undefined
+  const reauthenticate =
+    route === 'sign-in' &&
+    new URLSearchParams(window.location.search).get('reason') === 'expired'
+  const accountSession = reauthenticate ? guestSession : session
+  const signedIn = accountSession?.status === 'authenticated'
+  const signInTitle = vocabularySignIn ? 'Sign in to track words' : 'Sign in'
+  const defaultTitle = signedIn ? 'Account' : signInTitle
+  const accountTitle = route === 'profile' ? 'Profile' : defaultTitle
+  const title = reauthenticate ? 'Sign in again' : accountTitle
+  const returnHref = returnTo?.href ?? import.meta.env.BASE_URL
+  const returnLabel = vocabularyWord
+    ? 'Back to the word'
+    : (returnTo?.label ?? 'Back to prototypes')
+
+  if (vocabularySignIn) {
+    return (
+      <VocabularySignIn
+        title={title}
+        auth={auth}
+        session={accountSession}
+        returnHref={returnHref}
+        returnLabel={returnLabel}
+        context={
+          vocabularyWord && (
+            <Suspense
+              fallback={<p role="status">Loading the selected word…</p>}
+            >
+              <VocabularySignInContext
+                page={vocabularyWord.page}
+                word={vocabularyWord.word}
+              />
+            </Suspense>
+          )
+        }
+      />
+    )
+  }
+
+  return (
+    <main
+      className={`${prototypeShellClassName} mx-auto max-w-md px-6 py-10 font-ui-body text-ui-foreground`}
+    >
+      <PrototypeTitleRow
+        links={<AccountToolbar homeHref={import.meta.env.BASE_URL} />}
+      >
+        <h1 className="m-0 text-3xl font-bold">{title}</h1>
+      </PrototypeTitleRow>
+      {route === 'profile' && signedIn && (
+        <p className="mt-2 mb-6 wrap-anywhere text-ui-muted">
+          {accountSession.identity.label}
+        </p>
+      )}
+      {session?.status === 'guest' && (
+        <p className="mb-6 text-ui-muted">
+          Use Google or request a sign-in link by email. If sign-ups are
+          enabled, either option can create an account.
+        </p>
+      )}
+      {!accountSession && (
+        <p role="status">
+          {route === 'profile' ? 'Loading profile…' : 'Loading sign-in…'}
+        </p>
+      )}
+      {accountSession && auth && (
+        <ReaderAccount
+          auth={auth}
+          session={accountSession}
+          presentation={route}
+        />
+      )}
+      {accountSession && !auth && (
+        <p role="status">Sign-in is currently unavailable.</p>
+      )}
+      <a
+        className="inline-flex min-h-11 items-center text-ui-primary underline focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-3 focus-visible:outline-ui-focus"
+        href={returnHref}
+      >
+        {returnLabel}
+      </a>
+    </main>
   )
 }
 
@@ -135,102 +220,18 @@ function PrototypeRoute({
   route,
   auth,
   session,
-  returnTo,
-  vocabularySignIn,
 }: {
   readonly route: string | undefined
   readonly auth: ReaderAuth | undefined
   readonly session: Session | undefined
-  readonly returnTo: ReturnType<typeof getAccountReturn>
-  readonly vocabularySignIn: ReturnType<typeof getVocabularySignIn>
 }) {
   if (route === 'privacy' || route === 'terms') return <PrototypePageMenu />
 
-  if (route === 'sign-in' || route === 'profile') {
-    const vocabularyWord =
-      vocabularySignIn?.kind === 'word' ? vocabularySignIn : undefined
-    const reauthenticate =
-      route === 'sign-in' &&
-      new URLSearchParams(window.location.search).get('reason') === 'expired'
-    const accountSession = reauthenticate ? guestSession : session
-    const signedIn = accountSession?.status === 'authenticated'
-    const signInTitle = vocabularySignIn ? 'Sign in to track words' : 'Sign in'
-    const defaultTitle = signedIn ? 'Account' : signInTitle
-    const accountTitle = route === 'profile' ? 'Profile' : defaultTitle
-    const title = reauthenticate ? 'Sign in again' : accountTitle
-    const returnHref = returnTo?.href ?? import.meta.env.BASE_URL
-    const returnLabel = vocabularyWord
-      ? 'Back to the word'
-      : (returnTo?.label ?? 'Back to prototypes')
+  if (route === 'sign-in' || route === 'profile')
+    return <AccountPage route={route} auth={auth} session={session} />
 
-    if (vocabularySignIn) {
-      return (
-        <VocabularySignIn
-          title={title}
-          auth={auth}
-          session={accountSession}
-          returnHref={returnHref}
-          returnLabel={returnLabel}
-          context={
-            vocabularyWord && (
-              <Suspense
-                fallback={<p role="status">Loading the selected word…</p>}
-              >
-                <VocabularySignInContext
-                  page={vocabularyWord.page}
-                  word={vocabularyWord.word}
-                />
-              </Suspense>
-            )
-          }
-        />
-      )
-    }
-
-    return (
-      <main
-        className={`${prototypeShellClassName} mx-auto max-w-md px-6 py-10 font-ui-body text-ui-foreground`}
-      >
-        <PrototypeTitleRow
-          links={<AccountToolbar homeHref={import.meta.env.BASE_URL} />}
-        >
-          <h1 className="m-0 text-3xl font-bold">{title}</h1>
-        </PrototypeTitleRow>
-        {route === 'profile' && signedIn && (
-          <p className="mt-2 mb-6 wrap-anywhere text-ui-muted">
-            {accountSession.identity.label}
-          </p>
-        )}
-        {session?.status === 'guest' && (
-          <p className="mb-6 text-ui-muted">
-            Use Google or request a sign-in link by email. If sign-ups are
-            enabled, either option can create an account.
-          </p>
-        )}
-        {!accountSession && (
-          <p role="status">
-            {route === 'profile' ? 'Loading profile…' : 'Loading sign-in…'}
-          </p>
-        )}
-        {accountSession && auth && (
-          <ReaderAccount
-            auth={auth}
-            session={accountSession}
-            presentation={route}
-          />
-        )}
-        {accountSession && !auth && (
-          <p role="status">Sign-in is currently unavailable.</p>
-        )}
-        <a
-          className="inline-flex min-h-11 items-center text-ui-primary underline focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-3 focus-visible:outline-ui-focus"
-          href={returnHref}
-        >
-          {returnLabel}
-        </a>
-      </main>
-    )
-  }
+  const accountId =
+    session?.status === 'authenticated' ? session.identity.id : undefined
 
   if (route === 'quran-hifz') {
     return (
@@ -243,11 +244,7 @@ function PrototypeRoute({
         }
       >
         <RecitationBook
-          accountId={
-            session?.status === 'authenticated'
-              ? session.identity.id
-              : undefined
-          }
+          accountId={accountId}
           getToken={auth?.getAccountAccessToken}
         />
       </Suspense>
@@ -317,9 +314,7 @@ function PrototypeRoute({
         }
       >
         <VocabularyReader
-          key={
-            session?.status === 'authenticated' ? session.identity.id : 'guest'
-          }
+          key={accountId ?? 'guest'}
           getAccessToken={auth?.getAccountAccessToken}
         />
       </Suspense>

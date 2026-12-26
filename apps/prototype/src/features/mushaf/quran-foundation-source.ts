@@ -57,7 +57,7 @@ function parseEditionPage(payload: unknown, number: number) {
     }
 
   const seenWords = new Set<string>()
-  const lines = page.lines.map((line): MushafLine => {
+  const verses = page.lines.map((line): MushafLine => {
     if (line.tokens.length === 0)
       throw new Error('Missing Quran Foundation line tokens')
 
@@ -86,22 +86,23 @@ function parseEditionPage(payload: unknown, number: number) {
       }),
     }
   })
-  for (const line of page.decorations ?? []) {
-    if (line.kind === 'heading') {
-      if (!readableArabic.test(line.arabic))
-        throw new Error('Missing readable Quran Foundation heading')
-      lines.push({
-        type: 'surah_name',
-        number: line.number,
-        centered: true,
-        text: `سُورَةُ ${line.arabic}`,
-      })
-    } else {
-      lines.push({ type: 'basmallah', number: line.number, centered: true })
-    }
-  }
 
-  lines.sort((a, b) => a.number - b.number)
+  const decorations = (page.decorations ?? []).map((line): MushafLine => {
+    if (line.kind !== 'heading')
+      return { type: 'basmallah', number: line.number, centered: true }
+
+    if (!readableArabic.test(line.arabic))
+      throw new Error('Missing readable Quran Foundation heading')
+
+    return {
+      type: 'surah_name',
+      number: line.number,
+      centered: true,
+      text: `سُورَةُ ${line.arabic}`,
+    }
+  })
+
+  const lines = [...verses, ...decorations].sort((a, b) => a.number - b.number)
   const lineLimit = number === 2 ? 8 : 15
   if (
     seenWords.size === 0 ||

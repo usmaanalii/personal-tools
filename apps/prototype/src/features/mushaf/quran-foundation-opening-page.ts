@@ -68,15 +68,15 @@ export function parseRetainedPageOne(response: unknown) {
         throw new Error('Unexpected glyph on hosted Mushaf page 1')
       }
 
+      if (token.kind === 'word' && token.reference !== position.ref) {
+        throw new Error('Unexpected word reference on hosted Mushaf page 1')
+      }
+
+      if (token.kind === 'word' && !readableArabic.test(token.arabic)) {
+        throw new Error('Missing readable Arabic on hosted Mushaf page 1')
+      }
+
       if (token.kind === 'word') {
-        if (token.reference !== position.ref) {
-          throw new Error('Unexpected word reference on hosted Mushaf page 1')
-        }
-
-        if (!readableArabic.test(token.arabic)) {
-          throw new Error('Missing readable Arabic on hosted Mushaf page 1')
-        }
-
         return {
           position: token.reference,
           ref: token.reference,
@@ -123,11 +123,12 @@ export function parsePageOne(response: unknown) {
 
     for (const [index, word] of verse.words.entries()) {
       const marker = index === wordCount
+      const expectedType = marker ? 'end' : 'word'
       const position = `${verseKey}:${index + 1}`
 
       if (
         word.position !== index + 1 ||
-        word.char_type_name !== (marker ? 'end' : 'word') ||
+        word.char_type_name !== expectedType ||
         word.line_number < previousLine ||
         word.code_v2 !== String.fromCodePoint(glyphCodePoint) ||
         (!marker && !readableArabic.test(word.text_qpc_hafs))

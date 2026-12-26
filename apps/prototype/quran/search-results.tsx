@@ -39,8 +39,8 @@ function getStatus(state: ResultsState) {
 
   if (total === 0 && state.results.length === 0 && !state.nextPage)
     return 'No matching ayat.'
-  if (total !== undefined && total > 0)
-    return `${total} matching ${total === 1 ? 'aayah' : 'ayat'}`
+  if (total === 1) return '1 matching aayah'
+  if (total !== undefined && total > 0) return `${total} matching ayat`
   if (state.results.length > 0) return coverage
 
   return [

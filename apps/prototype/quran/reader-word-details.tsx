@@ -115,9 +115,11 @@ export function ReaderWordDetails({
             aria-disabled={loading}
             onClick={(event) => {
               const trigger = event.currentTarget
+              const destination = direction === 'previous' ? previous : next
+
               selection.retry(() => {
                 if (document.activeElement === trigger)
-                  (direction === 'previous' ? previous : next).current?.focus()
+                  destination.current?.focus()
               })
             }}
           >

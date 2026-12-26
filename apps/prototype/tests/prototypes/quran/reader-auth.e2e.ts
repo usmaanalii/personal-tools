@@ -379,13 +379,14 @@ test('restores root grouping and grammar matching selection after refresh and op
       }
 
       const occurrence = '2:6:3'
-      if (request.method() === 'GET') {
-        const params = new URL(request.url()).searchParams
-        if (params.get('sort') !== 'recent') {
-          await route.fulfill({ status: 400, headers })
-          return
-        }
+      const params = new URL(request.url()).searchParams
 
+      if (request.method() === 'GET' && params.get('sort') !== 'recent') {
+        await route.fulfill({ status: 400, headers })
+        return
+      }
+
+      if (request.method() === 'GET') {
         await route.fulfill({
           headers,
           json: {

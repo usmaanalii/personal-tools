@@ -72,22 +72,23 @@ async function getContent(
       },
     },
   )
-  if (
+  const isProblem =
     response.status === 400 &&
     response.headers.get('content-type')?.startsWith('application/problem+json')
-  ) {
-    const problem = ProblemDetailsSchema.safeParse(
-      await response.json().catch(() => null),
-    )
-    if (problem.success && problem.data.code === 'INVALID_CURSOR')
-      throw new InvalidQuranCursor(problem.data.detail)
-  }
+  const problem = isProblem
+    ? ProblemDetailsSchema.safeParse(await response.json().catch(() => null))
+        .data
+    : undefined
+
+  if (problem?.code === 'INVALID_CURSOR')
+    throw new InvalidQuranCursor(problem.detail)
+
+  if (response.status === 503)
+    throw new Error('Quran content is not configured yet.')
 
   if (!response.ok)
     throw new Error(
-      response.status === 503
-        ? 'Quran content is not configured yet.'
-        : 'Quran content is temporarily unavailable. Please try again.',
+      'Quran content is temporarily unavailable. Please try again.',
     )
 
   return response.json().catch((error: unknown) => {

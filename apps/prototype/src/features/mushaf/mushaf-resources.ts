@@ -81,15 +81,15 @@ export function acquirePage(
       if (released) return
       released = true
       entry.users -= 1
-      if (entry.users === 0) {
-        if (entry.registeredFont) {
-          fonts.delete(entry.registeredFont)
-          entry.registeredFont = undefined
-        }
-        if (source.reuse === 'in-flight') {
-          remove()
-          abort.abort()
-        }
+
+      if (entry.users === 0 && entry.registeredFont) {
+        fonts.delete(entry.registeredFont)
+        entry.registeredFont = undefined
+      }
+
+      if (entry.users === 0 && source.reuse === 'in-flight') {
+        remove()
+        abort.abort()
       }
 
       if (source.reuse === 'static') trimCache(cache)

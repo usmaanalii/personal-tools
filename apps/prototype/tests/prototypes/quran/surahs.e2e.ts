@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { chapters } from '../../../quran/quran-fixtures.test-data'
+import { chapters } from '@prototype/quran/quran-fixtures.test-data'
 
 test('browses chapters without leaving the reader', async ({ page }) => {
   await page.route('**/quran-reader/v3/chapters', (route) =>
