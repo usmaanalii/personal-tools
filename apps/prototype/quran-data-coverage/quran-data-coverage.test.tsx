@@ -155,6 +155,34 @@ it.each([null, 'next'])(
   },
 )
 
+it('offers a retry when the next cursor exceeds the lookup request limit', async () => {
+  const query = 'كان'
+  serveLookup(
+    'word',
+    query,
+    initialResult({
+      mode: 'word',
+      total: 2,
+      nextCursor: 'x'.repeat(161),
+      items: [
+        { chapter: 2, verse: 2, position: 1, spelling: query, analyses: [] },
+      ],
+    }),
+  )
+
+  const user = userEvent.setup()
+  render(<QuranDataCoverage />)
+
+  await user.type(
+    screen.getByRole('textbox', { name: 'Arabic query' }),
+    `${query}{Enter}`,
+  )
+
+  expect(
+    await screen.findByRole('button', { name: 'Retry lookup' }),
+  ).toBeVisible()
+})
+
 it('offers a retry when the lookup returns a different root', async () => {
   const query = 'بعد'
   serveLookup(
@@ -350,6 +378,25 @@ it.each([
     ).not.toBeInTheDocument()
   },
 )
+
+it('clears the error description as soon as the Arabic query is valid', async () => {
+  const user = userEvent.setup()
+  render(<QuranDataCoverage />)
+  const query = screen.getByRole('textbox', { name: 'Arabic query' })
+
+  await user.type(query, '1{Enter}')
+
+  expect(query).toBeInvalid()
+
+  await user.clear(query)
+  await user.type(query, 'كان')
+
+  expect(query).toBeValid()
+  expect(query).toHaveAccessibleDescription(
+    'Word lookup ignores short vowels. Exact root lookup uses the Corpus root spelling.',
+  )
+  expect(screen.getByRole('status')).toBeEmptyDOMElement()
+})
 
 it('clears the empty search error when a valid query has no matches', async () => {
   serveLookup(

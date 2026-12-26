@@ -30,6 +30,9 @@ function parseLookupPage(
 ): CoveragePageResponse {
   if (next.mode === 'root') return next
 
+  if (next.nextCursor !== null)
+    CoverageLookupRequestSchema.shape.cursor.parse(next.nextCursor)
+
   const items = [...(previous?.items ?? []), ...next.items]
   const positions = new Set(items.map(occurrenceKey))
 
@@ -139,6 +142,13 @@ export function QuranCoverageLookup() {
     void search(attempt)
   }
 
+  function clearQueryError(query: string) {
+    if (state.status !== 'invalid') return
+
+    if (CoverageLookupRequestSchema.shape.query.safeParse(query).success)
+      setState({ status: 'idle' })
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
@@ -192,6 +202,7 @@ export function QuranCoverageLookup() {
             maxLength={64}
             className={`${control} min-w-0 flex-1`}
             aria-invalid={state.status === 'invalid'}
+            onChange={(event) => clearQueryError(event.currentTarget.value)}
             aria-describedby={
               state.status === 'invalid'
                 ? 'coverage-query-status coverage-query-help'
