@@ -1,5 +1,4 @@
 import {
-  VersePageQuerySchema,
   WordOccurrencePathSchema,
   WordOccurrenceQuerySchema,
 } from '../../../packages/api-contracts/src/quran-word-details.ts'
@@ -16,6 +15,7 @@ import {
 import {
   ChapterCatalogueSchema,
   VersePagePathSchema,
+  VersePageQuerySchema,
 } from '../../../packages/api-contracts/src/quran-reading.ts'
 import {
   CoverageLookupRequestSchema,

@@ -1,9 +1,9 @@
 import { waitForSource } from './wait-for-source.ts'
-import type { VerseWordField } from '../../../packages/api-contracts/src/quran-word-details.ts'
 import {
   isSequentialVersePagination,
   VERSES_PER_PAGE,
   type VersesResponse,
+  type VerseWordField,
 } from '../../../packages/api-contracts/src/quran-reading.ts'
 import type { ReaderContent } from './reader-content.ts'
 import { enrichGrammar, type MorphologyReader } from './morphology.ts'

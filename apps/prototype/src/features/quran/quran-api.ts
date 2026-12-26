@@ -2,8 +2,8 @@ import type {
   Chapter,
   VersesRequest,
   VersesResponse,
+  VerseWordField,
 } from '@scratch-pages/api-contracts/quran-reading'
-import type { VerseWordField } from '@scratch-pages/api-contracts/quran-word-details'
 import { getSupabaseConfig } from '../../app/supabase-config'
 import { bindReader } from './reader-client'
 

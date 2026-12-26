@@ -63,6 +63,9 @@ const vocabularyStatuses = z
 export const VocabularyStatusResponseSchema = z.object({
   items: vocabularyStatuses,
 })
+export type VocabularyStatusResponse = z.infer<
+  typeof VocabularyStatusResponseSchema
+>
 
 export const VocabularyLearnedWordSchema = z.object({
   occurrence: VocabularyOccurrenceSchema,

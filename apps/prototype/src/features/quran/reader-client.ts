@@ -4,7 +4,9 @@ import {
   ChapterCatalogueSchema,
   isSequentialVersePagination,
   VersesRequestSchema,
+  VersePageQuerySchema,
   VersePageSchema,
+  type VerseWordField,
   type Chapter,
   type WordGrammar,
 } from '@scratch-pages/api-contracts/quran-reading'
@@ -32,10 +34,8 @@ import {
 } from '@scratch-pages/api-contracts/quran-search'
 import type { SupabaseConfig } from '../../app/supabase-config'
 import {
-  VersePageQuerySchema,
   WordOccurrenceQuerySchema,
   WordOccurrenceResponseSchema,
-  type VerseWordField,
   type WordReference,
 } from '@scratch-pages/api-contracts/quran-word-details'
 import { normalizeArabic } from './normalize-arabic'

@@ -127,6 +127,38 @@ export const VersePageNumberSchema = z
   .pipe(VersesRequestSchema.shape.page.unwrap())
   .optional()
 
+export function buildWordFieldsQuerySchema<T extends z.ZodType<string, string>>(
+  selector: T,
+) {
+  return z
+    .string()
+    .transform((value) => value.split(','))
+    .pipe(
+      z
+        .array(selector)
+        .min(1)
+        .max(4)
+        .refine(
+          (values) => new Set(values).size === values.length,
+          'Duplicate include selectors',
+        ),
+    )
+    .optional()
+}
+
+export const VerseWordFieldSchema = z.enum([
+  'words',
+  'grammar',
+  'lane',
+  'mufradat',
+])
+export type VerseWordField = z.infer<typeof VerseWordFieldSchema>
+
+export const VersePageQuerySchema = z.strictObject({
+  page: VersePageNumberSchema,
+  include: buildWordFieldsQuerySchema(VerseWordFieldSchema),
+})
+
 const VersePageWordSchema = WordSchema.omit({ chapter: true, verse: true })
 export const VersePageSchema = VersesResponseSchema.omit({
   verses: true,
@@ -156,6 +188,7 @@ export const VersePageSchema = VersesResponseSchema.omit({
       'Verses must be in canonical order',
     ),
 })
+export type VersePage = z.infer<typeof VersePageSchema>
 
 export function isSequentialVersePagination(
   page: number,

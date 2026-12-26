@@ -17,6 +17,7 @@ import {
 import {
   ChapterCatalogueSchema,
   VersePagePathSchema,
+  VersePageQuerySchema,
   VersePageSchema,
 } from '../../packages/api-contracts/src/quran-reading.ts'
 import {
@@ -24,7 +25,6 @@ import {
   SearchPageResponseSchema,
 } from '../../packages/api-contracts/src/quran-search.ts'
 import {
-  VersePageQuerySchema,
   WordOccurrencePathSchema,
   WordOccurrenceQuerySchema,
   WordOccurrenceResponseSchema,

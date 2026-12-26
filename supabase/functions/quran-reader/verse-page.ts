@@ -1,8 +1,8 @@
 import {
   VersePageSchema,
   type VersesResponse,
+  type VerseWordField,
 } from '../../../packages/api-contracts/src/quran-reading.ts'
-import type { VerseWordField } from '../../../packages/api-contracts/src/quran-word-details.ts'
 import { readTranslationText } from './translation-text.ts'
 
 export function buildVersePage(

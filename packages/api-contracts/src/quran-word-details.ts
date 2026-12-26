@@ -15,43 +15,19 @@ import {
   MufradatEntrySchema,
 } from './quran-mufradat.ts'
 import {
-  VersePageNumberSchema,
+  buildWordFieldsQuerySchema,
   WordGrammarSchema,
   WordSchema,
 } from './quran-reading.ts'
 
-export const VerseWordFieldSchema = z.enum([
-  'words',
-  'grammar',
-  'lane',
-  'mufradat',
-])
-export type VerseWordField = z.infer<typeof VerseWordFieldSchema>
+export {
+  VersePageQuerySchema,
+  type VerseWordField,
+  VerseWordFieldSchema,
+} from './quran-reading.ts'
+
 const WordDetailsFieldSchema = z.enum(['grammar', 'lane', 'mufradat'])
 export type WordDetailsField = z.infer<typeof WordDetailsFieldSchema>
-
-function buildWordFieldsQuerySchema<T extends z.ZodType<string, string>>(
-  selector: T,
-) {
-  return z
-    .string()
-    .transform((value) => value.split(','))
-    .pipe(
-      z
-        .array(selector)
-        .min(1)
-        .max(4)
-        .refine(
-          (values) => new Set(values).size === values.length,
-          'Duplicate include selectors',
-        ),
-    )
-    .optional()
-}
-export const VersePageQuerySchema = z.strictObject({
-  page: VersePageNumberSchema,
-  include: buildWordFieldsQuerySchema(VerseWordFieldSchema),
-})
 
 export { DictionaryContinuationSchema } from './quran-dictionary-request.ts'
 

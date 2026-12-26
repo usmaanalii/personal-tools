@@ -18,6 +18,21 @@ import { ProblemDetailsSchema } from '@scratch-pages/api-contracts/error'
 
 For a client that consumes OpenAPI, [export only the operations it calls](../../supabase/functions/README.md#export-a-prototype-contract). A single document can combine Reader and signed-in Learning operations.
 
+## Start a prototype
+
+Add `"@scratch-pages/api-contracts": "workspace:*"` to the app’s dependencies and run `pnpm install` at the workspace root. Each service works without importing Prototype or its session configuration.
+
+- **Reader only** — Import `VersePagePathSchema`, `VersePageQuerySchema` and `VersePageSchema` from `quran-reading`. The query accepts strings from the URL. Omit `include` for plain text or pass `include=words` for word positions. The older query export from `quran-word-details` still works but loads dictionary schemas too.
+- **Learning only** — Import `VocabularyBatchRequestSchema` and `VocabularyStatusResponseSchema` from `quran-vocabulary`. Send the signed-in user’s bearer token with the status request. Match results by occurrence and keep `unresolved` distinct from `unknown`.
+- **Both** — Use `occurrenceKey({ chapter: page.chapter, verse: verse.number, position: word.position })` from `quran-reading` for each returned word. Skip Learning for guests and pages without words. Keep the text readable if the status request fails. See the [batch and request limits](../../supabase/functions/README.md#export-a-prototype-contract).
+
+Validate untrusted JSON with the schemas at the HTTP boundary. Code that receives validated data can import just the types. These imports add no runtime JavaScript.
+
+```ts
+import type { VersePage } from '@scratch-pages/api-contracts/quran-reading'
+import type { VocabularyStatusResponse } from '@scratch-pages/api-contracts/quran-vocabulary'
+```
+
 ## Quran Reader v3
 
 Use the shared schemas at the wire boundary. The [Reader v3 route matrix](../../docs/architecture/edge-function-contracts.md#quran-reader-v3) lists the paths, limits and source statuses.
