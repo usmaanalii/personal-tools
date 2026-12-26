@@ -1,5 +1,5 @@
 import { Button, IconButton } from '@scratch-pages/ui'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   MushafPage,
   type MushafWordActivation,
@@ -57,6 +57,7 @@ export default function MushafReader() {
   const focusRevealedControls = useRef(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const closeDetails = useRef<HTMLButtonElement>(null)
+  const historyFocus = useRef<Element>(null)
 
   useEffect(() => {
     if (selection?.keyboard)
@@ -87,6 +88,7 @@ export default function MushafReader() {
     function restoreLocation() {
       const restored = readLocation(foundation.pageCount)
 
+      historyFocus.current = document.activeElement
       window.history.replaceState(window.history.state, '', restored.url)
       setLocation(restored)
       setEntered(String(restored.number))
@@ -98,11 +100,29 @@ export default function MushafReader() {
     return () => window.removeEventListener('popstate', restoreLocation)
   }, [foundation.pageCount])
 
+  useLayoutEffect(() => {
+    const previous = historyFocus.current
+    historyFocus.current = null
+
+    if (!previous) return
+    if (previous.isConnected && !previous.matches(':disabled')) return
+
+    const active = document.activeElement
+
+    if (active === previous || active === document.body) focusReader()
+  })
+
   useEffect(() => {
     if (location.notices.length && window.location.href !== location.url.href) {
       window.history.replaceState(window.history.state, '', location.url)
     }
   }, [location])
+
+  function focusReader() {
+    const target = heading.current ?? controlsToggle.current
+
+    target?.focus({ preventScroll: true })
+  }
 
   function changePage(
     page: number,
@@ -142,6 +162,7 @@ export default function MushafReader() {
       className={`${prototypeShellClassName} mx-auto flex h-dvh max-w-[44rem] items-center justify-center overflow-hidden font-ui-body text-ui-foreground landscape:items-start landscape:overflow-y-auto`}
     >
       {!controlsOpen && <h1 className="sr-only">Mushaf Reader</h1>}
+
       {notices.length > 0 && (
         <div
           role="status"
@@ -152,12 +173,14 @@ export default function MushafReader() {
           ))}
         </div>
       )}
+
       {controlsOpen && (
         <div
           ref={controls}
           className="fixed top-[env(safe-area-inset-top)] right-[env(safe-area-inset-right)] left-[env(safe-area-inset-left)] z-20 mx-auto max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-[44rem] overflow-y-auto rounded-ui-card border border-ui-border bg-ui-surface p-4 shadow-ui-card"
         >
           <PrototypeToolbarSlot location={location.url} />
+
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
             <div>
               <h1
@@ -167,13 +190,17 @@ export default function MushafReader() {
               >
                 Mushaf Reader
               </h1>
+
               <p className="mt-0 mb-3 text-sm text-ui-muted">
                 {source === 'tarteel'
                   ? 'QCF V2 (1421H print)'
                   : 'QCF V2 (1441H print)'}
+
                 {' · '}
+
                 {lastPage === 1 ? 'Page 1 only' : `${lastPage} pages`}
               </p>
+
               {source === 'quran-com' && (
                 <p className="mt-0 mb-3 text-sm text-ui-muted">
                   Data and font provided by{' '}
@@ -186,6 +213,7 @@ export default function MushafReader() {
                   .
                 </p>
               )}
+
               <MushafSourceSelect
                 value={source}
                 onChange={(next) => {
@@ -202,6 +230,7 @@ export default function MushafReader() {
                 }}
               />
             </div>
+
             <div className="grid justify-items-start gap-3 sm:justify-items-end">
               <IconButton
                 icon="close"
@@ -211,6 +240,7 @@ export default function MushafReader() {
                   controlsToggle.current?.focus()
                 }}
               />
+
               {lastPage > 1 && (
                 <div className="flex flex-wrap items-end gap-2">
                   <form
@@ -239,6 +269,7 @@ export default function MushafReader() {
                         }
                       />
                     </label>
+
                     <Button
                       type="submit"
                       variant="outline"
@@ -248,12 +279,14 @@ export default function MushafReader() {
                       Go
                     </Button>
                   </form>
+
                   <IconButton
                     icon="previous"
                     label="Previous page"
                     disabled={number === 1}
                     onClick={() => changePage(number - 1)}
                   />
+
                   <IconButton
                     icon="next"
                     label="Next page"
@@ -262,6 +295,7 @@ export default function MushafReader() {
                   />
                 </div>
               )}
+
               {source === 'tarteel' && (
                 <a
                   className="inline-flex min-h-11 items-center text-ui-primary underline focus-visible:outline-3 focus-visible:outline-ui-focus"
@@ -274,6 +308,7 @@ export default function MushafReader() {
           </div>
         </div>
       )}
+
       <div className="flex w-full justify-center [--mushaf-available-height:100dvh]">
         <MushafPage
           number={number}
@@ -289,11 +324,7 @@ export default function MushafReader() {
             setControlsOpen(false)
             if (page !== undefined) changePage(page)
           }}
-          onRetry={() =>
-            (heading.current ?? controlsToggle.current)?.focus({
-              preventScroll: true,
-            })
-          }
+          onRetry={focusReader}
           highlightedWords={selection ? [selection.ref] : undefined}
           onWordActivate={(next) => {
             if (notices.length > 0) {
@@ -329,6 +360,7 @@ export default function MushafReader() {
           </button>
         </MushafPage>
       </div>
+
       {selection && (
         <section
           aria-label="Selected word"
@@ -338,8 +370,10 @@ export default function MushafReader() {
             <strong className="text-xl" lang="ar" dir="rtl" translate="no">
               {selection.text}
             </strong>
+
             <span>{selection.ref}</span>
           </div>
+
           <IconButton
             icon="close"
             label="Close word details"

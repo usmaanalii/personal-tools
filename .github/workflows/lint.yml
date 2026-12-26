@@ -36,7 +36,9 @@ jobs:
           install-scope: workspace
       - run: pnpm typecheck:all
         if: steps.select.outputs.biome == 'true'
-      - run: pnpm exec biome lint . --error-on-warnings
+      - run: node --test scripts/biome/*.test.mjs
+        if: steps.select.outputs.biome == 'true'
+      - run: pnpm lint
         if: steps.select.outputs.biome == 'true'
       - run: pnpm format:check
         if: steps.select.outputs.biome == 'true'

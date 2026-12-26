@@ -116,21 +116,27 @@ export function ReviewMarks({
       >
         <Icon name="back" /> Today
       </button>
+
       <h2 className={viewHeading} tabIndex={-1} ref={headingRef}>
         Review marks
       </h2>
+
       <form onSubmit={submit}>
         <p className={meta}>
           Page {page} · {formatDate(date)}
         </p>
+
         <table className={ledgerTable}>
           <caption className="sr-only">Recitation mistakes by aayah</caption>
+
           <thead>
             <tr>
               <th scope="col">Aayah</th>
+
               <th scope="col">Mistakes</th>
             </tr>
           </thead>
+
           <tbody>
             {draft.map((mark) => {
               const count =
@@ -139,6 +145,7 @@ export function ReviewMarks({
               return (
                 <tr key={mark.aayah}>
                   <th scope="row">{mark.aayah}</th>
+
                   <td>
                     {finished ? (
                       mark.events
@@ -185,30 +192,36 @@ export function ReviewMarks({
             })}
           </tbody>
         </table>
+
         <p className={paragraph}>
           {total} {total === 1 ? 'mistake' : 'mistakes'} total
         </p>
+
         {status === 'failed' && (
           <p className={paragraph} role="alert">
             Could not save the review. Your marks are still here.
           </p>
         )}
+
         {finished && (
           <p className={paragraph} role="status" tabIndex={-1} ref={completion}>
             Recitation recorded.
           </p>
         )}
+
         {!finished && (
           <>
             <p className={paragraph} role="status">
               {status === 'saving' && 'Saving review…'}
             </p>
+
             <button
               type="submit"
               className={primaryButton}
               aria-disabled={status === 'saving'}
             >
               <Icon name={status === 'failed' ? 'retry' : 'check'} />
+
               {status === 'failed' ? 'Retry save' : 'Confirm review'}
             </button>
           </>

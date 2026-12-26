@@ -44,9 +44,11 @@ export function AayahView({
         Use the up and down arrow keys to move between words. Press Enter to
         look up a word.
       </p>
+
       <span id={knownId} hidden>
         Known
       </span>
+
       {Array.from(aayahs).map(([reference, tokens]) => (
         <section
           key={reference}
@@ -60,6 +62,7 @@ export function AayahView({
               <span className="sr-only">, search result</span>
             )}
           </h2>
+
           <ol
             className="m-0 list-none divide-y divide-ui-border p-0"
             onKeyDown={(event) => {
@@ -173,6 +176,7 @@ export function AayahPage({
       ) : (
         <>
           <p role="alert">Could not load aayahs on page {page}.</p>
+
           <Button
             icon="retry"
             size="compact"

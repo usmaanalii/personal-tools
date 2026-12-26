@@ -50,7 +50,9 @@ export function ReaderNavigation({
             disabled={page === 1}
             onClick={() => onPageChange(page - 1)}
           />
+
           <PageJump page={page} onJump={onPageChange} />
+
           <IconButton
             icon="next"
             label="Next page"
@@ -58,6 +60,7 @@ export function ReaderNavigation({
             onClick={() => onPageChange(page + 1)}
           />
         </div>
+
         <div className="ms-auto flex flex-wrap items-center gap-0.5">
           {controlsOpen && (
             <>
@@ -68,6 +71,7 @@ export function ReaderNavigation({
                 aria-haspopup="dialog"
                 onClick={onFind}
               />
+
               {showVocabulary && (
                 <a
                   href={vocabularyLibraryPath}
@@ -79,6 +83,7 @@ export function ReaderNavigation({
               )}
             </>
           )}
+
           <IconButton
             ref={controlsToggle}
             icon="controls"

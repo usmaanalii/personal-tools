@@ -15,6 +15,7 @@ export function ReaderAlert({
       className="m-0 flex items-start gap-2 rounded-ui-control bg-[#f1edda] p-2 text-[#494222]"
     >
       <Icon name="alert" />
+
       <span>{children}</span>
     </p>
   )

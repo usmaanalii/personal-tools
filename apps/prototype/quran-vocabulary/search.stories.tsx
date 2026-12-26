@@ -22,6 +22,7 @@ const meta = {
         className={`${vocabularyTypeClassName} box-border w-full max-w-2xl bg-ui-background p-4 text-ui-foreground **:box-border`}
       >
         <h1 className="font-ui-heading text-3xl font-bold">Search Quran</h1>
+
         <Story />
       </main>
     ),
@@ -108,6 +109,7 @@ function ResultReturn() {
           onNextPage={() => {}}
         />
       </div>
+
       {destination && (
         <>
           <Button
@@ -119,6 +121,7 @@ function ResultReturn() {
           >
             Back to results
           </Button>
+
           <MushafPage
             number={1}
             highlightedAyah={destination}

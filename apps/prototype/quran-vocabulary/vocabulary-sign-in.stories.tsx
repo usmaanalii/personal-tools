@@ -22,6 +22,7 @@ const meta = {
         className="rounded-ui-card bg-[#edf3ea] p-4"
       >
         <p className="m-0 font-semibold">Al-Fātiḥah · 1:3</p>
+
         <p className="m-0 text-xl" lang="ar" dir="rtl">
           ٱلرَّحۡمَٰنِ
         </p>

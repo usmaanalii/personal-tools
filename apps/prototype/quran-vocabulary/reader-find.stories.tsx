@@ -23,6 +23,7 @@ function FindExample({ initialView }: { readonly initialView: FindView }) {
       >
         Find on page {page}
       </Button>
+
       <ReaderFind
         view={view}
         page={page}

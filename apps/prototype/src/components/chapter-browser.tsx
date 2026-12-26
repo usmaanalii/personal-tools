@@ -26,7 +26,9 @@ export function ChapterBrowser({
         {tab === 'chapters' ? 'Chapters' : 'Bookmarks'}{' '}
         <span className="ml-2 text-sm font-normal text-ui-muted">{total}</span>
       </h1>
+
       {search && <div className="mb-3">{search}</div>}
+
       <div className="p-1">{children}</div>
     </section>
   )
@@ -47,6 +49,7 @@ export function ChapterSearch({
       <label htmlFor={inputId} className="mb-2 block text-sm font-semibold">
         Search chapters
       </label>
+
       <div className="flex items-center gap-2">
         <Input
           id={inputId}
@@ -55,6 +58,7 @@ export function ChapterSearch({
           onChange={(event) => onQueryChange(event.target.value)}
           placeholder="Search by chapter or meaning…"
         />
+
         <IconButton icon="close" label="Close search" onClick={onClose} />
       </div>
     </div>
@@ -78,6 +82,7 @@ export function ChapterRequestStatus({
       >
         {message}
       </p>
+
       {failed && (
         <Button icon="retry" size="compact" variant="ghost" onClick={onRetry}>
           Retry chapters

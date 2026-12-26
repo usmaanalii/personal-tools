@@ -193,6 +193,7 @@ export function StudyQuestionEditor({
     >
       <div className="grid gap-1">
         <label htmlFor="study-display-title">Display title</label>
+
         <Input
           id="study-display-title"
           name="title"
@@ -203,8 +204,10 @@ export function StudyQuestionEditor({
           disabled={busy}
         />
       </div>
+
       <div className="grid gap-1">
         <label htmlFor="study-edit-answer">Answer</label>
+
         <textarea
           id="study-edit-answer"
           name="answer"
@@ -216,8 +219,10 @@ export function StudyQuestionEditor({
           className="w-full rounded-ui-control border border-ui-border bg-ui-background px-3 py-2"
         />
       </div>
+
       <div className="grid gap-1">
         <label htmlFor="study-edit-quotation">Quotation</label>
+
         <textarea
           id="study-edit-quotation"
           name="quotation"
@@ -229,8 +234,10 @@ export function StudyQuestionEditor({
           className="w-full rounded-ui-control border border-ui-border bg-ui-background px-3 py-2"
         />
       </div>
+
       <div className="grid gap-1">
         <label htmlFor="study-edit-memory-cue">Memory cue</label>
+
         <textarea
           id="study-edit-memory-cue"
           name="memory-cue"
@@ -242,8 +249,10 @@ export function StudyQuestionEditor({
           className="w-full rounded-ui-control border border-ui-border bg-ui-background px-3 py-2"
         />
       </div>
+
       <fieldset className="grid min-w-0 gap-2 border-0 p-0" disabled={busy}>
         <legend className="font-semibold">Add a book citation</legend>
+
         {citationFields.map((label) => (
           <label
             key={label}
@@ -251,6 +260,7 @@ export function StudyQuestionEditor({
             className="grid gap-1"
           >
             {label}
+
             <Input
               id={`study-source-${label.toLowerCase()}`}
               name={label.toLowerCase()}
@@ -267,14 +277,17 @@ export function StudyQuestionEditor({
             />
           </label>
         ))}
+
         {missing.length > 0 && (
           <p id="study-citation-error" role="alert">
             Enter a book, author and locator.
           </p>
         )}
       </fieldset>
+
       <div className="grid gap-1">
         <label htmlFor="study-source-url">Source URL</label>
+
         <Input
           id="study-source-url"
           name="source-url"
@@ -284,14 +297,17 @@ export function StudyQuestionEditor({
           aria-describedby={urlError ? 'study-source-url-error' : undefined}
           disabled={busy}
         />
+
         {urlError && (
           <p id="study-source-url-error" role="alert">
             Enter an HTTP or HTTPS link without sign-in credentials.
           </p>
         )}
       </div>
+
       <div className="grid gap-1">
         <label htmlFor="study-edit-topics">Topics</label>
+
         <Input
           id="study-edit-topics"
           name="topics"
@@ -305,18 +321,22 @@ export function StudyQuestionEditor({
           }
           disabled={busy}
         />
+
         <small id="study-topic-help">
           Separate topics with commas. Up to {topicLimit} topics, {topicLength}{' '}
           characters each.
         </small>
+
         {topicError && (
           <p id="study-topic-error" role="alert">
             Use fewer or shorter topics.
           </p>
         )}
       </div>
+
       <div className="grid gap-1">
         <label htmlFor="study-edit-note">Personal note</label>
+
         <textarea
           id="study-edit-note"
           name="note"
@@ -328,13 +348,16 @@ export function StudyQuestionEditor({
           className="w-full rounded-ui-control border border-ui-border bg-ui-background px-3 py-2"
         />
       </div>
+
       {conflict && (
         <p role="alert">
           This answer changed. Copy your edits, then cancel and reopen the
           editor to see the latest answer.
         </p>
       )}
+
       {retry && <p role="alert">Could not save changes. Try again.</p>}
+
       <div className="flex flex-wrap gap-2">
         <Button
           icon={retry ? 'retry' : undefined}
@@ -344,6 +367,7 @@ export function StudyQuestionEditor({
         >
           {busy ? 'Saving…' : saveLabel}
         </Button>
+
         <Button
           icon="close"
           size="compact"

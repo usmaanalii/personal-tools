@@ -76,12 +76,14 @@ export function StudyReader({
   return (
     <div>
       <EditionControls controls={mushaf.controls} />
+
       <h2 className="font-ui-heading text-lg font-semibold">
         {shownEdition === 'foundation-1441h'
           ? 'Quran Foundation 1441H'
           : 'QUL 1421H'}{' '}
         · Page {shownPage}
       </h2>
+
       {addingLocation && (
         <form
           className="mb-3 flex flex-wrap items-end gap-2"
@@ -95,6 +97,7 @@ export function StudyReader({
           <p className="basis-full" role="status">
             Select the word you want to link on this Mushaf page.
           </p>
+
           <label htmlFor="study-capture-page" className="grid w-32 gap-1">
             Mushaf page
             <Input
@@ -109,9 +112,11 @@ export function StudyReader({
               required
             />
           </label>
+
           <Button type="submit" variant="outline">
             Go to page
           </Button>
+
           <label className="flex min-h-11 items-center gap-2">
             <input
               type="checkbox"
@@ -122,6 +127,7 @@ export function StudyReader({
           </label>
         </form>
       )}
+
       {mistakeReturn && (
         <Button
           icon="back"
@@ -141,6 +147,7 @@ export function StudyReader({
           Return to mistake history
         </Button>
       )}
+
       <Button
         variant="outline"
         aria-pressed={logging}
@@ -149,9 +156,11 @@ export function StudyReader({
       >
         Log mistakes
       </Button>
+
       {logging && !mistake && (
         <p role="status">Select a word to record a mistake.</p>
       )}
+
       <MushafPage
         number={shownPage}
         source={alternate?.source}
@@ -162,6 +171,7 @@ export function StudyReader({
         onWordElement={focusOriginalWord}
         onWordActivate={captureWord}
       />
+
       <StudyMistakes
         accountId={accountId}
         draft={mistake}
@@ -180,6 +190,7 @@ export function StudyReader({
           mistake?.word.trigger.focus()
         }}
       />
+
       {mistakeReturn && originStatus === 'failed' && (
         <p role="alert">
           Could not verify the recorded page. Try opening the word again.

@@ -17,6 +17,7 @@ export function StudyHeader({ children }: { readonly children: ReactNode }) {
         <Icon name="read" />
         Quran Vocabulary
       </span>
+
       {children}
     </header>
   )
@@ -49,6 +50,7 @@ export function StudyNavigation({
               >
                 <Icon name={icon} />
               </span>
+
               {title}
             </>
           )

@@ -24,13 +24,16 @@ export function ChapterIndexLink({
         >
           {chapter.arabic}
         </span>
+
         <span className="wrap-anywhere text-sm text-ui-muted">
           {chapter.name}
         </span>
       </span>
+
       <span className="col-start-1 row-start-1 text-center text-sm text-ui-muted tabular-nums">
         {chapter.id}
       </span>
+
       <span className="col-start-3 row-start-1 text-sm text-ui-muted tabular-nums">
         Page {page}
       </span>

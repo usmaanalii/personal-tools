@@ -76,6 +76,7 @@ it('keeps focus on the page link when a disclosed email request finishes', async
   render(
     <>
       <EmailLinkForm requestLink={() => pending.promise} />
+
       <a href="/">Home</a>
     </>,
   )

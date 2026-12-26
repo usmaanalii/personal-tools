@@ -68,9 +68,11 @@ export function WordFacts({
       <summary className="cursor-pointer font-semibold text-ui-foreground">
         Word details
       </summary>
+
       <dl className="mt-2 grid gap-2 divide-y divide-ui-border border-y border-ui-border">
         <div className="py-2">
           <dt className="font-semibold text-ui-foreground">Meaning source</dt>
+
           <dd className="m-0">
             <a
               className="text-ui-primary underline focus-visible:outline-3 focus-visible:outline-ui-focus"
@@ -80,14 +82,18 @@ export function WordFacts({
             </a>
           </dd>
         </div>
+
         {open && (
           <div className="py-2">
             <dt className="font-semibold text-ui-foreground">Root</dt>
+
             <dd className="m-0">
               {!grammar && <span role="status">Loading root…</span>}
+
               {grammar?.status === 'temporarily_unavailable' && (
                 <>
                   <ReaderAlert>The root could not be loaded.</ReaderAlert>
+
                   <Button
                     icon="retry"
                     variant="ghost"
@@ -98,11 +104,13 @@ export function WordFacts({
                   </Button>
                 </>
               )}
+
               {root && (
                 <bdi lang="ar" dir="rtl" className="text-lg">
                   {root}
                 </bdi>
               )}
+
               {grammar &&
                 grammar.status !== 'temporarily_unavailable' &&
                 !root &&

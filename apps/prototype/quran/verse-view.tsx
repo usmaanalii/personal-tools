@@ -45,8 +45,10 @@ export function VerseView({
           <span aria-hidden="true">۞ </span>
           {chapter.id}:{verse.number}
         </span>
+
         <div className="flex gap-2">
           <IconButton icon="play" label="Audio coming soon" disabled />
+
           <IconButton
             icon="bookmark"
             label={`Bookmark verse ${verse.number}`}
@@ -58,6 +60,7 @@ export function VerseView({
               onActivate()
             }}
           />
+
           <IconButton
             icon="more"
             label="More verse actions"
@@ -68,12 +71,14 @@ export function VerseView({
           />
         </div>
       </div>
+
       <VerseWords
         verse={verse}
         selectedWord={selectedWord}
         onSelectWord={onSelectWord}
         className={parallel ? 'md:col-start-2 md:row-start-2' : ''}
       />
+
       <p
         className={`translation m-0 font-ui-body text-base leading-[1.7] text-ui-muted wrap-anywhere ${parallel ? 'md:col-start-1 md:row-start-2' : ''}`}
       >

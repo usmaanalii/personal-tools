@@ -16,6 +16,7 @@ export function OccurrenceReturn({
           Your known word is still saved.
         </ReaderAlert>
       )}
+
       <a
         href={libraryReferrer ?? vocabularyLibraryPath}
         className="inline-flex min-h-11 items-center rounded-ui-control border border-ui-border px-3 font-semibold text-ui-primary no-underline focus-visible:outline-3 focus-visible:outline-ui-focus"

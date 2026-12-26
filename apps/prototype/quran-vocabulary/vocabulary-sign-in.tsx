@@ -33,6 +33,7 @@ export function VocabularySignIn({
           <AccountToolbar homeHref={import.meta.env.BASE_URL} />
         </PrototypePageMenu>
       </StudyHeader>
+
       <main className="mx-auto grid max-w-md gap-3 px-5 py-4">
         <a
           className="inline-flex min-h-11 items-center text-sm text-inherit no-underline hover:underline focus-visible:outline-3 focus-visible:outline-ui-focus"
@@ -40,18 +41,23 @@ export function VocabularySignIn({
         >
           {returnLabel}
         </a>
+
         {!emailConfirmed && (
           <>
             <h1 className="m-0 text-2xl font-semibold">{title}</h1>
+
             {context && (
               <p className="m-0">
                 After signing in, you’ll return to the word you were reading.
               </p>
             )}
+
             {context}
           </>
         )}
+
         {!session && <p role="status">Loading sign-in…</p>}
+
         {session && auth && (
           <ReaderAccount
             auth={auth}
@@ -61,6 +67,7 @@ export function VocabularySignIn({
             emailConfirmation={{ context, onChange: setEmailConfirmed }}
           />
         )}
+
         {session && !auth && (
           <p role="status">Sign-in is currently unavailable.</p>
         )}

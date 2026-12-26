@@ -86,6 +86,7 @@ export function EmailLinkForm({
           Sign in with email
         </Button>
       )}
+
       {(inline || open) && (
         <form
           className={`grid max-w-sm gap-3${confirmedEmail ? '' : ' mt-3'}`}
@@ -107,16 +108,19 @@ export function EmailLinkForm({
                 >
                   Check your email
                 </h1>
+
                 <p className="m-0 wrap-anywhere">
                   If a link can be sent, open it in this browser.{' '}
                   <strong>{confirmedEmail}</strong>
                 </p>
               </div>
+
               {confirmation?.context}
             </>
           ) : (
             <>
               <label htmlFor={id}>Email address</label>
+
               <Input
                 id={id}
                 name="email"
@@ -145,6 +149,7 @@ export function EmailLinkForm({
                   input.focus()
                 }}
               />
+
               {invalid && (
                 <p
                   id={`${id}-invalid`}
@@ -154,12 +159,14 @@ export function EmailLinkForm({
                   Enter a valid email address.
                 </p>
               )}
+
               <p id={`${id}-identity`} className="m-0 text-sm">
                 If you use the same verified address for Google and email, both
                 methods may sign you into the same account.
               </p>
             </>
           )}
+
           <div
             className={confirmedEmail ? 'flex flex-wrap gap-2' : 'grid gap-2'}
           >
@@ -173,6 +180,7 @@ export function EmailLinkForm({
                 ? 'Resend sign-in link'
                 : 'Send sign-in link'}
             </Button>
+
             {confirmedEmail && (
               <Button
                 type="button"
@@ -188,6 +196,7 @@ export function EmailLinkForm({
                 Change email
               </Button>
             )}
+
             {!inline && (
               <Button
                 type="button"
@@ -199,19 +208,24 @@ export function EmailLinkForm({
               </Button>
             )}
           </div>
+
           {pending && <p role="status">Sending sign-in link…</p>}
+
           {phase === 'accepted' && !confirmedEmail && (
             <p role="status">
               If a link can be sent, check your email and open it in this
               browser.
             </p>
           )}
+
           {phase === 'failed' && (
             <p role="alert">Could not send a sign-in link. Try again.</p>
           )}
+
           {phase === 'rate-limited' && (
             <p role="alert">Too many requests. Wait a minute and try again.</p>
           )}
+
           {phase === 'offline' && (
             <p role="alert">You’re offline. Reconnect and try again.</p>
           )}

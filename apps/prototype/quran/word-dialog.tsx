@@ -54,11 +54,14 @@ export function WordDialog({
       >
         <header className="flex min-w-0 items-center gap-3">
           <DialogTitle className="sr-only">Word meaning</DialogTitle>
+
           <DialogClose asChild>
             <IconButton icon="close" label="Close word meaning" />
           </DialogClose>
+
           {summary}
         </header>
+
         {children}
       </DialogContent>
     </DialogRoot>

@@ -74,13 +74,17 @@ export function WordAvailabilityLegend() {
   return (
     <div className="mb-3 px-4 text-sm leading-relaxed text-ui-muted">
       <p className="m-0">Left to right: {wordAvailabilitySourceOrder}.</p>
+
       <div className="flex flex-wrap gap-x-4">
         <span>
           <span aria-hidden="true">● </span>
+
           <span>Available or indexed</span>
         </span>
+
         <span>
           <span aria-hidden="true">○ </span>
+
           <span>Missing, unknown, unreported or temporarily unavailable</span>
         </span>
       </div>

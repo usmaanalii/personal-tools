@@ -95,16 +95,19 @@ export function AccountControls({
       tabIndex={-1}
     >
       {title && <h2 className="mb-3 text-lg font-bold">{title}</h2>}
+
       {phase === 'initial' && callback && (
         <p role="alert" className="mb-4 text-ui-error">
           {callbackMessages[callback]}
         </p>
       )}
+
       {signedIn && (
         <p className="mb-4 wrap-anywhere">
           Signed in as {session.identity.label}
         </p>
       )}
+
       <Button
         type="button"
         variant="ghost"
@@ -129,9 +132,11 @@ export function AccountControls({
           />
         )}
       </Button>
+
       {deletionEnabled && session.status === 'authenticated' && (
         <fieldset className="m-0 mt-4 min-w-0 border-0 border-t border-ui-border px-0 pt-3 pb-0">
           <legend className="sr-only">Account deletion</legend>
+
           <AccountDeletionDialog
             key={session.identity.id}
             identity={session.identity}
@@ -145,6 +150,7 @@ export function AccountControls({
           />
         </fieldset>
       )}
+
       {!signedIn && accountActions.requestEmailLink && (
         <EmailLinkForm
           requestLink={accountActions.requestEmailLink}
@@ -152,9 +158,11 @@ export function AccountControls({
           presentation="inline"
         />
       )}
+
       <p role="status" className="sr-only">
         {pending ? progress : ''}
       </p>
+
       {phase === 'failed' && (
         <p role="alert" className="mt-3 text-ui-error">
           {signedIn

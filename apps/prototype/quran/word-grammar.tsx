@@ -61,6 +61,7 @@ export function WordGrammar({
           Loading grammar…
         </p>
       )}
+
       <section
         ref={analysis}
         aria-label="Grammar analysis"
@@ -71,14 +72,19 @@ export function WordGrammar({
         {current.status === 'loading' && (
           <div aria-hidden="true" className="my-4 space-y-3">
             <Skeleton className="h-5 w-1/2" />
+
             <Skeleton className="ml-auto h-8 w-1/3" />
+
             <Skeleton className="h-4 w-full" />
+
             <Skeleton className="h-4 w-3/4" />
           </div>
         )}
+
         {current.status === 'failed' && (
           <p role="status">Analysis temporarily unavailable.</p>
         )}
+
         {(current.status === 'failed' || current.status === 'loading') && (
           <Button
             icon="retry"
@@ -91,9 +97,11 @@ export function WordGrammar({
             Retry grammar
           </Button>
         )}
+
         {current.status === 'ready' && !current.analysis && (
           <p role="status">Analysis unavailable.</p>
         )}
+
         {current.status === 'ready' && current.analysis && (
           <>
             <ol className="my-4 grid list-none gap-4 p-0">
@@ -108,11 +116,14 @@ export function WordGrammar({
                       segment.kind.slice(1)}{' '}
                     · {segment.partOfSpeech}
                   </p>
+
                   <p className="text-2xl" lang="ar" dir="rtl" translate="no">
                     {segment.arabic}
                   </p>
+
                   <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
                     <dt>Root</dt>
+
                     <dd className="m-0">
                       {segment.root ? (
                         <span lang="ar" dir="rtl" translate="no">
@@ -122,7 +133,9 @@ export function WordGrammar({
                         'No root assigned by the corpus.'
                       )}
                     </dd>
+
                     <dt>Lemma</dt>
+
                     <dd className="m-0">
                       {segment.lemma ? (
                         <span lang="ar" dir="rtl" translate="no">
@@ -133,6 +146,7 @@ export function WordGrammar({
                       )}
                     </dd>
                   </dl>
+
                   <ul className="mt-3 pl-5">
                     {segment.features.map((feature) => (
                       <li key={feature}>{feature}</li>

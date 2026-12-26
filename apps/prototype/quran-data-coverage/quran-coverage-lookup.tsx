@@ -182,13 +182,18 @@ export function QuranCoverageLookup() {
       >
         Lookup
       </h2>
+
       <form onSubmit={submit} noValidate className="grid max-w-sm gap-2">
         <label htmlFor="coverage-mode">Lookup type</label>
+
         <select id="coverage-mode" name="mode" className="ui-field">
           <option value="word">Word form</option>
+
           <option value="root">Exact root</option>
         </select>
+
         <label htmlFor="coverage-query">Arabic query</label>
+
         <div className="flex items-center gap-2">
           <input
             id="coverage-query"
@@ -210,16 +215,20 @@ export function QuranCoverageLookup() {
                 event.preventDefault()
             }}
           />
+
           <IconButton type="submit" icon="search" label="Search" />
         </div>
+
         <p id="coverage-query-help" className="m-0 text-sm text-ui-muted">
           Word lookup ignores short vowels. Exact root lookup uses the Corpus
           root spelling.
         </p>
       </form>
+
       <p id="coverage-query-status" role="status" tabIndex={-1} ref={status}>
         {lookupStatus(state)}
       </p>
+
       {state.status === 'failed' && (
         <Button
           variant="ghost"
@@ -230,7 +239,9 @@ export function QuranCoverageLookup() {
           Retry lookup
         </Button>
       )}
+
       {result && <CoverageResults result={result} />}
+
       {continuation && (
         <Button
           variant="ghost"
@@ -241,6 +252,7 @@ export function QuranCoverageLookup() {
           Load more occurrences
         </Button>
       )}
+
       {state.status === 'page_failed' && (
         <div className="flex flex-wrap gap-2">
           <Button
@@ -251,6 +263,7 @@ export function QuranCoverageLookup() {
           >
             Retry loading more
           </Button>
+
           <Button
             variant="ghost"
             size="compact"
@@ -291,6 +304,7 @@ function CoverageResults({ result }: { result: CoveragePageResponse }) {
                     <legend className="px-1">
                       Corpus segment {analysis.segment}
                     </legend>
+
                     <p className="my-1">
                       Root{' '}
                       {analysis.root ? (
@@ -312,8 +326,10 @@ function CoverageResults({ result }: { result: CoveragePageResponse }) {
                       {analysis.lemmaVariant &&
                         ` (source variant ${analysis.lemmaVariant})`}
                     </p>
+
                     <ul className="m-0 space-y-1 pl-5">
                       <li>Lane: {dictionaryStatus(analysis.lane)}</li>
+
                       <li>Mufradāt: {dictionaryStatus(analysis.mufradat)}</li>
                     </ul>
                   </fieldset>
@@ -323,6 +339,7 @@ function CoverageResults({ result }: { result: CoveragePageResponse }) {
           )}
         </ol>
       )}
+
       {result.mode === 'root' && (
         <div>
           <h3>
@@ -330,12 +347,15 @@ function CoverageResults({ result }: { result: CoveragePageResponse }) {
               {result.root}
             </bdi>
           </h3>
+
           <ul className="space-y-2 pl-5">
             <li>Lane: {dictionaryStatus(result.lane)}</li>
+
             <li>Mufradāt: {dictionaryStatus(result.mufradat)}</li>
           </ul>
         </div>
       )}
+
       <p>Quran Foundation: Unmeasured for this query</p>
     </>
   )

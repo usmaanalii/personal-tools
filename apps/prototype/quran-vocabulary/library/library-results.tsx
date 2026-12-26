@@ -78,7 +78,9 @@ export function LibraryResults({
           {totalLearned} learned {totalLearned === 1 ? 'word' : 'words'}
         </p>
       )}
+
       {children}
+
       {totalLearned === 0 ? (
         <p className="m-0">
           No learned words yet. In the reader, open a word and choose Mark as
@@ -103,8 +105,10 @@ export function LibraryResults({
               }
             />
           </label>
+
           <fieldset className="m-0 grid min-w-0 grid-cols-3 gap-1 rounded-ui-control border-0 bg-ui-background p-1">
             <legend className="sr-only">Organise learned words</legend>
+
             {libraryViews.map(({ label, group }) => (
               <Button
                 key={label}
@@ -124,6 +128,7 @@ export function LibraryResults({
               </Button>
             ))}
           </fieldset>
+
           <div className="relative">
             <details className="rounded-ui-control border border-ui-border bg-ui-surface px-3">
               <summary
@@ -131,6 +136,7 @@ export function LibraryResults({
               >
                 {filterLabel}
               </summary>
+
               <div className="grid gap-3 pb-3 sm:grid-cols-2">
                 <label className="grid min-w-0 gap-1 text-sm font-semibold">
                   Sort by
@@ -148,10 +154,13 @@ export function LibraryResults({
                     }}
                   >
                     <option value="recent">Most recent</option>
+
                     <option value="oldest">Oldest first</option>
+
                     <option value="arabic">Arabic alphabetical</option>
                   </select>
                 </label>
+
                 <label className="grid min-w-0 gap-1 text-sm font-semibold">
                   Original Surah
                   <select
@@ -165,6 +174,7 @@ export function LibraryResults({
                     }
                   >
                     <option value="">All Surahs</option>
+
                     {surahs.map((surah) => (
                       <option key={surah} value={surah} lang="ar" dir="rtl">
                         {surahNames[surah - 1]}
@@ -172,6 +182,7 @@ export function LibraryResults({
                     ))}
                   </select>
                 </label>
+
                 <label className="grid min-w-0 gap-1 text-sm font-semibold">
                   Grammatical type
                   <select
@@ -185,15 +196,20 @@ export function LibraryResults({
                     }
                   >
                     <option value="">All types</option>
+
                     <option value="noun">Noun</option>
+
                     <option value="verb">Verb</option>
+
                     <option value="particle">Particle</option>
                   </select>
                 </label>
+
                 <div className="grid min-w-0 gap-1 text-sm">
                   <label htmlFor={rootId} className="font-semibold">
                     Arabic root
                   </label>
+
                   <Input
                     id={rootId}
                     dir="rtl"
@@ -210,6 +226,7 @@ export function LibraryResults({
                       })
                     }
                   />
+
                   {invalidRoot && (
                     <span
                       id={rootHelpId}
@@ -224,6 +241,7 @@ export function LibraryResults({
                     </span>
                   )}
                 </div>
+
                 <label className="grid min-w-0 gap-1 text-sm font-semibold">
                   Grammar matching
                   <select
@@ -239,11 +257,13 @@ export function LibraryResults({
                     }
                   >
                     <option value="quran-com">Quran.com spelling</option>
+
                     <option value="qul">QUL Mushaf spelling</option>
                   </select>
                 </label>
               </div>
             </details>
+
             {canReset && (
               <Button
                 variant="ghost"
@@ -260,6 +280,7 @@ export function LibraryResults({
               </Button>
             )}
           </div>
+
           {items &&
             linguisticFilter &&
             search.group !== 'root' &&
@@ -269,13 +290,17 @@ export function LibraryResults({
                 unavailable annotations are still shown.
               </p>
             )}
+
           {loading && <LibraryLoading />}
+
           {items?.length === 0 && (
             <p role="status">No words match your search or filters.</p>
           )}
+
           {items && items.length > 0 && groups.length === 0 && (
             <EntryList entries={items} pending={pending} onRemove={onRemove} />
           )}
+
           {groups.map(({ group, entries }) => {
             const labelId = `${searchId}-${group.key}`
             const arabic = group.kind === 'root' || group.kind === 'chapter'
@@ -298,6 +323,7 @@ export function LibraryResults({
                   >
                     {label}
                   </h2>
+
                   {group.kind !== 'chapter' && (
                     <span
                       dir="ltr"
@@ -307,6 +333,7 @@ export function LibraryResults({
                     </span>
                   )}
                 </header>
+
                 <EntryList
                   labelledBy={labelId}
                   entries={entries}
@@ -391,6 +418,7 @@ function EntryList({
             >
               {entry.meaning ?? 'Meaning unavailable'}
             </span>
+
             <bdi
               lang="ar"
               dir="rtl"
@@ -398,6 +426,7 @@ function EntryList({
             >
               {entry.identityKey}
             </bdi>
+
             <div className="col-span-2 flex flex-wrap items-center justify-between gap-x-3">
               <a
                 href={origin.href}
@@ -410,6 +439,7 @@ function EntryList({
                   {origin.verse}, page {origin.page}
                 </bdi>
               </a>
+
               <Button
                 data-learned-occurrence={entry.occurrence}
                 variant="ghost"

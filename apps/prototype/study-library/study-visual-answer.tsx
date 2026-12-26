@@ -27,6 +27,7 @@ export function StudyVisualAnswer({
           {block.kind === 'unsupported' ? (
             <>
               <p>Unsupported block · Add a text fallback.</p>
+
               <label htmlFor={`fallback-${position}`} className="grid gap-1">
                 Text fallback
                 <Input
@@ -44,11 +45,13 @@ export function StudyVisualAnswer({
           ) : (
             <VisualBlockContent block={block} />
           )}
+
           {block.kind === 'image' && onImage && (
             <div className="grid gap-1">
               {!block.attachment && (
                 <p>Missing private image · The description will be saved.</p>
               )}
+
               <label className="grid gap-1">
                 Attach image privately
                 <input
@@ -77,6 +80,7 @@ function VisualBlockContent({ block }: { readonly block: VisualBlock }) {
             <caption className="text-start font-semibold" dir="auto">
               {block.label}
             </caption>
+
             <thead>
               <tr>
                 {block.columns.map((column, index) => (
@@ -90,6 +94,7 @@ function VisualBlockContent({ block }: { readonly block: VisualBlock }) {
                 ))}
               </tr>
             </thead>
+
             <tbody>
               {block.rows.map((row, index) => (
                 <tr key={index}>
@@ -108,6 +113,7 @@ function VisualBlockContent({ block }: { readonly block: VisualBlock }) {
       return (
         <div dir="auto">
           <p className="font-semibold">{block.label}</p>
+
           <ol aria-label={block.label} className="grid gap-2">
             {block.steps.map((step, index) => (
               <li key={index}>
@@ -123,6 +129,7 @@ function VisualBlockContent({ block }: { readonly block: VisualBlock }) {
           <span aria-hidden="true" className="text-2xl">
             {shapes[block.shape].glyph}
           </span>
+
           <p>
             <bdi>{block.label}</bdi> · <span>{shapes[block.shape].name}</span>
           </p>
@@ -139,12 +146,14 @@ function VisualBlockContent({ block }: { readonly block: VisualBlock }) {
           <p className="font-semibold" dir="auto">
             {block.label}
           </p>
+
           <ul aria-label={block.label} className="grid list-none gap-2 p-0">
             {block.points.map(({ label, value }, index) => (
               <li key={index}>
                 <p>
                   <bdi>{label}</bdi> · <bdi>{value}</bdi>
                 </p>
+
                 <div
                   aria-hidden="true"
                   className="grid h-2 grid-cols-2 rounded-ui-control bg-ui-background"
@@ -155,6 +164,7 @@ function VisualBlockContent({ block }: { readonly block: VisualBlock }) {
                       width: value < 0 ? `${(-value / max) * 100}%` : 0,
                     }}
                   />
+
                   <span
                     className="rounded-ui-control bg-ui-primary"
                     style={{ width: value > 0 ? `${(value / max) * 100}%` : 0 }}
@@ -172,6 +182,7 @@ function VisualBlockContent({ block }: { readonly block: VisualBlock }) {
           <figcaption className="font-semibold" dir="auto">
             {block.label}
           </figcaption>
+
           {block.attachment ? (
             <img
               src={block.attachment}
@@ -181,6 +192,7 @@ function VisualBlockContent({ block }: { readonly block: VisualBlock }) {
           ) : (
             <p dir="auto">{block.description}</p>
           )}
+
           {block.reference && (
             <a
               href={block.reference}

@@ -21,7 +21,7 @@
     "build:all": "pnpm -r build",
     "test:e2e:all": "pnpm -r test:e2e",
     "lint": "biome lint . --error-on-warnings",
-    "lint:fix": "biome lint . --write",
+    "lint:fix": "biome format . --write && biome lint . --write",
     "format:check": "biome format .",
     "hooks:install": "git config --local core.hooksPath .githooks",
     "test:functions": "pnpm --filter @scratch-pages/api-contracts test && pnpm --filter edge-functions test",

@@ -157,12 +157,15 @@ export function ReaderFind({
           onClick={onClose}
         />
       </StudyHeader>
+
       <div className="flex min-h-0 flex-1 flex-col px-5 pt-4">
         <h2 id={title} className="m-0 mb-4 text-2xl font-semibold">
           Find
         </h2>
+
         <fieldset className="m-0 mb-2 flex min-w-0 shrink-0 gap-2 border-0 border-b border-solid border-ui-border p-0 pb-2">
           <legend className="sr-only">Find methods</legend>
+
           <Button
             ref={browse}
             variant="ghost"
@@ -173,6 +176,7 @@ export function ReaderFind({
           >
             Surahs
           </Button>
+
           <Button
             variant="ghost"
             size="compact"
@@ -183,6 +187,7 @@ export function ReaderFind({
           >
             Search Quran
           </Button>
+
           <Button
             variant="ghost"
             size="compact"
@@ -193,9 +198,11 @@ export function ReaderFind({
             Page
           </Button>
         </fieldset>
+
         <div hidden={!isBrowsing} className="min-h-0 overflow-y-auto p-1">
           <ChapterIndex state={state} retry={retry} />
         </div>
+
         <div
           ref={searchPane}
           hidden={!isSearching}
@@ -208,9 +215,11 @@ export function ReaderFind({
               onRetry={retry}
             />
           )}
+
           {reference && state.status === 'loading' && (
             <ChapterRequestStatus message="Loading chapters…" />
           )}
+
           <SearchPanel
             queryDirection="auto"
             ErrorMessage={ReaderAlert}
@@ -228,6 +237,7 @@ export function ReaderFind({
             onEdit={() => setReference(undefined)}
             onReset={() => setReference(undefined)}
           />
+
           {reference && referenceValid && (
             <ReferenceResult
               key={`${reference.chapter}:${reference.verse}`}
@@ -245,12 +255,14 @@ export function ReaderFind({
             />
           )}
         </div>
+
         {view === 'page' && (
           <div ref={pagePane} className="min-h-0 overflow-y-auto p-1">
             <PageNumberForm page={page} onCancel={onClose} onJump={onJump} />
           </div>
         )}
       </div>
+
       <StudyNavigation
         current="Find"
         onRead={onClose}
@@ -304,8 +316,10 @@ function ReferenceResult({
           <p className="m-0 font-semibold">
             {chapterName} · <bdi>{reference}</bdi>
           </p>
+
           <p className="m-0 text-sm text-ui-muted">Page {page}</p>
         </div>
+
         <Button
           icon="read"
           variant="ghost"
@@ -316,6 +330,7 @@ function ReferenceResult({
           Open aayah
         </Button>
       </div>
+
       {arabic && (
         <p
           className="m-0 mt-3 text-right text-xl leading-relaxed"

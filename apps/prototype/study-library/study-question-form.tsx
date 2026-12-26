@@ -192,17 +192,20 @@ export function StudyQuestionForm({
           <legend className="font-semibold">
             Attach to {passage.reference}
           </legend>
+
           <div className="flex flex-wrap gap-4">
             <label className="flex min-h-11 items-center gap-2">
               <input type="radio" name="scope" value="word" defaultChecked />
               Word <bdi lang="ar">{passage.word}</bdi>
             </label>
+
             <label className="flex min-h-11 items-center gap-2">
               <input type="radio" name="scope" value="aayah" /> Aayah
             </label>
           </div>
         </fieldset>
       )}
+
       {locationPicker && (
         <div className="grid gap-2">
           {locationPicker.locations.length > 0 && (
@@ -213,6 +216,7 @@ export function StudyQuestionForm({
                 return (
                   <li key={key} className="flex flex-wrap items-center gap-2">
                     <bdi>{label}</bdi>
+
                     <Button
                       type="button"
                       variant="outline"
@@ -227,6 +231,7 @@ export function StudyQuestionForm({
               })}
             </ul>
           )}
+
           <Button
             icon={locationPicker.active ? 'close' : 'add'}
             size="compact"
@@ -242,8 +247,10 @@ export function StudyQuestionForm({
           </Button>
         </div>
       )}
+
       <div className="grid gap-1">
         <label htmlFor="study-passages">Confirmed passages</label>
+
         <Input
           id="study-passages"
           name="passages"
@@ -256,6 +263,7 @@ export function StudyQuestionForm({
           }
           disabled={fieldsDisabled}
         />
+
         <small id="study-passages-help">
           {passage
             ? 'Add other aayahs or ranges'
@@ -263,10 +271,12 @@ export function StudyQuestionForm({
           separated by commas, for example 20:112, 20:118–119.
         </small>
       </div>
+
       <div className="grid gap-1">
         <label htmlFor="study-question">
           {followUp ? 'Follow-up title' : 'Question'}
         </label>
+
         <Input
           id="study-question"
           name="question"
@@ -281,8 +291,10 @@ export function StudyQuestionForm({
           disabled={fieldsDisabled}
         />
       </div>
+
       <div className="grid gap-1">
         <label htmlFor="study-answer">Answer (optional)</label>
+
         <textarea
           id="study-answer"
           name="answer"
@@ -293,8 +305,10 @@ export function StudyQuestionForm({
           className={fieldClass}
         />
       </div>
+
       <div className="grid gap-1">
         <label htmlFor="study-image">Private image (optional)</label>
+
         <input
           id="study-image"
           name="image"
@@ -310,11 +324,14 @@ export function StudyQuestionForm({
           disabled={fieldsDisabled}
           onChange={(event) => setFile(event.currentTarget.files?.[0])}
         />
+
         <small id="study-image-limit">PNG, JPEG or WebP, up to 256 KiB.</small>
       </div>
+
       {file && (
         <div className="grid gap-1">
           <label htmlFor="study-image-description">Image description</label>
+
           <Input
             id="study-image-description"
             name="description"
@@ -329,14 +346,17 @@ export function StudyQuestionForm({
           />
         </div>
       )}
+
       {error && (
         <p id="study-field-error" role="alert">
           {error.message}
         </p>
       )}
+
       {saveFailed && (
         <p role="alert">Could not save your question. Try again.</p>
       )}
+
       <div className="flex flex-wrap gap-2">
         <Button
           icon={saveFailed ? 'retry' : undefined}
@@ -347,6 +367,7 @@ export function StudyQuestionForm({
         >
           {disabled ? 'Saving…' : saveLabel}
         </Button>
+
         <Button
           icon="close"
           size="compact"

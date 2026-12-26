@@ -91,10 +91,12 @@ export function ConnectionCheck() {
       >
         Quran chapters
       </h2>
+
       <p className="max-w-[40rem] text-ui-muted">
         The request travels through this app’s Next.js server to a public
         Supabase function.
       </p>
+
       <Button
         className="mt-4"
         size={state.status === 'success' ? 'icon' : 'compact'}
@@ -114,17 +116,20 @@ export function ConnectionCheck() {
       >
         {state.status !== 'success' && copy.button}
       </Button>
+
       {state.status === 'error' && (
         <p className="max-w-[40rem] text-ui-error" role="alert">
           {state.message}
         </p>
       )}
+
       <p
         className="mb-0 min-h-[1.6em] max-w-[40rem] text-ui-foreground wrap-anywhere"
         role="status"
       >
         {copy.status}
       </p>
+
       {state.status === 'success' && (
         <section
           aria-label="Chapter catalogue"

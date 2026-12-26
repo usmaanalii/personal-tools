@@ -68,6 +68,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
     return (
       <>
         <p role="alert">Couldn’t open your book.</p>
+
         <button
           type="button"
           className={primaryButton}
@@ -109,7 +110,9 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
       <h2 className={viewHeading} ref={heading} tabIndex={-1}>
         Today
       </h2>
+
       {pages.length === 0 && <p>No pages in your book yet</p>}
+
       {selected && (
         <WeeklyCalendar
           pages={pages}
@@ -119,6 +122,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
           focusRow={Boolean(selection)}
         />
       )}
+
       <button
         type="button"
         className={primaryButton}

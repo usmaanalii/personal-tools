@@ -41,9 +41,12 @@ export const Default: Story = {
         <DialogTrigger asChild>
           <button type="button">Open dialog</button>
         </DialogTrigger>
+
         <DialogContent className="max-w-[480px] p-6">
           <DialogTitle>Reading settings</DialogTitle>
+
           <p>Adjust the reading experience for this session.</p>
+
           <DialogClose asChild>
             <button type="button">Close dialog</button>
           </DialogClose>

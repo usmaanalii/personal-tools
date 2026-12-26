@@ -33,8 +33,10 @@ export function SearchPage({
         <AccountLink href={vocabularyReaderPath} variant="outline">
           Back to reader
         </AccountLink>
+
         <PrototypePageMenu />
       </div>
+
       <h1
         ref={heading}
         tabIndex={-1}
@@ -42,6 +44,7 @@ export function SearchPage({
       >
         Search Quran
       </h1>
+
       {children}
     </main>
   )
@@ -102,9 +105,11 @@ export default function VocabularySearch() {
           }}
         />
       )}
+
       {reference && state.status === 'loading' && (
         <ChapterRequestStatus message="Loading chapters…" />
       )}
+
       <SearchPanel
         key={historyRevision}
         queryDirection="auto"
@@ -135,6 +140,7 @@ export default function VocabularySearch() {
           window.history.pushState({}, '', window.location.pathname)
         }
       />
+
       {reference &&
         selectedChapter &&
         reference.verse > 0 &&

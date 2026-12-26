@@ -30,10 +30,13 @@ function VerseReadingExample({
       <h1 ref={heading} tabIndex={-1} className="font-ui-heading text-2xl">
         Al-Fātiḥah
       </h1>
+
       <p className="text-sm text-ui-muted">
         Dr. Mustafa Khattab, The Clear Quran · Quran Foundation
       </p>
+
       <ArabicFont />
+
       <div className="verse-list rounded-ui-card bg-ui-surface p-4">
         <VerseView
           verse={verse}
@@ -46,6 +49,7 @@ function VerseReadingExample({
           onBookmark={() => setSaved((value) => !value)}
           onActivate={() => setActive(true)}
         />
+
         <ReaderWordDetails
           selection={selection}
           chapterName={chapters[0].name}

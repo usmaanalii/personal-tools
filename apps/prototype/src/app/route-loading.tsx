@@ -17,12 +17,14 @@ export function RouteLoading({ title, message }: RouteLoadingProps) {
         <h1 className="m-0 font-ui-heading text-3xl leading-tight font-bold">
           {title}
         </h1>
+
         <p
           className="mt-4 text-base leading-relaxed text-ui-muted"
           role="status"
         >
           {message}
         </p>
+
         <AccountToolbar homeHref={import.meta.env.BASE_URL} />
       </div>
     </main>

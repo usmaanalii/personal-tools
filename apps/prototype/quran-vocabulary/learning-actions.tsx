@@ -41,7 +41,9 @@ export function LearningActions({
   return (
     <>
       <p role="status">{getLearningStatus({ action, canUndo, pending })}</p>
+
       {retryAction && <ReaderAlert>Could not save this change.</ReaderAlert>}
+
       <div className="flex flex-wrap justify-center gap-2">
         <Button
           icon={retryAction === action ? 'retry' : undefined}
@@ -52,6 +54,7 @@ export function LearningActions({
         >
           {retryAction === action ? 'Try again' : labels[action]}
         </Button>
+
         {canUndo && action === 'learn' && (
           <Button
             icon={retryAction === 'undo' ? 'retry' : 'undo'}

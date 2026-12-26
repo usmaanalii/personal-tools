@@ -55,6 +55,7 @@ function PassageText({
       <h4 id={headingId} className="m-0 font-semibold">
         <bdi>{text.label}</bdi>
       </h4>
+
       {text.aayahs.map((aayah) => (
         <p
           key={aayah.reference}
@@ -65,7 +66,9 @@ function PassageText({
           {aayah.words.map(({ ref, text: word }, index) => (
             <Fragment key={ref}>
               {index > 0 && ' '}
+
               {matches.has(ref) && word}
+
               {!matches.has(ref) && concealed && (
                 <span
                   role="img"
@@ -74,6 +77,7 @@ function PassageText({
                   className="inline-block w-6 border-b-2 border-current"
                 />
               )}
+
               {!matches.has(ref) && !concealed && (
                 // biome-ignore lint/a11y/useSemanticElements: A fieldset cannot label an inline run of Qur’anic text.
                 <span role="group" aria-label="Different wording" lang="en">
@@ -101,11 +105,13 @@ function ComparedPassages({ texts }: { readonly texts: ComparedTexts }) {
   return (
     <>
       <p className="m-0 text-sm">QUL 1421H wording</p>
+
       <p className="m-0 text-sm">
         {concealed
           ? 'Different words are hidden.'
           : 'Underlined words mark differences.'}
       </p>
+
       <Button
         className="justify-self-start"
         variant="outline"
@@ -114,12 +120,14 @@ function ComparedPassages({ texts }: { readonly texts: ComparedTexts }) {
       >
         {concealed ? 'Reveal differences' : 'Hide differences'}
       </Button>
+
       <div id={textId} className="grid gap-4 md:grid-cols-2">
         <PassageText
           text={texts[0]}
           matches={firstMatches}
           concealed={concealed}
         />
+
         <PassageText
           text={texts[1]}
           matches={secondMatches}
@@ -150,6 +158,7 @@ function PassageSelect({
   return (
     <label className="grid gap-1">
       {label}
+
       <select
         className="ui-field w-full"
         value={formatPassage(value)}
@@ -238,6 +247,7 @@ export function StudyPassageComparison({
       >
         Compare passages
       </Button>
+
       {state && (
         <section aria-labelledby={headingId} className="grid gap-3">
           <h3
@@ -248,6 +258,7 @@ export function StudyPassageComparison({
           >
             Compare passages
           </h3>
+
           {passages.length > 2 && (
             <div className="grid gap-2 md:grid-cols-2">
               <PassageSelect
@@ -259,6 +270,7 @@ export function StudyPassageComparison({
                   void compare([passage, state.pair[1]])
                 }}
               />
+
               <PassageSelect
                 label="Second passage"
                 value={state.pair[1]}
@@ -270,12 +282,15 @@ export function StudyPassageComparison({
               />
             </div>
           )}
+
           {state.status === 'loading' && (
             <p role="status">Loading passage text…</p>
           )}
+
           {state.status === 'failed' && (
             <div className="grid gap-2">
               <p role="alert">{getComparisonError(state)}</p>
+
               <Button
                 icon="retry"
                 size="compact"
@@ -290,18 +305,21 @@ export function StudyPassageComparison({
               </Button>
             </div>
           )}
+
           {state.texts && (
             <ComparedPassages
               key={state.texts.map((text) => text.label).join('/')}
               texts={state.texts}
             />
           )}
+
           <StudySimilarPassages
             compared={state.pair}
             onSelect={(passage) => {
               void compare([state.pair[0], passage])
             }}
           />
+
           <IconButton
             icon="close"
             label="Close comparison"

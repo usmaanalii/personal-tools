@@ -34,7 +34,7 @@ it('exposes one Mushaf Reader heading with the page controls closed or open', as
   expect(screen.getByRole('heading', title)).toBeVisible()
 })
 
-it('hides the controls on a swipe even at the edge of the Mushaf', async () => {
+function serveOpeningPages() {
   mockPageFontAndGetRegistry()
   server.use(
     http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
@@ -53,6 +53,10 @@ it('hides the controls on a swipe even at the edge of the Mushaf', async () => {
       }),
     ),
   )
+}
+
+it('hides the controls on a swipe even at the edge of the Mushaf', async () => {
+  serveOpeningPages()
   render(<MushafReader />)
   const first = await screen.findByRole('region', { name: 'Mushaf page 1' })
 
@@ -225,6 +229,53 @@ it('reveals and hides navigation after selecting a word', async () => {
   expect(
     screen.getByRole('button', { name: 'Show page controls' }),
   ).toHaveFocus()
+})
+
+it('focuses Show page controls when Back closes the selected word details', async () => {
+  const user = userEvent.setup()
+  serveOpeningPages()
+  window.history.pushState(null, '', '?page=1')
+  window.history.pushState(null, '', '?page=2')
+  render(<MushafReader />)
+  const word = await screen.findByRole('button', { name: 'الم' })
+  word.focus()
+  await user.keyboard('{Enter}')
+
+  expect(
+    screen.getByRole('button', { name: 'Close word details' }),
+  ).toHaveFocus()
+
+  window.history.back()
+
+  expect(
+    await screen.findByRole('region', { name: 'Mushaf page 1' }),
+  ).toBeVisible()
+  expect(
+    screen.queryByRole('region', { name: 'Selected word' }),
+  ).not.toBeInTheDocument()
+  expect(
+    screen.getByRole('button', { name: 'Show page controls' }),
+  ).toHaveFocus()
+})
+
+it('focuses the reader heading when Back disables the focused Previous page button', async () => {
+  const user = userEvent.setup()
+  serveOpeningPages()
+  window.history.pushState(null, '', '?page=1')
+  window.history.pushState(null, '', '?page=2')
+  render(<MushafReader />)
+  await screen.findByRole('region', { name: 'Mushaf page 2' })
+  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+  const previous = screen.getByRole('button', { name: 'Previous page' })
+  previous.focus()
+
+  window.history.back()
+
+  expect(
+    await screen.findByRole('region', { name: 'Mushaf page 1' }),
+  ).toBeVisible()
+  expect(previous).toBeDisabled()
+  expect(screen.getByRole('heading', { name: 'Mushaf Reader' })).toHaveFocus()
 })
 
 it('focuses the reader heading when Previous page reaches the first QUL page', async () => {

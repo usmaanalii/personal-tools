@@ -26,7 +26,11 @@ pnpm lint
 pnpm format:check
 ```
 
-Use `pnpm lint:fix` for safe lint fixes or `pnpm exec biome format --write <path>` for formatting. Review the diff. For Python, install the pinned Ruff in a root virtual environment the hook can find.
+Leave a blank line between sibling JSX elements, fragments and expressions, including conditional and mapped children. Keep the first and last child next to the parent tags. Put a comment directly above the child it describes, with the blank line before the comment. Biome leaves mixed text, literal and explicit spaces, and the contents of `<pre>` and `<textarea>` out of this spacing rule.
+
+Run `pnpm lint:fix` to format the workspace and apply safe lint fixes. Formatting first expands compact JSX so the rule can insert blank lines. The hook runs the formatter and spacing fix on staged files. Review the diff. For formatting alone, run `pnpm exec biome format --write <path>`. Run `node --test scripts/biome/*.test.mjs` to check the rule against the installed Biome version.
+
+For Python, install the pinned Ruff in a root virtual environment the hook can find.
 
 ```sh
 python3 -m venv .venv

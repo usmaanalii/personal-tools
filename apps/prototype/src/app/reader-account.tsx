@@ -105,11 +105,13 @@ export function ReaderAccount({
             {!profile && (
               <p className="m-0 wrap-anywhere">{session.identity.label}</p>
             )}
+
             {profile && (
               <h2 className="mt-0 mb-3 text-lg font-bold">
                 Account configuration
               </h2>
             )}
+
             <SignedInActions
               key={session.identity.id}
               onSignOut={() => {
@@ -150,31 +152,39 @@ export function ReaderAccount({
             </SignedInActions>
           </>
         )}
+
         {deletionReturn === 'pending' && (
           <p role="status">Verifying account deletion link…</p>
         )}
+
         {deletionReturn &&
           deletionReturn !== 'pending' &&
           deletionReturn.status !== 'verified' && (
             <p role="alert">{verificationErrors[deletionReturn.status]}</p>
           )}
+
         {deleted && (
           <p role="status" tabIndex={-1} ref={deletedMessage}>
             Account deleted.
           </p>
         )}
+
         {callbackState === 'pending' && <p role="status">Finishing sign-in…</p>}
+
         {callbackState === 'cancelled' && (
           <p role="status">Sign-in was cancelled.</p>
         )}
+
         {callbackState === 'failed' && (
           <p role="alert">Could not finish sign-in. Try again.</p>
         )}
+
         {callbackState === 'link-expired' && (
           <p role="alert">
             This sign-in link is invalid or expired. Request a new link.
           </p>
         )}
+
         {session?.status === 'guest' && callbackState !== 'pending' && (
           <GuestActions
             auth={auth}
@@ -241,12 +251,15 @@ function GuestActions({
           />
         </Button>
       )}
+
       {signInState === 'pending' && (
         <p role="status">Opening Google sign-in…</p>
       )}
+
       {signInState === 'failed' && (
         <p role="alert">Could not start sign-in. Try again.</p>
       )}
+
       {requestEmailLink && (
         <EmailLinkForm
           requestLink={(email) => {
@@ -296,8 +309,11 @@ function SignedInActions({
       >
         Sign out
       </Button>
+
       {children(pending)}
+
       {pending && <p role="status">Signing out…</p>}
+
       {status === 'failed' && (
         <p role="alert">Could not sign out. Try again.</p>
       )}

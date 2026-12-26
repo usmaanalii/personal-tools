@@ -99,11 +99,13 @@ export function MushafPage({
       style={pageSpacing}
     >
       {children}
+
       {knownWords?.size ? (
         <span id={knownDescriptionId} hidden lang="en" dir="ltr">
           Known
         </span>
       ) : null}
+
       <PageContent
         key={JSON.stringify([selected.id, number])}
         number={number}
@@ -121,6 +123,7 @@ export function MushafPage({
         onWordActivate={onWordActivate}
         onWordElement={onWordElement}
       />
+
       {(number > 2 || layout.openingPageNumber) && (
         <span
           className={`pointer-events-none absolute left-[5%] ${number > 2 ? 'bottom-[1.5cqi] text-[length:min(0.875rem,4cqi)] leading-tight' : 'bottom-[6%] text-sm'}`}
@@ -207,6 +210,7 @@ function PageContent({
       {state.status === 'loading' && (
         <div className={linesClassName} role="status">
           <span className="sr-only">Loading Mushaf page {number}…</span>
+
           {Array.from({ length: number <= 2 ? 8 : 15 }, (_, index) => (
             <div
               className={lineClassName}
@@ -219,9 +223,11 @@ function PageContent({
           ))}
         </div>
       )}
+
       {state.status === 'failed' && (
         <div className="relative p-4">
           <p role="alert">Mushaf page {number} could not be loaded.</p>
+
           <Button
             icon="retry"
             size="compact"
@@ -234,9 +240,11 @@ function PageContent({
           >
             Retry
           </Button>
+
           {recoveryActions}
         </div>
       )}
+
       {state.status === 'ready' && (
         <section
           className={`${linesClassName} relative`}
@@ -383,6 +391,7 @@ function MushafLineContent({
         ) : (
           <span className="sr-only">{text}</span>
         )}
+
         <span
           className={
             concealed
