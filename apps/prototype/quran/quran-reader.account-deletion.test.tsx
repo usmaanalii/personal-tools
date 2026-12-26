@@ -283,6 +283,36 @@ it.each([
   },
 )
 
+it.each(['missing session', 'HTTP 401'])(
+  'points to the requesting browser without offering confirmation for a deletion link with %s',
+  async (failure) => {
+    const config = await signInForAccountDeletion()
+
+    if (failure === 'missing session') localStorage.clear()
+
+    server.use(
+      http.post(
+        `${config.supabaseUrl}/functions/v1/account-deletion/v1/intents/${deletionIntent}/verify`,
+        () => new HttpResponse(null, { status: 401 }),
+      ),
+    )
+
+    window.history.replaceState(
+      {},
+      '',
+      `/quran/?deletion_intent=${deletionIntent}&code=proof-fixture`,
+    )
+
+    render(<App auth={createSupabaseAuth(config)} />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Open this link in the browser where you requested it. If you signed out, sign in and request a new link.',
+    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(window.location.search).toBe('')
+  },
+)
+
 it('offers a fresh request when a deletion link has expired', async () => {
   const config = await signInForAccountDeletion()
   window.history.replaceState(

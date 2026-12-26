@@ -10,17 +10,19 @@ import {
 import type { CallbackResult } from './auth-callback'
 import googleSignInArtwork from '@scratch-pages/ui/google-sign-in.png'
 
+type VerificationFailure = DeletionVerificationFailure | 'session-required'
+
 export type DeletionCallbackResult =
   | {
       readonly status: 'verified'
       readonly intent: string
       readonly accountId: string
     }
-  | { readonly status: DeletionVerificationFailure }
+  | { readonly status: VerificationFailure }
 
-const verificationErrors: Readonly<
-  Record<DeletionVerificationFailure, string>
-> = {
+const verificationErrors: Readonly<Record<VerificationFailure, string>> = {
+  'session-required':
+    'Open this link in the browser where you requested it. If you signed out, sign in and request a new link.',
   invalid:
     'This deletion link is invalid or expired. Request a new link from your account.',
   unavailable:

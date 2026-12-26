@@ -22,6 +22,15 @@ import {
 import type { AccountDeletion } from '@scratch-pages/ui'
 import type { DeletionCallbackResult } from './reader-account'
 
+class AccountSessionRequiredError extends Error {}
+
+function getVerificationFailure(error: unknown): DeletionCallbackResult {
+  if (error instanceof AccountSessionRequiredError)
+    return { status: 'session-required' }
+
+  return { status: 'unavailable' }
+}
+
 const sessionSchema = z.object({
   expires_at: z.number().int().positive(),
   user: z.object({
@@ -74,7 +83,11 @@ export function createSupabaseAuth({
     expectedAccount?: string,
   ) {
     const { data, error } = await client.getSession()
-    if (error || !data.session) throw new Error('Account session unavailable.')
+
+    if (error) throw error
+    if (!data.session)
+      throw new AccountSessionRequiredError('Account session unavailable.')
+
     const accountId = data.session.user.id
     if (expectedAccount && accountId !== expectedAccount)
       throw new Error('Account session changed.')
@@ -106,6 +119,9 @@ export function createSupabaseAuth({
       intent,
       code,
     })
+
+    if (response.status === 401) return { status: 'session-required' }
+
     const status = await readDeletionVerification(response)
 
     if (status !== 'verified') return { status }
@@ -170,9 +186,9 @@ export function createSupabaseAuth({
         return {
           deletionCallback:
             accountDeletionEnabled && proof
-              ? verifyDeletion(proof.intent, proof.code).catch(() => ({
-                  status: 'unavailable',
-                }))
+              ? verifyDeletion(proof.intent, proof.code).catch(
+                  getVerificationFailure,
+                )
               : Promise.resolve({ status: 'invalid' }),
         }
       }
