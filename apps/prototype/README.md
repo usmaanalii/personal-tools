@@ -28,6 +28,8 @@ Previous and next move between words, including across pages. Use Tab to enter
 the Mushaf and the arrow keys to move between words. Close the panel or press
 Escape inside it to return focus to the selected word. Direct
 word links open the same occurrence. The reader saves the current page locally.
+If the browser blocks storage, you can still read and look up words. The reader
+warns you when it cannot save your place.
 
 Tap the page margin to show or hide the floating controls. Keyboard users can
 Tab to the sliders icon and activate **Show controls**. Use the chevrons to
@@ -71,9 +73,9 @@ a new learning occurrence. If a newer change prevents undo, the reader explains
 what happened and refreshes the word's status. Progress also refreshes when the
 reader regains focus.
 
-**Reading settings** shows the known and verified counts alongside the percentage
-of verified words confirmed as known. It reports occurrences whose identity
-could not be verified. Coverage is unavailable
+**Reading settings** shows how many word occurrences on the page are known,
+verified and unverified. The coverage percentage divides known occurrences by
+all occurrences on the page, including unverified ones. Coverage is unavailable
 when no words can be verified or the status request fails.
 
 Open **Vocabulary** from the reading controls, or visit
@@ -81,7 +83,9 @@ Open **Vocabulary** from the reading controls, or visit
 learned identities and shows each word with the English meaning at its original
 occurrence. Use **Load more words** to continue through the current view. Open
 the origin link to see that word in the QUL reader. This visit leaves your saved
-reading page in place. Search in Arabic or English and switch between
+reading page in place. **Back to Vocabulary** returns to the filtered library
+when the browser supplies the original library address, even after you move
+to another word. Search in Arabic or English and switch between
 **Recent**, **By surah** and **By root**. Open **Sort and filter** to change
 the order or narrow the list by original Surah, grammatical type or exact
 Arabic root. In **Sort and filter**, use **Grammar matching** to switch from the
@@ -136,7 +140,7 @@ Storybook’s **Prototypes** group includes live page links and examples of read
 
 The Quran reader opens in **Read**. **Search** accepts chapter and verse references such as `1:3`. It also finds Arabic and English text across the chapters available in the reader, including all 114 chapters in production. Selecting a result opens the verse in Read, focuses it and briefly highlights it. **Chapters** contains chapter search, and **Bookmarks** lists saved chapters and verses. Navigation stays at the top on all screen sizes. Read uses the document scroll and keeps the chapter heading compact. Page and chapter controls, translation credits, the word-source legend and source links follow the verses.
 
-Arabic search shows a matching aayah total when the reader has complete coverage and the provider's page data supports the count. Limited and unknown coverage are identified in Search. A page without readable results can still offer **Next results**. The reader highlights verified whole Arabic words or phrases in the original Uthmani text. Keyboard focus moves to the results region when advancing a page.
+Search accepts up to 100 characters after trimming spaces at either end. Arabic search shows a matching aayah total when the reader has complete coverage and the provider's page data supports the count. Limited and unknown coverage are identified in Search. A page without readable results can still offer **Next results**. The reader highlights verified whole Arabic words or phrases in the original Uthmani text. Keyboard focus moves to the results when advancing a page or retrying a search.
 
 All four views share the static `/quran/` entry point. Switching to Chapters or Bookmarks and back preserves the selected chapter, page and scroll position. Search retains its query, results and scroll position during the current visit. Selecting a chapter opens its first page. Selecting a saved verse opens its page and focuses the verse's bookmark control. The browser's Back and Forward buttons traverse page visits. A fresh load or refresh starts in Read at the first available chapter. Search and bookmarks belong to the current reader visit.
 
@@ -469,7 +473,9 @@ Prototype's published pairs with the catalogue.
 
 Open `/quran-hifz/` under the configured Prototype base path. Sign in through **Page menu** and choose **New page**. Select QUL 1421H or Quran Foundation 1441H and enter the page number. Check the printed boundaries or edit the first and last aayah in `surah:aayah` form. A passage can cross a page or surah boundary and must include part of the selected page.
 
-**Start today** records Day 1 as memorisation using the device’s local date. If confirmation fails, **Retry save** keeps the passage and date. Open the same account on another device to see the weekly calendar. Select a page to inspect its passage or choose a memorisation date to revisit an earlier week.
+**Start today** uses the local date when you press the button. If the reader cannot confirm the save, it locks the submitted range. **Retry save** sends the same passage and date, even after midnight. To change the range, go back to **Today** and start a new entry.
+
+The calendar selects the saved entry. When the same passage appears twice, its start date distinguishes the two rows for screen readers. Open the same account on another device to see the weekly calendar. Select a page to inspect its passage or choose a memorisation date to revisit an earlier week.
 
 Use **Next week** and **Previous week** to follow a passage. Recite daily on days 2–7. Day 8 starts 1–1 with a rest day. The calendar shows each reading and rest day through 1–9, ending on day 76. **Next due** includes today if the reading is still outstanding.
 
@@ -493,7 +499,11 @@ From the QUL Mushaf Reader, open the page controls and choose **Study this page*
 
 Sign in with the shared Prototype account to save questions. You can add an answer and one described PNG, JPEG or WebP image up to 256 KiB. A question without an answer shows **Unanswered**. The original question and passage stay attached when you set a display title, favourite it, or add topics and a personal note. **Undo removal** is available in the current view after removal.
 
-Open **Recall** for a short practice session, or choose **Practise this answer** on a saved question. Linked answers use their original Mushaf page. [Recall and session recovery](study-library/README.md#practise-recall)
+If another device changes an answer while you edit it, the editor keeps your draft and blocks the save. Copy your changes, choose **Cancel edit**, then reopen the editor to compare them with the latest answer.
+
+When you replace an image in an import preview, the previous attachment is removed. If the new file is invalid, choose another image or save the description alone.
+
+Open **Recall** for a short practice session, or choose **Practise this answer** on a saved question. Linked answers use their original Mushaf page. If the browser cannot load review dates, you can still start a manual session. [Recall and session recovery](study-library/README.md#practise-recall)
 
 Open a saved question to [build a memorisation map or practise a transition](study-library/README.md#memorisation-maps-and-transitions). Maps and transition results stay in this browser for the signed-in account.
 
@@ -556,7 +566,7 @@ The Pages workflow enables deletion for production builds on `main` and checks t
 
 In the reader, sign in and choose **Delete account**. Send a verification link and open it in the browser that sent it. The link opens the final confirmation. Cancelling invalidates the request. A successful deletion ends the browser session and returns you to guest reading. A pending deletion is shown as pending while the server outcome is unresolved.
 
-If the link is invalid or expired, request a new one from your account. If verification is unavailable or you’ve made too many attempts, wait before requesting another link. Only a verified response for the current account opens confirmation.
+If the link is invalid or expired, request a new one from your account. If the original session has ended, sign in and request a new link. If verification is unavailable or you’ve made too many attempts, wait before requesting another link. Only a verified response for the current account opens confirmation.
 
 The reader auth browser tests check the callback at the static Pages path, keyboard focus and dialog fit with HTTP fixtures. For a live check, use disposable accounts and an isolated Supabase project with mail delivery. Verify cancellation, a successful deletion and rejection of the deleted account's old session. Record hosted deletion results in [#113](https://github.com/usmaanalii/personal-tools/issues/113).
 
@@ -598,7 +608,7 @@ Open `/quran-data-coverage/` under the Prototype base path. The lookup uses the 
 
 Word form lookup uses NFC, removes tatweel and Arabic marks U+064B–U+0652, and collapses whitespace. It preserves hamza, weak letters, alif wasla, and the source spelling in results. Root lookup uses NFC and exact root spelling. Dictionary selection uses the exact imported lemma and root, with an explicit lemma override taking precedence even when empty.
 
-**Load more occurrences** continues the submitted word lookup, even if you edit the form. A failed continuation leaves the displayed positions available. Retry the same page or use **Restart lookup** to fetch the first page again. Submitting the form starts a new lookup.
+**Load more occurrences** continues the submitted word lookup, even if you edit the form. If the next page fails, repeats a position or conflicts with the reported total, the earlier positions stay visible. Retry the same page or use **Restart lookup** to fetch the first page again. Submitting the form starts a new lookup.
 
 For local lookup, run `pnpm --filter prototype exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran-reader/coverage-data` from the workspace root. Generate Lane and Mufradāt indexes with `pnpm --filter prototype lane:data` and `pnpm --filter prototype mufradat:data`. Start the local Quran function with permission to read those generated assets. Point `VITE_SUPABASE_URL` at the local function gateway and allow the browser origin through `QF_ALLOWED_ORIGINS`. The lookup uses pinned data and requires no Foundation credentials.
 
