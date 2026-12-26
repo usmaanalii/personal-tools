@@ -1,5 +1,31 @@
 # Study Library
 
+## Recitation mistakes
+
+Sign in, open **Mushaf** and turn on **Log mistakes**. Select the word, check the reference and edition, then choose red × **Wrong wording**, brown □ **Forgotten word** or orange △ **Vowel error**. Check the local date, add an optional explanation and choose **Save mistake**. Select the word again for a new occurrence, even on the same day. Retrying a failed save keeps the same observation. Turn off **Log mistakes** to resume question capture.
+
+Below the page, the bars and table show total observations per day. History groups each mistake type by Surah, aayah and word position. **Resolve** and **Reopen** keep all dates and counts. Recording another occurrence reopens a resolved difficulty. Choose **Open word** beside a date to focus that word in the recorded edition. **Return to mistake history** puts focus back on that entry.
+
+The browser keeps observations and explanations in local storage under the signed-in account. They do not sync. Signing out leaves them on the device. Anyone with access to browser storage can read them. Clearing site data removes them.
+
+### Screenshot experiment
+
+Keep capture manual. An offline Chromium canvas trial matched 10 of 12 labelled marks to both the right word and type, even with the word positions supplied. A colour match alone cannot distinguish a mark from other coloured pixels.
+
+The five synthetic images used the first six words from QUL page 1 in 100-pixel cells, right to left on a 600 × 96 canvas. Four had a red × at `1:1:1`, a brown □ at `1:1:3` and an orange △ at `1:2:1`. The detector assigned the cell's reference when at least 20 pixels in its upper half fell within 22 units per RGB channel of red (195, 30, 45), brown (125, 68, 30) or orange (235, 115, 20). This tested colour and alignment with known positions. It did not recognise handwriting or infer page layout.
+
+| Image                           | Result                         | Manual correction |
+| ------------------------------- | ------------------------------ | ----------------- |
+| Clean                           | All three matched              | None              |
+| Triangle shifted 69 pixels left | Triangle assigned to `1:2:2`   | Move to `1:2:1`   |
+| Square at 40% opacity           | Square missed                  | Add at `1:1:3`    |
+| Extra 8 × 6 red patch           | Extra wrong wording at `1:1:4` | Remove suggestion |
+| Unmarked                        | No detections                  | None              |
+
+The trial needed three corrections plus review of all 12 suggestions. It measured no time saving. No real screenshots, uploads or automatic saves were involved. Screenshots could expose notes, notifications and account details. Any future trial should crop locally, discard the image after review and ask the learner to confirm the edition and page. Show each suggestion on its original line, allow corrections, additions and removals, then require an explicit save after confirming type, word and date. A live image service needs a separate decision.
+
+## Questions and passages
+
 Page notes use the references on the visible Mushaf page. The same saved question can appear on any page covered by its confirmed passages. Word notes include the occurrence number. Use the library's Surah filter or search by a reference or a fragment of the title, original question, answer, personal note or image description.
 
 Enter confirmed references such as `20:112, 20:118–119` when saving a question. The Study Library checks range endpoints against the Quran chapter catalogue. Search accepts Arabic and Western digits and preserves the stored spelling in the results. Opening a confirmed passage with no saved edition uses the QUL page index. The library keeps the current search and restores focus to the result on return.

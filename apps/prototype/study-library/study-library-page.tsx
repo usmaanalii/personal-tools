@@ -40,6 +40,7 @@ import { StudyQuestionForm } from './study-question-form'
 import { StudyPassageComparison } from './study-passage-comparison'
 import { StudyMemoryMap } from './study-memory-map'
 import { StudyTransitions } from './study-transitions'
+import { StudyMistakes, type MistakeDraft } from './study-mistakes'
 import {
   type CapturedStudyPassage,
   type StudyPassage,
@@ -210,6 +211,9 @@ function AccountStudy({
     readonly locations: readonly CapturedStudyPassage[]
   }>()
   const [addingLocation, setAddingLocation] = useState(false)
+  const [logging, setLogging] = useState(false)
+  const [mistake, setMistake] = useState<MistakeDraft>()
+  const [mistakeReturn, setMistakeReturn] = useState<HTMLButtonElement>()
   const [captureAayah, setCaptureAayah] = useState(false)
   const locationPageInput = useRef<HTMLInputElement>(null)
   const addLocationButton = useRef<HTMLButtonElement>(null)
@@ -625,9 +629,16 @@ function AccountStudy({
   }
 
   function captureWord(word: MushafWordActivation) {
-    if (saving || (draft && saveFailed)) return
+    if (saving || mistake || (draft && saveFailed)) return
 
-    if (draft) {
+    if (logging) {
+      setMistake({
+        id: crypto.randomUUID(),
+        word,
+        edition: shownEdition,
+        page: shownPage,
+      })
+    } else if (draft) {
       if (!addingLocation) return
 
       const [surah = 0, aayah = 0, occurrence = 0] = word.ref
@@ -954,6 +965,29 @@ function AccountStudy({
               </label>
             </form>
           )}
+          {mistakeReturn && (
+            <Button
+              icon="back"
+              variant="ghost"
+              onClick={() => {
+                mistakeReturn.focus()
+                setMistakeReturn(undefined)
+              }}
+            >
+              Return to mistake history
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            aria-pressed={logging}
+            disabled={Boolean(draft || mistake)}
+            onClick={() => setLogging(!logging)}
+          >
+            Log mistakes
+          </Button>
+          {logging && !mistake && (
+            <p role="status">Select a word to record a mistake.</p>
+          )}
           <MushafPage
             number={shownPage}
             source={alternate?.source}
@@ -964,6 +998,26 @@ function AccountStudy({
             onWordElement={focusOriginalWord}
             onWordActivate={captureWord}
           />
+          <StudyMistakes
+            accountId={accountId}
+            draft={mistake}
+            unavailable={Boolean(draft) || originStatus === 'loading'}
+            onOpen={(item, trigger) => {
+              const [surah = 0, aayah = 0] = item.word.split(':').map(Number)
+
+              setMistakeReturn(trigger)
+              void openOriginalPage({ ...item, surah, aayah })
+            }}
+            onFinish={() => {
+              setMistake(undefined)
+              mistake?.word.trigger.focus()
+            }}
+          />
+          {mistakeReturn && originStatus === 'failed' && (
+            <p role="alert">
+              Could not verify the recorded page. Try opening the word again.
+            </p>
+          )}
         </div>
       )}
       {library && !directView && (
