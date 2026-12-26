@@ -41,3 +41,5 @@ If the next or previous word can’t load, the current word stays open. Tap the 
 3. To correct a mistake, remove the word. **Undo removal** restores its original context. **Reset** clears the filters.
 
 If your current search hides the restored word, focus returns to **Search learned words**. If **Undo removal** fails, you can still finish your search and try again.
+
+Tap **Load more words** to continue through the list. If the library has changed and the next page is no longer available, the list restarts at the first page with your filters intact. If you see **Retry loading more words**, tap it to continue from the words already shown.

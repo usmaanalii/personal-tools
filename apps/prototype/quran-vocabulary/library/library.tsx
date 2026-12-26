@@ -36,6 +36,8 @@ type Removal = {
 
 type GetAccessToken = NonNullable<ReaderAuth['getAccountAccessToken']>
 
+const initialCursors: readonly NonNullable<LibraryPage['nextCursor']>[] = []
+
 function getLibraryResults({
   pages,
 }: {
@@ -117,13 +119,20 @@ function AccountLibrary({
   const libraryKey = ['learned-words', accountId]
   const library = infiniteQueryOptions({
     queryKey: [...libraryKey, query],
-    initialPageParam: '',
-    queryFn: ({ signal, pageParam }) =>
-      client.getLibraryPage(
-        { ...query, cursor: pageParam || undefined },
+    initialPageParam: initialCursors,
+    queryFn: async ({ signal, pageParam: cursors }) => {
+      const result = await client.getLibraryPage(
+        { ...query, cursor: cursors.at(-1) },
         signal,
-      ),
-    getNextPageParam: (page) => page.nextCursor,
+      )
+
+      if (result.nextCursor && cursors.includes(result.nextCursor))
+        throw new Error('The library returned a repeated cursor.')
+
+      return result
+    },
+    getNextPageParam: (page, _pages, cursors) =>
+      page.nextCursor ? [...cursors, page.nextCursor] : undefined,
     placeholderData: keepPreviousData,
     select: getLibraryResults,
   })
@@ -150,7 +159,7 @@ function AccountLibrary({
       entriesRegion.current?.focus()
 
     if (expired) {
-      void refetch()
+      void queryClient.resetQueries({ queryKey: library.queryKey, exact: true })
       return
     }
 
@@ -243,7 +252,7 @@ function AccountLibrary({
         if (!results) return
 
         return {
-          pageParams: [''],
+          pageParams: [initialCursors],
           pages: [
             {
               ...results,

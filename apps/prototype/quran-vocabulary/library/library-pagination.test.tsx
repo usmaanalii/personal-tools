@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+import { buildProblemResponse } from '@scratch-pages/api-contracts/error'
 import { server } from '../../src/test-server'
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -171,6 +172,110 @@ test('hides earlier results when the reader switches back before the new words l
 
   releaseDefaultPage.resolve()
   expect(await screen.findByText(firstWord.meaning ?? '')).toBeVisible()
+})
+
+function buildPaginationWords() {
+  const book = buildEntry()
+  const door = buildEntry({
+    identityKey: 'بَاب',
+    occurrence: '2:58:10',
+    meaning: 'door',
+  })
+
+  const pen = buildEntry({
+    identityKey: 'قَلَم',
+    occurrence: '2:4:1',
+    meaning: 'pen',
+  })
+
+  return { book, door, pen, all: [book, door, pen] }
+}
+
+test('restarts at the current first page when a later continuation expires', async () => {
+  const { book, door, pen, all } = buildPaginationWords()
+  mockLibrary((params) =>
+    params.get('cursor') === 'second'
+      ? libraryResponse([door], { all, nextCursor: 'expired' })
+      : libraryResponse([book], { all, nextCursor: 'second' }),
+  )
+
+  const user = userEvent.setup()
+  renderLibrary({ auth: readerAuth })
+  const more = await screen.findByRole('button', { name: 'Load more words' })
+  await user.click(more)
+  await screen.findByText('door')
+  mockLibrary((params) => {
+    if (params.get('cursor') === 'expired')
+      return buildProblemResponse(
+        {
+          status: 400,
+          code: 'INVALID_CURSOR',
+          title: 'Invalid cursor',
+          detail: 'The library changed. Start again from the first page.',
+        },
+        {},
+      )
+
+    if (params.get('cursor') === 'current')
+      return libraryResponse([book], { all: [pen, book] })
+
+    return libraryResponse([pen], { all: [pen, book], nextCursor: 'current' })
+  })
+
+  await user.click(more)
+
+  expect(await screen.findByText('pen')).toBeVisible()
+  expect(screen.queryByText('the Book')).not.toBeInTheDocument()
+  expect(screen.queryByText('door')).not.toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Load more words' }))
+
+  expect(await screen.findByText('the Book')).toBeVisible()
+  expect(screen.getByText('pen')).toBeVisible()
+})
+
+test('keeps confirmed words and retries the same page when a continuation loops back', async () => {
+  const { book, door, pen, all } = buildPaginationWords()
+  const lastPage = vi
+    .fn(() => libraryResponse([pen], { all }))
+    .mockImplementationOnce(() =>
+      libraryResponse([pen], { all, nextCursor: 'second' }),
+    )
+
+  mockLibrary((params) => {
+    switch (params.get('cursor')) {
+      case null:
+        return libraryResponse([book], { all, nextCursor: 'second' })
+      case 'second':
+        return libraryResponse([door], { all, nextCursor: 'third' })
+      case 'third':
+        return lastPage()
+      default:
+        return new HttpResponse(null, { status: 400 })
+    }
+  })
+
+  const user = userEvent.setup()
+  renderLibrary({ auth: readerAuth })
+  const more = await screen.findByRole('button', { name: 'Load more words' })
+  await user.click(more)
+  await screen.findByText('door')
+
+  await user.click(more)
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Could not load more learned words.',
+  )
+  expect(screen.getByText('the Book')).toBeVisible()
+  expect(screen.getByText('door')).toBeVisible()
+  expect(screen.queryByText('pen')).not.toBeInTheDocument()
+
+  await user.click(
+    screen.getByRole('button', { name: 'Retry loading more words' }),
+  )
+
+  expect(await screen.findByText('pen')).toBeVisible()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
 test('keeps loaded words after a pagination failure and appends the next page on retry', async () => {
