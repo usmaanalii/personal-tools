@@ -137,6 +137,8 @@ jobs:
 
   quality:
     name: Pages quality and routing
+    outputs:
+      eligible: ${{ steps.production.outputs.eligible }}
     needs: [selection, database, suites, build]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
@@ -170,6 +172,18 @@ jobs:
             false:skipped) echo 'Pages quality unaffected.' ;;
             *) echo 'Pages quality did not complete as selected.'; exit 1 ;;
           esac
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: needs.selection.outputs.backend == 'true' || needs.selection.outputs.pages == 'true'
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/pages-release
+            scripts/release-shared
+      - id: production
+        if: needs.selection.outputs.backend == 'true' || needs.selection.outputs.pages == 'true'
+        run: node scripts/pages-release/ci.mjs eligible
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   prototype-required:
     name: playwright
@@ -207,6 +221,7 @@ jobs:
     needs: [selection, quality]
     if: >-
       !cancelled() && needs.selection.result == 'success' && needs.quality.result == 'success' &&
+      needs.quality.outputs.eligible == 'true' &&
       github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
       needs.selection.outputs.backend == 'true'
     runs-on: ubuntu-latest
@@ -240,6 +255,7 @@ jobs:
     needs: [selection, quality, suites, build, backend]
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' &&
+      needs.quality.outputs.eligible == 'true' &&
       needs.selection.outputs.pages == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -289,9 +305,10 @@ jobs:
 
   verify:
     name: Verify the published Pages site
-    needs: [selection, deploy]
+    needs: [selection, quality, deploy]
     if: >-
       !cancelled() && needs.selection.result == 'success' &&
+      needs.quality.outputs.eligible == 'true' &&
       needs.selection.outputs.pages == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10

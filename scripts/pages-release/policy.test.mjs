@@ -35,6 +35,7 @@ const verified = { sha: 'a'.repeat(40), state: 'success' }
 
 const reader = { slug: 'quran-reader', verifyJwt: false }
 const readerConfig = '[functions.quran-reader]\nverify_jwt = false\n'
+const readerAndDigest = `${readerConfig}[functions.daily-digest]\n`
 const readerEntrypoint = 'supabase/functions/quran-reader/index.ts'
 
 function selectRelease(options, io) {
@@ -186,95 +187,23 @@ test('selects only Pages when the shared auth package changes', async () => {
   assert.deepEqual(result, { functions: [], pages: true })
 })
 
-test('selects only Pages for a frontend dependency bump', async () => {
-  const revision = 'b'.repeat(40)
-  const manifest = 'apps/prototype/package.json'
-  const lock = 'pnpm-lock.yaml'
-  const oldManifest = readFileSync(manifest, 'utf8')
-  const oldLock = readFileSync(lock, 'utf8')
-  const react = JSON.parse(oldManifest).dependencies.react.replace(/^\^/, '')
-  const updatedManifest = oldManifest.replaceAll(react, '99.0.0')
-  const updatedLock = oldLock.replaceAll(react, '99.0.0')
-  assert.notEqual(updatedManifest, oldManifest)
-  assert.notEqual(updatedLock, oldLock)
+test('a workspace lockfile change selects Pages and only the Reader function', async () => {
+  const plan = await selectFunctionChanges(['pnpm-lock.yaml'], {
+    before: readerAndDigest,
+  })
 
-  const result = await selectRelease(
-    { revision },
-    {
-      latest: async () => verified,
-      changedSince: async () => [manifest, lock],
-      readAt: (sha, path) => {
-        if (path === manifest)
-          return sha === revision ? updatedManifest : oldManifest
-        return sha === revision ? updatedLock : oldLock
-      },
-    },
-  )
-  assert.deepEqual(result, { functions: [], pages: true })
+  assert.deepEqual(plan, { functions: [reader], pages: true })
 })
 
-test('a changed Zod resolution selects the backend even when only the lockfile changed', async () => {
-  const revision = 'b'.repeat(40)
-  const lock = readFileSync('pnpm-lock.yaml', 'utf8')
-  const manifest = JSON.parse(
-    readFileSync('supabase/functions/package.json', 'utf8'),
-  )
-  const updatedLock = lock.replaceAll(manifest.dependencies.zod, '99.0.0')
-  assert.notEqual(updatedLock, lock)
-  const io = {
-    latest: async () => verified,
-    changedSince: async () => ['pnpm-lock.yaml'],
-  }
-
-  const changed = await selectRelease(
-    { revision },
+test('an Edge Functions manifest change selects only the Reader function', async () => {
+  const plan = await selectFunctionChanges(
+    ['supabase/functions/package.json'],
     {
-      ...io,
-      readAt: (sha) => (sha === revision ? updatedLock : lock),
-    },
-  )
-  const unchanged = await selectRelease(
-    { revision },
-    { ...io, readAt: () => updatedLock },
-  )
-
-  assert.deepEqual(changed, { functions: [reader], pages: true })
-  assert.deepEqual(unchanged, { functions: [], pages: true })
-})
-
-test('selects Reader when the coverage generator imports a different module', async () => {
-  const manifest = 'supabase/functions/package.json'
-  const before = JSON.parse(readFileSync(manifest, 'utf8'))
-  const after = {
-    ...before,
-    exports: {
-      ...before.exports,
-      './quran-reader/coverage': './quran-reader/coverage-v2.ts',
-    },
-  }
-
-  const result = await selectRelease(
-    { revision: 'b'.repeat(40) },
-    {
-      latest: async () => verified,
-      changedSince: async () => [manifest],
-      readAt: (sha) => JSON.stringify(sha === verified.sha ? before : after),
+      before: readerAndDigest,
     },
   )
 
-  assert.deepEqual(result.functions, [reader])
-})
-
-test('unreadable generator dependencies require a backend release', async () => {
-  const result = await selectRelease(
-    { revision: 'b'.repeat(40) },
-    {
-      latest: async () => verified,
-      changedSince: async () => ['pnpm-lock.yaml'],
-      readAt: () => 'unknown lockfile layout',
-    },
-  )
-  assert.deepEqual(result, { functions: [reader], pages: true })
+  assert.deepEqual(plan.functions, [reader])
 })
 
 test('retains release coverage for the existing shipped backend inputs', async () => {

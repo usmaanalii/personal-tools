@@ -3,7 +3,7 @@ import test from 'node:test'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { githubRepository } from '../release-shared/github.mjs'
-import { latestAttempt, verifyCurrentMain } from './github.mjs'
+import { isCurrentMain, latestAttempt, verifyCurrentMain } from './github.mjs'
 
 const sha = 'a'.repeat(40)
 
@@ -51,6 +51,14 @@ test('rejects stale commits and excludes reruns and PRs before reading main', as
     github.mock.calls.map(({ arguments: args }) => args),
     [['git/ref/heads/main'], ['git/ref/heads/main']],
   )
+})
+
+test('rejects an unreadable main revision during release selection', async () => {
+  const revision = { ref: 'refs/heads/main', attempt: '1', sha, event: 'push' }
+
+  const selection = isCurrentMain(revision, async () => ({ object: {} }))
+
+  await assert.rejects(selection, /Invalid main revision/)
 })
 
 test('sends the GitHub token only to the requested repository endpoint', async (t) => {

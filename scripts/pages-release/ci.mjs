@@ -8,7 +8,7 @@ import { githubRepository } from '../release-shared/github.mjs'
 import { verifiedBase } from '../release-shared/verification-history.mjs'
 import { verificationPlan } from '../release-shared/verification-inputs.mjs'
 import { releaseBackend } from './backend.mjs'
-import { latestAttempt, verifyCurrentMain } from './github.mjs'
+import { isCurrentMain, latestAttempt, verifyCurrentMain } from './github.mjs'
 import { canPublish, selectRelease } from './policy.mjs'
 import { verifyHostedFunction } from './smoke.mjs'
 
@@ -48,20 +48,28 @@ function deployDiagnostic(error) {
   return `CLI failure${exit}`
 }
 
-async function select() {
-  await assertCurrent()
-  const push = revision.event === 'push'
-  const base = push
-    ? ((await verifiedBase(
-        github,
-        env.GITHUB_RUN_ID,
-        'deploy-pages.yml',
-        'playwright',
-      )) ?? (await verifiedBase(github, env.GITHUB_RUN_ID, 'e2e.yml')))
-    : null
-  const paths = push ? changedPaths({ base, revision: revision.sha }) : null
-  const { tasks, reason } = verificationPlan(paths)
-  const result = await selectRelease(
+async function isEligibleForProduction() {
+  if (revision.event !== 'push') {
+    await assertCurrent()
+
+    return true
+  }
+
+  const current = await isCurrentMain(revision, github)
+
+  if (!current)
+    appendFileSync(
+      env.GITHUB_STEP_SUMMARY,
+      'Superseded push. Skipping production.\n',
+    )
+
+  return current
+}
+
+async function selectProduction() {
+  if (!(await isEligibleForProduction())) return { functions: [], pages: false }
+
+  return selectRelease(
     {
       manual: revision.event === 'workflow_dispatch',
       forceBackend: env.FORCE_BACKEND === 'true',
@@ -84,6 +92,21 @@ async function select() {
       },
     },
   )
+}
+
+async function select() {
+  const result = await selectProduction()
+  const push = revision.event === 'push'
+  const base = push
+    ? ((await verifiedBase(
+        github,
+        env.GITHUB_RUN_ID,
+        'deploy-pages.yml',
+        'playwright',
+      )) ?? (await verifiedBase(github, env.GITHUB_RUN_ID, 'e2e.yml')))
+    : null
+  const paths = push ? changedPaths({ base, revision: revision.sha }) : null
+  const { tasks, reason } = verificationPlan(paths)
   const backendRequired = result.functions.length > 0
   const release = backendRequired || result.pages
   const quality = release || tasks.has('pages') || tasks.has('functions')
@@ -209,6 +232,12 @@ try {
   switch (process.argv[2]) {
     case 'select':
       await select()
+      break
+    case 'eligible':
+      appendFileSync(
+        env.GITHUB_OUTPUT,
+        `eligible=${await isEligibleForProduction()}\n`,
+      )
       break
     case 'backend':
       await backend()

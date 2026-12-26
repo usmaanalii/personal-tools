@@ -24,10 +24,6 @@ const sharedBackendInputs = [
   'scripts/pages-release/',
   'scripts/release-shared/',
 ]
-const generatorDependencyPaths = [
-  'pnpm-lock.yaml',
-  'supabase/functions/package.json',
-]
 
 export function canPublish({ selection, build, backend, required }) {
   return (
@@ -50,7 +46,7 @@ async function changedSinceVerified(environment, io) {
   return null
 }
 
-async function selectChangedFunctions({ base, paths }, current, revision, io) {
+async function selectChangedFunctions({ base, paths }, current, io) {
   const runtime = paths.filter(isFunctionRuntimeInput)
   if (!runtime.length) {
     return current.targets.filter((target) =>
@@ -65,23 +61,14 @@ async function selectChangedFunctions({ base, paths }, current, revision, io) {
   )
   if (sharedBuild) return current.targets
 
-  const dependencyPaths = runtime.filter((path) =>
-    generatorDependencyPaths.includes(path),
-  )
+  const generatorChanged =
+    runtime.includes('pnpm-lock.yaml') ||
+    runtime.includes('supabase/functions/package.json')
+
   let previous
-  let generatorChanged
 
   try {
     previous = await readFunctionInventory(base, io)
-    if (dependencyPaths.length) {
-      const { generatorInputsChanged } = await import('./dependency-inputs.mjs')
-      generatorChanged = await generatorInputsChanged({
-        base,
-        revision,
-        paths: dependencyPaths,
-        readAt: io.readAt,
-      })
-    }
   } catch {
     return current.targets
   }
@@ -122,7 +109,7 @@ export async function selectRelease({ manual, forceBackend, revision }, io) {
   const targets =
     !backend || (manual && forceBackend)
       ? current.targets
-      : await selectChangedFunctions(backend, current, revision, io)
+      : await selectChangedFunctions(backend, current, io)
   const functions = targets.map(({ slug, config }) => ({
     slug,
     verifyJwt: config.verify_jwt ?? true,

@@ -152,7 +152,7 @@ The **Pages quality and routing** check passes when selected quality work succee
 
 Every push to `main` enters verification and release selection. Pages and Supabase use separate deployment histories. A successful backend job records a verified Supabase baseline after all selected functions pass. A run that skips the backend job leaves that baseline in place, even when Pages publishes. If the latest backend attempt failed or its status or Git comparison is unavailable, select every eligible function. This also repairs a partial release after a revert. The first release without a verified baseline uses the same full selection. A frontend-only change with a verified backend reuses it. Changes to `deploy-pages.yml` select both releases.
 
-Changes to the Edge Functions manifest or pnpm lockfile compare the asset generator commands, Node settings and resolved Zod inputs. A confirmed generator change selects the Quran reader. If the comparison fails, select all eligible functions.
+The Reader asset build uses the Edge Functions manifest and the workspace lockfile. A change to either file selects the Reader even when only a frontend dependency changed. A workspace lockfile change also selects Pages. Other functions still follow their own inputs.
 
 The shared Pages workflow downloads the Prototype output to `apps/prototype/dist` and the embedded catalogue to `dist/storybook/` beneath it. Both downloads use artifact IDs from the same run's build jobs. If a verification retry needs an expired intermediate artifact, rerun all jobs to rebuild both outputs. The assembly job runs the existing API documentation tests and generates the approved reference under `dist/api-docs/` using its frozen viewer install. Keep `install-scope: pages` in the assembly job because the OpenAPI generator imports `zod-openapi` from the workspace root. The assembly compares the generated public contract with the published
 OpenAPI JSON using the checksum-pinned oasdiff CLI. An error blocks the
@@ -172,7 +172,9 @@ For local verification, [install the API reference viewer](../../supabase/functi
 
 Before publishing: install Chromium with `pnpm --filter prototype exec playwright install --with-deps chromium`, run `pnpm build:pages`, then `pnpm test:pages`. For an existing public deployment, run `PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm test:pages`; no local server or build runs, and the fixture and failure-interception cases described above still apply. Record the commit SHA, Pages run and hosted result on #33. The first hosted check passed on 2026-11-02 for commit `8a5706d` ([Pages run](https://github.com/usmaanalii/personal-tools/actions/runs/41484993463)); root Quick access now includes the verified Storybook URL.
 
-If a release stops because `main` has advanced, check whether the queued run for the current revision completes the required deployment and verification before starting manual recovery.
+Every queued push still runs its selected checks. If a newer commit reaches `main` before selection or by the end of quality checks, the older push records a skip in the job summary and leaves both production environments untouched. A failed GitHub lookup still fails the run.
+
+Once a production job starts, each write still requires the current revision. If `main` advances at this stage, the run can fail after some functions have changed. Check the release summary and the next run for the current revision before starting manual recovery.
 
 To recover Pages, fix or revert the change through the approved commit and push workflow, or start a fresh dispatch on `main`. Keep Prototype and Storybook together. Check the public routes after release. A failed prepublication run leaves the previous Pages deployment serving.
 

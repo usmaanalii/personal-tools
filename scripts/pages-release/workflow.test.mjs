@@ -387,6 +387,8 @@ function buildSelectionRepository(t) {
 function getProductionSelection({
   cwd,
   sha,
+  mainSha = sha,
+  command = 'select',
   event,
   verifiedSha,
   failedBackendSha,
@@ -409,7 +411,7 @@ function getProductionSelection({
     const backendAttempt = ${backendAttempt};
     const server = setupServer(
       http.get(repository + "/git/ref/heads/main", () =>
-        HttpResponse.json({ object: { sha: "${sha}" } })),
+        HttpResponse.json({ object: { sha: "${mainSha}" } })),
       http.get(repository + "/deployments", ({ request }) => {
         const pages = new URL(request.url).searchParams.get("environment") === "github-pages";
         const sha = pages ? baseline : backendAttempt;
@@ -423,7 +425,7 @@ function getProductionSelection({
         HttpResponse.json({ jobs: [{ name: "playwright", conclusion: "success" }] })),
     );
     server.listen({ onUnhandledFrame: "error" });
-    process.argv[2] = "select";
+    process.argv[2] = "${command}";
     try { await import("./scripts/pages-release/ci.mjs"); }
     finally { server.close(); }
   `,
@@ -476,6 +478,40 @@ function configureReleaseTarget({ cwd, git }) {
 
   return { slug, entrypoint }
 }
+
+test('a superseded push selects verification and skips both releases', (t) => {
+  const { cwd, git } = buildSelectionRepository(t)
+  configureReleaseTarget({ cwd, git })
+  const sha = git('rev-parse', 'HEAD')
+
+  const { selection, summary } = getProductionSelection({
+    cwd,
+    sha,
+    mainSha: 'b'.repeat(40),
+    event: 'push',
+  })
+
+  assert.equal(selection.get('verify_functions'), 'true')
+  assert.equal(selection.get('verify_pages'), 'true')
+  assert.equal(selection.get('backend'), 'false')
+  assert.equal(selection.get('pages'), 'false')
+  assert.match(summary, /superseded/i)
+})
+
+test('production eligibility excludes a push superseded during verification', (t) => {
+  const { cwd } = buildSelectionRepository(t)
+
+  const { selection, summary } = getProductionSelection({
+    cwd,
+    sha: 'a'.repeat(40),
+    mainSha: 'b'.repeat(40),
+    event: 'push',
+    command: 'eligible',
+  })
+
+  assert.equal(selection.get('eligible'), 'false')
+  assert.match(summary, /superseded/i)
+})
 
 test('the production selector emits the configured targets from the checked-out commit', (t) => {
   const { cwd, git } = buildSelectionRepository(t)
