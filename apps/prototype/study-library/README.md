@@ -34,8 +34,10 @@ To delete an entry, open it and tap **Remove question**. Tap **Undo removal** be
 
 1. Ask the assistant with ChatGPT history access to “Collect my Qaf project for Study Library”. It should prepare a [private Qaf history file](reference.md#prepare-qaf-history-on-request) on request only. Keep it private. The file can contain all accessible conversations in that project.
 2. In **Library**, open **Import Qaf chats** and choose the file. Select conversations to preview. Check the original edition and the page matches in the current Mushaf.
-3. Expand each answer to check sources and visuals. An image description cannot restore the original file. A draft or rejected turn cannot be saved. Select the parent before saving a new follow-up or correction with it.
+3. Expand each answer to check sources and visuals. Supplied screenshots appear at the end of the answer. Image search descriptions stay separate. A draft or rejected turn cannot be saved. Select the parent before saving a new follow-up or correction with it.
 4. Tick the turns to keep and tap **Save selected turns**. Check the totals and use **Retry failed turns** after a failure. **Clear preview** removes the file from the form. It leaves the file on your device and keeps saved questions.
+
+Repeated imports skip saved turns, even when the new file contains more images.
 
 ![Mobile preview with one synthetic Arabic question selected and its follow-up unchecked](screenshots/qaf-history.png)
 

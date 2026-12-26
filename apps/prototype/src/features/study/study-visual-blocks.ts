@@ -42,9 +42,11 @@ const suppliedVisualSchema = z
       block.rows.every((row) => row.length === block.columns.length),
   )
 
+export const attachedImageSchema = image.extend({ attachment: imageDataSchema })
+
 export const visualBlockSchema = z.discriminatedUnion('kind', [
   ...blockSchemas,
-  image.extend({ attachment: imageDataSchema.optional() }),
+  attachedImageSchema.partial({ attachment: true }),
 ])
 
 export type VisualBlock = z.infer<typeof visualBlockSchema>

@@ -241,7 +241,8 @@ export function StudyHistoryForm({
 
       <p>
         Choose a private file prepared from the Qaf project. Citations are
-        unchecked. Qaf tool history and original images are unavailable.
+        unchecked. The file includes only images added separately. Qaf tool
+        history is unavailable.
       </p>
 
       <label className="grid min-w-0 gap-2 py-2">

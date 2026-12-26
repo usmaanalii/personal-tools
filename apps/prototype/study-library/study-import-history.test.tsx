@@ -19,7 +19,13 @@ import {
   type StudyQuestion,
 } from '@prototype/src/features/study/study-question-client'
 
-function buildHistory(question = 'ما البداية؟') {
+import type { z } from 'zod'
+import type { attachedImageSchema } from '@prototype/src/features/study/study-visual-blocks'
+
+function buildHistory(
+  question = 'ما البداية؟',
+  images?: readonly z.infer<typeof attachedImageSchema>[],
+) {
   const turn = {
     id: 'opening',
     kind: 'Question',
@@ -39,6 +45,7 @@ function buildHistory(question = 'ما البداية؟') {
         turns: [
           {
             ...turn,
+            images,
             answer:
               '## ١\\. المقارنة\n\n**بِسْمِ** urlكتاب، ص١https://qaf.ai/ar/passages/example\n\n---\n\n| كلمة | موضع |\n| --- | --- |\n| بسم | أول |\n\nالخلاصة\nimage_group{"query":["a book"]}',
           },
@@ -360,6 +367,49 @@ it('clears the selected history and returns focus to the file picker', async () 
   ).not.toBeInTheDocument()
 })
 
+function mockSavedTurns() {
+  const saved: StudyQuestion[] = []
+  server.use(
+    http.get(questions, () => HttpResponse.json(saved)),
+    http.post(questions, async ({ request }) => {
+      const row = questionSchema.parse(await request.json())
+      saved.push(row)
+
+      return HttpResponse.json([row], { status: 201 })
+    }),
+  )
+
+  return saved
+}
+
+it('previews a supplied screenshot and saves it with the confirmed turn', async () => {
+  const image: z.infer<typeof attachedImageSchema> = {
+    kind: 'image',
+    label: 'لقطة شاشة',
+    description: 'مقارنة الآيتين',
+    attachment: 'data:image/jpeg;base64,/9j/2Q==',
+  }
+
+  const saved = mockSavedTurns()
+  const user = await previewHistory(buildHistory(undefined, [image]))
+
+  await user.click(
+    await screen.findByText('Read answer and sources for turn 1'),
+  )
+
+  const screenshot = screen.getByRole('img', { name: image.description })
+  expect(screenshot).toBeVisible()
+  expect(screenshot).toHaveAttribute('src', image.attachment)
+
+  await user.click(screen.getByRole('checkbox', { name: 'Include turn 1' }))
+  await user.click(screen.getByRole('button', { name: 'Save selected turns' }))
+
+  expect(
+    await screen.findByText('1 saved · 0 skipped · 0 failed'),
+  ).toBeVisible()
+  expect(saved[0]?.capture_details?.blocks).toContainEqual(image)
+})
+
 it('saves only confirmed turns with their source and parent, then skips them on repeat', async () => {
   const saved = new Map<string, StudyQuestion>()
   server.use(
@@ -427,16 +477,7 @@ it('saves only confirmed turns with their source and parent, then skips them on 
 it('keeps the full Arabic prompt in the saved note when the question exceeds the title limit', async () => {
   const longPrompt = `${'س'.repeat(questionLimit)}؟`
   const history = buildHistory(longPrompt)
-  const saved: StudyQuestion[] = []
-  server.use(
-    http.get(questions, () => HttpResponse.json(saved)),
-    http.post(questions, async ({ request }) => {
-      const row = questionSchema.parse(await request.json())
-      saved.push(row)
-
-      return HttpResponse.json([row], { status: 201 })
-    }),
-  )
+  const saved = mockSavedTurns()
 
   const user = await previewHistory(history)
 

@@ -47,7 +47,7 @@ export function QafAnswer({
 }) {
   return (
     <div
-      className="min-w-0 space-y-3 wrap-anywhere text-start leading-relaxed"
+      className="min-w-0 space-y-3 wrap-anywhere text-start leading-relaxed [&_figure_img]:max-h-none [&_figure_img]:mx-auto"
       dir="auto"
     >
       {renderStudyAids(text.replaceAll('\r\n', '\n'), (source) => (

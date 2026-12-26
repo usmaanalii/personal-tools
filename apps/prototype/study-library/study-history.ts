@@ -19,7 +19,10 @@ import {
   questionLimit,
   questionSchema,
 } from '@prototype/src/features/study/study-question-client'
-import type { VisualBlock } from '@prototype/src/features/study/study-visual-blocks'
+import {
+  attachedImageSchema,
+  type VisualBlock,
+} from '@prototype/src/features/study/study-visual-blocks'
 
 const identifier = z.string().trim().min(1).max(questionLimit)
 const conversationSchema = z.object({
@@ -44,6 +47,7 @@ const turnSchema = z.object({
   references: z.string().array(),
   kind: z.enum(['Question', 'Follow-up', 'Correction', 'Review']),
   parentId: identifier.optional(),
+  images: attachedImageSchema.array().default([]),
 })
 
 function getCells(line: string) {
@@ -90,7 +94,7 @@ function getVisuals(answer: string) {
   })
 }
 
-function getAnswer(answer: string) {
+function getAnswer({ answer, images }: z.infer<typeof turnSchema>) {
   const citations = Array.from(
     answer.matchAll(/url([^]+)([^]+)/gu),
     ([, label, url]) => ({ label, url: citationUrlSchema.parse(url) }),
@@ -116,7 +120,7 @@ function getAnswer(answer: string) {
     text,
     urls,
     works: [...new Set(works)],
-    blocks: getVisuals(labelled),
+    blocks: [...getVisuals(labelled), ...images],
   }
 }
 
@@ -166,7 +170,7 @@ export async function previewConversation(
         return { number, message: `Manual review · ${turn.question}` }
 
       try {
-        const answer = getAnswer(turn.answer)
+        const answer = getAnswer(turn)
         const passages = await Promise.all(
           [...new Set(turn.references)].map(locate),
         )
