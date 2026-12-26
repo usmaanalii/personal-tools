@@ -42,7 +42,7 @@ This file owns rules shared by the personal-tools workspace. App-specific additi
 
 ## Dependabot workflow
 
-- Check whether dependency PRs overlap before merging; consolidate distinct, compatible updates into one PR when that simplifies review.
+- Check dependency PRs for overlap and consolidate compatible updates when that simplifies review. Before merging a consolidated PR, recheck each original Dependabot PR's current diff and target versions because Dependabot can update it while the replacement is in review. Close an original PR only after verifying its current update is included in the merged changes.
 - For pnpm dependency bumps, update `pnpm-lock.yaml` with the manifest. CI uses `pnpm install --frozen-lockfile`, so a manifest-only bump fails.
 - When GitHub connector write actions return 403, use the authenticated `gh` CLI for PR creation and merge if available.
 - Prefer Dependabot’s native daily `multi-ecosystem-groups` for one scheduled PR across package ecosystems and directories; use a custom GitHub Actions job only when native grouping cannot meet the workflow.
