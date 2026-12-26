@@ -1,4 +1,5 @@
 import { type ComponentProps, useEffect, useRef, useState } from 'react'
+import type { DeletionVerificationFailure } from '@scratch-pages/api-contracts/account-deletion'
 import type { Auth, EmailLinkAuth, Session } from '@scratch-pages/auth'
 import {
   AccountDeletionDialog,
@@ -15,7 +16,18 @@ export type DeletionCallbackResult =
       readonly intent: string
       readonly accountId: string
     }
-  | { readonly status: 'invalid' }
+  | { readonly status: DeletionVerificationFailure }
+
+const verificationErrors: Readonly<
+  Record<DeletionVerificationFailure, string>
+> = {
+  invalid:
+    'This deletion link is invalid or expired. Request a new link from your account.',
+  unavailable:
+    'We couldn’t verify this deletion link. Request a new link from your account later.',
+  'rate-limited':
+    'Too many verification attempts. Wait before requesting a new link from your account.',
+}
 
 type Operation = 'sign-in' | 'sign-out'
 type AccountAction = {
@@ -175,12 +187,10 @@ export function ReaderAccount({
         {deletionReturn === 'pending' && (
           <p role="status">Verifying account deletion link…</p>
         )}
-        {deletionReturn !== 'pending' &&
-          deletionReturn?.status === 'invalid' && (
-            <p role="alert">
-              This deletion link is invalid or expired. Request a new link from
-              your account.
-            </p>
+        {deletionReturn &&
+          deletionReturn !== 'pending' &&
+          deletionReturn.status !== 'verified' && (
+            <p role="alert">{verificationErrors[deletionReturn.status]}</p>
           )}
         {deleted && (
           <p role="status" tabIndex={-1} ref={deletedMessage}>

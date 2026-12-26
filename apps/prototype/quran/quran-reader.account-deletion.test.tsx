@@ -249,6 +249,40 @@ it('reports a pending deletion without offering another confirmation', async () 
   expect(confirmation).toHaveBeenCalledExactlyOnceWith('')
 })
 
+it.each([
+  [
+    503,
+    'We couldn’t verify this deletion link. Request a new link from your account later.',
+  ],
+  [
+    429,
+    'Too many verification attempts. Wait before requesting a new link from your account.',
+  ],
+])(
+  'shows recovery advice without confirmation after verification HTTP %i',
+  async (status, message) => {
+    const config = await signInForAccountDeletion()
+    server.use(
+      http.post(
+        `${config.supabaseUrl}/functions/v1/account-deletion/v1/intents/${deletionIntent}/verify`,
+        () => HttpResponse.json({ status: 'verified' }, { status }),
+      ),
+    )
+
+    window.history.replaceState(
+      {},
+      '',
+      `/quran/?deletion_intent=${deletionIntent}&code=proof-fixture`,
+    )
+
+    render(<App auth={createSupabaseAuth(config)} />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(window.location.search).toBe('')
+  },
+)
+
 it('offers a fresh request when a deletion link has expired', async () => {
   const config = await signInForAccountDeletion()
   window.history.replaceState(

@@ -556,6 +556,8 @@ The Pages workflow enables deletion for production builds on `main` and checks t
 
 In the reader, sign in and choose **Delete account**. Send a verification link and open it in the browser that sent it. The link opens the final confirmation. Cancelling invalidates the request. A successful deletion ends the browser session and returns you to guest reading. A pending deletion is shown as pending while the server outcome is unresolved.
 
+If the link is invalid or expired, request a new one from your account. If verification is unavailable or you’ve made too many attempts, wait before requesting another link. Only a verified response for the current account opens confirmation.
+
 The reader auth browser tests check the callback at the static Pages path, keyboard focus and dialog fit with HTTP fixtures. For a live check, use disposable accounts and an isolated Supabase project with mail delivery. Verify cancellation, a successful deletion and rejection of the deleted account's old session. Record hosted deletion results in [#113](https://github.com/usmaanalii/personal-tools/issues/113).
 
 ## Quran API setup

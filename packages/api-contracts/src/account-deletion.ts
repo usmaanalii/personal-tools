@@ -25,6 +25,25 @@ export const AccountDeletionVerifiedSchema = z.strictObject({
   status: z.literal('verified'),
 })
 
+export type DeletionVerificationFailure =
+  | 'invalid'
+  | 'rate-limited'
+  | 'unavailable'
+
+export async function readDeletionVerification(
+  response: Response,
+): Promise<'verified' | DeletionVerificationFailure> {
+  if (response.status === 409) return 'invalid'
+  if (response.status === 429) return 'rate-limited'
+  if (response.status !== 200) return 'unavailable'
+
+  const body: unknown = await response.json().catch(() => undefined)
+
+  return AccountDeletionVerifiedSchema.safeParse(body).success
+    ? 'verified'
+    : 'unavailable'
+}
+
 export const AccountDeletionCancelledSchema = z.strictObject({
   status: z.literal('cancelled'),
 })

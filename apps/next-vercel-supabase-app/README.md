@@ -145,6 +145,8 @@ keeps the app session and opens the final confirmation. Cancelling invalidates
 the request. Confirmed deletion clears both app session cookies and returns the
 user to the connection lab with guest navigation. An unresolved result appears as pending.
 
+An invalid or expired link needs a fresh request. If verification is unavailable or you’ve made too many attempts, wait before requesting a new link from Profile. Only a verified response sets a proof cookie.
+
 Enable the feature on the Next.js server with `ACCOUNT_DELETION_ENABLED=true`.
 Set the Edge Function's `ACCOUNT_DELETION_NEXT_CALLBACK` to
 `<AUTH_ORIGIN>/auth/account-deletion/callback`. Configure the exact path and

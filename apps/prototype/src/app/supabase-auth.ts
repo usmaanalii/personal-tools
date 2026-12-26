@@ -1,8 +1,9 @@
 import {
   type AccountDeletionCommand,
   AccountDeletionCancelledSchema,
+  AccountDeletionIntentParamsSchema,
   AccountDeletionSentSchema,
-  AccountDeletionVerifiedSchema,
+  readDeletionVerification,
   buildAccountDeletionRequest,
 } from '@scratch-pages/api-contracts/account-deletion'
 import { AuthClient } from '@supabase/auth-js'
@@ -97,14 +98,17 @@ export function createSupabaseAuth({
     intent: string,
     code: string,
   ): Promise<DeletionCallbackResult> {
+    if (!AccountDeletionIntentParamsSchema.shape.id.safeParse(intent).success)
+      return { status: 'invalid' }
+
     const { response, accountId } = await requestDeletion({
       action: 'verify',
       intent,
       code,
     })
-    if (response.status !== 200) return { status: 'invalid' }
+    const status = await readDeletionVerification(response)
 
-    AccountDeletionVerifiedSchema.parse(await response.json())
+    if (status !== 'verified') return { status }
 
     return { status: 'verified', intent, accountId }
   }
@@ -167,7 +171,7 @@ export function createSupabaseAuth({
           deletionCallback:
             accountDeletionEnabled && proof
               ? verifyDeletion(proof.intent, proof.code).catch(() => ({
-                  status: 'invalid',
+                  status: 'unavailable',
                 }))
               : Promise.resolve({ status: 'invalid' }),
         }
