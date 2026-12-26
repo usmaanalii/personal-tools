@@ -214,7 +214,7 @@ it('offers a retry when the lookup returns a different root', async () => {
   ).toBeVisible()
 })
 
-it('shows the dictionary evidence for each analysis at one word position', async () => {
+it('reports one Corpus occurrence with dictionary evidence for both analyses', async () => {
   serveLookup(
     'word',
     'فَإِمَّا',
@@ -256,6 +256,8 @@ it('shows the dictionary evidence for each analysis at one word position', async
   )
 
   const first = await screen.findByRole('group', { name: 'Corpus segment 2' })
+
+  expect(screen.getByRole('status')).toHaveTextContent(/^1 Corpus occurrence$/)
   expect(within(first).getByText('Lane: No indexed match')).toBeVisible()
   expect(
     within(first).getByText('Mufradāt: Temporarily unavailable'),
@@ -263,6 +265,54 @@ it('shows the dictionary evidence for each analysis at one word position', async
   const second = screen.getByRole('group', { name: 'Corpus segment 3' })
   expect(within(second).getByText('Lane: No lexical key')).toBeVisible()
   expect(within(second).getByText('Mufradāt: No lexical key')).toBeVisible()
+})
+
+it('keeps earlier occurrences and offers retry when a page points back to an earlier cursor', async () => {
+  const query = 'كان'
+
+  function buildPage(verse: number, nextCursor: string) {
+    return HttpResponse.json({
+      mode: 'word',
+      total: 4,
+      nextCursor,
+      items: [
+        { chapter: 2, verse, position: 1, spelling: query, analyses: [] },
+      ],
+    } satisfies CoveragePageResponse)
+  }
+
+  serveLookup('word', query, (cursor) => {
+    switch (cursor) {
+      case null:
+        return buildPage(2, 'second')
+      case 'second':
+        return buildPage(3, 'third')
+      case 'third':
+        return buildPage(4, 'second')
+      default:
+        return new HttpResponse(null, { status: 400 })
+    }
+  })
+
+  const user = userEvent.setup()
+  render(<QuranDataCoverage />)
+  await user.type(
+    screen.getByRole('textbox', { name: 'Arabic query' }),
+    `${query}{Enter}`,
+  )
+
+  const more = { name: 'Load more occurrences' }
+  await user.click(await screen.findByRole('button', more))
+  await screen.findByText('2:3, word 1')
+
+  await user.click(screen.getByRole('button', more))
+
+  expect(
+    await screen.findByRole('button', { name: 'Retry loading more' }),
+  ).toBeVisible()
+  expect(screen.getByText('2:2, word 1')).toBeVisible()
+  expect(screen.getByText('2:3, word 1')).toBeVisible()
+  expect(screen.queryByText('2:4, word 1')).not.toBeInTheDocument()
 })
 
 it.each([

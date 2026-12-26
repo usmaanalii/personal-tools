@@ -13,11 +13,11 @@
 
 1. Scroll to **Lookup**. Choose **Word form**, enter `أظلم` in **Arabic query** and tap the magnifying glass.
 2. Read the chapter, verse and word number beside each match. Check each segment for its root, lemma and dictionary matches.
-3. Tap **Load more occurrences** when available. If a page fails, retry to keep the earlier results.
+3. Tap **Load more occurrences** when available. If a page fails or points back to an earlier page, tap **Retry loading more** to keep the earlier results or **Restart lookup** to begin again.
 
 ![Sample lookup showing the position, root and dictionary matches for أظلم](screenshots/lookup.png)
 
-The example uses a single sample result. Live totals can differ.
+The example shows **1 Corpus occurrence** using sample data. Live totals can differ.
 
 ## Check a root across spellings
 

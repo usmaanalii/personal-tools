@@ -10,7 +10,10 @@ import {
 import { lookupCoverage } from '../src/features/quran/quran-api'
 
 type LookupQuery = Pick<CoverageLookupRequest, 'mode' | 'query'>
-type WordResult = Extract<CoveragePageResponse, { mode: 'word' }>
+type WordResult = Extract<CoveragePageResponse, { mode: 'word' }> & {
+  readonly cursors: readonly string[]
+}
+type LookupResult = WordResult | Extract<CoveragePageResponse, { mode: 'root' }>
 type Continuation = {
   request: { mode: 'word'; query: string; cursor: string }
   previous: WordResult
@@ -20,14 +23,14 @@ type LookupAttempt = { request: LookupQuery; previous?: never } | Continuation
 type LookupState =
   | { status: 'idle' | 'invalid' }
   | { status: 'pending'; attempt: LookupAttempt }
-  | { status: 'ready'; result: CoveragePageResponse; submitted: LookupQuery }
+  | { status: 'ready'; result: LookupResult; submitted: LookupQuery }
   | { status: 'page_failed'; attempt: Continuation }
   | { status: 'failed'; submitted: LookupQuery }
 
 function parseLookupPage(
   { request, previous }: LookupAttempt,
   next: CoveragePageResponse,
-): CoveragePageResponse {
+): LookupResult {
   if (next.mode === 'root') return next
 
   if (next.nextCursor !== null)
@@ -35,10 +38,11 @@ function parseLookupPage(
 
   const items = [...(previous?.items ?? []), ...next.items]
   const positions = new Set(items.map(occurrenceKey))
+  const cursors = previous ? [...previous.cursors, request.cursor] : []
 
   if (
-    (previous &&
-      (next.total !== previous.total || next.nextCursor === request.cursor)) ||
+    (previous && next.total !== previous.total) ||
+    (next.nextCursor && cursors.includes(next.nextCursor)) ||
     positions.size !== items.length ||
     (next.total > 0 && next.items.length === 0) ||
     items.length > next.total ||
@@ -47,7 +51,7 @@ function parseLookupPage(
     throw new Error('The lookup page is invalid.')
   }
 
-  return { ...next, items }
+  return { ...next, items, cursors }
 }
 
 function getLookupResult(state: LookupState) {
@@ -69,6 +73,7 @@ function lookupStatus(state: LookupState) {
     case 'ready': {
       const { result } = state
       if (result.total === 0) return 'No Corpus occurrences found.'
+      if (result.total === 1) return '1 Corpus occurrence'
 
       const count = `${result.total} Corpus occurrences`
       if (result.mode === 'word' && result.items.length < result.total)
