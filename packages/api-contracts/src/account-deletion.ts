@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 export const accountDeletionFunction = 'account-deletion'
 export const accountDeletionIntentsPath = '/v1/intents'

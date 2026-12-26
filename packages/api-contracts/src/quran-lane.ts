@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { ExactDictionaryRequestSchema } from './quran-dictionary-request.ts'
 
 export const LaneEntryIdSchema = z.string().regex(/^n\d+$/)

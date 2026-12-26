@@ -52,6 +52,8 @@ Keep provider and storage formats in their adapters. Validate responses at the c
 
 ## Verification and deployment
 
+Use `import * as z from 'zod'` when adding schemas here. In isolated Reader and Learning builds, esbuild retained unused locales with `import { z } from 'zod'`. Vite produced identical bundles with both forms.
+
 From the repository root:
 
 ```sh
