@@ -57,7 +57,7 @@ Shared components and tokens select both apps. Check exact story and configurati
 
 ## Shared API contracts
 
-Contract edits select both apps and function checks. The integration job runs selected Vitest suites and [frozen Deno checks](../../supabase/functions/package.json). Function-only test edits can reuse a verified deployment. [Change an operation](../../supabase/functions/README.md#change-an-operation) before adding or retiring a route.
+Contract edits select both apps and function checks. The integration job runs [consumer bundle checks](../../packages/api-contracts/README.md#verification-and-deployment) with the function suite, selected Vitest suites and [frozen Deno checks](../../supabase/functions/package.json). Function-only test edits can reuse a verified deployment. [Change an operation](../../supabase/functions/README.md#change-an-operation) before adding or retiring a route.
 
 ## Combined Pages artifact and Storybook
 

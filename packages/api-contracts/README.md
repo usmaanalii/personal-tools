@@ -52,6 +52,10 @@ Keep provider and storage formats in their adapters. Validate responses at the c
 
 ## Verification and deployment
 
+Run `pnpm --filter @scratch-pages/api-contracts test` to build three small browser consumers in memory. The [bundle tests](consumer-bundles.test.mjs) import verse pages, learned-word status, and both together through the package exports. Each run reports the gzipped size of each minified esbuild bundle in bytes. Size changes alone never fail the build.
+
+Each build checks which modules esbuild reads. Reader and Learning each allow their own schema file and Zod. The combined build allows both schema files and Zod. If a check fails, review the unexpected imports before allowing another module.
+
 Use `import * as z from 'zod'` when adding schemas here. In isolated Reader and Learning builds, esbuild retained unused locales with `import { z } from 'zod'`. Vite produced identical bundles with both forms.
 
 From the repository root:
