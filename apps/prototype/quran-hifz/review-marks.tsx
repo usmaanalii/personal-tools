@@ -72,10 +72,16 @@ export function ReviewMarks({
   }>()
   const total = getEventTotal(draft)
   const completion = useRef<HTMLParagraphElement>(null)
+  const back = useRef<HTMLButtonElement>(null)
   const started = useRef(false)
 
   useLayoutEffect(() => {
-    if (finished && started.current) completion.current?.focus()
+    if (!finished || !started.current) return
+
+    const active = document.activeElement
+
+    if (active === document.body || active === back.current)
+      completion.current?.focus()
   }, [finished])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -102,6 +108,7 @@ export function ReviewMarks({
         type="button"
         className={backButton}
         aria-label="Back to Today"
+        ref={back}
         aria-disabled={status === 'saving' && !finished}
         onClick={() => {
           if (status !== 'saving' || finished) onBack()

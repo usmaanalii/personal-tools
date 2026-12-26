@@ -346,6 +346,28 @@ it.each(['empty', 'populated'])(
   },
 )
 
+it('selects the saved entry without taking focus from the page menu', async () => {
+  const pending = Promise.withResolvers<Response>()
+  server.use(
+    http.get(endpoint, () => bookResponse([])),
+    http.post(endpoint, () => pending.promise),
+  )
+
+  const { user } = openBook()
+  await user.click(await screen.findByRole('button', { name: 'New page' }))
+  await user.type(screen.getByLabelText('Page'), '2')
+  await user.click(await screen.findByRole('button', { name: 'Start today' }))
+  const menu = screen.getByRole('button', { name: 'Page menu' })
+  menu.focus()
+
+  pending.resolve(new HttpResponse(null, { status: 201 }))
+
+  expect(
+    await screen.findByRole('button', { name: 'Page 2', pressed: true }),
+  ).toBeVisible()
+  expect(menu).toHaveFocus()
+})
+
 it('explains invalid pages, clears old boundaries and returns focus when cancelled', async () => {
   server.use(http.get(endpoint, () => bookResponse([])))
 

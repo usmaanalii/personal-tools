@@ -16,7 +16,9 @@ Use **Next week** and **Previous week** to follow a passage. Recite daily on day
 
 **Recitations** lists every reading due today or overdue, even on a rest day. If you miss Monday, Tuesday shows both readings for the same passage. Completing either one leaves Wednesday’s schedule unchanged.
 
-Enter a mistake count or leave it blank for zero, then choose **Complete**. The calendar returns to the passage and shows the count and local completion date under the original scheduled date. If the save fails, **Retry save** keeps the count you entered. If the first request already succeeded, the ledger shows the count saved by that request.
+Enter a mistake count or leave it blank for zero, then choose **Complete**. The calendar shows the count and local completion date under the original scheduled date. It returns to the saved passage unless you’ve moved to another control. If you select a different page while saving, that page stays selected.
+
+If the save fails, **Retry save** keeps the count you entered. If the first request already succeeded, the ledger shows the count saved by that request. If you move focus to the page menu while the book reloads or saves an entry, focus stays there.
 
 ## Set up and verify saves
 

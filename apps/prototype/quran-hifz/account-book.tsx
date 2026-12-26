@@ -31,8 +31,9 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
   useLayoutEffect(() => {
     if (!pages || !retrying.current) return
 
-    heading.current?.focus()
     retrying.current = false
+
+    if (document.activeElement === document.body) heading.current?.focus()
   }, [pages])
 
   useLayoutEffect(() => {
@@ -58,7 +59,6 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
           throw new Error('Missing saved recitation')
 
         queryClient.setQueryData(book.queryKey, updated)
-        setSelection(key)
       },
     },
     queryClient,

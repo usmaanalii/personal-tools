@@ -89,11 +89,13 @@ export function WeeklyCalendar({
   }
 
   useLayoutEffect(() => {
-    if (focusRow) row.current?.focus()
+    if (focusRow && document.activeElement === document.body)
+      row.current?.focus()
   }, [focusRow])
 
   useLayoutEffect(() => {
-    if (save.isSuccess) row.current?.focus()
+    if (save.isSuccess && document.activeElement === document.body)
+      row.current?.focus()
   }, [save.isSuccess])
 
   return (
@@ -213,7 +215,10 @@ export function WeeklyCalendar({
         pages={pages}
         today={today}
         save={save}
-        onSaved={setAnchor}
+        onSaved={(record, date) => {
+          onSelect(record)
+          setAnchor(date)
+        }}
       />
     </>
   )

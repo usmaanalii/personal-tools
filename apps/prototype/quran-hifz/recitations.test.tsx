@@ -176,6 +176,26 @@ it('restores the ledger and focuses Today after retrying the history load', asyn
   expect(screen.getByRole('heading', { name: 'Today' })).toHaveFocus()
 })
 
+it('keeps focus on the page menu when the book loads after a retry', async () => {
+  const pending = Promise.withResolvers<Response>()
+  server.use(
+    http.get(endpoint, () => new HttpResponse(null, { status: 503 }), {
+      once: true,
+    }),
+    http.get(endpoint, () => pending.promise),
+  )
+
+  const { user } = openBook()
+  await user.click(await screen.findByRole('button', { name: 'Retry' }))
+  const menu = screen.getByRole('button', { name: 'Page menu' })
+  menu.focus()
+
+  pending.resolve(bookResponse([]))
+
+  expect(await screen.findByText('No pages in your book yet')).toBeVisible()
+  expect(menu).toHaveFocus()
+})
+
 it('retains the count after a lost response and shows the original saved result on retry', async () => {
   setToday('2026-12-22')
   const page = buildBookPage()
@@ -225,6 +245,54 @@ it('retains the count after a lost response and shows the original saved result 
     expect.objectContaining({ scheduled_date: '2026-12-21', mistakes: 3 }),
     expect.objectContaining({ scheduled_date: '2026-12-21', mistakes: 4 }),
   ])
+})
+
+it('keeps the newly selected page focused when a previous recitation finishes saving', async () => {
+  setToday('2026-12-21')
+  const first = buildBookPage()
+  const next = buildBookPage({
+    page: 3,
+    first_aayah: [2, 6],
+    last_aayah: [2, 16],
+  })
+
+  const pending = Promise.withResolvers<Response>()
+  const read = http.get(endpoint, () => bookResponse([first, next]), {
+    once: true,
+  })
+
+  server.use(
+    read,
+    http.post(completionsUrl, () => pending.promise),
+    http.get(endpoint, () =>
+      bookResponse([
+        {
+          ...first,
+          completions: [
+            {
+              scheduled_date: '2026-12-21',
+              completed_date: '2026-12-21',
+              mistakes: 0,
+            },
+          ],
+        },
+        next,
+      ]),
+    ),
+  )
+
+  const { user } = openBook()
+  await user.click(
+    await screen.findByRole('button', { name: /Complete .*Page 2/ }),
+  )
+
+  await user.click(screen.getByRole('button', { name: 'Page 3' }))
+  pending.resolve(new HttpResponse(null, { status: 201 }))
+
+  expect(await screen.findByText('Completed · 0 mistakes')).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'Page 3', pressed: true }),
+  ).toHaveFocus()
 })
 
 it('saves the earlier passage once when the reader taps twice', async () => {

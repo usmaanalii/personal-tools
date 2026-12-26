@@ -63,7 +63,7 @@ export function Recitations({
   readonly pages: readonly BookPage[]
   readonly today: string
   readonly save: CompletionSave
-  readonly onSaved: (date: string) => void
+  readonly onSaved: (record: BookPage, date: string) => void
 }) {
   const recitations = pages.flatMap((record) => {
     const repeated = hasRepeatedPassage(pages, record)
@@ -99,7 +99,8 @@ export function Recitations({
                 onSubmit={(event) => {
                   event.preventDefault()
 
-                  const fields = new FormData(event.currentTarget)
+                  const form = event.currentTarget
+                  const fields = new FormData(form)
 
                   save.mutate(
                     {
@@ -108,7 +109,17 @@ export function Recitations({
                       completed_date: today,
                       mistakes: Number(fields.get('mistakes')),
                     },
-                    { onSuccess: () => onSaved(date) },
+                    {
+                      onSuccess: () => {
+                        const activeElement = document.activeElement
+
+                        if (
+                          activeElement === document.body ||
+                          form.contains(activeElement)
+                        )
+                          onSaved(record, date)
+                      },
+                    },
                   )
                 }}
               >

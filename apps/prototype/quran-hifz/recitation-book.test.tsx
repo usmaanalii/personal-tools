@@ -207,6 +207,23 @@ it('shows saved mistakes, restores focus to the practice icon and keeps all stag
   ])
 })
 
+it('keeps focus on the page menu when a sample review finishes saving', async () => {
+  const pending = Promise.withResolvers<void>()
+  const user = userEvent.setup()
+  render(
+    <RecitationBook initialView="Review marks" save={() => pending.promise} />,
+  )
+
+  await user.click(screen.getByRole('button', { name: 'Confirm review' }))
+  const menu = screen.getByRole('button', { name: 'Page menu' })
+  menu.focus()
+
+  pending.resolve()
+
+  expect(await screen.findByText('Recitation recorded.')).toBeVisible()
+  expect(menu).toHaveFocus()
+})
+
 it('saves the review once when the reader confirms twice', async () => {
   const user = userEvent.setup()
   const pending = Promise.withResolvers<void>()
