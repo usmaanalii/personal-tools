@@ -31,7 +31,7 @@
 
 Follow the root test-allocation policy, with these Prototype-specific requirements:
 
-- When a Prototype acceptance criterion concerns how a calendar state renders, use a clearly labelled simulated date and verify the state in the dated cell with Playwright. Verify date calculations separately against confirmed examples when the criterion covers scheduling.
+- When a Prototype acceptance criterion concerns how a calendar state renders, use a clearly labelled simulated date and verify the state in the dated cell with Playwright. Verify date calculations separately against confirmed examples when the criterion covers scheduling. Provide manual QA steps that can be completed immediately. For date-dependent behaviour, use existing eligible records or simulated dates in automated tests. Avoid requiring the owner to wait for future dates unless live verification is an explicit acceptance criterion.
 - When a feature saves a learner’s local calendar date, verify that reopening it in a different time zone preserves the original date. Choose two time zones where the local dates differ during verification.
 - When adding searchable fields to a structured import, save and reopen an import, then search for text unique to each new field. Keep those terms out of the title and answer so a match proves the field is searchable.
 - When filtering paginated search results by Surah or passage range, test a query whose initial provider results all fall outside the selected range despite known matches within it. Verify that incomplete coverage cannot produce a false empty state.
