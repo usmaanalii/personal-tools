@@ -9,7 +9,7 @@ import { DraftForm, QuestionComparison } from './questions/draft-form'
 import { PrototypeTitleRow } from '../src/app/prototype-layout'
 import { z } from 'zod'
 import { Button } from '@scratch-pages/ui'
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { getSignInHref } from '../src/app/account-location'
 import { usePrototypeSession } from '../src/app/prototype-layout'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
@@ -112,6 +112,7 @@ function AccountStudy({
     () => new URLSearchParams(window.location.search).get('view') === 'library',
   )
   const notesHeading = useRef<HTMLHeadingElement>(null)
+  const pendingNotesFocus = useRef(false)
   const [open, setOpen] = useState<OpenQuestion>()
   const [libraryReturn, setLibraryReturn] = useState<OpenQuestion>()
   const [comparison, setComparison] = useState<DraftComparison>()
@@ -157,8 +158,9 @@ function AccountStudy({
 
   const removalActions = useQuestionRemoval({
     ...operations,
-    focusNotes: () =>
-      requestAnimationFrame(() => notesHeading.current?.focus()),
+    focusNotes: () => {
+      pendingNotesFocus.current = true
+    },
     reload: async () => {
       await reload()
     },
@@ -175,6 +177,14 @@ function AccountStudy({
       setLibrary(true)
     },
   })
+
+  useLayoutEffect(() => {
+    if (!pendingNotesFocus.current || removalActions.changingQuestions) return
+
+    pendingNotesFocus.current = false
+
+    if (document.activeElement === document.body) notesHeading.current?.focus()
+  }, [removalActions.changingQuestions])
 
   function closeQuestion() {
     if (!open) return

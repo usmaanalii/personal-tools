@@ -15,10 +15,16 @@ import {
 
 beforeEach(mockUnavailableStudyPage)
 
-it.each(['success', 'failure'])(
+it.each(['success', 'already deleted', 'failure'] as const)(
   'keeps focus in the second draft after a delayed removal (%s)',
   async (result) => {
     const first = buildSavedQuestion()
+    const responses = {
+      success: HttpResponse.json([first]),
+      'already deleted': HttpResponse.json([]),
+      failure: new HttpResponse(null, { status: 503 }),
+    }
+
     const second = buildQuestion({ question: 'Another question' })
     const pending = Promise.withResolvers<Response>()
     server.use(
@@ -34,17 +40,15 @@ it.each(['success', 'failure'])(
     const title = screen.getByRole('textbox', { name: 'Display title' })
     await user.type(title, 'Unsaved draft')
 
-    pending.resolve(
-      result === 'success'
-        ? HttpResponse.json([first])
-        : new HttpResponse(null, { status: 503 }),
-    )
+    pending.resolve(responses[result])
 
     await waitFor(() =>
       expect(
         screen.getByRole('button', { name: 'Remove question' }),
       ).toBeEnabled(),
     )
+    await new Promise(requestAnimationFrame)
+
     expect(title).toHaveFocus()
     expect(title).toHaveValue('Unsaved draft')
     expect(
@@ -53,7 +57,7 @@ it.each(['success', 'failure'])(
   },
 )
 
-it('disables removal of another question until undo finishes restoring the first', async () => {
+it('disables removal during undo and keeps focus in the second draft after restoration', async () => {
   const first = buildSavedQuestion()
   const second = { ...first, id: accountId, question: 'Another question' }
   const pending = Promise.withResolvers<Response>()
@@ -73,12 +77,20 @@ it('disables removal of another question until undo finishes restoring the first
   const remove = screen.getByRole('button', { name: 'Remove question' })
   expect(remove).toBeDisabled()
 
+  await user.click(screen.getByRole('button', { name: 'Edit question' }))
+  const title = screen.getByRole('textbox', { name: 'Display title' })
+  await user.type(title, 'Unsaved draft')
+
   pending.resolve(new HttpResponse(null, { status: 201 }))
 
   expect(
     await screen.findByRole('link', { name: first.question }),
   ).toBeVisible()
+  await new Promise(requestAnimationFrame)
+
   expect(remove).toBeEnabled()
+  expect(title).toHaveFocus()
+  expect(title).toHaveValue('Unsaved draft')
 })
 
 it('disables undo during a second removal and offers it again if removal fails', async () => {

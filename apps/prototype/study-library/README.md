@@ -12,6 +12,8 @@ After you save or cancel a draft, focus returns to the control that opened it un
 
 Select a word and choose whether to attach the question to that word or the whole aayah. Open **Library** for an unlinked question. An unanswered question can have a title, favourite, topics, a personal note and one described PNG, JPEG or WebP image up to 256 KiB. **Undo removal** is available in the current view.
 
+If you start editing another question while a removal or undo is in progress, you can keep typing in the draft when it finishes.
+
 If another device changes the answer, copy your draft, choose **Cancel edit** and reopen the editor to compare the latest text. Replacing an image in an import preview removes the previous attachment. If the replacement is invalid, choose another file or keep only the description.
 
 Page notes use the references on the visible Mushaf page. The same saved question can appear on any page covered by its confirmed passages. Word notes include the occurrence number. Use the library's Surah filter or search by a reference or a fragment of the title, original question, answer, personal note or image description.
