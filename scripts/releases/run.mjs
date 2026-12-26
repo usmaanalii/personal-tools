@@ -173,6 +173,10 @@ try {
       save()
       return data.id
     },
+    waitForDeployment: (id) =>
+      command([...cli, 'inspect', id, '--wait', '--timeout', '10m'], {
+        authenticated: true,
+      }),
     deployment: async (id) => {
       if (!/^dpl_[\w]+$/.test(id)) throw new Error('Invalid deployment ID')
       const data = await vercelMetadata(`/v13/deployments/${id}`)

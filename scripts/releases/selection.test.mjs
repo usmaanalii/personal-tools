@@ -1,34 +1,39 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { selectProjects, selectProjectWork } from './selection.mjs'
+import { project } from './config.mjs'
+import { selectProjectWork } from './selection.mjs'
 
 // These two pretend apps share a UI package. They let us check which apps need
 // work without adding an unused app or provisioning another Vercel project.
 // The tests cover file selection; they do not call GitHub's deployment-history API.
 const projects = [
-  { key: 'next', affected: ['apps/next/', 'packages/ui/'] },
+  { key: 'first', affected: ['apps/first/', 'packages/ui/'] },
   { key: 'second', affected: ['apps/second/', 'packages/ui/'] },
 ]
 
-test('selects only the app whose source changed', () => {
-  // Editing one app should not rebuild the other one.
-  assert.deepEqual(selectProjects(projects, ['apps/next/page.tsx']), [
-    projects[0],
-  ])
-})
-
-test('selects the Next app when the shared auth contract changes', () => {
-  const configuredProjects = JSON.parse(
-    readFileSync(new URL('./projects.json', import.meta.url), 'utf8'),
+function getReleaseProjects(changed) {
+  return projects.filter(
+    (app) =>
+      selectProjectWork(app, { verification: changed, production: changed })
+        .release,
   )
-  const selectedProjects = selectProjects(configuredProjects, [
-    'packages/auth/src/index.ts',
-  ])
-  assert.ok(selectedProjects.some(({ key }) => key === 'next'))
+}
+
+test('selects Next checks and release for a pending shared auth change', () => {
+  const work = selectProjectWork(project('next'), {
+    verification: [],
+    production: ['packages/auth/src/index.ts'],
+  })
+
+  assert.deepEqual(work, { quality: true, release: true })
 })
 
 ;[
+  {
+    name: 'selects only the app whose source changed',
+    changed: ['apps/first/page.tsx'],
+    expected: [projects[0]],
+  },
   {
     name: 'selects both apps when their shared package changes',
     changed: ['packages/ui/button.tsx'],
@@ -57,22 +62,16 @@ test('selects the Next app when the shared auth contract changes', () => {
   { name: 'selects no apps when no files changed', changed: [], expected: [] },
 ].forEach(({ name, changed, expected }) => {
   test(name, () => {
-    assert.deepEqual(selectProjects(projects, changed), expected)
+    assert.deepEqual(getReleaseProjects(changed), expected)
   })
 })
 
 test('selects no apps for a workflow guide edit', () => {
-  assert.deepEqual(
-    selectProjects(projects, ['.github/workflows/README.md']),
-    [],
-  )
+  assert.deepEqual(getReleaseProjects(['.github/workflows/README.md']), [])
 })
 
 test('selects quality checks but not release for a Next input pending verification', () => {
-  const [project] = JSON.parse(
-    readFileSync(new URL('./projects.json', import.meta.url), 'utf8'),
-  )
-  const work = selectProjectWork(project, {
+  const work = selectProjectWork(project('next'), {
     verification: ['apps/next-vercel-supabase-app/src/app/page.tsx'],
     production: [],
   })
@@ -81,12 +80,9 @@ test('selects quality checks but not release for a Next input pending verificati
 })
 
 test('skips Next checks and release for a Storybook-only push', () => {
-  const [project] = JSON.parse(
-    readFileSync(new URL('./projects.json', import.meta.url), 'utf8'),
-  )
   const changed = ['packages/ui/.storybook/design-history/catalogue.mjs']
 
-  const work = selectProjectWork(project, {
+  const work = selectProjectWork(project('next'), {
     verification: changed,
     production: changed,
   })
