@@ -46,7 +46,7 @@
     "@scratch-pages/auth": "workspace:*",
     "@scratch-pages/design-tokens": "workspace:*",
     "@scratch-pages/ui": "workspace:*",
-    "@supabase/auth-js": "2.120.1",
+    "@supabase/auth-js": "2.121.0",
     "@tanstack/react-query": "5.108.10",
     "@tanstack/react-router": "1.171.0",
     "react": "^19.3.1",
