@@ -35,7 +35,11 @@ function getGrammarAndRoots(segments: readonly MorphologySegment[]) {
   return {
     roots: [...roots],
     grammar: grammarTypes.filter((type) =>
-      segments.some(({ partOfSpeech }) => grammarTags[type].test(partOfSpeech)),
+      segments.some(
+        ({ kind, partOfSpeech }) =>
+          (type !== 'particle' || kind === 'stem') &&
+          grammarTags[type].test(partOfSpeech),
+      ),
     ),
   }
 }
