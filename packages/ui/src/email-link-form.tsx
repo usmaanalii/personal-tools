@@ -22,7 +22,7 @@ export function EmailLinkForm({
 }) {
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
-  const changeEmail = useRef(false)
+  const focusEmail = useRef(false)
   const [open, setOpen] = useState(false)
   const [invalid, setInvalid] = useState(false)
   const [confirmedEmail, setConfirmedEmail] = useState<string>()
@@ -31,6 +31,9 @@ export function EmailLinkForm({
   >('idle')
   const pending = phase === 'sending'
   const inline = presentation !== 'disclosure'
+  const emailDescription = invalid
+    ? `${id}-invalid ${id}-identity`
+    : `${id}-identity`
 
   async function send(email: string) {
     if (!navigator.onLine) {
@@ -74,8 +77,10 @@ export function EmailLinkForm({
           aria-expanded={open}
           disabled={disabled || pending}
           onClick={() => {
-            if (open) close()
-            else setOpen(true)
+            if (open) return close()
+
+            focusEmail.current = true
+            setOpen(true)
           }}
         >
           Sign in with email
@@ -118,25 +123,25 @@ export function EmailLinkForm({
                 type="email"
                 autoComplete="email"
                 aria-invalid={invalid || undefined}
-                aria-describedby={
-                  invalid ? `${id}-invalid ${id}-identity` : `${id}-identity`
-                }
+                aria-describedby={emailDescription}
                 required
                 readOnly={pending || disabled}
-                onChange={() => setInvalid(false)}
-                onInvalid={
-                  confirmation
-                    ? (event) => {
-                        event.preventDefault()
-                        setInvalid(true)
-                        event.currentTarget.focus()
-                      }
-                    : undefined
-                }
-                ref={(input) => {
-                  if (!input || (inline && !changeEmail.current)) return
+                onChange={() => {
+                  setInvalid(false)
 
-                  changeEmail.current = false
+                  if (phase === 'accepted') setPhase('idle')
+                }}
+                onInvalid={(event) => {
+                  if (!confirmation) return
+
+                  event.preventDefault()
+                  setInvalid(true)
+                  event.currentTarget.focus()
+                }}
+                ref={(input) => {
+                  if (!input || !focusEmail.current) return
+
+                  focusEmail.current = false
                   input.focus()
                 }}
               />
@@ -173,7 +178,7 @@ export function EmailLinkForm({
                 variant="ghost"
                 disabled={pending}
                 onClick={() => {
-                  changeEmail.current = true
+                  focusEmail.current = true
                   setConfirmedEmail(undefined)
                   setPhase('idle')
                   confirmation?.onChange(false)

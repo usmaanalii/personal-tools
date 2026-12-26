@@ -556,6 +556,8 @@ The sign-in control uses Google's approved button artwork. [Google branding guid
 
 ### Email sign-in links
 
+Opening the email form focuses the address field. If you move to another control while the request is pending, the form leaves focus there when the request finishes.
+
 Enable Email and magic-link sign-in in Supabase. Enable email sign-ups for first-time users. Keep the `ConfirmationURL` variable in both the Magic Link and Confirm Signup templates so the link returns a PKCE code to the exact reader URL listed above. Open the link in the browser and device that requested it. Later sign-in requests can replace the proof key for an earlier link. [Supabase email sign-in](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [Supabase PKCE flow](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
 
 Supabase's built-in mail service sends to authorised project team addresses and limits the project to two emails per hour. Configure a verified sender and custom SMTP for public delivery. Disable SMTP link tracking and check delivery limits in the Supabase dashboard. The default resend interval is 60 seconds. [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) · [Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits)

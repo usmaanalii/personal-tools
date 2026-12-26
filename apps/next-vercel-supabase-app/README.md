@@ -34,6 +34,8 @@ Next.js exchanges the PKCE code and keeps the access and refresh tokens in host-
 
 ### Email sign-in links
 
+Editing the email address clears the previous confirmation. Select **Send sign-in link** to request a link for the new address.
+
 Email sign-in uses the same exact `/auth/callback` allowlist entry. The browser sends the request to the same-origin `/auth/email-link` route. Open the email link in the requesting browser within 10 minutes, while its proof cookie is available. A later sign-in request can replace that proof.
 
 Use the shared Supabase project's Email provider, `ConfirmationURL` template and SMTP setup. On the authorised Vercel deployment, open Profile as a guest and request a link. Confirm the return to Profile, reload, then sign out. Repeat the expired-link, replay and identity checks for this app. Do not record the browser during the real account checks. [Shared email configuration and hosted checks](../prototype/README.md#email-sign-in-links)

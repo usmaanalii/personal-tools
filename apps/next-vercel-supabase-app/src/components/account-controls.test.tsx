@@ -28,6 +28,27 @@ it('shows a confirmation after a guest selects Send sign-in link', async () => {
   expect(await screen.findByText(/if a link can be sent/i)).toBeVisible()
 })
 
+it('clears the confirmation and offers Send when the email address changes', async () => {
+  const requestLink = vi
+    .fn<EmailLinkAuth['requestEmailLink']>()
+    .mockResolvedValue('accepted')
+  const user = userEvent.setup()
+  render(<EmailLinkForm presentation="inline" requestLink={requestLink} />)
+
+  const email = screen.getByRole('textbox', { name: 'Email address' })
+  await user.type(email, 'reader@example.test')
+  await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
+  const confirmation = await screen.findByText(/if a link can be sent/i)
+
+  await user.clear(email)
+  await user.type(email, 'another@example.test')
+
+  expect(confirmation).not.toBeInTheDocument()
+  expect(
+    screen.getByRole('button', { name: 'Send sign-in link' }),
+  ).toBeEnabled()
+})
+
 it('moves focus into the disclosed email form and restores it on cancellation', async () => {
   const requestEmailLink = vi.fn<EmailLinkAuth['requestEmailLink']>()
   const user = userEvent.setup()
@@ -43,6 +64,36 @@ it('moves focus into the disclosed email form and restores it on cancellation', 
   expect(open).toHaveFocus()
   expect(screen.queryByRole('textbox', { name: 'Email address' })).toBeNull()
   expect(requestEmailLink).not.toHaveBeenCalled()
+})
+
+it('keeps focus on the page link when a disclosed email request finishes', async () => {
+  const pending =
+    Promise.withResolvers<
+      Awaited<ReturnType<EmailLinkAuth['requestEmailLink']>>
+    >()
+
+  const user = userEvent.setup()
+  render(
+    <>
+      <EmailLinkForm requestLink={() => pending.promise} />
+      <a href="/">Home</a>
+    </>,
+  )
+
+  await user.click(screen.getByRole('button', { name: 'Sign in with email' }))
+  await user.type(
+    screen.getByRole('textbox', { name: 'Email address' }),
+    'reader@example.test',
+  )
+  await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
+  const home = screen.getByRole('link', { name: 'Home' })
+  home.focus()
+  expect(home).toHaveFocus()
+
+  pending.resolve('accepted')
+
+  expect(await screen.findByText(/if a link can be sent/i)).toBeVisible()
+  expect(home).toHaveFocus()
 })
 
 it('announces that the email request is pending and disables sending again', async () => {
