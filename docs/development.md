@@ -17,6 +17,16 @@ Workspace commands run the corresponding script wherever it exists. `test:all` i
 
 Use Vitest for page behaviour and handlers. Reserve Playwright for production builds, direct navigation, refresh and browser behaviour. Each app's `test:smoke` uses an existing deployment and its real backend. [Test allocation](../AGENTS.md#test-allocation) explains how to choose.
 
+## Test maintenance
+
+**Large specs and moves.** Review specs over 500 lines for distinct behaviours that can live in named files under the same owner. Keep cases together when splitting would obscure the contract or duplicate expensive setup. Put shared factories, request or render setup and cleanup in the owning area's `test-utils/`. Keep scenario inputs and assertions in the spec. Compare Vitest discovery before and after a move.
+
+**Generated fixtures.** Build each dictionary bundle once in suite setup for read-only Vitest cases with identical inputs. Give each case a fresh reader. Keep generation outside the request test timeout. Generate separate bundles for custom mappings, tests that modify files and tests of the importer itself.
+
+If a test that builds dictionary or morphology fixtures fails during concurrent verification, rerun the failing case alone on both the baseline and the changed revision. Record both results before deciding whether the change introduced a regression.
+
+**Baseline reviews.** When an issue requires a test-by-test review, record it on the issue before editing implementation files. For each test and parameterised input in scope, give the file and line, setup, action and what the assertions prove. Link final verification to the committed revision.
+
 ## Before committing
 
 Run `pnpm hooks:install` once per checkout. Check `git config --local --get core.hooksPath` returns `.githooks`. The [hook](../.githooks/pre-commit) rejects partially staged files, checks staged Python with Ruff and stages Biome formatting. Review the whole repository before pushing.
