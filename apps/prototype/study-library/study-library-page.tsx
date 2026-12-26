@@ -97,6 +97,17 @@ export default function StudyLibraryPage({
 }) {
   const session = usePrototypeSession()
   const page = getStudyPage()
+  const accountStatus = session
+    ? 'Study Library is unavailable.'
+    : 'Loading account…'
+  const accessNotice =
+    session?.status === 'guest' ? (
+      <a href={getSignInHref(new URL(window.location.href))}>
+        Sign in to save private questions
+      </a>
+    ) : (
+      <p role="status">{accountStatus}</p>
+    )
 
   return (
     <main
@@ -117,15 +128,7 @@ export default function StudyLibraryPage({
       ) : (
         <>
           <MushafPage number={page} assetBaseUrl={assetBaseUrl} />
-          {session?.status === 'guest' ? (
-            <a href={getSignInHref(new URL(window.location.href))}>
-              Sign in to save private questions
-            </a>
-          ) : (
-            <p role="status">
-              {session ? 'Study Library is unavailable.' : 'Loading account…'}
-            </p>
-          )}
+          {accessNotice}
         </>
       )}
     </main>
@@ -293,7 +296,9 @@ function AccountStudy({
       return
     }
 
-    if (choice === (foundationOrigin ? 'quran-com' : 'tarteel')) {
+    const originalChoice = foundationOrigin ? 'quran-com' : 'tarteel'
+
+    if (choice === originalChoice) {
       setVisiblePage(undefined)
       setAlternate(foundationOrigin)
       setEditionStatus('idle')
@@ -345,6 +350,49 @@ function AccountStudy({
     }
   }
 
+  async function openFoundationPage(
+    originalPage: number,
+    reference: string,
+    word: StudyQuestion['word'],
+  ) {
+    const controller = new AbortController()
+    editionRequest.current = controller
+    setOriginStatus('loading')
+
+    try {
+      const source = createQuranFoundationSource()
+      const verified = await source.load(originalPage, controller.signal, false)
+      controller.signal.throwIfAborted()
+
+      const found = getReferencedWords(verified).some(({ ref }) =>
+        word ? ref === word : getAayahReference(ref) === reference,
+      )
+
+      if (!found) throw new Error('Saved passage unavailable')
+
+      const original = {
+        source: withVerifiedPage(source, verified),
+        number: originalPage,
+        aayah: reference,
+        word,
+        wordMismatch: false,
+        original: true,
+      }
+
+      setVisiblePage(verified)
+      setAlternate(original)
+      setFoundationOrigin(original)
+      setPage(getQulPassagePage(word ?? `${reference}:1`))
+      setOriginStatus('idle')
+
+      return true
+    } catch {
+      if (!controller.signal.aborted) setOriginStatus('failed')
+
+      return false
+    }
+  }
+
   async function openOriginalPage(
     question: Pick<
       StudyQuestion,
@@ -357,45 +405,17 @@ function AccountStudy({
     editionRequest.current?.abort()
     setEditionStatus('idle')
     const reference = `${surah}:${aayah}`
-    if (edition === 'foundation-1441h') {
-      const controller = new AbortController()
-      editionRequest.current = controller
-      setOriginStatus('loading')
+    const foundation = edition === 'foundation-1441h'
 
-      try {
-        const source = createQuranFoundationSource()
-        const verified = await source.load(
-          originalPage,
-          controller.signal,
-          false,
-        )
-        controller.signal.throwIfAborted()
-        if (
-          !getReferencedWords(verified).some(({ ref }) =>
-            word ? ref === word : getAayahReference(ref) === reference,
-          )
-        )
-          throw new Error('Saved passage unavailable')
+    if (
+      foundation &&
+      !(await openFoundationPage(originalPage, reference, word))
+    )
+      return
 
-        setVisiblePage(verified)
-        const original = {
-          source: withVerifiedPage(source, verified),
-          number: originalPage,
-          aayah: reference,
-          word,
-          wordMismatch: false,
-          original: true,
-        }
-        setAlternate(original)
-        setFoundationOrigin(original)
-        setPage(getQulPassagePage(word ?? `${surah}:${aayah}:1`))
-        setOriginStatus('idle')
-      } catch {
-        if (!controller.signal.aborted) setOriginStatus('failed')
-        return
-      }
-    } else {
-      if (alternate) setVisiblePage(undefined)
+    if (!foundation && alternate) setVisiblePage(undefined)
+
+    if (!foundation) {
       setAlternate(undefined)
       setFoundationOrigin(undefined)
       setPage(originalPage)
@@ -477,20 +497,18 @@ function AccountStudy({
     const signal = lifetime.current?.signal
     if (!signal) return
 
-    let rows = questions
-    if (!rows) {
-      setSaving(true)
+    if (!questions) setSaving(true)
 
-      try {
-        rows = (await refetch({ throwOnError: true })).data
-      } catch (error) {
-        if (error instanceof StudySessionExpiredError && !signal.aborted) {
-          setSessionExpired(true)
-          return
-        }
-      } finally {
-        if (!signal.aborted) setSaving(false)
+    let rows = questions
+    try {
+      rows ??= (await refetch({ throwOnError: true })).data
+    } catch (error) {
+      if (error instanceof StudySessionExpiredError && !signal.aborted) {
+        setSessionExpired(true)
+        return
       }
+    } finally {
+      if (!questions && !signal.aborted) setSaving(false)
     }
 
     if (signal.aborted) return
@@ -561,28 +579,32 @@ function AccountStudy({
 
       setDraft(undefined)
       setComparison(undefined)
-      if (
+      const highlightAayah =
         wholeAayah &&
         surah &&
         aayah &&
         draft.origin?.page === shownPage &&
         draft.origin.edition === shownEdition
+
+      if (
+        highlightAayah &&
+        alternate &&
+        draft.origin?.edition === alternate.source.edition
       ) {
-        if (alternate && draft.origin?.edition === alternate.source.edition) {
-          setAlternate(
-            (current) =>
-              current && {
-                ...current,
-                word: null,
-                aayah: `${surah}:${aayah}`,
-                wordMismatch: false,
-              },
-          )
-        } else {
-          setSelected(null)
-          setSelectedAyah(`${surah}:${aayah}`)
-        }
+        setAlternate(
+          (current) =>
+            current && {
+              ...current,
+              word: null,
+              aayah: `${surah}:${aayah}`,
+              wordMismatch: false,
+            },
+        )
+      } else if (highlightAayah) {
+        setSelected(null)
+        setSelectedAyah(`${surah}:${aayah}`)
       }
+
       setAddingLocation(false)
       requestAnimationFrame(() =>
         (draft.trigger.isConnected
@@ -628,8 +650,42 @@ function AccountStudy({
     }
   }
 
+  function attachLocation(word: MushafWordActivation) {
+    if (!draft) return
+
+    const [surah = 0, aayah = 0, occurrence = 0] = word.ref
+      .split(':')
+      .map(Number)
+    const passage: CapturedStudyPassage = {
+      surah,
+      start: aayah,
+      end: aayah,
+      location: {
+        edition: shownEdition,
+        page: shownPage,
+        ...(captureAayah ? {} : { occurrence }),
+      },
+    }
+    const alreadyAttached =
+      draft.word?.ref === word.ref &&
+      draft.origin?.edition === shownEdition &&
+      draft.origin.page === shownPage
+    if (
+      !alreadyAttached &&
+      !draft.locations.some(
+        (location) => studyPassageKey(location) === studyPassageKey(passage),
+      )
+    ) {
+      setDraft({ ...draft, locations: [...draft.locations, passage] })
+    }
+    setAddingLocation(false)
+    requestAnimationFrame(() => addLocationButton.current?.focus())
+  }
+
   function captureWord(word: MushafWordActivation) {
     if (saving || mistake || (draft && saveFailed)) return
+
+    if (draft && !logging && !addingLocation) return
 
     if (logging) {
       setMistake({
@@ -639,35 +695,7 @@ function AccountStudy({
         page: shownPage,
       })
     } else if (draft) {
-      if (!addingLocation) return
-
-      const [surah = 0, aayah = 0, occurrence = 0] = word.ref
-        .split(':')
-        .map(Number)
-      const passage: CapturedStudyPassage = {
-        surah,
-        start: aayah,
-        end: aayah,
-        location: {
-          edition: shownEdition,
-          page: shownPage,
-          ...(captureAayah ? {} : { occurrence }),
-        },
-      }
-      const alreadyAttached =
-        draft.word?.ref === word.ref &&
-        draft.origin?.edition === shownEdition &&
-        draft.origin.page === shownPage
-      if (
-        !alreadyAttached &&
-        !draft.locations.some(
-          (location) => studyPassageKey(location) === studyPassageKey(passage),
-        )
-      ) {
-        setDraft({ ...draft, locations: [...draft.locations, passage] })
-      }
-      setAddingLocation(false)
-      requestAnimationFrame(() => addLocationButton.current?.focus())
+      attachLocation(word)
     } else {
       setSaveFailed(false)
       setDraft({

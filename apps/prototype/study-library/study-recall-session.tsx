@@ -95,14 +95,15 @@ function focusHeading(heading: HTMLHeadingElement | null) {
 function getRecallLocation(question: StudyQuestion, mode: RecallMode) {
   const { page, edition, surah, aayah, word, passages } = question
   const needsWord = mode === 'missing-word'
+  const reference =
+    surah !== null && aayah !== null ? `${surah}:${aayah}` : undefined
 
   if (page !== null && (!needsWord || word)) {
     return {
       page,
       edition,
       word,
-      reference:
-        surah !== null && aayah !== null ? `${surah}:${aayah}` : undefined,
+      reference,
     }
   }
 

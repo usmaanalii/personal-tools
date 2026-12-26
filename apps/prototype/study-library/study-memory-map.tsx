@@ -120,6 +120,9 @@ export function StudyMemoryMap({
     }
   }
 
+  const toggleLabel = hidden ? 'Reveal themes' : 'Hide themes'
+  const rangeDescription = error === 'range' ? 'map-error' : undefined
+
   return (
     <details className="min-w-0 wrap-anywhere">
       <summary className="min-h-11 cursor-pointer py-2 font-semibold text-ui-primary">
@@ -135,7 +138,7 @@ export function StudyMemoryMap({
           </p>
           {sections.length > 0 && (
             <Button variant="outline" onClick={() => setHidden(!hidden)}>
-              {hidden ? 'Reveal themes' : 'Hide themes'}
+              {toggleLabel}
             </Button>
           )}
           <ol aria-label="Map sections" dir="rtl" className="list-decimal ps-6">
@@ -184,7 +187,7 @@ export function StudyMemoryMap({
                 readOnly={saving}
                 ref={range}
                 aria-invalid={error === 'range'}
-                aria-describedby={error === 'range' ? 'map-error' : undefined}
+                aria-describedby={rangeDescription}
                 name="range"
                 placeholder="1:1–3"
                 required

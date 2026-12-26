@@ -109,39 +109,44 @@ export async function locateStudyAayah(
     const low = words[0]
     const high = words.at(-1)
     if (!low || !high) throw new Error('Missing passage references')
-    if (words.some(({ ref }) => getAayahReference(ref) === aayah)) {
-      if (!occurrence || words.some(({ ref }) => ref === occurrence))
-        return page
 
-      const position = Number(occurrence.split(':')[2])
-      const previous =
-        getAayahReference(low.ref) === aayah &&
-        position < Number(low.ref.split(':')[2])
-      const next =
-        getAayahReference(high.ref) === aayah &&
-        position > Number(high.ref.split(':')[2])
-
-      if (!previous && !next) return page
-
-      const adjacent = previous ? number - 1 : number + 1
-
-      if (adjacent < 1 || adjacent > source.pageCount) return page
-
-      const continuation = await source.load(adjacent, signal, false)
-      signal.throwIfAborted()
-
-      return getReferencedWords(continuation).some(
-        ({ ref }) => ref === occurrence,
-      )
-        ? continuation
-        : page
+    if (compareAayahs(high.ref, aayah) < 0) {
+      first = number + 1
+      return undefined
     }
 
-    if (compareAayahs(high.ref, aayah) < 0) first = number + 1
-    else if (compareAayahs(low.ref, aayah) > 0) last = number - 1
-    else throw new Error('Passage absent from the destination page')
+    if (compareAayahs(low.ref, aayah) > 0) {
+      last = number - 1
+      return undefined
+    }
 
-    return undefined
+    if (!words.some(({ ref }) => getAayahReference(ref) === aayah))
+      throw new Error('Passage absent from the destination page')
+
+    if (!occurrence || words.some(({ ref }) => ref === occurrence)) return page
+
+    const position = Number(occurrence.split(':')[2])
+    const previous =
+      getAayahReference(low.ref) === aayah &&
+      position < Number(low.ref.split(':')[2])
+    const next =
+      getAayahReference(high.ref) === aayah &&
+      position > Number(high.ref.split(':')[2])
+
+    if (!previous && !next) return page
+
+    const adjacent = previous ? number - 1 : number + 1
+
+    if (adjacent < 1 || adjacent > source.pageCount) return page
+
+    const continuation = await source.load(adjacent, signal, false)
+    signal.throwIfAborted()
+
+    return getReferencedWords(continuation).some(
+      ({ ref }) => ref === occurrence,
+    )
+      ? continuation
+      : page
   }
 
   const origin = Math.min(hint, last)
@@ -149,10 +154,10 @@ export async function locateStudyAayah(
   if (nearby) return nearby
 
   const neighbour = first > origin ? first : last
-  if (neighbour >= first && neighbour <= last) {
-    const adjacent = await check(neighbour)
-    if (adjacent) return adjacent
-  }
+  const adjacent =
+    neighbour >= first && neighbour <= last ? await check(neighbour) : undefined
+
+  if (adjacent) return adjacent
 
   while (first <= last) {
     const match = await check(first + Math.floor((last - first) / 2))

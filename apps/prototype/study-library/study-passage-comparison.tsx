@@ -27,6 +27,15 @@ type ComparisonState = { readonly pair: PassagePair } & (
   | { readonly status: 'ready'; readonly texts: ComparedTexts }
 )
 
+function getComparisonError({ pair, texts }: ComparisonState) {
+  if (!texts) return 'Could not load the passage text.'
+
+  const first = formatPassage(pair[0])
+  const missing = first === texts[0].label ? formatPassage(pair[1]) : first
+
+  return `Could not load passage ${missing}.`
+}
+
 function PassageText({
   text,
   matches,
@@ -266,11 +275,7 @@ export function StudyPassageComparison({
           )}
           {state.status === 'failed' && (
             <div className="grid gap-2">
-              <p role="alert">
-                {state.texts
-                  ? `Could not load passage ${formatPassage(state.pair[0]) === state.texts[0].label ? formatPassage(state.pair[1]) : formatPassage(state.pair[0])}.`
-                  : 'Could not load the passage text.'}
-              </p>
+              <p role="alert">{getComparisonError(state)}</p>
               <Button
                 icon="retry"
                 size="compact"
