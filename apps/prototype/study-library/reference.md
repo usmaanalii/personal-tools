@@ -64,7 +64,7 @@ Open a saved question with at least two confirmed passages and choose **Compare 
 
 **Similar passages** searches the bundled QUL text from Al-Isrāʾ through An-Nās. Enter an Arabic phrase such as `قال` with or without diacritics. The first search loads an index built from all 6,236 aayahs. Opening a match shows the original Arabic and diacritics.
 
-The list shows up to five matches at a time and skips the passages you’re comparing. Choose **Show more passages** for the next five. Toggle **Search the whole Qur’an** to include earlier Surahs or return to the default range with the same phrase. A direct reference such as `1:1` opens alongside the first passage in either range.
+The list shows up to five matches at a time and skips the passages you’re comparing. Choose **Show more passages** for the next five. Choose **Search the whole Qur’an** to include earlier Surahs. To return to the default range with the same phrase, choose **Limit search to Al-Isrāʾ through An-Nās**. A direct reference such as `1:1` opens alongside the first passage in either range.
 
 ## Recitation mistakes
 

@@ -147,7 +147,6 @@ export function StudySimilarPassages({
         size="compact"
         className="justify-self-start"
         variant="ghost"
-        aria-pressed={scope === 'all'}
         onClick={() => {
           const range = scope === 'focused' ? 'all' : 'focused'
           setScope(range)
@@ -158,7 +157,9 @@ export function StudySimilarPassages({
             })
         }}
       >
-        Search the whole Qur’an
+        {scope === 'all'
+          ? 'Limit search to Al-Isrāʾ through An-Nās'
+          : 'Search the whole Qur’an'}
       </Button>
 
       {status === 'loading' && <p role="status">Finding similar passages…</p>}

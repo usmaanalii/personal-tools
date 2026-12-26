@@ -278,23 +278,31 @@ it('shows five more matches for قال and focuses the sixth passage', async () 
   ])
 })
 
-it('shows earlier matches only while whole Qur’an search is selected', async () => {
+it('names the next search range and shows earlier matches only in whole Qur’an search', async () => {
   const phrase = 'قال'
   const { user, input } = await searchFromComparison(phrase)
-  const scope = screen.getByRole('button', { name: 'Search the whole Qur’an' })
+  const widen = { name: 'Search the whole Qur’an' }
   const earlier = { name: '2:11' }
 
   expect(await screen.findByRole('button', { name: '17:61' })).toBeVisible()
   expect(screen.queryByRole('button', earlier)).not.toBeInTheDocument()
 
-  await user.click(scope)
+  await user.click(screen.getByRole('button', widen))
 
   expect(screen.getByRole('button', earlier)).toBeVisible()
   expect(input).toHaveValue(phrase)
   expect(screen.getByRole('region', { name: '20:118' })).toBeVisible()
 
-  await user.click(scope)
+  const limit = screen.getByRole('button', {
+    name: 'Limit search to Al-Isrāʾ through An-Nās',
+  })
 
+  expect(limit).not.toHaveAttribute('aria-pressed')
+
+  await user.click(limit)
+
+  expect(screen.getByRole('button', widen)).toBeVisible()
+  expect(input).toHaveValue(phrase)
   expect(screen.getByRole('button', { name: '17:61' })).toBeVisible()
   expect(screen.queryByRole('button', earlier)).not.toBeInTheDocument()
 })
