@@ -21,7 +21,7 @@ function buildDictionaryWord() {
   })
 }
 
-it('shows every Lane entry by following the supplied continuation', async () => {
+it('shows all 13 Lane entries and links to the last entry’s source', async () => {
   const entries = Array.from({ length: 13 }, (_, index) => ({
     id: `n${100 + index}`,
     entry: buildLaneEntry(`n${100 + index}`),
@@ -120,7 +120,7 @@ it('retains loaded entries and retries when a continuation fails', async () => {
   ).not.toBeInTheDocument()
 })
 
-it('rejects continuation results from a changed catalogue without discarding the loaded page', async () => {
+it('keeps the first 12 entries when the Lane catalogue changes between pages', async () => {
   const results = Array.from({ length: 13 }, (_, index) => ({
     id: `n${100 + index}`,
     entry: buildLaneEntry(`n${100 + index}`),
@@ -146,7 +146,7 @@ it('rejects continuation results from a changed catalogue without discarding the
   expect(screen.getAllByRole('article')).toHaveLength(12)
 })
 
-it('stops a repeated continuation instead of requesting it indefinitely', async () => {
+it('marks the next entry unavailable when Lane repeats the same page link', async () => {
   const results = Array.from({ length: 13 }, (_, index) => ({
     id: `n${100 + index}`,
     entry: buildLaneEntry(`n${100 + index}`),
@@ -174,7 +174,7 @@ it('stops a repeated continuation instead of requesting it indefinitely', async 
 })
 
 it.each(['service failure', 'cursor cycle'])(
-  'keeps the first two Lane pages and stops at the third (%s)',
+  'keeps 24 Lane entries when the third page fails (%s)',
   async (failure) => {
     const entries = Array.from({ length: 25 }, (_, index) => ({
       id: `n${100 + index}`,

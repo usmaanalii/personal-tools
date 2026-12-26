@@ -153,7 +153,7 @@ it('reuses the dictionary entry when its word is selected again', async () => {
   expect(requests).toHaveLength(1)
 })
 
-it('retries a dictionary request failure without losing focus or sending duplicate requests', async ({
+it('focuses Lane’s dictionary and reports no verified entry after retry', async ({
   onTestFinished,
 }) => {
   server.use(http.get(endpoint, () => new HttpResponse(null, { status: 503 })))
@@ -192,7 +192,7 @@ it('retries a dictionary request failure without losing focus or sending duplica
   ).not.toBeInTheDocument()
 })
 
-it('retains distinct successful entries while a failed entry offers retry and announces loading', async ({
+it('keeps loaded entries visible until the missing dictionary entry loads on retry', async ({
   onTestFinished,
 }) => {
   server.use(
@@ -271,7 +271,7 @@ it('retains distinct successful entries while a failed entry offers retry and an
   ).not.toBeInTheDocument()
 })
 
-it('shows unavailable without requests when grammar is unverified', async () => {
+it('reports unavailable morphology when the grammar is unverified', async () => {
   const requests: string[] = []
   server.use(
     http.get(endpoint, ({ request }) => {
@@ -404,7 +404,7 @@ it('keeps the first stem visible while retrying the unavailable stem', async ({
   ).not.toBeInTheDocument()
 })
 
-it('discards an in-flight dictionary request when another word is selected', async ({
+it('keeps the new word’s dictionary entry when the previous lookup finishes late', async ({
   onTestFinished,
 }) => {
   const pending = Promise.withResolvers<Response>()

@@ -11,7 +11,7 @@ import {
   renderStudyLibraryPage,
 } from './test-utils/study-library-testing'
 
-it('preserves the manual draft after opening a related question and saves it as that question’s follow-up', async () => {
+it('saves the draft as a follow-up after visiting a related question', async () => {
   const parent = {
     id: '21900000-0000-4000-8000-000000000010',
     question: 'Which words begin the first pair?',

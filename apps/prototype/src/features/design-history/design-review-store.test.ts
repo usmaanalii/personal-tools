@@ -12,7 +12,7 @@ const config = {
 }
 const endpoint = `${config.supabaseUrl}/rest/v1/design_history__decisions`
 
-test('publishes a decision with the existing owner session and reads the same receipt', async () => {
+test('returns the published decision and its timestamp for the signed-in owner', async () => {
   const decision: DecisionInput = {
     id: '19500000-0000-4000-8000-000000000001',
     record_id: 'vocabulary-reading-and-learning',

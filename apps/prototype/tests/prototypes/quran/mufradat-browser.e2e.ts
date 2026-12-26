@@ -4,7 +4,7 @@ import { mockQuranContent } from './content-fixture'
 
 // Production frontend under /personal-tools/ and actual local Deno route with
 // pinned reference assets. Verse content is a fixture; hosted Supabase is unverified.
-test('reads an original Mufradāt entry while retaining word context on narrow and landscape screens', async ({
+test('keeps the word summary in view while reading Mufradāt in portrait and landscape', async ({
   page,
 }, testInfo) => {
   await mockQuranContent(page)

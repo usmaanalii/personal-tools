@@ -189,7 +189,7 @@ test('collapses an answered question and lets the owner reopen it to change the 
   expect(answer).toBeVisible()
 })
 
-test('shows the latest selected screenshot and tucks away the other option', async () => {
+test('shows only the latest screenshot after the reviewer changes the decision', async () => {
   const user = userEvent.setup()
   const { question, store } = buildReview()
 

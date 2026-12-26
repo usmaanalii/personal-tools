@@ -58,7 +58,7 @@ test('keeps keyboard focus in the word dialog and returns it to the last selecte
   await expect(page.getByRole('button', { name: 'اللَّهِ · 1:1:2' })).toBeFocused()
 })
 
-test('keeps the same dialog and keyboard focus across an unloaded reader page', async ({
+test('keeps focus inside word details while the next reader page loads', async ({
   page,
 }) => {
   await mockQuranContent(page)
@@ -102,7 +102,7 @@ test('keeps the same dialog and keyboard focus across an unloaded reader page', 
   await expect(destinationWord).toBeInViewport()
 })
 
-test('keeps long word details and their controls usable on narrow and landscape screens', async ({
+test('keeps long meanings scrollable and the dialog in view after rotation', async ({
   page,
 }, testInfo) => {
   await mockQuranContent(page, {
@@ -153,7 +153,7 @@ test('keeps long word details and their controls usable on narrow and landscape 
 })
 
 // Native focus must survive the loading state and removal of the retry control.
-test('retains keyboard focus during a grammar retry and restores it after recovery', async ({
+test('keeps the dialog in place and focuses the analysis after a successful grammar retry', async ({
   page,
 }) => {
   const recovered = await mockQuranContent(page, {

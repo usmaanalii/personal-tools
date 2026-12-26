@@ -36,7 +36,7 @@ function buildSavedQuestion(
   })
 }
 
-it('groups favourite and edit icons with a labelled follow-up action and keeps removal explicit', async () => {
+it('shows favourite and edit icons beside labelled follow-up and removal actions', async () => {
   const question = buildSavedQuestion()
   server.use(http.get(questions, () => HttpResponse.json([question])))
 
@@ -62,7 +62,7 @@ it('groups favourite and edit icons with a labelled follow-up action and keeps r
   ).toHaveTextContent('Remove question')
 })
 
-it('keeps an edited answer for retry without sending a patch when its revision is missing', async () => {
+it('keeps the edited answer ready for retry when its revision is missing', async () => {
   const original = { ...buildSavedQuestion(), answer_revision: undefined }
   const patch = vi.fn(() => HttpResponse.json([original]))
   const answer = 'An unsaved answer'
@@ -226,7 +226,7 @@ it('shows only the favourited question after reloading the library', async () =>
 })
 
 it.each(['success', 'failure'])(
-  'keeps the second draft focused and its removal action separate after a delayed removal %s',
+  'keeps focus in the second draft after a delayed removal (%s)',
   async (result) => {
     const first = buildSavedQuestion()
     const second = buildQuestion({ question: 'Another question' })
@@ -385,7 +385,7 @@ it('restores the same question link and image after retrying removal and undoing
   ).toBeVisible()
 })
 
-it('returns focus to the empty library and offers no undo for an already deleted question', async () => {
+it('focuses Saved questions after removing a question that was already deleted', async () => {
   const question = buildSavedQuestion()
   server.use(
     http.get(questions, () => HttpResponse.json([question]), { once: true }),
@@ -534,7 +534,7 @@ it('shows one matching question across topic and unanswered filters and restores
   expect(screen.getByRole('link', { name: answered.question })).toBeVisible()
 })
 
-it('saves a titled follow-up with links to open the child and parent independently', async () => {
+it('shows the saved follow-up with a link back to the original question', async () => {
   const parent = buildSavedQuestion()
   const title = 'What comes next?'
   const answer = 'Repeat the second opening.'
@@ -723,7 +723,7 @@ it('reopens a supplied URL citation as an unchecked link', async () => {
   expect(screen.getByText('Supplied citation · Unchecked')).toBeVisible()
 })
 
-it('keeps the user’s explicit source check when the question reopens', async () => {
+it('keeps the citation marked as checked when the question reopens', async () => {
   const url = 'https://example.test/qaf-labelled-citation'
   const original = {
     ...buildSavedQuestion({ answer: 'Compare both openings.' }),

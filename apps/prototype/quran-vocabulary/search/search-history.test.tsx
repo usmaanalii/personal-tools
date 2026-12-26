@@ -9,47 +9,50 @@ afterEach(() => window.history.replaceState({}, '', '/'))
 
 test.each([
   { label: 'the first page', cursor: null },
-  { label: 'an opaque continuation', cursor: 'saved-v3-cursor' },
-])('restores results from an address for $label', async ({ cursor }) => {
-  server.use(
-    http.get(searchEndpoint, ({ request }) => {
-      const params = new URL(request.url).searchParams
-      if (
-        params.get('query') !== 'mercy' ||
-        params.get('language') !== 'english' ||
-        params.get('cursor') !== cursor
-      )
-        return new HttpResponse(null, { status: 400 })
-      return HttpResponse.json({
-        status: 'ready',
-        items: [
-          {
-            chapter: 1,
-            verse: 3,
-            chapterName: 'Al-Fatihah',
-            arabic: 'الرَّحْمَٰنِ',
-            translation: 'The Most Merciful',
-            translationName: 'Translation',
-          },
-        ],
-        nextCursor: null,
-        coverage: 'complete',
-      })
-    }),
-  )
-  window.history.replaceState(
-    {},
-    '',
-    `${import.meta.env.BASE_URL}quran-vocabulary/search/?q=mercy&language=english${cursor ? `&page=${cursor}` : ''}`,
-  )
+  { label: 'a later page', cursor: 'saved-v3-cursor' },
+])(
+  'restores the query and results from a link to $label',
+  async ({ cursor }) => {
+    server.use(
+      http.get(searchEndpoint, ({ request }) => {
+        const params = new URL(request.url).searchParams
+        if (
+          params.get('query') !== 'mercy' ||
+          params.get('language') !== 'english' ||
+          params.get('cursor') !== cursor
+        )
+          return new HttpResponse(null, { status: 400 })
+        return HttpResponse.json({
+          status: 'ready',
+          items: [
+            {
+              chapter: 1,
+              verse: 3,
+              chapterName: 'Al-Fatihah',
+              arabic: 'الرَّحْمَٰنِ',
+              translation: 'The Most Merciful',
+              translationName: 'Translation',
+            },
+          ],
+          nextCursor: null,
+          coverage: 'complete',
+        })
+      }),
+    )
+    window.history.replaceState(
+      {},
+      '',
+      `${import.meta.env.BASE_URL}quran-vocabulary/search/?q=mercy&language=english${cursor ? `&page=${cursor}` : ''}`,
+    )
 
-  render(<App />)
+    render(<App />)
 
-  expect(await screen.findByDisplayValue('mercy')).toBeVisible()
-  expect(await screen.findByText('The Most Merciful')).toBeVisible()
-})
+    expect(await screen.findByDisplayValue('mercy')).toBeVisible()
+    expect(await screen.findByText('The Most Merciful')).toBeVisible()
+  },
+)
 
-test('restores the previous search when browser history changes', async () => {
+test('updates the query and results when history points to another search', async () => {
   server.use(
     http.get(searchEndpoint, ({ request }) => {
       const query = new URL(request.url).searchParams.get('query')
@@ -85,7 +88,7 @@ test('restores the previous search when browser history changes', async () => {
   expect(await screen.findByText('peace')).toBeVisible()
 })
 
-test('restores an ayah reference from the address', async () => {
+test('restores the aayah reference from the search URL', async () => {
   window.history.replaceState(
     {},
     '',
@@ -102,7 +105,7 @@ test('restores an ayah reference from the address', async () => {
   )
 })
 
-test('removes an ayah destination when history returns to a text search', async () => {
+test('clears the aayah link when browser history returns to a text search', async () => {
   server.use(
     http.get(searchEndpoint, () =>
       HttpResponse.json({
@@ -131,7 +134,7 @@ test('removes an ayah destination when history returns to a text search', async 
   ).not.toBeInTheDocument()
 })
 
-test('restores the original search after a later search', async () => {
+test('restores the original query and its result after a second search', async () => {
   server.use(
     http.get(searchEndpoint, ({ request }) => {
       const query = new URL(request.url).searchParams.get('query')

@@ -51,7 +51,7 @@ async function mockGoogleSignIn(
   )
 }
 
-test('returns from Google sign-in to the static reader and restores the session on reload', async ({
+test('keeps the reader signed in after the Google redirect and reload', async ({
   page,
   baseURL,
 }) => {
@@ -169,7 +169,7 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
   ).toBeVisible()
 })
 
-test('renders a long Profile identity on a narrow screen and restores the guest toolbar on sign-out', async ({
+test('fits a long account name on a narrow screen and restores the guest menu on sign-out', async ({
   page,
   baseURL,
 }) => {
@@ -211,7 +211,7 @@ test('renders a long Profile identity on a narrow screen and restores the guest 
   await expect(page.getByRole('link', { name: 'Profile' })).toHaveCount(0)
 })
 
-test('returns from an email link to the static reader in the browser that requested it', async ({
+test('returns to the reader from an email link opened in the same browser', async ({
   page,
   baseURL,
 }) => {
@@ -303,7 +303,7 @@ test('stays on Sign in after cancellation and returns to the same Mushaf page af
   await expect(page.getByRole('link', { name: 'Profile' })).toHaveCount(0)
 })
 
-test('opens the deletion dialog from a static callback and restores keyboard focus on Escape', async ({
+test('returns focus to Delete account when Escape cancels a verified deletion', async ({
   page,
   baseURL,
 }) => {
@@ -357,7 +357,7 @@ test('opens the deletion dialog from a static callback and restores keyboard foc
   expect(actions).toEqual(['verify', 'cancel'])
 })
 
-test('restores root grouping and grammar matching selection after refresh and opens the saved word with the keyboard', async ({
+test('restores vocabulary filters after reload and opens the saved word by keyboard', async ({
   page,
   baseURL,
 }) => {
@@ -493,7 +493,7 @@ test('restores root grouping and grammar matching selection after refresh and op
   ).toBeVisible()
 })
 
-test('shows entry into 1–1 in the 1 November cell after signing in on simulated 25 October', async ({
+test('places stage 1–1 under 1 November for a 25 October start', async ({
   page,
   baseURL,
 }) => {
@@ -521,7 +521,7 @@ test('shows entry into 1–1 in the 1 November cell after signing in on simulate
   await expect(page.getByRole('button', { name: 'Page 2' })).toBeInViewport()
 })
 
-test('returns to Monday’s row and restores the simulated 22 December completion date in Tokyo', async ({
+test('keeps the 22 December completion in its original column after reloading in Tokyo', async ({
   page,
   baseURL,
   isMobile,

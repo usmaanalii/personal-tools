@@ -44,9 +44,7 @@ test('stops loading animation when reduced motion is requested', async ({
   pending.resolve()
 })
 
-test('keeps the verse region at the same document position when scripture loads', async ({
-  page,
-}) => {
+test('keeps the verses in place as the text loads', async ({ page }) => {
   await mockQuranContent(page)
   const pending = Promise.withResolvers<void>()
   await page.route(versePagePattern, async (route) => {

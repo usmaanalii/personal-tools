@@ -112,7 +112,7 @@ it('distinguishes the same passage started twice by its memorisation date in the
   ).toBeVisible()
 })
 
-it('offers retry with the entered count when only another passage confirms the same date', async () => {
+it('keeps the mistake count for retry when another passage is confirmed', async () => {
   setToday('2026-12-22')
   const other = buildBookPage({
     first_aayah: [1, 7],
@@ -143,7 +143,7 @@ it('offers retry with the entered count when only another passage confirms the s
   expect(form.getByRole('spinbutton')).toHaveValue(2)
 })
 
-it('reopens the ledger after a failed history request', async () => {
+it('restores the ledger and focuses Today after retrying the history load', async () => {
   setToday('2026-12-22')
   const page = buildBookPage({
     completions: [
@@ -227,7 +227,7 @@ it('retains the count after a lost response and shows the original saved result 
   ])
 })
 
-it('shows one pending save on a double tap and returns to the older passage', async () => {
+it('saves the earlier passage once when the reader taps twice', async () => {
   setToday('2026-12-29')
   const recent = buildBookPage({ start_date: '2026-12-28' })
   const earlier = buildBookPage()

@@ -15,7 +15,7 @@ import {
 // Pinned verse/reference fixture; both dictionaries use the actual local Deno
 // entry point and generated source assets. This proves browser continuation
 // and backend wiring, not hosted bundling or live Quran Foundation access.
-test('reads expanded Lane pages and original Mufradāt for an Al-Baqarah word', async ({
+test('loads more Lane entries and links the expanded Mufradāt entry to its source', async ({
   page,
 }, testInfo) => {
   const reference = z

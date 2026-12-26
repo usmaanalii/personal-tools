@@ -7,7 +7,7 @@ import {
   SearchResponseSchema,
 } from '@scratch-pages/api-contracts/quran-search'
 
-it('returns attributed results and the next cursor from v3 search', async () => {
+it('returns attributed search results and the next page cursor', async () => {
   vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co')
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'public-test-key')
   onTestFinished(() => {

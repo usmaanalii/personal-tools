@@ -147,7 +147,7 @@ describe('Prototype navigation', () => {
     ).toBeVisible()
   })
 
-  it('shows Google, a visible email field and a way home on the dedicated sign-in screen', () => {
+  it('shows Google and email sign-in with a link back to Prototypes', () => {
     window.history.pushState({}, '', `${import.meta.env.BASE_URL}sign-in/`)
     render(
       <App
@@ -173,7 +173,7 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', import.meta.env.BASE_URL)
   })
 
-  it('offers sign-out and the enabled deletion action in Profile configuration', () => {
+  it('shows Sign out and Delete account in Profile settings', () => {
     const label = 'reader@example.test'
     window.history.pushState({}, '', `${import.meta.env.BASE_URL}profile/`)
     render(
@@ -210,7 +210,7 @@ describe('Prototype navigation', () => {
     ).toBeVisible()
   })
 
-  it('announces that Profile is loading while the account session is unresolved', () => {
+  it('shows a loading status while Profile waits for the account', () => {
     window.history.pushState({}, '', `${import.meta.env.BASE_URL}profile/`)
     render(<App authLoading />)
 
@@ -263,7 +263,7 @@ describe('Prototype navigation', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
 
-  it('offers Profile with the current reader’s initial and no inline sign-out action', async () => {
+  it('shows the reader’s initial in the Profile link', async () => {
     window.history.pushState({}, '', `${import.meta.env.BASE_URL}quran/`)
     render(
       <App
@@ -291,7 +291,7 @@ describe('Prototype navigation', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('groups five prototypes separately from coverage and Storybook', () => {
+  it('lists the five prototypes separately from developer tools', () => {
     renderAtPath(import.meta.env.BASE_URL)
 
     const destinations = (name: string) =>
@@ -317,7 +317,7 @@ describe('Prototype navigation', () => {
   it.each([
     ['quran-vocabulary/?page=42', 'Return to reader'],
     ['https://elsewhere.example/', 'Back to prototypes'],
-  ])('offers the expected return link for %s', (target, name) => {
+  ])('links back from sign-in for %s using “%s”', (target, name) => {
     const base = import.meta.env.BASE_URL
     const returnTo = target.startsWith('https:') ? target : `${base}${target}`
     const params = new URLSearchParams({ returnTo })
@@ -481,7 +481,7 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', `${base}privacy/`)
   })
 
-  it('reveals the shared sign-in link over directly opened policy HTML', async () => {
+  it('links to Sign in from a directly opened policy page', async () => {
     const base = import.meta.env.BASE_URL
     const params = new URLSearchParams({ returnTo: `${base}privacy/` })
 

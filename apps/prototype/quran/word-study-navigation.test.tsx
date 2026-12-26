@@ -75,7 +75,7 @@ async function openPageBoundary() {
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
-it('turns the reader page and keeps the dialog open across the boundary in both directions', async () => {
+it('keeps word details open when moving across pages in either direction', async () => {
   mockNavigationPages(() => HttpResponse.json(buildNavigationPage(2)))
   const { user, dialog } = await openPageBoundary()
   await user.click(dialog.getByRole('tab', { name: 'Mufradāt' }))
@@ -97,7 +97,7 @@ it('turns the reader page and keeps the dialog open across the boundary in both 
   expect(screen.getByRole('button', { name: 'بِسْمِ · 2:21:1' })).toHaveFocus()
 })
 
-it('shows a loading message and keeps the current word and page during a transition', async ({
+it('keeps the current word visible while the next page loads', async ({
   onTestFinished,
 }) => {
   const pending = Promise.withResolvers<Response>()
@@ -124,7 +124,7 @@ it('shows a loading message and keeps the current word and page during a transit
   expect(await dialog.findByText('First word on page two')).toBeVisible()
 })
 
-it('keeps the current page on failure and retries the same word transition', async ({
+it('opens the next page’s first word after a successful retry', async ({
   onTestFinished,
 }) => {
   mockNavigationPages(() => new HttpResponse(null, { status: 503 }))
@@ -150,7 +150,7 @@ it('keeps the current page on failure and retries the same word transition', asy
   expect(next).toHaveFocus()
 })
 
-it('stays on the current occurrence when the next āyah has no validated word positions', async () => {
+it('keeps the current word and reports missing word data for the next verse', async () => {
   const verse = buildNavigationVerse(2, 21, 'Unverified word')
   mockNavigationPages(() =>
     HttpResponse.json({

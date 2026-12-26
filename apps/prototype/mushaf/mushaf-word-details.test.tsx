@@ -32,7 +32,7 @@ it('closes word details when the selected word is activated again', async () => 
   expect(word).toHaveAttribute('aria-pressed', 'false')
 })
 
-it('shows the selected Arabic word and reference and restores focus on dismissal', async () => {
+it('returns focus to the selected word after showing its Arabic text and reference', async () => {
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
@@ -118,7 +118,7 @@ it('keeps headings and basmallah outside the selectable words on the last page',
   ])
 })
 
-it('opens a directly linked non-sample page with the At-Tawbah heading', async () => {
+it('opens page 187 directly at At-Tawbah', async () => {
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
   const requestedFirstPage = vi.fn(buildQulPageResponse)

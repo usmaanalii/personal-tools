@@ -128,7 +128,7 @@ it('reuses a no-match result when word details are reopened', async () => {
   expect(requests).toHaveLength(1)
 })
 
-it('keeps words readable and identifies unreported availability in an older response', async () => {
+it('shows the meaning and marks source availability as unreported', async () => {
   const { user, word } = await renderWords()
 
   expect(word).toHaveTextContent('بِسْمِ○○○')
@@ -189,7 +189,7 @@ it('reuses a loaded entry when word details are reopened', async () => {
   expect(requests).toHaveLength(1)
 })
 
-it('loads Mufradāt only when opened and leaves grammar and contextual meaning usable', async () => {
+it('loads Mufradāt on first opening and keeps the word meaning available', async () => {
   const requests: string[] = []
   server.use(
     http.get(occurrence, ({ request }) => {
@@ -267,7 +267,7 @@ it('shows Grammar initially and retains Dictionary when the next word is selecte
   expect(details.getByText('of Allah')).toBeVisible()
 })
 
-it("shows a word's details when it is selected", async () => {
+it('shows the selected word’s meaning, pronunciation and verse', async () => {
   const { user, word } = await renderWords()
   await user.click(word)
   const details = within(screen.getByRole('dialog', { name: 'Word meaning' }))

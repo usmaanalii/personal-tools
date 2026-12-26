@@ -1,15 +1,16 @@
 import { HttpResponse, http } from 'msw'
-import type {
-  VocabularyLibraryEntry,
-  VocabularyLibrarySearchPage,
-} from '@scratch-pages/api-contracts/quran-vocabulary'
+import type { VocabularyLibraryEntry } from '@scratch-pages/api-contracts/quran-vocabulary'
 import { server } from '../../src/test-server'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest'
 import App from '../../src/app/app'
 import type { ReaderAuth } from '../../src/app/reader-account'
-import { createLearningClient } from '../learning-client'
+import {
+  buildEntry,
+  mockLibrary,
+  libraryResponse,
+} from '../test-utils/vocabulary-library'
 import {
   mockVocabularyPage,
   readerAuth,
@@ -65,7 +66,7 @@ test('offers guests a sign-in link that returns to their vocabulary library', as
   )
 })
 
-test('offers a guest a way to keep reading from the Vocabulary welcome screen', async () => {
+test('links guests back to reading from the Vocabulary welcome screen', async () => {
   renderLibrary()
 
   expect(
@@ -77,116 +78,7 @@ test('offers a guest a way to keep reading from the Vocabulary welcome screen', 
   )
 })
 
-function buildEntry(
-  overrides: Partial<VocabularyLibraryEntry> = {},
-): VocabularyLibraryEntry {
-  return {
-    identityKey: 'كِتَاب',
-    occurrence: '2:2:2',
-    learnedAt: '2026-12-20T14:30:00Z',
-    meaning: 'the Book',
-    ...overrides,
-  }
-}
-
-function mockLibrary(
-  getResponse: (params: URLSearchParams) => Response | Promise<Response>,
-  removal?: {
-    readonly occurrence: string
-    readonly remove: () => Response
-    readonly undo?: (removalId: string) => Response
-  },
-) {
-  server.use(
-    http.get(learnedWordsUrl, ({ request }) =>
-      request.headers.get('authorization') === 'Bearer user-session'
-        ? getResponse(new URL(request.url).searchParams)
-        : new HttpResponse(null, { status: 401 }),
-    ),
-    http.post(
-      `${learnedWordsUrl}/:occurrence/removals`,
-      async ({ request, params }) =>
-        request.headers.get('authorization') === 'Bearer user-session' &&
-        removal &&
-        params['occurrence'] === removal.occurrence &&
-        (await request.text()) === ''
-          ? removal.remove()
-          : new HttpResponse(null, { status: 400 }),
-    ),
-    http.post(
-      `${learnedWordsUrl}/:occurrence/removals/:removalId/undo`,
-      async ({ request, params }) =>
-        request.headers.get('authorization') === 'Bearer user-session' &&
-        removal?.undo &&
-        params['occurrence'] === removal.occurrence &&
-        typeof params['removalId'] === 'string' &&
-        (await request.text()) === ''
-          ? removal.undo(params['removalId'])
-          : new HttpResponse(null, { status: 400 }),
-    ),
-  )
-}
-
-function libraryResponse(
-  items: readonly VocabularyLibrarySearchPage['items'][number][],
-  {
-    all = items,
-    nextCursor = null,
-  }: {
-    readonly all?: readonly VocabularyLibraryEntry[]
-    readonly nextCursor?: string | null
-  } = {},
-) {
-  return HttpResponse.json({
-    items,
-    totalLearned: all.length,
-    nextCursor,
-    chapters: [
-      ...new Set(all.map(({ occurrence }) => Number(occurrence.split(':')[0]))),
-    ].sort((a, b) => a - b),
-    hasUnavailableAnnotations: false,
-  })
-}
-
-test('returns the recent library page and chapter options when only a page size is supplied', async () => {
-  const client = createLearningClient(
-    {
-      supabaseUrl: new URL(learnedWordsUrl).origin,
-      supabasePublishableKey: 'test-public-key',
-    },
-    readerAuth.getAccountAccessToken,
-  )
-
-  const entry = buildEntry()
-  mockLibrary((params) => {
-    if (!params.has('sort'))
-      return HttpResponse.json({
-        items: [entry],
-        totalLearned: 1,
-        nextCursor: null,
-      })
-
-    if (params.get('sort') !== 'recent' || params.get('limit') !== '1')
-      return new HttpResponse(null, { status: 400 })
-
-    return libraryResponse([entry])
-  })
-
-  const page = await client.getLibraryPage(
-    { limit: 1 },
-    new AbortController().signal,
-  )
-
-  expect(page).toEqual({
-    items: [entry],
-    totalLearned: 1,
-    chapters: [2],
-    hasUnavailableAnnotations: false,
-    nextCursor: null,
-  })
-})
-
-test('shows the results of the selected grammatical type with the original search and Surah', async () => {
+test('filters the current search and Surah by grammatical type', async () => {
   const book = buildEntry()
   const entries = [
     book,
@@ -374,7 +266,7 @@ test('keeps invalid root input visible with format guidance and leaves the root 
   expect(screen.getByText('the Book')).toBeVisible()
 })
 
-test('retries retrieval after the library fails to load', async () => {
+test('shows learned words after retrying a failed library load', async () => {
   const entry = buildEntry()
   const response = vi
     .fn<() => Response>()
@@ -600,7 +492,7 @@ test('resets filters from the collapsed panel and returns focus to search', asyn
   expect(location.search).toBe('')
 })
 
-test('focuses the labelled Undo removal icon and restores the learned entry on activation', async () => {
+test('restores the removed word and returns focus to its removal button after Undo', async () => {
   const entry = buildEntry()
   const removalId = '18500000-0000-4000-8000-000000000001'
   const stored = new Map([[entry.identityKey, entry]])
@@ -670,7 +562,7 @@ test('links a learned word to its original QUL page and word details', async () 
   )
 })
 
-test('keeps the entry and offers another removal attempt when saving fails', async () => {
+test('keeps the word visible until removal succeeds on retry', async () => {
   const entry = buildEntry()
   const stored = new Map([[entry.identityKey, entry]])
   const remove = vi
@@ -706,7 +598,7 @@ test('keeps the entry and offers another removal attempt when saving fails', asy
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
-test('updates the library when returning from a reader visit that learned a word', async () => {
+test('shows a newly learned word when browser history restores the library', async () => {
   const entry = buildEntry()
   const stored = new Map<string, VocabularyLibraryEntry>()
   mockLibrary(() => libraryResponse([...stored.values()]))
@@ -758,7 +650,7 @@ test('refreshes the library when a newer change supersedes Undo removal', async 
   )
 })
 
-test('offers Home and a Profile link back to the current library search in the page menu', async () => {
+test('links home and preserves the library search in the Profile link', async () => {
   const user = userEvent.setup()
   mockLibrary(() => libraryResponse([buildEntry()]))
   renderLibrary({ auth: readerAuth })
@@ -832,7 +724,7 @@ test('shows the original Surah selected in the URL even when it has no learned e
   expect(screen.getByLabelText('Original Surah')).toHaveDisplayValue('الفاتحة')
 })
 
-test('shows the global count and loads the next library page on request', async () => {
+test('shows the full word count before loading the remaining words', async () => {
   const book = buildEntry()
   const door = buildEntry({
     identityKey: 'بَاب',
@@ -864,7 +756,7 @@ test('shows the global count and loads the next library page on request', async 
   expect(screen.getAllByText('the Book')).toHaveLength(1)
 })
 
-test('switching Grammar matching replaces the loaded results from page one', async () => {
+test('resets the results to the first page when Grammar matching changes', async () => {
   const book = buildEntry({ meaning: 'Book' })
   const pen = buildEntry({
     occurrence: '2:4:1',
@@ -924,7 +816,7 @@ test('switching Grammar matching replaces the loaded results from page one', asy
   expect(screen.queryByText(doubt.meaning ?? '')).not.toBeInTheDocument()
 })
 
-test('switching back before a request finishes keeps old pages out of the results', async () => {
+test('hides earlier results when the reader switches back before the new words load', async () => {
   const firstWord = buildEntry()
   const nextWord = buildEntry({
     occurrence: '2:4:1',
@@ -1059,7 +951,7 @@ test('moves keyboard focus to the first newly loaded word when more pages remain
 })
 
 test.each(['switching accounts', 'signing out'] as const)(
-  'cancels the prior account’s continuation on %s',
+  'cancels loading more words for the previous account on %s',
   async (action) => {
     const previous = buildEntry({ meaning: 'previous account word' })
     const current = buildEntry({ meaning: 'current account word' })

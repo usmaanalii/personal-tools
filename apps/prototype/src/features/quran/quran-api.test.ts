@@ -16,7 +16,7 @@ import {
 import { buildGrammarFixture } from '@prototype/quran/test-utils/word-study-grammar'
 import { WordOccurrenceResponseSchema } from '@scratch-pages/api-contracts/quran-word-details'
 
-it('returns the v3 chapter catalogue and ignores extra response fields', async () => {
+it('returns the chapter catalogue with only the supported fields', async () => {
   const chapters = [
     {
       id: 1,
@@ -69,7 +69,7 @@ it.each([
       ],
     },
   },
-])('rejects the response when $reason', async ({ payload }) => {
+])('rejects the chapter list when $reason', async ({ payload }) => {
   server.use(
     http.get('*/functions/v1/quran-reader/v3/chapters', () =>
       HttpResponse.json(payload),
@@ -110,7 +110,7 @@ function mockOccurrence(details: ReturnType<typeof buildOccurrence>) {
   return requested
 }
 
-it('returns the selected word and translation with no optional parameters by default', async () => {
+it('returns the selected word and translation by default', async () => {
   const details = buildOccurrence()
   const requested = mockOccurrence(details)
 
@@ -123,7 +123,7 @@ it('returns the selected word and translation with no optional parameters by def
   expect(result).toEqual(details)
 })
 
-it('returns grammar and a temporary Lane failure together in one word request', async () => {
+it('returns grammar alongside a temporary Lane error', async () => {
   const details = WordOccurrenceResponseSchema.parse({
     ...buildOccurrence(),
     grammar: {
@@ -152,7 +152,7 @@ it('returns grammar and a temporary Lane failure together in one word request', 
   expect(result).toEqual(details)
 })
 
-it('continues the selected Lane lookup with its cursor in one Lane-only request', async () => {
+it('returns a temporary Lane error when continuing the selected lookup', async () => {
   const laneCursor = `${'a'.repeat(64)}.12.${'b'.repeat(64)}.${'c'.repeat(64)}`
   const details = WordOccurrenceResponseSchema.parse({
     ...buildOccurrence(),
@@ -197,7 +197,7 @@ it('rejects an occurrence response that omits the requested dictionary', async (
   )
 })
 
-it('returns the selected public verse page from the configured Reader without a session', async () => {
+it('returns the requested public verse page for a guest', async () => {
   const config = {
     supabaseUrl: 'https://reader.example',
     supabasePublishableKey: 'reader-key',
@@ -264,7 +264,7 @@ function mockOpeningPage() {
   return { requested, number, arabic, translation, translationName }
 }
 
-it('returns an attributed text page and omits the include parameter by default', async () => {
+it('returns attributed verse text by default', async () => {
   const { requested, number, arabic, translation, translationName } =
     mockOpeningPage()
 
@@ -279,7 +279,7 @@ it('returns an attributed text page and omits the include parameter by default',
   })
 })
 
-it('requests words alone and returns their positions and meanings', async () => {
+it('returns word positions and meanings when only words are requested', async () => {
   const { requested } = mockOpeningPage()
 
   const page = await getVersePage(
@@ -306,7 +306,7 @@ it('rejects repeated verse selectors before requesting the page', async () => {
   expect(requested).not.toHaveBeenCalled()
 })
 
-it('returns v3 verse text and translator attribution', async () => {
+it('returns verse text with the translator’s name', async () => {
   server.use(
     http.get('*/functions/v1/quran-reader/v3/chapters/1/verses', () =>
       HttpResponse.json({
@@ -353,7 +353,7 @@ it.each([
       nextPage: 16,
     },
   },
-])('rejects the response when $reason', async ({ payload }) => {
+])('rejects the verse page when $reason', async ({ payload }) => {
   server.use(
     http.get('*/functions/v1/quran-reader/v3/chapters/1/verses', () =>
       HttpResponse.json(payload),
@@ -388,7 +388,7 @@ it('rejects a chapter request with an already aborted signal', async () => {
   })
 })
 
-it('preserves valid word meanings when only their grammar response is malformed', async () => {
+it('returns word meanings when only the grammar is malformed', async () => {
   server.use(
     http.get('*/functions/v1/quran-reader/v3/chapters/1/verses', () =>
       HttpResponse.json({

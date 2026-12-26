@@ -52,7 +52,7 @@ afterEach(() => {
   localStorage.clear()
 })
 
-it('requests a deletion link for the signed-in account before offering permanent deletion', async () => {
+it('asks the signed-in reader to open the deletion link in this browser', async () => {
   const config = await signInForAccountDeletion()
   const requested = vi.fn()
   server.use(
@@ -92,7 +92,7 @@ it('requests a deletion link for the signed-in account before offering permanent
   ).not.toBeInTheDocument()
 })
 
-it('explains when the reader can request another deletion link after throttling', async () => {
+it('asks the reader to wait a minute before requesting another deletion link', async () => {
   const config = await signInForAccountDeletion()
   server.use(
     http.post(
@@ -259,7 +259,7 @@ it.each([
     'Too many verification attempts. Wait before requesting a new link from your account.',
   ],
 ])(
-  'shows recovery advice without confirmation after verification HTTP %i',
+  'shows recovery advice when deletion verification fails with status %i',
   async (status, message) => {
     const config = await signInForAccountDeletion()
     server.use(
@@ -334,7 +334,7 @@ it('offers a fresh request when a deletion link has expired', async () => {
 })
 
 it.each(['Permanently delete account', 'Cancel'])(
-  'lets the reader start over when the request expires before %s',
+  'offers a new verification link when the request expires before %s',
   async (button) => {
     const config = await signInForAccountDeletion()
     server.use(
@@ -374,7 +374,7 @@ it.each(['Permanently delete account', 'Cancel'])(
 )
 
 it.each([200, 503])(
-  'lets the reader leave and retry when cancellation returns an unconfirmed response (%s)',
+  'offers Retry cancellation after an unconfirmed response (HTTP %i)',
   async (status) => {
     const config = await signInForAccountDeletion()
     server.use(
@@ -393,15 +393,20 @@ it.each([200, 503])(
     render(<App auth={createSupabaseAuth(config)} />)
 
     const dialog = await screen.findByRole('dialog', { name: 'Delete account' })
+
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'The verification link may still be valid.',
     )
+
     await user.click(within(dialog).getByRole('button', { name: 'Close' }))
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Verses' })).toBeVisible()
+
     await user.click(screen.getByRole('button', { name: 'Delete account' }))
+
     expect(
       screen.getByRole('button', { name: 'Retry cancellation' }),
     ).toBeEnabled()

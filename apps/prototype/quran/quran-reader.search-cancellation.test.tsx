@@ -101,7 +101,7 @@ it('cancels a pending verse jump when a chapter is selected', async ({
   expect(screen.queryByText('Older.')).not.toBeInTheDocument()
 })
 
-it('does not highlight a verse from a cancelled jump in another chapter', async ({
+it('leaves the verse unhighlighted after switching chapters during a jump', async ({
   onTestFinished,
 }) => {
   const pending = Promise.withResolvers<Response>()
@@ -200,7 +200,7 @@ it('cancels a pending verse jump when the reader changes page', async ({
   })
 })
 
-it('does not restore a cancelled highlight when the reader later opens that page', async ({
+it('leaves the target verse unhighlighted when revisiting a cancelled jump', async ({
   onTestFinished,
 }) => {
   const pending = Promise.withResolvers<Response>()

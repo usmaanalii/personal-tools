@@ -11,7 +11,7 @@ import { buildGrammarFixture } from './test-utils/word-study-grammar'
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
-it('keeps the meaning and displays an unavailable analysis outcome from verse data', async () => {
+it('shows the word meaning alongside the unavailable analysis message', async () => {
   const { user, word } = await renderWords({
     verseWords: [buildWord({ grammar: { status: 'unavailable' } })],
   })

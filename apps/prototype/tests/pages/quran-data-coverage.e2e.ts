@@ -11,7 +11,7 @@ test('opens the coverage page directly and after refresh', async ({ page }) => {
   ).toBeVisible()
 })
 
-test('fits the built coverage page and supports keyboard lookup on a narrow screen', async ({
+test('keeps keyboard lookup results within a 320px screen', async ({
   page,
   expectNoAxeViolations,
 }) => {

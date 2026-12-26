@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 
-it('lets keyboard users request a view and shows the selected view', async () => {
+it('requests Bookmarks on Enter and marks it selected when the view changes', async () => {
   const user = userEvent.setup()
   const onValueChange = vi.fn()
   const options = [

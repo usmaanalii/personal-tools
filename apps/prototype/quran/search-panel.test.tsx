@@ -61,7 +61,7 @@ function renderSearchPanel() {
   return { user, input, submit }
 }
 
-it('displays attributed English results', async () => {
+it('shows the English translation and its source in the search result', async () => {
   mockSearch((_request, params) =>
     params.get('query') === 'mercy' && params.get('language') === 'english'
       ? HttpResponse.json(buildSearchPage(2))
@@ -77,7 +77,28 @@ it('displays attributed English results', async () => {
   expect(result).toHaveTextContent('Dr. Mustafa Khattab, The Clear Quran')
 })
 
-it('identifies limited search coverage', async () => {
+it('shows angle brackets in a translation as literal text', async () => {
+  const translation = 'Merciful <example>'
+  const page = buildSearchPage(2)
+  mockSearch((_request, params) =>
+    params.get('query') === 'mercy'
+      ? HttpResponse.json({
+          ...page,
+          coverage: 'complete',
+          items: page.items.map((item) => ({ ...item, translation })),
+        })
+      : new HttpResponse(null, { status: 400 }),
+  )
+
+  const { user, input, submit } = renderSearchPanel()
+
+  await user.type(input, 'mercy')
+  await submit()
+
+  expect(await screen.findByText(translation)).toBeVisible()
+})
+
+it('explains that search covers only the available chapters', async () => {
   mockSearch(() => HttpResponse.json(ready))
   const { user, input, submit } = renderSearchPanel()
 
@@ -91,7 +112,9 @@ it('identifies limited search coverage', async () => {
   ).toBeVisible()
 })
 
-it('announces a pending search', async ({ onTestFinished }) => {
+it('shows a searching status while results load', async ({
+  onTestFinished,
+}) => {
   const response = Promise.withResolvers<Response>()
   onTestFinished(() =>
     response.resolve(new HttpResponse(null, { status: 503 })),
@@ -106,7 +129,7 @@ it('announces a pending search', async ({ onTestFinished }) => {
   await act(async () => response.resolve(HttpResponse.json(ready)))
 })
 
-it('asks for a query when the input is empty without making a request', async () => {
+it('asks for a search term when the query is empty', async () => {
   const queries: string[] = []
   mockSearch((request) => {
     queries.push(request.url)
@@ -151,7 +174,7 @@ it('describes an overlong query and shows results after trimming it to 100 chara
   )
 })
 
-it('displays Arabic results for an Arabic query', async () => {
+it('shows Arabic results for an Arabic query', async () => {
   mockSearch((_request, params) =>
     params.get('query') === 'الرحمن' && params.get('language') === 'arabic'
       ? HttpResponse.json(buildSearchPage(2))
@@ -165,7 +188,7 @@ it('displays Arabic results for an Arabic query', async () => {
   expect(await screen.findByText('الرَّحْمَٰنِ الرَّحِيمِ')).toBeVisible()
 })
 
-it('finds results when the query has surrounding spaces', async () => {
+it('shows the matching verse when the search term has surrounding spaces', async () => {
   mockSearch((_request, params) =>
     params.get('query') === 'mercy'
       ? HttpResponse.json(buildSearchPage(2))
@@ -260,7 +283,7 @@ it('replaces the current results after loading the next page', async () => {
   expect(first).not.toBeInTheDocument()
 })
 
-it('displays the failed result page when a retry succeeds', async () => {
+it('shows the requested results after a successful retry', async () => {
   let nextCursorAvailable = false
   mockSearch((_request, params) => {
     const page = params.get('cursor')
@@ -285,7 +308,7 @@ it('displays the failed result page when a retry succeeds', async () => {
   ).toBeVisible()
 })
 
-it('keeps the newer results when an earlier reply is released', async ({
+it('keeps the latest results when an earlier search finishes late', async ({
   onTestFinished,
 }) => {
   const earlierRequest = Promise.withResolvers<AbortSignal>()

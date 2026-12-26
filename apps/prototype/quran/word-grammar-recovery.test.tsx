@@ -25,7 +25,7 @@ it('shows Retry grammar and the word meaning when analysis is temporarily unavai
   expect(details.getByRole('button', { name: 'Retry grammar' })).toBeVisible()
 })
 
-it('retries grammar on the current verse page and keeps the verse, meaning and keyboard focus in the dialog', async ({
+it('focuses the recovered grammar and keeps the selected verse and meaning visible', async ({
   onTestFinished,
 }) => {
   const { user } = await renderWords({
@@ -181,7 +181,7 @@ it('clears the old source outage when grammar recovers without availability meta
   expect(word).toHaveAccessibleDescription('Source availability not reported.')
 })
 
-it('keeps the meaning visible when a verse-based grammar retry fails and can recover on another retry', async ({
+it('keeps the meaning visible until a second grammar retry succeeds', async ({
   onTestFinished,
 }) => {
   const pending = Promise.withResolvers<Response>()

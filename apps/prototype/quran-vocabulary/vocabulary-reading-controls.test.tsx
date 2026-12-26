@@ -19,7 +19,7 @@ afterEach(resetVocabularyReader)
 
 describe('Vocabulary reader', () => {
   it.each(['getItem', 'setItem'] as const)(
-    'keeps page one readable and the hint dismissible when storage blocks %s',
+    'keeps page 1 readable after dismissing the hint when storage blocks %s',
     async (method) => {
       const user = userEvent.setup()
       mockPageFontAndGetRegistry()
@@ -165,7 +165,7 @@ describe('Vocabulary reader', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('shows Read in the controls and groups the Find icon and labelled Vocabulary link with paging', async () => {
+  it('groups Find and Vocabulary in page navigation when reading controls open', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     vi.stubEnv('VITE_QURAN_VOCABULARY_LEARNING', 'true')
@@ -199,7 +199,7 @@ describe('Vocabulary reader', () => {
     )
   })
 
-  it('shows Home and Sign in in the reading controls', async () => {
+  it('shows Home and Sign in when the reading controls open', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {

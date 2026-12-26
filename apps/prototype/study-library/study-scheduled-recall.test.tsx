@@ -6,11 +6,7 @@ import {
   mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
 import { server } from '../src/test-server'
-import {
-  getReviewSchedule,
-  readStudyReviews,
-  saveStudyReview,
-} from './study-review-schedule'
+import { readStudyReviews, saveStudyReview } from './study-review-schedule'
 import { accountId, questions } from './test-utils/study-library-testing'
 import { buildQuestion, openRecall } from './test-utils/study-recall-testing'
 
@@ -24,7 +20,7 @@ beforeEach(() => {
   )
 })
 
-it('keeps manual recall available without claiming an empty schedule when review dates cannot load', async () => {
+it('keeps manual recall available when review dates cannot load', async () => {
   const item = buildQuestion()
   server.use(http.get(questions, () => HttpResponse.json([item])))
   saveStudyReview(accountId, item.id, 'practice', 'again', new Date())
@@ -52,6 +48,100 @@ it('keeps manual recall available without claiming an empty schedule when review
   await user.click(screen.getByRole('button', { name: 'Start recall' }))
 
   expect(screen.getByRole('button', { name: 'Reveal answer' })).toBeEnabled()
+})
+
+it.each([
+  { prior: 1, due: '9 January 2026' },
+  { prior: 2, due: '16 January 2026' },
+  { prior: 3, due: '30 January 2026' },
+  { prior: 4, due: '1 March 2026' },
+  { prior: 5, due: '31 March 2026' },
+])(
+  'schedules the next review for $due after another correct answer',
+  async ({ prior, due }) => {
+    const item = buildQuestion()
+    server.use(http.get(questions, () => HttpResponse.json([item])))
+    vi.useFakeTimers({ toFake: ['Date'] })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+
+    const dates = [
+      '2026-01-05',
+      '2026-01-06',
+      '2026-01-09',
+      '2026-01-16',
+      '2026-01-30',
+      '2026-03-01',
+    ]
+    const today = dates[prior]
+
+    if (!today) throw new Error('Missing review date')
+
+    vi.setSystemTime(new Date(`${today}T12:00:00`))
+
+    for (const date of dates.slice(0, prior)) {
+      saveStudyReview(
+        accountId,
+        item.id,
+        date,
+        'recalled',
+        new Date(`${date}T12:00:00`),
+      )
+    }
+
+    const { user } = openRecall()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Review due questions' }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
+    await user.click(screen.getByRole('button', { name: 'Recalled' }))
+
+    expect(
+      screen.getByText(`Question 1 is due ${due} after Recalled.`),
+    ).toBeVisible()
+  },
+)
+
+it('shows a one-day interval for Try again and the next successful recall', async () => {
+  const item = buildQuestion()
+  server.use(http.get(questions, () => HttpResponse.json([item])))
+  vi.useFakeTimers({ toFake: ['Date'] })
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
+  vi.setSystemTime(new Date(2026, 0, 9, 12))
+  saveStudyReview(accountId, item.id, 'first', 'recalled', new Date(2026, 0, 5))
+  saveStudyReview(
+    accountId,
+    item.id,
+    'second',
+    'recalled',
+    new Date(2026, 0, 6),
+  )
+  const { user } = openRecall()
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Review due questions' }),
+  )
+  await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
+  await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+  expect(
+    screen.getByText('Question 1 is due 10 January 2026 after Try again.'),
+  ).toBeVisible()
+
+  vi.setSystemTime(new Date(2026, 0, 10, 12))
+  await user.click(screen.getByRole('button', { name: 'Practise again' }))
+  await user.click(screen.getByRole('button', { name: 'Start recall' }))
+  await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
+  await user.click(screen.getByRole('button', { name: 'Recalled' }))
+
+  expect(
+    screen.getByText('Question 1 is due 11 January 2026 after Recalled.'),
+  ).toBeVisible()
 })
 
 it('offers a previously rated question for scheduled review on its due date', async () => {
@@ -98,7 +188,7 @@ it('offers a previously rated question for scheduled review on its due date', as
   expect(screen.getByText(item.answer ?? '')).toBeVisible()
 })
 
-it('reviews the oldest due answer first even when manual recall is set to random selection', async () => {
+it('starts with the oldest due question even when manual recall is random', async () => {
   const older = buildQuestion({ answer: 'Oldest due explanation.' })
   const middle = buildQuestion({ answer: 'Second oldest due explanation.' })
   const newer = buildQuestion({ answer: 'More recently due explanation.' })
@@ -151,7 +241,7 @@ it('reviews the oldest due answer first even when manual recall is set to random
   expect(screen.getByText(older.answer ?? '')).toBeVisible()
 })
 
-it('retains the original rating and due date when the same review is submitted after a failed session save', async () => {
+it('keeps the original rating and due date after resubmitting a review', async () => {
   const item = buildQuestion()
   server.use(http.get(questions, () => HttpResponse.json([item])))
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -278,7 +368,7 @@ it.each([
   },
 )
 
-it('preserves a scheduled date when an unavailable question is skipped', async () => {
+it('keeps the previous rating and review date when a missing question is skipped', async () => {
   const item = buildQuestion()
   server.use(http.get(questions, () => HttpResponse.json([item])))
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -293,6 +383,8 @@ it('preserves a scheduled date when an unavailable question is skipped', async (
     'recalled',
     new Date(2026, 0, 5),
   )
+
+  const previous = readStudyReviews(accountId)
   const original = openRecall()
 
   await original.user.click(
@@ -305,8 +397,5 @@ it('preserves a scheduled date when an unavailable question is skipped', async (
   await user.click(await screen.findByRole('button', { name: 'Skip question' }))
 
   expect(screen.getByText('Skipped: 1')).toBeVisible()
-  expect(getReviewSchedule(readStudyReviews(accountId))).toMatchObject({
-    dueOn: '2026-01-06',
-    rating: 'recalled',
-  })
+  expect(readStudyReviews(accountId)).toEqual(previous)
 })

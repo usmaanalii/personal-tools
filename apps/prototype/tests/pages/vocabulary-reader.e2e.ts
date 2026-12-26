@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('keeps Find in page navigation and matches account labels to compact reading controls', async ({
+test('keeps Find beside the page controls and returns focus when the toolbar closes', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -41,7 +41,7 @@ test('keeps Find in page navigation and matches account labels to compact readin
   ).toBeFocused()
 })
 
-test('toggles floating trays from the page margin with the last word in place', async ({
+test('keeps the last word in place when a margin click toggles the controls', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 700 })

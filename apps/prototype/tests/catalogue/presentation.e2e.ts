@@ -1,6 +1,6 @@
 import { expect, test } from '../infrastructure/accessibility'
 
-test('keeps reader paging and tools on one line at 320px with 44px targets', async ({
+test('fits all six 44px reader controls on one row at 320px', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 })
@@ -56,7 +56,7 @@ test('keeps a 44px favourite target in view at 320px and toggles it with Space',
   await expect(favourite).toBeFocused()
 })
 
-test('keeps the ledger type and ink on the Profile sheet at double text size', async ({
+test('keeps Profile in view with the ledger’s font and colour at double text size', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 600 })
@@ -93,9 +93,7 @@ test('links from standalone Storybook to the Mushaf Reader', async ({
   )
 })
 
-test('keeps the word dialog in the shared body typeface outside the reader subtree', async ({
-  page,
-}) => {
+test('uses the page typeface in the word dialog', async ({ page }) => {
   // The portal boundary changes CSS inheritance; jsdom cannot resolve its rendered typeface.
   await page.goto(
     'iframe.html?id=themes-components-quran-verse-reading--stacked&viewMode=story',
@@ -167,7 +165,7 @@ for (const composition of ['stacked', 'parallel-translation']) {
   })
 }
 
-test('applies distinct semantic mappings to the rendered shared controls', async ({
+test('gives the control a different background in the alternate theme', async ({
   page,
 }) => {
   // Generated utilities must resolve each panel's semantic tokens in the browser.

@@ -7,7 +7,7 @@ import {
   fulfillVersePage,
 } from './content-fixture'
 
-test('keeps focused search results below the reader controls after advancing a long page', async ({
+test('keeps the next set of search results focused below the reader controls', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 812, height: 375 })
@@ -58,7 +58,7 @@ test('keeps focused search results below the reader controls after advancing a l
   expect(position.y).toBeGreaterThanOrEqual(navigation.y + navigation.height)
 })
 
-test('search and verse navigation fit a narrow screen and work by keyboard', async ({
+test('focuses the requested verse below the controls after a keyboard search at 320px', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 })
@@ -108,7 +108,9 @@ test('search and verse navigation fit a narrow screen and work by keyboard', asy
   ).toBeVisible()
 })
 
-test('positions a long unloaded verse below navigation', async ({ page }) => {
+test('focuses a long verse below the controls after loading it from search', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await mockQuranContent(page)
@@ -141,7 +143,7 @@ test('positions a long unloaded verse below navigation', async ({ page }) => {
   expect(position.y).toBeGreaterThanOrEqual(navigation.y + navigation.height)
 })
 
-test('opens Search on desktop after directly loading and refreshing the reader', async ({
+test('focuses the verse found by reference after reloading the desktop reader', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { mockQuranContent } from './content-fixture'
 
-test('keeps the Reader controls readable after selecting Chapters', async ({
+test('passes the contrast check halfway through the switch to Chapters', async ({
   page,
 }) => {
   await mockQuranContent(page)
@@ -24,7 +24,7 @@ test('keeps the Reader controls readable after selecting Chapters', async ({
   expect(accessibility.violations).toEqual([])
 })
 
-test('keeps the selected Read button readable on hover', async ({
+test('passes the contrast check when the pointer rests on Read', async ({
   page,
   isMobile,
 }) => {

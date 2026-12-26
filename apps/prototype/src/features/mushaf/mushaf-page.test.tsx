@@ -1,11 +1,13 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { server } from '../../test-server'
 import { makeRetainedPageOne } from './quran-foundation.test-data'
 import { createQuranFoundationSource } from './quran-foundation-source'
 import { MushafPage } from './mushaf-page'
+import { createQulSource } from './mushaf-pages'
+import { acquirePage } from './mushaf-resources'
 import {
   getQulAssetUrl,
   fontIntegrity,
@@ -23,7 +25,7 @@ afterEach(() => {
   Reflect.deleteProperty(document, 'fonts')
 })
 
-it('renders readable Arabic in an embedded, read-only page', async () => {
+it('displays Arabic right to left on a read-only Mushaf page', async () => {
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   render(<MushafPage number={1} />)
@@ -34,6 +36,54 @@ it('renders readable Arabic in an embedded, read-only page', async () => {
   expect(within(reading).getByText('بِسۡمِ')).toBeInTheDocument()
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
   expect(window.location.search).toBe('')
+})
+
+it('fits the page font to the widest line including the space between words', async () => {
+  mockPageFontAndGetRegistry()
+  const widths = new Map([
+    ['', 800],
+    ['', 600],
+    ['', 100],
+  ])
+  const canvas = HTMLCanvasElement.prototype
+  const getContext = canvas.getContext
+  onTestFinished(() => {
+    Object.defineProperty(canvas, 'getContext', { value: getContext })
+  })
+
+  Object.defineProperty(canvas, 'getContext', {
+    value: () => ({
+      measureText: (glyph: string) => ({ width: widths.get(glyph) }),
+    }),
+  })
+
+  server.use(
+    http.get(getQulAssetUrl('p3.woff2'), buildFontResponse),
+    http.get(getQulAssetUrl('p3.json'), () =>
+      HttpResponse.json({
+        page: 3,
+        fontIntegrity,
+        lines: [
+          ['', ''],
+          ['', '', ''],
+        ].map((glyphs, line) => ({
+          type: 'ayah',
+          centered: false,
+          tokens: glyphs.map((glyph, word) => ({
+            glyph,
+            text: 'كلمة',
+            ref: `2:${line + 6}:${word + 1}`,
+          })),
+        })),
+      }),
+    ),
+  )
+
+  const page = acquirePage(3, createQulSource(), false)
+  onTestFinished(page.release)
+  const reading = await page.ready
+
+  expect(reading?.fontSize).toBeCloseTo(6.05)
 })
 
 it('tabs to the first word when the highlight is on another page', async () => {
@@ -78,7 +128,7 @@ it('shares concurrent page requests and keeps the font until both readers leave'
   expect(fonts.size).toBe(0)
 })
 
-it('loads both assets from a supplied directory', async () => {
+it('shows the first page from a custom asset directory', async () => {
   mockPageFontAndGetRegistry()
   const directory = new URL('/catalogue/qul/', window.location.origin)
   server.use(
@@ -96,7 +146,7 @@ it('loads both assets from a supplied directory', async () => {
   ).toBeVisible()
 })
 
-it('renders a Foundation page with externally controlled highlights and canonical word activation', async () => {
+it('highlights the selected Foundation words and reports the activated word', async () => {
   mockPageFontAndGetRegistry()
   const pageUrl = 'https://example.test/quran/pages/1'
   const source = createQuranFoundationSource(pageUrl)

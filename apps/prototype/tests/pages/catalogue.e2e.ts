@@ -2,9 +2,7 @@ import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { mockQuranContent } from '../prototypes/quran/content-fixture'
 
-test('opens a shared button through Storybook and refreshes its direct link', async ({
-  page,
-}) => {
+test('keeps the selected button story open after reload', async ({ page }) => {
   // Served-app risk: the manager must load its index and iframe assets under the nested prefix.
   await page.goto('./storybook/?path=/story/controls-button--default')
   const preview = page.frameLocator('iframe[title="storybook-preview-iframe"]')
@@ -25,7 +23,7 @@ test('opens a shared button through Storybook and refreshes its direct link', as
   ).toBeVisible()
 })
 
-test('opens the configured prototype docs from the catalogue sidebar', async ({
+test('opens prototype documentation with working links to each app', async ({
   page,
 }) => {
   const destinations = [
@@ -64,7 +62,7 @@ test('opens the configured prototype docs from the catalogue sidebar', async ({
   }
 })
 
-test('opens the generated Mushaf Docs page from its deployed URL', async ({
+test('shows the Mushaf options and page preview on a direct link to the docs', async ({
   page,
 }) => {
   // The combined artifact must include the generated entry, prop table and preview assets.
@@ -81,7 +79,7 @@ test('opens the generated Mushaf Docs page from its deployed URL', async ({
   ).toBeVisible()
 })
 
-test('finds the original vocabulary audit after refreshing its Pages link', async ({
+test('links to the original vocabulary audit after reload', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -110,7 +108,7 @@ test('finds the original vocabulary audit after refreshing its Pages link', asyn
   ).toEqual([])
 })
 
-test('loads real QUL fonts in embedded Storybook panels and retains the shared font after removal', async ({
+test('keeps the shared QUL font loaded after one reader closes', async ({
   page,
 }) => {
   await page.goto(
@@ -142,7 +140,7 @@ test('loads real QUL fonts in embedded Storybook panels and retains the shared f
   expect(await fontIsLoaded()).toBe(true)
 })
 
-test('registers separate native fonts for same-number readers in the Foundation fixture story', async ({
+test('loads separate fonts for QUL and Foundation on page 1', async ({
   page,
 }) => {
   await page.goto(
@@ -174,9 +172,7 @@ test('registers separate native fonts for same-number readers in the Foundation 
   expect(foundationFont).not.toBe(qulFont)
 })
 
-test('gives ordinary Mushaf pages the same reading space in both source fixtures', async ({
-  page,
-}) => {
+test('gives page 3 the same dimensions in both editions', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(
     './storybook/iframe.html?id=themes-components-mushafpage--foundation-and-qul&args=number:3',
@@ -236,9 +232,7 @@ for (const [route, heading] of [
   ['./', 'Prototypes'],
   ['./quran/', 'Al-Fātiḥah'],
 ] as const) {
-  test(`preserves direct loading and refresh of ${route} in the combined artifact`, async ({
-    page,
-  }) => {
+  test(`shows ${route} on direct entry and reload`, async ({ page }) => {
     // Assembly risk: publishing the catalogue must retain each existing static entry and its assets.
     const hostedReader =
       route === './quran/' && Boolean(process.env['PLAYWRIGHT_BASE_URL'])
@@ -251,7 +245,7 @@ for (const [route, heading] of [
   })
 }
 
-test('shows the Study Library question states and guest reader in the embedded catalogue', async ({
+test('shows the study question states and guest Mushaf in Storybook', async ({
   page,
 }) => {
   // The embedded catalogue loads the reader's QUL assets from the parent site.

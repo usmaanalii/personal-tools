@@ -276,7 +276,7 @@ it('focuses Remove from known words after keyboard activation of Undo removal', 
   ).toHaveFocus()
 })
 
-it('shows a word learned on another device when the reader regains focus', async () => {
+it('shows the latest known status when the reader regains focus', async () => {
   const knownOccurrences = new Set<string>()
   mockVocabularyPage({ meanings: { [occurrence]: meaning } })
   mockVocabularyLearning({
@@ -295,7 +295,7 @@ it('shows a word learned on another device when the reader regains focus', async
   expect(await dialog.findByText('Known')).toBeVisible()
 })
 
-it('focuses the primary action after Retry known words confirms the word is known', async () => {
+it('focuses Remove from known words when a retry confirms the word is known', async () => {
   const user = userEvent.setup()
   mockVocabularyPage({ meanings: { [occurrence]: meaning } })
   mockVocabularyLearning({ occurrence, getPageStatus: () => 'unavailable' })
@@ -344,7 +344,7 @@ it('offers to mark a translated word as known again or undo its removal', async 
   )
 })
 
-it('focuses the dialog heading after Retry known words finds no learning action', async () => {
+it('focuses Word meaning when a retry leaves no learning action', async () => {
   const user = userEvent.setup()
   mockVocabularyPage({ meanings: {} })
   mockVocabularyLearning({ occurrence, getPageStatus: () => 'unavailable' })
@@ -362,7 +362,7 @@ it('focuses the dialog heading after Retry known words finds no learning action'
   )
 })
 
-it('withdraws Undo removal and refreshes known status and page coverage after an undo conflict', async () => {
+it('refreshes the known status and page coverage when Undo conflicts with a newer change', async () => {
   const user = userEvent.setup()
   const knownOccurrences = new Set([occurrence])
   mockVocabularyPage({ meanings: {} })

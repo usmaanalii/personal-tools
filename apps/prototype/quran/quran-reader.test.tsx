@@ -29,7 +29,7 @@ it('opens Read by default and shows only the selected destination', async () => 
   expect(screen.getByRole('region', { name: 'Verses' })).toBeVisible()
 })
 
-it('keeps the reader shell visible and shows chapter loading', async ({
+it('marks the verses as busy while the chapter list loads', async ({
   onTestFinished,
 }) => {
   const pending = Promise.withResolvers<Response>()
@@ -81,7 +81,7 @@ it('opens Al-Baqarah at the beginning when selected in Chapters', async () => {
 })
 
 describe('Quran reader chapter search', () => {
-  it('shows icon-only search and close actions in chapter browsing', async () => {
+  it('shows Search chapters and Close search as icon buttons', async () => {
     const { user } = await renderReader()
     await user.click(screen.getByRole('button', { name: 'Chapters' }))
     const search = screen.getByRole('button', { name: 'Search chapters' })
@@ -134,7 +134,7 @@ describe('Quran reader chapter search', () => {
     expect(window.location.href).toBe(url)
   })
 
-  it('returns focus to Search chapters and clears the query when search is closed', async () => {
+  it('clears the query and restores focus when Close search is selected', async () => {
     const { user } = await renderReader()
     await user.click(screen.getByRole('button', { name: 'Chapters' }))
     const toggle = screen.getByRole('button', { name: 'Search chapters' })
@@ -153,7 +153,7 @@ describe('Quran reader chapter search', () => {
     expect(screen.getByRole('button', { name: /Al-Fātiḥah/ })).toBeVisible()
   })
 
-  it('shows matching chapters when a chapter name is entered in Search chapters', async () => {
+  it('shows the chapters matching the entered name', async () => {
     const { user } = await renderReader()
 
     await user.click(screen.getByRole('button', { name: 'Chapters' }))

@@ -17,7 +17,7 @@ import {
   recallUrl,
 } from './test-utils/study-recall-testing'
 
-it('starts a five-item session from six answered questions and one unanswered question', async () => {
+it('starts with five questions when six have answers and one is unanswered', async () => {
   const unanswered = buildQuestion({ answer: null })
   const saved = [
     unanswered,
@@ -71,7 +71,7 @@ it('starts a Surah session with the answer linked to that Surah', async () => {
   expect(screen.getByText('Answer linked to two Surahs.')).toBeVisible()
 })
 
-it('starts recall from a labelled play icon with the answer matching the topic', async () => {
+it('reveals the answer matching the selected topic', async () => {
   const tagged = buildQuestion({
     topics: ['Review', 'معاني'],
     answer: 'Answer tagged for review.',
@@ -107,7 +107,7 @@ it('starts recall from a labelled play icon with the answer matching the topic',
   expect(screen.getByText(tagged.answer ?? '')).toBeVisible()
 })
 
-it('restores available questions and focus through the labelled reset icon', async () => {
+it('restores the available question and returns focus after Clear selection', async () => {
   const answered = buildQuestion({ topics: ['Review'] })
   server.use(http.get(questions, () => HttpResponse.json([answered])))
   const { user } = openRecall()
@@ -140,7 +140,7 @@ it('restores available questions and focus through the labelled reset icon', asy
   expect(selection).toHaveFocus()
 })
 
-it('starts random recall with five distinct answers sampled from the eligible pool', async () => {
+it('counts five distinct answers as recalled in a random session', async () => {
   const saved = Array.from({ length: 6 }, (_, index) =>
     buildQuestion({ answer: `Random fixture answer ${index + 1}.` }),
   )
@@ -168,7 +168,7 @@ it('starts random recall with five distinct answers sampled from the eligible po
   expect(screen.getByText('Recalled: 5')).toBeVisible()
 })
 
-it('reviews a question rated Try again after reopening recall until it is rated Recalled', async () => {
+it('keeps the question in difficult practice until it is rated Recalled', async () => {
   const difficult = buildQuestion({ answer: 'Explanation to practise again.' })
   const recalled = buildQuestion({ answer: 'Explanation already recalled.' })
   const unrated = buildQuestion()
@@ -216,7 +216,7 @@ it('reviews a question rated Try again after reopening recall until it is rated 
   )
 })
 
-it('reports blocked difficulty storage and still counts Try again in the summary', async () => {
+it('counts Try again in the summary when the browser cannot save difficult questions', async () => {
   const item = buildQuestion()
   server.use(http.get(questions, () => HttpResponse.json([item])))
   const { user } = openRecall()
@@ -410,7 +410,7 @@ it('keeps the original Mushaf passage visible while recalling and revealing an e
   expect(screen.getByText(item.answer ?? '')).toBeVisible()
 })
 
-it('conceals the missing word from the page text after refresh until keyboard reveal', async () => {
+it('keeps the word hidden after refresh until the reader presses Enter', async () => {
   const word = 'بِسۡمِ'
   const item = buildQuestion({
     display_title: word,
@@ -489,7 +489,7 @@ it('starts recall with the answer selected from its saved question', async () =>
   expect(screen.queryByText(other.answer ?? '')).not.toBeInTheDocument()
 })
 
-it('warns about refresh recovery and keeps practice usable when browser storage is blocked', async () => {
+it('warns that progress may be lost but still counts a recall when storage is blocked', async () => {
   const item = buildQuestion()
   server.use(http.get(questions, () => HttpResponse.json([item])))
   const { user } = openRecall()

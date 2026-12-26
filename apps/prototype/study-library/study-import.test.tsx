@@ -13,7 +13,7 @@ import {
   renderStudyLibraryPage,
 } from './test-utils/study-library-testing'
 
-it('previews and edits a pasted answer before saving it once across a replay', async () => {
+it('shows one edited answer after repeating a pasted import', async () => {
   const entry = {
     version: 1,
     question: 'How do these openings differ?',
@@ -85,7 +85,7 @@ it('previews and edits a pasted answer before saving it once across a replay', a
   expect(screen.getByText('Supplied citation · Unchecked')).toBeVisible()
 })
 
-it('loads the chapter catalogue once to preview matches and save unresolved references unlinked', async () => {
+it('links only the verified references in an imported answer', async () => {
   mockPageFontAndGetRegistry()
   const catalogue = vi.fn(() => HttpResponse.json({ items: chapters }))
   const question = 'Where does this expression appear?'
@@ -187,7 +187,7 @@ it('loads the chapter catalogue once to preview matches and save unresolved refe
   ).toBeVisible()
 })
 
-it('labels invalid fields and leaves the library empty when the labelled cancel icon is used', async () => {
+it('flags invalid fields and discards the import on Cancel', async () => {
   const entry = {
     version: 2,
     question: 'Where does this expression appear?',

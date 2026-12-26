@@ -58,7 +58,7 @@ it('cancels the previous word lookup and keeps the next word visible when a late
   expect(screen.queryByText('Entry n20831')).not.toBeInTheDocument()
 })
 
-it('distinguishes unavailable morphology from a verified no-match in both tabs', async () => {
+it('reports unavailable morphology in both dictionary tabs', async () => {
   const { lane, mufradat, ...details } = buildNoMatch()
   const unknown = { status: 'unknown', lookups: [] }
 
@@ -219,7 +219,7 @@ it('keeps a readable Lane article during a partial failure and restores the miss
   expect(requests).toEqual(['lane,mufradat', 'lane'])
 })
 
-it('shows both dictionary tabs from one occurrence request after opening Dictionary', async () => {
+it('loads Lane and Mufradāt together when Dictionary opens', async () => {
   const requests: string[] = []
   server.use(
     http.get(occurrence, ({ request }) => {
@@ -285,7 +285,7 @@ it('retries only the failed Mufradāt source and keeps Lane available', async ()
   expect(requests).toEqual(['lane,mufradat', 'mufradat'])
 })
 
-it('appends the next Lane page on demand before loading the next stem and keeps source order', async () => {
+it('adds Lane entries in source order across pages and stems', async () => {
   const queries: URLSearchParams[] = []
   const cursor = ['a'.repeat(64), '1', 'b'.repeat(64), 'c'.repeat(64)].join('.')
   const { lane, ...details } = buildDictionaries()

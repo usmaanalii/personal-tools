@@ -110,7 +110,7 @@ describe('Vocabulary reader', () => {
     expect(await screen.findByRole('button', { name: 'بِسۡمِ' })).toHaveFocus()
   })
 
-  it('shows word loading when history opens a word on an unloaded page', async () => {
+  it('shows a loading message while the linked word’s page opens from history', async () => {
     const response = Promise.withResolvers<Response>()
     const request = vi.fn(() => response.promise)
     mockPageFontAndGetRegistry()
@@ -212,7 +212,7 @@ describe('Vocabulary reader', () => {
   })
 })
 
-it('returns from a shared word to the saved Mushaf page without replacing the checkpoint', async () => {
+it('returns from a shared word to the saved reading position', async () => {
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
   onTestFinished(() => {

@@ -15,7 +15,7 @@ function openQuestions() {
   return createStudyQuestionClient(accountId, async () => 'account-token')
 }
 
-it('loads the selected answer by ID for the current account without listing the library', async () => {
+it('returns the requested question for the current account', async () => {
   const client = openQuestions()
   const saved = buildQuestion({ answer: 'Answer for the selected question' })
   server.use(
@@ -41,28 +41,44 @@ it('loads the selected answer by ID for the current account without listing the 
   expect(question).toEqual(saved)
 })
 
-it('returns null for an absent question and rejects a different question or a failed lookup', async () => {
+it('returns null when the question is missing', async () => {
   const client = openQuestions()
-  const id = crypto.randomUUID()
-  const signal = new AbortController().signal
-  server.use(
-    http.get(questions, () => HttpResponse.json([]), { once: true }),
-    http.get(questions, () => HttpResponse.json([buildQuestion()]), {
-      once: true,
-    }),
-    http.get(questions, () => new HttpResponse(null, { status: 503 })),
+  server.use(http.get(questions, () => HttpResponse.json([])))
+
+  const result = await client.getQuestion(
+    crypto.randomUUID(),
+    new AbortController().signal,
   )
 
-  expect(await client.getQuestion(id, signal)).toBeNull()
-  await expect(client.getQuestion(id, signal)).rejects.toThrow(
-    'Unexpected question',
-  )
-  await expect(client.getQuestion(id, signal)).rejects.toThrow(
-    'Could not load question',
-  )
+  expect(result).toBeNull()
 })
 
-it('uses the returned continuation to read the next title on demand', async () => {
+it('rejects a different question returned for the requested ID', async () => {
+  const client = openQuestions()
+  const other = buildQuestion()
+  server.use(http.get(questions, () => HttpResponse.json([other])))
+
+  const result = client.getQuestion(
+    crypto.randomUUID(),
+    new AbortController().signal,
+  )
+
+  await expect(result).rejects.toThrow('Unexpected question')
+})
+
+it('rejects the lookup when the question service is unavailable', async () => {
+  const client = openQuestions()
+  server.use(http.get(questions, () => new HttpResponse(null, { status: 503 })))
+
+  const result = client.getQuestion(
+    crypto.randomUUID(),
+    new AbortController().signal,
+  )
+
+  await expect(result).rejects.toThrow('Could not load question')
+})
+
+it('returns the remaining title when the next page is requested', async () => {
   const client = openQuestions()
   const signal = new AbortController().signal
   const created_at = '2026-12-24T09:01:00.123456Z'
@@ -107,7 +123,7 @@ it('uses the returned continuation to read the next title on demand', async () =
   })
 })
 
-it('reads only one page of question titles for the current account without answers, history or images', async () => {
+it('returns one page of question titles for the current account', async () => {
   const client = openQuestions()
   const saved = buildQuestion({ display_title: 'A shorter title' })
   const created_at = '2026-12-24T09:01:00Z'

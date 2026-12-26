@@ -34,7 +34,7 @@ function initialResult(result: CoveragePageResponse) {
       : new HttpResponse(null, { status: 400 })
 }
 
-it('shows pinned dictionary coverage by word position and direct root', () => {
+it('shows dictionary coverage by word position and root', () => {
   render(<QuranDataCoverage />)
 
   const coverage = screen.getByRole('table', { name: 'Dictionary coverage' })
@@ -59,7 +59,7 @@ it('offers a named search icon for an Arabic query', () => {
   expect(search.querySelector('svg')).toBeVisible()
 })
 
-it('looks up a word with the keyboard and shows separate occurrences', async () => {
+it('shows both occurrences when the reader presses Enter', async () => {
   serveLookup(
     'word',
     'أَظْلَمَ',
@@ -97,7 +97,7 @@ it('looks up a word with the keyboard and shows separate occurrences', async () 
   expect(screen.getByRole('status')).toHaveTextContent('2 Corpus occurrences')
 })
 
-it('shows direct root-index results independently for each source', async () => {
+it('shows each dictionary’s matches for the requested root', async () => {
   serveLookup(
     'root',
     'بعد',
@@ -351,7 +351,7 @@ it.each([
   },
 )
 
-it('describes the empty query error until a valid search returns no occurrences', async () => {
+it('clears the empty search error when a valid query has no matches', async () => {
   serveLookup(
     'word',
     'أبجدهوز',

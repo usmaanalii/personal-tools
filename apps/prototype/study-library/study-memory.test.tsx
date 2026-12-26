@@ -49,7 +49,7 @@ function renderQuestion(question = buildQuestion()) {
   )
 }
 
-it('reopens the question’s RTL map in the order sections were added', async () => {
+it('reopens the right-to-left map with sections in the order they were added', async () => {
   const question = buildQuestion({ passages: [{ surah: 1, start: 6, end: 6 }] })
   const { user, unmount } = renderQuestion(question)
   const first = 'الدعاء'
@@ -147,7 +147,7 @@ it('hides and reveals the theme while leaving the cue visible', async () => {
   expect(screen.getByText(theme)).toBeVisible()
 })
 
-it('keeps a saved question readable when the browser cannot read the map', async () => {
+it('keeps the question visible when its map cannot be read', async () => {
   const question = buildQuestion()
   localStorage.setItem(`study-map:${accountId}:${question.id}`, 'invalid')
   const { user } = renderQuestion(question)
@@ -217,7 +217,7 @@ it('saves the same draft after a browser storage failure', async () => {
   expect(await screen.findByText(theme)).toBeVisible()
 })
 
-it('reviews the saved Maryam transition and returns to its explanation with a recorded result', async () => {
+it('shows the saved Maryam review result after returning to the explanation', async () => {
   const question = buildQuestion()
   server.use(
     http.get(getQulAssetUrl('p310.json'), () => HttpResponse.json(maryam)),
@@ -271,7 +271,7 @@ it('keeps the final aayah editable and explains why there is no next opening', a
   expect(screen.queryByRole('button', { name: /Review 1:7/ })).toBeNull()
 })
 
-it('offers another review when transition text is unavailable and focuses reveal on recovery', async () => {
+it('restores keyboard focus through the review after the transition text loads on retry', async () => {
   const { user } = renderQuestion()
   server.use(
     http.get(

@@ -10,7 +10,7 @@ import { renderReader } from './quran-reader.test-render'
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
-it('opens a separate Quran search destination', async () => {
+it('focuses the Search heading and replaces the verses with the search form', async () => {
   const { user } = await renderReader()
   await user.click(screen.getByRole('button', { name: /^Search$/ }))
   expect(
@@ -75,7 +75,7 @@ it('restores the saved Search scroll offset when returning from Read', async () 
   }
 })
 
-it('shows attributed, limited results without displaying the broader provider total', async () => {
+it('shows attributed results with a notice that only some chapters were searched', async () => {
   server.use(
     http.get(searchEndpoint, ({ request }) => {
       expect(new URL(request.url).searchParams.get('query')).toBe('mercy')
@@ -116,7 +116,7 @@ it('shows attributed, limited results without displaying the broader provider to
   expect(screen.queryByText(/matching ayat/)).not.toBeInTheDocument()
 })
 
-it('identifies unknown coverage when a search page is empty', async () => {
+it('reports unknown coverage when the current search page has no matches', async () => {
   server.use(
     http.get(searchEndpoint, () =>
       HttpResponse.json({
@@ -143,7 +143,7 @@ it('identifies unknown coverage when a search page is empty', async () => {
   expect(screen.queryByText(/matching ayat/)).not.toBeInTheDocument()
 })
 
-it('reports no matching ayat without a limited-coverage notice for a complete search', async () => {
+it('reports no matches when a complete search returns no results', async () => {
   server.use(
     http.get(searchEndpoint, () =>
       HttpResponse.json({

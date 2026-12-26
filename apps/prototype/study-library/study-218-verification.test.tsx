@@ -59,7 +59,7 @@ function servePages() {
   }
 }
 
-it('finds Arabic fragments in saved fields and personal-note text', async () => {
+it('shows questions matching Arabic text in saved fields or personal notes', async () => {
   servePages()
   const rows = [
     question({ display_title: 'Title fixture أَلْفَاظ', question: 'Title only' }),
@@ -96,7 +96,7 @@ it('finds Arabic fragments in saved fields and personal-note text', async () => 
   }
 })
 
-it('promotes an exact phrase above an incidental substring', async () => {
+it('ranks an exact phrase above a partial match', async () => {
   servePages()
   server.use(
     http.get(questions, () =>
@@ -128,7 +128,7 @@ it('promotes an exact phrase above an incidental substring', async () => {
   ).toEqual(['Closing phrase', 'Incidental wording'])
 })
 
-it('shows a confirmed spanning range once on each intersecting page and excludes other entries', async () => {
+it('lists a passage once on each page it spans', async () => {
   servePages()
   const range = question({
     question: 'Spanning learning',
@@ -225,7 +225,7 @@ it('keeps the primary Mushaf anchor and the manually entered passages after reop
   expect(screen.getByRole('button', { name: 'Open passage 1:7' })).toBeVisible()
 })
 
-it('switches a spanning range by its visible aayah, ignores stale responses, and reopens the original anchor', async () => {
+it('reopens the original word after switching editions during a delayed page load', async () => {
   servePages()
   const editionBase = 'https://issue-218-edition.example.test/pages'
   vi.stubEnv('VITE_QURAN_COM_MUSHAF_HOSTED_URL', `${editionBase}/1`)
@@ -377,7 +377,7 @@ it.each([
   },
 )
 
-it('finds a visual entry by its caption and table text after saving and reopening the library', async () => {
+it('shows the saved entry when the reader searches its caption or table after reopening', async () => {
   servePages()
   const rows: StudyQuestion[] = []
   server.use(

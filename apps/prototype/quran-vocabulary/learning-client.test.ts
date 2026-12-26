@@ -10,16 +10,24 @@ import {
   VocabularySessionExpiredError,
 } from './learning-client'
 import { learnedWordsUrl, readerAuth } from './test-utils/vocabulary-learning'
+import {
+  buildEntry,
+  mockLibrary,
+  libraryResponse,
+} from './test-utils/vocabulary-library'
 
-function buildPage() {
-  const client = createLearningClient(
+function buildClient() {
+  return createLearningClient(
     {
       supabaseUrl: new URL(learnedWordsUrl).origin,
       supabasePublishableKey: 'test-public-key',
     },
     readerAuth.getAccountAccessToken,
   )
+}
 
+function buildPage() {
+  const client = buildClient()
   const occurrences = Array.from(
     { length: vocabularyBatchLimit + 1 },
     (_, index) => `2:${index + 1}:1`,
@@ -27,6 +35,37 @@ function buildPage() {
 
   return { client, occurrences }
 }
+
+test('returns words and chapter options using the default recent sort', async () => {
+  const client = buildClient()
+  const entry = buildEntry()
+  mockLibrary((params) => {
+    if (!params.has('sort'))
+      return HttpResponse.json({
+        items: [entry],
+        totalLearned: 1,
+        nextCursor: null,
+      })
+
+    if (params.get('sort') !== 'recent' || params.get('limit') !== '1')
+      return new HttpResponse(null, { status: 400 })
+
+    return libraryResponse([entry])
+  })
+
+  const page = await client.getLibraryPage(
+    { limit: 1 },
+    new AbortController().signal,
+  )
+
+  expect(page).toEqual({
+    items: [entry],
+    totalLearned: 1,
+    chapters: [2],
+    hasUnavailableAnnotations: false,
+    nextCursor: null,
+  })
+})
 
 test('returns statuses in occurrence order for a page larger than one batch', async () => {
   const { client, occurrences } = buildPage()

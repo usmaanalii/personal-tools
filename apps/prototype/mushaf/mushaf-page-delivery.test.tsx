@@ -16,7 +16,7 @@ import { goToPage, resetMushafReader } from './test-utils/mushaf-reading'
 
 afterEach(resetMushafReader)
 
-it('returns to page one and explains the coverage when switching to a one-page source', async () => {
+it('returns to page 1 and explains the Quran.com page limit', async () => {
   const user = userEvent.setup()
   window.history.replaceState(null, '', '?page=2')
   mockPageFontAndGetRegistry()
@@ -42,7 +42,7 @@ it('returns to page one and explains the coverage when switching to a one-page s
   expect(screen.queryByRole('spinbutton', { name: 'Page number' })).toBeNull()
 })
 
-it('normalises an unknown source and an invalid page without adding history', async () => {
+it('replaces an invalid reader link with Tarteel page 1 in the same history entry', async () => {
   const user = userEvent.setup()
   window.history.replaceState(null, '', '?source=unknown&page=2.5&keep=1')
   const historyLength = window.history.length
@@ -97,27 +97,34 @@ it.each([
     'a mismatched font',
     () => HttpResponse.arrayBuffer(new Uint8Array([1]).buffer),
   ],
-])('keeps words hidden with %s and lets the reader retry', async (_, fail) => {
-  const user = userEvent.setup()
-  mockPageFontAndGetRegistry()
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-    http.get(getQulAssetUrl('p1.woff2'), fail, { once: true }),
-  )
-  render(<MushafReader />)
+])(
+  'shows the first word on retry after a page error caused by %s',
+  async (_, fail) => {
+    const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    server.use(
+      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+      http.get(getQulAssetUrl('p1.woff2'), fail, { once: true }),
+    )
+    render(<MushafReader />)
 
-  expect(screen.getByRole('status')).toHaveTextContent('Loading Mushaf page 1')
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Mushaf page 1 could not be loaded',
-  )
-  expect(screen.queryByRole('button', { name: 'بِسۡمِ' })).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Loading Mushaf page 1',
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Mushaf page 1 could not be loaded',
+    )
+    expect(
+      screen.queryByRole('button', { name: 'بِسۡمِ' }),
+    ).not.toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: 'Retry' }))
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
 
-  expect(await screen.findByRole('button', { name: 'بِسۡمِ' })).toBeVisible()
-})
+    expect(await screen.findByRole('button', { name: 'بِسۡمِ' })).toBeVisible()
+  },
+)
 
-it('ignores a delayed page after returning to page 1 and reuses the pending page on the next visit', async ({
+it('reuses page 302 when the reader returns to page 1 before it loads', async ({
   onTestFinished,
 }) => {
   const user = userEvent.setup()

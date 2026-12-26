@@ -18,7 +18,7 @@ import {
 afterEach(resetVocabularyReader)
 
 describe('Vocabulary reader', () => {
-  it('loads one translation file while moving between words', async () => {
+  it('shows the next word’s meaning from the translation already loading', async () => {
     const user = userEvent.setup()
     const response = Promise.withResolvers<Response>()
     const request = vi.fn(() => response.promise)
@@ -65,7 +65,7 @@ describe('Vocabulary reader', () => {
     expect(await screen.findByText('of Allah')).toBeVisible()
   })
 
-  it('announces while the selected word meaning loads', async () => {
+  it('shows “Loading meaning” while the translation is pending', async () => {
     const user = userEvent.setup()
     const response = Promise.withResolvers<Response>()
     mockPageFontAndGetRegistry()
@@ -112,30 +112,7 @@ describe('Vocabulary reader', () => {
     expect(requests).toHaveBeenCalledTimes(1)
   })
 
-  it('reports a translation request failure', async () => {
-    const user = userEvent.setup()
-    mockPageFontAndGetRegistry()
-    onTestFinished(() => {
-      vi.unstubAllGlobals()
-      Reflect.deleteProperty(document, 'fonts')
-    })
-
-    server.use(
-      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-      http.get(
-        '*/qul/english-wbw-translation.json',
-        () => new HttpResponse(null, { status: 503 }),
-      ),
-    )
-
-    renderAtPath('/personal-tools/quran-vocabulary/')
-
-    await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
-
-    expect(await screen.findByText('Unable to load meaning')).toBeVisible()
-  })
-
-  it('retries loading a meaning after a request failure', async () => {
+  it('shows the word meaning after retrying a failed translation', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -156,15 +133,17 @@ describe('Vocabulary reader', () => {
     )
 
     renderAtPath('/personal-tools/quran-vocabulary/')
+
     await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
-    await screen.findByText('Unable to load meaning')
+
+    expect(await screen.findByText('Unable to load meaning')).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Retry meaning' }))
 
     expect(await screen.findByText('In the name')).toBeVisible()
   })
 
-  it('shows the contextual English meaning for the selected word', async () => {
+  it('shows the selected word’s English meaning and links to its source', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -184,6 +163,15 @@ describe('Vocabulary reader', () => {
     await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
 
     expect(await screen.findByText('In the name')).toBeVisible()
+
+    expect(
+      screen.getByRole('link', {
+        name: 'English Word by Word Translation, via QUL',
+      }),
+    ).toHaveAttribute(
+      'href',
+      'https://qul.tarteel.ai/resources/translation/english-word-by-word-translation?tab=licence',
+    )
   })
 
   it('shows the verified root when opening details for the selected word', async () => {
@@ -226,34 +214,6 @@ describe('Vocabulary reader', () => {
     await user.click(screen.getByText('Word details', { selector: 'summary' }))
 
     expect(await screen.findByText('سمو')).toBeVisible()
-  })
-
-  it('links to the source of the English word translation', async () => {
-    const user = userEvent.setup()
-    mockPageFontAndGetRegistry()
-    onTestFinished(() => {
-      vi.unstubAllGlobals()
-      Reflect.deleteProperty(document, 'fonts')
-    })
-
-    server.use(
-      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-      http.get('*/qul/english-wbw-translation.json', () =>
-        HttpResponse.json({ '1:1:1': 'In the name' }),
-      ),
-    )
-
-    renderAtPath('/personal-tools/quran-vocabulary/')
-    await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
-
-    expect(
-      screen.getByRole('link', {
-        name: 'English Word by Word Translation, via QUL',
-      }),
-    ).toHaveAttribute(
-      'href',
-      'https://qul.tarteel.ai/resources/translation/english-word-by-word-translation?tab=licence',
-    )
   })
 
   it('explains when a word meaning is unavailable', async () => {

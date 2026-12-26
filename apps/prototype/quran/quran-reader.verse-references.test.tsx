@@ -70,7 +70,7 @@ it('clears the verse highlight when leaving and returning to Read', async () => 
   )
 })
 
-it('preserves a verse activation made while the navigation highlight is visible', async () => {
+it('keeps the verse highlighted after the reader bookmarks it during a jump', async () => {
   const { user } = await renderReader()
   await user.click(screen.getByRole('button', { name: /^Search$/ }))
   await user.type(
@@ -128,7 +128,7 @@ it('clears reference errors when the query is edited', async () => {
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
-it('reports a malformed reference', async () => {
+it('asks for a valid chapter and verse when the reference is malformed', async () => {
   const { user } = await renderReader()
   await user.click(screen.getByRole('button', { name: /^Search$/ }))
   await user.type(
@@ -170,7 +170,7 @@ it('explains when the requested chapter is unavailable', async () => {
   )
 })
 
-it('rejects verse zero even when the chapter is unavailable', async () => {
+it('shows a reference error for verse zero in an unavailable chapter', async () => {
   server.use(
     http.get(chapterCatalogueEndpoint, () =>
       HttpResponse.json({
@@ -200,7 +200,7 @@ it('rejects verse zero even when the chapter is unavailable', async () => {
 })
 
 it.each(['0:1', '115:1', '1:0', '1:287'])(
-  'rejects the out-of-range reference %s',
+  'shows a reference error for %s',
   async (reference) => {
     const { user } = await renderReader()
     await user.click(screen.getByRole('button', { name: /^Search$/ }))

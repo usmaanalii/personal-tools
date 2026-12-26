@@ -28,7 +28,7 @@ afterEach(() => {
   localStorage.clear()
 })
 
-it('leaves the reader in place when starting sign-in offline', async () => {
+it('rejects offline sign-in before redirecting the reader', async () => {
   vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false)
   const navigate = vi.fn()
   const auth = createSupabaseAuth({ ...config, navigate })
@@ -37,7 +37,7 @@ it('leaves the reader in place when starting sign-in offline', async () => {
   expect(navigate).not.toHaveBeenCalled()
 })
 
-it('does not start OAuth when the browser cannot generate an S256 challenge', async () => {
+it('rejects Google sign-in when the browser cannot create an S256 challenge', async () => {
   vi.stubGlobal('crypto', {
     getRandomValues: window.crypto.getRandomValues.bind(window.crypto),
   })
@@ -48,7 +48,7 @@ it('does not start OAuth when the browser cannot generate an S256 challenge', as
   expect(navigate).not.toHaveBeenCalled()
 })
 
-it('starts Google PKCE with the app-supplied destination despite an incoming redirect parameter', async () => {
+it('uses the configured Google sign-in destination even with a redirect in the URL', async () => {
   const navigate = vi.fn<(url: string) => void>()
   window.history.replaceState(
     {},
@@ -121,7 +121,7 @@ it('returns rate-limited when the email provider throttles requests', async () =
   )
 })
 
-it('does not send a link with a plain proof key when S256 is unavailable', async () => {
+it('rejects the email link request when S256 is unavailable', async () => {
   vi.stubGlobal('crypto', {
     getRandomValues: window.crypto.getRandomValues.bind(window.crypto),
   })
@@ -291,7 +291,7 @@ it.each([
   },
 )
 
-it('returns an invalid callback without contacting deletion for a non-UUID intent', async () => {
+it('returns an invalid deletion callback for a non-UUID intent', async () => {
   const deletion = vi.fn()
   server.use(
     http.post(`${config.supabaseUrl}/auth/v1/token`, tokenResponse),

@@ -27,7 +27,7 @@ import {
 afterEach(resetVocabularyReader)
 
 describe('Vocabulary reader', () => {
-  it('opens the requested Mushaf page from the page number control', async () => {
+  it('opens the entered page and returns focus to its page number', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -88,7 +88,7 @@ describe('Vocabulary reader', () => {
     )
   })
 
-  it('does not navigate after the reader unmounts during a word move', async () => {
+  it('keeps the original page in the URL when the reader closes mid-navigation', async () => {
     const user = userEvent.setup()
     const response = Promise.withResolvers<Response>()
     const request = vi.fn(() => response.promise)
@@ -151,7 +151,7 @@ describe('Vocabulary reader', () => {
     ).toHaveFocus()
   })
 
-  it('closes the previous word when Back reaches a failed Aayah page and opens the requested word on retry', async () => {
+  it('opens the requested word on retry after Back reaches an unavailable Aayah page', async () => {
     const user = userEvent.setup()
     const path = '/personal-tools/quran-vocabulary/?layout=aayah&view=word'
     window.history.pushState({}, '', `${path}&page=1&word=1%3A1%3A1`)
@@ -235,7 +235,7 @@ describe('Vocabulary reader', () => {
     expect(await screen.findByText('In the name')).toBeVisible()
   })
 
-  it('stays on the reading page when Back precedes a pending word navigation', async () => {
+  it('stays on the original page when Back interrupts a move to another word', async () => {
     const user = userEvent.setup()
     const response = Promise.withResolvers<Response>()
     const request = vi.fn(() => response.promise)
@@ -321,7 +321,7 @@ describe('Vocabulary reader', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('places the reader heading inside the main landmark', async () => {
+  it('opens the first Mushaf page with the reader heading in the main landmark', async () => {
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
       vi.unstubAllGlobals()
@@ -329,8 +329,12 @@ describe('Vocabulary reader', () => {
     })
 
     server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+
     renderAtPath('/personal-tools/quran-vocabulary/')
-    await screen.findByRole('region', { name: 'Mushaf page 1' })
+
+    expect(
+      await screen.findByRole('region', { name: 'Mushaf page 1' }),
+    ).toBeVisible()
     const main = screen.getByRole('main')
 
     expect(
@@ -369,7 +373,7 @@ describe('Vocabulary reader', () => {
     expect(await screen.findByLabelText('Mushaf page 2')).toBeVisible()
   })
 
-  it('disables previous page at the beginning of the Mushaf', async () => {
+  it('disables Previous page on the first page', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -401,19 +405,7 @@ describe('Vocabulary reader', () => {
     server.use(
       http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
       http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
-      http.get(getQulAssetUrl('p2.json'), () =>
-        HttpResponse.json({
-          page: 2,
-          fontIntegrity,
-          lines: [
-            {
-              type: 'ayah',
-              centered: true,
-              tokens: [{ glyph: '', ref: '2:1:1', text: 'الم' }],
-            },
-          ],
-        }),
-      ),
+      http.get(getQulAssetUrl('p2.json'), buildSecondPageResponse),
     )
 
     renderAtPath('/personal-tools/quran-vocabulary/?page=2')
@@ -426,7 +418,7 @@ describe('Vocabulary reader', () => {
     expect(window.location.search).toContain('page=1')
   })
 
-  it('disables next page at the end of the Mushaf', async () => {
+  it('disables Next page on the last page', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -462,7 +454,7 @@ describe('Vocabulary reader', () => {
     ).toBeDisabled()
   })
 
-  it('turns to the next Mushaf page', async () => {
+  it('opens the next Mushaf page and saves the new reading position', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -473,19 +465,7 @@ describe('Vocabulary reader', () => {
     server.use(
       http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
       http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
-      http.get(getQulAssetUrl('p2.json'), () =>
-        HttpResponse.json({
-          page: 2,
-          fontIntegrity,
-          lines: [
-            {
-              type: 'ayah',
-              centered: true,
-              tokens: [{ glyph: '', ref: '2:1:1', text: 'الم' }],
-            },
-          ],
-        }),
-      ),
+      http.get(getQulAssetUrl('p2.json'), buildSecondPageResponse),
     )
 
     renderAtPath('/personal-tools/quran-vocabulary/')
@@ -496,46 +476,10 @@ describe('Vocabulary reader', () => {
 
     expect(await screen.findByLabelText('Mushaf page 2')).toBeVisible()
     expect(window.location.search).toContain('page=2')
-  })
-
-  it('saves the page after navigating to it', async () => {
-    const user = userEvent.setup()
-    mockPageFontAndGetRegistry()
-    onTestFinished(() => {
-      localStorage.removeItem('quran-vocabulary-page')
-      vi.unstubAllGlobals()
-      Reflect.deleteProperty(document, 'fonts')
-    })
-
-    server.use(
-      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-      http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
-      http.get(getQulAssetUrl('p2.json'), () =>
-        HttpResponse.json({
-          page: 2,
-          fontIntegrity,
-          lines: [
-            {
-              type: 'ayah',
-              centered: true,
-              tokens: [{ glyph: '', ref: '2:1:1', text: 'الم' }],
-            },
-          ],
-        }),
-      ),
-    )
-
-    renderAtPath('/personal-tools/quran-vocabulary/?page=1')
-    await screen.findByLabelText('Mushaf page 1')
-
-    await user.click(screen.getByRole('button', { name: 'Show controls' }))
-    await user.click(screen.getByRole('button', { name: 'Next page' }))
-    await screen.findByLabelText('Mushaf page 2')
-
     expect(localStorage.getItem('quran-vocabulary-page')).toBe('2')
   })
 
-  it('opens the page specified by the vocabulary reader URL', async () => {
+  it('opens the Mushaf page in the link', async () => {
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
       vi.unstubAllGlobals()
@@ -544,19 +488,7 @@ describe('Vocabulary reader', () => {
 
     server.use(
       http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
-      http.get(getQulAssetUrl('p2.json'), () =>
-        HttpResponse.json({
-          page: 2,
-          fontIntegrity,
-          lines: [
-            {
-              type: 'ayah',
-              centered: true,
-              tokens: [{ glyph: '', ref: '2:1:1', text: 'الم' }],
-            },
-          ],
-        }),
-      ),
+      http.get(getQulAssetUrl('p2.json'), buildSecondPageResponse),
     )
 
     renderAtPath('/personal-tools/quran-vocabulary/?page=2')
@@ -574,20 +506,6 @@ describe('Vocabulary reader', () => {
     server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
 
     renderAtPath('/personal-tools/quran-vocabulary/?page=605')
-
-    expect(await screen.findByLabelText('Mushaf page 1')).toBeVisible()
-  })
-
-  it('shows the first Mushaf page in the vocabulary reader', async () => {
-    mockPageFontAndGetRegistry()
-    onTestFinished(() => {
-      vi.unstubAllGlobals()
-      Reflect.deleteProperty(document, 'fonts')
-    })
-
-    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
-
-    renderAtPath('/personal-tools/quran-vocabulary/')
 
     expect(await screen.findByLabelText('Mushaf page 1')).toBeVisible()
   })

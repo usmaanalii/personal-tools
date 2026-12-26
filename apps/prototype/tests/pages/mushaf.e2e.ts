@@ -7,7 +7,7 @@ test.describe('touch navigation', () => {
     viewport: { width: 390, height: 844 },
   })
 
-  test('swipes dismiss page controls and taps still open word details', async ({
+  test('hides controls on swipe and opens word details on the next tap', async ({
     page,
   }) => {
     const touch = await page.context().newCDPSession(page)
@@ -154,7 +154,9 @@ test.describe('landscape Mushaf', () => {
     await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
 
-  test('shows and scrolls a larger Mushaf page', async ({ page }) => {
+  test('scrolls to the last word on a page wider than 500px', async ({
+    page,
+  }) => {
     await page.goto('./mushaf/?page=19')
     const reading = page.getByRole('region', { name: 'Mushaf page 19' })
     await expect(reading.getByRole('button').first()).toBeVisible()
@@ -219,7 +221,7 @@ test('keeps the whole reading page stationary in portrait', async ({
   }
 })
 
-test('opens a real Mushaf page, selects a word, and refreshes the next page', async ({
+test('keeps the next Mushaf page open after selecting a word and reloading', async ({
   page,
 }) => {
   await page.goto('./')

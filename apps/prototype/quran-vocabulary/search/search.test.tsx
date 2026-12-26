@@ -19,7 +19,7 @@ import {
 
 afterEach(() => window.history.replaceState({}, '', '/'))
 
-test('shows Quran search at its direct address', async () => {
+test('shows Search Quran when opened directly', async () => {
   window.history.replaceState(
     {},
     '',
@@ -33,7 +33,7 @@ test('shows Quran search at its direct address', async () => {
   ).toBeVisible()
 })
 
-test('shows an English result linked to its ayah', async () => {
+test('links an English search result to its aayah', async () => {
   server.use(
     http.get(searchEndpoint, ({ request }) => {
       const params = new URL(request.url).searchParams
@@ -81,7 +81,7 @@ test('shows an English result linked to its ayah', async () => {
   )
 })
 
-test('marks the searched ayah number without selecting its words', async () => {
+test('marks the matching aayah number and leaves its words unselected', async () => {
   mockVocabularyPage({ meanings: {} })
   window.history.replaceState(
     {},
@@ -100,7 +100,7 @@ test('marks the searched ayah number without selecting its words', async () => {
   expect(screen.getByText('Search result: 1:1')).toBeVisible()
 })
 
-test('offers the requested ayah in the reader', async () => {
+test('links to the requested aayah and saves its reference in the search URL', async () => {
   window.history.replaceState(
     {},
     '',
@@ -121,9 +121,10 @@ test('offers the requested ayah in the reader', async () => {
     'href',
     `${import.meta.env.BASE_URL}quran-vocabulary/?page=1&ayah=1%3A3`,
   )
+  expect(new URLSearchParams(window.location.search).get('q')).toBe('1:3')
 })
 
-test('puts the submitted query and language in the address', async () => {
+test('saves the search terms and language in the URL', async () => {
   server.use(
     http.get(searchEndpoint, () =>
       HttpResponse.json({
@@ -155,7 +156,7 @@ test('puts the submitted query and language in the address', async () => {
   )
 })
 
-test('offers Quran search from the reader controls', async () => {
+test('shows Find as a dialog trigger in the reader controls', async () => {
   mockVocabularyPage({ meanings: {} })
   window.history.replaceState(
     {},
@@ -167,7 +168,10 @@ test('offers Quran search from the reader controls', async () => {
 
   await user.click(await screen.findByRole('button', { name: 'Show controls' }))
 
-  expect(screen.getByRole('button', { name: 'Find' })).toBeVisible()
+  const find = screen.getByRole('button', { name: 'Find' })
+
+  expect(find).toBeVisible()
+  expect(find).toHaveAttribute('aria-haspopup', 'dialog')
 })
 
 test('clears a shared search and returns focus to the query when Reset is used', async () => {
@@ -214,7 +218,7 @@ test('shows the valid aayah range and keeps the invalid reference', async () => 
   )
 })
 
-test('retries loading chapter data for a reference', async () => {
+test('shows the link to the requested aayah after retrying the chapter list', async () => {
   server.use(
     http.get(
       chapterCatalogueEndpoint,
@@ -258,7 +262,7 @@ test('offers a return to the reader from Quran search', async () => {
   ).toHaveAttribute('href', `${import.meta.env.BASE_URL}quran-vocabulary/`)
 })
 
-test('continues a restored search using its language and next page', async () => {
+test('shows the next results and updates the page number for a restored search', async () => {
   server.use(
     http.get(searchEndpoint, ({ request }) => {
       const params = new URL(request.url).searchParams
@@ -297,25 +301,7 @@ test('continues a restored search using its language and next page', async () =>
   expect(new URLSearchParams(window.location.search).get('page')).toBe('2')
 })
 
-test('puts a submitted ayah reference in the address', async () => {
-  window.history.replaceState(
-    {},
-    '',
-    `${import.meta.env.BASE_URL}quran-vocabulary/search/`,
-  )
-  const user = userEvent.setup()
-  render(<App />)
-
-  await user.type(
-    await screen.findByRole('textbox', { name: 'Search the Quran' }),
-    '1:3',
-  )
-  await user.click(screen.getByRole('button', { name: 'Search Quran' }))
-
-  expect(new URLSearchParams(window.location.search).get('q')).toBe('1:3')
-})
-
-test('marks the searched ayah number after retrying a failed page', async () => {
+test('marks the matching aayah number after the page loads on retry', async () => {
   mockVocabularyPage({ meanings: {} })
   server.use(
     http.get('*/qul/p1.json', () => new HttpResponse(null, { status: 503 }), {
@@ -362,7 +348,7 @@ test('shows chapter loading while checking a reference', async ({
   expect(screen.getByRole('status')).toHaveTextContent('Loading chapters')
 })
 
-test('rejects a search result whose ayah is outside the chapter', async () => {
+test('shows the valid aayah range when a result falls outside the Surah', async () => {
   server.use(
     http.get(searchEndpoint, () =>
       HttpResponse.json({
@@ -404,7 +390,7 @@ test('rejects a search result whose ayah is outside the chapter', async () => {
   )
 })
 
-test('sets automatic direction for the search input', async () => {
+test('sets the search field’s text direction to automatic for Arabic input', async () => {
   window.history.replaceState(
     {},
     '',
@@ -442,7 +428,7 @@ test('focuses the Search Quran heading when retrying chapter data', async () => 
   expect(screen.getByRole('heading', { name: 'Search Quran' })).toHaveFocus()
 })
 
-test('shows an Arabic search result linked to its ayah', async () => {
+test('links an Arabic search result to its aayah', async () => {
   server.use(
     http.get(searchEndpoint, ({ request }) => {
       const params = new URL(request.url).searchParams
@@ -617,7 +603,7 @@ test('jumps to the requested page from the Page tab in Find', async () => {
   expect(screen.queryByRole('dialog', { name: 'Find' })).not.toBeInTheDocument()
 })
 
-test('focuses complete results after retrying the same partial search', async () => {
+test('focuses the complete results after retrying a partial search', async () => {
   const user = userEvent.setup()
   const result = {
     chapter: 1,

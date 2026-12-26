@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 import AxeBuilder from '@axe-core/playwright'
 
-test('keeps the chapter catalogue after reload and refreshes it with Check again', async ({
+test('keeps the chapter catalogue on reload and refreshes it on demand', async ({
   page,
 }) => {
   const errors: Error[] = []

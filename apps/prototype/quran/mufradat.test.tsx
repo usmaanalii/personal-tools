@@ -71,7 +71,7 @@ it('shows the Arabic entry and its source', async () => {
   expect(screen.getByRole('link', { name: 'CC BY-NC-SA 4.0' })).toBeVisible()
 })
 
-it('shows verified Mufradat articles from both pages with their source links', async () => {
+it('shows both pages of verified Mufradāt entries with their source links', async () => {
   const cursor = `${'a'.repeat(64)}.4.${'b'.repeat(64)}`
   server.use(
     http.get(endpoint, ({ request }) => {
@@ -290,7 +290,7 @@ it('cancels Mufradāt for the previous occurrence even when both words share a s
   }
 })
 
-it('shows the load error and focuses the dictionary after retry', async () => {
+it('shows the recovered entry and focuses Mufradāt after retry', async () => {
   server.use(http.get(endpoint, () => new HttpResponse(null, { status: 503 })))
   const user = userEvent.setup()
   render(<WordMufradat word={buildMufradatWord()} />)
@@ -326,7 +326,7 @@ it('shows an ambiguous match message without displaying an Arabic entry', async 
   expect(screen.queryByRole('article')).not.toBeInTheDocument()
 })
 
-it('shows no verified entry without making a request when grammar is unavailable', async () => {
+it('reports no verified Mufradāt entry when grammar is unavailable', async () => {
   const requests: string[] = []
   server.use(
     http.get(endpoint, ({ request }) => {

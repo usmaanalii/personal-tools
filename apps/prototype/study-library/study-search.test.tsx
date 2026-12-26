@@ -39,7 +39,7 @@ function buildQuestion(overrides: Partial<StudyQuestion> = {}): StudyQuestion {
   }
 }
 
-it('finds a corrected passage using the remembered question or either digit system', async () => {
+it('shows the corrected passage for the original question or either digit system', async () => {
   const corrected = buildQuestion()
   const unrelated = buildQuestion({
     display_title: 'Other question',
@@ -105,7 +105,7 @@ it('ranks a confirmed reference before incidental wording and excludes longer nu
   ).toEqual(['Confirmed aayah', 'Remembered reference'])
 })
 
-it('returns focus to the filtered result through the labelled back icon', async () => {
+it('restores the search and focuses the selected question on return', async () => {
   const corrected = buildQuestion({
     passages: [{ surah: 1, start: 1, end: 1 }],
   })
@@ -139,7 +139,7 @@ it('returns focus to the filtered result through the labelled back icon', async 
   )
 })
 
-it('shows an imported visual entry when searching its caption or table text', async () => {
+it('shows an imported question matching an image description, caption or table', async () => {
   const caption = 'Opening illustration'
   const description = 'violet compass'
   const tableLabel = 'Paired cues'
@@ -179,7 +179,7 @@ it('shows an imported visual entry when searching its caption or table text', as
   }
 })
 
-it('finds visual entries from their caption or table text and resets focus after an empty search', async () => {
+it('restores the question and search focus after clearing an empty search', async () => {
   const visual = buildQuestion({
     display_title: 'Study comparison',
     image_description: 'A diagram showing the sequence',

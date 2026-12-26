@@ -16,7 +16,7 @@ import {
 } from './test-utils/book'
 import { buildBookPage } from './test-utils/book-page'
 
-it('shows both pages when the server returns one enrolment per ordered request', async () => {
+it('shows both enrolments when the book loads one at a time', async () => {
   const start_date = new Date().toLocaleDateString('sv-SE')
   const records = [
     {
@@ -70,37 +70,34 @@ it('shows both pages when the server returns one enrolment per ordered request',
 it.each([
   { failure: 'repeats the first range', status: 206, range: '0-0/2' },
   { failure: 'omits the requested count', status: 200, range: undefined },
-])(
-  'shows a load error instead of a partial book when the server $failure',
-  async ({ status, range }) => {
-    const record = {
-      edition: 'qul-1421h',
-      completions: [],
-      page: 2,
-      first_aayah: [2, 1],
-      last_aayah: [2, 5],
-      start_date: new Date().toLocaleDateString('sv-SE'),
-    }
+])('shows a book error when the server $failure', async ({ status, range }) => {
+  const record = {
+    edition: 'qul-1421h',
+    completions: [],
+    page: 2,
+    first_aayah: [2, 1],
+    last_aayah: [2, 5],
+    start_date: new Date().toLocaleDateString('sv-SE'),
+  }
 
-    server.use(
-      http.get(endpoint, () =>
-        HttpResponse.json([record], {
-          status,
-          headers: range ? { 'Content-Range': range } : {},
-        }),
-      ),
-    )
+  server.use(
+    http.get(endpoint, () =>
+      HttpResponse.json([record], {
+        status,
+        headers: range ? { 'Content-Range': range } : {},
+      }),
+    ),
+  )
 
-    openBook()
+  openBook()
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Couldn’t open your book',
-    )
-    expect(
-      screen.queryByRole('button', { name: 'Page 2' }),
-    ).not.toBeInTheDocument()
-  },
-)
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Couldn’t open your book',
+  )
+  expect(
+    screen.queryByRole('button', { name: 'Page 2' }),
+  ).not.toBeInTheDocument()
+})
 
 it('keeps the local Day 1 date when a QUL page saved in Tokyo reopens in Los Angeles', async () => {
   vi.stubEnv('TZ', 'Asia/Tokyo')
@@ -259,7 +256,7 @@ it('describes invalid ranges on both aayah fields and blocks saving', async () =
   expect(save).not.toHaveBeenCalled()
 })
 
-it('replaces the QUL boundaries and saves the selected Foundation edition without loading fonts', async () => {
+it('saves the Foundation page with its own aayah range after switching from QUL', async () => {
   vi.stubEnv(
     'VITE_QURAN_COM_MUSHAF_HOSTED_URL',
     'https://edition.example.test/pages/1',
@@ -418,7 +415,7 @@ it('explains invalid pages, clears old boundaries and returns focus when cancell
   expect(screen.getByRole('button', { name: 'New page' })).toHaveFocus()
 })
 
-it('shows Monday overdue and Tuesday due for the same passage with Wednesday still scheduled', async () => {
+it('marks Monday overdue and Tuesday due while Wednesday remains scheduled', async () => {
   setToday('2026-12-22')
   server.use(http.get(endpoint, () => bookResponse([buildBookPage()])))
 
@@ -496,7 +493,7 @@ it('shows only outstanding readings from last week on a rest day and restores co
   expect(cells[3]).toHaveTextContent('Completed · 0 mistakes')
 })
 
-it('shows independent daily readings, next due dates and entry into 1–1 across the autumn clock change', async () => {
+it('keeps each passage on its own schedule across the autumn clock change', async () => {
   setToday('2026-10-25')
 
   server.use(
@@ -555,7 +552,7 @@ it('opens on the current week after missed readings and keeps the original day 8
   expect(screen.getByRole('button', { name: 'Previous week' })).toBeDisabled()
 })
 
-it('shows rest and reading days through 1–9, skips rest for the next due date and stops at the last interval', async () => {
+it('shows reading and rest days through the end of stage 1–9', async () => {
   setToday('2026-03-08')
 
   server.use(

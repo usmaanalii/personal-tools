@@ -30,7 +30,7 @@ function button(name: string) {
   return screen.getByRole('button', { name })
 }
 
-it('shows two forgotten word observations by date and keeps their explanation after reopening the reader', async () => {
+it('shows both dates and the explanation when the reader reopens a forgotten word', async () => {
   const { user, unmount } = renderReader()
   const word = await screen.findByRole('button', { name: /بِسۡمِ/ })
   const explanation = 'Skipped the opening'
@@ -65,7 +65,7 @@ it('shows two forgotten word observations by date and keeps their explanation af
   expect(within(table).getByRole('row', { name: '2026-12-21 1' })).toBeVisible()
 })
 
-it('counts a retried save once and retains the observation through resolution and reopening', async () => {
+it('counts a retried mistake once after resolving and reopening it', async () => {
   const { user } = renderReader()
   const word = await screen.findByRole('button', { name: /بِسۡمِ/ })
   const write = Storage.prototype.setItem
@@ -100,7 +100,7 @@ it('counts a retried save once and retains the observation through resolution an
   expect(within(history).getAllByRole('listitem')).toHaveLength(1)
 })
 
-it('focuses the selected occurrence of a repeated word and returns to its dated entry', async () => {
+it('focuses the recorded occurrence of a repeated word and returns to its history entry', async () => {
   mockPageFontAndGetRegistry()
   onTestFinished(() => localStorage.clear())
   server.use(
@@ -151,7 +151,7 @@ it('focuses the selected occurrence of a repeated word and returns to its dated 
   expect(entry).toHaveFocus()
 })
 
-it('retains the explanation when history cannot be read and returns focus on cancel', async () => {
+it('keeps the explanation after a history error and returns focus to the word on Cancel', async () => {
   const { user } = renderReader()
   const word = await screen.findByRole('button', { name: /بِسۡمِ/ })
   const explanation = 'Check this vowel'

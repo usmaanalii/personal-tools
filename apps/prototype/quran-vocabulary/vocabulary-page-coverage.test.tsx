@@ -1,3 +1,4 @@
+import { VocabularyStatusResponseSchema } from '@scratch-pages/api-contracts/quran-vocabulary'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
@@ -40,26 +41,63 @@ function buildCoveragePageResponse() {
   })
 }
 
-it('shows confirmed page coverage in page controls', async () => {
-  const user = userEvent.setup()
-  mockVocabularyPage({ meanings: {} })
-  server.use(
-    http.post(`${learnedWordsUrl}/status`, () =>
-      HttpResponse.json({
-        items: [{ occurrence: '1:1:1', status: 'known' }],
-      }),
-    ),
-  )
+it.each([
+  { known: 0, unknown: 1, unverified: 0, percent: 0 },
+  { known: 0, unknown: 100, unverified: 0, percent: 0 },
+  { known: 25, unknown: 75, unverified: 0, percent: 25 },
+  { known: 60, unknown: 30, unverified: 10, percent: 60 },
+  { known: 2, unknown: 1, unverified: 0, percent: 67 },
+  { known: 100, unknown: 0, unverified: 0, percent: 100 },
+])(
+  'shows $percent% coverage for $known known, $unknown unknown and $unverified unverified words',
+  async ({ known, unknown, unverified, percent }) => {
+    const user = userEvent.setup()
+    const verified = known + unknown
+    const suffix = unverified ? `, ${unverified} unverified` : ''
+    const items = [
+      ...Array<string>(known).fill('known'),
+      ...Array<string>(unknown).fill('unknown'),
+      ...Array<string>(unverified).fill('unresolved'),
+    ].map((status, index) => ({ occurrence: `2:${index + 1}:1`, status }))
 
-  renderAtPath(readerPath, readerAuth)
-  await screen.findByRole('button', { name: 'بِسۡمِ', description: 'Known' })
-  await user.click(screen.getByRole('button', { name: 'Show controls' }))
-  await user.click(screen.getByRole('button', { name: 'Reading settings' }))
+    const tokens = items.map(({ occurrence }) => ({
+      glyph: '',
+      ref: occurrence,
+      text: 'اللَّهِ',
+    }))
 
-  expect(screen.getByText('Page coverage: 100% confirmed')).toBeVisible()
-})
+    mockVocabularyPage({ meanings: {} })
+    server.use(
+      http.get(getQulAssetUrl('p1.json'), () =>
+        HttpResponse.json({
+          page: 1,
+          fontIntegrity,
+          lines: [{ type: 'ayah', centered: true, tokens }],
+        }),
+      ),
+      http.post(`${learnedWordsUrl}/status`, () =>
+        HttpResponse.json(VocabularyStatusResponseSchema.parse({ items })),
+      ),
+    )
 
-it('shows the verified count after retrying unavailable page coverage', async () => {
+    renderAtPath(readerPath, readerAuth)
+    await user.click(
+      await screen.findByRole('button', { name: 'Show controls' }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Reading settings' }))
+
+    expect(
+      await screen.findByText(
+        `${known} of ${verified} verified word occurrences`,
+      ),
+    ).toBeVisible()
+    expect(
+      screen.getByText(`Page coverage: ${percent}% confirmed${suffix}`),
+    ).toBeVisible()
+  },
+)
+
+it('shows the verified word count after a successful retry', async () => {
   const user = userEvent.setup()
   mockVocabularyPage({ meanings: {} })
   server.use(
@@ -87,7 +125,7 @@ it('shows the verified count after retrying unavailable page coverage', async ()
   ).toBeVisible()
 })
 
-it('reports unverified occurrences alongside confirmed page coverage', async () => {
+it('shows the unverified count beside the confirmed percentage', async () => {
   const user = userEvent.setup()
   mockVocabularyPage({ meanings: {} })
   server.use(
@@ -112,7 +150,7 @@ it('reports unverified occurrences alongside confirmed page coverage', async () 
   ).toBeVisible()
 })
 
-it('counts occurrences omitted by the service as unverified', async () => {
+it('counts a missing word status as unverified', async () => {
   const user = userEvent.setup()
   mockVocabularyPage({ meanings: {} })
   server.use(
@@ -134,7 +172,7 @@ it('counts occurrences omitted by the service as unverified', async () => {
   ).toBeVisible()
 })
 
-it('reports the unverified count when all page occurrences are unresolved', async () => {
+it('shows coverage as unavailable when every word is unverified', async () => {
   const user = userEvent.setup()
   mockVocabularyPage({ meanings: {} })
   server.use(
@@ -159,7 +197,7 @@ it('reports the unverified count when all page occurrences are unresolved', asyn
   ).toBeVisible()
 })
 
-it('updates page coverage on navigation and keeps it when highlights are disabled', async () => {
+it('updates coverage on the next page even with highlighting off', async () => {
   const user = userEvent.setup()
   mockVocabularyPage({ meanings: {} })
   server.use(
@@ -201,7 +239,7 @@ it('updates page coverage on navigation and keeps it when highlights are disable
   expect(await screen.findByText('Page coverage: 0% confirmed')).toBeVisible()
 })
 
-it('counts selectable canonical occurrences and excludes decorative lines and tokens', async () => {
+it('counts only selectable words towards page coverage', async () => {
   const user = userEvent.setup()
   mockVocabularyPage({ meanings: {} })
   server.use(

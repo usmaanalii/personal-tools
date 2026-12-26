@@ -247,7 +247,7 @@ it('shows more matching passages on request across search pages', async () => {
   expect(within(suggestions).getAllByRole('button')).toHaveLength(6)
 })
 
-it('adds earlier matches when the learner widens the search and keeps the requested passage in view', async () => {
+it('adds earlier matches when the search expands and keeps the original passage visible', async () => {
   const phrase = 'فيها ولا'
   server.use(
     http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
@@ -405,7 +405,7 @@ it('returns keyboard focus to the question’s comparison button when the compar
   ).not.toBeInTheDocument()
 })
 
-it('asks for an Arabic phrase or valid reference and keeps the comparison when the input is invalid', async () => {
+it('keeps the comparison visible and explains the invalid reference', async () => {
   const { user } = renderLinkedQuestion([
     { surah: 20, start: 118, end: 118 },
     { surah: 20, start: 119, end: 119 },
@@ -459,7 +459,7 @@ it('keeps aayahs in source order when a passage crosses a Mushaf page boundary',
   ])
 })
 
-it('reports unavailable passage text when the source omits a word in the middle of an aayah', async () => {
+it('shows a passage error when a word is missing from the middle of an aayah', async () => {
   server.use(
     http.get(getQulAssetUrl('p320.json'), () =>
       HttpResponse.json({

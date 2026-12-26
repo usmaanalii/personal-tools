@@ -18,7 +18,7 @@ import { resetMushafReader } from './test-utils/mushaf-reading'
 
 afterEach(resetMushafReader)
 
-it('dismisses the controls on a reading swipe, including at the page boundary', async () => {
+it('hides the controls on a swipe even at the edge of the Mushaf', async () => {
   mockPageFontAndGetRegistry()
   server.use(
     http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
@@ -128,7 +128,7 @@ it('leaves the current page and text selection in place during a touch selection
   expect(screen.getByRole('region', { name: 'Mushaf page 1' })).toBe(page)
 })
 
-it('ignores a click from a completed swipe before accepting a new tap', async () => {
+it('keeps the controls closed after a swipe until the next tap', async () => {
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
@@ -152,7 +152,7 @@ it('ignores a click from a completed swipe before accepting a new tap', async ()
   expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
 })
 
-it('keeps the page-number input focused on a swipe and restores focus on explicit close', async () => {
+it('keeps focus in the page field during a swipe and returns it on close', async () => {
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
@@ -249,7 +249,7 @@ it('moves keyboard focus to Home when the reader reveals page controls', async (
   expect(screen.getByRole('link', { name: 'Sign in' })).toHaveFocus()
 })
 
-it('closes the toolbar when the browser restores the reading page from its back-forward cache', async () => {
+it('hides the toolbar when browser history restores the page', async () => {
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
@@ -266,7 +266,7 @@ it('closes the toolbar when the browser restores the reading page from its back-
   expect(screen.getByRole('region', { name: 'Mushaf page 1' })).toBe(reading)
 })
 
-it('updates the revealed toolbar when the session resolves and keeps it hidden on expiry', async () => {
+it('updates the account link as the session starts and expires', async () => {
   const user = userEvent.setup()
   const signedIn = createAuthenticatedSession({
     id: 'one',

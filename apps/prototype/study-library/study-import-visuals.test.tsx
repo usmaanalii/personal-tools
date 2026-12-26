@@ -121,7 +121,7 @@ it('saves only the description when a replacement private image is invalid', asy
   ).not.toBeInTheDocument()
 })
 
-it('reopens the visual answer in preview order with readable image and unsupported block fallbacks', async () => {
+it('reopens the answer in preview order with text for unsupported content', async () => {
   const title = 'How do I compare the opening words?'
   const labels = [
     'Paired words',

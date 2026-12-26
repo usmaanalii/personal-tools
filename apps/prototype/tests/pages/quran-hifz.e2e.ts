@@ -106,7 +106,7 @@ test('shows the simulated rest date beside a pinned page number on a narrow scre
   ).toBeVisible()
 })
 
-test('renders the six fixture journeys and save states independently of the account shell', async ({
+test('shows the Recitation Book examples and recovers a failed save on retry', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })

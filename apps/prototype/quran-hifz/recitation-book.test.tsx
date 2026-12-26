@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import { RecitationBook } from './recitation-book'
 
-it('pairs the back arrow with the Today destination on the review screen', () => {
+it('labels the return button Today on the review screen', () => {
   render(<RecitationBook initialView="Review marks" />)
 
   const back = screen.getByRole('button', { name: 'Back to Today' })
@@ -78,7 +78,7 @@ it('lists aayahs 17:67 through 17:75 when reviewing page 289', async () => {
   ).toEqual(Array.from({ length: 9 }, (_, index) => `17:${67 + index}`))
 })
 
-it('keeps edited marks through a failed save, then records the read and restores its cell focus', async () => {
+it('records the edited marks on retry and returns focus to the completed reading', async () => {
   const user = userEvent.setup()
   const save = vi
     .fn<() => Promise<void>>()
@@ -207,7 +207,7 @@ it('shows saved mistakes, restores focus to the practice icon and keeps all stag
   ])
 })
 
-it('shows saving and accepts one confirmation while the review is in flight', async () => {
+it('saves the review once when the reader confirms twice', async () => {
   const user = userEvent.setup()
   const pending = Promise.withResolvers<void>()
   const save = vi.fn(() => pending.promise)
@@ -250,7 +250,7 @@ it('opens the practice example on page 291 and returns to its dated mistake hist
   ).toHaveFocus()
 })
 
-it('opens the next page from the populated calendar and restores the add action on return', async () => {
+it('returns focus to the add button after previewing the next page', async () => {
   const user = userEvent.setup()
   render(<RecitationBook />)
   const nextPage = screen.getByRole('button', { name: 'New page 292' })

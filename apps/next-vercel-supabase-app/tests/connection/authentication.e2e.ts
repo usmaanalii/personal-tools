@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-test('opens and refreshes Sign in from the toolbar without an inline Google button at home', async ({
+test('opens Sign in from the home toolbar and keeps it open on reload', async ({
   page,
 }) => {
   await page.goto('/')
@@ -25,7 +25,7 @@ test('opens and refreshes Sign in from the toolbar without an inline Google butt
   ).toHaveAttribute('href', '/')
 })
 
-test('renews the Profile session on reload and restores the guest toolbar on sign-out', async ({
+test('renews the Profile session on reload and returns home on sign-out', async ({
   page,
   browser,
 }) => {
@@ -57,9 +57,7 @@ test('renews the Profile session on reload and restores the guest toolbar on sig
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
 })
 
-test('takes a guest to Sign in and returns to Profile after Google authentication', async ({
-  page,
-}) => {
+test('returns a guest to Profile after Google sign-in', async ({ page }) => {
   await page.goto('/profile')
 
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
@@ -69,7 +67,7 @@ test('takes a guest to Sign in and returns to Profile after Google authenticatio
   await expect(page.getByText('Signed in as reader@example.test')).toBeVisible()
 })
 
-test('returns from the email link to Profile and stays signed in after reload', async ({
+test('keeps Profile signed in after following the email link and reloading', async ({
   page,
   request,
 }, testInfo) => {
@@ -97,7 +95,7 @@ test('returns from the email link to Profile and stays signed in after reload', 
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
 })
 
-test('returns deletion verification to Profile, restores focus on Escape and confirms deletion', async ({
+test('returns focus on Escape and signs out after confirmed account deletion', async ({
   page,
 }) => {
   await page.goto('/')

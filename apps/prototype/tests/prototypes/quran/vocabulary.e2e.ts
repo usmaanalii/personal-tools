@@ -34,7 +34,9 @@ test('keeps the unsaved reading notice clear of the lookup hint on narrow screen
 test.describe('landscape reader', () => {
   test.use({ viewport: { width: 844, height: 390 } })
 
-  test('shows a larger scrollable Mushaf page', async ({ page }) => {
+  test('scrolls to the last word on a Mushaf page wider than 500px', async ({
+    page,
+  }) => {
     await page.goto('quran-vocabulary/?page=19')
     const mushaf = page.getByRole('region', { name: 'Mushaf page 19' })
     await expect(mushaf.getByRole('button').first()).toBeVisible()
@@ -73,7 +75,9 @@ test.describe('landscape reader', () => {
     ).toBeVisible()
   })
 
-  test('shows a wide opening page in the Mushaf Reader', async ({ page }) => {
+  test('shows the opening Mushaf page at more than 500px wide', async ({
+    page,
+  }) => {
     await page.goto('mushaf/')
     const mushaf = page.getByRole('region', { name: 'Mushaf page 1' })
     await expect(mushaf.getByRole('button').first()).toBeVisible()
@@ -125,9 +129,7 @@ test('preserves word positions within each page across viewport sizes', async ({
   }
 })
 
-test('moves focus to previous word when next reaches the end', async ({
-  page,
-}) => {
+test('focuses Previous word after reaching the last word', async ({ page }) => {
   await page.goto('quran-vocabulary/?page=604&view=word&word=114%3A6%3A2')
   const next = page.getByRole('button', { name: 'Next word' })
   await next.focus()
@@ -140,7 +142,7 @@ test('moves focus to previous word when next reaches the end', async ({
   ).toBeFocused()
 })
 
-test('moves focus to next word when previous reaches the beginning', async ({
+test('focuses Next word after returning to the first word', async ({
   page,
 }) => {
   await page.goto('quran-vocabulary/?page=1')
@@ -165,7 +167,7 @@ test('opens and refreshes a direct word link', async ({ page }) => {
   await expect(dialog).toContainText('In (the) name')
 })
 
-test('returns to the same vocabulary page after visiting sign-in as a guest', async ({
+test('returns guests to the same page after reloading Sign in', async ({
   page,
 }) => {
   await page.goto('quran-vocabulary/?page=19')
@@ -309,7 +311,7 @@ test('shows an edge panel with controls inside the landscape safe area', async (
   }
 })
 
-test('keeps word navigation reachable with a long meaning in landscape', async ({
+test('scrolls Next word into view for a long meaning in landscape', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 640, height: 240 })
@@ -359,7 +361,7 @@ test('gives the selected Arabic word more space than the reference', async ({
   expect(word?.height).toBeGreaterThan((reference?.height ?? 0) * 2)
 })
 
-test('keeps a long word meaning in a bottom panel that leaves half the portrait viewport visible', async ({
+test('limits the word panel to the bottom half of the portrait screen', async ({
   page,
 }) => {
   const viewport = { width: 390, height: 844 }
@@ -384,7 +386,7 @@ test('keeps a long word meaning in a bottom panel that leaves half the portrait 
   expect(bounds.width).toBe(viewport.width)
 })
 
-test('restores focus to the next page word after closing details', async ({
+test('returns focus to the first word on the next page when details close', async ({
   page,
 }) => {
   await page.goto('quran-vocabulary/?page=1')

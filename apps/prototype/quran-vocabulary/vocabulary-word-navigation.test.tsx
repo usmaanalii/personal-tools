@@ -160,7 +160,7 @@ describe('Vocabulary reader', () => {
     expect(screen.getByRole('button', { name: 'Next word' })).toBeDisabled()
   })
 
-  it('keeps the dialog closed and page unchanged when a pending next page loads', async () => {
+  it('keeps word details closed on the original page when the next page arrives late', async () => {
     const user = userEvent.setup()
     const response = Promise.withResolvers<Response>()
     const request = vi.fn(() => response.promise)
@@ -197,7 +197,7 @@ describe('Vocabulary reader', () => {
     expect(window.location.search).toContain('page=1')
   })
 
-  it('shows the previous word and its page across a page boundary', async () => {
+  it('shows the previous page’s last word when moving back across pages', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -271,7 +271,7 @@ describe('Vocabulary reader', () => {
     expect(await screen.findByRole('button', { name: 'الم' })).toHaveFocus()
   })
 
-  it('shows the next word and its page across a page boundary', async () => {
+  it('shows the next page’s first word when moving forward across pages', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {

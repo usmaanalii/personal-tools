@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { buildSchedule } from './schedule'
 
-it('keeps six daily recitations between memorisation and 1–1 across the spring clock change and month end', () => {
+it('schedules six daily readings across the spring clock change before stage 1–1', () => {
   const schedule = buildSchedule('2026-03-27')
 
   expect(schedule.slice(0, 8)).toMatchObject([
@@ -16,7 +16,7 @@ it('keeps six daily recitations between memorisation and 1–1 across the spring
   ])
 })
 
-it('matches every Al-Isra stage boundary and reading date, including consecutive seven-day 1–5 and 1–6 stages', () => {
+it('schedules the Al-Isra reading and rest days from stage 1–1 to 1–9', () => {
   const intervals = buildSchedule('2026-01-01').slice(7)
 
   const stages = Object.entries(

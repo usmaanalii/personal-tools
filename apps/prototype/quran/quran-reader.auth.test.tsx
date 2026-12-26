@@ -64,7 +64,7 @@ it('starts Google sign-in from the dedicated sign-in page', async () => {
   expect(signIn).toHaveBeenCalledOnce()
 })
 
-it('confirms an email link request without disclosing whether the account exists', async () => {
+it('says “if a link can be sent” after an email sign-in request', async () => {
   const requestEmailLink = vi
     .fn<EmailLinkAuth['requestEmailLink']>()
     .mockResolvedValue('accepted')
@@ -166,7 +166,7 @@ it('offers a retry when sign-in fails without showing provider details', async (
   expect(signInButton).toBeEnabled()
 })
 
-it('lets a reader continue after cancelling Google sign-in', async ({
+it('keeps the verses visible and offers Google sign-in again after cancellation', async ({
   onTestFinished,
 }) => {
   const incoming = Promise.withResolvers<CallbackResult>()
@@ -213,7 +213,7 @@ it('keeps the current account and offers retry when sign-out fails', async ({
   expect(signOut).toBeEnabled()
 })
 
-it('offers sign-in and a labelled retry icon when the callback and chapter load fail', async () => {
+it('offers another sign-in attempt and Retry chapters when both fail', async () => {
   server.use(
     http.get(chapterCatalogueEndpoint, () =>
       HttpResponse.json({}, { status: 503 }),
@@ -236,7 +236,7 @@ it('offers sign-in and a labelled retry icon when the callback and chapter load 
   expect(retry.querySelector('svg')).toBeVisible()
 })
 
-it('re-enables sign-in after a persisted pageshow event', async () => {
+it('re-enables Google sign-in when browser history restores the page', async () => {
   const { user } = renderWithSession({ status: 'guest' })
   const signIn = await screen.findByRole('button', {
     name: 'Sign in with Google',

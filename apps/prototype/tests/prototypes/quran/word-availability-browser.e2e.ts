@@ -9,7 +9,7 @@ import {
   fulfillVersePage,
 } from './content-fixture'
 
-test('fits dense Arabic and restores focus to the last selected word', async ({
+test('fits dense Arabic text and returns focus to the last word selected', async ({
   page,
 }, testInfo) => {
   if (testInfo.project.name === 'mobile')

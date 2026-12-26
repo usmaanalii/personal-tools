@@ -95,52 +95,50 @@ it('shows verse loading when changing chapters and the new translation when read
   expect(verses).toHaveAttribute('aria-busy', 'false')
 })
 
-describe('Quran API content', () => {
-  it('shows the API chapter and its verses with translation attribution', async () => {
-    server.use(
-      http.get(chapterCatalogueEndpoint, () =>
-        HttpResponse.json({
-          items: [
-            {
-              id: 112,
-              name: 'Al-Ikhlas',
-              arabic: 'الإخلاص',
-              meaning: 'Sincerity',
-              verses: 4,
-              place: 'Meccan',
-            },
-          ],
-        }),
-      ),
-      mockVersePage(() =>
-        HttpResponse.json({
-          verses: [
-            {
-              number: 1,
-              arabic: 'قُلْ هُوَ ٱللَّهُ أَحَدٌ',
-              translationHtml: 'Say, “He is Allah—One.”',
-            },
-          ],
-          translationName: 'Dr. Mustafa Khattab, The Clear Quran',
-          nextPage: null,
-        }),
-      ),
-    )
-    window.history.pushState({}, '', '/quran/')
-    render(<App />)
-    expect(
-      await screen.findByRole('heading', { name: 'Al-Ikhlas' }),
-    ).toBeVisible()
-    expect(await screen.findByText('Say, “He is Allah—One.”')).toBeVisible()
-    expect(screen.getByText(/Dr. Mustafa Khattab/)).toBeVisible()
-    expect(
-      screen.queryByText('All praise is for Allah—Lord of all worlds,'),
-    ).not.toBeInTheDocument()
-  })
+it('shows Al-Ikhlas with its English translation and translator', async () => {
+  server.use(
+    http.get(chapterCatalogueEndpoint, () =>
+      HttpResponse.json({
+        items: [
+          {
+            id: 112,
+            name: 'Al-Ikhlas',
+            arabic: 'الإخلاص',
+            meaning: 'Sincerity',
+            verses: 4,
+            place: 'Meccan',
+          },
+        ],
+      }),
+    ),
+    mockVersePage(() =>
+      HttpResponse.json({
+        verses: [
+          {
+            number: 1,
+            arabic: 'قُلْ هُوَ ٱللَّهُ أَحَدٌ',
+            translationHtml: 'Say, “He is Allah—One.”',
+          },
+        ],
+        translationName: 'Dr. Mustafa Khattab, The Clear Quran',
+        nextPage: null,
+      }),
+    ),
+  )
+  window.history.pushState({}, '', '/quran/')
+  render(<App />)
+  expect(
+    await screen.findByRole('heading', { name: 'Al-Ikhlas' }),
+  ).toBeVisible()
+  expect(await screen.findByText('Say, “He is Allah—One.”')).toBeVisible()
+  expect(screen.getByText(/Dr. Mustafa Khattab/)).toBeVisible()
+  expect(
+    screen.queryByText('All praise is for Allah—Lord of all worlds,'),
+  ).not.toBeInTheDocument()
 })
 
-describe('Quran request recovery and pagination', () => {
-  it('cancels the previous verse request when another chapter is opened', async () => {
+describe('Loading chapters and verses', () => {
+  it('shows the new chapter’s translation and cancels the previous load', async () => {
     const olderRequest = new Promise<AbortSignal>((started) => {
       server.use(
         mockVersePage(async ({ request, params: { chapter } }) => {
@@ -181,7 +179,7 @@ describe('Quran request recovery and pagination', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('lets readers retry chapter loading after an unavailable response', async () => {
+  it('shows Al-Fātiḥah after retrying a failed chapter load', async () => {
     server.use(
       http.get(chapterCatalogueEndpoint, () =>
         HttpResponse.json({ error: 'private server detail' }, { status: 503 }),
@@ -298,29 +296,25 @@ describe('Quran request recovery and pagination', () => {
   })
 })
 
-describe('Translation attribution', () => {
-  it('shows the supplied translation and translator attribution', async () => {
-    server.use(
-      mockVersePage(() =>
-        HttpResponse.json({
-          verses: [
-            {
-              number: 1,
-              arabic: 'نص للاختبار',
-              translationHtml: 'Pre-live English translation.',
-            },
-          ],
-          translationName: 'M.A.S. Abdel Haleem',
-          nextPage: null,
-        }),
-      ),
-    )
-    window.history.pushState({}, '', '/quran/')
-    render(<App />)
-    expect(
-      await screen.findByText('Pre-live English translation.'),
-    ).toBeVisible()
-    expect(screen.getByText(/M.A.S. Abdel Haleem/)).toBeVisible()
-    expect(screen.queryByText(/Dr. Mustafa Khattab/)).not.toBeInTheDocument()
-  })
+it('credits the translator named in the verse response', async () => {
+  server.use(
+    mockVersePage(() =>
+      HttpResponse.json({
+        verses: [
+          {
+            number: 1,
+            arabic: 'نص للاختبار',
+            translationHtml: 'Pre-live English translation.',
+          },
+        ],
+        translationName: 'M.A.S. Abdel Haleem',
+        nextPage: null,
+      }),
+    ),
+  )
+  window.history.pushState({}, '', '/quran/')
+  render(<App />)
+  expect(await screen.findByText('Pre-live English translation.')).toBeVisible()
+  expect(screen.getByText(/M.A.S. Abdel Haleem/)).toBeVisible()
+  expect(screen.queryByText(/Dr. Mustafa Khattab/)).not.toBeInTheDocument()
 })

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
-test('opens and refreshes the Quran search address', async ({ page }) => {
+test('shows Search Quran on direct entry and reload', async ({ page }) => {
   const response = await page.goto('quran-vocabulary/search/')
 
   expect(response?.status()).toBe(200)
@@ -121,7 +121,9 @@ test('returns to the same Find results after opening an aayah', async ({
   ).toBeFocused()
 })
 
-test('fits Find inside a shortened visual viewport', async ({ page }) => {
+test('keeps Find within the visible screen when the viewport shrinks', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('quran-vocabulary/?page=1')
   const visibleHeight = 220
@@ -146,7 +148,7 @@ test('fits Find inside a shortened visual viewport', async ({ page }) => {
   expect(bounds.y + bounds.height).toBeLessThanOrEqual(visibleHeight)
 })
 
-test('reveals the start of a deep-linked aayah in short landscape', async ({
+test('brings the start of a linked aayah into view in landscape', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 844, height: 390 })
@@ -220,7 +222,7 @@ test('opens a search result on its Mushaf page using the keyboard', async ({
   await expect(page.getByText('Search result: 1:1')).toBeVisible()
 })
 
-test('has no axe violations and fits the viewport with reduced motion', async ({
+test('fits Search Quran within the viewport and passes axe with reduced motion', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -238,7 +240,7 @@ test('has no axe violations and fits the viewport with reduced motion', async ({
   ).toBe(true)
 })
 
-test('returns focus to the search heading when chapter loading is retried', async ({
+test('focuses Search Quran after a keyboard retry loads the chapters', async ({
   page,
 }) => {
   await page.route('**/v3/chapters', (route) =>

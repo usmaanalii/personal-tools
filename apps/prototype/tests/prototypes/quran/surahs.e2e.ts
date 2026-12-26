@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { chapters } from '@prototype/quran/quran-fixtures.test-data'
 
-test('browses chapters without leaving the reader', async ({ page }) => {
+test('shows chapter links in Find while the reader stays on page 1', async ({
+  page,
+}) => {
   await page.route('**/quran-reader/v3/chapters', (route) =>
     route.fulfill({ json: { items: chapters } }),
   )
@@ -42,7 +44,7 @@ test('keeps the chapter query when switching between Browse and Search', async (
   await expect(chapterSearch).toHaveValue('baqarah')
 })
 
-test('opens and refreshes the Surah browser', async ({ page }) => {
+test('shows the chapter list on direct entry and reload', async ({ page }) => {
   await page.route('**/quran-reader/v3/chapters', (route) =>
     route.fulfill({ json: { items: chapters } }),
   )
@@ -94,7 +96,7 @@ test('explains and marks a chapter beginning in the middle of a Mushaf page', as
   ).toBeVisible()
 })
 
-test('keeps chapter browsing usable at a narrow viewport with reduced motion', async ({
+test('opens a chapter by keyboard at 320px with reduced motion', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 })

@@ -127,7 +127,7 @@ it('shows the selected word and restores focus when the reader closes its detail
   expect(words[0]).toHaveAttribute('aria-pressed', 'false')
 })
 
-it('shows the canonical word reference when a word is selected on hosted page 1', async ({
+it('shows the selected word’s reference on Quran.com page 1', async ({
   onTestFinished,
 }) => {
   const user = userEvent.setup()
@@ -176,7 +176,7 @@ it('shows a load error when the hosted opening page returns 404', async ({
   )
 })
 
-it('opens the requested page from its link and exposes that page’s word reference', async ({
+it('shows the selected word’s reference on the linked page', async ({
   onTestFinished,
 }) => {
   const number = 302
@@ -213,7 +213,7 @@ it('opens the requested page from its link and exposes that page’s word refere
   ).toBeVisible()
 })
 
-it('keeps words hidden behind a load error for a mismatched font and displays them on retry', async ({
+it('restores page 1 and focuses the controls after retrying a font mismatch', async ({
   onTestFinished,
 }) => {
   const user = userEvent.setup()
@@ -246,7 +246,7 @@ it('keeps words hidden behind a load error for a mismatched font and displays th
   ).toHaveFocus()
 })
 
-it('keeps an edition page hidden when the font bytes do not match the page', async ({
+it('hides the page when its font fails verification', async ({
   onTestFinished,
 }) => {
   const page = 302
@@ -267,7 +267,7 @@ it('keeps an edition page hidden when the font bytes do not match the page', asy
   ).not.toBeInTheDocument()
 })
 
-it('moves from the penultimate page to the last page and updates the shareable URL', async ({
+it('updates the link when the reader reaches the last page', async ({
   onTestFinished,
 }) => {
   const last = 604
@@ -401,7 +401,7 @@ it('shows a retryable error when a word has no readable Arabic', async ({
   ).not.toBeInTheDocument()
 })
 
-it('rejects a numbered page with a noncanonical word reference', async ({
+it('shows a page error when a word reference is invalid', async ({
   onTestFinished,
 }) => {
   const number = 302
@@ -435,7 +435,7 @@ it('rejects a numbered page with a noncanonical word reference', async ({
   expect(screen.queryByRole('button', { name: 'كَلِمَةٌ' })).not.toBeInTheDocument()
 })
 
-it('preserves a supported page and keeps a delayed Quran.com response out of Tarteel', async ({
+it('keeps the Tarteel page visible when Quran.com replies late', async ({
   onTestFinished,
 }) => {
   const user = userEvent.setup()

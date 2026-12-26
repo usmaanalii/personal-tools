@@ -275,7 +275,7 @@ it('finds the selected occurrence on the second page of a split aayah', async ()
   ).toBeVisible()
 })
 
-it('opens a Foundation note on its own word and restores the previous Foundation selection on close', async () => {
+it('restores the previous word when the reader closes a Foundation note', async () => {
   serveStudyEditions()
   const firstQuestion = 'The first Foundation word'
   const nextQuestion = 'The second Foundation word'
@@ -326,7 +326,7 @@ it('opens a Foundation note on its own word and restores the previous Foundation
   expect(note).toHaveFocus()
 })
 
-it('keeps the verified QUL page after a failed switch and identifies the aayah if the retried word differs', async () => {
+it('shows the aayah after retrying an edition switch when the exact word differs', async () => {
   serveStudyEditions()
   const foundationFont = new Uint8Array(readFileSync('public/qul/p1.woff2'))
     .buffer
@@ -463,7 +463,7 @@ it('returns focus to Add Mushaf location after removing the last extra location'
   expect(add).toHaveFocus()
 })
 
-it('adds locations through a labelled icon and reopens each word on its saved edition and page', async () => {
+it('reopens each added location in its saved edition', async () => {
   serveStudyEditions()
   const rows: StudyQuestion[] = []
   const title = 'A comparison in three Mushaf locations'
@@ -652,7 +652,7 @@ it('adds locations through a labelled icon and reopens each word on its saved ed
   ).toBeVisible()
 })
 
-it('enables confirmed passages after a map section interrupts opening the original page', async () => {
+it('re-enables the passage link after a map section interrupts navigation', async () => {
   onTestFinished(() => localStorage.clear())
   serveStudyEditions()
   const question = buildQuestion({

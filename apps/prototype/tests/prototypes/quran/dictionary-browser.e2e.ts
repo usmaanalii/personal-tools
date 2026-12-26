@@ -4,7 +4,7 @@ import { mockQuranContent } from './content-fixture'
 
 // Verse content is a fixture; Dictionary uses the actual local Deno entry point
 // and pinned backend assets. This does not prove the hosted Supabase gateway.
-test('keeps word context visible while scrolling a real Lane dictionary entry', async ({
+test('keeps the word summary in view while scrolling a Lane entry', async ({
   page,
 }, testInfo) => {
   await mockQuranContent(page)

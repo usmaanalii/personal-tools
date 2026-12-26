@@ -52,9 +52,7 @@ test('keeps navigation above chapter search when the visible viewport becomes sh
   await expect(search).toBeInViewport({ ratio: 1 })
 })
 
-test('scrolls the document to the final verse without scrolling the verses region', async ({
-  page,
-}) => {
+test('scrolls the whole page to the final verse', async ({ page }) => {
   await mockQuranContent(page)
   await page.goto('./quran/')
   await expect(page.getByRole('button', { name: / · 1:1:1$/ })).toBeInViewport({
@@ -71,17 +69,28 @@ test('scrolls the document to the final verse without scrolling the verses regio
   ).toBe(0)
 })
 
-test('returns to the same document position after visiting another destination', async ({
+test('restores the exact reading position after visiting Chapters and Bookmarks', async ({
   page,
 }) => {
   await mockQuranContent(page)
   await page.goto('./quran/')
   const laterVerse = page.getByRole('article').nth(4)
   await expect(laterVerse).toBeVisible()
-  // Measure after font loading stops changing the verse heights.
+  // The reader adds its optional font stylesheet after navigation. Until it settles,
+  // fonts.ready can resolve before the browser discovers the Arabic font.
+  await page.waitForFunction(() =>
+    Array.from(
+      document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'),
+    ).every(
+      (link) =>
+        link.sheet || performance.getEntriesByName(link.href).length > 0,
+    ),
+  )
+
   await page.evaluate(async () => {
     await document.fonts.ready
   })
+
   await laterVerse.scrollIntoViewIfNeeded()
   const position = await page.evaluate(() => window.scrollY)
   expect(position).toBeGreaterThan(0)
@@ -144,7 +153,7 @@ test('returns to a saved verse through the bookmarks control', async ({
   await expect(verse).toBeInViewport({ ratio: 1 })
 })
 
-test('shows the beginning of the next word after reading to the end of an analysis', async ({
+test('shows the next word’s meaning after scrolling to the end of the previous analysis', async ({
   page,
 }) => {
   const response = await mockQuranContent(page)

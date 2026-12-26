@@ -9,7 +9,7 @@ import { chapters } from '../../quran/quran-fixtures.test-data'
 
 afterEach(() => window.history.replaceState({}, '', '/'))
 
-test('shows the chapter list at the Surah browser address', async () => {
+test('shows the chapter list when the Surah browser opens directly', async () => {
   window.history.replaceState(
     {},
     '',
@@ -25,7 +25,7 @@ test('shows the chapter list at the Surah browser address', async () => {
   expect(screen.getByText('Al-Baqarah')).toBeVisible()
 })
 
-test('filters chapters by number', async () => {
+test('shows Al-Baqarah and hides Al-Fātiḥah when searching for chapter 2', async () => {
   window.history.replaceState(
     {},
     '',
@@ -57,24 +57,7 @@ test('names chapter links in Arabic before the transliteration', async () => {
   ).toBeVisible()
 })
 
-test('shows the number of matching chapters when searching', async () => {
-  window.history.replaceState(
-    {},
-    '',
-    `${import.meta.env.BASE_URL}quran-vocabulary/surahs/`,
-  )
-  const user = userEvent.setup()
-  render(<App />)
-
-  await user.type(
-    await screen.findByRole('searchbox', { name: /search chapters/i }),
-    'baqarah',
-  )
-
-  expect(screen.getByRole('heading', { name: 'Chapters 1' })).toBeVisible()
-})
-
-test('finds chapters by transliterated and Arabic names', async () => {
+test('shows one match for baqarah and updates the list for an Arabic search', async () => {
   window.history.replaceState(
     {},
     '',
@@ -87,7 +70,10 @@ test('finds chapters by transliterated and Arabic names', async () => {
   })
 
   await user.type(search, 'baqarah')
+
+  expect(screen.getByRole('heading', { name: 'Chapters 1' })).toBeVisible()
   expect(screen.getByText('Al-Baqarah')).toBeVisible()
+
   await user.clear(search)
   await user.type(search, 'الفاتحة')
 
@@ -95,7 +81,7 @@ test('finds chapters by transliterated and Arabic names', async () => {
   expect(screen.queryByText('Al-Baqarah')).not.toBeInTheDocument()
 })
 
-test('shows the opening page and links to the exact chapter start', async () => {
+test('links the chapter’s opening page to its first word', async () => {
   window.history.replaceState(
     {},
     '',
@@ -112,7 +98,7 @@ test('shows the opening page and links to the exact chapter start', async () => 
   )
 })
 
-test('marks the linked starting word in the reader', async () => {
+test('highlights the first word of a linked chapter and explains the highlight', async () => {
   mockVocabularyPage({ meanings: {} })
   window.history.replaceState(
     {},
@@ -125,18 +111,6 @@ test('marks the linked starting word in the reader', async () => {
   expect(
     await screen.findByRole('button', { name: 'بِسۡمِ', pressed: true }),
   ).toBeVisible()
-})
-
-test('explains the highlighted chapter starting word', async () => {
-  mockVocabularyPage({ meanings: {} })
-  window.history.replaceState(
-    {},
-    '',
-    `${import.meta.env.BASE_URL}quran-vocabulary/?page=1&start=1%3A1%3A1`,
-  )
-
-  render(<App />)
-
   expect(
     await screen.findByText(
       'The highlighted word marks the start of the chapter.',
@@ -144,25 +118,7 @@ test('explains the highlighted chapter starting word', async () => {
   ).toBeVisible()
 })
 
-test('offers chapter browsing from the reader controls', async () => {
-  mockVocabularyPage({ meanings: {} })
-  window.history.replaceState(
-    {},
-    '',
-    `${import.meta.env.BASE_URL}quran-vocabulary/?page=1`,
-  )
-  const user = userEvent.setup()
-  render(<App />)
-
-  await user.click(await screen.findByRole('button', { name: 'Show controls' }))
-
-  expect(screen.getByRole('button', { name: 'Find' })).toHaveAttribute(
-    'aria-haspopup',
-    'dialog',
-  )
-})
-
-test('announces when no chapter matches the search', async () => {
+test('reports no matches for an unknown chapter name', async () => {
   window.history.replaceState(
     {},
     '',
@@ -181,7 +137,7 @@ test('announces when no chapter matches the search', async () => {
   )
 })
 
-test('retries loading chapters after a request fails', async () => {
+test('shows the chapter list after a successful retry', async () => {
   server.use(
     http.get(
       chapterCatalogueEndpoint,
@@ -225,7 +181,7 @@ test('shows chapters in canonical order when the response is unordered', async (
   ).toBeTruthy()
 })
 
-test('finds a transliterated name without diacritics', async () => {
+test('matches Al-Fātiḥah when the reader omits diacritics', async () => {
   window.history.replaceState(
     {},
     '',
