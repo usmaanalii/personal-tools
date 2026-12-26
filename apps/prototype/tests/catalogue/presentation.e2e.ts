@@ -1,5 +1,46 @@
 import { expect, test } from '../infrastructure/accessibility'
 
+for (const story of ['controlled-highlights', 'foundation-and-qul']) {
+  test(`gives each opening word a 24px touch target in ${story}`, async ({
+    page,
+  }) => {
+    await page.goto(
+      `iframe.html?id=themes-components-mushafpage--${story}&viewMode=story`,
+    )
+    const words = page
+      .getByRole('region', { name: 'Mushaf page 1', exact: true })
+      .getByRole('button')
+    await expect(words.first()).toBeVisible()
+
+    for (const width of [1280, 360, 320]) {
+      await page.setViewportSize({ width, height: 800 })
+
+      const sizes = await words.evaluateAll((buttons) =>
+        buttons.map((button) => {
+          const rect = button.getBoundingClientRect()
+
+          return Math.min(rect.width, rect.height)
+        }),
+      )
+
+      expect(sizes.length).toBeGreaterThan(0)
+      expect(Math.min(...sizes)).toBeGreaterThanOrEqual(24)
+    }
+  })
+}
+
+test('names the first Foundation comparison word after the printed Bismillah', async ({
+  page,
+}) => {
+  await page.goto(
+    'iframe.html?id=themes-components-mushafpage--foundation-and-qul&viewMode=story',
+  )
+  const reader = page.getByRole('region', { name: 'Foundation fixture reader' })
+  const sheet = reader.getByRole('region', { name: 'Mushaf page 1' })
+
+  await expect(sheet.getByRole('button').first()).toHaveAccessibleName('بِسۡمِ')
+})
+
 test('fits all six 44px reader controls on one row at 320px', async ({
   page,
 }) => {

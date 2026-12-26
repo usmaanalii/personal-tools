@@ -1,6 +1,5 @@
 import { qulPageSchema } from './mushaf-pages'
 import { createQuranFoundationSource } from './quran-foundation-source'
-import { makeRetainedPageOne } from './quran-foundation.test-data'
 import { surahNames } from './surah-names'
 
 export const fixturePages = [1, 2, 3, 187, 302, 394, 604]
@@ -18,22 +17,25 @@ export function createFoundationStorySource(
     if (!pages.includes(number)) return new Response(null, { status: 404 })
 
     const directory = new URL(assetBaseUrl, document.baseURI)
-    if (url.hostname === 'verses.quran.foundation')
-      return fetch(new URL(`p${number}.woff2`, directory), options)
+    // The Foundation opening-page validator requires QCF V2 glyphs.
+    if (url.hostname === 'verses.quran.foundation') {
+      const font =
+        number === 1
+          ? new URL('../../../public/qul/p1.woff2', import.meta.url)
+          : new URL(`p${number}.woff2`, directory)
 
-    const response = await fetch(new URL(`p${number}.json`, directory), options)
+      return fetch(font, options)
+    }
+
+    const layout =
+      number === 1
+        ? new URL('../../../public/qul/p1.json', import.meta.url)
+        : new URL(`p${number}.json`, directory)
+    const response = await fetch(layout, options)
     if (!response.ok) return response
 
     const qul = qulPageSchema.parse(await response.json())
     const fontSha256 = qul.fontIntegrity.slice('sha256-'.length)
-
-    // Use synthetic page-one records and permitted QUL glyph/font pairs.
-    if (number === 1)
-      return Response.json({
-        ...makeRetainedPageOne('كَلِمَةٌ'),
-        number,
-        fontSha256,
-      })
 
     const lines = qul.lines.flatMap((line, index) =>
       line.type === 'ayah'

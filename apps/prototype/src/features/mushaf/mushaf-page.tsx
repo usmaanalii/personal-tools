@@ -353,6 +353,8 @@ function MushafLineContent({
     )
   }
 
+  const wordClassName = `${glyphClassName} group-data-[layout=opening]/qul:min-w-[8.5cqi] group-data-[layout=opening]/qul:leading-[8.5cqi] group-data-[layout=opening]/foundation:min-w-[8.5cqi] group-data-[layout=opening]/foundation:min-h-[8.5cqi] text-center`
+
   return line.tokens.map(({ glyph, text, ref }, index) => {
     if (ref === null) {
       const previous =
@@ -408,7 +410,7 @@ function MushafLineContent({
       return (
         <span
           key={ref}
-          className={`${glyphClassName} data-[concealed=true]:rounded-sm data-[concealed=true]:bg-ui-border data-[highlighted=true]:bg-ui-primary data-[highlighted=true]:text-ui-on-primary`}
+          className={`${wordClassName} data-[concealed=true]:rounded-sm data-[concealed=true]:bg-ui-border data-[highlighted=true]:bg-ui-primary data-[highlighted=true]:text-ui-on-primary`}
           data-concealed={concealed}
           data-highlighted={highlighted && !concealed}
         >
@@ -422,7 +424,7 @@ function MushafLineContent({
         key={ref}
         ref={(element) => onWordElement?.(ref, element)}
         type="button"
-        className={`${glyphClassName} pointer-events-auto cursor-pointer select-none border-0 bg-transparent p-0 text-inherit hover:bg-ui-border data-[known-highlight=true]:bg-ui-primary/15 aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary aria-pressed:hover:bg-ui-primary-hover focus-visible:relative focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus`}
+        className={`${wordClassName} pointer-events-auto cursor-pointer select-none border-0 bg-transparent p-0 text-inherit hover:bg-ui-border data-[known-highlight=true]:bg-ui-primary/15 aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary aria-pressed:hover:bg-ui-primary-hover focus-visible:relative focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus`}
         data-known-highlight={known && showKnownHighlights}
         aria-describedby={known ? knownDescriptionId : undefined}
         aria-pressed={highlighted}
