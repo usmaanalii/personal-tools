@@ -1,4 +1,4 @@
-import { cleanup, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import type userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 
@@ -14,7 +14,6 @@ export async function goToPage(
 }
 
 export function resetMushafReader() {
-  cleanup()
   vi.unstubAllGlobals()
   Reflect.deleteProperty(document, 'fonts')
   window.history.replaceState(null, '', window.location.pathname)

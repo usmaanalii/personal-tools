@@ -61,6 +61,24 @@ it('shows the selected Arabic word and reference and restores focus on dismissal
   expect(word).toHaveAttribute('aria-pressed', 'false')
 })
 
+it('keeps the page number focused while typing after keyboard word selection', async () => {
+  const user = userEvent.setup()
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  render(<MushafReader />)
+  const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
+
+  word.focus()
+  await user.keyboard('{Enter}')
+  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+  const input = screen.getByRole('spinbutton', { name: 'Page number' })
+  await user.clear(input)
+  await user.keyboard('123')
+
+  expect(input).toHaveFocus()
+  expect(input).toHaveValue(123)
+})
+
 it('keeps headings and basmallah outside the selectable words on the last page', async () => {
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()

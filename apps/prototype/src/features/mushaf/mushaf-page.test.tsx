@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -19,7 +19,6 @@ const foundationFont = (number: number) =>
   `https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p${number}.woff2`
 
 afterEach(() => {
-  cleanup()
   vi.unstubAllGlobals()
   Reflect.deleteProperty(document, 'fonts')
 })
@@ -35,6 +34,26 @@ it('renders readable Arabic in an embedded, read-only page', async () => {
   expect(within(reading).getByText('بِسۡمِ')).toBeInTheDocument()
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
   expect(window.location.search).toBe('')
+})
+
+it('tabs to the first word when the highlight is on another page', async () => {
+  const user = userEvent.setup()
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  render(
+    <MushafPage
+      number={1}
+      onWordActivate={vi.fn()}
+      arrowKeyNavigation
+      highlightedWords={['2:1:1']}
+    />,
+  )
+
+  const first = await screen.findByRole('button', { name: 'بِسۡمِ' })
+
+  await user.tab()
+
+  expect(first).toHaveFocus()
 })
 
 it('shares concurrent page requests and keeps the font until both readers leave', async () => {

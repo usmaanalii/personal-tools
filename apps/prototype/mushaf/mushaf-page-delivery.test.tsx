@@ -63,6 +63,34 @@ it('normalises an unknown source and an invalid page without adding history', as
   expect(screen.queryByText(/invalid page number/i)).toBeNull()
 })
 
+it.each(['115:1:1', '2:287:1', '1:1:1000'])(
+  'shows a page error for an out-of-range word reference %s',
+  async (ref) => {
+    mockPageFontAndGetRegistry()
+    server.use(
+      http.get(getQulAssetUrl('p1.json'), () =>
+        HttpResponse.json({
+          page: 1,
+          fontIntegrity,
+          lines: [
+            {
+              type: 'ayah',
+              centered: true,
+              tokens: [{ glyph: '', ref, text: 'بِسۡمِ' }],
+            },
+          ],
+        }),
+      ),
+    )
+
+    render(<MushafReader />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Mushaf page 1 could not be loaded',
+    )
+  },
+)
+
 it.each([
   ['an unavailable font', () => new HttpResponse(null, { status: 404 })],
   [

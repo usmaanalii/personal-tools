@@ -58,7 +58,6 @@ export type MushafPageProps = {
   readonly concealedWord?: WordReference | undefined
   readonly knownWords?: ReadonlySet<WordReference> | undefined
   readonly showKnownHighlights?: boolean | undefined
-  /** Enables word activation and receives readable Arabic and the canonical reference. */
   readonly arrowKeyNavigation?: boolean
   readonly onWordActivate?: ((word: MushafWordActivation) => void) | undefined
   readonly onWordElement?:
@@ -78,6 +77,19 @@ type State =
   | { status: 'loading' }
   | { status: 'failed' }
   | ({ status: 'ready' } & FittedPage)
+
+function getPageLayout(number: number) {
+  if (number > 2) return 'ordinary'
+
+  return number === 2 ? 'second' : 'opening'
+}
+
+function getWordStep(key: string) {
+  if (key === 'ArrowLeft' || key === 'ArrowDown') return 1
+  if (key === 'ArrowRight' || key === 'ArrowUp') return -1
+
+  return 0
+}
 
 export function MushafPage({
   number,
@@ -109,9 +121,7 @@ export function MushafPage({
   return (
     <div
       className={`mushaf-sheet @container relative aspect-100/183 [--mushaf-width-limit:calc(var(--mushaf-available-height)*100/183)] w-[min(100%,var(--mushaf-width-limit,100%))] landscape:w-[min(100%,44rem)] landscape:shrink-0 bg-ui-surface text-ui-foreground ${layout.sheet} ${onPageSwipe ? '[touch-action:pan-y_pinch-zoom]' : ''}`}
-      data-layout={
-        number > 2 ? 'ordinary' : number === 2 ? 'second' : 'opening'
-      }
+      data-layout={getPageLayout(number)}
       data-opening={number <= 2}
       onPointerDown={() => {
         ignoreSwipeClick.current = false
@@ -286,13 +296,15 @@ function PageContent({
     if (state.status === 'ready') onPageReady?.(state)
   }, [state, onPageReady])
 
-  const firstWord =
-    state.status === 'ready' &&
-    state.lines
-      .flatMap((line) => (line.type === 'ayah' ? line.tokens : []))
-      .find((token) => token.ref)?.ref
+  const words =
+    state.status === 'ready'
+      ? state.lines.flatMap((line) => (line.type === 'ayah' ? line.tokens : []))
+      : []
   const tabStop =
-    focusedWord ?? highlightedWords?.[0] ?? (firstWord || undefined)
+    words.find(({ ref }) => ref && ref === focusedWord)?.ref ??
+    words.find(({ ref }) => ref && highlightedWords?.includes(ref))?.ref ??
+    words.find(({ ref }) => ref)?.ref ??
+    undefined
 
   return (
     <>
@@ -336,12 +348,8 @@ function PageContent({
           onKeyDown={
             arrowKeyNavigation
               ? (event) => {
-                  const direction =
-                    event.key === 'ArrowLeft' || event.key === 'ArrowDown'
-                      ? 1
-                      : event.key === 'ArrowRight' || event.key === 'ArrowUp'
-                        ? -1
-                        : 0
+                  const direction = getWordStep(event.key)
+
                   if (
                     !direction ||
                     !(event.target instanceof HTMLButtonElement)
@@ -518,7 +526,7 @@ function MushafLineContent({
         data-known-highlight={known && showKnownHighlights}
         aria-describedby={known ? knownDescriptionId : undefined}
         aria-pressed={highlighted}
-        tabIndex={onWordFocus ? (ref === tabStop ? 0 : -1) : undefined}
+        tabIndex={onWordFocus && ref !== tabStop ? -1 : undefined}
         onFocus={onWordFocus ? () => onWordFocus(ref) : undefined}
         onClick={(event) =>
           onWordActivate({

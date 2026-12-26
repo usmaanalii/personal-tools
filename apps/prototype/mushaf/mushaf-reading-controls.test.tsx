@@ -211,6 +211,27 @@ it('reveals and hides navigation after selecting a word', async () => {
   ).toHaveFocus()
 })
 
+it('focuses the reader heading when Previous page reaches the first QUL page', async () => {
+  const user = userEvent.setup()
+  window.history.replaceState(null, '', '?page=2')
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get(getQulAssetUrl('p2.json'), () => HttpResponse.error()),
+    http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+  )
+
+  render(<MushafReader />)
+
+  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+  await user.click(screen.getByRole('button', { name: 'Previous page' }))
+
+  expect(
+    await screen.findByRole('region', { name: 'Mushaf page 1' }),
+  ).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'Mushaf Reader' })).toHaveFocus()
+})
+
 it('moves keyboard focus to Home when the reader reveals page controls', async () => {
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()

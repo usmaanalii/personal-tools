@@ -58,6 +58,12 @@ export default function MushafReader() {
   const controls = useRef<HTMLDivElement>(null)
   const focusRevealedControls = useRef(false)
   const heading = useRef<HTMLHeadingElement>(null)
+  const closeDetails = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (selection?.keyboard)
+      closeDetails.current?.focus({ preventScroll: true })
+  }, [selection])
 
   useEffect(() => {
     if (!controlsOpen || !focusRevealedControls.current) return
@@ -120,7 +126,6 @@ export default function MushafReader() {
     setEntered(String(page))
 
     if (
-      source === 'quran-com' &&
       nextSource === source &&
       page !== number &&
       (page === 1 || page === lastPage)
@@ -339,9 +344,7 @@ export default function MushafReader() {
           <IconButton
             icon="close"
             label="Close word details"
-            ref={(button) => {
-              if (selection.keyboard) button?.focus({ preventScroll: true })
-            }}
+            ref={closeDetails}
             onClick={dismissSelection}
             onKeyDown={(event) => {
               if (event.key === 'Escape') dismissSelection()
