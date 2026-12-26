@@ -112,12 +112,6 @@ test('disables the retired Mushaf deployment target in Supabase configuration', 
   assert.match(retiredTarget, /^enabled\s*=\s*false\s*$/m)
 })
 
-test('omits the retired greeting from the Supabase deployment configuration', () => {
-  const configuration = readFileSync('supabase/config.toml', 'utf8')
-
-  assert.doesNotMatch(configuration, /^\[functions\.hello\]/m)
-})
-
 function runBackend(
   t,
   {

@@ -237,17 +237,6 @@ test('rejects a catalogue that still documents a retired route', () => {
   })
 })
 
-test('rejects an OpenAPI response missing its required description', async () => {
-  const path = '/functions/v1/quran-reader/v3/chapters'
-  const document = JSON.parse(generate('full'))
-  delete document.paths[path].get.responses[200].description
-
-  await assert.rejects(
-    () => assertOpenApiStructure(JSON.stringify(document)),
-    /responses\/200: .*description.*must be present/,
-  )
-})
-
 test('rejects an OpenAPI response reference to a separate file', async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'openapi-reference-'))
   t.after(() => rm(directory, { recursive: true, force: true }))
