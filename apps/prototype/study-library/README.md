@@ -26,6 +26,7 @@ To delete an entry, open it and tap **Remove question**. Tap **Undo removal** be
 ## Practise recall
 
 1. Open **Recall** → **Choose questions** and pick a group. Tap **Start recall** or **Start missing-word recall** for questions linked to a word.
+   - If the browser can’t load **Difficult questions**, tap **Clear selection** to practise all answered questions. Select **Difficult questions** again to retry.
 2. Answer from memory, then tap **Reveal answer**. Choose **Recalled** or **Try again**.
 3. Check the next date in the session summary. **Review due questions** starts with the oldest due item.
 

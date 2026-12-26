@@ -65,6 +65,46 @@ it('keeps the question in difficult practice until it is rated Recalled', async 
   )
 })
 
+it('blocks stale difficult practice when storage fails and restores all questions on clear', async () => {
+  const item = buildQuestion()
+  server.use(http.get(questions, () => HttpResponse.json([item])))
+  const { user } = openRecall()
+
+  await user.click(await screen.findByRole('button', { name: 'Start recall' }))
+  await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
+  await user.click(screen.getByRole('button', { name: 'Try again' }))
+  await user.click(screen.getByRole('button', { name: 'Practise again' }))
+
+  const selection = screen.getByRole('combobox', { name: 'Choose questions' })
+  const start = screen.getByRole('button', { name: 'Start recall' })
+  const blocked = vi
+    .spyOn(Storage.prototype, 'getItem')
+    .mockImplementation(() => {
+      throw new DOMException('Storage unavailable', 'SecurityError')
+    })
+
+  onTestFinished(() => blocked.mockRestore())
+
+  await user.selectOptions(selection, 'difficult')
+
+  expect(start).toBeDisabled()
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'Could not load difficult questions. Choose another group or clear selection.',
+  )
+  expect(
+    screen.queryByText(/answered questions? available/),
+  ).not.toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Clear selection' }))
+
+  expect(selection).toHaveFocus()
+  expect(start).toBeEnabled()
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '1 answered question available.',
+  )
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
 it('counts Try again in the summary when the browser cannot save difficult questions', async () => {
   const item = buildQuestion()
   server.use(http.get(questions, () => HttpResponse.json([item])))

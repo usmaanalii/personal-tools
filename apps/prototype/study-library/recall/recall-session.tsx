@@ -80,7 +80,7 @@ export function StudyRecallSession({
     useState<z.infer<typeof selectionSchema>>('all')
   const [surah, setSurah] = useState('')
   const [topic, setTopic] = useState('')
-  const [difficultIds, setDifficultIds] = useState<readonly string[]>([])
+  const [difficultIds, setDifficultIds] = useState<readonly string[]>()
   const [difficultyUnavailable, setDifficultyUnavailable] = useState(false)
   const [reviews, setReviews] = useState(() => readReviews(accountId))
   const [today, setToday] = useState(() => getLocalReviewDate(new Date()))
@@ -109,7 +109,7 @@ export function StudyRecallSession({
     }
 
     if (selection === 'difficult') {
-      return difficultIds.includes(question.id)
+      return difficultIds?.includes(question.id)
     }
 
     return true
@@ -117,6 +117,11 @@ export function StudyRecallSession({
   const eligibleWords = wordQuestions.filter((question) =>
     eligible.includes(question),
   )
+  const questionLabel = eligible.length === 1 ? 'question' : 'questions'
+  const availability =
+    selection === 'difficult' && !difficultIds
+      ? 'Could not load difficult questions. Choose another group or clear selection.'
+      : `${eligible.length} answered ${questionLabel} available.`
   const schedules = new Map(
     answered.map(({ id }) => [
       id,
@@ -172,7 +177,7 @@ export function StudyRecallSession({
       )
       setDifficultyUnavailable(false)
     } catch {
-      setDifficultyUnavailable(true)
+      setDifficultIds(undefined)
     }
   }
 
@@ -256,7 +261,7 @@ export function StudyRecallSession({
       setDifficultyUnavailable(true)
     }
 
-    setDifficultIds((ids) =>
+    setDifficultIds((ids = []) =>
       rating === 'again'
         ? [...new Set([...ids, pending.id])]
         : ids.filter((id) => id !== pending.id),
@@ -448,10 +453,7 @@ export function StudyRecallSession({
             </div>
           )}
 
-          <p role="status">
-            {eligible.length} answered{' '}
-            {eligible.length === 1 ? 'question' : 'questions'} available.
-          </p>
+          <p role="status">{availability}</p>
 
           <div className="flex flex-wrap gap-2">
             <Button
