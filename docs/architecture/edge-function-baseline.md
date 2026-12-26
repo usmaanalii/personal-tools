@@ -1,5 +1,7 @@
 # Edge Function consumer and performance baseline
 
+Historical measurements for the API migration. Use the [current contracts](edge-function-contracts.md) for implementation and [benchmark instructions](../../scripts/quran/README.md) for a new comparison.
+
 Source at [`172d52d`](https://github.com/usmaanalii/personal-tools/tree/172d52d9a9f092b7550f009937145aae8d437f6b), checked against `main` on 22 December 2026. GitHub reported successful [Pages](https://github.com/usmaanalii/personal-tools/actions/runs/50920427272) and [Vercel workflows](https://github.com/usmaanalii/personal-tools/actions/runs/50920427404) for that revision. Workflow status gives a release checkpoint. It does not identify the revision in a cached tab or an external caller. The active Supabase inventory reported Reader 18, Mushaf 5, vocabulary learning 6, and account deletion 11. The function versions are observations from the active project and need separate deployment evidence to map them to a source SHA.
 
 ## Consumers and field disposition

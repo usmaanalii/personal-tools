@@ -1,18 +1,12 @@
 # Quran reading
 
-The Quran reader presents chapters, verses and contextual word meanings.
+Use these terms to distinguish a word’s position in the text from the spelling a learner studies.
 
 ## Language
 
-**Reader**:
-The current chapter and verse page being read, including bookmarks kept for the current visit.
-
-**Word occurrence**:
-A word at a specific provider position within a verse and chapter. Repeated Arabic text can identify different occurrences.
-Vocabulary learning uses the positions in the canonical Mushaf.
-
-**Learning identity**:
-The normalized Arabic spelling that groups occurrences a learner studies as the same word. A version identifies the rules used to determine the spelling.
-
-**Tatweel**:
-The Arabic extension stroke `ـ` (Unicode U+0640), also called kashida. It lengthens the connection between letters, as in `كـتاب`. In some Qur’anic spellings it serves as the written seat for a hamzah, as in `ـٔ`.
+| Term              | Meaning                                                                                                                                                        |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reader            | The current chapter and verse page, including bookmarks for this visit.                                                                                        |
+| Word occurrence   | One position in a chapter and verse. Identical words at different positions are separate occurrences. Vocabulary uses canonical Mushaf positions.              |
+| Learning identity | The normalised Arabic spelling that groups occurrences for study. A [version](docs/architecture/quran-vocabulary-identities.md) identifies the spelling rules. |
+| Tatweel           | The Arabic extension stroke `ـ` (U+0640), also called kashida. It lengthens a connection in `كـتاب` and can carry a hamzah, as in `ـٔ`.                         |

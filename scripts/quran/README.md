@@ -1,5 +1,7 @@
 # Qur’an reader performance measurements
 
+Use these local workloads to compare revisions with the same inputs. Record hosted latency separately. The [historical baseline](../../docs/architecture/edge-function-baseline.md) gives earlier measurements.
+
 ## Reader v3 isolation
 
 Use Node 24 from the repository root. Generate the expanded Lane bundle once.
@@ -97,7 +99,9 @@ stable environment and an acceptable user-facing target. A limit based on a
 small uncontrolled sample or on these fixture timings would not establish a
 production service objective.
 
-For required-only word details, run:
+## Reader v3 word details
+
+For required-only word details, run the following command.
 
 ```sh
 node --experimental-transform-types scripts/quran/measure-word-details.mts

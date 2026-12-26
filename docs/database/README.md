@@ -25,9 +25,13 @@ The generator renders the PNG from the same Mermaid source and records that sour
 
 ## Domains
 
-**Account deletion.** `account_deletion.intents` tracks confirmation and claim state for a user. It references `auth.users` and cascades when the user is deleted. The separate `account_deletion.audit` table tracks deletion progress so an audit entry can survive that cascade. The account deletion Edge Function uses service-role routines to confirm and reconcile deletions.
-
-**Quran.com mushaf.** `public.quran_mushaf_edition` identifies the active revision. `public.quran_mushaf_pages` holds its page projections. The publication routine replaces the edition and pages in one transaction and also refreshes the legacy page-one projection in `public.quran_mushaf_page_one`.
+| Data                       | Where to check behaviour and access                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Deletion intents and audit | [Account deletion](../operations/account-deletion.md#recovery-and-audit). Intents cascade with the user. The private audit survives. |
+| Quran.com Mushaf           | [Edition publication](../operations/mushaf.md). One transaction updates the revision, pages and opening-page projection.             |
+| Learned words              | [Learning records and catalogue](../architecture/quran-vocabulary-identities.md#learning-records)                                    |
+| Study questions            | [Private questions and attachments](../../apps/prototype/study-library/README.md#data-api)                                           |
+| Design decisions           | [Owner permission and publication](../design/history.md#review-and-publish)                                                          |
 
 ### Recitation Book
 
@@ -48,16 +52,9 @@ from passages
 group by edition;
 ```
 
-## Tool choice and scope
+## Reference scope
 
-| Option                                                                   | Version reviewed                                              | Result                                                                                                                                                                                                                                                                                        |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [tbls](https://github.com/k1LoW/tbls/tree/v1.97.0)                       | v1.97.0, MIT                                                  | Generates GitHub Markdown, Mermaid and schema diffs. Its [PostgreSQL driver](https://github.com/k1LoW/tbls/blob/v1.97.0/drivers/postgres/postgres.go) does not collect RLS policies or grants. Adopting it would add an external binary and still require a catalogue query for access rules. |
-| [PostgreSQL pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html) | PostgreSQL 17, PostgreSQL License                             | Schema-only dumps include policies and grants. Producing Markdown and diagrams would require parsing SQL dumps or adding a second tool.                                                                                                                                                       |
-| [SchemaSpy](https://github.com/schemaspy/schemaspy/tree/v7.0.2)          | v7.0.2, LGPL-3.0                                              | Generates HTML and relationship diagrams using JDBC. The HTML output and Java toolchain add work for the checked-in Markdown and Mermaid format.                                                                                                                                              |
-| PostgreSQL catalogue query and Python standard library                   | PostgreSQL 17 from the pinned Supabase CLI 3.0.0, Python 3.9+ | Reuses the existing database image and reads the metadata needed for one Markdown file. The catalogue query uses no third-party database driver.                                                                                                                                              |
-
-tbls accepts a database connection string and runs with the supplied role permissions. The workflow requires neither the tbls binary nor hosted database credentials.
+The [catalogue query](../../scripts/database-docs/catalog.sql) reads PostgreSQL metadata directly so the reference includes policies and grants alongside schema structure.
 
 The generator reads PostgreSQL catalogue metadata in a read-only transaction over loopback inside the local database container. It has no connection-string option and does not query application rows or export routine bodies, database comments or Supabase credentials. Defaults and policy expressions are schema text, so keep secrets out of migration definitions.
 

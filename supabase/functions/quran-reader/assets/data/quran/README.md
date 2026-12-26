@@ -1,7 +1,6 @@
 # Quran morphology inputs
 
-These are pinned inputs for issue #19. Keep source data separate from generated
-display data. The source ZIP is unchanged.
+Check the pinned source and publication evidence before [rebuilding the morphology and coverage files](#reproducing-the-generated-files). Keep the source ZIP unchanged.
 
 | Input                                      | Version                           | SHA-256                                                            |
 | ------------------------------------------ | --------------------------------- | ------------------------------------------------------------------ |
@@ -31,15 +30,13 @@ explicit approved and unapproved records so both outcomes remain checked.
 Local generation, development and `build:preview` remain available. Preview
 backend packages must not be deployed.
 
-No source owner has been contacted as part of this change.
-
 ## Reference snapshot
 
 `foundation-chapters-1-2.json` contains only public Quran word data and retrieval
 metadata. It contains no request headers, credentials or contact email. It was
-captured from the existing owned `/quran/v2/verses` API at
+captured from the now retired `/quran/v2/verses` API at
 `2026-11-05T09:57:52.243Z`. All 16 verse pages for chapters 1 and 2 were read and
-validated with the existing `VersesResponseSchema`. This is an HTTP data check,
+validated with the then-current `VersesResponseSchema`. This is an HTTP data check,
 not browser or full-Quran verification.
 
 The snapshot object has `sourceUrl`, an ISO `retrievedAt` timestamp, and `words`.

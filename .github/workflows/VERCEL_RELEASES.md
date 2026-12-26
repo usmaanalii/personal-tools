@@ -1,55 +1,31 @@
 # Releasing an app to Vercel
 
-After setup, an approved push to `main` can test and publish an app without a separate deployment session. GitHub Actions checks which apps need a release, tests them, and builds each one with its production settings.
+Use this runbook to [configure a project](#set-up-the-next-app-once), [verify a release](#how-to-verify-a-release) or [recover a failed promotion](#recover-from-a-failure).
 
-The new build gets its own Vercel URL first. We call this a **staged deployment**: it runs on Vercel, but visitors to the public website still see the old version. CI tests the staged URL against the real backend. If that passes, CI **promotes** the build by pointing the public domain at it, then checks the public website too. The public domain's link to a deployment is called its **production alias**.
+[Next app selection](next-app.yml) chooses affected apps. The [reusable workflow](vercel-app.yml) tests each app locally, then uploads a production build to a private staging URL. The public domain stays on the previous deployment during live backend checks. CI promotes the tested build, verifies the domain points to its deployment ID and checks the public site.
 
-The workflow follows this order:
-
-1. `next-app.yml` chooses the apps affected by the changes.
-2. `vercel-app.yml` runs each app's quality checks and local browser tests.
-3. The release job builds with production settings and uploads the result without changing the public domain.
-4. Browser tests check the staged deployment against the real backend.
-5. CI promotes that same build, checks which deployment the public domain points to, and runs the browser tests there.
-
-Each entry in `scripts/releases/projects.json` lists the Vercel team and project, app folder, Node version, test commands, public URL and GitHub environment. Commands run without a shell. The workflow controls permissions and job order. The runner uses `vercel inspect <deployment-id> --wait` and checks the deployment identity and readiness before browser verification and again before promotion.
+Each [project entry](../../scripts/releases/projects.json) lists the Vercel team and project, app folder, Node version, test commands, public URL and GitHub environment. Commands run without a shell. The workflow controls permissions and job order. The runner uses `vercel inspect <deployment-id> --wait` and checks the deployment identity and readiness before browser verification and again before promotion.
 
 ## Set up the Next app once
-
-The owner needs to complete these steps before the first automatic release:
 
 1. Protect `main` so changes are reviewed before they reach production. Require **Biome lint** and **Next.js quality and E2E**. The latter keeps its existing check name and passes when a PR intentionally skips unaffected apps. It fails if change detection or an app job fails. Each project's quality and release jobs also have their own results.
 2. Create a GitHub environment named `vercel-next-production` and restrict its deployment branches to `main`. Store the deployment secrets in this environment, not at repository or organisation level. Routine releases use the approval already given to the main-branch change. You can add an environment reviewer, but that will require manual approval for every release.
 3. Set `VERCEL_TOKEN` directly in that environment. Use a dedicated automation account with the smallest Vercel role available, set an expiry, and choose who will rotate it. Use a separate token for each project. Some Vercel tokens grant access to a whole team; putting one in a project-specific GitHub environment does not reduce its Vercel permissions. Use a project-limited account or access group if your plan supports it. Never commit a token or send it to the agent.
-4. Set up [Protection Bypass for Automation](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation) in the Vercel project. Save the matching secret as `VERCEL_AUTOMATION_BYPASS_SECRET` in the GitHub environment. Keep Vercel Authentication enabled. We have not confirmed whether the account's plan includes this feature. If it does not, choose another authenticated way to test the deployment before enabling releases; do not disable protection or skip the test.
+4. Set up [Protection Bypass for Automation](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation) in the Vercel project. Save the matching secret as `VERCEL_AUTOMATION_BYPASS_SECRET` in the GitHub environment. Keep Vercel Authentication enabled. If the account lacks this feature, choose another authenticated way to test the deployment before enabling releases; do not disable protection or skip the test.
 5. Check the IDs, app folder and Node version in `projects.json`. Keep access to workspace files outside the app root enabled, and keep the app's production Supabase variables configured on the server. Vercel Git deployments must stay disabled (`gitProviderOptions.createDeployments=disabled`, or no Git link). `vercel.json` also disables Git deployments. The runner rejects an active Git deployment setup, and a separate production deploy hook must not be enabled.
-6. Approve, commit and push the reviewed implementation, then watch the main-branch run. Missing credentials stop the release before a build or upload. Record the successful run, commit and deployment on #32. A passing local test run does not establish that CI can deploy.
+6. Approve, commit and push the reviewed implementation, then watch the main-branch run. Missing credentials stop the release before a build or upload. Record the run, commit and deployment on the owning issue. A passing local test run does not establish that CI can deploy.
 
 Once this is set up, routine releases need no interactive login, team-access approval or URL input. PR jobs never receive production credentials. Do not change the trigger to `pull_request_target` or run PR code with those credentials.
 
 ## Which changes cause a release?
 
-For a main-branch push, CI compares the current commit with each app's last successful GitHub environment deployment. This catches changes that still need a release after a failed or superseded run, even if the latest push only changes documentation.
+PRs compare the base with the tested merge commit. On `main`, selection looks back up to 30 deployments per environment for a successful baseline. Pending work from failed or superseded runs can ship on a later unrelated push. A missing baseline or comparison selects the project. A failed selection job stops release. A manual run on `main` checks and releases all projects.
 
-The script looks through up to thirty recent deployments and their statuses. If it cannot find a successful starting point, cannot read the API, or cannot compare the Git commits, it runs that app's checks and release steps. Uncertainty must not silently skip an app. If the selection job itself fails, the app jobs cannot proceed.
-
-PRs compare their base commit with the checked-out merge commit. A manual run on `main` checks and releases all configured apps and finds the deployment URLs itself.
-
-Next uses the same [file ownership rules](../../scripts/release-shared/verification-inputs.mjs) for verification and deployment. Update those rules when Next starts using another shared package. For additional apps, list the app directory and shared package prefixes in the project's `affected` array. Workspace settings and release tooling also select those apps.
-
-Once a successful release exists to compare against, unrelated docs or Prototype changes can skip the Next app. The required check still reports a result when no apps need testing.
+Update [shared file ownership](../../scripts/release-shared/verification-inputs.mjs) for new Next dependencies. For additional projects list app and shared prefixes in `affected`. Workspace configuration and release tooling also select consumers.
 
 ## Why there are two builds
 
-The local browser tests start a production Next.js build with a small fake Supabase server. This checks that the app works as a complete running application without needing production credentials.
-
-The release build uses the real production settings. CI must test that output on Vercel before publishing it, because the local build used different backend and environment settings. Those builds cannot share their output.
-
-The release job builds production output once with `vercel build --prod`. `deploy --prebuilt` uploads it, and promotion changes the public domain without rebuilding it. The app's `vercel.json` runs only `pnpm build`, since the workflow has already required the quality checks to pass. Frozen dependency installation remains in both the workspace and CLI steps where the tools require it.
-
-The Vercel workflows use the [shared release setup](README.md#shared-release-setup). Selection uses the workspace Node pin. Verification and release both use the selected project's Node version.
-
-The release job depends on the successful quality job for the same workflow commit through `needs: quality`. PR artifacts or success from an unrelated run cannot authorise a release. Retrying a failed release job can reuse that run's successful quality checks while the commit is still current on main. A new manual run checks current main again.
+Local browser tests use a production build with a fixture backend. The release needs real settings, so it runs `vercel build --prod` once, uploads with `deploy --prebuilt` and promotes without rebuilding. Keep `pnpm build` as the app build command. Both jobs use the project's Node version and [frozen installs](README.md#shared-release-setup). Only successful quality checks from this run and commit allow release.
 
 ## What gets cached or saved?
 
@@ -135,18 +111,10 @@ Also check the deployment ID returned by `/v4/aliases/next-vercel-supabase-app.v
 
 ## Why CI owns deployment
 
-We evaluated [native Deployment Checks](https://vercel.com/docs/deployment-checks). They can hold the public domain on the old version until GitHub checks pass and can trigger hosted tests through `vercel.deployment.ready`. Adopting them would require enabling Git integration, configuring required checks and dispatch-status reporting, and arranging authenticated tests for each production deployment.
-
-We kept CI as the deployment owner and used Vercel's standard [prebuilt staging](https://vercel.com/docs/cli/deploy#skip-domain) and [production promotion](https://vercel.com/docs/cli/promote). Git deployments were already disabled. This keeps a single deployment owner and avoids a second build or separate dispatch-status coordination. CI builds from the workspace root so it can access shared packages. The cost is managing a protected deployment token and a small script that checks platform metadata. The account response did not establish the billing plan or feature entitlements, so this decision does not assume a plan restriction.
-
-The runner accepts only a tested production deployment. Promoting a preview would rebuild it with production variables, which would change the build being published.
-
-For reference, the inspection on 2026-11-02 found Node 22.x, app root `apps/next-vercel-supabase-app`, Git deployments and repository-dispatch events disabled, and deployment authentication enabled except on production domains. Production pointed to `dpl_ADPEzjvqfeL93PYYWvSRkejys9Y1` at commit `591fd9f55e943e9bf66a86160d111bf36eca4283`. GitHub had only a `github-pages` environment and no repository secrets. These are historical settings and must be rechecked before relying on them.
+[Prebuilt staging](https://vercel.com/docs/cli/deploy#skip-domain) and [production promotion](https://vercel.com/docs/cli/promote) let CI test the exact release with Git deployments disabled. A preview would rebuild with production variables. [Native Deployment Checks](https://vercel.com/docs/deployment-checks) would need Git integration, authenticated deployment tests and separate status reporting.
 
 ## How to verify a release
 
 Run `pnpm test:release:vercel`, `pnpm lint`, the Next `check` and `test:e2e` scripts, and actionlint for both workflows. The controlled simulations cover app selection and reuse, wrong deployment identities and URLs, old commits, competing deployment owners, staging/readiness/browser failures, production changes and alias failures. They check the release rules without changing production. Local browser tests check the assembled app. Hosted browser tests check its connection to the real backend.
 
 A successful release ends with `status: verified` in its release artifact. Check that the recorded commit is the one intended for publication and that the public domain points to the recorded deployment ID. This result follows the production build, the protected deployment's live browser checks, promotion, and live checks on the public domain. A passing local build alone does not confirm deployment.
-
-Keep plans and acceptance records on #32 with exact commit and run links. Keep ongoing setup and recovery instructions here. The root Quick access links continue to point to existing public sites; do not add an undeployed URL there.

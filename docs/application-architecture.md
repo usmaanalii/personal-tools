@@ -1,31 +1,22 @@
 # Application architecture and promotion
 
-This guide describes current boundaries and choices for future work. It does not authorise a framework migration. See the [root guidance](../AGENTS.md), [Prototype guidance](../apps/prototype/AGENTS.md), and [Next.js guidance](../apps/next-vercel-supabase-app/AGENTS.md) for rules and checks.
-
-For Qur’an content, use the [resource-source guide](architecture/quran-resource-sources.md) to select editions, independent enrichment and delivery.
+Decide whether a tool belongs in Prototype, needs a standalone app or should stay an experiment. Check [workspace rules](../AGENTS.md), [Prototype](../apps/prototype/AGENTS.md) and [Next.js](../apps/next-vercel-supabase-app/AGENTS.md) before moving code. For Quran content, [choose and verify sources](architecture/quran-resource-sources.md).
 
 ## Lifecycle and framework choice
 
-1. **Isolated experiment:** keep a narrow question and its code in the owning app. Use Prototype for a browser experiment that can live with its static deployment. Keep fixtures, dependencies and data scoped to the experiment.
-2. **Maintainable product prototype:** promote when the flow has a defined audience, repeatable behaviour and an owner willing to maintain it. Give it a clear feature boundary, documented setup, accessible states and tests for its risks. It can remain in Prototype; promotion does not require a new framework or package.
-3. **Standalone application:** separate when independent deployment, server capabilities, security boundaries, release cadence or sustained ownership justify the operational cost. Define the domain, hosting, data ownership, migration and support before moving it. A separate URL alone does not require a separate app.
+| Stage                  | Choose it when                                                                                                                                      |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Experiment             | A focused question fits the existing app. Keep dependencies, fixtures and data local.                                                               |
+| Maintained prototype   | A defined audience needs a repeatable workflow and someone owns it. Add setup instructions, accessible states and risk-based tests.                 |
+| Standalone application | Independent security, hosting, server capabilities, release cadence or ownership justify the cost. Plan data migration, support and recovery first. |
 
-Choose the smallest option that meets the actual requirements:
+Prototype uses Vite and static HTML entries on GitHub Pages. Test each direct link and refresh. [Quran Vocabulary](../apps/prototype/quran-vocabulary/vocabulary-reader.tsx) already uses TanStack Router for client navigation. A router alone provides neither server capabilities nor a Pages fallback.
 
-| Choice                    | Use when                                                                                                                                                                    | Hosting, routing and authentication                                                                                                                                                                                                                                                                           |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vite                      | Static browser app or experiment; server work can live behind an existing API. Current Prototype uses this.                                                                 | Static hosting works. GitHub Pages has no SPA fallback: create an HTML entry and Vite build input for each directly addressable route, then test direct load and refresh. Browser auth is possible with public configuration and protected backend policies; secrets stay on the server.                      |
-| TanStack Router with Vite | A client app benefits from typed, validated route and search state and nested navigation. This is a possible future choice, not a current dependency.                       | It does not provide a server by itself. Choose a host with SPA fallback or generate real static entries for direct routes; GitHub Pages needs the latter or another explicit routing solution. Auth still requires a trustworthy backend and authorisation.                                                   |
-| TanStack Start            | A future app needs its integrated server rendering, server functions or request handling and its deployment adapter fits the host.                                          | Verify the adapter, runtime, caching and direct routes for the chosen host. Server-side session checks and secrets require a server-capable deployment; do not assume static Pages provides one.                                                                                                              |
-| Next.js                   | A standalone app needs App Router server rendering, server-side session handling or server endpoints and the team accepts its runtime. The existing connection lab uses it. | The current app deploys to Vercel. Keep pages and layouts server components and interactive leaves client components. Validate sessions on the server and keep credentials server-only. Static export is an option only if all used features and routes support it; verify the host's direct-route behaviour. |
-
-Authentication alone does not decide the framework: Prototype uses browser sessions, while Next.js verifies sessions on the server. Both rely on backend authorisation. Evaluate static versus dynamic routes, secrets, provider callbacks, deployment and recovery before choosing.
+The Next.js connection lab uses App Router on Vercel. Keep server-rendered pages and layouts separate from interactive client controls. Evaluate server rendering, secrets, callback handling and host support before choosing Next.js or TanStack Start for a new app. The diagram's dashed choices concern a future standalone app.
 
 ## Ownership
 
-Apps own their routes, composition, application configuration and deployment. A feature owns its domain behaviour, presentation, local state and tests within its app. Keep provider-specific integration behind an owned boundary and validate external data there. Shared design tokens own foundation and semantic values; shared UI owns reusable components and styles, while apps compose screens. Share code when multiple consumers need the same stable capability, not merely because two files look alike. Shared API contracts describe browser-safe payloads; backend functions own enforcement, provider integration and data access. Database migrations and policies live under `supabase/`.
-
-[#139](https://github.com/usmaanalii/personal-tools/issues/139) owns the ongoing backend resource ownership and naming work. [#165](https://github.com/usmaanalii/personal-tools/issues/165) owns detailed module and spec organisation; its proposed patterns are not yet approved. Reconcile future changes with those issues rather than treating this guide as their implementation.
+Apps own routes, configuration and screen composition. Keep feature state, presentation and tests together. Share a stable capability when multiple consumers need it. See [UI boundaries](component-development.md), [API contracts](../packages/api-contracts/README.md) and [database ownership](database/README.md). Validate provider data at the backend boundary. Both browser and server sessions require backend authorisation.
 
 ### Prototype route structure
 
@@ -77,7 +68,7 @@ Private data must be isolated by authenticated identity and relevant tenant or s
 
 ## Current system
 
-This is a source-level map at the revision being reviewed, not a claim about the current state of hosted services. Deployment and configuration details are in the [root README](../README.md) and the app and function READMEs.
+This diagram describes the code. Check [deployment instructions](../README.md#change-the-project) for hosted settings.
 
 ![Architecture diagram showing current apps, shared packages, Supabase and external providers, with possible future choices separated.](images/application-architecture.png)
 
@@ -116,7 +107,7 @@ The diagram groups services for readability; it does not imply every function ac
 Apply this before moving an experiment to a maintained prototype or standalone app. Record decisions and evidence on the owning issue; mark a criterion inapplicable with a reason.
 
 - [ ] **Functionality:** identify users, supported journeys, accessibility, empty/loading/error states, data provenance and ownership; document known limits and recovery.
-- [ ] **Architecture:** choose the lifecycle stage, framework and host using the criteria above; identify feature, shared UI, contract and backend owners. Review URLs, session boundaries and dependencies on #139 and #165. Avoid speculative packages.
+- [ ] **Architecture:** choose the lifecycle stage, framework and host using the criteria above; identify feature, shared UI, contract and backend owners. Review URLs and session boundaries. Avoid speculative packages.
 - [ ] **State:** validate URL and persisted inputs; check history and direct links. Specify cache freshness, invalidation and identity isolation for private data.
 - [ ] **Tests:** cover meaningful behaviour at the owning boundary, then direct loading, refresh and distinct browser risks in Playwright. Follow the root test allocation and app instructions; distinguish fixtures from live evidence.
 - [ ] **Security:** keep secrets server-side, validate inputs and external responses, enforce authentication and authorisation at the backend, and review RLS, least privilege, data retention and provider permissions where applicable.

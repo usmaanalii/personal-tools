@@ -1,5 +1,7 @@
 # Mufradāt source, review and matching
 
+Use the [import steps](#reproducible-import-and-delivery) to rebuild the dictionary. Before adding entries, check [matching limits](#verified-mappings-and-limits) and [attribution](#licence-and-attribution).
+
 The selected text is al-Rāghib al-Iṣfahānī’s _المفردات في غريب القرآن_, OpenITI version `0502RaghibIsbahani.Mufradat.JK001150-ara1`.
 The unchanged source and its original metadata are in [`source/`](source/).
 The metadata has a `.yml.txt` suffix because OpenITI’s field format is not standard YAML; its bytes are unchanged.
@@ -72,7 +74,7 @@ Exact lemma mappings take precedence over root mappings, including an explicitly
 No diacritic removal, surface guessing or fuzzy matching is used.
 Multiple candidate IDs produce an explicit ambiguous result without selecting an entry.
 Distinct successful matches from different verified stems are displayed as separate entries.
-Unreviewed keys and unavailable grammar produce a missing result.
+An unreviewed key has no match. [Word details](../../../../../../docs/architecture/reader-sources.md#dictionary-reads) distinguishes unavailable grammar from a missing entry.
 
 The additions include كتب, رزق, نفق and علم from Al-Baqarah.
 Explicit source-backed aliases cover امن→أمن, صلو→صلا, هدي→هدى and يقن→يقين.
@@ -89,7 +91,7 @@ The final ياء at 17109–17110 requires an explicit EOF boundary.
 The importer validates ordered non-overlapping ranges and accepts `next: null` only at the actual EOF.
 Genuine colonless headings use exact `opening` or `nextOpening` source anchors.
 Both بعد entries at 1592–1604 and 1605 are preserved separately.
-The complete-result API makes both readable; the legacy API retains its ambiguous response.
+Both remain readable in the paginated collection.
 
 ## Reproducible import and delivery
 
@@ -120,7 +122,7 @@ The offline report audits every raw QAC word and records unresolved keys explici
 `sourceOnly` counts use source keys without requiring occurrence verification.
 `verified` and `baqarah` use the pinned chapters 1–2 reference and the actual morphology check.
 The inspected expansion associates 1,258 of 5,221 verified Al-Baqarah words, compared with 279 at baseline.
-Production access beyond those chapters remains unverified.
+The snapshot provides no alignment evidence beyond those chapters.
 Generate cross-dictionary overlap after regenerating both reports:
 
 ```sh
@@ -133,23 +135,7 @@ python3 supabase/functions/quran-reader/assets/scripts/quran-data/lexicon.py \
 The comparison verifies shared input identity and records report hashes.
 Coverage reports stay outside the function's `static_files` selection and browser build.
 
-The owner’s implementation direction on #21 adopts the existing Supabase API pattern.
-It supersedes the issue’s proposed static GitHub Pages entry assets.
-The frontend calls `GET /functions/v1/quran-reader/v3/dictionaries/mufradat/entries?root=…&lemma=…` on demand and follows the returned continuation. Each article keeps its Arabic paragraphs, page labels and pinned source link.
-The collection reports available, ambiguous, missing or temporarily unavailable results. A page has up to four distinct verified articles.
-Backend data is bundled through `static_files`, checksum-verified before parsing and cached after successful reads.
-Frontend results are cached while the verse remains mounted.
-Failures remain retryable and isolated from meaning, grammar and Lane.
-No new API account, database table, Storage bucket, dependency or browser environment variable is needed.
-
-Generate the morphology release package, Lane data and Mufradāt data before deploying the complete Quran function with the Docker bundler.
-Deploy and verify the backend before publishing the frontend.
-Backend version 10 includes the four entries; frontend publication follows the
-approved push through Pages.
-Version 11 supersedes it with the inspected expansion and complete-result route.
-Live responses for the four new Al-Baqarah examples, both بعد entries and the original name/Allah selections matched the pinned imports.
-Publish the #44 reader through the Pages workflow after the backend checks.
-The [state inventory](../../../../../../apps/prototype/data/mufradat/journeys.md) records the reading journeys and responsive states.
+Follow [Reader release checks](../../../README.md#verification-and-release) to package the dictionary with the other three bundles. Check the original name and Allah selections, both بعد entries and the Al-Baqarah examples against pinned imports. See [the original journey inventory](../../../../../../apps/prototype/data/mufradat/journeys.md) and [current word details](../../../../../../docs/prototype/reader.md#inspect-a-word).
 
 ## Verification boundaries
 

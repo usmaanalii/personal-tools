@@ -1,30 +1,14 @@
 # Study Library
 
-## Recitation mistakes
+[Run Prototype](../README.md#development), sign in and open `study-library/` to save private questions and practise recall. From the QUL Mushaf Reader, choose **Study this page** to start from a word or aayah.
 
-Sign in, open **Mushaf** and turn on **Log mistakes**. Select the word, check the reference and edition, then choose red × **Wrong wording**, brown □ **Forgotten word** or orange △ **Vowel error**. Check the local date, add an optional explanation and choose **Save mistake**. Select the word again for a new occurrence, even on the same day. Retrying a failed save keeps the same observation. Turn off **Log mistakes** to resume question capture.
-
-Below the page, the bars and table show total observations per day. History groups each mistake type by Surah, aayah and word position. **Resolve** and **Reopen** keep all dates and counts. Recording another occurrence reopens a resolved difficulty. Choose **Open word** beside a date to focus that word in the recorded edition. **Return to mistake history** puts focus back on that entry.
-
-The browser keeps observations and explanations in local storage under the signed-in account. They do not sync. Signing out leaves them on the device. Anyone with access to browser storage can read them. Clearing site data removes them.
-
-### Screenshot experiment
-
-Keep capture manual. An offline Chromium canvas trial matched 10 of 12 labelled marks to both the right word and type, even with the word positions supplied. A colour match alone cannot distinguish a mark from other coloured pixels.
-
-The five synthetic images used the first six words from QUL page 1 in 100-pixel cells, right to left on a 600 × 96 canvas. Four had a red × at `1:1:1`, a brown □ at `1:1:3` and an orange △ at `1:2:1`. The detector assigned the cell's reference when at least 20 pixels in its upper half fell within 22 units per RGB channel of red (195, 30, 45), brown (125, 68, 30) or orange (235, 115, 20). This tested colour and alignment with known positions. It did not recognise handwriting or infer page layout.
-
-| Image                           | Result                         | Manual correction |
-| ------------------------------- | ------------------------------ | ----------------- |
-| Clean                           | All three matched              | None              |
-| Triangle shifted 69 pixels left | Triangle assigned to `1:2:2`   | Move to `1:2:1`   |
-| Square at 40% opacity           | Square missed                  | Add at `1:1:3`    |
-| Extra 8 × 6 red patch           | Extra wrong wording at `1:1:4` | Remove suggestion |
-| Unmarked                        | No detections                  | None              |
-
-The trial needed three corrections plus review of all 12 suggestions. It measured no time saving. No real screenshots, uploads or automatic saves were involved. Screenshots could expose notes, notifications and account details. Any future trial should crop locally, discard the image after review and ask the learner to confirm the edition and page. Show each suggestion on its original line, allow corrections, additions and removals, then require an explicit save after confirming type, word and date. A live image service needs a separate decision.
+Questions and their images sync through Supabase. Mistake history, review dates, maps and transitions stay in this browser for the signed-in account. [Set up storage and check access](#data-api).
 
 ## Questions and passages
+
+Select a word and choose whether to attach the question to that word or the whole aayah. Open **Library** for an unlinked question. An unanswered question can have a title, favourite, topics, a personal note and one described PNG, JPEG or WebP image up to 256 KiB. **Undo removal** is available in the current view.
+
+If another device changes the answer, copy your draft, choose **Cancel edit** and reopen the editor to compare the latest text. Replacing an image in an import preview removes the previous attachment. If the replacement is invalid, choose another file or keep only the description.
 
 Page notes use the references on the visible Mushaf page. The same saved question can appear on any page covered by its confirmed passages. Word notes include the occurrence number. Use the library's Surah filter or search by a reference or a fragment of the title, original question, answer, personal note or image description.
 
@@ -35,6 +19,8 @@ Search also matches imported table titles, headings and cells, and imported imag
 When writing a question from the Mushaf, choose **Add Mushaf location** to link another word or its whole aayah to the same draft. Switch editions or go to another page, then select the word. Each captured location remembers its own edition and page, including the occurrence for word links. Open it from the question's **Confirmed passages**. Typed references keep their aayah or range without recording an edition or page.
 
 Study starts in QUL 1421H. The Mushaf source control can locate the passage in Quran Foundation 1441H using its own page assets. A matching canonical word reference and spelling keep the exact highlight. If only the aayah can be verified, the Study Library identifies it and explains why the word is unmarked. A failed switch leaves the current page visible and offers a retry. The configured Foundation preview determines which pages are available.
+
+### Edit or import a question
 
 Open a saved question to add a follow-up with its own title and link. The parent lists its follow-ups, and the follow-up links back to the parent. Removing the parent leaves the follow-up readable. **Edit question** can correct the current answer. Expand **Superseded answers** to see previous wording and the dates it was replaced.
 
@@ -70,7 +56,26 @@ Open a saved question with at least two confirmed passages and choose **Compare 
 
 Search for a similar Arabic phrase from Al-Isrāʾ through An-Nās. Use **Show more passages** for the next group of matches or **Search the whole Qur’an** for the wider range. A direct reference such as `1:1` opens that passage alongside the first passage, regardless of the current search range.
 
+## Recitation mistakes
+
+Sign in, open **Mushaf** and turn on **Log mistakes**. Select the word, check the reference and edition, then choose red × **Wrong wording**, brown □ **Forgotten word** or orange △ **Vowel error**. Check the local date, add an optional explanation and choose **Save mistake**. Select the word again for a new occurrence, even on the same day. Retrying a failed save keeps the same observation. Turn off **Log mistakes** to resume question capture.
+
+Below the page, the bars and table show total observations per day. History groups each mistake type by Surah, aayah and word position. **Resolve** and **Reopen** keep all dates and counts. Recording another occurrence reopens a resolved difficulty. Choose **Open word** beside a date to focus that word in the recorded edition. **Return to mistake history** puts focus back on that entry.
+
+The browser keeps observations and explanations in local storage under the signed-in account. They do not sync. Signing out leaves them on the device. Anyone with access to browser storage can read them. Clearing site data removes them.
+
+<details>
+<summary>Why mistake capture is manual</summary>
+
+An [offline trial with synthetic images](https://github.com/usmaanalii/personal-tools/blob/9401b2180763fc23b418e12027f004b8547aba61/apps/prototype/study-library/README.md#screenshot-experiment) matched 10 of 12 marks to the right word and type, even with known positions. Reviewers had to move one suggestion, add a missed mark and remove a false match. The trial showed no time saving.
+
+Screenshots can expose private notes and account details. Keep future trials local, discard images after review and require the learner to check each suggestion before saving. Uploading images needs a separate decision.
+
+</details>
+
 ## Data API
+
+Apply the [database migrations](../../../docs/database/README.md) before deploying. Use the [Prototype project settings](../README.md#development). Run `pnpm --filter prototype test study-library` and `supabase test db supabase/tests/database/study-library` from the repository root with a local test database.
 
 Create a [Study client](study-question-client.ts) for the signed-in account. A prototype that only needs a question picker can load titles and fetch the selected answer separately.
 

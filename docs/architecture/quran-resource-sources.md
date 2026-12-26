@@ -1,6 +1,6 @@
 # Qur’an resource sources
 
-This guide sets defaults for selecting resources across Qur’an applications. It is not a provider migration or evidence that a source is compatible, complete or licensed for a particular use. Select and record resources for each feature; the Mushaf renderer does not own independent enrichment.
+Choose a text, translation or dictionary for a feature and check alignment and permission before publication. The renderer owns the printed page. Select enrichment separately.
 
 ## Source selection
 
@@ -23,7 +23,7 @@ Identify a word by one-based `chapter:verse:position` within a verse. Validate t
 
 Before removing a character that looks decorative, check what it carries in the pinned text. In QUL at `26:176:3` and `38:13:5`, [tatweel](../../GLOSSARY.md#language) is the written seat for a hamzah. Removing it changes where the hamzah attaches. Preserve that seat, and keep the baseline spelling when a proposed article removal would leave the word starting with a mark rather than a letter. Add regression cases from the source for both the intended merge and a nearby spelling that must stay distinct. [#181](https://github.com/usmaanalii/personal-tools/issues/181)
 
-Distinguish **missing** content from a **temporary failure** such as a timeout; provide a retry for a temporary failure where appropriate. An invalid or mismatched identity is an error, not a missing annotation. Required content fails explicitly when unavailable; independent optional enrichment can remain unavailable without suppressing valid content. Preserve ambiguous or conflicting analyses with their provenance. [#72](https://github.com/usmaanalii/personal-tools/issues/72) tracks proposed composition and source-specific outcomes; it is not an implemented contract by virtue of this guide.
+Distinguish **missing** content from a **temporary failure** such as a timeout; provide a retry for a temporary failure where appropriate. An invalid or mismatched identity is an error, not a missing annotation. Required content fails explicitly when unavailable; independent optional enrichment can remain unavailable without suppressing valid content. Preserve ambiguous or conflicting analyses with their provenance. See [current source outcomes](reader-sources.md#word-availability).
 
 For every selected resource record the provider, title, author or translator, edition, language, source URL, release or revision, retrieval date, and any transformation or mapping version. Carry attribution to the user where required and distinguish word and verse translators. Record licence terms and evidence for each intended use, including storage, caching, derivation and redistribution. Revalidate alignment, provenance and rights when the source or mapping changes.
 
@@ -53,8 +53,6 @@ Local development and validation may proceed while licensing is unconfirmed. Pub
 The [vocabulary identities guide](quran-vocabulary-identities.md) describes private generation, lookup, and learning-record migration.
 
 ## Source-selection flow
-
-Apply the rights gate for the intended use: unconfirmed licensing may proceed for local development and validation, while public redistribution requires permission evidence.
 
 ![Source selection: choose the Mushaf edition and its paired layout, glyphs and font; select compatible independent enrichment, validate alignment and rights, then choose delivery. Missing content and temporary failures remain explicit.](../images/quran-resource-selection.png)
 

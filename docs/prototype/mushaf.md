@@ -1,0 +1,221 @@
+# Mushaf Reader
+
+[Run Prototype](../../apps/prototype/README.md#development) and open `mushaf/` to read a printed page. Use [QUL](#prepare-qul-pages) for bundled assets, [Quran.com](#qurancom-source) for the Foundation edition or [MushafPage](#compose-a-mushaf-page) to embed a page in another tool.
+
+## Navigate and select words
+
+The reader starts on page 1 of Tarteel / QUL QCF V2 (1421H). Share the edition and page with `?source=quran-com&page=302`. Switching to a source without the current page returns to page 1 with a coverage notice.
+
+Tap the background or activate **Show page controls**. Swipe right for next and left for previous, use the buttons or enter a page number. Select a word for QPC Hafs Arabic and its one-based reference. Select it again to deselect or close details to restore focus.
+
+Keep each edition's lines, glyphs and font together. The [renderer](../../apps/prototype/src/features/mushaf/mushaf-page.tsx) measures the widest ordinary line once and scales to the sheet width using the same spacing as the fit calculation. It isolates glyph direction from accessible text. Opening pages retain their own proportions. The 1441H edition preserves significant whitespace and omits the first two printed page numbers. Controls fall back to serif if Noto Naskh Arabic fails.
+
+## Prepare QUL pages
+
+Use QUL's signed-in download flow to get the
+[KFGQPC V2 layout SQLite export](https://qul.tarteel.ai/resources/mushaf-layout/10)
+and [QPC V2 word-by-word glyph JSON](https://qul.tarteel.ai/resources/quran-script/61).
+Keep the original archives and extracted files in the gitignored
+`apps/prototype/data/qul/downloads/` directory. Run the audit from the
+repository root with Python 3, substituting the downloaded filenames.
+
+```sh
+qul_downloads=apps/prototype/data/qul/downloads
+python3 apps/prototype/scripts/qul/audit.py "$qul_downloads/layout.db" "$qul_downloads/glyphs.json" --all
+```
+
+The audit reports input SHA-256 checksums, layout metadata and range coverage for
+all 604 pages when run with `--all`. It uses the inclusive global IDs in the pinned
+[QUL layout exporter](https://github.com/TarteelAI/quranic-universal-library/blob/a72f097f8a788e0c057cdc6769b1a8ece495e7b3/lib/exporter/export_mushaf_layout.rb)
+and [glyph exporter](https://github.com/TarteelAI/quranic-universal-library/blob/a72f097f8a788e0c057cdc6769b1a8ece495e7b3/lib/exporter/export_quran_word_script.rb).
+Record the acquisition date and exact packages alongside the output.
+
+The 604 prepared page pairs in `public/qul/` are the assets used by the Pages
+build. To regenerate them, also download the
+[QPC Hafs word-by-word JSON](https://qul.tarteel.ai/resources/quran-script)
+and [QPC V2 page-font archive](https://qul.tarteel.ai/resources/font/249).
+The supplied `QPC V2 Font.woff2.bz2` is a ZIP archive. Extract the readable
+Arabic JSON, then pass the font archive directly to the preparation script.
+
+```sh
+qul_downloads=apps/prototype/data/qul/downloads
+python3 apps/prototype/scripts/qul/prepare.py \
+  "$qul_downloads/qpc-v2-15-lines.db" "$qul_downloads/qpc-v2.json" \
+  "$qul_downloads/qpc-hafs-word-by-word.json" "$qul_downloads/QPC V2 Font.woff2.bz2" \
+  apps/prototype/public/qul --all
+pnpm --filter prototype dev
+```
+
+Use `--pages` with selected numbers to regenerate individual page pairs. The
+preparation script applies the same layout checks as the audit and stages the
+selected pairs before replacing published files. The browser checks the font
+checksum from the page JSON and keeps the page hidden until the matching font
+loads. Retry refreshes both assets so a stale browser copy can be replaced.
+The Arabic chapter-name list is extracted from
+[Risan Bagja's quran-json 3.1.2](https://www.npmjs.com/package/quran-json/v/3.1.2)
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+### Measure performance
+
+For local performance measurements, build Prototype, then run the benchmark
+from its directory with Chromium installed for Playwright. It writes timing
+results and local traces to `test-results/mushaf-benchmark/` by default.
+
+```sh
+pnpm --filter prototype build
+cd apps/prototype
+node scripts/qul/benchmark.mjs
+```
+
+To use a system Chromium, set `QUL_CHROMIUM_PATH` to its executable.
+The benchmark uses the five original reference pages for comparisons. [Issue #22](https://github.com/usmaanalii/personal-tools/issues/22)
+tracks printed-reference comparisons and device verification.
+
+## Quran.com source
+
+The [published edition](https://usmaanalii.github.io/personal-tools/mushaf/?source=quran-com) uses numbered pages. The local QCF V2 Mushaf 1 preview (1441H) serves only the opening page and has no page picker.
+
+Build a local preview using Node 24. With the existing macOS Keychain setup
+for the production Quran Foundation credentials, run these commands from the
+repository root.
+
+```sh
+pnpm --filter prototype build:preview
+QF_PRODUCTION_CLIENT_ID="$(security find-generic-password -s QF_PRODUCTION_CLIENT_ID -w)" \
+QF_PRODUCTION_CLIENT_SECRET="$(security find-generic-password -s QF_PRODUCTION_CLIENT_SECRET -w)" \
+python3 apps/prototype/scripts/quran-com-mushaf/preview.py
+```
+
+Open `http://127.0.0.1:5186/personal-tools/mushaf/?source=quran-com` to read the preview.
+The Python server listens only on loopback. It uses the authorised
+`content.quran.read` scope, holds the page and WOFF2 in memory, and supplies
+them at `page-1.json` and `page-1.woff2` under `mushaf/`. Restart the
+server to acquire fresh source assets. Supply credentials only to the preview
+process.
+
+The app groups the provider's word records by physical line and verifies the
+layout, QCF glyph sequence and page font. The opening-page text uses the
+proportions of the 1441H reference. Prototype uses its own heading typography
+and page styling, and the QCF font has different marker ornamentation from
+the printed page. [Source audit](https://github.com/usmaanalii/personal-tools/issues/115#issuecomment-7493757217)
+· [1441H reference](https://tawheedtech.com/quran-downloads/files/previews/madinah-hafs-1441/juz-01.webp)
+
+Vitest uses a fixture to cover word mapping, selection, malformed data and
+retry. Use the local preview to check the real data and font. Hosting
+real provider data requires an authorised Content Sync delivery and refresh
+path under the [Quran Foundation developer terms](https://api-docs.quran.foundation/legal/developer-terms/).
+
+## Enable the hosted edition
+
+1. Verify the [public policies](accounts.md#privacy-policy-and-terms-of-use), [publication checkpoint](https://github.com/usmaanalii/personal-tools/issues/115#page-1-public-checkpoint-approved-2026-12-07) and [full backend edition](../../supabase/functions/README.md#qurancom-mushaf-full-edition) before enabling hosting.
+2. Set `VITE_QURAN_COM_MUSHAF_HOSTED_URL` locally or the `QURAN_COM_MUSHAF_HOSTED_URL` GitHub variable for Pages to the approved URL ending in `/functions/v1/quran-com-mushaf/pages/1`. Leave it unset for policy-only publication. The browser requests the selected page and verifies the CDN font's SHA-256 before displaying it.
+3. Publish configuration changes from a new approved `main` revision. [Reusing the same commit can leave the previous site live](https://github.com/actions/deploy-pages/issues/383). Open page 302 directly, select `18:75:1`, navigate to 604 and reload. [Earlier verification](https://github.com/usmaanalii/personal-tools/actions/runs/48741163777/job/149836214614)
+
+## Compose a Mushaf page
+
+Import the app-owned renderer directly. In portrait it respects a supplied
+available-height limit. In landscape it expands up to 44rem, preserving the
+source line layout as it scales. Callers with a fixed-height container must
+allow vertical scrolling in landscape.
+
+Pass `onPageChange` to enable horizontal swipe navigation. The callback receives
+the requested page; the caller owns navigation state and should provide page
+buttons as an alternative to swiping.
+
+```tsx
+import { MushafPage } from './features/mushaf/mushaf-page'
+
+export function ReadingPanel() {
+  return (
+    <div className="mx-auto w-full max-w-96">
+      <MushafPage number={3} />
+    </div>
+  )
+}
+```
+
+The default source is QUL's 1421H layout. For the independent 1441H Quran
+Foundation edition, create one source per delivery configuration and reuse it
+across renders. The source resolves the same approved delivery configuration
+as the Mushaf Reader.
+
+```tsx
+import { useState } from 'react'
+import { MushafPage, type WordReference } from './features/mushaf/mushaf-page'
+import { createQuranFoundationSource } from './features/mushaf/quran-foundation-source'
+
+const source = createQuranFoundationSource()
+
+export function FoundationReadingPanel() {
+  const [words, setWords] = useState<readonly WordReference[]>([])
+  return (
+    <div className="mx-auto w-full max-w-96">
+      <button type="button" onClick={() => setWords([])}>
+        Clear highlights
+      </button>
+      <MushafPage
+        number={1}
+        source={source}
+        highlightedWords={words}
+        onWordActivate={({ ref }) =>
+          setWords((previous) =>
+            previous.includes(ref)
+              ? previous.filter((word) => word !== ref)
+              : [...previous, ref],
+          )
+        }
+      />
+    </div>
+  )
+}
+```
+
+QUL supports pages 1–604. Its `pageCount` and `validPage` exports support page
+pickers. Check `source.pageCount` before offering Foundation navigation. The
+local preview supports page 1. The hosted
+`/pages/1` URL enables pages 1–604. See [Quran.com source](#qurancom-source)
+for local assets, authorised hosting and release gates. The same page number
+can have different physical line membership, glyphs and dimensions across
+editions.
+
+`onWordActivate` receives readable Arabic in `text`, a one-based
+`surah:ayah:word` reference in `ref`, the `trigger` button for focus
+restoration and `keyboard` for keyboard or assistive activation. Headings,
+basmallah and markers have no activation. Omit the callback for read-only
+presentation. Set `highlightedWords` from consumer state and clear it with
+an empty list. Highlights change colour without refitting lines or reloading
+assets. Reset selection when your own navigation changes page or source.
+Consumers that navigate between words can use `onWordElement` to track each
+mounted word button by reference for focus restoration; unmounting reports
+`null` for that reference.
+
+The optional `children` slot layers a background control beneath the lines.
+Set `onRetry` to move focus to a stable surrounding control when requested,
+as in the Mushaf Reader. Navigation, gestures, viewport constraints and word
+details belong to the surrounding prototype.
+
+The default QUL source resolves `qul/` under the Vite app base. Pass
+`assetBaseUrl` ending in a slash to use another location for the prepared QUL
+JSON/WOFF2 pairs. Relative overrides resolve against the document URL. An
+explicit `source` takes precedence over the QUL override.
+
+Both sources reserve the edition's sheet space and show glyphs after verifying
+the matching font digest. The renderer shares pending requests for the same
+delivery and page. It registers each verified font under an independent family
+and releases the registration when the last reader of that font leaves. QUL
+keeps up to five reusable pairs when space permits and protects active
+readers. Foundation requests the projection with `no-store` on each new visit,
+including while another reader remains open. The CDN font follows browser
+caching rules and is verified against the current projection's expected digest
+on each read. Retry fetches the selected projection and refreshes its font.
+
+**Themes / Components / MushafPage** in Storybook includes
+edition page controls, opening pages, embedded readers, highlights, loading,
+retry and a generated **Docs** page with the public prop reference. The
+**Foundation adapter fixture and QUL** story compares both adapters side by
+side at the same page number and uses the controlled highlight API with the
+Foundation adapter. It builds synthetic HTTP responses from the permitted QUL
+assets and includes no Foundation projection or font files. Use the authorised
+delivery path to verify Foundation edition fidelity. Standalone
+Storybook serves the prepared pairs under its own `qul/` directory. The combined Pages build shares
+Prototype's published pairs with the catalogue.

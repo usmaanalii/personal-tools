@@ -1,5 +1,7 @@
 # Qur’an vocabulary identities
 
+Generate private learning data, [configure the service](#local-and-hosted-setup) or [publish the library catalogue](#publish-the-private-library-catalogue). For the reading experience see [Quran Vocabulary](../prototype/vocabulary.md).
+
 A **word occurrence** names one canonical Mushaf position as `chapter:verse:position`. A **learning identity** is normalized Arabic under a numbered rule set. Different occurrences can share a learning identity. Keep the version, key, and original occurrence with a learning record so later migrations can recover its provenance.
 
 ## Private generation
@@ -34,7 +36,7 @@ curl http://127.0.0.1:8787/identities \
 
 Use `@scratch-pages/api-contracts/quran-vocabulary` for the browser-safe schemas. Send one JSON POST per page with up to 200 references and 4,096 request bytes. Results preserve input order, including duplicates. A resolved result returns the Arabic key and the batch identifies its version. An unresolved result means the verified index has no identity for that reference. Retry an HTTP 503 as an index failure. A 503 supplies no per-word results and must never be interpreted as an empty vocabulary. The local listener loads and verifies the file once, then applies the batch in memory with zero upstream calls.
 
-## Migrating learning records
+## Learning records
 
 The vocabulary prototype uses the owner ID `quran_vocabulary` under
 [#139](https://github.com/usmaanalii/personal-tools/issues/139). Its source lives in
@@ -56,6 +58,8 @@ The Learning function owns its [Deno import map](../../supabase/functions/protot
 
 Each warm Learning instance keeps one validated translation when Storage supplies a quoted, strong ETag. It sends that version with the next request. A matching `304` reuses the translation. A new `200` response replaces it after validation. Without a usable version the function reads the full file. A storage failure still fails the operation. The cache contains shared translations only.
 
+## Local and hosted setup
+
 For local integration, create a private Supabase Storage bucket and place the
 generated `manifest.json` and `index.json` at its root. Add the matching
 `english-wbw-translation.json` export. Set `QURAN_VOCABULARY_PRIVATE_BUCKET`
@@ -64,8 +68,7 @@ origins in the Edge Function environment. Use the same local Supabase project
 in Prototype's `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 Set `VITE_QURAN_VOCABULARY_LEARNING=true` to enable the reader controls.
 Run `supabase functions serve prototype-quran-vocabulary-learning --env-file <local-env>`.
-The Supabase service key stays in the Edge Function environment. The browser
-receives only a requested page's known, unknown or unresolved statuses.
+The Supabase service key stays in the Edge Function environment. The page status request returns known, unknown or unresolved for each occurrence.
 
 Use fixture data for local verification. Confirm the production rights and
 required attribution for the exact identity and translation sources before
@@ -76,6 +79,8 @@ To enable or disable hosted vocabulary learning, set the
 `false` and run a fresh Pages release from `main`. Vite reads the switch at
 build time. After publication, open a word in the hosted reader and check
 that the learning controls match the setting.
+
+## Migrating learning records
 
 Build a reviewable mapping from the old index to the new index using canonical occurrences. Keep the original ownership, timestamp and origin on the source records until the new mapping has been validated. Apply the accepted mapping transactionally per owner and retain the old version for rollback. Record the source and destination versions and index checksums so a retry can detect an already applied migration.
 
@@ -88,6 +93,8 @@ Build a reviewable mapping from the old index to the new index using canonical o
 Review renamed, merged, split, and unresolved counts before applying the mapping. Verify that each destination learning record has proven source evidence and that no owner gained known vocabulary through a rule change alone.
 
 ## Publish the private library catalogue
+
+The [manual preparation workflow](../../.github/workflows/quran-vocabulary-catalogue.yml) on `main` builds Foundation SQL from Content Sync and the QUL English export. It uploads a private SQL file for import. Apply it separately using the steps below. For local preparation, use the following inputs.
 
 Build the catalogue from the same private contextual English export used by
 learning, the pinned Quranic Arabic Corpus archive, and Quran Foundation

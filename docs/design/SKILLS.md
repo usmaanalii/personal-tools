@@ -1,6 +1,6 @@
 # Project UX/UI skill catalogue
 
-Scope: `usmaanalii/personal-tools` only. This catalogue is a set of external research references, **not** an installed skill registry. ChatGPT and coding agents should fetch the relevant upstream instructions at task time. Do not copy, install, pin, or modify skills without separate approval.
+Choose design references for Personal Tools investigations and ticket drafts. Read the relevant upstream instructions at task time. These links are external references. Obtain separate approval before copying, installing, pinning or changing a skill.
 
 Use the [Design History workflow](../component-development.md#design-history) to capture evidence as part of a manually requested Impeccable run.
 
@@ -49,7 +49,7 @@ For meaningful design work:
 2. Read the selected upstream `SKILL.md` content and only necessary supporting references.
 3. Follow [image-led exploration](#image-led-exploration) for new prototypes and substantial redesigns. For narrower investigations compare alternatives where useful and explain accessibility impact.
 4. Identify a preferred approach, open questions, and what requires user approval before implementation.
-5. In the proposed GitHub issue, include skill URLs and **resolved commit SHAs** when available, research findings, prototype scope, acceptance criteria, dependencies, verification, and Codex model/effort/escalation guidance.
+5. In the proposed GitHub issue, include skill URLs and **resolved commit SHAs** when available, research findings, prototype scope, acceptance criteria, dependencies and verification. Follow [issue conventions](../../AGENTS.md#issue-categorisation).
 6. Follow the repository's existing approval, issue-label and commit/push rules.
 
 ## Maintenance

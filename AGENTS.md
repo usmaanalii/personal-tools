@@ -9,7 +9,7 @@ This file owns rules shared by the personal-tools workspace. App-specific additi
 - Use short relative imports for nearby files and the app alias for deep imports within the same app (`@/` in Next.js, `@prototype/` in Prototype). Import shared code through the workspace package's declared exports. When changing an alias, verify it in each tool that loads it because TypeScript's `paths` setting does not rewrite imports.
 - Treat all `VITE_*` values as public browser configuration. Never put service-role keys or other secrets in frontend code.
 - Keep Supabase schema changes in migrations and require Row Level Security for tables exposed to client applications. Follow the [database guide](docs/database/README.md) to regenerate the schema reference after changing database objects or access rules.
-- See `.github/workflows/README.md` for CI-specific workflow conventions.
+- See [GitHub Actions](.github/workflows/README.md) for CI-specific workflow conventions.
 
 ## Test allocation
 
@@ -32,10 +32,9 @@ This file owns rules shared by the personal-tools workspace. App-specific additi
 - Follow the [component and Storybook guidance](docs/component-development.md) when building or documenting components.
 - Use the [application architecture and promotion guide](docs/application-architecture.md) when choosing app boundaries or promoting an experiment.
 - When adding, changing or removing a Supabase Edge Function API operation, update the matching OpenAPI entry in `scripts/api-docs/` in the same change. Reuse the handler's request and response schemas where available and run `pnpm test:api-docs` and `pnpm test:functions`. Get owner approval for changes to the public subset. The Pages release regenerates and publishes the approved reference. [Edge Function API documentation steps](supabase/functions/README.md#change-an-operation)
-
 - Preserve implementation plans and review records on their issue by default. Label historical snapshots, record superseding decisions, and link verification to exact commits. Keep maintained architecture and usage documentation in the repository. Extract reusable lessons into project guidance or the owning skill. Follow an explicitly requested storage location across related issues. Creating local planning files does not imply permission to commit them.
 - When completing work that produces maintained guidance needed by an open follow-up issue, link that guidance from the follow-up issue so its implementer can find the current source.
-- Update the relevant documentation in the same change when adding or changing a feature or app. Keep the app's README current with its behavior, setup, environment variables, development commands, checks, and deployment instructions; update the root README overview when affected.
+- Follow [Keep documentation current](docs/development.md#keep-documentation-current) for every change, including removals. In the same change, update affected behaviour, setup, environment variables, commands, checks and deployment steps in the app README or its linked guides. Update the root overview when affected.
 - Keep the root README's **Quick access** section at the top as a concise directory of live app and tool entry points. Group top-level links by purpose and give each a short description. Leave supporting pages, legacy URLs and individual Storybook entries to in-app navigation or the relevant documentation. Update links when entry points or domains change, and do not present an undeployed URL as live.
 - Before handing back a change, check that its documentation and Quick access links match the implemented behavior and deployment status.
 - For diagrams in repository documentation, check the rendered result in the intended viewing surface, including mobile when relevant. Mermaid syntax validation alone does not prove rendering: the GitHub mobile app can show the source as a code block. If the intended view does not render it, include a readable image fallback, retain editable source, and document how to keep the image in sync. State when a viewing surface was not verified.
@@ -51,7 +50,7 @@ This file owns rules shared by the personal-tools workspace. App-specific additi
 
 - When shell access to GitHub fails, check the connected GitHub tools for the required access and verify the remote head before applying authorized changes.
 - In a new checkout, including a fresh Cloud workspace, run `pnpm hooks:install` after installing dependencies. Before committing, verify that `git config --local --get core.hooksPath` reports `.githooks`. This setting persists per checkout.
-- The pre-commit hook checks staged files. To catch repository lint failures in unchanged files before pushing, run the repository-wide Biome and Ruff checks listed in the root README.
+- The pre-commit hook checks staged files. To catch repository lint failures in unchanged files before pushing, run the repository-wide Biome and Ruff checks in [Development checks](docs/development.md#before-committing).
 - After each completed task or independently reviewable unit of work, show the user the changes and ask whether they want them committed and pushed. Leave changes local until that approval.
 - Push approved changes only to `main` unless the user explicitly specifies another branch. Do not ask which branch to use; `main` is the default.
 - After completing and committing issue work, assess every acceptance criterion against the committed implementation and verification evidence. Record the assessment on the issue with commit links and any evidence limits. After each issue checkpoint is pushed, name any unchecked acceptance criteria the pushed revision now satisfies and say whether the issue was updated. Mark only satisfied criteria complete, and close the issue as completed only when all criteria are covered. Leave issues with unmet acceptance criteria open and record the remaining work. If the owner explicitly directs closure with criteria still unmet, close the issue as **Not planned**, leave those criteria unchecked, and record the decision and the evidence still missing.
@@ -73,13 +72,13 @@ Apply these conventions when creating, triaging or starting work on issues. Keep
 - Preserve existing Dependabot labels such as `dependencies`, `javascript`, and `github_actions`; these conventions do not require relabelling dependency PRs.
 - Add labels without removing unrelated existing labels. Check for duplicates before creating issues, preserve research and unresolved assumptions, and obtain approval of proposed ticket breakdowns before publication.
 
-## Planned shared UI and branding architecture
+## Shared UI and branding
 
-The approved migration is tracked in issues #23–31. These decisions describe planned ownership, not proof that the packages or migration are implemented; check current code and issue status before relying on them.
+See [the style guide](docs/style-guide/README.md) for current ownership and [the adoption inventory](docs/style-guide/adoption.md) for evidence and gaps.
 
 - Shared design tokens own foundation values, semantic mappings and themes. Shared UI owns reusable components, their styles and third-party primitive integrations. Apps own screen composition, feature presentation, data and application behaviour.
 - Use Tailwind utilities for all component styling and responsive layouts. Only use raw CSS when Tailwind cannot meet the requirement, and explain why each exception is necessary. Examples include font registration, runtime theme variables and dynamically measured values.
-- Planned locations are `packages/design-tokens`, `packages/ui` and `docs/style-guide`. Introduce shared packages alongside working adoption by real consumers rather than creating speculative foundations.
+- Introduce shared packages alongside working adoption by real consumers rather than creating speculative foundations.
 - Complete shared default-guide adoption across existing user-facing surfaces before Quran branding exploration. Separate technical refactors, visual standardisation, design exploration and approved-brand rollout, with the owner approving the chosen identity.
 - Behaviour-only refactors preserve appearance; style-guide adoption may make documented consistency and accessibility improvements while preserving functionality.
 - Keep Quran-specific content rendering separate from generic branding. Preserve source-specific mushaf fonts, glyphs and canonical line layout; theme the surrounding interface without overriding those requirements.

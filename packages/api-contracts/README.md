@@ -46,28 +46,9 @@ Use the shared schemas at the wire boundary. The [Reader v3 route matrix](../../
 | `quran-lane` and `quran-mufradat` | `LaneCollectionSchema` and `MufradatCollectionSchema` for paginated articles with source provenance.                                                                               |
 | `error`                           | `ProblemDetailsSchema` for v3 errors.                                                                                                                                              |
 
-Words inherit chapter and verse identity from their enclosing page. A positive
-position completes the `chapter:verse:position` occurrence key. Verse pages
-include attributed plain text. Optional grammar and dictionary failures keep the
-verified word and translation usable. Search uses opaque continuations and
-half-open UTF-16 match ranges over canonical Arabic.
+Use `dictionary-lookups` for exact keys, `quran-com-mushaf` for numbered pages, `account-deletion` for intents and `quran-vocabulary` for learning. See [exports](package.json) and [access rules](../../docs/architecture/edge-function-contracts.md).
 
-Lane and Mufradāt accept exact root or lemma lookups from
-`@scratch-pages/api-contracts/dictionary-lookups`. Continue with the same lookup
-and the cursor from the preceding page. Lane returns up to 12 entries and
-retains entry IDs and the catalogue revision for partial recovery. Mufradāt
-returns up to four articles with Arabic paragraphs, page labels and a pinned
-source link. These lookups do not select a contextual sense.
-
-Versioned routes use Problem Details for business errors. The gateway can
-return platform errors. Use owned schemas at the HTTP boundary and keep provider
-and storage shapes in their adapters. Make compatibility decisions before
-removing fields or routes used by independently deployed clients.
-
-Use `@scratch-pages/api-contracts/quran-com-mushaf` for numbered publication
-pages, `account-deletion` for versioned intent operations, and `quran-vocabulary`
-for learned-word resources. Only Reader v3 and numbered Mushaf are in the
-public catalogue. [Edge Function operation catalogue](../../supabase/functions/README.md#openapi-catalogue)
+Keep provider and storage formats in their adapters. Validate responses at the client boundary even if the server also validates them. Versioned business errors use Problem Details. Handle gateway errors separately.
 
 ## Verification and deployment
 
@@ -85,4 +66,4 @@ Handler tests validate real HTTP responses with MSW upstream fixtures. Frontend 
 
 Node consumers resolve the workspace package via pnpm. Edge handlers use explicit relative `.ts` imports into this package, with `zod` mapped to the same pinned npm version in each function's `deno.json`. Deploy from the complete repository root with the Supabase CLI so the local import graph is bundled; uploading only `index.ts` and `handler.ts` is insufficient.
 
-Quran v2 was deployed as function version 5 on 2026-10-30, with hello version 3. Live HTTP checks verified the shared-schema deployment, chapters, verse pages, attribution, legacy routes, and request restrictions. The corresponding frontend is published separately through Pages after this change is pushed. See [function release instructions](../../supabase/functions/quran-reader/README.md). No new frontend environment variables are required.
+When changing operations, [update and verify OpenAPI](../../supabase/functions/README.md#change-an-operation). Check compatibility with independently deployed clients before removing a field or route.
