@@ -134,6 +134,7 @@ function AccountStudy({
     selectedAyah,
   } = mushaf
   const editor = useQuestionDraft({
+    onStartDraft: cancelCurrentQuestionPage,
     comparison,
     setComparison,
     ...operations,
@@ -143,9 +144,12 @@ function AccountStudy({
   })
   const { draft, startDraft } = editor
 
-  function changeQuestion(question: OpenQuestion | undefined) {
+  function cancelCurrentQuestionPage() {
     if (detailId) mushaf.cancelQuestionPage(detailId)
+  }
 
+  function changeQuestion(question: OpenQuestion | undefined) {
+    cancelCurrentQuestionPage()
     setOpen(question)
   }
 

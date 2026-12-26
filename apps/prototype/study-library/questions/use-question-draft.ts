@@ -20,6 +20,7 @@ export type DraftComparison = {
 }
 
 export function useQuestionDraft({
+  onStartDraft,
   comparison,
   setComparison,
   client,
@@ -29,6 +30,7 @@ export function useQuestionDraft({
   onExpired,
   mushaf,
 }: {
+  readonly onStartDraft: () => void
   readonly comparison: DraftComparison | undefined
   readonly setComparison: (value: DraftComparison | undefined) => void
   readonly client: Pick<ReturnType<typeof createStudyQuestionClient>, 'save'>
@@ -72,6 +74,7 @@ export function useQuestionDraft({
       readonly word?: MushafWordActivation
     } = {},
   ) {
+    onStartDraft()
     setSaveFailed(false)
     setDraft({
       id: crypto.randomUUID(),

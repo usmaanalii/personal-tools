@@ -27,7 +27,7 @@ export function QuestionDetail({
   readonly comparing: boolean
   readonly mushaf: Pick<
     ReturnType<typeof useStudyMushaf>,
-    'originStatus' | 'openPassage' | 'openOriginalPage'
+    'originStatus' | 'openPassage' | 'openOriginalPage' | 'cancelQuestionPage'
   >
   readonly showOriginalPage: boolean
   readonly updateQuestion: ReturnType<
@@ -169,6 +169,7 @@ export function QuestionDetail({
         <StudyQuestionEditor
           key={detail.id}
           question={detail}
+          onStartEdit={() => mushaf.cancelQuestionPage(detail.id)}
           onUpdate={(changes) => updateQuestion(detail, changes)}
         />
       </fieldset>

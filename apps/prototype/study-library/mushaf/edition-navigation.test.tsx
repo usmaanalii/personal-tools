@@ -171,7 +171,7 @@ it('shows the next question without the previous page verification error', async
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
-it('cancels the original page request when its question is removed', async () => {
+async function openPendingOriginalPage() {
   serveStudyEditions()
   const question = buildQuestion({
     edition: 'foundation-1441h',
@@ -186,7 +186,6 @@ it('cancels the original page request when its question is removed', async () =>
 
   server.use(
     http.get(questions, () => HttpResponse.json([question])),
-    http.delete(questions, () => HttpResponse.json([question])),
     http.get(`${editionPages}/4`, ({ request }) => {
       started.resolve(request.signal)
 
@@ -202,7 +201,33 @@ it('cancels the original page request when its question is removed', async () =>
     await screen.findByRole('button', { name: 'Open original Mushaf page' }),
   )
 
-  const signal = await started.promise
+  return { user, question, signal: await started.promise }
+}
+
+it('cancels the original page request when editing starts', async () => {
+  const { user, signal } = await openPendingOriginalPage()
+
+  await user.click(screen.getByRole('button', { name: 'Edit question' }))
+
+  expect(signal.aborted).toBe(true)
+  expect(screen.getByRole('textbox', { name: 'Display title' })).toHaveFocus()
+  expect(
+    screen.getByRole('button', { name: 'Open original Mushaf page' }),
+  ).toBeEnabled()
+})
+
+it('cancels the original page request when starting a follow-up', async () => {
+  const { user, signal } = await openPendingOriginalPage()
+
+  await user.click(screen.getByRole('button', { name: 'Add follow-up' }))
+
+  expect(signal.aborted).toBe(true)
+  expect(screen.getByRole('textbox', { name: 'Follow-up title' })).toBeVisible()
+})
+
+it('cancels the original page request when its question is removed', async () => {
+  const { user, question, signal } = await openPendingOriginalPage()
+  server.use(http.delete(questions, () => HttpResponse.json([question])))
 
   await user.click(screen.getByRole('button', { name: 'Remove question' }))
 

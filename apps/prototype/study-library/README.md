@@ -6,7 +6,7 @@ Questions and their images sync through Supabase. Mistake history, review dates,
 
 ## Questions and passages
 
-If you close a question, switch to another one or remove it while its original Mushaf page is loading, the library cancels the request. To retry after closing a question, reopen it and choose **Open original Mushaf page**.
+While the original Mushaf page loads, you can still edit the question or start a draft. The library cancels the request so the page won’t open while you type. Closing, switching or removing the question also cancels the request. To try again, open the question and choose **Open original Mushaf page**.
 
 After you save or cancel a draft, focus returns to the control that opened it unless you’ve already moved to another control.
 

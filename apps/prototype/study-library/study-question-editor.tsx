@@ -24,9 +24,11 @@ function getMissingFields(form: HTMLFormElement) {
 
 export function StudyQuestionEditor({
   question: latest,
+  onStartEdit,
   onUpdate,
 }: {
   readonly question: StudyQuestion
+  readonly onStartEdit: () => void
   readonly onUpdate: (changes: QuestionUpdate) => Promise<void>
 }) {
   const [question, setQuestion] = useState<StudyQuestion>()
@@ -165,7 +167,10 @@ export function StudyQuestionEditor({
         icon="edit"
         label="Edit question"
         ref={editButton}
-        onClick={() => setQuestion(latest)}
+        onClick={() => {
+          onStartEdit()
+          setQuestion(latest)
+        }}
       />
     )
   }
