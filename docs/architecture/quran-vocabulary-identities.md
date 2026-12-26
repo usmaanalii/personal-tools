@@ -54,6 +54,8 @@ deletion removes both active and removed records through the user foreign key.
 
 The Learning function owns its [Deno import map](../../supabase/functions/prototype-quran-vocabulary-learning/deno.json) and lockfile. Run `pnpm --filter edge-functions check:deno` to check the deployed entry point and local identity preview with those versions. Updating Reader’s import map or lockfile alone leaves Learning out of the deployment.
 
+Each warm Learning instance keeps one validated translation when Storage supplies a quoted, strong ETag. It sends that version with the next request. A matching `304` reuses the translation. A new `200` response replaces it after validation. Without a usable version the function reads the full file. A storage failure still fails the operation. The cache contains shared translations only.
+
 For local integration, create a private Supabase Storage bucket and place the
 generated `manifest.json` and `index.json` at its root. Add the matching
 `english-wbw-translation.json` export. Set `QURAN_VOCABULARY_PRIVATE_BUCKET`

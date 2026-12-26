@@ -1,5 +1,5 @@
 import { delay, HttpResponse, http } from 'msw'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { server } from '../../tests/server.ts'
 import { createPrivateVocabularySources } from '../private-sources.ts'
 
@@ -26,6 +26,96 @@ test('reads the translation from authenticated private storage', async () => {
   const meanings = await sources.loadMeanings()
 
   expect(meanings).toEqual(fixture)
+})
+
+function buildTranslationStore() {
+  const supabaseUrl = 'https://vocabulary.example'
+  const bucket = 'private-vocabulary'
+
+  return {
+    url: `${supabaseUrl}/storage/v1/object/authenticated/${bucket}/english-wbw-translation.json`,
+    ...createPrivateVocabularySources({
+      supabaseUrl,
+      serviceRoleKey: 'test-service-key',
+      bucket,
+    }),
+  }
+}
+
+test('reuses validated meanings when Storage confirms the requested translation version is unchanged', async () => {
+  const { url, loadMeanings } = buildTranslationStore()
+  const meanings = { '1:1:1': 'In the name' }
+  const etag = '"edition-a"'
+  const requestedVersion = vi.fn()
+
+  server.use(
+    http.get(url, ({ request }) => {
+      const version = request.headers.get('if-none-match')
+      requestedVersion(version)
+
+      if (version === etag) return new HttpResponse(null, { status: 304 })
+
+      return HttpResponse.json(meanings, { headers: { etag } })
+    }),
+  )
+
+  await loadMeanings()
+  const repeated = await loadMeanings()
+
+  expect(requestedVersion.mock.calls).toEqual([[null], [etag]])
+  expect(repeated).toEqual(meanings)
+})
+
+test('rejects a conflicting version on a 304 instead of returning an older translation', async () => {
+  const { url, loadMeanings } = buildTranslationStore()
+
+  server.use(
+    http.get(url, ({ request }) => {
+      if (request.headers.get('if-none-match') === '"first"')
+        return new HttpResponse(null, {
+          status: 304,
+          headers: { etag: '"second"' },
+        })
+
+      return HttpResponse.json(
+        { '1:1:1': 'In the name' },
+        { headers: { etag: '"first"' } },
+      )
+    }),
+  )
+
+  await loadMeanings()
+
+  await expect(loadMeanings()).rejects.toThrow('Vocabulary data is unavailable')
+})
+
+test('fetches new meanings without revalidating against a wildcard', async () => {
+  const { url, loadMeanings } = buildTranslationStore()
+  const updated = { '1:1:1': 'A revised meaning' }
+
+  server.use(
+    http.get(
+      url,
+      () =>
+        HttpResponse.json(
+          { '1:1:1': 'Before' },
+          {
+            headers: { etag: '*' },
+          },
+        ),
+      { once: true },
+    ),
+    http.get(url, ({ request }) =>
+      request.headers.has('if-none-match')
+        ? new HttpResponse(null, { status: 304 })
+        : HttpResponse.json(updated),
+    ),
+  )
+
+  await loadMeanings()
+  const result = await loadMeanings()
+
+  expect(result).toEqual(updated)
 })
 
 async function buildIndexFixture() {
