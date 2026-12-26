@@ -260,10 +260,12 @@ it('keeps the draft after an out-of-range reference and saves the corrected rang
   expect(screen.getByText('1:6–7')).toBeVisible()
 })
 
-it('shows a page note from a later batch of private questions', async () => {
+it('shows the next page note even if a previous question disappears between reads', async () => {
   const question = 'A saved note beyond the first batch'
+  const created = '2026-12-05T08:10:23.000015+00:00'
   const batch = Array.from({ length: 100 }, (_, index) => ({
-    id: crypto.randomUUID(),
+    id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+    created_at: created,
     question: `Unlinked note ${index + 1}`,
     answer: null,
     edition: null,
@@ -273,7 +275,8 @@ it('shows a page note from a later batch of private questions', async () => {
     word: null,
   }))
   const linked = {
-    id: crypto.randomUUID(),
+    id: '00000000-0000-4000-8000-000000000100',
+    created_at: created,
     question,
     answer: null,
     edition: null,
@@ -286,9 +289,16 @@ it('shows a page note from a later batch of private questions', async () => {
   server.use(
     http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
     http.get(questions, ({ request }) => {
-      const offset = Number(new URL(request.url).searchParams.get('offset'))
+      const query = new URL(request.url).searchParams
+      const last = batch.at(-1)
 
-      return HttpResponse.json(offset === batch.length ? [linked] : batch)
+      if (query.get('offset') === String(batch.length))
+        return HttpResponse.json([])
+      if (!query.has('or')) return HttpResponse.json(batch)
+
+      const continuation = `(created_at.lt.${created},and(created_at.eq.${created},id.gt.${last?.id}))`
+
+      return HttpResponse.json(query.get('or') === continuation ? [linked] : [])
     }),
   )
 

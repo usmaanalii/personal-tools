@@ -46,14 +46,28 @@ Search for a similar Arabic phrase from Al-Isrāʾ through An-Nās. Use **Show m
 
 ## Data API
 
+Create a [Study client](study-question-client.ts) for the signed-in account. A prototype that only needs a question picker can load titles and fetch the selected answer separately.
+
+```ts
+const study = createStudyQuestionClient(accountId, () =>
+  getAccountAccessToken(accountId),
+)
+const page = await study.listSummaries(signal)
+const question = await study.getQuestion(selectedId, signal)
+```
+
+`listSummaries` returns up to 100 `{ id, title }` items. Pass a non-null `page.next` unchanged to `study.listSummaries(signal, page.next)` when the user asks for more. A full final page can be followed by an empty page. The title query excludes answers, images and edit history. `getQuestion` returns one full question or `null` when no row is visible. A failed read rejects.
+
+The existing Study screen uses `study.list(signal)` to search answer text and visual descriptions, link questions and run recall across the full library. Both list operations continue from the last creation timestamp and question ID, preserving the database timestamp precision.
+
 The Prototype calls `/rest/v1/prototype_study_questions` on its configured Supabase project. Requests carry the public API key and the signed-in user's bearer token. The database applies row-level security to each operation. A second account cannot access a row by guessing its question ID.
 
-| Method | Request                                                                                                                       | Result                                                                                                               |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| GET    | Order by `created_at.desc,id.asc`. Read batches with `limit` and `offset`.                                                    | Array of owned rows. Absent or inaccessible questions do not appear.                                                 |
-| POST   | Send the account UUID as `user_id`, a new UUID as `id`, and the question content. Set `Prefer: resolution=ignore-duplicates`. | Success has an empty body. Reusing the owner and question UUID after an interrupted response keeps the original row. |
-| PATCH  | Filter by `user_id` and `id`. Send only changed editable fields. Set `Prefer: return=representation`.                         | Array containing the updated row, or an empty array if the row is unavailable.                                       |
-| DELETE | Filter by `user_id` and `id`. Set `Prefer: return=representation`.                                                            | Array containing the deleted row, or an empty array if the row was already unavailable.                              |
+| Method | Request                                                                                                                           | Result                                                                                                               |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| GET    | Filter by owner and ID for detail. Lists use `created_at.desc,id.asc` and continue with older rows or later IDs at the same time. | Array of owned rows. Absent or inaccessible questions do not appear.                                                 |
+| POST   | Send the account UUID as `user_id`, a new UUID as `id`, and the question content. Set `Prefer: resolution=ignore-duplicates`.     | Success has an empty body. Reusing the owner and question UUID after an interrupted response keeps the original row. |
+| PATCH  | Filter by `user_id` and `id`. Send only changed editable fields. Set `Prefer: return=representation`.                             | Array containing the updated row, or an empty array if the row is unavailable.                                       |
+| DELETE | Filter by `user_id` and `id`. Set `Prefer: return=representation`.                                                                | Array containing the deleted row, or an empty array if the row was already unavailable.                              |
 
 `question` holds the original cue of up to 280 characters. Store the original `page`, `surah`, `aayah` and `edition` for a Mushaf capture. The editions are `qul-1421h` and `foundation-1441h`. `word` holds the optional canonical word reference in `surah:aayah:word` form. Additional confirmed references use the `passages` array with `surah`, `start` and `end` for each aayah or inclusive range. A captured passage includes a `location` with `edition`, `page` and an optional one-based `occurrence`. A word occurrence requires a single aayah. Typed references omit `location`. An unlinked draft has null location fields and an empty `passages` array. Displaying a different edition leaves the saved locations intact.
 
