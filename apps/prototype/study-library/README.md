@@ -29,6 +29,7 @@ To delete an entry, open it and tap **Remove question**. Tap **Undo removal** be
    - If the browser can’t load **Difficult questions**, tap **Clear selection** to practise all answered questions. Select **Difficult questions** again to retry.
 2. Answer from memory, then tap **Reveal answer**. Choose **Recalled** or **Try again**.
 3. Check the next date in the session summary. **Review due questions** starts with the oldest due item.
+   - If a refresh brings back a question you already rated in this session, the first saved rating still counts, even if the review dates can’t load.
 
 ![The saved question with its revealed answer and the two rating buttons](screenshots/reveal.png)
 
@@ -50,6 +51,8 @@ To delete an entry, open it and tap **Remove question**. Tap **Undo removal** be
 1. Open **Memorisation map** on a saved question. Enter a theme and range such as `19:65–66`, then tap **Save section**. Hide and reveal themes to test the order.
 2. On an answered question, open **Practise transitions**. Enter `19:65`, tap **Save transition**, then **Review 19:65–66**.
 3. Recite the next opening and tap **Reveal next opening**. Check the first three words and rate your recall.
+
+The map and transition fields stay read-only while the app checks the reference. If you move to the page menu while a section saves or a cue loads, focus stays there.
 
 ## Track a recitation mistake
 

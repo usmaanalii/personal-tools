@@ -66,6 +66,9 @@ export function SearchPanel({
   >(null)
   const request = useRef<AbortController | null>(null)
   const lastSearch = useRef<SearchRequest | null>(initialSearch ?? null)
+  const cursors = useRef<readonly string[]>(
+    initialSearch?.page ? [initialSearch.page] : [],
+  )
   const error = referenceError || inputError
 
   useEffect(() => () => request.current?.abort(), [])
@@ -80,7 +83,16 @@ export function SearchPanel({
     try {
       const result = await getSearchResults(input, controller.signal)
 
-      if (!controller.signal.aborted) setResponse(result)
+      if (controller.signal.aborted) return
+
+      if (
+        result.status === 'ready' &&
+        result.nextPage &&
+        cursors.current.includes(result.nextPage)
+      )
+        throw new InvalidQuranCursor('Repeated search cursor')
+
+      setResponse(result)
     } catch (cause) {
       if (!controller.signal.aborted)
         setResponse({
@@ -119,6 +131,7 @@ export function SearchPanel({
         : detectedLanguage
 
     const input: SearchRequest = { query: text, language, page }
+    cursors.current = page ? [...cursors.current, page] : []
     lastSearch.current = input
     onSearch?.(input)
     void search(input)

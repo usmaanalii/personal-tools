@@ -23,6 +23,7 @@
 1. Tap **Menu** → **Sign in**. Open **New page** in your account.
 2. Choose **QUL 1421H** and enter page `2`. Check the suggested range, `2:1` to `2:5`. Edit the first or last aayah if needed.
 3. Tap **Start today**. The calendar selects the new passage. Today is for memorisation. Daily readings begin tomorrow.
+   - If the range is invalid, focus returns to **First aayah**. Edit either endpoint to clear the warning. If saving fails, use **Retry save** to keep the original start date.
 
 ![Signed-in New page form with the first and last aayah filled in for page 2](screenshots/newpage.png)
 
@@ -32,4 +33,4 @@ If the book can’t open, tap **Retry**. The calendar stays hidden when the save
 
 1. Under **Recitations**, find the passage and scheduled date. Missed readings stay listed separately.
 2. Recite it, enter the mistake count or leave it blank for zero, then tap **Complete**.
-3. Check the count under the scheduled date. Use **Previous week** or **Next week** to review the calendar. If saving fails, tap **Retry save** to keep the count.
+3. Check the count under the scheduled date. Use **Previous week** or **Next week** to review the calendar. If saving fails, the count stays in the form. Focus moves to **Retry save** unless you moved elsewhere.

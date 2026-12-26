@@ -133,7 +133,7 @@ it('distinguishes the same passage started twice by its memorisation date in the
   ).toBeVisible()
 })
 
-it('keeps the mistake count for retry when another passage is confirmed', async () => {
+it('focuses retry and keeps the mistake count when another passage is confirmed', async () => {
   setToday('2026-12-22')
   const other = buildBookPage({
     first_aayah: [1, 7],
@@ -157,9 +157,10 @@ it('keeps the mistake count for retry when another passage is confirmed', async 
   )
 
   await user.type(form.getByRole('spinbutton'), '2')
-  await user.click(form.getByRole('button', { name: /Complete/ }))
+  await user.keyboard('{Enter}')
 
   expect(await form.findByRole('alert')).toHaveTextContent(/confirm/i)
+  expect(form.getByRole('button', { name: /Retry save/ })).toHaveFocus()
   expect(form.getByRole('button', { name: /Retry save/ })).toBeEnabled()
   expect(form.getByRole('spinbutton')).toHaveValue(2)
 })

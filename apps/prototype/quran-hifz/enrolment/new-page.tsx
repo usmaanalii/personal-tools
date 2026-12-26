@@ -36,8 +36,19 @@ function Passage({
     'editing' | 'saving' | 'failed' | 'invalid'
   >('editing')
   const invalid = status === 'invalid'
+  const firstInput = useRef<HTMLInputElement>(null)
+  const saveButton = useRef<HTMLButtonElement>(null)
   const locked = status === 'saving' || Boolean(submitted)
   const saveLabel = status === 'failed' ? 'Retry save' : 'Start today'
+
+  useLayoutEffect(() => {
+    const active = document.activeElement
+
+    if (active !== document.body && active !== saveButton.current) return
+
+    if (status === 'invalid') firstInput.current?.focus()
+    if (status === 'failed') saveButton.current?.focus()
+  }, [status])
 
   async function save() {
     setPending(true)
@@ -71,9 +82,13 @@ function Passage({
         <input
           disabled={locked}
           value={first}
+          ref={firstInput}
           aria-invalid={invalid}
           aria-describedby={invalid ? 'book-range-error' : undefined}
-          onChange={(event) => setFirst(event.target.value)}
+          onChange={(event) => {
+            setFirst(event.target.value)
+            setStatus('editing')
+          }}
         />
       </label>
 
@@ -84,7 +99,10 @@ function Passage({
           value={last}
           aria-invalid={invalid}
           aria-describedby={invalid ? 'book-range-error' : undefined}
-          onChange={(event) => setLast(event.target.value)}
+          onChange={(event) => {
+            setLast(event.target.value)
+            setStatus('editing')
+          }}
         />
       </label>
 
@@ -105,6 +123,7 @@ function Passage({
         type="button"
         className={primaryButton}
         disabled={status === 'saving'}
+        ref={saveButton}
         onClick={save}
       >
         <Icon name={status === 'failed' ? 'retry' : 'play'} />

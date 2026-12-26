@@ -241,7 +241,7 @@ it('retries the edited passage with its original Start today date after midnight
   ])
 })
 
-it('describes invalid ranges on both aayah fields and blocks saving', async () => {
+it('focuses the invalid range, blocks saving and clears feedback on edit', async () => {
   const save = vi.fn(() => new HttpResponse(null, { status: 201 }))
   server.use(
     http.get(endpoint, () => bookResponse([])),
@@ -270,10 +270,17 @@ it('describes invalid ranges on both aayah fields and blocks saving', async () =
     await user.click(screen.getByRole('button', { name: 'Start today' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/valid.*page 2/i)
+    expect(first).toHaveFocus()
     expect(first).toBeInvalid()
     expect(last).toBeInvalid()
     expect(first).toHaveAccessibleDescription(/valid range.*page 2/i)
     expect(last).toHaveAccessibleDescription(/valid range.*page 2/i)
+
+    await user.clear(last)
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(first).toBeValid()
+    expect(last).toBeValid()
   }
 
   expect(save).not.toHaveBeenCalled()

@@ -1,4 +1,5 @@
 import { Icon } from '@scratch-pages/ui'
+import { canRestoreFormFocus } from '../src/components/form-focus'
 import type { UseMutationResult } from '@tanstack/react-query'
 import {
   type BookPage,
@@ -13,6 +14,10 @@ import { detail, field, primaryButton, subheading } from './recitation-styles'
 import { buildSchedule } from './schedule'
 
 export type CompletionSave = UseMutationResult<void, Error, CompletedEntry>
+
+function focusRetry(button: HTMLButtonElement | null) {
+  if (button?.form && canRestoreFormFocus(button.form)) button.focus()
+}
 
 function getAction(status: CompletionSave['status']) {
   if (status === 'pending') return 'Saving…'
@@ -114,13 +119,7 @@ export function Recitations({
                     },
                     {
                       onSuccess: () => {
-                        const activeElement = document.activeElement
-
-                        if (
-                          activeElement === document.body ||
-                          form.contains(activeElement)
-                        )
-                          onSaved(record, date)
+                        if (canRestoreFormFocus(form)) onSaved(record, date)
                       },
                     },
                   )
@@ -160,6 +159,7 @@ export function Recitations({
 
                   <button
                     type="submit"
+                    ref={status === 'error' ? focusRetry : undefined}
                     className={primaryButton}
                     disabled={save.isPending}
                     aria-label={`${action} ${label}`}

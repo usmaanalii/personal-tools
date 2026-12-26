@@ -1,11 +1,27 @@
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { onTestFinished, vi } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { server } from '../../src/test-server'
 import App from '../../src/app/app'
 
 export const accountId = '6a494025-4f10-43a2-863a-0d1bbbdb39cb'
 const backend = 'https://study.example.test'
 export const questions = `${backend}/rest/v1/prototype_study_questions`
+
+export function deferChapterRequest() {
+  const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(HttpResponse.error()))
+
+  server.use(
+    http.get(
+      `${backend}/functions/v1/quran-reader/v3/chapters`,
+      () => pending.promise,
+    ),
+  )
+
+  return pending
+}
 
 export function renderStudyLibraryPage(url: string) {
   vi.stubEnv('VITE_SUPABASE_URL', backend)

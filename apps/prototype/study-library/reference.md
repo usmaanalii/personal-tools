@@ -48,6 +48,8 @@ If the browser can’t read the difficulty history, Recall hides the count and d
 
 Reveal each answer and choose **Recalled** or **Try again**. Skip a question if it was removed. The summary counts each question once. Refreshing the same tab resumes the session with the next unrated question. The tab stores question IDs, the practice mode and ratings for your signed-in account. Saved answers and images are loaded from the Study Library.
 
+If the browser saves a rating but loses your place in the session, you may see the same question again after a refresh. When Recall finds the original rating, it uses that rating for the summary and **Difficult questions**, even if another review fails to load.
+
 **Review due questions** starts with the oldest due date. You can still start manual recall at any time. On any session, **Recalled** advances through 1, 3, 7, 14 and then 30 calendar days. **Try again** makes the question due tomorrow and restarts the sequence. **Skip** keeps its existing review date. The summary shows the next date and the rating that set it. Reviews become due at local midnight. This browser keeps the review history per account, so the schedule is available when you reopen Recall here.
 
 ## Memorisation maps and transitions

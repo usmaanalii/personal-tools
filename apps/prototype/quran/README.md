@@ -23,6 +23,7 @@
 
 1. Tap the magnifying glass in the top bar. Enter `1:3` and submit. **Read** opens at the highlighted verse.
 2. For a text search, enter an Arabic or English phrase instead. Tap a result to read it. Tap the magnifying glass again to return to the results.
+3. Tap **Next results** for more matches. If a page expires or repeats, tap **Retry search** to start again with the same phrase.
 
 ## Look up a word
 

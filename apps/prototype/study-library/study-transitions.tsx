@@ -1,4 +1,5 @@
 import { Button, Input } from '@scratch-pages/ui'
+import { canRestoreFormFocus } from '../src/components/form-focus'
 import { useState, useRef, type FormEvent } from 'react'
 import { getChapters } from '../src/features/quran/quran-api'
 import { z } from 'zod'
@@ -85,6 +86,9 @@ export function StudyTransitions({
 
   async function addTransition(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
+    if (busy) return
+
     setDuplicate(false)
     const form = event.currentTarget
     const data = new FormData(form)
@@ -109,22 +113,29 @@ export function StudyTransitions({
     }
 
     const chapter = chapters.find(({ id }) => id === start.surah)
+    const restoreFocus = canRestoreFormFocus(form)
+    const invalidInput = restoreFocus ? startInput.current : null
 
     if (!chapter || start.start > chapter.verses) {
       setError('Enter a valid aayah in this Surah.')
-      startInput.current?.focus()
+
+      invalidInput?.focus()
+
       return
     }
 
     if (start.start === chapter.verses) {
       setError('This is the final aayah of the Surah. Choose an earlier aayah.')
-      startInput.current?.focus()
+
+      invalidInput?.focus()
+
       return
     }
 
     const passage = { ...start, end: start.start + 1 }
 
-    if (save({ passage })) focusReview.current = formatPassage(passage)
+    if (save({ passage }) && restoreFocus)
+      focusReview.current = formatPassage(passage)
   }
 
   async function startReview(item: Transition) {
@@ -196,6 +207,7 @@ export function StudyTransitions({
 
             <Input
               ref={startInput}
+              readOnly={busy}
               aria-describedby={error ? 'transition-error' : undefined}
               id="transition-start"
               name="start"
@@ -222,7 +234,9 @@ export function StudyTransitions({
 
           {review.stage === 'cue' && (
             <Button
-              ref={focusReviewButton}
+              ref={(button) => {
+                if (document.activeElement === document.body) button?.focus()
+              }}
               onClick={() => setReview({ ...review, stage: 'revealed' })}
             >
               Reveal next opening

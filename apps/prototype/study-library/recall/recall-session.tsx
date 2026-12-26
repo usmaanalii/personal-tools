@@ -231,7 +231,8 @@ export function StudyRecallSession({
         rating,
         new Date(),
       )
-      setReviews(readStudyReviews(accountId))
+
+      setReviews(readReviews(accountId))
 
       return saved
     } catch {

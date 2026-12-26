@@ -85,7 +85,7 @@ returns its own lookups. To continue a Lane page, pass `include: ['lane']`,
 continuations automatically. Read each section’s status before using its data.
 The existing interactive Reader uses `getVerses` for its full set of indicators.
 
-See the [v3 contract](../architecture/edge-function-contracts.md#quran-reader-v3) for paths and source statuses. An expired search cursor restarts the search at the first page.
+See the [v3 contract](../architecture/edge-function-contracts.md#quran-reader-v3) for paths and source statuses. When a search cursor expires or points back to a page already visited in the same search, **Retry search** starts again at the first page.
 
 ## Data coverage
 

@@ -16,6 +16,7 @@
 2. Under **Surahs**, search for `2` and tap **Al-Baqarah** to see its first word highlighted.
 3. For a specific aayah, open **Find** → **Search Quran**, enter `1:3` and submit. Tap **Open aayah** to see its marker on page 1.
 4. For a text search, enter an Arabic or English phrase. Open a match, then tap **Back to results** to compare others.
+5. Tap **Next results** for more matches. If a page expires or repeats, **Retry search** brings you back to the first page for that phrase.
 
 ![Search Quran with the Open aayah button beside Al-Fātiḥah 1:3](screenshots/search.png)
 

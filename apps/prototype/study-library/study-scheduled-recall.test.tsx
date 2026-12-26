@@ -241,7 +241,7 @@ it('starts with the oldest due question even when manual recall is random', asyn
   expect(screen.getByText(older.answer ?? '')).toBeVisible()
 })
 
-it('keeps the original rating and due date after resubmitting a review', async () => {
+async function resumeUnfinishedReview() {
   const item = buildQuestion()
   server.use(http.get(questions, () => HttpResponse.json([item])))
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -275,12 +275,53 @@ it('keeps the original rating and due date after resubmitting a review', async (
   const { user } = openRecall()
   await user.click(await screen.findByRole('button', { name: 'Reveal answer' }))
 
+  return user
+}
+
+it('keeps the original rating and due date after resubmitting a review', async () => {
+  const user = await resumeUnfinishedReview()
+
   await user.click(screen.getByRole('button', { name: 'Try again' }))
 
   expect(screen.getByText('Recalled: 1')).toBeVisible()
   expect(
     screen.getByText('Question 1 is due 6 January 2026 after Recalled.'),
   ).toBeVisible()
+})
+
+it('counts the saved recall and excludes it from difficult practice when another review cannot load', async () => {
+  const user = await resumeUnfinishedReview()
+  const other = buildQuestion()
+  saveStudyReview(accountId, other.id, 'practice', 'again', new Date())
+  const getItem = Storage.prototype.getItem
+  const blocked = vi
+    .spyOn(Storage.prototype, 'getItem')
+    .mockImplementation(function (this: Storage, key) {
+      if (this === localStorage && key.includes(other.id))
+        throw new DOMException('Storage unavailable', 'SecurityError')
+
+      return getItem.call(this, key)
+    })
+
+  onTestFinished(() => blocked.mockRestore())
+
+  await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Could not save or load review dates',
+  )
+  expect(screen.getByText('Recalled: 1')).toBeVisible()
+  expect(screen.getByText('Try again: 0')).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Practise again' }))
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Choose questions' }),
+    'difficult',
+  )
+
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '0 answered questions available.',
+  )
 })
 
 it('enables scheduled recall at local midnight without reloading the page', async () => {

@@ -1,4 +1,5 @@
 import { Button, Input } from '@scratch-pages/ui'
+import { canRestoreFormFocus } from '../src/components/form-focus'
 import { useState, useRef, type FormEvent } from 'react'
 import { z } from 'zod'
 import {
@@ -93,10 +94,14 @@ export function StudyMemoryMap({
     }
 
     const passage = passages[0]
+    const restoreFocus = canRestoreFormFocus(form)
+    const invalidRange = restoreFocus ? range.current : null
 
     if (!passage || passages.length !== 1) {
       setError('range')
-      range.current?.focus()
+
+      invalidRange?.focus()
+
       return
     }
 
@@ -113,7 +118,7 @@ export function StudyMemoryMap({
 
       localStorage.setItem(key, JSON.stringify(updated))
       setError(undefined)
-      saved.current = true
+      saved.current = restoreFocus
       setSections(updated)
     } catch {
       setError('storage')

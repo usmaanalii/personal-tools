@@ -11,6 +11,7 @@ import { server } from '../src/test-server'
 import type { Chapter } from '../src/features/quran/quran-api'
 import {
   accountId,
+  deferChapterRequest,
   questions,
   renderStudyLibraryPage,
 } from './test-utils/study-library-testing'
@@ -106,6 +107,34 @@ it('appends a section after one saved in another tab', async () => {
   expect(sections[1]).toHaveTextContent(later)
 })
 
+it.each([
+  ['Memorisation map', 'Aayah range', 'Save section', '1:8'],
+  ['Practise transitions', 'Preceding aayah', 'Save transition', '1:7'],
+])(
+  'keeps Page menu focused when %s rejects a delayed reference',
+  async (panel, label, action, value) => {
+    const { user } = renderQuestion()
+    const pending = deferChapterRequest()
+
+    await user.click(await screen.findByText(panel))
+
+    if (panel === 'Memorisation map')
+      await user.type(screen.getByLabelText('Theme'), 'Closing')
+
+    const input = screen.getByLabelText(label)
+    const menu = screen.getByRole('button', { name: 'Page menu' })
+    await user.type(input, value)
+
+    await user.click(screen.getByRole('button', { name: action }))
+    menu.focus()
+    pending.resolve(HttpResponse.json({ items: chapters }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/aayah/)
+    expect(menu).toHaveFocus()
+    expect(input).toHaveValue(value)
+  },
+)
+
 it('keeps the draft editable when the range exceeds the final aayah', async () => {
   const { user } = renderQuestion()
   const theme = 'Closing'
@@ -160,27 +189,23 @@ it('keeps the question visible when its map cannot be read', async () => {
   expect(screen.getByText(question.question)).toBeVisible()
 })
 
-it('keeps the submitted theme, range and cue read-only while checking the Surah', async () => {
+it('locks submitted map fields and preserves Page menu focus when the section saves', async () => {
   const { user } = renderQuestion()
-  const pending = Promise.withResolvers<Response>()
+  const pending = deferChapterRequest()
   const submitted = 'Beginning'
-  server.use(
-    http.get(
-      new URL('/functions/v1/quran-reader/v3/chapters', questions).href,
-      () => pending.promise,
-    ),
-  )
 
   await user.click(await screen.findByText('Memorisation map'))
   const theme = screen.getByLabelText('Theme')
   const range = screen.getByLabelText('Aayah range')
   const cue = screen.getByLabelText('Cue (optional)')
+  const menu = screen.getByRole('button', { name: 'Page menu' })
   await user.type(theme, submitted)
   await user.type(range, '1:1')
 
   await user.click(screen.getByRole('button', { name: 'Save section' }))
 
   try {
+    menu.focus()
     expect(theme).toHaveAttribute('readonly')
     expect(range).toHaveAttribute('readonly')
     expect(cue).toHaveAttribute('readonly')
@@ -189,6 +214,7 @@ it('keeps the submitted theme, range and cue read-only while checking the Surah'
   }
 
   await screen.findByText(submitted)
+  expect(menu).toHaveFocus()
   expect(screen.getByLabelText('Theme')).not.toHaveAttribute('readonly')
 })
 
@@ -257,6 +283,28 @@ it('shows the saved Maryam review result after returning to the explanation', as
   expect(screen.getByText('Last result: Recalled')).toBeVisible()
 })
 
+it('locks the submitted aayah and keeps Page menu focused after saving a transition', async () => {
+  const { user } = renderQuestion()
+  const pending = deferChapterRequest()
+
+  await user.click(await screen.findByText('Practise transitions'))
+  const input = screen.getByLabelText('Preceding aayah')
+  const menu = screen.getByRole('button', { name: 'Page menu' })
+  await user.type(input, '1:2')
+
+  await user.click(screen.getByRole('button', { name: 'Save transition' }))
+  await user.type(input, '3')
+  menu.focus()
+  pending.resolve(HttpResponse.json({ items: chapters }))
+
+  expect(
+    await screen.findByRole('button', { name: 'Review 1:2–3' }),
+  ).toBeVisible()
+  expect(input).toHaveValue('1:2')
+  expect(input).not.toHaveAttribute('readonly')
+  expect(menu).toHaveFocus()
+})
+
 it('keeps the final aayah editable and explains why there is no next opening', async () => {
   const { user } = renderQuestion()
   await user.click(await screen.findByText('Practise transitions'))
@@ -269,6 +317,30 @@ it('keeps the final aayah editable and explains why there is no next opening', a
   expect(start).toHaveFocus()
   expect(start).toHaveValue('١:٧')
   expect(screen.queryByRole('button', { name: /Review 1:7/ })).toBeNull()
+})
+
+it('preserves Page menu focus when a delayed transition cue appears', async () => {
+  const { user } = renderQuestion()
+  const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(HttpResponse.error()))
+
+  server.use(http.get(getQulAssetUrl('p310.json'), () => pending.promise))
+
+  await user.click(await screen.findByText('Practise transitions'))
+  await user.type(screen.getByLabelText('Preceding aayah'), '19:65')
+  await user.click(screen.getByRole('button', { name: 'Save transition' }))
+  const menu = screen.getByRole('button', { name: 'Page menu' })
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Review 19:65–66' }),
+  )
+  menu.focus()
+  pending.resolve(HttpResponse.json(maryam))
+
+  expect(
+    await screen.findByRole('button', { name: 'Reveal next opening' }),
+  ).toBeVisible()
+  expect(menu).toHaveFocus()
 })
 
 it('restores keyboard focus through the review after the transition text loads on retry', async () => {

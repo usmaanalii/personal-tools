@@ -286,6 +286,41 @@ it('replaces the current results after loading the next page', async () => {
   expect(first).not.toBeInTheDocument()
 })
 
+it('offers a fresh first page when Next results points back to an earlier page', async () => {
+  mockSearch((_request, params) => {
+    const cursor = params.get('cursor')
+
+    if (cursor === null) return HttpResponse.json(buildSearchPage(1, 'second'))
+    if (cursor === 'second')
+      return HttpResponse.json(buildSearchPage(2, 'third'))
+    if (cursor === 'third')
+      return HttpResponse.json(buildSearchPage(3, 'second'))
+
+    return new HttpResponse(null, { status: 400 })
+  })
+
+  const { user, input, submit } = renderSearchPanel()
+  await user.type(input, 'mercy')
+  await submit()
+  await user.click(await screen.findByRole('button', { name: 'Next results' }))
+  await screen.findByRole('button', { name: /Al-Fātiḥah 1:3/ })
+
+  await user.click(screen.getByRole('button', { name: 'Next results' }))
+
+  const retry = await screen.findByRole('button', { name: 'Retry search' })
+  expect(
+    screen.queryByRole('button', { name: 'Next results' }),
+  ).not.toBeInTheDocument()
+
+  await user.click(retry)
+
+  expect(
+    await screen.findByRole('button', { name: /Al-Fātiḥah 1:2/ }),
+  ).toBeVisible()
+  expect(input).toHaveValue('mercy')
+  expect(screen.getByRole('button', { name: 'Next results' })).toBeEnabled()
+})
+
 it('shows the requested results after a successful retry', async () => {
   let nextCursorAvailable = false
   mockSearch((_request, params) => {

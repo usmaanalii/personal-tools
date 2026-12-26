@@ -341,6 +341,7 @@ export function useStudyMushaf(
     if (!location) return
 
     const word = location.word
+
     if (alternate) {
       setAlternate({
         ...alternate,
@@ -352,10 +353,12 @@ export function useStudyMushaf(
             !word,
         ),
       })
-    } else {
-      setSelected(word)
-      setSelectedAyah(word ? undefined : location.aayah)
+
+      return
     }
+
+    setSelected(word)
+    setSelectedAyah(word ? undefined : location.aayah)
   }
 
   function restoreSelection({
