@@ -48,7 +48,9 @@ For sheets within 1.5% of the printed aspect ratio, the detector scales word pos
 
 LCD text rendering can leave a thin coloured edge on black letters. To filter those edges, the detector needs at least five pixels of the same mark category in a word, including two side by side on the same row. It can miss marks that are only one pixel wide.
 
-Run `pnpm --filter @scratch-pages/ui build:storybook`, then `pnpm test:catalogue recognition.e2e.ts`. The [browser fixtures](../../apps/prototype/tests/catalogue/recognition.e2e.ts) colour the printed glyphs and capture synthetic PNGs in memory. The word positions are synthetic labels across 17:90–95. No private screenshot is included.
+Run `pnpm --filter @scratch-pages/ui build:storybook`, then `pnpm test:catalogue recognition.e2e.ts`. The [browser fixtures](../../apps/prototype/tests/catalogue/recognition.e2e.ts) colour the printed glyphs and capture synthetic PNG and JPEG images in memory. No private screenshot is included.
+
+The JPEG test covers three light brown peeks and one coral mistake. The detector checks for these lighter shades only on pale backgrounds because black lettering on pink can have coral edges. It may miss light marks on stronger highlights.
 
 | Chromium fixture                                 | Exact word matches | Missed | False |
 | ------------------------------------------------ | -----------------: | -----: | ----: |
@@ -59,6 +61,6 @@ Run `pnpm --filter @scratch-pages/ui build:storybook`, then `pnpm test:catalogue
 
 The samples use red `#d51932`, brown `#875029` and orange `#ed830c` with green, amber, pink and deep red backgrounds. The orange example simulates tashkeel by colouring the top of a glyph. The detector recognises colour at a word position. It cannot distinguish an individual vowel sign or group adjacent words into one event.
 
-On macOS with Playwright mobile emulation at 390 × 844, both engines returned all eight mixed-history labels at both scales. Median time from file change to rendered status over five selections was 6.7 ms in Chromium and 12 ms in WebKit at 358 × 657 pixels. At 1074 × 1971 it was 24.2 ms and 37 ms respectively. Physical phone runtime, real Tarteel colours and crops, dark mode, JPEG compression, other pages and Foundation 1441H remain unverified. Treat every match as a suggestion.
+On macOS with Playwright mobile emulation at 390 × 844, both engines returned all eight mixed-history labels at both scales. Median time from file change to rendered status over five selections was 6.7 ms in Chromium and 12 ms in WebKit at 358 × 657 pixels. At 1074 × 1971 it was 24.2 ms and 37 ms respectively. These timings predate the pale background check. Physical phone runtime, other colour palettes and compression levels, crops, dark mode, other pages and Foundation 1441H remain unverified. Treat every match as a suggestion.
 
 The isolated Storybook browser check observed no requests (including Supabase) or console messages after selection. Local and session storage, IndexedDB listings and Cache Storage names stayed unchanged. It checked cleared canvas pixels and results after discard and simulated cancel and page exit. The replacement check used an unreadable file. These checks cover the experiment, not browser or operating system file history.

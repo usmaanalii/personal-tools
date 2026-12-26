@@ -92,6 +92,37 @@ test('lists the five red mistakes and three brown peeks at their printed words o
   ])
 })
 
+test('lists three light brown peeks and one coral mistake on a pale highlighted JPEG', async ({
+  page,
+}) => {
+  await page.goto(story)
+  const sheet = await colourPage(
+    page,
+    {
+      '17:90:1': '#a47c62',
+      '17:93:19': '#a47c62',
+      '17:93:20': '#ec6965',
+      '17:93:22': '#a47c62',
+    },
+    ['#faf8fa', '#f6f9ce'],
+  )
+
+  const buffer = await sheet.screenshot({ type: 'jpeg', quality: 90 })
+
+  await page.getByLabel('Screenshot', { exact: true }).setInputFiles({
+    name: 'light-ink.jpg',
+    mimeType: 'image/jpeg',
+    buffer,
+  })
+
+  await expect(page.getByRole('listitem')).toHaveText([
+    'Peek · 17:90:1',
+    'Peek · 17:93:19',
+    'Mistake · 17:93:20',
+    'Peek · 17:93:22',
+  ])
+})
+
 test('locates marks across the full sheet between a chapter heading and page number', async ({
   page,
 }) => {
