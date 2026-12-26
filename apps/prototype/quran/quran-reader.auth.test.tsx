@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import App from '../src/app/app'
-import type { Auth, EmailLinkAuth, Session } from '@scratch-pages/auth'
+import {
+  createAuthenticatedSession,
+  type Auth,
+  type EmailLinkAuth,
+  type Session,
+} from '@scratch-pages/auth'
 import type { CallbackResult } from '../src/app/auth-callback'
 import { createSupabaseAuth } from '../src/app/supabase-auth'
 import { server, chapterCatalogueEndpoint } from '../src/test-server'
@@ -125,6 +130,29 @@ it('replaces the prior identity when the active account changes', async () => {
   expect(screen.queryByText('First reader')).not.toBeInTheDocument()
 })
 
+it('keeps Sign out enabled and hides the previous account’s late sign-out error', async ({
+  onTestFinished,
+}) => {
+  const pending = Promise.withResolvers<void>()
+  onTestFinished(() => pending.resolve())
+  const { user, publish } = renderWithSession(
+    createAuthenticatedSession({ id: 'first' }),
+    { path: '/profile/', signOut: () => pending.promise },
+  )
+
+  await user.click(screen.getByRole('button', { name: 'Sign out' }))
+  act(() => publish(createAuthenticatedSession({ id: 'second' })))
+
+  expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled()
+
+  await act(async () => {
+    pending.reject(new Error('First account sign-out failed'))
+  })
+
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled()
+})
+
 it('clears the current identity after signing out from Profile', async () => {
   const { user } = renderWithSession(
     {
@@ -139,6 +167,26 @@ it('clears the current identity after signing out from Profile', async () => {
     screen.getByRole('link', { name: 'Continue to sign in' }),
   ).toBeVisible()
   expect(screen.queryByText('Reader account')).not.toBeInTheDocument()
+})
+
+it('offers Google sign-in without the previous attempt’s error after a session ends', async () => {
+  const { user, publish } = renderWithSession(
+    { status: 'guest' },
+    { signIn: vi.fn().mockRejectedValue(new Error('Sign-in failed')) },
+  )
+
+  await user.click(screen.getByRole('button', { name: 'Sign in with Google' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Could not start sign-in',
+  )
+
+  act(() => publish(createAuthenticatedSession({ id: 'reader' })))
+  await user.click(screen.getByRole('button', { name: 'Sign out' }))
+
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(
+    screen.getByRole('button', { name: 'Sign in with Google' }),
+  ).toBeEnabled()
 })
 
 it('offers a retry when sign-in fails without showing provider details', async ({

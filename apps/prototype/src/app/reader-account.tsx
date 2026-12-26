@@ -31,11 +31,7 @@ const verificationErrors: Readonly<Record<VerificationFailure, string>> = {
     'Too many verification attempts. Wait before requesting a new link from your account.',
 }
 
-type Operation = 'sign-in' | 'sign-out'
-type AccountAction = {
-  readonly operation: Operation
-  readonly status: 'pending' | 'failed'
-}
+type ActionStatus = 'pending' | 'failed'
 
 export type ReaderAuth = Auth & {
   readonly getAccountAccessToken?: (accountId: string) => Promise<string>
@@ -67,7 +63,6 @@ export function ReaderAccount({
   >(deletionCallback ? 'pending' : undefined)
   const [deleted, setDeleted] = useState(false)
   const deletedMessage = useRef<HTMLParagraphElement>(null)
-  const [action, setAction] = useState<AccountAction>()
   const [callbackState, setCallbackState] = useState<
     CallbackResult | 'pending' | undefined
   >(callback ? 'pending' : undefined)
@@ -92,37 +87,6 @@ export function ReaderAccount({
       active = false
     }
   }, [callback])
-  useEffect(() => {
-    function resetRedirect(event: PageTransitionEvent) {
-      if (event.persisted) {
-        setAction((current) =>
-          current?.operation === 'sign-in' ? undefined : current,
-        )
-      }
-    }
-    window.addEventListener('pageshow', resetRedirect)
-    return () => window.removeEventListener('pageshow', resetRedirect)
-  }, [])
-
-  async function run(operation: Operation) {
-    setCallbackState(undefined)
-    setAction({ operation, status: 'pending' })
-    try {
-      if (operation === 'sign-in') {
-        await auth.signIn()
-        return
-      }
-      await auth.signOut()
-      setAction(undefined)
-    } catch {
-      setAction({ operation, status: 'failed' })
-    }
-  }
-
-  const signInState =
-    action?.operation === 'sign-in' ? action.status : undefined
-  const signOutState =
-    action?.operation === 'sign-out' ? action.status : undefined
 
   return (
     <section
@@ -146,44 +110,44 @@ export function ReaderAccount({
                 Account configuration
               </h2>
             )}
-            <Button
-              variant="ghost"
-              size="compact"
-              icon="signOut"
-              disabled={signOutState === 'pending'}
-              onClick={() => void run('sign-out')}
+            <SignedInActions
+              key={session.identity.id}
+              onSignOut={() => {
+                setCallbackState(undefined)
+
+                return auth.signOut()
+              }}
             >
-              Sign out
-            </Button>
-            {auth.deletion && deletionReturn !== 'pending' && (
-              <div
-                className={
-                  profile ? 'mt-4 border-t border-ui-border pt-3' : undefined
-                }
-              >
-                <AccountDeletionDialog
-                  key={session.identity.id}
-                  identity={session.identity}
-                  deletion={auth.deletion}
-                  verifiedIntent={
-                    deletionReturn?.status === 'verified' &&
-                    deletionReturn.accountId === session.identity.id
-                      ? deletionReturn.intent
-                      : undefined
-                  }
-                  onDismiss={() => setDeletionReturn(undefined)}
-                  onDeleted={() => {
-                    setDeletionReturn(undefined)
-                    setDeleted(true)
-                  }}
-                  disabled={signOutState === 'pending'}
-                />
-              </div>
-            )}
-            {signOutState === 'pending' && <p role="status">Signing out…</p>}
-            {signOutState === 'failed' && (
-              <p role="alert">Could not sign out. Try again.</p>
-            )}
+              {(pending) =>
+                auth.deletion &&
+                deletionReturn !== 'pending' && (
+                  <div
+                    className={
+                      profile
+                        ? 'mt-4 border-t border-ui-border pt-3'
+                        : undefined
+                    }
+                  >
+                    <AccountDeletionDialog
+                      identity={session.identity}
+                      deletion={auth.deletion}
+                      verifiedIntent={
+                        deletionReturn?.status === 'verified' &&
+                        deletionReturn.accountId === session.identity.id
+                          ? deletionReturn.intent
+                          : undefined
+                      }
+                      onDismiss={() => setDeletionReturn(undefined)}
+                      onDeleted={() => {
+                        setDeletionReturn(undefined)
+                        setDeleted(true)
+                      }}
+                      disabled={pending}
+                    />
+                  </div>
+                )
+              }
+            </SignedInActions>
           </>
         )}
         {deletionReturn === 'pending' && (
@@ -212,43 +176,125 @@ export function ReaderAccount({
           </p>
         )}
         {session?.status === 'guest' && callbackState !== 'pending' && (
-          <>
-            {!emailConfirmed && (
-              <Button
-                variant="ghost"
-                size="compact"
-                className="max-w-full"
-                disabled={signInState === 'pending'}
-                onClick={() => void run('sign-in')}
-              >
-                <img
-                  className="h-auto min-w-0"
-                  src={googleSignInArtwork}
-                  width={180}
-                  height={40}
-                  alt="Sign in with Google"
-                />
-              </Button>
-            )}
-            {signInState === 'pending' && (
-              <p role="status">Opening Google sign-in…</p>
-            )}
-            {signInState === 'failed' && (
-              <p role="alert">Could not start sign-in. Try again.</p>
-            )}
-            {auth.requestEmailLink && (
-              <EmailLinkForm
-                requestLink={auth.requestEmailLink}
-                disabled={signInState === 'pending'}
-                presentation={
-                  presentation === 'sign-in' ? 'inline' : 'disclosure'
-                }
-                confirmation={emailConfirmation}
-              />
-            )}
-          </>
+          <GuestActions
+            auth={auth}
+            presentation={presentation}
+            emailConfirmed={emailConfirmed}
+            emailConfirmation={emailConfirmation}
+            onStart={() => setCallbackState(undefined)}
+          />
         )}
       </div>
     </section>
+  )
+}
+
+function GuestActions({
+  auth,
+  presentation,
+  emailConfirmed,
+  emailConfirmation,
+  onStart,
+}: Omit<ComponentProps<typeof ReaderAccount>, 'session'> & {
+  readonly onStart: () => void
+}) {
+  const [signInState, setSignInState] = useState<ActionStatus>()
+
+  useEffect(() => {
+    function resetRedirect(event: PageTransitionEvent) {
+      if (event.persisted) setSignInState(undefined)
+    }
+
+    window.addEventListener('pageshow', resetRedirect)
+
+    return () => window.removeEventListener('pageshow', resetRedirect)
+  }, [])
+
+  async function signIn() {
+    onStart()
+    setSignInState('pending')
+
+    try {
+      await auth.signIn()
+    } catch {
+      setSignInState('failed')
+    }
+  }
+
+  return (
+    <>
+      {!emailConfirmed && (
+        <Button
+          variant="ghost"
+          size="compact"
+          className="max-w-full"
+          disabled={signInState === 'pending'}
+          onClick={() => void signIn()}
+        >
+          <img
+            className="h-auto min-w-0"
+            src={googleSignInArtwork}
+            width={180}
+            height={40}
+            alt="Sign in with Google"
+          />
+        </Button>
+      )}
+      {signInState === 'pending' && (
+        <p role="status">Opening Google sign-in…</p>
+      )}
+      {signInState === 'failed' && (
+        <p role="alert">Could not start sign-in. Try again.</p>
+      )}
+      {auth.requestEmailLink && (
+        <EmailLinkForm
+          requestLink={auth.requestEmailLink}
+          disabled={signInState === 'pending'}
+          presentation={presentation === 'sign-in' ? 'inline' : 'disclosure'}
+          confirmation={emailConfirmation}
+        />
+      )}
+    </>
+  )
+}
+
+function SignedInActions({
+  onSignOut,
+  children,
+}: {
+  readonly onSignOut: Auth['signOut']
+  readonly children: (pending: boolean) => React.ReactNode
+}) {
+  const [status, setStatus] = useState<ActionStatus>()
+  const pending = status === 'pending'
+
+  async function signOut() {
+    setStatus('pending')
+
+    try {
+      await onSignOut()
+      setStatus(undefined)
+    } catch {
+      setStatus('failed')
+    }
+  }
+
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="compact"
+        icon="signOut"
+        disabled={pending}
+        onClick={() => void signOut()}
+      >
+        Sign out
+      </Button>
+      {children(pending)}
+      {pending && <p role="status">Signing out…</p>}
+      {status === 'failed' && (
+        <p role="alert">Could not sign out. Try again.</p>
+      )}
+    </>
   )
 }
