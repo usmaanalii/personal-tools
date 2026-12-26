@@ -1,4 +1,5 @@
 import {
+  vocabularyBatchLimit,
   VocabularyLearnedWordSchema,
   vocabularyLearnedWordsPath,
   type VocabularyLibraryQuery,
@@ -9,13 +10,16 @@ import {
   VocabularyStatusResponseSchema,
 } from '@scratch-pages/api-contracts/quran-vocabulary'
 import { ProblemDetailsSchema } from '@scratch-pages/api-contracts/error'
-import { getSupabaseConfig } from '../src/app/supabase-config'
+import type { SupabaseConfig } from '../src/app/supabase-config'
 
 export class VocabularyRemovalChangedError extends Error {}
 export class VocabularySessionExpiredError extends Error {}
 export class VocabularyLibraryCursorError extends Error {}
 
-export function createLearningClient(getToken: () => Promise<string>) {
+export function createLearningClient(
+  config: SupabaseConfig,
+  getToken: () => Promise<string>,
+) {
   async function request({
     method,
     path,
@@ -27,8 +31,6 @@ export function createLearningClient(getToken: () => Promise<string>) {
     readonly body?: unknown
     readonly signal?: AbortSignal
   }): Promise<unknown> {
-    const config = getSupabaseConfig()
-
     if (!config) throw new Error('Vocabulary service is unavailable.')
 
     signal?.throwIfAborted()
@@ -99,14 +101,39 @@ export function createLearningClient(getToken: () => Promise<string>) {
       )
     },
     async getPageStatus(occurrences: readonly string[], signal: AbortSignal) {
-      return VocabularyStatusResponseSchema.parse(
-        await request({
-          method: 'POST',
-          path: '/status',
-          body: { occurrences },
-          signal,
+      signal.throwIfAborted()
+      const batches = Array.from(
+        { length: Math.ceil(occurrences.length / vocabularyBatchLimit) },
+        (_, index) =>
+          occurrences.slice(
+            index * vocabularyBatchLimit,
+            (index + 1) * vocabularyBatchLimit,
+          ),
+      )
+
+      const pages = await Promise.all(
+        batches.map(async (batch) => {
+          const { items } = VocabularyStatusResponseSchema.parse(
+            await request({
+              method: 'POST',
+              path: '/status',
+              body: { occurrences: batch },
+              signal,
+            }),
+          )
+
+          const statuses = new Map(
+            items.map(({ occurrence, status }) => [occurrence, status]),
+          )
+
+          return batch.map((occurrence): (typeof items)[number] => ({
+            occurrence,
+            status: statuses.get(occurrence) ?? 'unresolved',
+          }))
         }),
-      ).items
+      )
+
+      return pages.flat()
     },
     async learn(occurrence: string) {
       return VocabularyLearnedWordSchema.parse(
