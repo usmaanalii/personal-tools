@@ -115,22 +115,30 @@ test('locates marks across the full sheet between a chapter heading and page num
   ])
 })
 
-test('reports successful alignment with no coloured marks on a full page with only history', async ({
-  page,
-}) => {
-  await page.goto(story)
-  const buffer = await captureFullPage(page, {})
-
-  await page.getByLabel('Screenshot', { exact: true }).setInputFiles({
-    name: 'history.png',
-    mimeType: 'image/png',
-    buffer,
+test.describe('high-resolution phone screenshot', () => {
+  test.use({
+    viewport: { width: 393, height: 852 },
+    deviceScaleFactor: 3,
+    isMobile: true,
   })
 
-  await expect(page.getByRole('status')).toHaveText(
-    'Page aligned. No coloured marks detected.',
-  )
-  await expect(page.getByRole('listitem')).toHaveCount(0)
+  test('reports successful alignment with no coloured marks on a full page with only history', async ({
+    page,
+  }) => {
+    await page.goto(story)
+    const buffer = await captureFullPage(page, {})
+
+    await page.getByLabel('Screenshot', { exact: true }).setInputFiles({
+      name: 'history.png',
+      mimeType: 'image/png',
+      buffer,
+    })
+
+    await expect(page.getByRole('status')).toHaveText(
+      'Page aligned. No coloured marks detected.',
+    )
+    await expect(page.getByRole('listitem')).toHaveCount(0)
+  })
 })
 
 test('finds an orange tashkeel mark on a reduced page', async ({ page }) => {

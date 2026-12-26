@@ -68,7 +68,7 @@ function getTextCentres({ data, width, height }: ImageData) {
   })
 
   // Bridge gaps within a line, then ignore short bands such as the page number.
-  const gap = width * 0.035
+  const gap = width * 0.025
   const starts = rows.filter(
     (y, index) => y - (rows[index - 1] ?? -height) > gap,
   )
