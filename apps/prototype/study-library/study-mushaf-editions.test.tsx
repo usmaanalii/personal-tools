@@ -10,7 +10,7 @@ import {
   buildFontResponse,
 } from '../src/features/mushaf/mushaf.test-data'
 import { server } from '../src/test-server'
-import type { StudyQuestion } from './study-question-client'
+import { questionSchema, type StudyQuestion } from './study-question-client'
 import { buildQuestion } from './test-utils/study-recall-testing'
 import {
   questions,
@@ -442,6 +442,27 @@ it('returns to the Foundation origin after checking the aayah in QUL without an 
   ).toBeVisible()
 })
 
+it('returns focus to Add Mushaf location after removing the last extra location', async () => {
+  serveStudyEditions()
+  server.use(http.get(questions, () => HttpResponse.json([])))
+  const { user } = renderStudyLibraryPage('/study-library/?page=3')
+  await user.click(await screen.findByRole('button', { name: 'إِنَّ' }))
+  const add = screen.getByRole('button', { name: 'Add Mushaf location' })
+  await user.click(add)
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Mushaf source' }),
+    'quran-com',
+  )
+  await user.click(await screen.findByRole('button', { name: 'ٱلَّذِينَ' }))
+
+  await user.click(screen.getByRole('button', { name: /Remove location/ }))
+
+  expect(
+    screen.queryByRole('list', { name: 'Additional Mushaf locations' }),
+  ).not.toBeInTheDocument()
+  expect(add).toHaveFocus()
+})
+
 it('adds locations through a labelled icon and reopens each word on its saved edition and page', async () => {
   serveStudyEditions()
   const rows: StudyQuestion[] = []
@@ -470,7 +491,7 @@ it('adds locations through a labelled icon and reopens each word on its saved ed
     ),
     http.get(questions, () => HttpResponse.json(rows)),
     http.post(questions, async ({ request }) => {
-      rows.push((await request.json()) as StudyQuestion)
+      rows.push(questionSchema.parse(await request.json()))
       return new HttpResponse(null, { status: 201 })
     }),
   )
@@ -532,6 +553,11 @@ it('adds locations through a labelled icon and reopens each word on its saved ed
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Enter valid aayahs or ranges',
   )
+  expect(references).toBeInvalid()
+  expect(references).toHaveAccessibleDescription(
+    /separated by commas.*Enter valid aayahs or ranges/,
+  )
+  expect(references).toHaveFocus()
   expect(question).toHaveValue(title)
   expect(within(additions).getAllByRole('listitem')).toHaveLength(2)
   expect(rows).toHaveLength(0)

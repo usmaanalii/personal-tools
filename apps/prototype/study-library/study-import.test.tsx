@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { server } from '../src/test-server'
 import { chapters } from '../quran/quran-fixtures.test-data'
 import {
@@ -85,8 +85,9 @@ it('previews and edits a pasted answer before saving it once across a replay', a
   expect(screen.getByText('Supplied citation · Unchecked')).toBeVisible()
 })
 
-it('previews only the uniquely matched Mushaf position and saves unresolved references unlinked', async () => {
+it('loads the chapter catalogue once to preview matches and save unresolved references unlinked', async () => {
   mockPageFontAndGetRegistry()
+  const catalogue = vi.fn(() => HttpResponse.json({ items: chapters }))
   const question = 'Where does this expression appear?'
   const rows: unknown[] = []
   const entry = {
@@ -116,7 +117,7 @@ it('previews only the uniquely matched Mushaf position and saves unresolved refe
     }),
     http.get(
       'https://study.example.test/functions/v1/quran-reader/v3/chapters',
-      () => HttpResponse.json({ items: chapters }),
+      catalogue,
     ),
     http.get(getQulAssetUrl('p1.json'), () =>
       HttpResponse.json({
@@ -150,6 +151,7 @@ it('previews only the uniquely matched Mushaf position and saves unresolved refe
   const positions = await screen.findByRole('list', {
     name: 'Mushaf positions',
   })
+  expect(catalogue).toHaveBeenCalledTimes(1)
   expect(
     within(positions).getByText(/QUL 1421H · Page 1 · Word 1/u),
   ).toBeVisible()

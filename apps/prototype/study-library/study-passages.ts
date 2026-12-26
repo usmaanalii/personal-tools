@@ -79,7 +79,11 @@ export function parseStudyPassage(text: string) {
   }).data
 }
 
-export async function confirmPassages(text: string, signal: AbortSignal) {
+export async function confirmPassages(
+  text: string,
+  signal: AbortSignal,
+  catalogue?: ReturnType<typeof getChapters>,
+) {
   if (!text.trim()) return []
 
   const passages = text.split(/[,،\n]/u).map(parseStudyPassage)
@@ -87,7 +91,7 @@ export async function confirmPassages(text: string, signal: AbortSignal) {
   const invalid = 'Enter valid aayahs or ranges, such as 20:112 or 20:118–119.'
   if (confirmed.length !== passages.length) throw new RangeError(invalid)
 
-  const chapters = await getChapters(signal)
+  const chapters = await (catalogue ?? getChapters(signal))
   if (
     confirmed.some(
       ({ surah, end }) =>

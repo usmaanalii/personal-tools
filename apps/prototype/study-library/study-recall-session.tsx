@@ -44,6 +44,14 @@ const reviewDateFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
 })
 
+function getReviewStatus(dueCount: number, nextReview: string | undefined) {
+  if (dueCount === 1) return '1 question due for review.'
+  if (dueCount > 1) return `${dueCount} questions due for review.`
+  if (!nextReview) return 'No questions are scheduled yet.'
+
+  return `Next review is ${reviewDateFormatter.format(new Date(nextReview))}.`
+}
+
 function readReviews(accountId: string) {
   try {
     return readStudyReviews(accountId)
@@ -521,14 +529,10 @@ export function StudyRecallSession({
       )}
       {queue.length === 0 && answered.length > 0 && (
         <>
-          {!questionId && (
+          {!questionId && reviews && (
             <div className="grid gap-2">
               <p id={dueStatusId} aria-live="polite">
-                {dueQuestions.length > 0
-                  ? `${dueQuestions.length} ${dueQuestions.length === 1 ? 'question' : 'questions'} due for review.`
-                  : nextReview
-                    ? `Next review is ${reviewDateFormatter.format(new Date(nextReview))}.`
-                    : 'No questions are scheduled yet.'}
+                {getReviewStatus(dueQuestions.length, nextReview)}
               </p>
               <Button
                 icon="play"

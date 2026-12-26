@@ -182,12 +182,15 @@ function AccountStudy({
   } = useQuery(questionList, queryClient)
   const loadFailed = !questions && !!listError
   const [removed, setRemoved] = useState<StudyQuestion>()
-  const [removalStatus, setRemovalStatus] = useState<
-    'idle' | 'removing' | 'failed'
-  >('idle')
+  const [removal, setRemoval] = useState<{
+    readonly id: StudyQuestion['id']
+    readonly status: 'removing' | 'failed'
+  }>()
   const [undoStatus, setUndoStatus] = useState<'idle' | 'restoring' | 'failed'>(
     'idle',
   )
+  const changingQuestions =
+    removal?.status === 'removing' || undoStatus === 'restoring'
   const undoButton = useRef<HTMLButtonElement>(null)
   const notesHeading = useRef<HTMLHeadingElement>(null)
   const [favouriteStatus, setFavouriteStatus] = useState<
@@ -246,12 +249,18 @@ function AccountStudy({
   const directQuestion = directView
     ? questions?.find(({ id }) => id === requestedQuestion)
     : undefined
-  const detail = comparison?.openedId
-    ? questions?.find(({ id }) => id === comparison.openedId)
-    : open
-      ? questions?.find(({ id }) => id === open.id)
-      : directQuestion
+  const openedId = comparison?.openedId ?? open?.id
+  const detail = openedId
+    ? questions?.find(({ id }) => id === openedId)
+    : directQuestion
   const detailId = detail?.id
+  const removalStatus =
+    removal && removal.id === detailId ? removal.status : 'idle'
+  const removalLabel = {
+    removing: 'Removing…',
+    failed: 'Retry removal',
+    idle: 'Remove question',
+  }[removalStatus]
   const parent = detail?.parent_id
     ? questions?.find(({ id }) => id === detail.parent_id)
     : undefined
@@ -259,6 +268,8 @@ function AccountStudy({
     ? questions?.filter(({ parent_id }) => parent_id === detail.id)
     : undefined
   const shownPage = alternate?.number ?? page
+  const activeWord = alternate ? alternate.word : selected
+  const alternateAyah = alternate?.word ? undefined : alternate?.aayah
   const shownEdition = alternate?.source.edition ?? 'qul-1421h'
   const shownChoice = shownEdition === 'qul-1421h' ? 'tarteel' : 'quran-com'
   const otherChoice = shownChoice === 'tarteel' ? 'quran-com' : 'tarteel'
@@ -285,7 +296,6 @@ function AccountStudy({
       return
     }
 
-    const activeWord = alternate ? alternate.word : selected
     const originalWord = visibleWords.find(({ ref }) => ref === activeWord)
     const startingReference = activeWord ?? visibleWords[0]?.ref
     const aayah =
@@ -436,7 +446,6 @@ function AccountStudy({
 
   useEffect(() => {
     setFavouriteStatus('idle')
-    setRemovalStatus('idle')
     if (comparison?.openedId) {
       const frame = requestAnimationFrame(() => detailHeading.current?.focus())
 
@@ -449,7 +458,8 @@ function AccountStudy({
   }, [detailId, comparison?.openedId])
 
   useEffect(() => {
-    if (removed) undoButton.current?.focus()
+    if (removed && document.activeElement === document.body)
+      undoButton.current?.focus()
   }, [removed])
 
   async function reviewQuestion(
@@ -711,7 +721,7 @@ function AccountStudy({
     const signal = lifetime.current?.signal
     if (!signal) return
 
-    setRemovalStatus('removing')
+    setRemoval({ id: question.id, status: 'removing' })
 
     try {
       const deleted = await client.remove(question.id, signal)
@@ -721,8 +731,9 @@ function AccountStudy({
         rows?.filter(({ id }) => id !== question.id),
       )
       setRemoved(deleted)
+      setRemoval(undefined)
       setUndoStatus('idle')
-      setOpen(undefined)
+      setOpen((current) => (current?.id === question.id ? undefined : current))
 
       if (directView) {
         setDirectView(false)
@@ -734,7 +745,7 @@ function AccountStudy({
       if (signal.aborted) return
 
       if (error instanceof StudySessionExpiredError) setSessionExpired(true)
-      else setRemovalStatus('failed')
+      else setRemoval({ id: question.id, status: 'failed' })
     }
   }
 
@@ -751,6 +762,7 @@ function AccountStudy({
       if (signal.aborted) return
 
       setRemoved(undefined)
+      setUndoStatus('idle')
       requestAnimationFrame(() => notesHeading.current?.focus())
     } catch (error) {
       if (signal.aborted) return
@@ -810,15 +822,15 @@ function AccountStudy({
     return (
       <>
         {navigation}
-        {questions ? (
+        {questions && (
           <StudyRecallSession
             accountId={accountId}
             questionId={requestedQuestion}
             questions={questions}
           />
-        ) : loadFailed ? (
-          <p role="alert">Could not load your saved questions.</p>
-        ) : (
+        )}
+        {loadFailed && <p role="alert">Could not load your saved questions.</p>}
+        {!questions && !loadFailed && (
           <p role="status">Loading your questions…</p>
         )}
       </>
@@ -947,22 +959,8 @@ function AccountStudy({
             source={alternate?.source}
             onPageReady={setVisiblePage}
             arrowKeyNavigation
-            highlightedWords={
-              alternate
-                ? alternate.word
-                  ? [alternate.word]
-                  : []
-                : selected
-                  ? [selected]
-                  : []
-            }
-            highlightedAyah={
-              alternate
-                ? alternate.word
-                  ? undefined
-                  : alternate.aayah
-                : selectedAyah
-            }
+            highlightedWords={activeWord ? [activeWord] : []}
+            highlightedAyah={alternate ? alternateAyah : selectedAyah}
             onWordElement={focusOriginalWord}
             onWordActivate={captureWord}
           />
@@ -1047,13 +1045,15 @@ function AccountStudy({
                         )
                       }
                     },
-                    onRemove: (key) =>
+                    onRemove: (key) => {
                       setDraft({
                         ...draft,
                         locations: draft.locations.filter(
                           (passage) => studyPassageKey(passage) !== key,
                         ),
-                      }),
+                      })
+                      addLocationButton.current?.focus()
+                    },
                   }
                 : undefined
             }
@@ -1239,7 +1239,7 @@ function AccountStudy({
             size="compact"
             variant="ghost"
             ref={undoButton}
-            disabled={undoStatus === 'restoring'}
+            disabled={changingQuestions}
             onClick={() => void undoRemoval()}
           >
             {undoStatus === 'restoring' ? 'Restoring…' : 'Undo removal'}
@@ -1504,14 +1504,10 @@ function AccountStudy({
             icon={removalStatus === 'failed' ? 'retry' : undefined}
             variant="ghost"
             size="compact"
-            disabled={removalStatus === 'removing'}
+            disabled={changingQuestions}
             onClick={() => void removeQuestion(detail)}
           >
-            {removalStatus === 'removing'
-              ? 'Removing…'
-              : removalStatus === 'failed'
-                ? 'Retry removal'
-                : 'Remove question'}
+            {removalLabel}
           </Button>
           {removalStatus === 'failed' && (
             <p role="alert">Could not remove question. Try again.</p>

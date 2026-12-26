@@ -50,7 +50,7 @@ function renderQuestion(question = buildQuestion()) {
 }
 
 it('reopens the question’s RTL map in the order sections were added', async () => {
-  const question = buildQuestion({ page: 1, edition: null, surah: 1, aayah: 6 })
+  const question = buildQuestion({ passages: [{ surah: 1, start: 6, end: 6 }] })
   const { user, unmount } = renderQuestion(question)
   const first = 'الدعاء'
   const second = 'الحمد'

@@ -120,9 +120,12 @@ export async function locateStudyAayah(
       const next =
         getAayahReference(high.ref) === aayah &&
         position > Number(high.ref.split(':')[2])
-      const adjacent = previous ? number - 1 : next ? number + 1 : number
-      if (adjacent === number || adjacent < 1 || adjacent > source.pageCount)
-        return page
+
+      if (!previous && !next) return page
+
+      const adjacent = previous ? number - 1 : number + 1
+
+      if (adjacent < 1 || adjacent > source.pageCount) return page
 
       const continuation = await source.load(adjacent, signal, false)
       signal.throwIfAborted()

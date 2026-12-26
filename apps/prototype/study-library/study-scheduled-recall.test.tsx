@@ -24,6 +24,36 @@ beforeEach(() => {
   )
 })
 
+it('keeps manual recall available without claiming an empty schedule when review dates cannot load', async () => {
+  const item = buildQuestion()
+  server.use(http.get(questions, () => HttpResponse.json([item])))
+  saveStudyReview(accountId, item.id, 'practice', 'again', new Date())
+  const getItem = Storage.prototype.getItem
+  const blocked = vi
+    .spyOn(Storage.prototype, 'getItem')
+    .mockImplementation(function (this: Storage, key) {
+      if (this === localStorage)
+        throw new DOMException('Storage unavailable', 'SecurityError')
+
+      return getItem.call(this, key)
+    })
+
+  onTestFinished(() => blocked.mockRestore())
+
+  const { user } = openRecall()
+
+  expect(
+    await screen.findByText(/Could not save or load review dates/),
+  ).toBeVisible()
+  expect(
+    screen.queryByText('No questions are scheduled yet.'),
+  ).not.toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Start recall' }))
+
+  expect(screen.getByRole('button', { name: 'Reveal answer' })).toBeEnabled()
+})
+
 it('offers a previously rated question for scheduled review on its due date', async () => {
   const item = buildQuestion({ answer: 'Explanation scheduled for tomorrow.' })
   server.use(http.get(questions, () => HttpResponse.json([item])))

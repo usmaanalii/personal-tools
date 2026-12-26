@@ -74,7 +74,7 @@ const contentSchema = z.object({
 
 export type QuestionContent = z.infer<typeof contentSchema>
 
-const questionSchema = contentSchema.extend({
+export const questionSchema = contentSchema.extend({
   id: z.uuid(),
   parent_id: z.uuid().nullish(),
   answer_revision: z.uuid().optional(),
@@ -141,6 +141,17 @@ type QuestionRequest =
 export class StudySessionExpiredError extends Error {}
 export class StudyAnswerChangedError extends Error {}
 
+function buildQuestionBody(operation: QuestionRequest, accountId: string) {
+  if (operation.method === 'PATCH') return operation.changes
+  if (operation.method !== 'POST') return undefined
+
+  return {
+    ...operation.question,
+    answer_revision: undefined,
+    user_id: accountId,
+  }
+}
+
 export function createStudyQuestionClient(
   accountId: string,
   getToken: () => Promise<string>,
@@ -185,16 +196,7 @@ export function createStudyQuestionClient(
     if (operation.method === 'PATCH' && operation.revision)
       url.searchParams.set('answer_revision', `eq.${operation.revision}`)
 
-    const body =
-      operation.method === 'POST'
-        ? {
-            ...operation.question,
-            answer_revision: undefined,
-            user_id: accountId,
-          }
-        : operation.method === 'PATCH'
-          ? operation.changes
-          : undefined
+    const body = buildQuestionBody(operation, accountId)
 
     const response = await fetch(url, {
       method: operation.method,

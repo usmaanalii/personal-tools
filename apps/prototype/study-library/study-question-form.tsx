@@ -77,9 +77,22 @@ export function StudyQuestionForm({
     readonly wholeAayah: boolean
   }>()
   const [reading, setReading] = useState(false)
-  const [error, setError] = useState<string>()
+  const [error, setError] = useState<{
+    readonly field?: 'question' | 'description' | 'image' | 'passages'
+    readonly message: string
+  }>()
   const disabled = busy || reading
   const fieldsDisabled = disabled || Boolean(submitted)
+  const action = followUp ? 'Save follow-up' : 'Save question'
+  const saveLabel = saveFailed ? 'Retry save' : action
+
+  useEffect(() => {
+    if (disabled || !error?.field) return
+
+    const field = questionInput.current?.form?.elements.namedItem(error.field)
+
+    if (field instanceof HTMLInputElement) field.focus()
+  }, [error, disabled])
 
   useEffect(() => {
     questionInput.current?.focus()
@@ -99,8 +112,13 @@ export function StudyQuestionForm({
       ? String(fields.get('description') ?? '').trim()
       : null
 
-    if (!question || imageDescription === '') {
-      setError(!question ? 'Enter a question.' : 'Describe the image.')
+    if (!question) {
+      setError({ field: 'question', message: 'Enter a question.' })
+      return
+    }
+
+    if (imageDescription === '') {
+      setError({ field: 'description', message: 'Describe the image.' })
       return
     }
 
@@ -114,8 +132,20 @@ export function StudyQuestionForm({
         String(fields.get('passages') ?? ''),
         controller.signal,
       )
-      const imageData = file ? await readStudyImage(file) : null
-      if (controller.signal.aborted) return
+      const imageData = file
+        ? await readStudyImage(file).catch((cause: unknown) => {
+            setError({
+              field: 'image',
+              message:
+                cause instanceof Error
+                  ? cause.message
+                  : 'Could not read the image.',
+            })
+            return undefined
+          })
+        : null
+
+      if (controller.signal.aborted || imageData === undefined) return
 
       const content = {
         question,
@@ -128,9 +158,13 @@ export function StudyQuestionForm({
       const outcome = await onSave(content, wholeAayah)
       if (outcome === 'review') setSubmitted(undefined)
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : 'Could not read the image.',
-      )
+      setError({
+        ...(cause instanceof RangeError && { field: 'passages' }),
+        message:
+          cause instanceof Error
+            ? cause.message
+            : 'Could not validate the question.',
+      })
     } finally {
       setReading(false)
     }
@@ -208,7 +242,12 @@ export function StudyQuestionForm({
           id="study-passages"
           name="passages"
           dir="auto"
-          aria-describedby="study-passages-help"
+          aria-invalid={error?.field === 'passages'}
+          aria-describedby={
+            error?.field === 'passages'
+              ? 'study-passages-help study-field-error'
+              : 'study-passages-help'
+          }
           disabled={fieldsDisabled}
         />
         <small id="study-passages-help">
@@ -226,6 +265,10 @@ export function StudyQuestionForm({
           id="study-question"
           name="question"
           ref={questionInput}
+          aria-invalid={error?.field === 'question'}
+          aria-describedby={
+            error?.field === 'question' ? 'study-field-error' : undefined
+          }
           dir="auto"
           maxLength={questionLimit}
           required
@@ -248,9 +291,15 @@ export function StudyQuestionForm({
         <label htmlFor="study-image">Private image (optional)</label>
         <input
           id="study-image"
+          name="image"
           type="file"
           accept={imageTypes.join(',')}
-          aria-describedby="study-image-limit"
+          aria-invalid={error?.field === 'image'}
+          aria-describedby={
+            error?.field === 'image'
+              ? 'study-image-limit study-field-error'
+              : 'study-image-limit'
+          }
           className="w-full"
           disabled={fieldsDisabled}
           onChange={(event) => setFile(event.currentTarget.files?.[0])}
@@ -263,6 +312,10 @@ export function StudyQuestionForm({
           <Input
             id="study-image-description"
             name="description"
+            aria-invalid={error?.field === 'description'}
+            aria-describedby={
+              error?.field === 'description' ? 'study-field-error' : undefined
+            }
             dir="auto"
             maxLength={imageDescriptionLimit}
             required
@@ -270,7 +323,11 @@ export function StudyQuestionForm({
           />
         </div>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p id="study-field-error" role="alert">
+          {error.message}
+        </p>
+      )}
       {saveFailed && (
         <p role="alert">Could not save your question. Try again.</p>
       )}
@@ -282,13 +339,7 @@ export function StudyQuestionForm({
           ref={retryButton}
           disabled={disabled || locationPicker?.active}
         >
-          {disabled
-            ? 'Saving…'
-            : saveFailed
-              ? 'Retry save'
-              : followUp
-                ? 'Save follow-up'
-                : 'Save question'}
+          {disabled ? 'Saving…' : saveLabel}
         </Button>
         <Button
           icon="close"

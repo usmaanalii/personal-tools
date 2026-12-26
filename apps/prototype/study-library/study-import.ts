@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { getChapters } from '../src/features/quran/quran-api'
 import { createQulSource } from '../src/features/mushaf/mushaf-pages'
 import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
 import { getQulPassagePage } from '../src/features/mushaf/qul-passage-page'
@@ -100,14 +101,17 @@ export async function getImportPositions(
   entry: ImportEntry,
   signal: AbortSignal,
 ) {
+  if (!entry.references.length) return []
+
   const source = createQulSource()
   const pages = new Map<number, ReturnType<typeof source.loadWords>>()
+  const catalogue = getChapters(signal)
 
   return Promise.all(
     entry.references.map(
       async ({ range, word, occurrence }, index): Promise<ImportPosition> => {
         const input = { reference: range, word }
-        const [passage] = await confirmPassages(range, signal).catch(
+        const [passage] = await confirmPassages(range, signal, catalogue).catch(
           (error: unknown) => {
             signal.throwIfAborted()
             throw new Error(

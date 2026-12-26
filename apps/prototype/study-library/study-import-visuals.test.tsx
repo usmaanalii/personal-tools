@@ -1,11 +1,125 @@
 import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { expect, it } from 'vitest'
+import { beforeEach, expect, it } from 'vitest'
+import {
+  getQulAssetUrl,
+  mockPageFontAndGetRegistry,
+} from '../src/features/mushaf/mushaf.test-data'
 import { server } from '../src/test-server'
+import type { z } from 'zod'
+import type { importEntrySchema } from './study-import'
+import { questionSchema, type StudyQuestion } from './study-question-client'
 import {
   questions,
   renderStudyLibraryPage,
 } from './test-utils/study-library-testing'
+
+beforeEach(() => {
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get(
+      getQulAssetUrl('p320.json'),
+      () => new HttpResponse(null, { status: 404 }),
+    ),
+  )
+})
+
+type Capture = z.input<typeof importEntrySchema>
+
+async function previewAnswer(entry: Capture) {
+  const rows: StudyQuestion[] = []
+  server.use(
+    http.get(questions, () => HttpResponse.json(rows)),
+    http.post(questions, async ({ request }) => {
+      rows.push(questionSchema.parse(await request.json()))
+
+      return new HttpResponse(null, { status: 201 })
+    }),
+  )
+
+  const { user } = renderStudyLibraryPage('/study-library/?view=library')
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Paste a ChatGPT answer' }),
+  )
+  await user.click(screen.getByRole('textbox', { name: 'Capture JSON' }))
+  await user.paste(JSON.stringify(entry))
+  await user.click(screen.getByRole('button', { name: 'Preview answer' }))
+
+  return user
+}
+
+it.each(['Question', 'Text fallback'])(
+  'marks a whitespace-only %s invalid until corrected',
+  async (name) => {
+    const user = await previewAnswer({
+      version: 1,
+      question: 'Which opening?',
+      summary: '',
+      explanation: 'Compare the openings.',
+      references: [],
+      sources: [],
+      qafWorks: [],
+      blocks: [{ kind: 'animation', fallback: 'Read aloud' }],
+    })
+
+    const field = await screen.findByRole('textbox', { name })
+
+    await user.clear(field)
+    await user.type(field, '   ')
+    await user.click(
+      screen.getByRole('button', { name: 'Save imported answer' }),
+    )
+
+    expect(field).toBeInvalid()
+
+    await user.type(field, 'Read aloud')
+
+    expect(field).toBeValid()
+  },
+)
+
+it('saves only the description when a replacement private image is invalid', async () => {
+  const description = 'A diagram of the two openings'
+  const entry = {
+    version: 1,
+    question: 'Which opening?',
+    summary: '',
+    explanation: 'Compare the openings.',
+    references: [],
+    sources: [],
+    qafWorks: [],
+    blocks: [{ kind: 'image', label: 'Diagram', description }],
+  } satisfies Capture
+
+  const user = await previewAnswer(entry)
+  const attachment = await screen.findByLabelText('Attach image privately')
+
+  await user.upload(
+    attachment,
+    new File(['image'], 'private.png', { type: 'image/png' }),
+  )
+
+  expect(await screen.findByRole('img', { name: description })).toBeVisible()
+
+  await user.upload(
+    attachment,
+    new File([], 'empty.png', { type: 'image/png' }),
+  )
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Choose a PNG')
+  expect(
+    screen.queryByRole('img', { name: description }),
+  ).not.toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Save imported answer' }))
+  await user.click(await screen.findByRole('link', { name: entry.question }))
+
+  expect(await screen.findByText(description)).toBeVisible()
+  expect(
+    screen.queryByRole('img', { name: description }),
+  ).not.toBeInTheDocument()
+})
 
 it('reopens the visual answer in preview order with readable image and unsupported block fallbacks', async () => {
   const title = 'How do I compare the opening words?'
@@ -54,24 +168,9 @@ it('reopens the visual answer in preview order with readable image and unsupport
       },
       { kind: 'animation', fallback: labels[5] },
     ],
-  }
-  const rows: unknown[] = []
-  server.use(
-    http.get(questions, () => HttpResponse.json(rows)),
-    http.post(questions, async ({ request }) => {
-      rows.push(await request.json())
+  } satisfies Capture
 
-      return new HttpResponse(null, { status: 201 })
-    }),
-  )
-  const { user } = renderStudyLibraryPage('/study-library/?view=library')
-
-  await user.click(
-    await screen.findByRole('button', { name: 'Paste a ChatGPT answer' }),
-  )
-  await user.click(screen.getByRole('textbox', { name: 'Capture JSON' }))
-  await user.paste(JSON.stringify(entry))
-  await user.click(screen.getByRole('button', { name: 'Preview answer' }))
+  const user = await previewAnswer(entry)
 
   const preview = await screen.findByRole('list', { name: 'Visual answer' })
   expect(within(preview).getByText(/Missing private image/u)).toBeVisible()

@@ -11,36 +11,51 @@ import {
 } from './study-question-client'
 import { citationUrlSchema } from './study-source-url'
 
+const citationFields = ['Book', 'Author', 'Locator']
+
+function getMissingFields(form: HTMLFormElement) {
+  const fields = new FormData(form)
+  const missing = citationFields.filter(
+    (label) => !String(fields.get(label.toLowerCase()) ?? '').trim(),
+  )
+
+  return missing.length === citationFields.length ? [] : missing
+}
+
 export function StudyQuestionEditor({
-  question,
+  question: latest,
   onUpdate,
 }: {
   readonly question: StudyQuestion
   readonly onUpdate: (changes: QuestionUpdate) => Promise<void>
 }) {
-  const [editing, setEditing] = useState(false)
+  const [question, setQuestion] = useState<StudyQuestion>()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const [topicError, setTopicError] = useState(false)
-  const [citationError, setCitationError] = useState(false)
+  const [missing, setMissing] = useState<readonly string[]>([])
   const [urlError, setUrlError] = useState(false)
   const title = useRef<HTMLInputElement>(null)
   const editButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    if (editing) title.current?.focus()
-  }, [editing])
+    if (question) title.current?.focus()
+  }, [question])
 
   function closeEditor() {
-    setEditing(false)
+    setQuestion(undefined)
     setFailed(false)
     setTopicError(false)
-    setCitationError(false)
+    setMissing([])
     setUrlError(false)
     requestAnimationFrame(() => editButton.current?.focus())
   }
 
+  const conflict = question?.answer_revision !== latest.answer_revision
+
   async function saveChanges(form: HTMLFormElement) {
+    if (!question || busy || conflict) return
+
     const fields = new FormData(form)
     const displayTitle = String(fields.get('title') ?? '').trim() || null
     const answer = String(fields.get('answer') ?? '').trim() || null
@@ -62,8 +77,10 @@ export function StudyQuestionEditor({
     const url = String(fields.get('source-url') ?? '').trim()
     const addingCitation = Boolean(book || author || locator)
 
-    if (addingCitation && !(book && author && locator)) {
-      setCitationError(true)
+    const missingFields = getMissingFields(form)
+    setMissing(missingFields)
+
+    if (missingFields.length) {
       return
     }
 
@@ -129,7 +146,6 @@ export function StudyQuestionEditor({
       }),
     }
     setTopicError(false)
-    setCitationError(false)
     setUrlError(false)
     setBusy(true)
 
@@ -143,16 +159,19 @@ export function StudyQuestionEditor({
     }
   }
 
-  if (!editing) {
+  if (!question) {
     return (
       <IconButton
         icon="edit"
         label="Edit question"
         ref={editButton}
-        onClick={() => setEditing(true)}
+        onClick={() => setQuestion(latest)}
       />
     )
   }
+
+  const retry = failed && !conflict
+  const saveLabel = retry ? 'Retry changes' : 'Save changes'
 
   return (
     <form
@@ -160,7 +179,8 @@ export function StudyQuestionEditor({
       className="mt-3 grid gap-3"
       onSubmit={(event) => {
         event.preventDefault()
-        if (!busy) void saveChanges(event.currentTarget)
+
+        void saveChanges(event.currentTarget)
       }}
     >
       <div className="grid gap-1">
@@ -216,7 +236,7 @@ export function StudyQuestionEditor({
       </div>
       <fieldset className="grid min-w-0 gap-2 border-0 p-0" disabled={busy}>
         <legend className="font-semibold">Add a book citation</legend>
-        {['Book', 'Author', 'Locator'].map((label) => (
+        {citationFields.map((label) => (
           <label
             key={label}
             htmlFor={`study-source-${label.toLowerCase()}`}
@@ -226,12 +246,24 @@ export function StudyQuestionEditor({
             <Input
               id={`study-source-${label.toLowerCase()}`}
               name={label.toLowerCase()}
+              aria-invalid={missing.includes(label)}
+              aria-describedby={
+                missing.includes(label) ? 'study-citation-error' : undefined
+              }
+              onChange={({ currentTarget }) => {
+                if (missing.length && currentTarget.form)
+                  setMissing(getMissingFields(currentTarget.form))
+              }}
               dir="auto"
               maxLength={citationLength}
             />
           </label>
         ))}
-        {citationError && <p role="alert">Enter a book, author and locator.</p>}
+        {missing.length > 0 && (
+          <p id="study-citation-error" role="alert">
+            Enter a book, author and locator.
+          </p>
+        )}
       </fieldset>
       <div className="grid gap-1">
         <label htmlFor="study-source-url">Source URL</label>
@@ -258,14 +290,22 @@ export function StudyQuestionEditor({
           dir="auto"
           defaultValue={question.topics?.join(', ') ?? ''}
           aria-invalid={topicError}
-          aria-describedby="study-topic-help"
+          aria-describedby={
+            topicError
+              ? 'study-topic-help study-topic-error'
+              : 'study-topic-help'
+          }
           disabled={busy}
         />
         <small id="study-topic-help">
           Separate topics with commas. Up to {topicLimit} topics, {topicLength}{' '}
           characters each.
         </small>
-        {topicError && <p role="alert">Use fewer or shorter topics.</p>}
+        {topicError && (
+          <p id="study-topic-error" role="alert">
+            Use fewer or shorter topics.
+          </p>
+        )}
       </div>
       <div className="grid gap-1">
         <label htmlFor="study-edit-note">Personal note</label>
@@ -280,15 +320,21 @@ export function StudyQuestionEditor({
           className="w-full rounded-ui-control border border-ui-border bg-ui-background px-3 py-2"
         />
       </div>
-      {failed && <p role="alert">Could not save changes. Try again.</p>}
+      {conflict && (
+        <p role="alert">
+          This answer changed. Copy your edits, then cancel and reopen the
+          editor to see the latest answer.
+        </p>
+      )}
+      {retry && <p role="alert">Could not save changes. Try again.</p>}
       <div className="flex flex-wrap gap-2">
         <Button
-          icon={failed ? 'retry' : undefined}
+          icon={retry ? 'retry' : undefined}
           size="compact"
           type="submit"
-          disabled={busy}
+          disabled={busy || conflict}
         >
-          {busy ? 'Saving…' : failed ? 'Retry changes' : 'Save changes'}
+          {busy ? 'Saving…' : saveLabel}
         </Button>
         <Button
           icon="close"
