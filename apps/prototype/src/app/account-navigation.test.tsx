@@ -1,0 +1,327 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { http } from 'msw'
+import { server } from '../test-server'
+import {
+  buildQulPageResponse,
+  getQulAssetUrl,
+} from '../features/mushaf/mushaf.test-data'
+import App from './app'
+import { renderAtPath } from './test-utils/render-at-path'
+
+afterEach(() => window.history.pushState({}, '', '/'))
+
+describe('Prototype navigation', () => {
+  it('returns to the Search Quran results from sign-in', () => {
+    const results = `${import.meta.env.BASE_URL}quran-vocabulary/search/?q=peace&language=english&page=2`
+    const search = new URLSearchParams({ returnTo: results })
+
+    renderAtPath(`${import.meta.env.BASE_URL}sign-in/?${search}`)
+
+    expect(
+      screen.getByRole('link', { name: 'Return to search' }),
+    ).toHaveAttribute('href', results)
+  })
+
+  it('returns to the chapter browser from sign-in', () => {
+    const chapters = `${import.meta.env.BASE_URL}quran-vocabulary/surahs/`
+    const search = new URLSearchParams({ returnTo: chapters })
+
+    renderAtPath(`${import.meta.env.BASE_URL}sign-in/?${search}`)
+
+    expect(
+      screen.getByRole('link', { name: 'Return to page' }),
+    ).toHaveAttribute('href', chapters)
+  })
+
+  it('links from sign-in back to the Recitation Book', () => {
+    const book = `${import.meta.env.BASE_URL}quran-hifz/`
+    const search = new URLSearchParams({ returnTo: book })
+
+    renderAtPath(`${import.meta.env.BASE_URL}sign-in/?${search}`)
+
+    expect(
+      screen.getByRole('link', { name: 'Return to page' }),
+    ).toHaveAttribute('href', book)
+  })
+
+  it('explains when sign-in is unavailable and offers a way home', () => {
+    renderAtPath(`${import.meta.env.BASE_URL}sign-in/`)
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Sign-in is currently unavailable.',
+    )
+    expect(
+      screen.getByRole('link', { name: 'Back to prototypes' }),
+    ).toBeVisible()
+  })
+
+  it('shows Google and email sign-in with a link back to Prototypes', () => {
+    window.history.pushState({}, '', `${import.meta.env.BASE_URL}sign-in/`)
+    render(
+      <App
+        auth={{
+          observeSession: (listener) => {
+            listener({ status: 'guest' })
+            return () => {}
+          },
+          signIn: async () => {},
+          signOut: async () => {},
+          requestEmailLink: async () => 'accepted',
+        }}
+      />,
+    )
+
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: 'Sign in with Google' }),
+    ).toBeVisible()
+    expect(screen.getByRole('textbox', { name: /email/i })).toBeVisible()
+    expect(
+      screen.getByRole('link', { name: 'Back to prototypes' }),
+    ).toHaveAttribute('href', import.meta.env.BASE_URL)
+  })
+
+  it('shows Sign out and Delete account in Profile settings', () => {
+    const label = 'reader@example.test'
+    window.history.pushState({}, '', `${import.meta.env.BASE_URL}profile/`)
+    render(
+      <App
+        auth={{
+          observeSession(listener) {
+            listener({
+              status: 'authenticated',
+              identity: { id: 'reader', label },
+            })
+            return () => {}
+          },
+          signIn: async () => {},
+          signOut: async () => {},
+          deletion: {
+            begin: async () => ({ status: 'sent', intent: 'intent' }),
+            confirm: async () => 'deleted',
+            cancel: async () => 'cancelled',
+          },
+        }}
+      />,
+    )
+
+    const configuration = screen.getByRole('region', {
+      name: 'Account configuration',
+    })
+
+    expect(screen.getByText(label)).toBeVisible()
+    expect(
+      within(configuration).getByRole('button', { name: 'Sign out' }),
+    ).toBeVisible()
+    expect(
+      within(configuration).getByRole('button', { name: 'Delete account' }),
+    ).toBeVisible()
+  })
+
+  it('shows a loading status while Profile waits for the account', () => {
+    window.history.pushState({}, '', `${import.meta.env.BASE_URL}profile/`)
+    render(<App authLoading />)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading profile…')
+    expect(
+      screen.queryByRole('link', { name: 'Continue to sign in' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('shows the reader’s initial in the Profile link', async () => {
+    window.history.pushState({}, '', `${import.meta.env.BASE_URL}quran/`)
+    render(
+      <App
+        auth={{
+          observeSession(listener) {
+            listener({
+              status: 'authenticated',
+              identity: { id: 'reader', label: 'reader@example.test' },
+            })
+            return () => {}
+          },
+          signIn: async () => {},
+          signOut: async () => {},
+        }}
+      />,
+    )
+
+    await screen.findByRole('heading', { name: 'Al-Fātiḥah' })
+    await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
+
+    const profile = screen.getByRole('link', { name: 'Profile' })
+    expect(within(profile).getByText('R')).toBeVisible()
+    expect(
+      screen.queryByRole('button', { name: 'Sign out' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['quran-vocabulary/?page=42', 'Return to reader'],
+    ['https://elsewhere.example/', 'Back to prototypes'],
+  ])('links back from sign-in for %s using “%s”', (target, name) => {
+    const base = import.meta.env.BASE_URL
+    const returnTo = target.startsWith('https:') ? target : `${base}${target}`
+    const params = new URLSearchParams({ returnTo })
+
+    renderAtPath(`${base}sign-in/?${params}`)
+
+    expect(screen.getByRole('link', { name })).toHaveAttribute(
+      'href',
+      name === 'Return to reader' ? returnTo : base,
+    )
+  })
+
+  it('offers Home without a second sign-in link in the vocabulary account menu', async () => {
+    const base = import.meta.env.BASE_URL
+    const params = new URLSearchParams({
+      returnTo: `${base}quran-vocabulary/library/`,
+    })
+    renderAtPath(`${base}sign-in/?${params}`)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
+
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute(
+      'href',
+      base,
+    )
+    expect(
+      screen.queryByRole('link', { name: 'Sign in' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('shows the selected Arabic word and its return link during vocabulary sign-in', async () => {
+    const base = import.meta.env.BASE_URL
+    const returnTo = `${base}quran-vocabulary/?page=1&view=word&word=1%3A1%3A1`
+    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+
+    renderAtPath(`${base}sign-in/?${new URLSearchParams({ returnTo })}`)
+
+    expect(
+      await screen.findByRole('heading', { name: 'Sign in to track words' }),
+    ).toBeVisible()
+    expect(await screen.findByText('بِسۡمِ')).toBeVisible()
+    expect(
+      await screen.findByText('Al-Fātiḥah', { exact: false }),
+    ).toHaveTextContent('Al-Fātiḥah · 1:1')
+    expect(
+      screen.getByRole('link', { name: 'Back to the word' }),
+    ).toHaveAttribute('href', returnTo)
+  })
+
+  it('shows the submitted address and lets the reader change it after requesting a sign-in link', async () => {
+    const user = userEvent.setup()
+    const base = import.meta.env.BASE_URL
+    const returnTo = `${base}quran-vocabulary/?page=1&view=word&word=1%3A1%3A1`
+    const address = 'reader@example.test'
+    const requestEmailLink = vi.fn(async () => 'accepted' as const)
+    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+    window.history.pushState(
+      {},
+      '',
+      `${base}sign-in/?${new URLSearchParams({ returnTo })}`,
+    )
+    render(
+      <App
+        auth={{
+          observeSession(listener) {
+            listener({ status: 'guest' })
+            return () => {}
+          },
+          signIn: async () => {},
+          signOut: async () => {},
+          requestEmailLink,
+        }}
+      />,
+    )
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'Email address' }),
+      address,
+    )
+    await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Check your email' }),
+    ).toBeVisible()
+    expect(
+      screen.queryByRole('heading', { name: 'Sign in to track words' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Sign in with Google' }),
+    ).not.toBeInTheDocument()
+    expect(await screen.findByText('بِسۡمِ')).toBeVisible()
+    expect(screen.getByText(address)).toBeVisible()
+    expect(requestEmailLink).toHaveBeenCalledExactlyOnceWith(address)
+
+    await user.click(screen.getByRole('button', { name: 'Change email' }))
+
+    expect(screen.getByRole('textbox', { name: 'Email address' })).toHaveFocus()
+  })
+
+  it('keeps an invalid email address in place and explains what to fix', async () => {
+    const user = userEvent.setup()
+    const base = import.meta.env.BASE_URL
+    const returnTo = `${base}quran-vocabulary/library/`
+    const requestEmailLink = vi.fn(async () => 'accepted' as const)
+    window.history.pushState(
+      {},
+      '',
+      `${base}sign-in/?${new URLSearchParams({ returnTo })}`,
+    )
+    render(
+      <App
+        auth={{
+          observeSession(listener) {
+            listener({ status: 'guest' })
+            return () => {}
+          },
+          signIn: async () => {},
+          signOut: async () => {},
+          requestEmailLink,
+        }}
+      />,
+    )
+    const email = screen.getByRole('textbox', { name: 'Email address' })
+
+    await user.type(email, 'reader@')
+    await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Enter a valid email address.',
+    )
+    expect(email).toHaveValue('reader@')
+    expect(email).toHaveFocus()
+    expect(requestEmailLink).not.toHaveBeenCalled()
+  })
+
+  it('links back to the selected vocabulary chapter start and page without unrelated parameters', () => {
+    const base = import.meta.env.BASE_URL
+    const target = `${base}quran-vocabulary/?page=50&start=3:1:1&extra=ignored`
+    const params = new URLSearchParams({ returnTo: target })
+
+    renderAtPath(`${base}sign-in/?${params}`)
+
+    expect(
+      screen.getByRole('link', { name: 'Return to reader' }),
+    ).toHaveAttribute(
+      'href',
+      `${base}quran-vocabulary/?page=50&start=3%3A1%3A1`,
+    )
+  })
+
+  it('links back to Privacy Policy from the account screen', () => {
+    const base = import.meta.env.BASE_URL
+    const params = new URLSearchParams({
+      returnTo: `${base}privacy/?ignored=1`,
+    })
+
+    renderAtPath(`${base}sign-in/?${params}`)
+
+    expect(
+      screen.getByRole('link', { name: 'Return to page' }),
+    ).toHaveAttribute('href', `${base}privacy/`)
+  })
+})

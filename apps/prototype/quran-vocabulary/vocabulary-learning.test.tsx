@@ -1,3 +1,4 @@
+import { renderAtPath } from '@prototype/src/app/test-utils/render-at-path'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
@@ -11,10 +12,7 @@ import {
   mockVocabularyPage,
   readerAuth,
 } from './test-utils/vocabulary-learning'
-import {
-  renderAtPath,
-  resetVocabularyReader,
-} from './test-utils/vocabulary-reader'
+import { resetVocabularyReader } from './test-utils/vocabulary-reader'
 
 const occurrence = '1:1:1'
 const readerPath = '/quran-vocabulary/?page=1'

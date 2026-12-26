@@ -1,0 +1,167 @@
+import { render, screen, within } from '@testing-library/react'
+import { afterEach, expect, onTestFinished, test, vi } from 'vitest'
+import App from '../../src/app/app'
+import {
+  buildFontResponse,
+  buildQulPageResponse,
+  getQulAssetUrl,
+  mockPageFontAndGetRegistry,
+} from '../../src/features/mushaf/mushaf.test-data'
+import { buildSecondPageResponse } from '../test-utils/vocabulary-reader'
+import { mockVocabularyPage } from '../test-utils/vocabulary-learning'
+import userEvent from '@testing-library/user-event'
+import { http } from 'msw'
+import { server } from '../../src/test-server'
+
+afterEach(() => window.history.replaceState({}, '', '/'))
+
+test('shows Find as a dialog trigger in the reader controls', async () => {
+  mockVocabularyPage({ meanings: {} })
+  window.history.replaceState(
+    {},
+    '',
+    `${import.meta.env.BASE_URL}quran-vocabulary/?page=1`,
+  )
+  const user = userEvent.setup()
+  render(<App />)
+
+  await user.click(await screen.findByRole('button', { name: 'Show controls' }))
+
+  const find = screen.getByRole('button', { name: 'Find' })
+
+  expect(find).toBeVisible()
+  expect(find).toHaveAttribute('aria-haspopup', 'dialog')
+})
+
+function mockNativeFindDialog() {
+  const dialogPrototype = HTMLDialogElement.prototype
+  Object.defineProperties(dialogPrototype, {
+    showModal: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = true
+      },
+    },
+    close: {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.open = false
+      },
+    },
+  })
+  onTestFinished(() => {
+    Reflect.deleteProperty(dialogPrototype, 'showModal')
+    Reflect.deleteProperty(dialogPrototype, 'close')
+  })
+}
+
+test('restores the Find query and the selected result’s focus on browser Back', async () => {
+  const user = userEvent.setup()
+  mockNativeFindDialog()
+
+  mockPageFontAndGetRegistry()
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+    Reflect.deleteProperty(document, 'fonts')
+  })
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  window.history.replaceState(
+    {},
+    '',
+    `${import.meta.env.BASE_URL}quran-vocabulary/?page=1`,
+  )
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: 'Show controls' }))
+  await user.click(screen.getByRole('button', { name: 'Find' }))
+  await user.click(
+    await screen.findByRole('button', { name: 'Search Quran tab' }),
+  )
+  await user.type(
+    screen.getByRole('textbox', { name: 'Search the Quran' }),
+    '1:1',
+  )
+  await user.click(screen.getByRole('button', { name: 'Search Quran' }))
+  await user.click(
+    await screen.findByRole('button', { name: 'Open aayah 1:1 in the reader' }),
+  )
+  await screen.findByRole('button', { name: 'Back to results' })
+
+  window.history.back()
+
+  expect(
+    await screen.findByRole('textbox', { name: 'Search the Quran' }),
+  ).toHaveValue('1:1')
+  expect(
+    screen.getByRole('button', { name: 'Open aayah 1:1 in the reader' }),
+  ).toHaveFocus()
+})
+
+test('previews the referenced aayah with Arabic and its Mushaf page', async () => {
+  const user = userEvent.setup()
+  mockNativeFindDialog()
+  mockPageFontAndGetRegistry()
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+    Reflect.deleteProperty(document, 'fonts')
+  })
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  window.history.replaceState(
+    {},
+    '',
+    `${import.meta.env.BASE_URL}quran-vocabulary/?page=1`,
+  )
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: 'Show controls' }))
+  await user.click(screen.getByRole('button', { name: 'Find' }))
+  await user.click(
+    await screen.findByRole('button', { name: 'Search Quran tab' }),
+  )
+
+  await user.type(
+    screen.getByRole('textbox', { name: 'Search the Quran' }),
+    '1:1',
+  )
+  await user.click(screen.getByRole('button', { name: 'Search Quran' }))
+
+  const find = within(
+    await screen.findByRole('region', { name: 'Aayah 1:1 preview' }),
+  )
+  expect(await find.findByText('بِسۡمِ')).toBeVisible()
+  expect(find.getByText('Page 1')).toBeVisible()
+  expect(
+    find.getByRole('button', { name: 'Open aayah 1:1 in the reader' }),
+  ).toBeVisible()
+})
+
+test('jumps to the requested page from the Page tab in Find', async () => {
+  const user = userEvent.setup()
+  mockNativeFindDialog()
+  mockPageFontAndGetRegistry()
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+    Reflect.deleteProperty(document, 'fonts')
+  })
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(getQulAssetUrl('p2.json'), buildSecondPageResponse),
+    http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
+  )
+  window.history.replaceState(
+    {},
+    '',
+    `${import.meta.env.BASE_URL}quran-vocabulary/?page=1`,
+  )
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: 'Show controls' }))
+  await user.click(screen.getByRole('button', { name: 'Find' }))
+
+  await user.click(await screen.findByRole('button', { name: /^Page$/ }))
+  const input = screen.getByRole('spinbutton', { name: 'Page number' })
+  await user.clear(input)
+  await user.type(input, '2{Enter}')
+
+  expect(
+    await screen.findByRole('region', { name: 'Mushaf page 2' }),
+  ).toBeVisible()
+  expect(screen.queryByRole('dialog', { name: 'Find' })).not.toBeInTheDocument()
+})

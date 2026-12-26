@@ -1,3 +1,4 @@
+import { renderAtPath } from '@prototype/src/app/test-utils/render-at-path'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import App from '../src/app/app'
@@ -12,7 +13,6 @@ import {
 import userEvent from '@testing-library/user-event'
 import {
   buildSecondPageResponse,
-  renderAtPath,
   resetVocabularyReader,
 } from './test-utils/vocabulary-reader'
 

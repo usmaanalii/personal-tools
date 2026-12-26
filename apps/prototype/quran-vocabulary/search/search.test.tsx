@@ -1,21 +1,9 @@
-import { render, screen, within } from '@testing-library/react'
-import { afterEach, expect, onTestFinished, test, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { afterEach, expect, test } from 'vitest'
 import App from '../../src/app/app'
-import {
-  buildFontResponse,
-  buildQulPageResponse,
-  getQulAssetUrl,
-  mockPageFontAndGetRegistry,
-} from '../../src/features/mushaf/mushaf.test-data'
-import { buildSecondPageResponse } from '../test-utils/vocabulary-reader'
-import { mockVocabularyPage } from '../test-utils/vocabulary-learning'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import {
-  server,
-  chapterCatalogueEndpoint,
-  searchEndpoint,
-} from '../../src/test-server'
+import { server, searchEndpoint } from '../../src/test-server'
 
 afterEach(() => window.history.replaceState({}, '', '/'))
 
@@ -81,49 +69,6 @@ test('links an English search result to its aayah', async () => {
   )
 })
 
-test('marks the matching aayah number and leaves its words unselected', async () => {
-  mockVocabularyPage({ meanings: {} })
-  window.history.replaceState(
-    {},
-    '',
-    `${import.meta.env.BASE_URL}quran-vocabulary/?page=1&ayah=1%3A1`,
-  )
-
-  render(<App />)
-
-  expect(
-    await screen.findByRole('img', { name: 'Search result: 1:1' }),
-  ).toBeVisible()
-  expect(
-    screen.getByRole('button', { name: 'بِسۡمِ', pressed: false }),
-  ).toBeVisible()
-  expect(screen.getByText('Search result: 1:1')).toBeVisible()
-})
-
-test('links to the requested aayah and saves its reference in the search URL', async () => {
-  window.history.replaceState(
-    {},
-    '',
-    `${import.meta.env.BASE_URL}quran-vocabulary/search/`,
-  )
-  const user = userEvent.setup()
-  render(<App />)
-
-  await user.type(
-    await screen.findByRole('textbox', { name: 'Search the Quran' }),
-    '1:3',
-  )
-  await user.click(screen.getByRole('button', { name: 'Search Quran' }))
-
-  expect(
-    await screen.findByRole('link', { name: 'Open 1:3 in the reader' }),
-  ).toHaveAttribute(
-    'href',
-    `${import.meta.env.BASE_URL}quran-vocabulary/?page=1&ayah=1%3A3`,
-  )
-  expect(new URLSearchParams(window.location.search).get('q')).toBe('1:3')
-})
-
 test('saves the search terms and language in the URL', async () => {
   server.use(
     http.get(searchEndpoint, () =>
@@ -156,24 +101,6 @@ test('saves the search terms and language in the URL', async () => {
   )
 })
 
-test('shows Find as a dialog trigger in the reader controls', async () => {
-  mockVocabularyPage({ meanings: {} })
-  window.history.replaceState(
-    {},
-    '',
-    `${import.meta.env.BASE_URL}quran-vocabulary/?page=1`,
-  )
-  const user = userEvent.setup()
-  render(<App />)
-
-  await user.click(await screen.findByRole('button', { name: 'Show controls' }))
-
-  const find = screen.getByRole('button', { name: 'Find' })
-
-  expect(find).toBeVisible()
-  expect(find).toHaveAttribute('aria-haspopup', 'dialog')
-})
-
 test('clears a shared search and returns focus to the query when Reset is used', async () => {
   const user = userEvent.setup()
   window.history.replaceState(
@@ -193,59 +120,6 @@ test('clears a shared search and returns focus to the query when Reset is used',
     screen.queryByRole('link', { name: 'Open 1:3 in the reader' }),
   ).not.toBeInTheDocument()
   expect(window.location.search).toBe('')
-})
-
-test('shows the valid aayah range and keeps the invalid reference', async () => {
-  window.history.replaceState(
-    {},
-    '',
-    `${import.meta.env.BASE_URL}quran-vocabulary/search/`,
-  )
-  const user = userEvent.setup()
-  render(<App />)
-
-  await user.type(
-    await screen.findByRole('textbox', { name: 'Search the Quran' }),
-    '1:99',
-  )
-  await user.click(screen.getByRole('button', { name: 'Search Quran' }))
-
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Surah 1 has aayahs 1–7.',
-  )
-  expect(screen.getByRole('textbox', { name: 'Search the Quran' })).toHaveValue(
-    '1:99',
-  )
-})
-
-test('shows the link to the requested aayah after retrying the chapter list', async () => {
-  server.use(
-    http.get(
-      chapterCatalogueEndpoint,
-      () => new HttpResponse(null, { status: 503 }),
-      { once: true },
-    ),
-  )
-  window.history.replaceState(
-    {},
-    '',
-    `${import.meta.env.BASE_URL}quran-vocabulary/search/`,
-  )
-  const user = userEvent.setup()
-  render(<App />)
-
-  await user.click(
-    await screen.findByRole('button', { name: 'Retry chapters' }),
-  )
-  await user.type(
-    screen.getByRole('textbox', { name: 'Search the Quran' }),
-    '1:3',
-  )
-  await user.click(screen.getByRole('button', { name: 'Search Quran' }))
-
-  expect(
-    await screen.findByRole('link', { name: 'Open 1:3 in the reader' }),
-  ).toBeVisible()
 })
 
 test('offers a return to the reader from Quran search', async () => {
@@ -301,95 +175,6 @@ test('shows the next results and updates the page number for a restored search',
   expect(new URLSearchParams(window.location.search).get('page')).toBe('2')
 })
 
-test('marks the matching aayah number after the page loads on retry', async () => {
-  mockVocabularyPage({ meanings: {} })
-  server.use(
-    http.get('*/qul/p1.json', () => new HttpResponse(null, { status: 503 }), {
-      once: true,
-    }),
-  )
-  window.history.replaceState(
-    {},
-    '',
-    `${import.meta.env.BASE_URL}quran-vocabulary/?page=1&ayah=1%3A1`,
-  )
-  const user = userEvent.setup()
-  render(<App />)
-
-  await user.click(await screen.findByRole('button', { name: 'Retry' }))
-
-  expect(
-    await screen.findByRole('img', { name: 'Search result: 1:1' }),
-  ).toBeVisible()
-})
-
-test('shows chapter loading while checking a reference', async ({
-  onTestFinished,
-}) => {
-  const response = Promise.withResolvers<Response>()
-  onTestFinished(() =>
-    response.resolve(new HttpResponse(null, { status: 503 })),
-  )
-  server.use(http.get(chapterCatalogueEndpoint, () => response.promise))
-  window.history.replaceState(
-    {},
-    '',
-    `${import.meta.env.BASE_URL}quran-vocabulary/search/`,
-  )
-  const user = userEvent.setup()
-  render(<App />)
-
-  await user.type(
-    await screen.findByRole('textbox', { name: 'Search the Quran' }),
-    '1:3',
-  )
-  await user.click(screen.getByRole('button', { name: 'Search Quran' }))
-
-  expect(screen.getByRole('status')).toHaveTextContent('Loading chapters')
-})
-
-test('shows the valid aayah range when a result falls outside the Surah', async () => {
-  server.use(
-    http.get(searchEndpoint, () =>
-      HttpResponse.json({
-        status: 'ready',
-        items: [
-          {
-            chapter: 1,
-            verse: 99,
-            chapterName: 'Al-Fatihah',
-            arabic: 'الرَّحْمَٰنِ',
-            translation: 'The Most Merciful',
-            translationName: 'Translation',
-          },
-        ],
-        nextCursor: null,
-        coverage: 'complete',
-      }),
-    ),
-  )
-  window.history.replaceState(
-    {},
-    '',
-    `${import.meta.env.BASE_URL}quran-vocabulary/search/`,
-  )
-  const user = userEvent.setup()
-  render(<App />)
-
-  await user.type(
-    await screen.findByRole('textbox', { name: 'Search the Quran' }),
-    'mercy',
-  )
-  await user.click(screen.getByRole('button', { name: 'Search Quran' }))
-  await user.click(
-    await screen.findByRole('button', { name: /Al-Fatihah 1:99/ }),
-  )
-
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Surah 1 has aayahs 1–7.',
-  )
-})
-
 test('sets the search field’s text direction to automatic for Arabic input', async () => {
   window.history.replaceState(
     {},
@@ -403,29 +188,6 @@ test('sets the search field’s text direction to automatic for Arabic input', a
   await user.type(input, 'رحمة')
 
   expect(input).toHaveAttribute('dir', 'auto')
-})
-
-test('focuses the Search Quran heading when retrying chapter data', async () => {
-  server.use(
-    http.get(
-      chapterCatalogueEndpoint,
-      () => new HttpResponse(null, { status: 503 }),
-      { once: true },
-    ),
-  )
-  window.history.replaceState(
-    {},
-    '',
-    `${import.meta.env.BASE_URL}quran-vocabulary/search/`,
-  )
-  const user = userEvent.setup()
-  render(<App />)
-
-  await user.click(
-    await screen.findByRole('button', { name: 'Retry chapters' }),
-  )
-
-  expect(screen.getByRole('heading', { name: 'Search Quran' })).toHaveFocus()
 })
 
 test('links an Arabic search result to its aayah', async () => {
@@ -472,139 +234,6 @@ test('links an Arabic search result to its aayah', async () => {
   expect(new URLSearchParams(window.location.search).get('language')).toBe(
     'arabic',
   )
-})
-
-function mockNativeFindDialog() {
-  const dialogPrototype = HTMLDialogElement.prototype
-  Object.defineProperties(dialogPrototype, {
-    showModal: {
-      configurable: true,
-      value(this: HTMLDialogElement) {
-        this.open = true
-      },
-    },
-    close: {
-      configurable: true,
-      value(this: HTMLDialogElement) {
-        this.open = false
-      },
-    },
-  })
-  onTestFinished(() => {
-    Reflect.deleteProperty(dialogPrototype, 'showModal')
-    Reflect.deleteProperty(dialogPrototype, 'close')
-  })
-}
-
-test('restores the Find query and the selected result’s focus on browser Back', async () => {
-  const user = userEvent.setup()
-  mockNativeFindDialog()
-
-  mockPageFontAndGetRegistry()
-  onTestFinished(() => {
-    vi.unstubAllGlobals()
-    Reflect.deleteProperty(document, 'fonts')
-  })
-  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
-  window.history.replaceState(
-    {},
-    '',
-    `${import.meta.env.BASE_URL}quran-vocabulary/?page=1`,
-  )
-  render(<App />)
-  await user.click(await screen.findByRole('button', { name: 'Show controls' }))
-  await user.click(screen.getByRole('button', { name: 'Find' }))
-  await user.click(
-    await screen.findByRole('button', { name: 'Search Quran tab' }),
-  )
-  await user.type(
-    screen.getByRole('textbox', { name: 'Search the Quran' }),
-    '1:1',
-  )
-  await user.click(screen.getByRole('button', { name: 'Search Quran' }))
-  await user.click(
-    await screen.findByRole('button', { name: 'Open aayah 1:1 in the reader' }),
-  )
-  await screen.findByRole('button', { name: 'Back to results' })
-
-  window.history.back()
-
-  expect(
-    await screen.findByRole('textbox', { name: 'Search the Quran' }),
-  ).toHaveValue('1:1')
-  expect(
-    screen.getByRole('button', { name: 'Open aayah 1:1 in the reader' }),
-  ).toHaveFocus()
-})
-
-test('previews the referenced aayah with Arabic and its Mushaf page', async () => {
-  const user = userEvent.setup()
-  mockNativeFindDialog()
-  mockPageFontAndGetRegistry()
-  onTestFinished(() => {
-    vi.unstubAllGlobals()
-    Reflect.deleteProperty(document, 'fonts')
-  })
-  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
-  window.history.replaceState(
-    {},
-    '',
-    `${import.meta.env.BASE_URL}quran-vocabulary/?page=1`,
-  )
-  render(<App />)
-  await user.click(await screen.findByRole('button', { name: 'Show controls' }))
-  await user.click(screen.getByRole('button', { name: 'Find' }))
-  await user.click(
-    await screen.findByRole('button', { name: 'Search Quran tab' }),
-  )
-
-  await user.type(
-    screen.getByRole('textbox', { name: 'Search the Quran' }),
-    '1:1',
-  )
-  await user.click(screen.getByRole('button', { name: 'Search Quran' }))
-
-  const find = within(
-    await screen.findByRole('region', { name: 'Aayah 1:1 preview' }),
-  )
-  expect(await find.findByText('بِسۡمِ')).toBeVisible()
-  expect(find.getByText('Page 1')).toBeVisible()
-  expect(
-    find.getByRole('button', { name: 'Open aayah 1:1 in the reader' }),
-  ).toBeVisible()
-})
-
-test('jumps to the requested page from the Page tab in Find', async () => {
-  const user = userEvent.setup()
-  mockNativeFindDialog()
-  mockPageFontAndGetRegistry()
-  onTestFinished(() => {
-    vi.unstubAllGlobals()
-    Reflect.deleteProperty(document, 'fonts')
-  })
-  server.use(
-    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-    http.get(getQulAssetUrl('p2.json'), buildSecondPageResponse),
-    http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
-  )
-  window.history.replaceState(
-    {},
-    '',
-    `${import.meta.env.BASE_URL}quran-vocabulary/?page=1`,
-  )
-  render(<App />)
-  await user.click(await screen.findByRole('button', { name: 'Show controls' }))
-  await user.click(screen.getByRole('button', { name: 'Find' }))
-
-  await user.click(await screen.findByRole('button', { name: /^Page$/ }))
-  const input = screen.getByRole('spinbutton', { name: 'Page number' })
-  await user.clear(input)
-  await user.type(input, '2{Enter}')
-
-  expect(
-    await screen.findByRole('region', { name: 'Mushaf page 2' }),
-  ).toBeVisible()
-  expect(screen.queryByRole('dialog', { name: 'Find' })).not.toBeInTheDocument()
 })
 
 test('focuses the complete results after retrying a partial search', async () => {

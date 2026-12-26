@@ -1,3 +1,4 @@
+import { renderAtPath } from '@prototype/src/app/test-utils/render-at-path'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
@@ -10,10 +11,7 @@ import {
 } from '../src/features/mushaf/mushaf.test-data'
 import { buildGrammarFixture } from '@prototype/src/features/quran/test-utils/word-study-grammar'
 import userEvent from '@testing-library/user-event'
-import {
-  renderAtPath,
-  resetVocabularyReader,
-} from './test-utils/vocabulary-reader'
+import { resetVocabularyReader } from './test-utils/vocabulary-reader'
 
 afterEach(resetVocabularyReader)
 

@@ -1,3 +1,4 @@
+import { renderAtPath } from '@prototype/src/app/test-utils/render-at-path'
 import { VocabularyStatusResponseSchema } from '@scratch-pages/api-contracts/quran-vocabulary'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -16,7 +17,6 @@ import {
 } from './test-utils/vocabulary-learning'
 import {
   buildSecondPageResponse,
-  renderAtPath,
   resetVocabularyReader,
 } from './test-utils/vocabulary-reader'
 
