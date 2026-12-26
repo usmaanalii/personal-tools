@@ -1,5 +1,60 @@
 # Qur’an reader performance measurements
 
+## Reader v3 isolation
+
+Use Node 24 from the repository root. Generate the expanded Lane bundle once.
+Run each workload in a fresh process. No requests leave the process.
+
+```sh
+pnpm --filter edge-functions lane:data
+node --test scripts/quran/reader-isolation.test.mjs
+for mode in verse lane mixed mixed lane verse lane mixed verse; do
+  node scripts/quran/measure-reader-isolation.mjs "$mode"
+done
+```
+
+Each run creates a Reader handler with only the requested sources. A round
+reads a synthetic one-verse page, the first Lane page for كتب, or both
+concurrently with the verse started first. The script times each request
+through body consumption and reports the first round separately from 29 warm
+rounds. It rejects failed or empty pages, incomplete Lane results and changes
+in response bytes. The test compares body hashes across workloads.
+
+CPU time covers the rounds, including the benchmark's checks. Peak resident
+memory covers the whole Node process through those rounds, including imports.
+The mixed run sends twice as many requests. The separate burst probe runs
+after the resource measurements and uses fresh handlers.
+
+On macOS arm64 with Node 24.24.0 and Reader at `484a518`, three runs per
+workload gave these ranges. The last two columns cover the entire workload.
+
+| Workload | Warm verse p95 (ms) | Warm Lane p95 (ms) | CPU (ms) | Peak RSS (MiB) |
+| -------- | ------------------: | -----------------: | -------: | -------------: |
+| Verse    |           0.39–0.69 |                  — |    45–56 |        116–118 |
+| Lane     |                   — |          1.27–1.71 |  140–144 |        144–146 |
+| Mixed    |           0.39–0.89 |          1.42–5.14 |  157–191 |        143–149 |
+
+The verse response stayed at 132 bytes and Lane at 61,991 bytes. Verse-only
+runs opened no Lane files. Lane and mixed runs each opened three. These
+figures exclude gateway and provider latency. Repeating one root exercises a
+warm cache and says little about many distinct lookups or hosted memory limits.
+
+After 60 successful Lane requests in one window, the shared handler returned
+429 with `Retry-After: 60` for the next verse. A separate verse handler returned
+200. The budget belongs to the handler, so adding a frontend adapter alone
+would leave that contention in place.
+
+Keep dictionary reads opt-in. Before splitting deployments, check how often
+verse reads hit the worker limit during dictionary traffic and distinguish
+those rejections from provider throttling. If reading needs guaranteed
+capacity, evaluate reserving part of the existing budget for reading and
+measure the resulting dictionary rejection rate. A separate limit per route
+would increase total admitted traffic unless an overall cap remains.
+
+## Historical v2 baseline
+
+Use the following harness only with checkouts that still serve v2.
+
 `measure-baseline.mts` compares the existing verse and legacy Lane routes in a
 specified checkout. It exercises the real handler with one-word and synthetic
 128-word Foundation fixtures and generated Lane assets. It records the first request, warm p50, p95,
