@@ -52,28 +52,20 @@ export function createLearningClient(getToken: () => Promise<string>) {
       },
     )
 
-    if (response.status === 400 || response.status === 409) {
-      const problem = ProblemDetailsSchema.safeParse(await response.json())
+    const problem =
+      response.status === 400 || response.status === 409
+        ? ProblemDetailsSchema.safeParse(await response.json()).data
+        : undefined
 
-      if (
-        problem.success &&
-        problem.data.code === 'INVALID_CURSOR' &&
-        response.status === 400
-      ) {
-        throw new VocabularyLibraryCursorError(
-          'The library page is no longer available.',
-        )
-      }
-
-      if (
-        problem.success &&
-        problem.data.code === 'REMOVAL_CHANGED' &&
-        problem.data.status === 409
-      ) {
-        throw new VocabularyRemovalChangedError('The removal was superseded.')
-      }
+    if (problem?.code === 'INVALID_CURSOR' && response.status === 400) {
+      throw new VocabularyLibraryCursorError(
+        'The library page is no longer available.',
+      )
     }
 
+    if (problem?.code === 'REMOVAL_CHANGED' && problem.status === 409) {
+      throw new VocabularyRemovalChangedError('The removal was superseded.')
+    }
     if (response.status === 401)
       throw new VocabularySessionExpiredError(
         'Sign in again to update known words.',

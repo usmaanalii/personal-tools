@@ -40,6 +40,11 @@ function FocusedReaderExample({
     controlsToggle.current?.focus({ preventScroll: true })
   }
 
+  const meaning =
+    showGloss && word?.ref === '2:126:30'
+      ? 'the destination'
+      : 'Meaning unavailable'
+
   return (
     <div className={`${vocabularyTypeClassName} flex h-dvh flex-col`}>
       <ReaderLayout
@@ -97,11 +102,7 @@ function FocusedReaderExample({
             word && (
               <WordDialog
                 selected={word}
-                meaning={
-                  showGloss && word.ref === '2:126:30'
-                    ? 'the destination'
-                    : 'Meaning unavailable'
-                }
+                meaning={meaning}
                 loadingWord={false}
                 navigationError={null}
                 onDismiss={() => {

@@ -143,20 +143,19 @@ export function useVocabularyLearning({
       await queryClient.cancelQueries({ queryKey: statusQuery.queryKey })
       const ref = selectedRef
 
-      if (action === 'remove') {
-        const { removalId } = await client.remove(ref)
-        setRemovalReceipt(removalId ? { ref, removalId } : undefined)
-      }
+      const removal = action === 'remove' ? await client.remove(ref) : undefined
 
       if (action === 'learn') {
         await client.learn(ref)
-        setRemovalReceipt(undefined)
       }
 
       if (action === 'undo' && undoReceipt) {
         await client.undo(ref, undoReceipt.removalId)
-        setRemovalReceipt(undefined)
       }
+
+      setRemovalReceipt(
+        removal?.removalId ? { ref, removalId: removal.removalId } : undefined,
+      )
 
       const status = action === 'remove' ? 'unknown' : 'known'
       queryClient.setQueryData(statusQuery.queryKey, (confirmed) =>

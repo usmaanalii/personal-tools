@@ -137,8 +137,12 @@ function AccountLibrary({
 
     const next = await fetchNextPage()
 
-    if (next.error instanceof VocabularyLibraryCursorError) {
-      if (button === document.activeElement) entriesRegion.current?.focus()
+    const expired = next.error instanceof VocabularyLibraryCursorError
+
+    if (expired && button === document.activeElement)
+      entriesRegion.current?.focus()
+
+    if (expired) {
       void refetch()
       return
     }
@@ -254,18 +258,18 @@ function AccountLibrary({
       setChangeStatus('Restored to known words.')
       void refetch()
     }).catch((error: unknown) => {
-      if (error instanceof VocabularyRemovalChangedError) {
-        if (document.activeElement === undoButton.current)
-          entriesRegion.current?.focus()
-        setRemoval(undefined)
-        setChangeStatus('')
-        setChangeError('A newer change superseded this removal.')
-        void refetch()
-
+      if (!(error instanceof VocabularyRemovalChangedError)) {
+        setChangeError('Could not undo this removal. Try again.')
         return
       }
 
-      setChangeError('Could not undo this removal. Try again.')
+      if (document.activeElement === undoButton.current)
+        entriesRegion.current?.focus()
+
+      setRemoval(undefined)
+      setChangeStatus('')
+      setChangeError('A newer change superseded this removal.')
+      void refetch()
     })
   }
 

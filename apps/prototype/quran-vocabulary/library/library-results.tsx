@@ -61,6 +61,11 @@ export function LibraryResults({
     search.grammarMatchingSource === 'qul' ||
     linguisticFilter
   const canReset = Boolean(search.query || activeFilters || search.root)
+  const resetSpacing = canReset ? ' pe-20' : ''
+  const filterLabel = activeFilters
+    ? 'Sort and filter (active)'
+    : 'Sort and filter'
+  const rootDescription = invalidRoot ? rootHelpId : undefined
   const surahs = [
     ...new Set(search.surah ? [...chapters, search.surah] : chapters),
   ].sort((first, second) => first - second)
@@ -122,9 +127,9 @@ export function LibraryResults({
           <div className="relative">
             <details className="rounded-ui-control border border-ui-border bg-ui-surface px-3">
               <summary
-                className={`min-h-11 cursor-pointer py-3 font-semibold focus-visible:outline-3 focus-visible:outline-ui-focus${canReset ? ' pe-20' : ''}`}
+                className={`min-h-11 cursor-pointer py-3 font-semibold focus-visible:outline-3 focus-visible:outline-ui-focus${resetSpacing}`}
               >
-                Sort and filter{activeFilters ? ' (active)' : ''}
+                {filterLabel}
               </summary>
               <div className="grid gap-3 pb-3 sm:grid-cols-2">
                 <label className="grid min-w-0 gap-1 text-sm font-semibold">
@@ -195,7 +200,7 @@ export function LibraryResults({
                     lang="ar"
                     placeholder="كتب"
                     aria-invalid={invalidRoot || undefined}
-                    aria-describedby={invalidRoot ? rootHelpId : undefined}
+                    aria-describedby={rootDescription}
                     maxLength={maxRootLength}
                     value={search.root}
                     onChange={({ currentTarget }) =>

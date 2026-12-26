@@ -214,26 +214,30 @@ function Reader() {
   const findOpen = findView !== undefined && findView !== 'closed'
   const canReturnToResults = ayah !== undefined && ayah === findDestination
   const highlightedWord = selected?.ref ?? start
+  const highlightedWords = highlightedWord ? [highlightedWord] : undefined
   const lookupReference = findOpen || controlsOpen ? undefined : selected?.ref
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: A layout change mounts different word elements.
   useLayoutEffect(() => {
     pendingLookupReveal.current = undefined
 
-    if (lookupReference) {
-      const element = wordElements.current.get(lookupReference)
-      if (element) element.scrollIntoView?.({ block: 'nearest' })
-      else pendingLookupReveal.current = lookupReference
-    } else if (
-      !selected &&
-      !controlsOpen &&
-      readingScroll.current !== undefined &&
-      readingArea.current
-    ) {
-      if (readingScroll.current.page === page)
-        readingArea.current.scrollTop = readingScroll.current.top
-      readingScroll.current = undefined
-    }
+    const element = lookupReference && wordElements.current.get(lookupReference)
+
+    if (element) element.scrollIntoView?.({ block: 'nearest' })
+    else pendingLookupReveal.current = lookupReference
+
+    if (
+      selected ||
+      controlsOpen ||
+      !readingScroll.current ||
+      !readingArea.current
+    )
+      return
+
+    if (readingScroll.current.page === page)
+      readingArea.current.scrollTop = readingScroll.current.top
+
+    readingScroll.current = undefined
   }, [controlsOpen, layout, lookupReference, page, selected])
 
   useLayoutEffect(() => {
@@ -384,10 +388,11 @@ function Reader() {
       selectedReference.current = word.ref
       setSelected({ ...selected, ref: word.ref, text: word.text })
     } catch {
-      if (sequence === navigationSequence.current)
-        setNavigationError(
-          `Unable to load the ${direction === 1 ? 'next' : 'previous'} word`,
-        )
+      if (sequence !== navigationSequence.current) return
+
+      setNavigationError(
+        `Unable to load the ${direction === 1 ? 'next' : 'previous'} word`,
+      )
     }
   }
 
@@ -510,51 +515,10 @@ function Reader() {
   }, [selected, attempt])
 
   function renderLearningControls() {
-    if (
-      learningEnabled &&
-      selected &&
-      (session?.status === 'guest' || learning.expiredAction)
-    ) {
-      const search = new URLSearchParams({
-        page: String(page),
-        view: 'word',
-        word: selected.ref,
-      })
-      if (layout) search.set('layout', layout)
-      if (ayah) search.set('ayah', ayah)
-      if (origin) search.set('origin', String(origin))
+    const needsSignIn = session?.status === 'guest' || learning.expiredAction
 
-      const returnUrl = new URL(
-        `${import.meta.env.BASE_URL}quran-vocabulary/?${search}`,
-        window.location.origin,
-      )
-
-      if (learning.expiredAction) {
-        const signIn = new URL(getSignInHref(returnUrl), window.location.origin)
-        signIn.searchParams.set('reason', 'expired')
-
-        return (
-          <div className="grid justify-items-start gap-2">
-            <ReaderAlert>
-              Your session expired.{' '}
-              {learning.expiredAction === 'learn'
-                ? 'This word is still unmarked.'
-                : 'This change was not saved.'}
-            </ReaderAlert>
-            <AccountLink href={signIn.pathname + signIn.search}>
-              Sign in again
-            </AccountLink>
-          </div>
-        )
-      }
-
-      return (
-        <AccountLink href={getSignInHref(returnUrl)}>
-          Sign in to track words
-        </AccountLink>
-      )
-    }
-
+    if (learningEnabled && selected && needsSignIn)
+      return renderLearningSignIn(selected.ref)
     if (!learning.action) return null
 
     return (
@@ -565,6 +529,47 @@ function Reader() {
         retryAction={learning.retryAction}
         onAction={(action) => void learning.saveWordLearningAction(action)}
       />
+    )
+  }
+
+  function renderLearningSignIn(ref: WordReference) {
+    const search = new URLSearchParams({
+      page: String(page),
+      view: 'word',
+      word: ref,
+    })
+    if (layout) search.set('layout', layout)
+    if (ayah) search.set('ayah', ayah)
+    if (origin) search.set('origin', String(origin))
+
+    const returnUrl = new URL(
+      `${import.meta.env.BASE_URL}quran-vocabulary/?${search}`,
+      window.location.origin,
+    )
+
+    if (!learning.expiredAction) {
+      return (
+        <AccountLink href={getSignInHref(returnUrl)}>
+          Sign in to track words
+        </AccountLink>
+      )
+    }
+
+    const signIn = new URL(getSignInHref(returnUrl), window.location.origin)
+    signIn.searchParams.set('reason', 'expired')
+
+    return (
+      <div className="grid justify-items-start gap-2">
+        <ReaderAlert>
+          Your session expired.{' '}
+          {learning.expiredAction === 'learn'
+            ? 'This word is still unmarked.'
+            : 'This change was not saved.'}
+        </ReaderAlert>
+        <AccountLink href={signIn.pathname + signIn.search}>
+          Sign in again
+        </AccountLink>
+      </div>
     )
   }
 
@@ -614,10 +619,11 @@ function Reader() {
       element.scrollIntoView?.({ block: 'nearest' })
     }
 
-    if (pendingFocus.current === ref) {
-      pendingFocus.current = null
-      if (document.activeElement === heading.current) element.focus()
-    }
+    if (pendingFocus.current !== ref) return
+
+    pendingFocus.current = null
+
+    if (document.activeElement === heading.current) element.focus()
   }
 
   function closeControls() {
@@ -868,7 +874,7 @@ function Reader() {
             arrowKeyNavigation
             number={page}
             source={source}
-            highlightedWords={highlightedWord ? [highlightedWord] : undefined}
+            highlightedWords={highlightedWords}
             highlightedAyah={ayah}
             knownWords={learning.knownWords}
             showKnownHighlights={showKnownHighlights}

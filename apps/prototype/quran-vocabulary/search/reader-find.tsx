@@ -94,21 +94,20 @@ export function ReaderFind({
   useEffect(() => {
     if (view === 'closed') return
 
-    if (view === 'results' && resultOrigin.current?.trigger.isConnected) {
-      resultOrigin.current.trigger.focus({ preventScroll: true })
-      if (searchPane.current)
-        searchPane.current.scrollTop = resultOrigin.current.scroll
-      return
-    }
+    const origin = resultOrigin.current
+    const restore = view === 'results' && origin?.trigger.isConnected
 
     const target = {
       search: input.current,
       browse: browse.current,
       page: pagePane.current?.querySelector('input'),
-      results: close.current,
+      results: restore ? origin.trigger : close.current,
     }[view]
 
     target?.focus({ preventScroll: true })
+
+    if (restore && searchPane.current)
+      searchPane.current.scrollTop = origin.scroll
   }, [view])
 
   function isValidReference(chapter: number, verse: number) {
