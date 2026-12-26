@@ -1,8 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../tests/server'
-import { assertDocumentedResponse } from '../../tests/openapi.ts'
+import {
+  assertDocumentedResponse,
+  getDocumentedOperation,
+} from '../../tests/openapi.ts'
 import { createQuranHandler } from '../handler'
+import { createReaderHandler } from '../reader-http'
 import { resolveQuranCredentials } from '../environment.ts'
 import { resolveQuranOrigins } from '../../_shared/quran-foundation/origins.ts'
 import {
@@ -12,6 +16,56 @@ import {
   origin,
 } from './test-utils/content-requests'
 import { buildProviderChapter } from './test-utils/search-chapters'
+
+it.each([
+  { mismatch: 'position', position: 2, arabic: 'بِسْمِ' },
+  { mismatch: 'spelling', position: 1, arabic: 'رَحْمَة' },
+])(
+  'returns 404 when a standalone word source contradicts the requested $mismatch',
+  async ({ position, arabic }) => {
+    const handler = createReaderHandler({
+      origins: [origin],
+      readWord: async ({ chapter, verse }) => ({
+        chapter,
+        verse,
+        position,
+        arabic,
+        meaning: null,
+        transliteration: null,
+      }),
+    })
+
+    const request = buildQuranRequest(
+      'v3/chapters/1/verses/1/words/1?arabic=بِسْمِ',
+    )
+
+    const response = await handler(request)
+    const body: unknown = await response.json()
+
+    expect(response.status).toBe(404)
+    expect(body).toMatchObject({ code: 'OCCURRENCE_NOT_FOUND' })
+    assertDocumentedResponse(request, response, body)
+  },
+)
+
+it('returns OCCURRENCE_NOT_FOUND when the provider cannot find the verse for a word', async () => {
+  mockUpstreamChapters()
+  server.use(
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/1:1',
+      () => new HttpResponse(null, { status: 404 }),
+    ),
+  )
+
+  const request = buildQuranRequest('v3/chapters/1/verses/1/words/1')
+
+  const response = await buildQuranHandler()(request)
+  const body: unknown = await response.json()
+
+  expect(response.status).toBe(404)
+  expect(body).toMatchObject({ code: 'OCCURRENCE_NOT_FOUND' })
+  assertDocumentedResponse(request, response, body)
+})
 
 it('returns 400 for the retired v2 chapter catalogue', async () => {
   mockUpstreamChapters()
@@ -216,31 +270,59 @@ describe('Quran API recovery and request contracts', () => {
   })
 })
 
-describe('Quran upstream response contracts', () => {
-  it('returns 403 for a verse request with no Origin header', async () => {
-    const response = await buildQuranHandler()(
-      new Request(buildQuranRequest('v3/chapters/1/verses').url),
-    )
+it.each([
+  'v3/chapters/1/verses',
+  'v3/chapters/1/verses/1/words/1',
+  'v3/search?query=mercy&language=english',
+  'v3/coverage?mode=root&query=كتب',
+  'v3/dictionaries/lane/entries?root=كتب',
+  'v3/dictionaries/mufradat/entries?root=كتب',
+])(
+  'documents the Origin requirement and returns 403 without it for %s',
+  async (path) => {
+    const request = new Request(buildQuranRequest(path).url)
+
+    const response = await buildQuranHandler()(request)
+
     expect(response.status).toBe(403)
     expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull()
-  })
-})
+    expect(getDocumentedOperation(request).description).toContain(
+      'An allowed Origin header is required.',
+    )
+    assertDocumentedResponse(request, response, await response.json())
+  },
+)
 
 describe('Quran Reader chapter catalogue', () => {
-  it('returns chapters to a server caller without granting browser origin access', async () => {
+  it('returns 403 for a chapter preflight without Origin', async () => {
+    const request = new Request(buildQuranRequest().url, { method: 'OPTIONS' })
+
+    const response = await buildQuranHandler()(request)
+
+    expect(response.status).toBe(403)
+    expect(response.headers.has('Access-Control-Allow-Origin')).toBe(false)
+  })
+
+  it('documents and serves server chapter reads without granting CORS', async () => {
     mockUpstreamChapters()
     const chapter = buildProviderChapter(1, 'Al-Fatihah', { verseCount: 7 })
+
     server.use(
       http.get(
         'https://apis-prelive.quran.foundation/content/api/v4/chapters',
         () => HttpResponse.json({ chapters: [chapter] }),
       ),
     )
+
     const handler = buildQuranHandler()
-    const url = buildQuranRequest('v3/chapters').url
-    const response = await handler(new Request(url))
+    const request = new Request(buildQuranRequest('v3/chapters').url)
+
+    const response = await handler(request)
 
     expect(response.status).toBe(200)
+    expect(getDocumentedOperation(request).description).toContain(
+      'Server requests can omit Origin.',
+    )
     expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull()
     expect(response.headers.get('Vary')).toBe('Origin')
     expect(await response.json()).toEqual({

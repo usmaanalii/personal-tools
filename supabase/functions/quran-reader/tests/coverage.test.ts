@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest'
 import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
 import { createBundledCoverageIndex } from '../bundled-coverage'
-import { createQuranHandler } from '../handler'
+import { createReaderHandler } from '../reader-http'
 import { createCoverageLookup, type CoverageIndex } from '../coverage'
 import { CoveragePageResponseSchema } from '../../../../packages/api-contracts/src/quran-coverage'
 
@@ -21,7 +21,7 @@ function buildCoverageFiles() {
   const index = gzipSync(JSON.stringify({ words: {}, roots: { كتب: 3 } }))
   const sha256 = createHash('sha256').update(index).digest('hex')
   const manifest = new TextEncoder().encode(JSON.stringify({ sha256 }))
-  const stalled = Promise.withResolvers<Uint8Array>()
+  const stalled = Promise.withResolvers<typeof manifest>()
   const readFile = vi.fn(async (path: URL) =>
     path.pathname.endsWith('/manifest.json') ? manifest : index,
   )
@@ -62,7 +62,9 @@ it('loads a fresh coverage index after the shared read exceeds eight seconds', a
   onTestFinished,
 }) => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-  onTestFinished(() => vi.useRealTimers())
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
 
   const { read, release } = buildCoverageFiles()
   onTestFinished(release)
@@ -97,10 +99,7 @@ it('returns ordered word pages and rejects cursors for a different word or corpu
     roots: {},
   }
   const dictionary = async () => ({ roots: {}, lemmas: {} })
-  const handler = createQuranHandler({
-    clientId: '',
-    clientSecret: '',
-    environment: '',
+  const handler = createReaderHandler({
     origins: [origin],
     lookupCoverage: createCoverageLookup(async () => index, {
       lane: dictionary,
@@ -173,10 +172,7 @@ it('returns word-level dictionary coverage without Quran Foundation credentials'
       mufradat: async () => ({ roots: {}, lemmas: { ٱللَّه: ['jk-l575'] } }),
     },
   )
-  const handler = createQuranHandler({
-    clientId: '',
-    clientSecret: '',
-    environment: '',
+  const handler = createReaderHandler({
     origins: [origin],
     lookupCoverage,
   })
@@ -219,10 +215,7 @@ it('returns dictionary coverage for the exact root spelling using root matches',
       mufradat: async () => ({ roots: {}, lemmas: { ظلم: ['jk-l1'] } }),
     },
   )
-  const handler = createQuranHandler({
-    clientId: '',
-    clientSecret: '',
-    environment: '',
+  const handler = createReaderHandler({
     origins: [origin],
     lookupCoverage: lookup,
   })
@@ -259,10 +252,7 @@ it('returns v3 word coverage with canonical coordinates and source counts', asyn
     spelling: 'كَانَ',
     analyses: [{ segment: 1, root: 'كون', lemma: null }],
   }
-  const handler = createQuranHandler({
-    clientId: '',
-    clientSecret: '',
-    environment: '',
+  const handler = createReaderHandler({
     origins: [origin],
     lookupCoverage: createCoverageLookup(
       async () => ({ revision: 'fixture', words: { كان: [word] }, roots: {} }),

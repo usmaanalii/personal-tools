@@ -8,56 +8,52 @@ import {
   origin,
 } from './test-utils/lane-requests'
 
-function buildLaneReaderWithPage(
-  page: ReturnType<typeof createBundledLaneReader>['page'],
-) {
-  return {
-    ...createBundledLaneReader(async () => {
-      throw new Error('Unexpected bundled data read')
-    }),
-    page,
-  }
-}
-
 it('returns the matching Lane entry with CORS and no-store headers', async () => {
   const handler = createHandler({
-    lane: buildLaneReaderWithPage(async (query) => {
-      expect(query).toEqual({ root: 'سمو', lemma: 'ٱسْم' })
-      return {
-        entryIds: ['n20831'],
-        revision: 'a'.repeat(64),
-        nextCursor: null,
-        entries: [
-          {
-            id: 'n20831',
-            entry: {
+    lane: {
+      page: async (query) => {
+        expect(query).toEqual({ root: 'سمو', lemma: 'ٱسْم' })
+
+        return {
+          match: undefined,
+          entryIds: ['n20831'],
+          revision: 'a'.repeat(64),
+          nextCursor: null,
+          entries: [
+            {
               id: 'n20831',
-              headword: 'اِسْمٌ',
-              root: 'سمو',
-              file: 'us0.xml',
-              sourceUrl:
-                'https://github.com/alpheios-project/lan/blob/7dd04e1182c13a4b0883978867d2a3b04616542a/db/lexica/ara/lan/us0.xml',
-              blocks: [
-                {
-                  kind: 'text',
-                  label: '',
-                  runs: [
-                    {
-                      text: 'The name of a thing.',
-                      lang: null,
-                      emphasis: false,
-                    },
-                  ],
-                },
-              ],
+              entry: {
+                id: 'n20831',
+                headword: 'اِسْمٌ',
+                root: 'سمو',
+                file: 'us0.xml',
+                sourceUrl:
+                  'https://github.com/alpheios-project/lan/blob/7dd04e1182c13a4b0883978867d2a3b04616542a/db/lexica/ara/lan/us0.xml',
+                blocks: [
+                  {
+                    kind: 'text',
+                    label: '',
+                    runs: [
+                      {
+                        text: 'The name of a thing.',
+                        lang: null,
+                        emphasis: false,
+                      },
+                    ],
+                  },
+                ],
+              },
             },
-          },
-        ],
-      }
-    }),
+          ],
+        }
+      },
+    },
   })
+
   const request = buildLaneRequest()
+
   const response = await handler(request)
+
   expect(response.status).toBe(200)
   expect(response.headers.get('Access-Control-Allow-Origin')).toBe(origin)
   expect(response.headers.get('Cache-Control')).toBe('no-store')
@@ -118,15 +114,16 @@ it.each([
   },
 ])('returns HTTP $status when $reason', async ({ query, status }) => {
   const page = {
+    match: undefined,
     entries: [],
     entryIds: [],
     revision: 'a'.repeat(64),
     nextCursor: null,
   }
-  const handler = createHandler({
-    lane: buildLaneReaderWithPage(async () => page),
-  })
+  const handler = createHandler({ lane: { page: async () => page } })
+
   const response = await handler(buildLaneRequest(query))
+
   expect(response.status).toBe(status)
   expect(await response.json()).toMatchObject(
     status === 200

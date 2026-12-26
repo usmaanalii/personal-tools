@@ -8,7 +8,7 @@ import { expect, it } from 'vitest'
 import { createBundledCoverageIndex } from 'edge-functions/quran-reader/bundled-coverage'
 import { createBundledMufradatReader } from 'edge-functions/quran-reader/bundled-mufradat'
 import { createCoverageLookup } from 'edge-functions/quran-reader/coverage'
-import { createQuranHandler } from 'edge-functions/quran-reader/handler'
+import { createReaderHandler } from 'edge-functions/quran-reader/reader-http'
 
 it('packages the private index, integrity manifest and verbatim Corpus and Tanzil notices', async () => {
   const output = await mkdtemp(join(tmpdir(), 'quran-coverage-bundle-'))
@@ -108,10 +108,7 @@ it('serves metadata from the pinned corpus and dictionary while isolating a fail
       },
     )
     const origin = 'https://usmaanalii.github.io'
-    const handle = createQuranHandler({
-      clientId: '',
-      clientSecret: '',
-      environment: '',
+    const handle = createReaderHandler({
       origins: [origin],
       lookupCoverage,
     })

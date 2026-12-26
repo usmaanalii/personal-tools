@@ -1,12 +1,8 @@
 import { z } from 'zod'
-import type {
-  WordReference,
-  WordOccurrenceQuerySchema,
-} from '../../../packages/api-contracts/src/quran-word-details.ts'
+import { ReaderContentNotFound } from './reader-content.ts'
+import type { WordReference } from '../../../packages/api-contracts/src/quran-word-details.ts'
 import {
   ChaptersResponseSchema,
-  isSequentialVersePagination,
-  VERSES_PER_PAGE,
   VersesResponseSchema,
 } from '../../../packages/api-contracts/src/quran-reading.ts'
 
@@ -123,18 +119,13 @@ export function mapVerses(payload: unknown, page: number, chapter: number) {
   if (
     provider.verses.some(
       ({ verse_key, verse_number }) =>
-        Math.ceil(verse_number / VERSES_PER_PAGE) !== page ||
-        (verse_key !== undefined && verse_key !== `${chapter}:${verse_number}`),
+        verse_key !== undefined && verse_key !== `${chapter}:${verse_number}`,
     )
   )
     throw new Error('Verse identity mismatch')
 
-  if (
-    (current_page !== undefined && current_page !== page) ||
-    !isSequentialVersePagination(page, next_page)
-  ) {
+  if (current_page !== undefined && current_page !== page)
     throw new Error('Unexpected provider pagination')
-  }
 
   return VersesResponseSchema.parse({
     verses: provider.verses.map((verse) => ({
@@ -158,28 +149,23 @@ const ProviderWordVerseSchema = z.object({
   }),
 })
 
-export class InvalidWordOccurrence extends Error {}
-
-export function mapWordDetails(
-  payload: unknown,
-  reference: WordReference &
-    Pick<z.output<typeof WordOccurrenceQuerySchema>, 'arabic'>,
-) {
-  const { chapter, verse, position, arabic } = reference
+export function mapWordDetails(payload: unknown, reference: WordReference) {
+  const { chapter, verse, position } = reference
   const record = ProviderWordVerseSchema.parse(payload).verse
+
   if (
     record.verse_key !== `${chapter}:${verse}` ||
     record.verse_number !== verse
   )
-    throw new InvalidWordOccurrence()
+    throw new ReaderContentNotFound()
+
   const words = mapWords(record.words, chapter, verse, true)
+
   if (!words?.length) throw new Error('Invalid provider word sequence')
+
   const word = words[position - 1]
-  if (
-    !word ||
-    (arabic !== undefined &&
-      arabic.normalize('NFC') !== word.arabic.normalize('NFC'))
-  )
-    throw new InvalidWordOccurrence()
+
+  if (!word) throw new ReaderContentNotFound()
+
   return word
 }

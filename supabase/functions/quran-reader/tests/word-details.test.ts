@@ -280,16 +280,8 @@ function setupDictionarySources() {
   const { requestQuranReader } = setupWordDetailsHandler({
     overrides: {
       readMorphology,
-      lane: {
-        page: lanePage,
-        loadIndex: vi.fn(),
-        loadCoverageIndex: vi.fn(),
-      },
-      mufradat: {
-        page: mufradatPage,
-        loadIndex: vi.fn(),
-        loadCoverageIndex: vi.fn(),
-      },
+      lane: { page: lanePage },
+      mufradat: { page: mufradatPage },
     },
   })
   return { requestQuranReader, readMorphology, lanePage, mufradatPage }
@@ -394,11 +386,7 @@ it('returns the translation and a temporary Lane failure when Lane stalls', asyn
   const { requestQuranReader } = setupWordDetailsHandler({
     overrides: {
       readMorphology: async () => morphology,
-      lane: {
-        page: readLanePage,
-        loadIndex: vi.fn(),
-        loadCoverageIndex: vi.fn(),
-      },
+      lane: { page: readLanePage },
     },
   })
 

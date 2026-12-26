@@ -10,6 +10,7 @@
     "./quran-reader/bundled-mufradat": "./quran-reader/bundled-mufradat.ts",
     "./quran-reader/coverage": "./quran-reader/coverage.ts",
     "./quran-reader/handler": "./quran-reader/handler.ts",
+    "./quran-reader/reader-http": "./quran-reader/reader-http.ts",
     "./quran-reader/morphology": "./quran-reader/morphology.ts",
     "./quran-reader/morphology-data": "./quran-reader/morphology-data.ts"
   },

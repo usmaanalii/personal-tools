@@ -1,14 +1,11 @@
-import { createQuranHandler } from '../../handler.ts'
+import { createReaderHandler } from '../../reader-http.ts'
 
 export const origin = 'https://usmaanalii.github.io'
 
 export function createHandler(
-  overrides: Partial<Parameters<typeof createQuranHandler>[0]> = {},
+  overrides: Partial<Parameters<typeof createReaderHandler>[0]> = {},
 ) {
-  return createQuranHandler({
-    clientId: '',
-    clientSecret: '',
-    environment: 'prelive',
+  return createReaderHandler({
     origins: [origin],
     ...overrides,
   })

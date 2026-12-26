@@ -13,6 +13,7 @@ export default defineConfig({
         '_shared/quran-foundation/*.ts',
         'quran-reader/environment.ts',
         'quran-reader/handler.ts',
+        'quran-reader/reader-http.ts',
         'quran-reader/quran-foundation.ts',
         'quran-reader/provider.ts',
         'quran-reader/search.ts',

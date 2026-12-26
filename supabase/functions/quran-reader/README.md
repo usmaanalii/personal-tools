@@ -58,22 +58,44 @@ If the production check fails, repeat steps 2–4 with `prelive`.
 - A production response with only chapters 1 and 2 can indicate production permission has not been granted to the selected app, or the production credentials were not installed. Check access in the Quran Foundation Developer Console.
 - After changing secrets, redeploy `quran-reader` so running instances reload configuration and discard cached tokens. Never diagnose by printing secret values or token responses.
 
+## Compose Reader sources
+
+For a server-side prototype, import `createReaderHandler` from `edge-functions/quran-reader/reader-http`. Supply an origin list and the [content reads](reader-content.ts) or [dictionary pages](dictionary-pages.ts) you need. Create the handler once per worker.
+
+```ts
+const catalogue = createReaderHandler({ origins, readChapters })
+const explorer = createReaderHandler({
+  origins,
+  readWord,
+  readMorphology,
+  lane: { page: readLanePage },
+})
+```
+
+The explorer can serve Lane directly and include it on a word request. A word reader receives only the chapter, verse, position and cancellation signal. Supply verified Quran Foundation content because the v3 response identifies that source. The word operation checks the returned coordinates and any requested Arabic spelling before enrichment.
+
+Choose `{ loadIndex }` for availability on verse pages, `{ page }` for articles or both for the full reader. Without an index, availability is `unknown`. A failed index read yields `temporarily_unavailable`. Coverage uses the separate `lookupCoverage` operation.
+
+Omitting a required source leaves its route in place and returns 503. Search retains its `200` response with `status: "unavailable"` when omitted. Every configuration uses the same caller rules.
+
 ## API contract
 
-The entry point is `index.ts`. `handler.ts` owns HTTP policy and calls `quran-foundation.ts` for chapters, verse pages and search. The adapter owns provider hosts, OAuth token state, retries and response acquisition. Its private `provider.ts` and `search.ts` code maps provider responses to the owned schemas in `packages/api-contracts`. Deploy `quran-reader` to the existing `scratch-pages-hello-world` project from the complete repository root using the Supabase CLI so it bundles all relative imports. Keep the function-specific `deno.json` and `deno.lock`. This is a deliberately public reading endpoint; `verify_jwt=false` allows visitors without user sessions. Do not reuse that setting for private data endpoints. The browser sends its public `apikey` header, but the handler does not treat this public value as authentication.
+The deployed entry point `index.ts` loads the environment and bundled readers. `handler.ts` connects them to the Quran Foundation adapter and the shared HTTP handler. The adapter owns provider hosts, OAuth token state, retries and response acquisition. Its private `provider.ts` and `search.ts` code maps provider responses to the owned schemas in `packages/api-contracts`.
+
+Deploy `quran-reader` to the existing `scratch-pages-hello-world` project from the complete repository root using the Supabase CLI so it bundles all relative imports. Keep the function-specific `deno.json` and `deno.lock`. This public reading endpoint uses `verify_jwt=false` to allow visitors without user sessions. Do not reuse that setting for private data endpoints. The browser's public `apikey` header does not authenticate callers.
 
 - `GET /functions/v1/quran-reader/v3/chapters` returns chapter metadata and also accepts server requests without an Origin.
 - `GET /functions/v1/quran-reader/v3/chapters/{chapter}/verses?page=1` returns up to 20 verses with Uthmani text and translation 85 (M.A.S. Abdel Haleem).
 - `OPTIONS`: CORS preflight for allowed browser origins.
 - Unknown routes, unknown or duplicate parameters, and out-of-range inputs return 400. Other methods on supported routes return 405. Origin rejection returns 403. Missing or invalid server configuration returns 503. Upstream failures return a generic 502 or 429.
 
-Verse pages and search hydration reject a provider `verse_key` that contradicts the requested chapter and verse. A page also rejects conflicting `current_page` metadata or verse numbers outside its 20-verse range. The provider can omit either metadata field. A conflict returns 502.
+Verse pages and search hydration reject a provider `verse_key` that contradicts the requested chapter and verse. A page also rejects conflicting `current_page` metadata. Both fields are optional. Every verse source must return verses within the requested 20-verse range and either the following page number or `null`. A conflict returns 502. If optional words refer to another chapter or verse, the reader keeps the verse text and drops that verse’s word list before enrichment.
 
 The chapter catalogue uses one request deadline across the token wait, content read and any token renewal. Cancelling a catalogue read leaves token acquisition available to other callers. Coverage readers can also cancel independently. The shared coverage index load expires after eight seconds, so a later request can start a fresh load. Dictionary indexes keep their separate 200 ms budget.
 
 Responses are `no-store`; chapter and verse content are not cached. Access tokens remain server-side, are reused within a warm function instance, and are re-requested 30 seconds before expiry. Concurrent token acquisition shares one promise. A content 401 invalidates that token and retries once; a repeated failure is surfaced safely. Environments have separate function configurations and token state.
 
-`dictionary-http.ts` owns the Lane and Mufradāt article collections. It validates queries and responses, applies the article deadline and maps source failures. `handler.ts` applies CORS, method, query and rate-limit checks. The bundled readers own lookups, pagination and caching.
+`dictionary-http.ts` owns the Lane and Mufradāt article collections. It validates queries and responses, applies the article deadline and maps source failures. `reader-http.ts` applies CORS, method, query and rate-limit checks. The handler and OpenAPI generator share the Origin rule in [routes.ts](routes.ts). The bundled readers own lookups, pagination and caching.
 
 When a dictionary file read cannot be aborted, use `waitForSource` with the request
 signal so cancellation or the deadline ends the caller’s wait. For regression

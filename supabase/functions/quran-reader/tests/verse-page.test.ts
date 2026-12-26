@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../tests/server'
+import { createReaderHandler } from '../reader-http'
 import {
   buildQuranHandler,
   buildQuranRequest,
   mockUpstreamChapters,
+  origin,
 } from './test-utils/content-requests'
 import {
   buildProviderVerseResponse,
@@ -77,6 +79,77 @@ it('returns canonical words and temporary grammar status when enrichment fails',
     ],
   })
 })
+
+it.each([
+  { problem: 'a verse from the previous page', number: 20, nextPage: null },
+  { problem: 'a repeated page number', number: 21, nextPage: 2 },
+])(
+  'returns 502 when a standalone source supplies $problem',
+  async ({ number, nextPage }) => {
+    const handler = createReaderHandler({
+      origins: [origin],
+      readVersePage: async () => ({
+        verses: [{ number, arabic: 'نص', translationHtml: 'Text' }],
+        translationName: 'Example',
+        nextPage,
+      }),
+    })
+
+    const response = await handler(
+      buildQuranRequest('v3/chapters/2/verses?page=2'),
+    )
+
+    expect(response.status).toBe(502)
+    expect(await response.json()).toMatchObject({
+      code: 'UPSTREAM_UNAVAILABLE',
+    })
+  },
+)
+
+it.each([
+  { mismatch: 'chapter', chapter: 1, verse: 1 },
+  { mismatch: 'verse', chapter: 2, verse: 2 },
+])(
+  'keeps the verse text and omits words from another $mismatch',
+  async ({ chapter, verse }) => {
+    const handler = createReaderHandler({
+      origins: [origin],
+      readVersePage: async () => ({
+        verses: [
+          {
+            number: 1,
+            arabic: 'الم',
+            translationHtml: 'Alif Lam Mim',
+            words: [
+              {
+                chapter,
+                verse,
+                position: 1,
+                arabic: 'بِسْمِ',
+                transliteration: null,
+                meaning: 'In the name',
+              },
+            ],
+          },
+        ],
+        translationName: 'Example',
+        nextPage: null,
+      }),
+    })
+
+    const response = await handler(
+      buildQuranRequest('v3/chapters/2/verses?include=words'),
+    )
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      chapter: 2,
+      items: [{ number: 1, arabic: 'الم', translation: 'Alif Lam Mim' }],
+      translationName: 'Example',
+      nextPage: null,
+    })
+  },
+)
 
 it('returns 502 when plain text contains a verse outside the requested page', async () => {
   mockUpstreamChapters()

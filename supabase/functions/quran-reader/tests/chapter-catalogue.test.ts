@@ -3,12 +3,38 @@ import { http, HttpResponse } from 'msw'
 import { assertDocumentedResponse } from '../../tests/openapi.ts'
 import { server } from '../../tests/server'
 import { createQuranHandler } from '../handler'
+import { createReaderHandler } from '../reader-http'
 import {
   buildQuranHandler,
   buildQuranRequest,
   mockUpstreamChapters,
   origin,
 } from './test-utils/content-requests'
+
+it('serves a standalone chapter catalogue without provider credentials', async () => {
+  const handler = createReaderHandler({
+    origins: [origin],
+    readChapters: async () => [
+      {
+        id: 2,
+        name: 'Al-Baqarah',
+        arabic: 'البقرة',
+        meaning: 'The Cow',
+        verses: 286,
+        place: 'Medinan',
+      },
+    ],
+  })
+
+  const request = buildQuranRequest()
+
+  const response = await handler(request)
+  const body: unknown = await response.json()
+
+  expect(response.status).toBe(200)
+  expect(body).toMatchObject({ items: [{ id: 2, name: 'Al-Baqarah' }] })
+  assertDocumentedResponse(request, response, body)
+})
 
 it('serves owned Quran chapter items to a server caller', async () => {
   const chapter = {

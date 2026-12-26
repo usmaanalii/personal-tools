@@ -1,5 +1,5 @@
 import { expect } from 'vitest'
-import { http, HttpResponse } from 'msw'
+import { http, HttpResponse, type JsonBodyType } from 'msw'
 import { server } from '../../../tests/server'
 import { createQuranHandler } from '../../handler'
 
@@ -40,7 +40,7 @@ export function buildProviderVerseResponse(
 }
 
 export function mockProviderRequests(
-  payload: unknown,
+  payload: JsonBodyType,
   { expectWordFields = true } = {},
 ) {
   server.use(
@@ -64,7 +64,7 @@ export function mockProviderRequests(
 }
 
 export async function mockProviderAndRequestVerses(
-  payload: unknown,
+  payload: JsonBodyType,
   {
     readMorphology,
     overrides = {},

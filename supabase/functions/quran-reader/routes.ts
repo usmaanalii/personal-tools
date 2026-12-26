@@ -11,6 +11,11 @@ export const dictionaryRoutes = [
 
 export const readerReadMethod = 'GET'
 export const chapterCataloguePath = 'v3/chapters'
+
+export function acceptsRequestWithoutOrigin(method: string, path: string) {
+  return method === readerReadMethod && path === chapterCataloguePath
+}
+
 export const versePagePath = 'v3/chapters/{chapter}/verses'
 export const versePageRoute = /^v3\/chapters\/([^/]+)\/verses$/
 

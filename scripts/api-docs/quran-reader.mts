@@ -31,10 +31,12 @@ import {
 } from '../../packages/api-contracts/src/quran-word-details.ts'
 import { jsonResponse, problemResponse } from './responses.mts'
 import {
+  acceptsRequestWithoutOrigin,
   chapterCataloguePath,
   coveragePath,
   laneCollectionPath,
   mufradatCollectionPath,
+  readerReadMethod,
   searchPagePath,
   versePagePath,
   wordOccurrencePath,
@@ -42,7 +44,13 @@ import {
 
 const tag = 'Quran Reader'
 const dictionaryTag = 'Dictionaries'
-const origin = 'An allowed Origin header is required.'
+
+function describeOrigin(path: string) {
+  return acceptsRequestWithoutOrigin(readerReadMethod, path)
+    ? 'Server requests can omit Origin. Browsers need an allowed Origin.'
+    : 'An allowed Origin header is required.'
+}
+
 const retryAfter = {
   description:
     'Seconds to wait after the local, per-isolate budget is reached. Exposed to allowed browser origins. Omitted for upstream rate limits.',
@@ -103,8 +111,7 @@ export const readerReferencePaths = {
   [`/functions/v1/quran-reader/${chapterCataloguePath}`]: readerGet({
     operationId: 'listQuranChapterCatalogue',
     summary: 'List the Quran chapter catalogue',
-    description:
-      'Returns up to 114 unique chapters in source order. Server requests can omit Origin. Browsers need an allowed Origin. Query parameters are rejected.',
+    description: `Returns up to 114 unique chapters in source order. ${describeOrigin(chapterCataloguePath)} Query parameters are rejected.`,
     responses: {
       200: jsonResponse('Chapter catalogue', ChapterCatalogueSchema),
       400: problemResponse(
@@ -138,7 +145,7 @@ export const readerReferencePaths = {
   [`/functions/v1/quran-reader/${versePagePath}`]: readerGet({
     operationId: 'getQuranVersePage',
     summary: 'Read a page of Quran verses',
-    description: `${origin} ${queryRules} ${verseCoordinates} Each page contains up to 20 verses. The translation is attributed plain text. Request words, grammar, lane or mufradat with a comma-separated include. Missing optional word data does not prevent whole-verse reading.`,
+    description: `${describeOrigin(versePagePath)} ${queryRules} ${verseCoordinates} Each page contains up to 20 verses. The translation is attributed plain text. Request words, grammar, lane or mufradat with a comma-separated include. Missing optional word data does not prevent whole-verse reading.`,
     requestParams: { path: VersePagePathSchema, query: VersePageQuerySchema },
     responses: {
       200: jsonResponse('Quran verse page', VersePageSchema),
@@ -171,7 +178,7 @@ export const readerReferencePaths = {
   [`/functions/v1/quran-reader/${searchPagePath}`]: readerV3Get({
     operationId: 'searchQuranAyahsV3',
     summary: 'Search the Quran in Arabic or English',
-    description: `${origin} ${queryRules} Up to 20 ayat in provider result order with attributed plain text. Arabic match offsets are half-open UTF-16 offsets on word boundaries. A continuation is bound to the normalized query, language and cursor format revision.`,
+    description: `${describeOrigin(searchPagePath)} ${queryRules} Up to 20 ayat in provider result order with attributed plain text. Arabic match offsets are half-open UTF-16 offsets on word boundaries. A continuation is bound to the normalized query, language and cursor format revision.`,
     requestParams: { query: SearchPageQuerySchema },
     responses: {
       200: jsonResponse(
@@ -187,7 +194,7 @@ export const readerReferencePaths = {
   [`/functions/v1/quran-reader/${coveragePath}`]: readerV3Get({
     operationId: 'lookupQuranCoverageV3',
     summary: 'Look up word or root coverage',
-    description: `${origin} ${queryRules} Word mode returns up to 25 canonical occurrences. Root mode returns counts without continuation. A word cursor is bound to the lookup and Corpus revision.`,
+    description: `${describeOrigin(coveragePath)} ${queryRules} Word mode returns up to 25 canonical occurrences. Root mode returns counts without continuation. A word cursor is bound to the lookup and Corpus revision.`,
     requestParams: { query: CoverageLookupRequestSchema },
     responses: {
       200: jsonResponse(
@@ -206,7 +213,7 @@ export const readerReferencePaths = {
   [`/functions/v1/quran-reader/${wordOccurrencePath}`]: readerV3Get({
     operationId: 'getQuranWordOccurrenceV3',
     summary: 'Read an attributed Quran word occurrence with selected sources',
-    description: `${origin} ${queryRules} ${verseCoordinates} Include grammar, lane or mufradat as needed. Dictionary lookups and continuations require the corresponding include selector. An Arabic expectation can verify the occurrence.`,
+    description: `${describeOrigin(wordOccurrencePath)} ${queryRules} ${verseCoordinates} Include grammar, lane or mufradat as needed. Dictionary lookups and continuations require the corresponding include selector. An Arabic expectation can verify the occurrence.`,
     requestParams: {
       path: WordOccurrencePathSchema,
       query: WordOccurrenceQuerySchema,
@@ -225,7 +232,7 @@ export const readerReferencePaths = {
     operationId: 'listLaneEntriesV3',
     summary: 'List exact matches from Lane’s Arabic-English Lexicon',
     tags: [tag, dictionaryTag],
-    description: `${origin} ${queryRules} Supply a root, lemma or both. Each page has up to 12 indexed entries with stable identity and lookup provenance. Entry IDs support recovery across partial failures. A cursor is tied to its lookup and revision.`,
+    description: `${describeOrigin(laneCollectionPath)} ${queryRules} Supply a root, lemma or both. Each page has up to 12 indexed entries with stable identity and lookup provenance. Entry IDs support recovery across partial failures. A cursor is tied to its lookup and revision.`,
     requestParams: { query: LanePageRequestSchema },
     responses: { 200: jsonResponse('Lane collection', LaneCollectionSchema) },
   }),
@@ -233,7 +240,7 @@ export const readerReferencePaths = {
     operationId: 'listMufradatEntriesV3',
     summary: 'List exact matches from Al-Mufradāt',
     tags: [tag, dictionaryTag],
-    description: `${origin} ${queryRules} Supply a root, lemma or both. Each page has up to four articles in source order. A cursor is tied to its lookup and revision.`,
+    description: `${describeOrigin(mufradatCollectionPath)} ${queryRules} Supply a root, lemma or both. Each page has up to four articles in source order. A cursor is tied to its lookup and revision.`,
     requestParams: { query: MufradatPageRequestSchema },
     responses: {
       200: jsonResponse('Mufradāt collection', MufradatCollectionSchema),

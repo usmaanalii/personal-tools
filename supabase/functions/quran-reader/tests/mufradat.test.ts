@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { createQuranHandler } from '../handler.ts'
+import { createReaderHandler } from '../reader-http.ts'
 import { createBundledMufradatReader } from '../bundled-mufradat.ts'
 import {
   MufradatEntrySchema,
@@ -62,10 +62,7 @@ function buildMufradatHandler(directory: string) {
     readFile,
     pathToFileURL(`${directory}/`),
   )
-  return createQuranHandler({
-    clientId: '',
-    clientSecret: '',
-    environment: 'prelive',
+  return createReaderHandler({
     origins: [origin],
     mufradat,
   })
@@ -204,10 +201,7 @@ it('returns the Arabic entry without Quran Foundation credentials', async () => 
 })
 
 it('returns 503 when the source reader is not configured', async () => {
-  const read = createQuranHandler({
-    clientId: '',
-    clientSecret: '',
-    environment: 'prelive',
+  const read = createReaderHandler({
     origins: [origin],
   })
   const response = await read(buildMufradatRequest())
@@ -232,10 +226,7 @@ it('returns a temporarily unavailable page when a Mufradat request is cancelled 
       },
       pathToFileURL(`${directory}/`),
     )
-    const read = createQuranHandler({
-      clientId: '',
-      clientSecret: '',
-      environment: 'prelive',
+    const read = createReaderHandler({
       origins: [origin],
       mufradat,
     })
@@ -252,7 +243,7 @@ it('returns a temporarily unavailable page when a Mufradat request is cancelled 
     controller.abort()
     const result = await Promise.race([
       response,
-      new Promise<undefined>((resolve) => setImmediate(resolve)),
+      new Promise<undefined>((resolve) => setImmediate(resolve, undefined)),
     ])
     stalledArticle.reject(new Error('Article read failed'))
     await response

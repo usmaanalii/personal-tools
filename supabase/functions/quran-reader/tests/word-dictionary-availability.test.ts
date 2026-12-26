@@ -20,7 +20,28 @@ import {
   withChapterAssets,
 } from './test-utils/morphology-fixtures'
 
-it('reports dictionary index matches without loading articles', async () => {
+it('reports unknown Lane availability without fetching articles when only page reads are enabled', async () => {
+  const page = vi.fn(async () => {
+    throw new Error('Unexpected article read')
+  })
+
+  const response = await mockProviderAndRequestVerses(
+    buildProviderVerseResponse(),
+    {
+      readMorphology: async () => buildBismiChapter(),
+      overrides: { lane: { page } },
+    },
+  )
+  const result = VersePageSchema.parse(await response.json())
+
+  expect(result.items[0]?.words?.[0]?.availability).toMatchObject({
+    corpus: 'lexical',
+    lane: 'unknown',
+  })
+  expect(page).not.toHaveBeenCalled()
+})
+
+it('reports Lane and Mufradat matches with only their indexes configured', async () => {
   const laneAssets = buildIndexAssetReader('catalogue.json', {
     roots: { سمو: ['n1', 'n2'] },
     lemmas: { ٱسْم: ['n3'] },
@@ -32,16 +53,18 @@ it('reports dictionary index matches without loading articles', async () => {
   })
   const lane = createBundledLaneReader(laneAssets)
   const mufradat = createBundledMufradatReader(mufradatAssets)
+
   const response = await mockProviderAndRequestVerses(
     buildProviderVerseResponse(),
     {
       readMorphology: async () => buildBismiChapter(),
       overrides: {
-        lane,
-        mufradat,
+        lane: { loadIndex: lane.loadIndex },
+        mufradat: { loadIndex: mufradat.loadIndex },
       },
     },
   )
+
   expect(response.status).toBe(200)
   expect(
     VersePageSchema.parse(await response.json()).items[0]?.words?.[0]

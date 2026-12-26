@@ -10,7 +10,8 @@ import {
   InvalidDictionaryCursor,
   type DictionaryPages,
 } from './dictionary-pages.ts'
-import type { QuranWord } from '../../../packages/api-contracts/src/quran-reading.ts'
+import { occurrenceKey } from '../../../packages/api-contracts/src/quran-reading.ts'
+import { ReaderContentNotFound, type ReadWord } from './reader-content.ts'
 import { type MorphologyReader, readWordGrammar } from './morphology.ts'
 import { waitForSource } from './wait-for-source.ts'
 
@@ -25,10 +26,7 @@ export function createWordReader({
   mufradat,
   timeoutMs,
 }: DictionaryPages & {
-  readWord: (
-    input: Pick<WordReadInput, keyof WordReference | 'arabic'>,
-    signal: AbortSignal,
-  ) => Promise<QuranWord>
+  readWord: ReadWord
   readMorphology?: MorphologyReader
   timeoutMs: number
 }) {
@@ -38,7 +36,19 @@ export function createWordReader({
       AbortSignal.timeout(timeoutMs),
     ])
     signal.throwIfAborted()
-    const word = await waitForSource(readWord(input, signal), signal)
+    const { chapter, verse, position } = input
+    const word = await waitForSource(
+      readWord({ chapter, verse, position }, signal),
+      signal,
+    )
+
+    if (
+      occurrenceKey(word) !== occurrenceKey(input) ||
+      (input.arabic !== undefined &&
+        input.arabic.normalize('NFC') !== word.arabic.normalize('NFC'))
+    )
+      throw new ReaderContentNotFound()
+
     const requestedWordFields = input.include ?? []
     const grammar = requestedWordFields.length
       ? await readWordGrammar(word, signal, readMorphology)

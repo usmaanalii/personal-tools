@@ -8,6 +8,7 @@ import {
 } from './provider.ts'
 import { searchVerses } from './search.ts'
 import { waitForSource } from './wait-for-source.ts'
+import { ReaderContentNotFound, ReaderRateLimited } from './reader-content.ts'
 
 type Config = {
   clientId: string
@@ -17,12 +18,6 @@ type Config = {
 }
 
 type ProviderScope = 'content' | 'search'
-
-export class QuranFoundationRequestError extends Error {
-  constructor(readonly status: number) {
-    super('Quran Foundation request failed.')
-  }
-}
 
 export function createQuranFoundation({
   clientId,
@@ -113,7 +108,9 @@ export function createQuranFoundation({
   ): Promise<unknown> {
     const response = await readProvider(scope, path, signal)
 
-    if (!response.ok) throw new QuranFoundationRequestError(response.status)
+    if (response.status === 429) throw new ReaderRateLimited()
+    if (response.status === 404) throw new ReaderContentNotFound()
+    if (!response.ok) throw new Error('Quran Foundation request failed.')
 
     return response.json()
   }

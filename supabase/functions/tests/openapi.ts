@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { createAjv } from '@redocly/openapi-core'
+import type { oas31 } from 'zod-openapi'
 import { buildOpenApiDocument } from '../../../scripts/api-docs/document.mts'
 
 const document = buildOpenApiDocument('full')
@@ -49,7 +50,9 @@ export function assertDocumentedResponse(
   const label = `${operation.operationId} response ${response.status}`
 
   assert.ok(documented && !('$ref' in documented), `Missing OpenAPI ${label}`)
-  for (const [name, header] of Object.entries(documented.headers ?? {})) {
+  const headers: oas31.HeadersObject = documented.headers ?? {}
+
+  for (const [name, header] of Object.entries(headers)) {
     if ('$ref' in header) continue
 
     const value = response.headers.get(name)

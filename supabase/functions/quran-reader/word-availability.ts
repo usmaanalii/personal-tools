@@ -4,14 +4,14 @@ import { dictionaryLookups } from '../../../packages/api-contracts/src/dictionar
 import type { LoadDictionaryIndex } from './dictionary-index.ts'
 
 type DictionaryLookup = Awaited<ReturnType<LoadDictionaryIndex>>
-export type DictionarySource = { readonly loadIndex: LoadDictionaryIndex }
+export type DictionarySource = { readonly loadIndex?: LoadDictionaryIndex }
 
 async function loadDictionaryLookup(
   signal: AbortSignal,
   source?: DictionarySource,
 ) {
   try {
-    return await source?.loadIndex(signal)
+    return await source?.loadIndex?.(signal)
   } catch {
     return 'temporarily_unavailable' as const
   }
