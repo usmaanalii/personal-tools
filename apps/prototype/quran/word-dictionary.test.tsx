@@ -1,7 +1,7 @@
 /// <reference lib="es2024.promise" />
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../src/test-server'
 import { buildLanePage, buildWord } from './quran-fixtures.test-data'
@@ -333,6 +333,75 @@ it('requests each distinct stem lookup once and ignores affix roots', async () =
 
   expect(requests).toHaveLength(expectedRequests.length)
   expect(requests).toEqual(expect.arrayContaining(expectedRequests))
+})
+
+it('keeps the first stem visible while retrying the unavailable stem', async ({
+  onTestFinished,
+}) => {
+  const user = userEvent.setup()
+  const { grammar } = buildDictionaryWord()
+
+  if (grammar?.status !== 'available') throw new Error('Expected grammar')
+
+  const stem = grammar.segments.find((segment) => segment.kind === 'stem')
+
+  if (!stem) throw new Error('Expected a stem')
+
+  const word = buildWord({
+    grammar: { status: 'available', segments: [stem, { ...stem, root: null }] },
+  })
+
+  const first = buildLaneEntry()
+  const second = buildLaneEntry('n1123')
+  const retry = Promise.withResolvers<Response>()
+  onTestFinished(() => retry.resolve(HttpResponse.error()))
+  const firstLookup = vi.fn(() =>
+    HttpResponse.json(
+      buildLanePage({ entries: [{ id: first.id, entry: first }] }),
+    ),
+  )
+
+  const secondLookup = vi
+    .fn<() => Promise<Response>>()
+    .mockResolvedValueOnce(new HttpResponse(null, { status: 503 }))
+    .mockReturnValue(retry.promise)
+
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      const params = new URL(request.url).searchParams
+      const root = params.get('root')
+
+      if (params.get('lemma') !== 'ٱسْم' || (root && root !== 'سمو'))
+        return new HttpResponse(null, { status: 400 })
+
+      return root ? firstLookup() : secondLookup()
+    }),
+  )
+
+  render(<WordDictionary word={word} />)
+
+  expect(await screen.findByText(`Entry ${first.id}`)).toBeVisible()
+  expect(
+    screen.getByText('Some dictionary entries are temporarily unavailable.'),
+  ).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Retry dictionary' }))
+
+  expect(screen.getByText('Loading dictionary…')).toBeVisible()
+  expect(screen.getByText(`Entry ${first.id}`)).toBeVisible()
+
+  retry.resolve(
+    HttpResponse.json(
+      buildLanePage({ entries: [{ id: second.id, entry: second }] }),
+    ),
+  )
+
+  expect(await screen.findByText(`Entry ${second.id}`)).toBeVisible()
+  expect(firstLookup).toHaveBeenCalledTimes(1)
+  expect(screen.getByText(`Entry ${first.id}`)).toBeVisible()
+  expect(
+    screen.queryByRole('button', { name: 'Retry dictionary' }),
+  ).not.toBeInTheDocument()
 })
 
 it('discards an in-flight dictionary request when another word is selected', async ({

@@ -38,6 +38,18 @@ it('returns the v3 chapter catalogue and ignores extra response fields', async (
   expect(result).toEqual(chapters)
 })
 
+it('rejects malformed chapter JSON with the Quran format error', async () => {
+  server.use(
+    http.get('*/functions/v1/quran-reader/v3/chapters', () =>
+      HttpResponse.text('<html>Unavailable</html>'),
+    ),
+  )
+
+  await expect(getChapters(new AbortController().signal)).rejects.toThrow(
+    'Quran content has an unexpected format.',
+  )
+})
+
 it.each([
   { reason: 'the chapter list is empty', payload: { items: [] } },
   { reason: 'chapter details are missing', payload: { items: [{ id: 1 }] } },

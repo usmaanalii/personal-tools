@@ -23,6 +23,10 @@ export function WordMufradat({
   )
 }
 
+function hasAllEntries(result: MufradatResult) {
+  return result.status !== 'failed'
+}
+
 function MufradatPanel({
   word,
   reader,
@@ -34,6 +38,7 @@ function MufradatPanel({
     word,
     read: reader,
     initialStatus: 'loading',
+    isComplete: hasAllEntries,
   })
 
   const entries = result?.items ?? []

@@ -37,14 +37,12 @@ export function describeWordAvailability(
     .map(({ key, label }) => {
       const status = availability[key]
       const { available, label: statusLabel } = statuses[status]
+      if (wording === 'binary')
+        return `${label}: ${available ? 'Available' : 'Unavailable'}.`
+
       const description =
-        wording === 'binary'
-          ? available
-            ? 'Available'
-            : 'Unavailable'
-          : key === 'corpus' && status === 'missing'
-            ? 'No analysis'
-            : statusLabel
+        key === 'corpus' && status === 'missing' ? 'No analysis' : statusLabel
+
       return `${label}: ${description}.`
     })
     .join(' ')

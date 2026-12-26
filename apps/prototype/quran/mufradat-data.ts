@@ -5,7 +5,7 @@ import { getMufradatEntries } from '../src/features/quran/quran-api'
 type ArticlePage = Awaited<ReturnType<typeof getMufradatEntries>>
 export type MufradatResult = {
   readonly items: ArticlePage['items']
-  readonly status: ArticlePage['status'] | 'unknown'
+  readonly status: ArticlePage['status'] | 'unknown' | 'failed'
   readonly more?: boolean
 }
 
@@ -20,26 +20,35 @@ export function createMufradatReader() {
       dictionaryLookups(word.grammar).map(async (query) => {
         const key = JSON.stringify(query)
         const result =
-          cache.get(key) ?? (await getMufradatEntries(query, signal))
+          cache.get(key) ??
+          (await getMufradatEntries(query, signal).catch(() => null))
 
         signal.throwIfAborted()
+
+        if (!result) return null
+
         cache.set(key, result)
 
         return result
       }),
     )
-    const unresolved = results.find(
-      ({ status, items }) => status === 'ambiguous' && items.length === 0,
-    )
-    if (unresolved) return unresolved
 
     const items = [
       ...new Map(
         results
-          .flatMap((result) => result.items)
+          .flatMap((result) => result?.items ?? [])
           .map((entry) => [entry.id, entry]),
       ).values(),
     ]
+
+    if (results.includes(null)) return { status: 'failed', items }
+
+    if (
+      results.some(
+        (result) => result?.status === 'ambiguous' && !result.items.length,
+      )
+    )
+      return { status: 'ambiguous', items }
 
     return { status: items.length ? 'available' : 'missing', items }
   }

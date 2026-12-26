@@ -106,7 +106,7 @@ export function WordDictionary({
 }
 
 function hasAllEntries(result: LaneResults) {
-  return result.items.every((item) => item.entry !== null)
+  return !result.partial && result.items.every((item) => item.entry !== null)
 }
 
 function DictionaryPanel({
@@ -134,7 +134,7 @@ function DictionaryPanel({
           identifies a headword, not the meaning in this verse.
         </p>
         {status === 'loading' && <p role="status">Loading dictionary…</p>}
-        {status === 'failed' && (
+        {status === 'failed' && !hasUnavailableEntries && (
           <p role="status">Dictionary temporarily unavailable.</p>
         )}
         {entries?.length === 0 && (
@@ -164,9 +164,7 @@ function DictionaryPanel({
             Some dictionary entries are temporarily unavailable.
           </p>
         )}
-        {(status === 'failed' ||
-          status === 'loading' ||
-          hasUnavailableEntries) && (
+        {(status === 'failed' || status === 'loading') && (
           <Button
             icon="retry"
             size="compact"

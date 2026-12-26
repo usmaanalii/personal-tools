@@ -1,4 +1,7 @@
-import type { CoveragePageResponse } from '@scratch-pages/api-contracts/quran-coverage'
+import {
+  COVERAGE_PAGE_SIZE,
+  type CoveragePageResponse,
+} from '@scratch-pages/api-contracts/quran-coverage'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -128,6 +131,61 @@ it('shows direct root-index results independently for each source', async () => 
   expect(screen.getByRole('status')).toHaveTextContent('3 Corpus occurrences')
 })
 
+it.each([null, 'next'])(
+  'offers a retry when an empty first page reports one occurrence with cursor %s',
+  async (nextCursor) => {
+    const query = 'كان'
+    serveLookup(
+      'word',
+      query,
+      initialResult({ mode: 'word', total: 1, nextCursor, items: [] }),
+    )
+
+    const user = userEvent.setup()
+    render(<QuranDataCoverage />)
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'Arabic query' }),
+      `${query}{Enter}`,
+    )
+
+    expect(
+      await screen.findByRole('button', { name: 'Retry lookup' }),
+    ).toBeVisible()
+  },
+)
+
+it('offers a retry when the lookup returns a different root', async () => {
+  const query = 'بعد'
+  serveLookup(
+    'root',
+    query,
+    initialResult({
+      mode: 'root',
+      root: 'ظلم',
+      total: 3,
+      lane: { status: 'missing' },
+      mufradat: { status: 'missing' },
+    }),
+  )
+
+  const user = userEvent.setup()
+  render(<QuranDataCoverage />)
+
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Lookup type' }),
+    'root',
+  )
+  await user.type(
+    screen.getByRole('textbox', { name: 'Arabic query' }),
+    `${query}{Enter}`,
+  )
+
+  expect(
+    await screen.findByRole('button', { name: 'Retry lookup' }),
+  ).toBeVisible()
+})
+
 it('shows the dictionary evidence for each analysis at one word position', async () => {
   serveLookup(
     'word',
@@ -179,78 +237,121 @@ it('shows the dictionary evidence for each analysis at one word position', async
   expect(within(second).getByText('Mufradāt: No lexical key')).toBeVisible()
 })
 
-it('keeps results after a failed continuation and retries the submitted word', async () => {
-  let attempts = 0
-  const firstPage = Array.from({ length: 25 }, (_, index) => ({
-    chapter: 2,
-    verse: index + 2,
-    position: 1,
-    spelling: 'كَانَ',
-    analyses: [],
-  }))
-  const continuation = 'fixture.25.word-binding'
-  serveLookup('word', 'كان', (cursor) => {
-    if (cursor === null)
-      return HttpResponse.json({
-        mode: 'word',
-        total: 26,
-        nextCursor: continuation,
-        items: firstPage,
-      } satisfies CoveragePageResponse)
-    if (cursor !== continuation) return new HttpResponse(null, { status: 400 })
-    if (++attempts === 1) return new HttpResponse(null, { status: 503 })
-
-    return HttpResponse.json({
+it.each([
+  'unavailable',
+  'repeated position',
+  'missing position',
+  'extra position',
+  'extra cursor',
+])(
+  'keeps focus on lookup status through a retry of the original word (%s)',
+  async (failure) => {
+    let attempts = 0
+    const firstPage = Array.from(
+      { length: COVERAGE_PAGE_SIZE },
+      (_, index) => ({
+        chapter: 2,
+        verse: index + 2,
+        position: 1,
+        spelling: 'كَانَ',
+        analyses: [],
+      }),
+    )
+    const continuation = 'fixture.25.word-binding'
+    const lastItem = {
+      chapter: 2,
+      verse: 27,
+      position: 2,
+      spelling: 'كَانَ',
+      analyses: [],
+    }
+    const lastPage = {
       mode: 'word',
       total: 26,
       nextCursor: null,
-      items: [
-        { chapter: 2, verse: 27, position: 2, spelling: 'كَانَ', analyses: [] },
-      ],
-    } satisfies CoveragePageResponse)
-  })
-  const user = userEvent.setup()
-  render(<QuranDataCoverage />)
-  const query = screen.getByRole('textbox', { name: 'Arabic query' })
+      items: [lastItem],
+    } satisfies CoveragePageResponse
 
-  await user.type(query, 'كان{Enter}')
-  const loadMore = await screen.findByRole('button', {
-    name: 'Load more occurrences',
-  })
+    serveLookup('word', 'كان', (cursor) => {
+      if (cursor === null)
+        return HttpResponse.json({
+          mode: 'word',
+          total: 26,
+          nextCursor: continuation,
+          items: firstPage,
+        } satisfies CoveragePageResponse)
+      if (cursor !== continuation)
+        return new HttpResponse(null, { status: 400 })
+      if (++attempts > 1) return HttpResponse.json(lastPage)
 
-  expect(screen.getByRole('status')).toHaveTextContent(
-    '26 Corpus occurrences, showing 25',
-  )
+      switch (failure) {
+        case 'repeated position':
+          return HttpResponse.json({
+            ...lastPage,
+            items: firstPage.slice(0, 1),
+          })
+        case 'missing position':
+          return HttpResponse.json({ ...lastPage, items: [] })
+        case 'extra position':
+          return HttpResponse.json({
+            ...lastPage,
+            items: [lastItem, { ...lastItem, verse: 28 }],
+          })
+        case 'extra cursor':
+          return HttpResponse.json({
+            ...lastPage,
+            nextCursor: 'fixture.50.word-binding',
+          })
+        default:
+          return new HttpResponse(null, { status: 503 })
+      }
+    })
 
-  await user.clear(query)
-  await user.type(query, 'كاتب')
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Lookup type' }),
-    'root',
-  )
-  await user.click(loadMore)
+    const user = userEvent.setup()
+    render(<QuranDataCoverage />)
+    const query = screen.getByRole('textbox', { name: 'Arabic query' })
 
-  const retry = await screen.findByRole('button', {
-    name: 'Retry loading more',
-  })
-  expect(screen.getByRole('status')).toHaveTextContent(
-    'More occurrences could not be loaded.',
-  )
-  expect(screen.getByText('2:2, word 1')).toBeVisible()
+    await user.type(query, 'كان{Enter}')
+    const loadMore = await screen.findByRole('button', {
+      name: 'Load more occurrences',
+    })
 
-  await user.click(retry)
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '26 Corpus occurrences, showing 25',
+    )
 
-  expect(await screen.findByText('2:27, word 2')).toBeVisible()
-  expect(screen.getByText('2:2, word 1')).toBeVisible()
-  expect(screen.getByRole('status')).toHaveTextContent(
-    /^26 Corpus occurrences$/,
-  )
-  expect(
-    screen.queryByRole('button', { name: 'Load more occurrences' }),
-  ).not.toBeInTheDocument()
-})
+    await user.clear(query)
+    await user.type(query, 'كاتب')
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Lookup type' }),
+      'root',
+    )
+    await user.click(loadMore)
 
-it('shows a validation message for an empty query and no occurrences for a valid miss', async () => {
+    const retry = await screen.findByRole('button', {
+      name: 'Retry loading more',
+    })
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'More occurrences could not be loaded.',
+    )
+    expect(screen.getByRole('status')).toHaveFocus()
+    expect(screen.getByText('2:2, word 1')).toBeVisible()
+
+    await user.click(retry)
+
+    expect(await screen.findByText('2:27, word 2')).toBeVisible()
+    expect(screen.getByText('2:2, word 1')).toBeVisible()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^26 Corpus occurrences$/,
+    )
+    expect(screen.getByRole('status')).toHaveFocus()
+    expect(
+      screen.queryByRole('button', { name: 'Load more occurrences' }),
+    ).not.toBeInTheDocument()
+  },
+)
+
+it('describes the empty query error until a valid search returns no occurrences', async () => {
   serveLookup(
     'word',
     'أبجدهوز',
@@ -261,19 +362,26 @@ it('shows a validation message for an empty query and no occurrences for a valid
       items: [],
     }),
   )
+
   const user = userEvent.setup()
   render(<QuranDataCoverage />)
   const query = screen.getByRole('textbox', { name: 'Arabic query' })
+  const error = 'Enter an Arabic word or root.'
+
   await user.click(screen.getByRole('button', { name: 'Search' }))
+
   expect(query).toHaveFocus()
   expect(query).toHaveAttribute('aria-invalid', 'true')
-  expect(screen.getByRole('status')).toHaveTextContent(
-    'Enter an Arabic word or root.',
-  )
+  expect(screen.getByRole('status')).toHaveTextContent(error)
+  expect(query).toHaveAccessibleDescription(expect.stringContaining(error))
 
   await user.type(query, 'أبجدهوز{Enter}')
+
   expect(await screen.findByText('No Corpus occurrences found.')).toBeVisible()
   expect(query).toHaveAttribute('aria-invalid', 'false')
+  expect(query).toHaveAccessibleDescription(
+    'Word lookup ignores short vowels. Exact root lookup uses the Corpus root spelling.',
+  )
 })
 
 it('shows historical, documented and unknown source coverage', () => {

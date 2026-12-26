@@ -89,7 +89,12 @@ async function getContent(
         ? 'Quran content is not configured yet.'
         : 'Quran content is temporarily unavailable. Please try again.',
     )
-  return response.json()
+
+  return response.json().catch((error: unknown) => {
+    signal.throwIfAborted()
+
+    throw new Error(formatError, { cause: error })
+  })
 }
 
 export async function getChapters(
@@ -191,7 +196,11 @@ export async function lookupCoverage(
   const result = CoveragePageResponseSchema.parse(
     await getContent(`v3/coverage?${params}`, signal),
   )
+
   if (result.mode !== mode) throw new Error(formatError)
+  if (result.mode === 'root' && result.root !== query.normalize('NFC'))
+    throw new Error(formatError)
+
   return result
 }
 
@@ -207,20 +216,26 @@ function getDictionaryParams({ root, lemma }: LaneRequest | MufradatRequest) {
 export async function getLaneEntries(query: LaneRequest, signal: AbortSignal) {
   const input = LaneRequestSchema.parse(query)
   const params = getDictionaryParams(input)
+
   async function page(
-    cursor?: string,
+    cursors: readonly string[],
     previousRevision?: string,
     loaded: LaneResponse['entries'] = [],
   ): Promise<LaneResponse['entries']> {
     const query = new URLSearchParams(params)
+    const cursor = cursors.at(-1)
+
     if (cursor) query.set('cursor', cursor)
+
     const result = LaneCollectionSchema.parse(
       await getContent(`v3/dictionaries/lane/entries?${query}`, signal),
     )
 
     if (previousRevision && result.revision !== previousRevision)
       throw new Error(formatError)
-    if (cursor && result.nextCursor === cursor) throw new Error(formatError)
+
+    if (result.nextCursor && cursors.includes(result.nextCursor))
+      throw new Error(formatError)
 
     const entries = [
       ...loaded,
@@ -233,7 +248,11 @@ export async function getLaneEntries(query: LaneRequest, signal: AbortSignal) {
 
     if (!result.nextCursor) return entries
 
-    return page(result.nextCursor, result.revision, entries).catch(() => {
+    return page(
+      [...cursors, result.nextCursor],
+      result.revision,
+      entries,
+    ).catch(() => {
       signal.throwIfAborted()
       const missing = result.entryIds
         .filter((id) => !entries.some((item) => item.id === id))
@@ -242,7 +261,8 @@ export async function getLaneEntries(query: LaneRequest, signal: AbortSignal) {
       return [...entries, ...missing]
     })
   }
-  return { entries: await page() }
+
+  return { entries: await page([]) }
 }
 
 export async function getMufradatEntries(
