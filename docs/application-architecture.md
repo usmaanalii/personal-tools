@@ -46,6 +46,25 @@ Group files by the behaviour they support. Keep a rule used by several capabilit
 
 For reuse across prototypes, put application routing and session integration in `src/app/`, shared domain code in `src/features/` and app-wide presentation that only takes props in `src/components/`. Keep design system primitives in `packages/ui/`. Create a directory when it has a consumer.
 
+### Prototype audit, 26 December 2026
+
+The first splits kept the existing entry points. Recitation Book separates enrolment from the weekly calendar. Reader and Vocabulary share chapter loading and search. Vocabulary Library separates filtering, pagination and removal tests. Study Library groups question details, recall and Mushaf scenarios by task.
+
+The following files exceeded 500 lines after those changes. The count uses `wc -l` on tracked TypeScript, JavaScript and CSS under `apps/` and `packages/`, including tests. Paths below start at `apps/prototype/`. Use size to find files worth reading. Split when the responsibilities or test journeys can change independently.
+
+| File                                                   | Lines | Next review                                                                                                                                                                                |
+| ------------------------------------------------------ | ----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `study-library/study-library-page.tsx`                 | 1,432 | Move edition switching and original-page lookup together. Preserve cancellation when the user selects a different page. Keep account lifetime and the question cache at the page boundary. |
+| `quran-vocabulary/vocabulary-reader.tsx`               |   993 | Separate Find and controls from word navigation. Keep URL changes, pending page loads and focus recovery under one owner.                                                                  |
+| `quran-vocabulary/search/search.test.tsx`              |   662 | Group reference validation and retry separately from text queries, pagination and return links.                                                                                            |
+| `tests/prototypes/quran/reader-auth.e2e.ts`            |   656 | Keep sign-in and account journeys here. Move calendar dates, vocabulary filters and mistake review to their own route suites. Share the sign-in fixture.                                   |
+| `src/features/mushaf/mushaf-page.tsx`                  |   548 | Isolate typography and page layout calculations first. Keep glyph placement and concealed-word rendering together until browser comparisons cover both editions.                           |
+| `tests/prototypes/quran/vocabulary.e2e.ts`             |   543 | Separate viewport and panel geometry from keyboard navigation and browser history. Exercise both desktop and mobile.                                                                       |
+| `src/app/app.test.tsx`                                 |   524 | Separate menu focus and dismissal from route destinations and sign-in return paths.                                                                                                        |
+| `quran-vocabulary/vocabulary-page-navigation.test.tsx` |   512 | Keep interrupted navigation and Back together. Group page entry and validation separately.                                                                                                 |
+
+Before moving tests, record their names and run the affected suites. Compare the names afterwards and run the new suites independently and in shuffled order. A test that depends on another test installing a font mock needs its own setup. Check TypeScript coverage for new directories and run browser checks for changes involving focus, scrolling or layout.
+
 ## State and navigation
 
 Put shareable, reloadable navigation state in the URL, such as a selected view or filter. Parse and validate path and search parameters at the boundary; supply safe defaults or an explicit error for invalid values. Use history push for meaningful navigations users should revisit and replace for corrections or transient edits that should not fill the Back stack. Test direct links, refresh, Back and Forward. Do not put secrets or private content in URLs.
