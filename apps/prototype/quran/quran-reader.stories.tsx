@@ -1,7 +1,10 @@
 import { ArabicFont } from '../src/features/quran/arabic-presentation'
 import { type ComponentProps, useRef, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { buildOpeningVerse, chapters } from './quran-fixtures.test-data'
+import {
+  buildOpeningVerse,
+  chapters,
+} from '@prototype/src/features/quran/quran-fixtures.test-data'
 import { VerseView } from './verse-view'
 import { ReaderWordDetails } from './reader-word-details'
 import { useWordSelection } from './use-word-selection'

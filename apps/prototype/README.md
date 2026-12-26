@@ -148,7 +148,9 @@ Search accepts up to 100 characters after trimming spaces at either end. Arabic 
 
 All four views share the static `/quran/` entry point. Switching to Chapters or Bookmarks and back preserves the selected chapter, page and scroll position. Search retains its query, results and scroll position during the current visit. Selecting a chapter opens its first page. Selecting a saved verse opens its page and focuses the verse's bookmark control. The browser's Back and Forward buttons traverse page visits. A fresh load or refresh starts in Read at the first available chapter. Search and bookmarks belong to the current reader visit.
 
-`use-reader.ts` owns chapter requests, verse loading, retries and pagination. It stores chapter bookmarks by chapter ID and verse bookmarks by chapter ID and verse number, alongside the translation shown in the bookmark list. `quran-reader.tsx` owns destination changes and verse focus. `search-panel.tsx` keeps the query and results for the current visit and retries the exact failed request. `src/features/quran/quran-api.ts` validates responses from the Quran function for the reader and Data Coverage. `reading-navigation.tsx` renders the page and chapter controls. `reading-location.ts` shares verse page calculation and word occurrence identity across reading, rendering and word navigation. Shared Skeleton placeholders respect reduced motion. The reader announces loading and offers retry actions for failed chapter and verse requests. Chapter choices use the available API catalogue. The [chapter browsing state inventory](quran/chapter-browsing-journeys.md) records the earlier layout.
+Quran Reader and Vocabulary share chapter loading and retries through [useChapters](src/features/quran/use-chapters.ts). The [chapter browser](src/components/chapter-browser.tsx) receives its controls and list from each route. The [search panel](src/features/quran/search/search-panel.tsx) keeps the query and results for the current visit and retries the exact failed request. `src/features/quran/quran-api.ts` validates responses from the Quran function for the reader and Data Coverage.
+
+In `quran/`, `use-reader.ts` owns verse loading, retries and pagination. `use-reader-bookmarks.ts` stores chapter IDs and saved verses with their translations. `quran-reader.tsx` owns destination changes and verse focus. `reading-navigation.tsx` renders the page and chapter controls. `reading-location.ts` shares verse page calculation and word occurrence identity across reading, rendering and word navigation. Shared Skeleton placeholders respect reduced motion. The reader announces loading and offers retry actions for failed chapter and verse requests. Chapter choices use the available API catalogue. The [chapter browsing state inventory](quran/chapter-browsing-journeys.md) records the earlier layout.
 
 `pnpm --filter @scratch-pages/ui storybook` opens the shared catalogue. Place a new prototype’s MDX entry in the [Storybook catalogue](../../packages/ui/.storybook/prototypes) and use `PrototypeStoryLink` to link to the route.
 
@@ -838,7 +840,7 @@ Find Pages browser artifacts in `pages-test-results/` and deployment smoke artif
 
 The reader page, private components, hooks, stories, fixtures and page integration tests live beside `quran/index.html`. The Data Coverage route shares the Quran client under `src/features/quran/`.
 
-`use-reader-bookmarks.ts` owns the saved chapter and verse lists for the reader session. `use-reader.ts` owns chapter and verse loading and the reading position. The reader page handles focus and scroll when opening a saved verse.
+`use-reader-bookmarks.ts` owns the saved chapter and verse lists for the reader session. `use-reader.ts` owns verse loading and the reading position. The reader page handles focus and scroll when opening a saved verse.
 
 Tests follow the same ownership as source code:
 

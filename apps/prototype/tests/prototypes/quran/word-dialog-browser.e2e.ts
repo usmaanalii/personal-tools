@@ -6,7 +6,7 @@ import {
   getVersePageChapter,
   fulfillVersePage,
 } from './content-fixture'
-import { buildWord } from '@prototype/quran/quran-fixtures.test-data'
+import { buildWord } from '@prototype/src/features/quran/quran-fixtures.test-data'
 
 test('keeps keyboard focus in the word dialog and returns it to the last selected word', async ({
   page,

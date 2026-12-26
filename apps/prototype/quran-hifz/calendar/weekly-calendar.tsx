@@ -1,0 +1,220 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import {
+  type BookPage,
+  describePage,
+  getCompletion,
+  hasRepeatedPassage,
+  pageKey,
+} from '../enrolment'
+import {
+  backButton,
+  detail,
+  gridButton,
+  meta,
+  scrollTable,
+  subheading,
+  tableScroller,
+} from '../recitation-styles'
+import {
+  type CompletionSave,
+  getRecitationStatus,
+  Recitations,
+} from '../recitations'
+import {
+  buildSchedule,
+  getCalendarDate,
+  getPlannedDay,
+  getToday,
+} from '../schedule'
+
+export function WeeklyCalendar({
+  pages,
+  selected,
+  onSelect,
+  focusRow,
+  save,
+}: {
+  readonly pages: readonly BookPage[]
+  readonly selected: BookPage
+  readonly onSelect: (record: BookPage) => void
+  readonly focusRow: boolean
+  readonly save: CompletionSave
+}) {
+  const row = useRef<HTMLButtonElement>(null)
+  const today = getToday()
+  const schedule = buildSchedule(selected.start_date)
+  const [anchor, setAnchor] = useState(() =>
+    schedule.some((day) => day.date === today) ? today : selected.start_date,
+  )
+  const due = schedule.find(
+    (day) =>
+      day.activity === 'Recite' &&
+      day.date >= today &&
+      !getCompletion(selected, day.date),
+  )
+  const monday = getCalendarDate(
+    anchor,
+    -((new Date(anchor).getUTCDay() + 6) % 7),
+  )
+  const nextMonday = getCalendarDate(monday, 7)
+  const week = Array.from({ length: 7 }, (_, index) =>
+    getCalendarDate(monday, index),
+  )
+  const visible = pages
+    .map((record) => ({
+      record,
+      days: week.map((day) => getPlannedDay(record.start_date, day)),
+    }))
+    .filter(({ days }) => days.some(Boolean))
+  const dates = [...new Set(pages.map((record) => record.start_date))]
+
+  function rowLabel(record: BookPage) {
+    const label = `Page ${record.page}`
+
+    if (visible.filter((item) => item.record.page === record.page).length === 1)
+      return label
+
+    const edition =
+      record.edition === 'qul-1421h' ? 'QUL 1421H' : 'Quran Foundation 1441H'
+
+    const passage = [
+      label,
+      edition,
+      `${record.first_aayah.join(':')}–${record.last_aayah.join(':')}`,
+    ].join(', ')
+
+    return hasRepeatedPassage(pages, record)
+      ? `${passage}, started ${record.start_date}`
+      : passage
+  }
+
+  useLayoutEffect(() => {
+    if (focusRow) row.current?.focus()
+  }, [focusRow])
+
+  useLayoutEffect(() => {
+    if (save.isSuccess) row.current?.focus()
+  }, [save.isSuccess])
+
+  return (
+    <>
+      {dates.length > 1 && (
+        <label className="mt-3 grid w-fit gap-1">
+          Memorisation date
+          <select
+            className="min-h-11 bg-book-paper px-2 text-base text-book-ink"
+            value={selected.start_date}
+            onChange={(event) => {
+              const match = pages.find(
+                (record) => record.start_date === event.target.value,
+              )
+              if (!match) return
+
+              setAnchor(match.start_date)
+              onSelect(match)
+            }}
+          >
+            {dates.map((day) => (
+              <option key={day}>{day}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      <div className="flex flex-wrap justify-between">
+        <button
+          type="button"
+          className={backButton}
+          disabled={selected.start_date >= monday}
+          onClick={() => setAnchor(getCalendarDate(monday, -7))}
+        >
+          Previous week
+        </button>
+        <button
+          type="button"
+          className={backButton}
+          disabled={!schedule.some((day) => day.date >= nextMonday)}
+          onClick={() => setAnchor(nextMonday)}
+        >
+          Next week
+        </button>
+      </div>
+      <section
+        aria-label="Weekly calendar"
+        className={tableScroller}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to pan the table without activating its cells.
+        tabIndex={0}
+      >
+        <table className={scrollTable}>
+          <thead>
+            <tr>
+              <th scope="col">Page</th>
+              {week.map((day) => (
+                <th
+                  scope="col"
+                  key={day}
+                  className="aria-[current=date]:bg-book-wash"
+                  aria-current={day === today ? 'date' : undefined}
+                >
+                  <time dateTime={day}>{day.slice(5)}</time>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map(({ record, days }) => (
+              <tr key={pageKey(record)}>
+                <th scope="row">
+                  <button
+                    type="button"
+                    className={gridButton}
+                    aria-label={rowLabel(record)}
+                    aria-pressed={record === selected}
+                    ref={record === selected ? row : undefined}
+                    onClick={() => onSelect(record)}
+                  >
+                    {record.page}
+                  </button>
+                </th>
+                {week.map((day, index) => {
+                  const plan = days[index]
+
+                  return (
+                    <td
+                      key={day}
+                      className="data-[today=true]:bg-book-wash data-[start=true]:font-bold data-[start=true]:text-book-mark"
+                      data-today={day === today}
+                      data-start={day === record.start_date}
+                    >
+                      {plan?.stage && (
+                        <span className="whitespace-nowrap text-book-muted">
+                          {plan.stage}
+                          {plan.begins && ' begins'} ·{' '}
+                        </span>
+                      )}
+                      {plan?.activity === 'Recite'
+                        ? getRecitationStatus(record, day, today)
+                        : plan?.activity}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      <section className={detail}>
+        <h3 className={subheading}>{describePage(selected)}</h3>
+        <p className={`${meta} text-balance`}>
+          Day 1 · Memorisation · {selected.start_date}
+        </p>
+        {due && <p className={meta}>Next due · {due.date}</p>}
+      </section>
+      <Recitations
+        pages={pages}
+        today={today}
+        save={save}
+        onSaved={setAnchor}
+      />
+    </>
+  )
+}

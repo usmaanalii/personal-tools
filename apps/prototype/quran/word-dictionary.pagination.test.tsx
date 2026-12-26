@@ -4,7 +4,10 @@ import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../src/test-server'
-import { buildLanePage, buildWord } from './quran-fixtures.test-data'
+import {
+  buildLanePage,
+  buildWord,
+} from '@prototype/src/features/quran/quran-fixtures.test-data'
 import { importCorpus } from 'edge-functions/quran-reader/corpus'
 import { WordGrammarSchema } from '@scratch-pages/api-contracts/quran'
 import { WordDictionary } from './word-dictionary'

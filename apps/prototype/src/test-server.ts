@@ -1,9 +1,13 @@
 import { http, HttpResponse } from 'msw'
 import { VersesResponseSchema } from '@scratch-pages/api-contracts/quran-reading'
-import { buildVersePageFixture } from '../quran/quran-fixtures.test-data'
+import {
+  buildVersePageFixture,
+  chapters,
+  alFatihah,
+} from './features/quran/quran-fixtures.test-data'
 import { setupServer } from 'msw/node'
 import { getSupabaseConfig } from './app/supabase-config'
-import { chapters, alFatihah } from '../quran/quran-fixtures.test-data'
+
 const config = getSupabaseConfig()
 if (!config) throw new Error('Supabase test configuration is missing.')
 

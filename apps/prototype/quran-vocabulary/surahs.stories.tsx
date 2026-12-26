@@ -2,7 +2,7 @@ import { vocabularyTypeClassName } from './vocabulary-type'
 import '@scratch-pages/design-tokens/catalogue.css'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ChapterIndex } from './surahs/surahs'
-import { chapters } from '../quran/quran-fixtures.test-data'
+import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
 
 const meta = {
   title: 'Prototypes/Quran vocabulary/Chapter browsing',

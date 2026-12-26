@@ -3,10 +3,10 @@ import { screen, within } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../src/test-server'
-import { buildWord } from './quran-fixtures.test-data'
+import { buildWord } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import { buildMufradatEntry } from './mufradat-fixtures.test-data'
 import { renderWords } from './test-utils/render-word-study'
-import { buildGrammarFixture } from './test-utils/word-study-grammar'
+import { buildGrammarFixture } from '@prototype/src/features/quran/test-utils/word-study-grammar'
 import {
   occurrence,
   buildDictionaries,

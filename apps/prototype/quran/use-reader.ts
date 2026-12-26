@@ -1,3 +1,4 @@
+import { getReaderErrorMessage } from '@prototype/src/features/quran/reader-error'
 import { useEffect, useState } from 'react'
 import {
   occurrenceKey,
@@ -5,7 +6,6 @@ import {
   type WordGrammar,
 } from '@scratch-pages/api-contracts/quran-reading'
 import {
-  getChapters,
   getVerses,
   type Chapter,
   type VersePage,
@@ -17,47 +17,8 @@ export type RetryGrammar = (
   signal: AbortSignal,
 ) => Promise<'recovered' | 'failed'>
 
-function getReaderErrorMessage(error: unknown) {
-  return error instanceof Error
-    ? error.message
-    : 'Unable to load Quran content.'
-}
-
 function sameOccurrence(word: QuranWord, candidate: QuranWord) {
   return occurrenceKey(candidate) === occurrenceKey(word)
-}
-
-type ChaptersState =
-  | { readonly status: 'loading' }
-  | { readonly status: 'error'; readonly message: string }
-  | { readonly status: 'ready'; readonly chapters: [Chapter, ...Chapter[]] }
-
-export function useChapters() {
-  const [attempt, setAttempt] = useState(0)
-  const [state, setState] = useState<
-    ChaptersState & { readonly attempt: number }
-  >({ attempt, status: 'loading' })
-  useEffect(() => {
-    const controller = new AbortController()
-    setState({ attempt, status: 'loading' })
-    getChapters(controller.signal)
-      .then((chapters) => {
-        if (!controller.signal.aborted)
-          setState({ attempt, status: 'ready', chapters })
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted)
-          setState({
-            attempt,
-            status: 'error',
-            message: getReaderErrorMessage(error),
-          })
-      })
-    return () => controller.abort()
-  }, [attempt])
-  const current: ChaptersState =
-    state.attempt === attempt ? state : { status: 'loading' }
-  return { state: current, retry: () => setAttempt((value) => value + 1) }
 }
 
 type ReadingPosition = {

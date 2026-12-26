@@ -2,7 +2,7 @@ import { Skeleton } from '@scratch-pages/ui'
 import type { ReactNode } from 'react'
 import { ReaderLayout } from './reader-layout'
 import { ReadingPanel } from './reading-panel'
-import { ChapterRequestStatus } from './chapter-browser'
+import { ChapterRequestStatus } from '@prototype/src/components/chapter-browser'
 
 export function VerseSkeleton() {
   return (

@@ -4,10 +4,10 @@ import { afterEach, expect, it } from 'vitest'
 import { HttpResponse } from 'msw'
 import { WordGrammarSchema } from '@scratch-pages/api-contracts/quran'
 import { server, mockVersePage } from '../src/test-server'
-import { buildWord } from './quran-fixtures.test-data'
+import { buildWord } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import { importCorpus } from 'edge-functions/quran-reader/corpus'
 import { renderWords } from './test-utils/render-word-study'
-import { buildGrammarFixture } from './test-utils/word-study-grammar'
+import { buildGrammarFixture } from '@prototype/src/features/quran/test-utils/word-study-grammar'
 
 afterEach(() => window.history.pushState({}, '', '/'))
 

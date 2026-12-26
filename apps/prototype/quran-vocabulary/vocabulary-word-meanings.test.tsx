@@ -8,7 +8,7 @@ import {
   getQulAssetUrl,
   mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
-import { buildGrammarFixture } from '../quran/test-utils/word-study-grammar'
+import { buildGrammarFixture } from '@prototype/src/features/quran/test-utils/word-study-grammar'
 import userEvent from '@testing-library/user-event'
 import {
   renderAtPath,

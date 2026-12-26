@@ -8,16 +8,17 @@ import {
   ChapterBrowser,
   ChapterSearch,
   type ChapterView,
-} from './chapter-browser'
+} from '@prototype/src/components/chapter-browser'
 import { ReaderLayout } from './reader-layout'
 import { ReadingNavigation } from './reading-navigation'
 import { ReadingPanel } from './reading-panel'
 import type { Chapter } from '../src/features/quran/quran-api'
-import { useChapters, useReader } from './use-reader'
+import { useChapters } from '@prototype/src/features/quran/use-chapters'
+import { useReader } from './use-reader'
 import { useReaderBookmarks } from './use-reader-bookmarks'
 import { ReaderLoading, VerseSkeleton } from './reader-loading'
 import { WordAvailabilityLegend } from '../src/features/word-availability'
-import { SearchPanel } from './search-panel'
+import { SearchPanel } from '@prototype/src/features/quran/search/search-panel'
 import { useWordSelection } from './use-word-selection'
 import { ReaderWordDetails } from './reader-word-details'
 

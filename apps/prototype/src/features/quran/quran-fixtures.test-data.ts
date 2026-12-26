@@ -4,7 +4,7 @@ import {
   type QuranWord,
 } from '@scratch-pages/api-contracts/quran'
 import { LaneCollectionSchema } from '@scratch-pages/api-contracts/quran-lane'
-import type { Chapter, Ayah } from '../src/features/quran/quran-api'
+import type { Chapter, Ayah } from './quran-api'
 
 export function buildLanePage(overrides: Partial<LanePageResponse> = {}) {
   const entries = overrides.entries ?? []

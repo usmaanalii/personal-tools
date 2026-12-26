@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { expect, it, onTestFinished, vi } from 'vitest'
-import { chapters } from '../quran/quran-fixtures.test-data'
+import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import maryam from '../public/qul/p310.json'
 import {
   getQulAssetUrl,

@@ -1,0 +1,154 @@
+import { screen, within } from '@testing-library/react'
+import { beforeEach, expect, it } from 'vitest'
+import {
+  buildQulPageResponse,
+  getQulAssetUrl,
+  mockPageFontAndGetRegistry,
+} from '@prototype/src/features/mushaf/mushaf.test-data'
+import { buildQuestion, openRecall } from '../test-utils/study-recall-testing'
+import { questions } from '../test-utils/study-library-testing'
+import { http, HttpResponse } from 'msw'
+import { server } from '@prototype/src/test-server'
+
+beforeEach(() => {
+  mockPageFontAndGetRegistry()
+})
+
+it('shows the answer, memory cue, caption and image description only after keyboard reveal', async () => {
+  const caption = 'The answer is in the caption'
+  const description = 'The answer is in the illustration'
+  const title = 'The answer is in the title'
+  const cue = 'The answer is in the memory cue'
+  const item = buildQuestion({
+    display_title: title,
+    answer_support: { quotation: '', memory_cue: cue, sources: [] },
+    capture_details: {
+      summary: '',
+      qaf_works: [],
+      blocks: [
+        {
+          kind: 'table',
+          label: caption,
+          columns: ['Example'],
+          rows: [['One']],
+        },
+        {
+          kind: 'image',
+          label: 'Illustration',
+          description,
+          attachment: 'data:image/png;base64,AA==',
+        },
+      ],
+    },
+  })
+  server.use(http.get(questions, () => HttpResponse.json([item])))
+  const { user } = openRecall()
+
+  await user.click(await screen.findByRole('button', { name: 'Start recall' }))
+
+  expect(screen.getByText('Recall the saved explanation.')).toBeVisible()
+  expect(screen.queryByText(title)).not.toBeInTheDocument()
+  expect(screen.queryByText(cue)).not.toBeInTheDocument()
+  expect(screen.queryByText(item.answer ?? '')).not.toBeInTheDocument()
+  expect(screen.queryByRole('table', { name: caption })).not.toBeInTheDocument()
+  expect(screen.queryByAltText(description)).not.toBeInTheDocument()
+
+  await user.tab()
+  expect(screen.getByRole('button', { name: 'Reveal answer' })).toHaveFocus()
+  await user.keyboard('{Enter}')
+
+  expect(screen.getByRole('heading', { name: 'Answer' })).toHaveFocus()
+  expect(screen.getByText(item.answer ?? '')).toBeVisible()
+  expect(screen.getByText(cue)).toBeVisible()
+  expect(screen.getByRole('table', { name: caption })).toBeVisible()
+  expect(screen.getByRole('img', { name: description })).toBeVisible()
+})
+
+it('keeps the original Mushaf passage visible while recalling and revealing an explanation', async () => {
+  const item = buildQuestion({
+    edition: 'qul-1421h',
+    page: 1,
+    surah: 1,
+    aayah: 1,
+    word: '1:1:1',
+  })
+
+  server.use(
+    http.get(questions, () => HttpResponse.json([item])),
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+  )
+  const { user } = openRecall()
+
+  await user.click(await screen.findByRole('button', { name: 'Start recall' }))
+
+  const passage = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  expect(within(passage).getByText('بِسۡمِ')).toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
+
+  expect(passage).toBeVisible()
+  expect(screen.getByText(item.answer ?? '')).toBeVisible()
+})
+
+it('keeps the word hidden after refresh until the reader presses Enter', async () => {
+  const word = 'بِسۡمِ'
+  const item = buildQuestion({
+    display_title: word,
+    edition: 'qul-1421h',
+    page: 1,
+    surah: 1,
+    aayah: 1,
+    word: '1:1:1',
+  })
+
+  server.use(
+    http.get(questions, () => HttpResponse.json([item])),
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+  )
+  const original = openRecall()
+
+  await original.user.click(
+    await screen.findByRole('button', { name: 'Start missing-word recall' }),
+  )
+  original.unmount()
+  const refreshed = openRecall()
+  const passage = await screen.findByRole('region', { name: 'Mushaf page 1' })
+
+  expect(screen.queryByText(word)).not.toBeInTheDocument()
+  expect(within(passage).getByText('Missing word')).toBeInTheDocument()
+
+  await refreshed.user.tab()
+  expect(screen.getByRole('button', { name: 'Reveal answer' })).toHaveFocus()
+  await refreshed.user.keyboard('{Enter}')
+
+  expect(within(passage).getByText(word)).toBeInTheDocument()
+  expect(within(passage).queryByText('Missing word')).not.toBeInTheDocument()
+})
+
+it('conceals a word from an imported answer with a confirmed Mushaf location', async () => {
+  const word = 'بِسۡمِ'
+  const imported = buildQuestion({
+    passages: [
+      {
+        surah: 1,
+        start: 1,
+        end: 1,
+        location: { edition: 'qul-1421h', page: 1, occurrence: 1 },
+      },
+    ],
+  })
+
+  server.use(
+    http.get(questions, () => HttpResponse.json([imported])),
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+  )
+  const { user } = openRecall()
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Start missing-word recall' }),
+  )
+
+  const passage = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  expect(within(passage).getByText('Missing word')).toBeInTheDocument()
+  expect(within(passage).queryByText(word)).not.toBeInTheDocument()
+})

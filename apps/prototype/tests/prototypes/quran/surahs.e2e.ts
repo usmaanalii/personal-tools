@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { chapters } from '@prototype/quran/quran-fixtures.test-data'
+import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
 
 test('shows chapter links in Find while the reader stays on page 1', async ({
   page,

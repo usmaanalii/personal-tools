@@ -12,6 +12,12 @@
 - When concealing a Mushaf word for recall, preserve its space in the line and replace its accessible text with a neutral cue until reveal. Check adjacent glyph positions in a real browser and verify with a screen reader that it reads the cue before reveal and the Arabic afterwards.
 - In Vite lazy routes, load optional web font stylesheets separately from the route’s CSS imports. A failed font stylesheet request can reject the route’s CSS preload. In Playwright, abort the font request and check that the text and controls still work.
 
+## Prototype structure
+
+- Keep the page and route integration tests beside `index.html`. Keep small routes flat. As a route grows, group the code and tests for each distinct capability in a named directory. See [Recitation Book](../../docs/application-architecture.md#prototype-route-structure).
+- Keep route-specific code private to its prototype. When another route needs the same capability, move the shared part to its common owner and import it directly.
+- Before moving a story below the route root, check the story patterns in `packages/ui/.storybook/main.ts` and compare the discovered stories before and after the move.
+
 ## GitHub Pages routes
 
 - Build each directly addressable route as a separate Vite HTML entry point and list it in `vite.config.ts` under `build.rollupOptions.input`. GitHub Pages serves static files without SPA route fallback, so a client-side route alone is not enough for direct links or refreshes.

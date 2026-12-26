@@ -5,7 +5,7 @@ import App from '../../src/app/app'
 import { mockVocabularyPage } from '../test-utils/vocabulary-learning'
 import { http, HttpResponse } from 'msw'
 import { server, chapterCatalogueEndpoint } from '../../src/test-server'
-import { chapters } from '../../quran/quran-fixtures.test-data'
+import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
 
 afterEach(() => window.history.replaceState({}, '', '/'))
 

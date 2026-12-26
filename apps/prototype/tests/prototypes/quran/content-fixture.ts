@@ -5,7 +5,7 @@ import {
   alFatihah,
   buildOpeningVerse,
   buildVersePageFixture,
-} from '@prototype/quran/quran-fixtures.test-data'
+} from '@prototype/src/features/quran/quran-fixtures.test-data'
 import { importCorpus } from 'edge-functions/quran-reader/corpus'
 import { enrichGrammar } from 'edge-functions/quran-reader/morphology'
 

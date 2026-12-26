@@ -27,6 +27,25 @@ Apps own their routes, composition, application configuration and deployment. A 
 
 [#139](https://github.com/usmaanalii/personal-tools/issues/139) owns the ongoing backend resource ownership and naming work. [#165](https://github.com/usmaanalii/personal-tools/issues/165) owns detailed module and spec organisation; its proposed patterns are not yet approved. Reconcile future changes with those issues rather than treating this guide as their implementation.
 
+### Prototype route structure
+
+Keep each directly addressable page beside its HTML entry in `apps/prototype/`. A directory such as `quran-vocabulary/library/` has its own URL and Vite input. A directory that groups related code within a page needs neither.
+
+The [Recitation Book](../apps/prototype/quran-hifz/) illustrates how to divide a growing route.
+
+| Location                            | Responsibility                                                                       |
+| ----------------------------------- | ------------------------------------------------------------------------------------ |
+| `recitation-book.tsx`               | Compose the route and choose the guest or account experience.                        |
+| `account-book.tsx`                  | Load the account's pages, save changes and select the active page.                   |
+| `enrolment/new-page.tsx`            | Choose an edition, load the page and validate the passage before saving.             |
+| `calendar/weekly-calendar.tsx`      | Show the selected week, distinguish repeated passages and restore row focus.         |
+| `calendar/weekly-calendar.test.tsx` | Exercise the calendar through the page, including overdue readings and week changes. |
+| `test-utils/`                       | Provide the route's render setup, HTTP fixtures and page factory.                    |
+
+Group files by the behaviour they support. Keep a rule used by several capabilities in their nearest common directory. For example, the account calendar and guest experience both use the route's `schedule.ts`. Keep scenario inputs and assertions in the spec. Split a large spec when its cases describe independently named behaviours.
+
+For reuse across prototypes, put application routing and session integration in `src/app/`, shared domain code in `src/features/` and app-wide presentation that only takes props in `src/components/`. Keep design system primitives in `packages/ui/`. Create a directory when it has a consumer.
+
 ## State and navigation
 
 Put shareable, reloadable navigation state in the URL, such as a selected view or filter. Parse and validate path and search parameters at the boundary; supply safe defaults or an explicit error for invalid values. Use history push for meaningful navigations users should revisit and replace for corrections or transient edits that should not fill the Back stack. Test direct links, refresh, Back and Forward. Do not put secrets or private content in URLs.

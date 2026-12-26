@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { expect, it, vi } from 'vitest'
 import { server } from '../src/test-server'
-import { chapters } from '../quran/quran-fixtures.test-data'
+import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import {
   fontIntegrity,
   getQulAssetUrl,

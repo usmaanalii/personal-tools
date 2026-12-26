@@ -3,11 +3,11 @@ import { PrototypeTitleRow } from '../../src/app/prototype-layout'
 import {
   ChapterBrowser,
   ChapterRequestStatus,
-} from '../../quran/chapter-browser'
+} from '@prototype/src/components/chapter-browser'
 import { ChapterIndexLink } from './chapter-index-link'
 import { getLibraryOrigin } from '../library/library-origin'
 import { vocabularyReaderPath } from '../paths'
-import { useChapters } from '../../quran/use-reader'
+import { useChapters } from '@prototype/src/features/quran/use-chapters'
 import { prototypeShellClassName } from '../../src/app/prototype-shell'
 import { AccountLink, Input } from '@scratch-pages/ui'
 import { useId, useState } from 'react'

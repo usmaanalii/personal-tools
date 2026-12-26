@@ -4,7 +4,7 @@ import { Button } from '@scratch-pages/ui'
 import { type ComponentProps, useLayoutEffect, useRef, useState } from 'react'
 import { MushafPage } from '../src/features/mushaf/mushaf-page'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { SearchResults } from '../quran/search-results'
+import { SearchResults } from '@prototype/src/features/quran/search/search-results'
 
 const meta = {
   title: 'Prototypes/Quran vocabulary/Search results',

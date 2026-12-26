@@ -12,8 +12,8 @@ import {
   buildOpeningVerse,
   buildVersePageFixture,
   buildWord,
-} from '@prototype/quran/quran-fixtures.test-data'
-import { buildGrammarFixture } from '@prototype/quran/test-utils/word-study-grammar'
+} from '@prototype/src/features/quran/quran-fixtures.test-data'
+import { buildGrammarFixture } from '@prototype/src/features/quran/test-utils/word-study-grammar'
 import { WordOccurrenceResponseSchema } from '@scratch-pages/api-contracts/quran-word-details'
 
 it('returns the chapter catalogue with only the supported fields', async () => {

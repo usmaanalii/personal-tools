@@ -8,7 +8,10 @@ import type {
 } from '@scratch-pages/api-contracts/quran'
 import App from '../../src/app/app'
 import { server, mockVersePage } from '../../src/test-server'
-import { buildWord, chapters } from '../quran-fixtures.test-data'
+import {
+  buildWord,
+  chapters,
+} from '@prototype/src/features/quran/quran-fixtures.test-data'
 
 function buildSelectableWords() {
   return [

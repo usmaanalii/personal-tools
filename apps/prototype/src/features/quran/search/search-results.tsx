@@ -1,4 +1,4 @@
-import { verseArabicClassName } from '../src/features/quran/arabic-presentation'
+import { verseArabicClassName } from '../arabic-presentation'
 import { Fragment, useRef } from 'react'
 import { Button, IconButton } from '@scratch-pages/ui'
 import type {

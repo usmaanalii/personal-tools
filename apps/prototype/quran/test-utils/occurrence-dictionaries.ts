@@ -1,4 +1,4 @@
-import { buildWord } from '../quran-fixtures.test-data'
+import { buildWord } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import { buildMufradatEntry } from '../mufradat-fixtures.test-data'
 import { buildLaneEntry } from './lane-entry'
 

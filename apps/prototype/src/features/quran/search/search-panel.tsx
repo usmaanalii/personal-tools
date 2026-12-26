@@ -12,10 +12,7 @@ import {
   type SearchRequest,
   type SearchResponse,
 } from '@scratch-pages/api-contracts/quran-search'
-import {
-  getSearchResults,
-  InvalidQuranCursor,
-} from '../src/features/quran/quran-api'
+import { getSearchResults, InvalidQuranCursor } from '../quran-api'
 import { SearchResults } from './search-results'
 
 type SearchPanelProps = {

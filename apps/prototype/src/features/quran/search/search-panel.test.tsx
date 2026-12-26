@@ -3,9 +3,12 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
-import { server, searchEndpoint } from '../src/test-server'
+import { server, searchEndpoint } from '@prototype/src/test-server'
 import { SearchPanel } from './search-panel'
-import { alFatihah, chapters } from './quran-fixtures.test-data'
+import {
+  alFatihah,
+  chapters,
+} from '@prototype/src/features/quran/quran-fixtures.test-data'
 
 const ready = {
   status: 'ready',

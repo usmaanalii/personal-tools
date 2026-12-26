@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useMemo, useState } from 'react'
 import { Button } from '@scratch-pages/ui'
-import { chapters } from '../quran/quran-fixtures.test-data'
+import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import { createQulSource } from '../src/features/mushaf/mushaf-pages'
 import { type FindView, ReaderFind } from './search/reader-find'
 
