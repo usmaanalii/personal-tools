@@ -11,8 +11,8 @@ import {
   pageCount,
 } from '../../src/features/mushaf/mushaf-pages'
 import { getQulPassagePage } from '../../src/features/mushaf/qul-passage-page'
-import type { StudyQuestion } from '../study-question-client'
-import type { StudyPassage } from '../study-passages'
+import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
+import type { StudyPassage } from '@prototype/src/features/study/study-passages'
 import {
   getAayahReference,
   getEditionWord,
@@ -21,7 +21,7 @@ import {
   getVisibleStudyLocation,
   locateStudyAayah,
   withVerifiedPage,
-} from '../study-mushaf-location'
+} from '@prototype/src/features/study/study-mushaf-location'
 
 type AlternateMushaf = {
   readonly source: MushafSource

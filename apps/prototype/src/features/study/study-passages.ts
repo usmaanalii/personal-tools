@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { getChapters } from '../src/features/quran/quran-api'
-import { pageCount } from '../src/features/mushaf/mushaf-pages'
+import { getChapters } from '../quran/quran-api'
+import { pageCount } from '../mushaf/mushaf-pages'
 import { normalizeReferenceDigits } from './study-search-text'
 
 export const studyEditionSchema = z.enum(['qul-1421h', 'foundation-1441h'])

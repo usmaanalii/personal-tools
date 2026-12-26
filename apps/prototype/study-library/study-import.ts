@@ -8,13 +8,13 @@ import {
   parseStudyPassage,
   type CapturedStudyPassage,
   type StudyPassage,
-} from './study-passages'
+} from '@prototype/src/features/study/study-passages'
 import {
   answerLimit,
   citationLength,
   questionLimit,
   suppliedSourceSchema,
-} from './study-question-client'
+} from '@prototype/src/features/study/study-question-client'
 import { normalizeStudySearch } from './study-search'
 
 const importReferenceSchema = z.object({

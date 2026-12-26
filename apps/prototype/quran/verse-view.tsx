@@ -2,6 +2,7 @@ import { IconButton } from '@scratch-pages/ui'
 import type { Ref } from 'react'
 import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 import type { Ayah, Chapter } from '../src/features/quran/quran-api'
+import { StudyQuestions } from '../src/features/study/study-questions'
 import { VerseWords } from './verse-words'
 
 type VerseViewProps = {
@@ -60,6 +61,8 @@ export function VerseView({
               onActivate()
             }}
           />
+
+          <StudyQuestions surah={chapter.id} aayah={verse.number} />
 
           <IconButton
             icon="more"

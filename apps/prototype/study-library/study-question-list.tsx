@@ -5,8 +5,11 @@ import {
   type StudyQuestion,
   studyPath,
   topicLength,
-} from './study-question-client'
-import { formatPassage, getConfirmedPassages } from './study-passages'
+} from '@prototype/src/features/study/study-question-client'
+import {
+  formatPassage,
+  getConfirmedPassages,
+} from '@prototype/src/features/study/study-passages'
 import { rankQuestion, normalizeStudySearch } from './study-search'
 
 export function StudyQuestionList({

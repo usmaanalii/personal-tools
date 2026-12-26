@@ -9,6 +9,16 @@
 
 ![Al-Fātiḥah in Read with a translation beneath each verse](screenshots/read.png)
 
+## Open a study question
+
+1. Sign in with the account you use for Study Library. In **Read**, tap the books icon beside the bookmark for an aayah.
+2. Open a question to read the answer. The list includes confirmed ranges covering that aayah. If a picture fails to load, its description remains available.
+3. Tap **×** or press Escape to return to the same aayah. Choose **Open in Study Library** for the full entry and sources.
+
+![The books icon beside the bookmark for aayah 1:3](screenshots/study-toolbar.png)
+
+![A question and its Arabic answer above the same reading position](screenshots/study-questions.png)
+
 ## Go straight to a verse
 
 1. Tap the magnifying glass in the top bar. Enter `1:3` and submit. **Read** opens at the highlighted verse.

@@ -3,8 +3,11 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { z } from 'zod'
 import { surahNames } from '../../src/features/mushaf/surah-names'
 import { focusHeading } from '../focus-heading'
-import { getConfirmedPassages } from '../study-passages'
-import { type StudyQuestion, topicLength } from '../study-question-client'
+import { getConfirmedPassages } from '@prototype/src/features/study/study-passages'
+import {
+  type StudyQuestion,
+  topicLength,
+} from '@prototype/src/features/study/study-question-client'
 import {
   getLocalReviewDate,
   getNextReviewMidnight,

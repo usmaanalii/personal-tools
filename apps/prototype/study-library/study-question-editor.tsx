@@ -9,8 +9,8 @@ import {
   type QuestionUpdate,
   topicLength,
   topicLimit,
-} from './study-question-client'
-import { citationUrlSchema } from './study-source-url'
+} from '@prototype/src/features/study/study-question-client'
+import { citationUrlSchema } from '@prototype/src/features/study/study-source-url'
 
 const citationFields = ['Book', 'Author', 'Locator']
 

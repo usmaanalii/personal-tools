@@ -6,8 +6,8 @@ import {
   formatPassage,
   parseStudyPassage,
   type StudyPassage,
-} from './study-passages'
-import { normalizePassageText } from './study-search-text'
+} from '@prototype/src/features/study/study-passages'
+import { normalizePassageText } from '@prototype/src/features/study/study-search-text'
 
 const suggestionLimit = 5
 const firstSuggestedSurah = 17

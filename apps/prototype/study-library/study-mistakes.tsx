@@ -4,7 +4,10 @@ import { z } from 'zod'
 import type { MushafWordActivation } from '../src/features/mushaf/mushaf-page'
 import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
 import { pageCount } from '../src/features/mushaf/mushaf-pages'
-import { studyEditionSchema, describeStudyLocation } from './study-passages'
+import {
+  studyEditionSchema,
+  describeStudyLocation,
+} from '@prototype/src/features/study/study-passages'
 import { getLocalReviewDate } from './study-review-schedule'
 import { focusHeading } from './focus-heading'
 

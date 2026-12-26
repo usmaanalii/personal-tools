@@ -2,8 +2,8 @@ import type {
   MushafPageAssets,
   MushafSource,
   WordReference,
-} from '../src/features/mushaf/mushaf-source'
-import { normalizeArabic } from '../src/features/quran/normalize-arabic'
+} from '../mushaf/mushaf-source'
+import { normalizeArabic } from '../quran/normalize-arabic'
 import { formatPassage, type StudyPassage } from './study-passages'
 import type { StudyQuestion } from './study-question-client'
 

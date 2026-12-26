@@ -1,5 +1,5 @@
 import { Button } from '@scratch-pages/ui'
-import type { StudyQuestion } from '../study-question-client'
+import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import { StudyPassageComparison } from '../study-passage-comparison'
 import { StudyMemoryMap } from '../study-memory-map'
 import { StudyTransitions } from '../study-transitions'
@@ -9,7 +9,7 @@ import {
   formatPassage,
   getConfirmedPassages,
   studyPassageKey,
-} from '../study-passages'
+} from '@prototype/src/features/study/study-passages'
 
 export function QuestionPassages({
   accountId,

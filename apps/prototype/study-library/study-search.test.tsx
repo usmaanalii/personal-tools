@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, expect, it } from 'vitest'
-import type { StudyQuestion } from './study-question-client'
+import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import { server } from '../src/test-server'
 import {
   buildQulPageResponse,

@@ -1,3 +1,4 @@
+import type { ReaderAuth } from './reader-account'
 import type { Session } from '@scratch-pages/auth'
 import {
   AccountLink,
@@ -29,14 +30,27 @@ export function usePrototypeSession() {
   return useContext(AccountSession)
 }
 
+const AccountToken =
+  createContext<ReaderAuth['getAccountAccessToken']>(undefined)
+
+export function useAccountToken() {
+  return useContext(AccountToken)
+}
+
 export function PrototypeLayout({
+  getAccessToken,
   session,
   children,
 }: {
   readonly session: Session | undefined
   readonly children: ReactNode
+  readonly getAccessToken?: ReaderAuth['getAccountAccessToken']
 }) {
-  return <AccountSession value={session}>{children}</AccountSession>
+  return (
+    <AccountSession value={session}>
+      <AccountToken value={getAccessToken}>{children}</AccountToken>
+    </AccountSession>
+  )
 }
 
 export function PrototypeTitleRow({

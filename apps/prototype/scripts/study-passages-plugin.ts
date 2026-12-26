@@ -1,5 +1,5 @@
 import type { Plugin } from 'vite'
-import { normalizePassageText } from '../study-library/study-search-text'
+import { normalizePassageText } from '../src/features/study/study-search-text'
 import { readMushaf } from './vocabulary/mushaf-alignment'
 
 const moduleId = 'virtual:study-passages'

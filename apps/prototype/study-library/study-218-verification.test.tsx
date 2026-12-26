@@ -10,7 +10,10 @@ import {
   mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
 import { server } from '../src/test-server'
-import { questionSchema, type StudyQuestion } from './study-question-client'
+import {
+  questionSchema,
+  type StudyQuestion,
+} from '@prototype/src/features/study/study-question-client'
 import { buildQuestion } from './test-utils/study-recall-testing'
 import {
   questions,

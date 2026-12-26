@@ -1,6 +1,9 @@
-import type { StudyQuestion } from './study-question-client'
-import { formatPassage, getConfirmedPassages } from './study-passages'
-import { normalizeStudySearch } from './study-search-text'
+import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
+import {
+  formatPassage,
+  getConfirmedPassages,
+} from '@prototype/src/features/study/study-passages'
+import { normalizeStudySearch } from '@prototype/src/features/study/study-search-text'
 
 export { normalizeStudySearch }
 

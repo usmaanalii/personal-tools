@@ -7,8 +7,8 @@ import {
   formatPassage,
   passageSchema,
   type StudyPassage,
-} from './study-passages'
-import type { StudyQuestion } from './study-question-client'
+} from '@prototype/src/features/study/study-passages'
+import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 
 const sectionsSchema = z.array(
   z.object({
