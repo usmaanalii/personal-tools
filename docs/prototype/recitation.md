@@ -36,15 +36,19 @@ Run `pnpm --filter @scratch-pages/ui storybook` and open **Prototypes → Recita
 
 ## Check screenshot recognition in Storybook
 
-Open **Prototypes → Recitation Book → Recognition**. This experiment runs separately from the ledger. Choose a full, upright QUL 1405H page 291 sheet with no surrounding controls. Compare the preview with the highlighted words. Each reference gives the surah, aayah and word number. Select a word to remove its marks or add a missing mistake. With a keyboard, use the arrow keys and Enter. Use the ordinary **Recitations** form to record a count. The experiment saves nothing.
+Open **Prototypes → Recitation Book → Recognition**. Leave **Page number** blank and paste or choose an upright QUL 1405H screenshot with the whole sheet visible. If the browser does not offer image paste, use **Choose File**.
 
-**Discard image**, cancelling the file picker, replacing the image and leaving the story clear the temporary preview and candidates. The browser decodes the file into a bitmap, draws it to a canvas and closes the bitmap. The picker resets immediately. A superseded decode cannot repopulate the canvas. The original file stays on your device.
+Check the suggested number against the footer. The checker compares the bottom row of digits (0–9) with samples drawn on the device. Small, cropped or unfamiliar digits can produce a blank or incorrect number. Enter or correct any page from 1 to 604 to recheck the current image. A number entered before choosing a file overrides detection until you clear the field.
+
+Compare the preview with the highlighted words. Each reference gives the surah, aayah and word number. Select a word to remove its marks or add a missing mistake. With a keyboard, use the arrow keys and Enter. Use the ordinary **Recitations** form to record a count. The experiment saves nothing to the ledger.
+
+**Discard image**, cancelling the file picker, replacing the image and leaving the story clear the temporary preview and candidates. The browser decodes the file into a bitmap, draws it to a canvas and closes the bitmap. The picker resets immediately. A superseded decode cannot repopulate the canvas. The browser requests the selected page’s public layout and font by page number. Image data stays on your device.
 
 ### What the experiment can recognise
 
 The [shared renderer from #117](https://github.com/usmaanalii/personal-tools/issues/117) supplies QUL word references and printed positions. [#135](https://github.com/usmaanalii/personal-tools/issues/135) separates editions. Keep all 15 lines visible across the full width. You can leave the chapter heading and page number in place. **Page aligned. No coloured marks detected.** means the detector found the layout but no qualifying coloured text. Pale background highlights alone do not count as mistakes.
 
-For sheets within 1.5% of the printed aspect ratio, the detector scales word positions directly. For taller images, it looks for 15 regularly spaced lines and uses the first and last to align the word boxes. Wider images outside that tolerance, inconsistent line spacing and pages with plausible ink coverage in fewer than 96% of boxes fall back to manual entry. These checks cannot identify the page. A different page with similar spacing could pass.
+For sheets within 1.5% of the printed aspect ratio, the detector scales word positions directly. For taller images, it looks for regularly spaced text lines and uses the first and last to align the word boxes. Opening pages and chapter headings can interrupt that spacing. Wider images outside the tolerance, inconsistent line spacing and pages with plausible ink coverage in fewer than 96% of boxes fall back to manual entry. A different page with similar spacing could pass, so always check the page number.
 
 LCD text rendering can leave a thin coloured edge on black letters. To filter those edges, the detector needs at least five pixels of the same mark category in a word, including two side by side on the same row. It can miss marks that are only one pixel wide.
 

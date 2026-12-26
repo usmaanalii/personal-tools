@@ -2,6 +2,14 @@
 
 [Open Recitation Book](https://usmaanalii.github.io/personal-tools/quran-hifz/) to schedule revision and record mistakes. Try the sample book first. It uses a simulated date and resets on reload.
 
+## Check a screenshot in Storybook
+
+1. Open **Prototypes → Recitation Book → Recognition**. Leave **Page number** blank and paste or choose a full QUL 1405H screenshot.
+2. Compare the number with the printed footer. Enter or correct it if needed. The checker uses the same image again.
+3. Check each suggestion against the screenshot. Tap **Discard image** to clear the preview and results. This experiment does not save to your book.
+
+![The checker reads page 287 and suggests one mistake from a sample screenshot](screenshots/recognition.png)
+
 ## Add a 1405H page
 
 1. Tap **New page** and check that **Mushaf source** shows the default, **QUL 1405H**.

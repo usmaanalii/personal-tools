@@ -12,6 +12,7 @@ async function colourPage(
   colours: Readonly<Record<string, string>>,
   backgrounds = ['#c2efcd', '#ffe4af', '#ffacac'],
 ) {
+  await page.getByRole('spinbutton', { name: 'Page number' }).fill('291')
   const sheet = page.getByRole('region', { name: 'QUL page 291' })
   const words = sheet.getByRole('button')
   await expect(words).toHaveCount(references.length)
@@ -57,6 +58,129 @@ async function captureFullPage(
     `,
   })
 }
+
+test('reads 287 from the footer and rechecks both end words after a page correction', async ({
+  page,
+}) => {
+  await page.goto(story)
+  await page.getByRole('spinbutton', { name: 'Page number' }).fill('287')
+  const sheet = page.getByRole('region', { name: 'QUL page 287' })
+  const words = sheet.getByRole('button')
+
+  await words
+    .first()
+    .evaluate((word) => word.setAttribute('style', 'color: #875029'))
+
+  await words
+    .last()
+    .evaluate((word) => word.setAttribute('style', 'color: #d51932'))
+
+  const buffer = await sheet.screenshot({
+    style: `
+      section[aria-label="QUL page 287"]::before {
+        display: block; content: "Al-Isra"; height: 100px;
+      }
+      section[aria-label="QUL page 287"]::after {
+        display: block; content: "287"; font: 18px Arial; text-align: right;
+        padding: 48px 32px 80px;
+      }
+    `,
+  })
+
+  await page.reload()
+  const number = page.getByRole('spinbutton', { name: 'Page number' })
+  await expect(number).toHaveValue('')
+
+  await page.getByLabel('Screenshot', { exact: true }).setInputFiles({
+    name: 'page-287.png',
+    mimeType: 'image/png',
+    buffer,
+  })
+
+  await expect(number).toHaveValue('287')
+  const marks = page.getByRole('listitem')
+  const expected = ['Peek · 17:50:1', 'Mistake · 17:58:18']
+
+  await expect(marks).toHaveText(expected)
+
+  await number.fill('605')
+
+  await expect(marks).toHaveCount(0)
+  await expect(sheet).toHaveCount(0)
+
+  await number.fill('287')
+
+  await expect(marks).toHaveText(expected)
+})
+
+test('opens page 604 from a pasted image and clears the detected number on discard', async ({
+  page,
+}) => {
+  await page.goto(story)
+  const number = page.getByRole('spinbutton', { name: 'Page number' })
+  await expect(number).toHaveValue('')
+
+  await page.evaluate(async () => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 590
+    canvas.height = 1280
+    const context = canvas.getContext('2d')
+
+    if (!context) throw new Error('Missing canvas')
+
+    context.fillStyle = 'white'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    context.fillStyle = 'black'
+    context.font = '20px Arial'
+    context.fillText('604', 32, 1176)
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve),
+    )
+
+    if (!blob) throw new Error('Missing screenshot')
+
+    const clipboardData = new DataTransfer()
+    clipboardData.items.add(new File([blob], 'image.png', { type: blob.type }))
+    window.dispatchEvent(new ClipboardEvent('paste', { clipboardData }))
+  })
+
+  await expect(number).toHaveValue('604')
+  await expect(
+    page.getByRole('region', { name: 'Mushaf page 604' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Discard image' }).click()
+
+  await expect(number).toHaveValue('')
+})
+
+test('asks for a missing page number and checks the same screenshot after entry', async ({
+  page,
+}) => {
+  await page.goto(story)
+  const sheet = await colourPage(page, { '17:90:1': '#d51932' })
+  const buffer = await sheet.screenshot({
+    mask: [sheet.getByText('291', { exact: true })],
+    maskColor: 'white',
+  })
+
+  await page.reload()
+  const number = page.getByRole('spinbutton', { name: 'Page number' })
+
+  await page.getByLabel('Screenshot', { exact: true }).setInputFiles({
+    name: 'no-footer.png',
+    mimeType: 'image/png',
+    buffer,
+  })
+
+  await expect(number).toHaveValue('')
+  await expect(page.getByRole('status')).toContainText(
+    'Enter a page from 1 to 604',
+  )
+
+  await number.fill('291')
+
+  await expect(page.getByRole('listitem')).toHaveText(['Mistake · 17:90:1'])
+})
 
 test('lists the five red mistakes and three brown peeks at their printed words over coloured history', async ({
   page,
@@ -175,6 +299,7 @@ test.describe('high-resolution phone screenshot', () => {
 test('finds an orange tashkeel mark on a reduced page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(story)
+  await page.getByRole('spinbutton', { name: 'Page number' }).fill('291')
   const sheet = page.getByRole('region', { name: 'QUL page 291' })
   const word = sheet.getByRole('button').nth(references.indexOf('17:94:7'))
 
