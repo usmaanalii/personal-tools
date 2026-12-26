@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 export const vocabularyLearningFunction = 'prototype-quran-vocabulary-learning'
 export const vocabularyLearnedWordsPath = '/v1/me/learned-words'

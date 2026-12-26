@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { VERSES_PER_PAGE } from './quran-reading.ts'
 
 export const SearchRequestSchema = z.object({

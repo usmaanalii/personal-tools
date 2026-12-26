@@ -86,6 +86,58 @@ it('says “if a link can be sent” after an email sign-in request', async () =
   expect(await screen.findByText(/if a link can be sent/i)).toBeVisible()
 })
 
+it('clears the Google error when the reader requests a sign-in link by email', async () => {
+  const { user } = renderWithSession(
+    { status: 'guest' },
+    {
+      signIn: vi.fn<Auth['signIn']>().mockRejectedValue(new Error('Offline')),
+      requestEmailLink: async () => 'accepted',
+    },
+  )
+
+  await user.click(screen.getByRole('button', { name: 'Sign in with Google' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Could not start sign-in',
+  )
+
+  await user.type(
+    screen.getByRole('textbox', { name: 'Email address' }),
+    'reader@example.test',
+  )
+
+  await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
+
+  expect(await screen.findByText(/if a link can be sent/i)).toBeVisible()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+it('replaces the expired link warning with confirmation of the new request', async () => {
+  const { user } = renderWithSession(
+    { status: 'guest' },
+    {
+      path: '/quran/',
+      callback: Promise.resolve('link-expired'),
+      requestEmailLink: async () => 'accepted',
+    },
+  )
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'This sign-in link is invalid or expired',
+  )
+
+  await user.click(screen.getByRole('button', { name: 'Sign in with email' }))
+  await user.type(
+    screen.getByRole('textbox', { name: 'Email address' }),
+    'reader@example.test',
+  )
+
+  await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
+
+  expect(await screen.findByText(/if a link can be sent/i)).toBeVisible()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
 it('cleans an expired email link and offers a new request without interrupting reading', async () => {
   window.history.pushState(
     {},
