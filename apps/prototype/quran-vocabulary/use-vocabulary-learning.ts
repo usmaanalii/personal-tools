@@ -71,16 +71,7 @@ export function useVocabularyLearning({
           signal.throwIfAborted()
           const refs = words.flatMap(({ ref }) => (ref ? [ref] : []))
 
-          if (!refs.length) return []
-
-          const results = await client.getPageStatus(refs, signal)
-
-          return refs.map((occurrence) => ({
-            occurrence,
-            status:
-              results.find((result) => result.occurrence === occurrence)
-                ?.status ?? 'unresolved',
-          }))
+          return client.getPageStatus(refs, signal)
         }
       : skipToken,
   })

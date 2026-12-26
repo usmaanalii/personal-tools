@@ -16,6 +16,7 @@ import type {
   VocabularyLibraryEntry,
   VocabularyLibrarySearchPage as LibraryPage,
 } from '@scratch-pages/api-contracts/quran-vocabulary'
+import { getSupabaseConfig } from '../../src/app/supabase-config'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReaderAuth } from '../../src/app/reader-account'
 import {
@@ -92,7 +93,10 @@ function AccountLibrary({
   readonly getAccessToken: GetAccessToken
 }) {
   const client = useMemo(
-    () => createLearningClient(() => getAccessToken(accountId)),
+    () =>
+      createLearningClient(getSupabaseConfig(), () =>
+        getAccessToken(accountId),
+      ),
     [accountId, getAccessToken],
   )
   const entriesRegion = useRef<HTMLDivElement>(null)

@@ -576,8 +576,40 @@ The reader auth browser tests check the callback at the static Pages path, keybo
 
 ## Quran API setup
 
-New prototypes can import the [Reader client](src/features/quran/quran-api.ts)
-and select only the content they display. Pass an `AbortSignal` with each read.
+Use the [Reader client](src/features/quran/reader-client.ts) for public content.
+Pass your project's `supabaseUrl` and `supabasePublishableKey` in `config`.
+The client needs no session. It fetches one page at a time.
+
+```ts
+import { createReaderClient } from '@prototype/src/features/quran/reader-client'
+
+const reader = createReaderClient(config)
+const page = await reader.verses(2, 1, { signal })
+if (page.nextPage !== null) {
+  // Request the next page when the reader advances.
+  await reader.verses(2, page.nextPage, { signal })
+}
+```
+
+For a signed-in account, the [Learning client](quran-vocabulary/learning-client.ts)
+works independently or alongside Reader. Bind the token callback to that account
+and cancel outstanding reads when the account changes.
+
+```ts
+import { createLearningClient } from '@prototype/quran-vocabulary/learning-client'
+
+const learning = createLearningClient(config, () => getAccessToken(accountId))
+const statuses = await learning.getPageStatus(['2:1:1', '2:2:1'], signal)
+const library = await learning.getLibraryPage({ limit: 20 }, signal)
+```
+
+Status reads split large pages into batches and preserve occurrence order.
+Missing results count as unresolved. A failed batch rejects the whole read.
+Pass the library's non-null `nextCursor` as `cursor` with the same filters to
+continue. Handle `VocabularySessionExpiredError` by offering sign-in again.
+
+Inside Prototype, the [configured Reader helpers](src/features/quran/quran-api.ts)
+read the app's environment for you. Pass an `AbortSignal` with each read.
 
 | Call                                                                     | Result                                                                |
 | ------------------------------------------------------------------------ | --------------------------------------------------------------------- |

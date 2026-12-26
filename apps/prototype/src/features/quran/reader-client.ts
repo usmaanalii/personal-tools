@@ -1,0 +1,338 @@
+import { ProblemDetailsSchema } from '@scratch-pages/api-contracts/error'
+import type { z } from 'zod'
+import {
+  ChapterCatalogueSchema,
+  isSequentialVersePagination,
+  VersesRequestSchema,
+  VersePageSchema,
+  type Chapter,
+  type WordGrammar,
+} from '@scratch-pages/api-contracts/quran-reading'
+import {
+  LaneRequestSchema,
+  LaneCollectionSchema,
+  type LaneResponse,
+  type LaneRequest,
+} from '@scratch-pages/api-contracts/quran-lane'
+import {
+  MufradatRequestSchema,
+  MufradatCollectionSchema,
+  type MufradatArticle,
+  type MufradatRequest,
+} from '@scratch-pages/api-contracts/quran-mufradat'
+import {
+  CoveragePageResponseSchema,
+  type CoverageLookupRequest,
+} from '@scratch-pages/api-contracts/quran-coverage'
+import {
+  SearchRequestSchema,
+  SearchPageResponseSchema,
+  type SearchRequest,
+  type SearchResponse,
+} from '@scratch-pages/api-contracts/quran-search'
+import type { SupabaseConfig } from '../../app/supabase-config'
+import {
+  VersePageQuerySchema,
+  WordOccurrenceQuerySchema,
+  WordOccurrenceResponseSchema,
+  type VerseWordField,
+  type WordReference,
+} from '@scratch-pages/api-contracts/quran-word-details'
+import { normalizeArabic } from './normalize-arabic'
+
+export class InvalidQuranCursor extends Error {}
+
+const formatError = 'Quran content has an unexpected format.'
+
+export function createReaderClient(config: SupabaseConfig) {
+  return bindReader(() => config)
+}
+
+export function bindReader(getConfig: () => SupabaseConfig) {
+  async function getContent(
+    path: string,
+    signal: AbortSignal,
+    config = getConfig(),
+  ): Promise<unknown> {
+    if (!config) throw new Error('The Quran reader is not configured yet.')
+
+    const response = await fetch(
+      `${config.supabaseUrl}/functions/v1/quran-reader/${path}`,
+      {
+        signal,
+        headers: {
+          apikey: config.supabasePublishableKey,
+          Accept: 'application/json',
+        },
+      },
+    )
+    const isProblem =
+      response.status === 400 &&
+      response.headers
+        .get('content-type')
+        ?.startsWith('application/problem+json')
+    const problem = isProblem
+      ? ProblemDetailsSchema.safeParse(await response.json().catch(() => null))
+          .data
+      : undefined
+
+    if (problem?.code === 'INVALID_CURSOR')
+      throw new InvalidQuranCursor(problem.detail)
+
+    if (response.status === 503)
+      throw new Error('Quran content is not configured yet.')
+
+    if (!response.ok)
+      throw new Error(
+        'Quran content is temporarily unavailable. Please try again.',
+      )
+
+    return response.json().catch((error: unknown) => {
+      signal.throwIfAborted()
+
+      throw new Error(formatError, { cause: error })
+    })
+  }
+
+  async function getChapters(
+    signal = new AbortController().signal,
+  ): Promise<[Chapter, ...Chapter[]]> {
+    const result = ChapterCatalogueSchema.safeParse(
+      await getContent('v3/chapters', signal),
+    )
+    if (!result.success) throw new Error(formatError)
+    const [first, ...rest] = result.data.items
+    if (!first) throw new Error('No chapters are available.')
+    return [first, ...rest]
+  }
+
+  async function getWordOccurrence(
+    { chapter, verse, position }: WordReference,
+    signal: AbortSignal,
+    options: z.output<typeof WordOccurrenceQuerySchema> = {},
+  ) {
+    const params = new URLSearchParams()
+
+    Object.entries(options).forEach(([key, value]) => {
+      if (value !== undefined) params.set(key, String(value))
+    })
+
+    const { include } = WordOccurrenceQuerySchema.parse(
+      Object.fromEntries(params),
+    )
+
+    const details = WordOccurrenceResponseSchema.parse(
+      await getContent(
+        `v3/chapters/${chapter}/verses/${verse}/words/${position}${params.size ? `?${params}` : ''}`,
+        signal,
+      ),
+    )
+    const { word } = details
+
+    if (
+      word.chapter !== chapter ||
+      word.verse !== verse ||
+      word.position !== position ||
+      include?.some((source) => !details[source])
+    )
+      throw new Error(formatError)
+
+    return details
+  }
+
+  async function getWordGrammar(
+    reference: WordReference,
+    signal: AbortSignal,
+    expectedSpelling?: string,
+  ): Promise<WordGrammar> {
+    const { word, grammar } = await getWordOccurrence(reference, signal, {
+      include: ['grammar'],
+    })
+
+    if (!grammar) throw new Error(formatError)
+
+    if (
+      expectedSpelling !== undefined &&
+      normalizeArabic(word.arabic) !== normalizeArabic(expectedSpelling)
+    )
+      return { status: 'unavailable' }
+
+    return grammar.result
+  }
+
+  async function getSearchResults(
+    request: SearchRequest,
+    signal: AbortSignal,
+  ): Promise<SearchResponse> {
+    const config = getConfig()
+
+    if (!config) return { status: 'unavailable' }
+
+    const { query, language, page } = SearchRequestSchema.parse(request)
+    const params = new URLSearchParams({ query, language })
+
+    if (page) params.set('cursor', page)
+
+    const response = SearchPageResponseSchema.parse(
+      await getContent(`v3/search?${params}`, signal, config),
+    )
+
+    if (response.status === 'unavailable') return response
+
+    const { items, nextCursor, ...summary } = response
+
+    return { ...summary, results: items, nextPage: nextCursor }
+  }
+
+  async function lookupCoverage(
+    { mode, query, cursor }: CoverageLookupRequest,
+    signal: AbortSignal,
+  ) {
+    const params = new URLSearchParams({ mode, query })
+    if (cursor) params.set('cursor', cursor)
+    const result = CoveragePageResponseSchema.parse(
+      await getContent(`v3/coverage?${params}`, signal),
+    )
+
+    if (result.mode !== mode) throw new Error(formatError)
+    if (result.mode === 'root' && result.root !== query.normalize('NFC'))
+      throw new Error(formatError)
+
+    return result
+  }
+
+  function getDictionaryParams({ root, lemma }: LaneRequest | MufradatRequest) {
+    const params = new URLSearchParams()
+
+    if (root) params.set('root', root)
+    if (lemma) params.set('lemma', lemma)
+
+    return params
+  }
+
+  async function getLaneEntries(query: LaneRequest, signal: AbortSignal) {
+    const input = LaneRequestSchema.parse(query)
+    const params = getDictionaryParams(input)
+
+    async function page(
+      cursors: readonly string[],
+      previousRevision?: string,
+      loaded: LaneResponse['entries'] = [],
+    ): Promise<LaneResponse['entries']> {
+      const query = new URLSearchParams(params)
+      const cursor = cursors.at(-1)
+
+      if (cursor) query.set('cursor', cursor)
+
+      const result = LaneCollectionSchema.parse(
+        await getContent(`v3/dictionaries/lane/entries?${query}`, signal),
+      )
+
+      if (previousRevision && result.revision !== previousRevision)
+        throw new Error(formatError)
+
+      if (result.nextCursor && cursors.includes(result.nextCursor))
+        throw new Error(formatError)
+
+      const entries = [
+        ...loaded,
+        ...result.items.map((item) =>
+          'headword' in item
+            ? { id: item.id, entry: item, match: item.match }
+            : { id: item.id, entry: null, match: item.match },
+        ),
+      ]
+
+      if (!result.nextCursor) return entries
+
+      return page(
+        [...cursors, result.nextCursor],
+        result.revision,
+        entries,
+      ).catch(() => {
+        signal.throwIfAborted()
+        const missing = result.entryIds
+          .filter((id) => !entries.some((item) => item.id === id))
+          .map((id) => ({ id, entry: null }))
+
+        return [...entries, ...missing]
+      })
+    }
+
+    return { entries: await page([]) }
+  }
+
+  async function getMufradatEntries(
+    query: MufradatRequest,
+    signal: AbortSignal,
+  ) {
+    const input = MufradatRequestSchema.parse(query)
+    const params = getDictionaryParams(input)
+    const cursors = new Set<string>()
+    const articles = new Map<string, MufradatArticle>()
+
+    for (;;) {
+      const { status, items, nextCursor } = MufradatCollectionSchema.parse(
+        await getContent(`v3/dictionaries/mufradat/entries?${params}`, signal),
+      )
+
+      if (status === 'temporarily_unavailable')
+        throw new Error('Mufradāt temporarily unavailable.')
+
+      items.forEach((article) => {
+        articles.set(article.id, article)
+      })
+
+      if (!nextCursor) return { status, items: [...articles.values()] }
+      if (cursors.has(nextCursor)) throw new Error(formatError)
+
+      cursors.add(nextCursor)
+      params.set('cursor', nextCursor)
+    }
+  }
+
+  async function verses(
+    chapterNumber: number,
+    pageNumber = 1,
+    {
+      include,
+      signal = new AbortController().signal,
+    }: {
+      readonly include?: readonly VerseWordField[]
+      readonly signal?: AbortSignal
+    } = {},
+  ) {
+    const { chapter, page } = VersesRequestSchema.parse({
+      chapter: chapterNumber,
+      page: pageNumber,
+    })
+    const query = new URLSearchParams({ page: String(page) })
+
+    if (include?.length) query.set('include', include.join(','))
+
+    VersePageQuerySchema.parse(Object.fromEntries(query))
+
+    const result = VersePageSchema.safeParse(
+      await getContent(`v3/chapters/${chapter}/verses?${query}`, signal),
+    )
+
+    if (!result.success || result.data.chapter !== chapter)
+      throw new Error(formatError)
+
+    if (!isSequentialVersePagination(page, result.data.nextPage))
+      throw new Error('Quran pagination has an unexpected format.')
+
+    return result.data
+  }
+
+  return {
+    verses,
+    getChapters,
+    getWordOccurrence,
+    getWordGrammar,
+    getSearchResults,
+    lookupCoverage,
+    getLaneEntries,
+    getMufradatEntries,
+  }
+}

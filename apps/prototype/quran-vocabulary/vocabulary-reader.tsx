@@ -29,6 +29,7 @@ import { usePrototypeSession } from '../src/app/prototype-layout'
 import { getSignInHref } from '../src/app/account-location'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import type { ReaderAuth } from '../src/app/reader-account'
+import { getSupabaseConfig } from '../src/app/supabase-config'
 import { createLearningClient } from './learning-client'
 import { LearningActions } from './learning-actions'
 import { useVocabularyLearning } from './use-vocabulary-learning'
@@ -121,7 +122,9 @@ function Reader() {
   const learningClient = useMemo(
     () =>
       accountId && getAccessToken
-        ? createLearningClient(() => getAccessToken(accountId))
+        ? createLearningClient(getSupabaseConfig(), () =>
+            getAccessToken(accountId),
+          )
         : undefined,
     [accountId, getAccessToken],
   )
