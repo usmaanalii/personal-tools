@@ -31,10 +31,13 @@ export function LedgerProgression({
       >
         <table className={`${scrollTable} min-w-[46rem]`}>
           <caption className="sr-only">Page progression</caption>
+
           <thead>
             <tr>
               <th scope="col">Page</th>
+
               <th scope="col">Days 1–7</th>
+
               {stages.map(({ name: stage }) => (
                 <th scope="col" key={stage}>
                   {stage}
@@ -42,6 +45,7 @@ export function LedgerProgression({
               ))}
             </tr>
           </thead>
+
           <tbody>
             {pages.map((entry) => (
               <tr
@@ -60,6 +64,7 @@ export function LedgerProgression({
                     {entry.page}
                   </button>
                 </th>
+
                 <td>
                   <span
                     className={`${markSymbol} text-book-mark`}
@@ -67,8 +72,10 @@ export function LedgerProgression({
                   >
                     ○
                   </span>
+
                   <span className="sr-only">Current</span>
                 </td>
+
                 {entry.schedule
                   .filter((day) => day.begins)
                   .map((day) => (
@@ -79,13 +86,16 @@ export function LedgerProgression({
           </tbody>
         </table>
       </section>
+
       {selected && (
         <section className={detail} aria-label="Selected page progression">
           <h3 className={subheading}>Page {selected.page} · Consolidation</h3>
+
           <p className={paragraph}>
             Start spaced review on {formatDate(selected.stageStart)} (stage
             1–1).
           </p>
+
           <p className={paragraph}>
             This follows six days of daily recitation.
           </p>

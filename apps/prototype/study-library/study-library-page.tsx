@@ -63,6 +63,7 @@ export default function StudyLibraryPage({
           Study Library
         </h1>
       </PrototypeTitleRow>
+
       {session?.status === 'authenticated' && getAccessToken ? (
         <AccountStudy
           key={session.identity.id}
@@ -73,6 +74,7 @@ export default function StudyLibraryPage({
       ) : (
         <>
           <MushafPage number={page} assetBaseUrl={assetBaseUrl} />
+
           {accessNotice}
         </>
       )}
@@ -213,6 +215,7 @@ function AccountStudy({
     return (
       <section aria-label="Session expired">
         <p role="alert">Your session expired.</p>
+
         <a
           href={destination.pathname + destination.search}
           className="text-ui-primary underline"
@@ -232,6 +235,7 @@ function AccountStudy({
       >
         Mushaf
       </a>
+
       <a
         href={`${studyPath}?view=library`}
         aria-current={library && !directView ? 'page' : undefined}
@@ -239,6 +243,7 @@ function AccountStudy({
       >
         Library
       </a>
+
       <a
         href={`${studyPath}?view=recall`}
         aria-current={recall ? 'page' : undefined}
@@ -253,6 +258,7 @@ function AccountStudy({
     return (
       <>
         {navigation}
+
         {questions && (
           <StudyRecallSession
             accountId={accountId}
@@ -260,7 +266,9 @@ function AccountStudy({
             questions={questions}
           />
         )}
+
         {loadFailed && <p role="alert">Could not load your saved questions.</p>}
+
         {!questions && !loadFailed && (
           <p role="status">Loading your questions…</p>
         )}
@@ -271,6 +279,7 @@ function AccountStudy({
   return (
     <>
       {navigation}
+
       {!library && libraryReturn && (
         <Button
           icon="back"
@@ -292,12 +301,14 @@ function AccountStudy({
           Return to library results
         </Button>
       )}
+
       <StudyReader
         accountId={accountId}
         visible={!directView && !library}
         mushaf={mushaf}
         editor={editor}
       />
+
       {library && !directView && (
         <Button
           icon="add"
@@ -309,6 +320,7 @@ function AccountStudy({
           New unlinked question
         </Button>
       )}
+
       {library && !directView && (
         <Button
           icon="add"
@@ -323,6 +335,7 @@ function AccountStudy({
           Paste a ChatGPT answer
         </Button>
       )}
+
       {draft && (
         <div
           hidden={Boolean(comparison)}
@@ -333,7 +346,9 @@ function AccountStudy({
           <DraftForm form={editor.form} library={library} />
         </div>
       )}
+
       <QuestionComparison review={editor.review} />
+
       {!directView && (library || libraryReturn) && (
         <div hidden={!library}>
           <StudyQuestionList
@@ -353,6 +368,7 @@ function AccountStudy({
           />
         </div>
       )}
+
       {!directView && !library && (
         <StudyQuestionList
           key={page}
@@ -376,16 +392,21 @@ function AccountStudy({
           }}
         />
       )}
+
       <UndoRemoval actions={removalActions} />
+
       {directView && !questions && !loadFailed && (
         <p role="status">Loading your question…</p>
       )}
+
       {directView && loadFailed && (
         <p role="alert">Could not load your question.</p>
       )}
+
       {directView && questions && !directQuestion && (
         <p>Question unavailable.</p>
       )}
+
       {detail && (
         <QuestionDetail
           accountId={accountId}

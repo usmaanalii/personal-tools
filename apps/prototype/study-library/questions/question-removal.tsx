@@ -128,6 +128,7 @@ export function UndoRemoval({
   return (
     <div className="flex flex-wrap items-center gap-3">
       <p role="status">Question removed.</p>
+
       <Button
         icon="undo"
         size="compact"
@@ -138,6 +139,7 @@ export function UndoRemoval({
       >
         {undoStatus === 'restoring' ? 'Restoring…' : 'Undo removal'}
       </Button>
+
       {undoStatus === 'failed' && (
         <p role="alert">Could not restore question. Try again.</p>
       )}
@@ -171,6 +173,7 @@ export function RemoveQuestion({
       >
         {removalLabel}
       </Button>
+
       {removalStatus === 'failed' && (
         <p role="alert">Could not remove question. Try again.</p>
       )}

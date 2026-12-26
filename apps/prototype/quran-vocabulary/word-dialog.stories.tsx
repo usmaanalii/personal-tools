@@ -86,6 +86,7 @@ function WordDialogExample({
       <Button ref={trigger} onClick={() => setOpen(true)}>
         Open word details
       </Button>
+
       <WordDialog
         selected={open ? (words[index] ?? null) : null}
         loadingWord={loadingWord}

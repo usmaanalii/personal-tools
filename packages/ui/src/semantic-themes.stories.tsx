@@ -23,14 +23,18 @@ function ThemePanel({
       <h2 id={`${id}-heading`} className="mt-0 font-ui-heading text-xl">
         {name}
       </h2>
+
       <p className="text-ui-muted">
         The same controls, spacing and behaviour with a different semantic
         colour mapping.
       </p>
+
       <label htmlFor={`${id}-search`} className="mb-2 block">
         Search chapters
       </label>
+
       <Input id={`${id}-search`} placeholder="Chapter name" />
+
       <div className="my-4">
         <ViewSwitcher
           label="Chapter views"
@@ -42,6 +46,7 @@ function ThemePanel({
           ]}
         />
       </div>
+
       <Button disabled>Audio coming soon</Button>
     </section>
   )
@@ -51,8 +56,10 @@ function SemanticThemes() {
   return (
     <main className="max-w-5xl p-4 font-ui-body">
       <h1 className="font-ui-heading text-2xl">Semantic themes</h1>
+
       <div className="grid gap-6 md:grid-cols-2">
         <ThemePanel name="Default light" />
+
         <ThemePanel name="Alternate slate" theme="catalogue-slate" />
       </div>
     </main>

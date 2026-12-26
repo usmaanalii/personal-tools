@@ -275,19 +275,24 @@ export function StudyRecallSession({
       >
         Practise recall
       </h2>
+
       {saveFailed && (
         <p role="status">
           Progress since the last save will be lost if you refresh.
         </p>
       )}
+
       {(difficultyUnavailable || !reviews) && (
         <p role="alert">
           {difficultyUnavailable &&
             'Could not update difficult questions in this browser.'}
+
           {difficultyUnavailable && !reviews && ' '}
+
           {!reviews && 'Could not save or load review dates in this browser.'}
         </p>
       )}
+
       {current && session && (
         <RecallCard
           key={current.id}
@@ -298,12 +303,15 @@ export function StudyRecallSession({
           onRate={finishQuestion}
         />
       )}
+
       {pending && !current && (
         <>
           <h3 className="font-semibold" tabIndex={-1} ref={focusHeading}>
             Question {index + 1} of {queue.length}
           </h3>
+
           <p>This question is no longer available.</p>
+
           <Button
             icon="forward"
             size="compact"
@@ -315,21 +323,26 @@ export function StudyRecallSession({
           </Button>
         </>
       )}
+
       {queue.length > 0 && !pending && (
         <>
           <h3 className="font-semibold" tabIndex={-1} ref={focusHeading}>
             Session summary
           </h3>
+
           <p>
             Recalled:{' '}
             {queue.filter(({ rating }) => rating === 'recalled').length}
           </p>
+
           <p>
             Try again: {queue.filter(({ rating }) => rating === 'again').length}
           </p>
+
           <p>
             Skipped: {queue.filter(({ rating }) => rating === 'skipped').length}
           </p>
+
           {queue.map(({ id, rating }, index) => {
             const schedule = schedules.get(id)
             if (!schedule || rating === 'skipped') return null
@@ -344,6 +357,7 @@ export function StudyRecallSession({
               </p>
             )
           })}
+
           <Button
             icon="reset"
             size="compact"
@@ -355,6 +369,7 @@ export function StudyRecallSession({
           </Button>
         </>
       )}
+
       {queue.length === 0 && answered.length > 0 && (
         <>
           {!questionId && reviews && (
@@ -362,6 +377,7 @@ export function StudyRecallSession({
               <p id={dueStatusId} aria-live="polite">
                 {getReviewStatus(dueQuestions.length, nextReview)}
               </p>
+
               <Button
                 icon="play"
                 size="compact"
@@ -375,6 +391,7 @@ export function StudyRecallSession({
               </Button>
             </div>
           )}
+
           {!questionId && (
             <div className="grid max-w-sm gap-3">
               <label className="grid gap-1">
@@ -388,12 +405,17 @@ export function StudyRecallSession({
                   }
                 >
                   <option value="all">All answered questions</option>
+
                   <option value="surah">By Surah</option>
+
                   <option value="topic">By topic</option>
+
                   <option value="difficult">Difficult questions</option>
+
                   <option value="random">Random selection</option>
                 </select>
               </label>
+
               {selection === 'surah' && (
                 <label className="grid gap-1">
                   Surah
@@ -403,6 +425,7 @@ export function StudyRecallSession({
                     onChange={(event) => setSurah(event.currentTarget.value)}
                   >
                     <option value="">Choose a Surah</option>
+
                     {surahNames.map((name, index) => (
                       <option key={name} lang="ar" value={index + 1}>
                         {index + 1} · {name}
@@ -411,6 +434,7 @@ export function StudyRecallSession({
                   </select>
                 </label>
               )}
+
               {selection === 'topic' && (
                 <label className="grid gap-1" htmlFor={topicInputId}>
                   Topic
@@ -425,10 +449,12 @@ export function StudyRecallSession({
               )}
             </div>
           )}
+
           <p role="status">
             {eligible.length} answered{' '}
             {eligible.length === 1 ? 'question' : 'questions'} available.
           </p>
+
           <div className="flex flex-wrap gap-2">
             <Button
               icon="play"
@@ -438,6 +464,7 @@ export function StudyRecallSession({
             >
               Start recall
             </Button>
+
             {eligibleWords.length > 0 && (
               <Button
                 icon="play"
@@ -448,6 +475,7 @@ export function StudyRecallSession({
                 Start missing-word recall
               </Button>
             )}
+
             {selection !== 'all' && (
               <Button
                 icon="reset"
@@ -466,6 +494,7 @@ export function StudyRecallSession({
           </div>
         </>
       )}
+
       {queue.length === 0 && answered.length === 0 && (
         <p>Save an answer in the Library to start recall.</p>
       )}

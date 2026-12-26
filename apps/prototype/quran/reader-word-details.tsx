@@ -64,9 +64,12 @@ export function ReaderWordDetails({
           className="flex border-b border-ui-border [&>button]:flex-1 [&>button]:whitespace-nowrap [&>button]:px-2"
         >
           <TabsTrigger value="grammar">Grammar</TabsTrigger>
+
           <TabsTrigger value="dictionary">Dictionary</TabsTrigger>
+
           <TabsTrigger value="mufradat">Mufradāt</TabsTrigger>
         </TabsList>
+
         <WordStudyTab
           key={`grammar:${selectedOccurrence}`}
           value="grammar"
@@ -74,6 +77,7 @@ export function ReaderWordDetails({
         >
           <WordGrammar word={word} onRetryGrammar={onRetryGrammar} />
         </WordStudyTab>
+
         <WordStudyTab
           key={`mufradat:${selectedOccurrence}`}
           value="mufradat"
@@ -81,6 +85,7 @@ export function ReaderWordDetails({
         >
           <WordMufradat word={word} reader={dictionaries.mufradat} />
         </WordStudyTab>
+
         <WordStudyTab
           key={`dictionary:${selectedOccurrence}`}
           value="dictionary"
@@ -89,6 +94,7 @@ export function ReaderWordDetails({
           <WordDictionary word={word} reader={dictionaries.lane} />
         </WordStudyTab>
       </TabsRoot>
+
       <div className="border-t border-ui-border pt-2">
         <div
           role={loading ? 'status' : undefined}
@@ -97,16 +103,19 @@ export function ReaderWordDetails({
         >
           {loading && `Loading ${direction} word…`}
         </div>
+
         {failed && (
           <p role="alert" className="my-1 text-sm">
             Could not load the {direction} word.
           </p>
         )}
+
         {transition?.status === 'unavailable' && (
           <p role="alert" className="my-1 text-sm">
             Word data is unavailable for verse {transition.verse}.
           </p>
         )}
+
         {(failed || (loading && transition.retrying)) && (
           <Button
             icon="retry"
@@ -126,6 +135,7 @@ export function ReaderWordDetails({
             Retry word navigation
           </Button>
         )}
+
         <nav
           className="flex items-center justify-between gap-2 text-xs"
           aria-label="Word navigation"
@@ -138,9 +148,11 @@ export function ReaderWordDetails({
             aria-disabled={loading || undefined}
             onClick={selection.movePrevious}
           />
+
           <span>
             Word {selection.index + 1} of {selection.count}
           </span>
+
           <IconButton
             icon="next"
             label="Next word"
@@ -172,7 +184,9 @@ function WordStudyTab({
       <p className="mt-3 text-base font-semibold">
         {meaning ?? 'Meaning unavailable for this word.'}
       </p>
+
       {children}
+
       <div
         role="note"
         aria-label="Word sources"

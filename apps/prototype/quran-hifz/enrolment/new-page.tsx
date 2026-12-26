@@ -65,6 +65,7 @@ function Passage({
   return (
     <>
       <p className={meta}>{describePage(record)}</p>
+
       <label className={field}>
         First aayah
         <input
@@ -75,6 +76,7 @@ function Passage({
           onChange={(event) => setFirst(event.target.value)}
         />
       </label>
+
       <label className={field}>
         Last aayah
         <input
@@ -85,16 +87,20 @@ function Passage({
           onChange={(event) => setLast(event.target.value)}
         />
       </label>
+
       {invalid && (
         <p id="book-range-error" role="alert">
           Enter a valid range in surah:aayah order that includes part of page{' '}
           {record.page}.
         </p>
       )}
+
       <p>Memorise today · {submitted?.start_date ?? getToday()}</p>
+
       {status === 'failed' && (
         <p role="alert">Couldn’t confirm the save. Retry to check your page.</p>
       )}
+
       <button
         type="button"
         className={primaryButton}
@@ -102,6 +108,7 @@ function Passage({
         onClick={save}
       >
         <Icon name={status === 'failed' ? 'retry' : 'play'} />
+
         {status === 'saving' ? 'Saving…' : saveLabel}
       </button>
     </>
@@ -152,9 +159,11 @@ export function NewPage({
       >
         <Icon name="back" /> Today
       </button>
+
       <h2 className={viewHeading} ref={heading} tabIndex={-1}>
         New page
       </h2>
+
       <fieldset
         disabled={pending}
         className="m-0 grid min-w-0 max-w-md gap-4 border-0 p-0 pt-4"
@@ -168,6 +177,7 @@ export function NewPage({
             setRecord(undefined)
           }}
         />
+
         <label className={field}>
           Page
           <input
@@ -184,14 +194,17 @@ export function NewPage({
             }}
           />
         </label>
+
         {invalidPage && (
           <p id="book-page-error" role="alert">
             Enter a page from 1 to {pageCount}.
           </p>
         )}
+
         {failed && (
           <p role="alert">Couldn’t load this page. Enter the page again.</p>
         )}
+
         {record && (
           <Passage record={record} onSave={onSave} setPending={setPending} />
         )}

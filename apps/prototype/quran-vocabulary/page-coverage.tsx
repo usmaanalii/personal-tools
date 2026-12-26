@@ -20,6 +20,7 @@ export function PageCoverage({
           <strong className="block">Page coverage unavailable</strong>
           You can still read and look up words.
         </ReaderAlert>
+
         <Button
           icon="retry"
           size="compact"
@@ -41,9 +42,11 @@ export function PageCoverage({
       className="rounded-ui-card bg-[#e8f2dd] p-3 text-sm text-[#152821]"
     >
       <h3 className="m-0 text-sm font-semibold">Known words on this page</h3>
+
       <p className="mb-1 mt-2">
         {coverage.known} of {coverage.verified} verified word occurrences
       </p>
+
       <p className="m-0">
         Page coverage: {coverage.percent}% confirmed{suffix}
       </p>

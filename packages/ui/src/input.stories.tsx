@@ -20,6 +20,7 @@ const meta = {
       <label htmlFor={args.id} className="mb-2 block font-ui-body">
         Search chapters
       </label>
+
       <Input {...args} />
     </div>
   ),

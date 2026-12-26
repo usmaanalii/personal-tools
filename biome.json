@@ -1,5 +1,11 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
+  "plugins": [
+    {
+      "path": "./scripts/biome/jsx-sibling-spacing.js",
+      "resolutionKind": "config"
+    }
+  ],
   "vcs": {
     "enabled": true,
     "clientKind": "git",

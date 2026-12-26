@@ -14,9 +14,12 @@ export function ReaderLayout({
       className={`${readerDocumentClassName} min-h-dvh bg-ui-surface font-ui-body text-ui-foreground has-[.reader-navigation]:pr-[env(safe-area-inset-right)] has-[.reader-navigation]:pl-[env(safe-area-inset-left)]`}
     >
       <ArabicFont />
+
       {navigation}
+
       <main className="mx-auto max-w-3xl px-3 py-3 sm:px-8 sm:py-5">
         {children}
+
         <footer className="mt-4 space-y-3 text-sm leading-relaxed text-ui-muted wrap-anywhere">
           <section aria-labelledby="reader-sources">
             <h2
@@ -25,6 +28,7 @@ export function ReaderLayout({
             >
               Sources
             </h2>
+
             <p className="m-0">
               Grammar ·{' '}
               <a className="underline" href="https://corpus.quran.com/">

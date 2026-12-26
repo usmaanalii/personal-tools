@@ -95,6 +95,7 @@ export function StudyQuestionList({
             >
               <bdi>{question.display_title ?? question.question}</bdi>
             </a>
+
             {library &&
               getConfirmedPassages(question).map((passage) => (
                 <p key={formatPassage(passage)} className="mt-0 text-sm">
@@ -117,11 +118,15 @@ export function StudyQuestionList({
       >
         {library ? 'Saved questions' : 'Page notes'}
       </h2>
+
       {failed && <p role="alert">Could not load your questions.</p>}
+
       {!failed && !questions && <p role="status">Loading your questions…</p>}
+
       {library && questions && (
         <div className="mb-4 grid gap-2">
           <label htmlFor="study-search">Search questions</label>
+
           <Input
             type="search"
             id="study-search"
@@ -130,6 +135,7 @@ export function StudyQuestionList({
             value={search}
             onChange={(event) => setSearch(event.currentTarget.value)}
           />
+
           <label className="grid gap-1">
             Filter by Surah
             <select
@@ -138,6 +144,7 @@ export function StudyQuestionList({
               onChange={(event) => setSurah(event.currentTarget.value)}
             >
               <option value="">All Surahs</option>
+
               {surahNames.map((name, index) => (
                 <option key={name} value={index + 1}>
                   {index + 1} · {name}
@@ -145,7 +152,9 @@ export function StudyQuestionList({
               ))}
             </select>
           </label>
+
           <label htmlFor="study-filter-topic">Filter by topic</label>
+
           <Input
             id="study-filter-topic"
             ref={topicInput}
@@ -154,6 +163,7 @@ export function StudyQuestionList({
             maxLength={topicLength}
             onChange={(event) => setTopic(event.currentTarget.value)}
           />
+
           <div className="flex flex-wrap gap-x-4">
             <label className="flex min-h-11 items-center gap-2">
               <input
@@ -165,6 +175,7 @@ export function StudyQuestionList({
               />
               Favourites only
             </label>
+
             <label className="flex min-h-11 items-center gap-2">
               <input
                 type="checkbox"
@@ -176,6 +187,7 @@ export function StudyQuestionList({
               Unanswered only
             </label>
           </div>
+
           {hasFilters && (
             <Button
               className="justify-self-start"
@@ -197,11 +209,13 @@ export function StudyQuestionList({
           )}
         </div>
       )}
+
       {rows?.length === 0 && (
         <p role="status">
           {hasFilters ? 'No questions match these filters.' : emptyMessage}
         </p>
       )}
+
       {locations
         ? locations.map(({ label, items }, index) => (
             <section
@@ -215,6 +229,7 @@ export function StudyQuestionList({
               >
                 <bdi>{label}</bdi>
               </h3>
+
               {renderRows(items)}
             </section>
           ))

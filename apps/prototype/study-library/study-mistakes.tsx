@@ -80,21 +80,26 @@ function DailyCounts({ items }: { readonly items: readonly Observation[] }) {
   return (
     <table className="w-full text-left text-sm tabular-nums">
       <caption className="text-left font-semibold">Mistakes by date</caption>
+
       <thead>
         <tr>
           <th>Date</th>
+
           <th>Count</th>
         </tr>
       </thead>
+
       <tbody>
         {rows.map(({ date, count }) => (
           <tr key={date}>
             <th scope="row" className="font-normal">
               {date}
             </th>
+
             <td>
               <div className="flex items-center gap-2">
                 {count}
+
                 <div aria-hidden="true" className="flex-1">
                   <div
                     className="h-2 rounded-full bg-ui-primary"
@@ -180,12 +185,16 @@ export function StudyMistakes({
             Record mistake · <bdi lang="ar">{draft.word.text}</bdi> ·{' '}
             {draft.word.ref}
           </h3>
+
           <p>{describeStudyLocation(draft)}</p>
+
           <p className="text-sm">
             Saved for this account in this browser only.
           </p>
+
           <fieldset className="m-0 min-w-0 border-0 p-0">
             <legend>Mistake type</legend>
+
             {kinds.options.map((kind) => (
               <label key={kind} className="flex min-h-11 items-center gap-2">
                 <input type="radio" name="kind" value={kind} required />
@@ -193,6 +202,7 @@ export function StudyMistakes({
               </label>
             ))}
           </fieldset>
+
           <label htmlFor="mistake-date" className="grid min-w-0 gap-1">
             Date
             <Input
@@ -203,12 +213,15 @@ export function StudyMistakes({
               defaultValue={getLocalReviewDate(new Date())}
             />
           </label>
+
           <label htmlFor="mistake-explanation" className="grid min-w-0 gap-1">
             Explanation (optional)
             <Input id="mistake-explanation" name="explanation" dir="auto" />
           </label>
+
           <div className="flex flex-wrap gap-2">
             <Button type="submit">Save mistake</Button>
+
             <Button
               type="button"
               variant="ghost"
@@ -222,16 +235,20 @@ export function StudyMistakes({
           </div>
         </form>
       )}
+
       {failed && <p role="alert">Could not save mistake. Try again.</p>}
+
       {!items && (
         <p role="alert">
           Could not read mistakes on this device.{' '}
           <Button onClick={() => setItems(readMistakes(key))}>Retry</Button>
         </p>
       )}
+
       {items && items.length > 0 && (
         <>
           <DailyCounts items={items} />
+
           {getHistories(items).map(({ id, item, history }) => (
             <section
               key={id}
@@ -242,12 +259,15 @@ export function StudyMistakes({
                 {marks[item.kind]} {item.kind} ·{' '}
                 <bdi lang="ar">{item.text}</bdi> · {item.word}
               </h3>
+
               <p>
                 {history.length}{' '}
                 {history.length === 1 ? 'occurrence' : 'occurrences'}
               </p>
+
               <div className="flex flex-wrap items-center gap-2">
                 <span>{item.resolved ? 'Resolved' : 'Open'}</span>
+
                 <Button
                   variant="outline"
                   onClick={() =>
@@ -263,10 +283,12 @@ export function StudyMistakes({
                   {item.resolved ? 'Reopen' : 'Resolve'}
                 </Button>
               </div>
+
               <ol>
                 {history.map((row) => (
                   <li key={row.id}>
                     <time>{row.date}</time>
+
                     <Button
                       variant="ghost"
                       disabled={unavailable || Boolean(draft)}
@@ -275,6 +297,7 @@ export function StudyMistakes({
                     >
                       Open word · {describeStudyLocation(row)}
                     </Button>
+
                     {row.explanation && (
                       <p dir="auto" className="wrap-anywhere">
                         {row.explanation}

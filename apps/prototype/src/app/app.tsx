@@ -110,6 +110,7 @@ export default function App({
       {profileSignInHref ? (
         <main className="mx-auto max-w-md px-6 py-10">
           <p role="status">Opening sign-in…</p>
+
           <a href={profileSignInHref}>Continue to sign in</a>
         </main>
       ) : (
@@ -181,22 +182,26 @@ function AccountPage({
       >
         <h1 className="m-0 text-3xl font-bold">{title}</h1>
       </PrototypeTitleRow>
+
       {route === 'profile' && signedIn && (
         <p className="mt-2 mb-6 wrap-anywhere text-ui-muted">
           {accountSession.identity.label}
         </p>
       )}
+
       {session?.status === 'guest' && (
         <p className="mb-6 text-ui-muted">
           Use Google or request a sign-in link by email. If sign-ups are
           enabled, either option can create an account.
         </p>
       )}
+
       {!accountSession && (
         <p role="status">
           {route === 'profile' ? 'Loading profile…' : 'Loading sign-in…'}
         </p>
       )}
+
       {accountSession && auth && (
         <ReaderAccount
           auth={auth}
@@ -204,9 +209,11 @@ function AccountPage({
           presentation={route}
         />
       )}
+
       {accountSession && !auth && (
         <p role="status">Sign-in is currently unavailable.</p>
       )}
+
       <a
         className="inline-flex min-h-11 items-center text-ui-primary underline focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-3 focus-visible:outline-ui-focus"
         href={returnHref}
@@ -347,6 +354,7 @@ function PrototypeRoute({
         }
       >
         <QuranReader toolbar={toolbar} />
+
         {(auth?.callback || auth?.deletionCallback) && (
           <ReaderAccount auth={auth} session={session} />
         )}

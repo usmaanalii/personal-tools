@@ -157,9 +157,11 @@ export function StudyTransitions({
       <summary className="min-h-11 cursor-pointer py-2 font-semibold text-ui-primary">
         Practise transitions
       </summary>
+
       {!items && (
         <p role="alert">Could not read transitions in this browser.</p>
       )}
+
       {items && !review && (
         <div className="grid min-w-0 gap-3">
           {duplicate && (
@@ -167,6 +169,7 @@ export function StudyTransitions({
               Already saved. Choose Review to practise.
             </p>
           )}
+
           {items.map(({ passage, result }) => (
             <div key={formatPassage(passage)}>
               <Button
@@ -183,11 +186,14 @@ export function StudyTransitions({
               >
                 Review {formatPassage(passage)}
               </Button>
+
               {result && <p>Last result: {result}</p>}
             </div>
           ))}
+
           <form className="grid min-w-0 gap-2" onSubmit={addTransition}>
             <label htmlFor="transition-start">Preceding aayah</label>
+
             <Input
               ref={startInput}
               aria-describedby={error ? 'transition-error' : undefined}
@@ -196,12 +202,14 @@ export function StudyTransitions({
               placeholder="19:65"
               required
             />
+
             <Button disabled={busy} type="submit">
               Save transition
             </Button>
           </form>
         </div>
       )}
+
       {review && (
         <div className="grid min-w-0 gap-3">
           <p
@@ -211,6 +219,7 @@ export function StudyTransitions({
           >
             {review.cue}
           </p>
+
           {review.stage === 'cue' && (
             <Button
               ref={focusReviewButton}
@@ -219,6 +228,7 @@ export function StudyTransitions({
               Reveal next opening
             </Button>
           )}
+
           {review.stage !== 'cue' && (
             <p
               lang="ar"
@@ -228,6 +238,7 @@ export function StudyTransitions({
               {review.opening}
             </p>
           )}
+
           {review.stage === 'revealed' &&
             resultSchema.options.map((result) => (
               <Button
@@ -241,6 +252,7 @@ export function StudyTransitions({
                 {result}
               </Button>
             ))}
+
           <Button
             ref={review.stage === 'rated' ? focusReviewButton : undefined}
             variant="outline"
@@ -253,6 +265,7 @@ export function StudyTransitions({
           </Button>
         </div>
       )}
+
       {error && (
         <p id="transition-error" role="alert">
           {error}

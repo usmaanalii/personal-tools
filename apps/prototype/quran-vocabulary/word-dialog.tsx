@@ -148,12 +148,14 @@ export function WordDialog({
         >
           Word meaning
         </h2>
+
         <IconButton
           icon="close"
           label="Close word details"
           onClick={onDismiss}
         />
       </header>
+
       <div className="flex flex-col gap-2 pb-3">
         {loadingWord ? (
           <p role="status">Loading word…</p>
@@ -165,9 +167,12 @@ export function WordDialog({
                   <span>
                     Surah {surah}, aayah {aayah}
                   </span>
+
                   {' · '}
+
                   <span>Word {position}</span>
                 </p>
+
                 <p
                   lang="ar"
                   dir="rtl"
@@ -176,13 +181,16 @@ export function WordDialog({
                   {selected.text}
                 </p>
               </div>
+
               <p
                 className="m-0 wrap-anywhere text-xl font-semibold"
                 role="status"
               >
                 {meaning}
               </p>
+
               {navigationError && <p role="alert">{navigationError}</p>}
+
               {meaning === 'Unable to load meaning' && (
                 <Button
                   icon="retry"
@@ -193,15 +201,18 @@ export function WordDialog({
                   Retry meaning
                 </Button>
               )}
+
               <div className="flex flex-wrap items-end gap-2 pt-1">
                 <div ref={learningActions} className="empty:hidden">
                   {learning}
+
                   {learningUnverified && (
                     <p className="m-0 text-sm text-ui-muted">
                       Word identity cannot be verified.
                     </p>
                   )}
                 </div>
+
                 {onFind && (
                   <IconButton
                     icon="search"
@@ -211,19 +222,23 @@ export function WordDialog({
                   />
                 )}
               </div>
+
               <WordFacts
                 key={selected.ref}
                 word={selected}
                 loadGrammar={loadGrammar}
               />
+
               {learningRemovalChanged && (
                 <p role="alert">
                   This word changed. The removal can no longer be undone.
                 </p>
               )}
+
               {learningLookupFailed && (
                 <>
                   <p role="alert">Could not load known words.</p>
+
                   <Button
                     icon="retry"
                     size="compact"
@@ -239,6 +254,7 @@ export function WordDialog({
           )
         )}
       </div>
+
       <nav
         aria-label="Word navigation"
         className="flex flex-wrap justify-between gap-2 border-t border-ui-border pt-2"
@@ -256,6 +272,7 @@ export function WordDialog({
             onPrevious()
           }}
         />
+
         <IconButton
           icon="next"
           label="Next word"

@@ -35,15 +35,20 @@ export function MistakeHistory({
   return (
     <>
       <p className={meta}>Page {page}</p>
+
       <table className={ledgerTable}>
         <caption className="sr-only">Mistakes by aayah and date</caption>
+
         <thead>
           <tr>
             <th scope="col">Aayah</th>
+
             <th scope="col">Recitation</th>
+
             <th scope="col">Mistakes</th>
           </tr>
         </thead>
+
         {aayaat.map((aayah) => (
           <tbody key={aayah}>
             {events
@@ -51,13 +56,16 @@ export function MistakeHistory({
               .map((event) => (
                 <tr key={event.date}>
                   <th scope="row">{aayah}</th>
+
                   <td>{formatDate(event.date)}</td>
+
                   <td>{event.events}</td>
                 </tr>
               ))}
           </tbody>
         ))}
       </table>
+
       {reviews.some(
         ({ date, marks }) => date === today && getEventTotal(marks) >= 3,
       ) && (
@@ -65,7 +73,9 @@ export function MistakeHistory({
           <h3 className={subheading}>
             {repetitions === 3 ? 'Practice complete' : 'Practice due'}
           </h3>
+
           <p className={paragraph}>{repetitions} of 3 repetitions complete</p>
+
           <button
             ref={returnTarget}
             type="button"
@@ -96,11 +106,14 @@ export function Practice({
       <p className={meta}>
         Page {page} · Due {formatDate(today)}
       </p>
+
       <section className={detail} aria-label="Assigned passage practice">
         <h3 className={subheading}>
           {passage ?? 'Repeat the assigned passage'}
         </h3>
+
         <p className={paragraph}>Finish before the next scheduled read.</p>
+
         <div className="my-4 flex flex-wrap gap-[0.65rem]" aria-hidden="true">
           {[1, 2, 3].map((number) => (
             <span
@@ -111,9 +124,11 @@ export function Practice({
             </span>
           ))}
         </div>
+
         <p className={paragraph} role="status">
           {repetitions} of 3 complete
         </p>
+
         <button
           type="button"
           className={primaryButton}

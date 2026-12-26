@@ -29,7 +29,9 @@ export function ReadingNavigation({
           disabled={page === 1}
           onClick={onPreviousPage}
         />
+
         <span>Page {page}</span>
+
         <IconButton
           icon="next"
           label="Next verses"
@@ -37,6 +39,7 @@ export function ReadingNavigation({
           onClick={onNextPage}
         />
       </div>
+
       <div className="grid grid-cols-2 items-center gap-2 border-0 border-t border-solid border-ui-border pt-2">
         <Button
           variant="ghost"
@@ -47,11 +50,14 @@ export function ReadingNavigation({
           }}
         >
           <Icon name="back" />
+
           <span className="min-w-0 text-left wrap-anywhere">
             <span className="block text-xs whitespace-nowrap">PREVIOUS</span>
+
             {previousChapter?.name ?? 'Beginning'}
           </span>
         </Button>
+
         <Button
           variant="ghost"
           className="min-w-0 flex-1 basis-40"
@@ -62,8 +68,10 @@ export function ReadingNavigation({
         >
           <span className="min-w-0 text-right wrap-anywhere">
             <span className="block text-xs whitespace-nowrap">NEXT</span>
+
             {nextChapter?.name ?? 'End of Quran'}
           </span>
+
           <Icon name="forward" />
         </Button>
       </div>

@@ -95,6 +95,7 @@ export function QuestionComparison({
       >
         Related questions
       </h2>
+
       {!comparison.openedId && comparison.matches.length > 0 && (
         <ul className="grid gap-3">
           {comparison.matches.map((match) => (
@@ -102,9 +103,11 @@ export function QuestionComparison({
               <p className="wrap-anywhere font-semibold" dir="auto">
                 {match.title}
               </p>
+
               <p className="wrap-anywhere" dir="auto">
                 {match.match}
               </p>
+
               <div className="flex flex-wrap gap-2">
                 <Button
                   icon="read"
@@ -115,6 +118,7 @@ export function QuestionComparison({
                 >
                   Open existing
                 </Button>
+
                 <Button
                   icon="add"
                   size="compact"
@@ -129,20 +133,24 @@ export function QuestionComparison({
           ))}
         </ul>
       )}
+
       {comparison.lookupFailed && (
         <p role="alert">
           Could not look up related questions. Your draft is still here.
         </p>
       )}
+
       {saveFailed && (
         <p role="alert">Could not save your question. Try again.</p>
       )}
+
       <div className="flex flex-wrap gap-2">
         {!comparison.openedId && (
           <Button disabled={saving} onClick={() => saveComparedQuestion()}>
             {comparison.lookupFailed ? 'Save without comparison' : 'Keep both'}
           </Button>
         )}
+
         <Button
           icon="back"
           size="compact"

@@ -79,9 +79,11 @@ export function LedgerCalendar({
       >
         <table className={`${scrollTable} min-w-[25rem]`}>
           <caption className="sr-only">Weekly recitations</caption>
+
           <thead>
             <tr>
               <th scope="col">Page</th>
+
               {week.map((date) => (
                 <th
                   scope="col"
@@ -91,7 +93,9 @@ export function LedgerCalendar({
                   aria-current={date === today ? 'date' : undefined}
                 >
                   {formatWeekday(date)}
+
                   <br />
+
                   <time dateTime={new Date(date).toISOString().slice(0, 10)}>
                     {new Date(date).getUTCDate()}
                   </time>
@@ -99,6 +103,7 @@ export function LedgerCalendar({
               ))}
             </tr>
           </thead>
+
           <tbody>
             {pages.map((entry) => (
               <tr
@@ -117,6 +122,7 @@ export function LedgerCalendar({
                     {entry.page}
                   </button>
                 </th>
+
                 {week.map((date) => {
                   const mark = getMark(entry, date)
 
@@ -142,6 +148,7 @@ export function LedgerCalendar({
                       ) : (
                         <>
                           <MarkSymbol mark={mark} />
+
                           <span className="sr-only">{mark}</span>
                         </>
                       )}
@@ -153,6 +160,7 @@ export function LedgerCalendar({
           </tbody>
         </table>
       </section>
+
       <ul
         className="mt-[0.65rem] mb-[0.85rem] flex list-none flex-wrap gap-x-[0.9rem] gap-y-1 p-0 font-book-mono text-[0.8rem]/normal"
         aria-label="Calendar key"
@@ -165,6 +173,7 @@ export function LedgerCalendar({
           </li>
         ))}
       </ul>
+
       <p className={paragraph}>Simulated date · {formatDate(today)} 2026</p>
     </>
   )

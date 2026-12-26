@@ -48,12 +48,14 @@ function StudyActions() {
       <Button variant="ghost" size="compact" icon="add">
         Add follow-up
       </Button>
+
       <IconButton
         icon="favourite"
         label="Favourite"
         aria-pressed={favourite}
         onClick={() => setFavourite(!favourite)}
       />
+
       <IconButton icon="edit" label="Edit question" />
     </fieldset>
   )

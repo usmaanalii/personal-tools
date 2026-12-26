@@ -49,6 +49,7 @@ export function PrototypeTitleRow({
   return (
     <div className="flex items-center justify-between gap-2 wrap-anywhere">
       {children}
+
       <PrototypePageMenu>{links}</PrototypePageMenu>
     </div>
   )
@@ -110,8 +111,10 @@ export function PrototypePageMenu({
         className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-ui-control border-0 bg-transparent px-2 font-[family-name:inherit] text-sm font-semibold text-inherit focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ui-focus"
       >
         <Icon name="menu" />
+
         <span className="hidden min-[24rem]:inline">Menu</span>
       </DialogTrigger>
+
       <DialogContent
         overlayClassName="!bg-black/40"
         style={getMenuPosition(anchor)}
@@ -119,10 +122,12 @@ export function PrototypePageMenu({
       >
         <div className="flex items-center justify-between gap-2">
           <DialogTitle className="m-0 text-lg">Menu</DialogTitle>
+
           <DialogClose asChild>
             <IconButton icon="close" label="Close" className="text-inherit" />
           </DialogClose>
         </div>
+
         <nav
           aria-label="Page links"
           className="grid gap-2 [&>div]:contents [&>div]:font-[family-name:inherit] [&>div]:text-inherit [&_a]:box-border [&_a]:w-full [&_a]:rounded-none [&_a]:border-0 [&_a]:border-t [&_a]:border-solid [&_a]:border-ui-border [&_a]:bg-transparent [&_a]:px-2 [&_a]:text-base [&_a]:font-semibold [&_a]:text-inherit [&_a]:no-underline [&_a:hover]:underline"
@@ -149,6 +154,7 @@ export function PrototypeToolbarSlot({
           identityLabel={session.identity.label}
         />
       )}
+
       {session?.status === 'guest' && (
         <AccountLink href={getSignInHref(location)}>Sign in</AccountLink>
       )}

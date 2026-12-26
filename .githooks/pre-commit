@@ -26,4 +26,5 @@ git diff --cached --name-only --no-renames --diff-filter=AMT -z -- '*.py' |
   ' sh
 
 ./node_modules/.bin/biome format --staged --write --files-ignore-unknown=true --no-errors-on-unmatched
+./node_modules/.bin/biome lint --only=plugin --staged --write --files-ignore-unknown=true --no-errors-on-unmatched
 git update-index --again

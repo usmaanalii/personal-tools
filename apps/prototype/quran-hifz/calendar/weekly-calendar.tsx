@@ -122,6 +122,7 @@ export function WeeklyCalendar({
           </select>
         </label>
       )}
+
       <div className="flex flex-wrap justify-between">
         <button
           type="button"
@@ -131,6 +132,7 @@ export function WeeklyCalendar({
         >
           Previous week
         </button>
+
         <button
           type="button"
           className={backButton}
@@ -140,6 +142,7 @@ export function WeeklyCalendar({
           Next week
         </button>
       </div>
+
       <section
         aria-label="Weekly calendar"
         className={tableScroller}
@@ -150,6 +153,7 @@ export function WeeklyCalendar({
           <thead>
             <tr>
               <th scope="col">Page</th>
+
               {week.map((day) => (
                 <th
                   scope="col"
@@ -162,6 +166,7 @@ export function WeeklyCalendar({
               ))}
             </tr>
           </thead>
+
           <tbody>
             {visible.map(({ record, days }) => (
               <tr key={pageKey(record)}>
@@ -177,6 +182,7 @@ export function WeeklyCalendar({
                     {record.page}
                   </button>
                 </th>
+
                 {week.map((day, index) => {
                   const plan = days[index]
 
@@ -193,6 +199,7 @@ export function WeeklyCalendar({
                           {plan.begins && ' begins'} ·{' '}
                         </span>
                       )}
+
                       {plan?.activity === 'Recite'
                         ? getRecitationStatus(record, day, today)
                         : plan?.activity}
@@ -204,13 +211,17 @@ export function WeeklyCalendar({
           </tbody>
         </table>
       </section>
+
       <section className={detail}>
         <h3 className={subheading}>{describePage(selected)}</h3>
+
         <p className={`${meta} text-balance`}>
           Day 1 · Memorisation · {selected.start_date}
         </p>
+
         {due && <p className={meta}>Next due · {due.date}</p>}
       </section>
+
       <Recitations
         pages={pages}
         today={today}

@@ -128,6 +128,7 @@ export function StudyMemoryMap({
       <summary className="min-h-11 cursor-pointer py-2 font-semibold text-ui-primary">
         Memorisation map
       </summary>
+
       {sections === null ? (
         <p role="alert">Could not read this map in this browser.</p>
       ) : (
@@ -136,11 +137,13 @@ export function StudyMemoryMap({
             Sections link to this question and stay in this browser for your
             account.
           </p>
+
           {sections.length > 0 && (
             <Button variant="outline" onClick={() => setHidden(!hidden)}>
               {toggleLabel}
             </Button>
           )}
+
           <ol aria-label="Map sections" dir="rtl" className="list-decimal ps-6">
             {sections.map(({ id, passage, theme, cue }) => (
               <li key={id} className="wrap-anywhere py-2">
@@ -151,6 +154,7 @@ export function StudyMemoryMap({
                   onClick={() => onOpen(passage)}
                 >
                   {formatPassage(passage)}
+
                   {passage.location &&
                     ` · ${describeStudyLocation(passage.location)}`}
                 </Button>{' '}
@@ -159,6 +163,7 @@ export function StudyMemoryMap({
               </li>
             ))}
           </ol>
+
           <form
             key={sections.length}
             onSubmit={saveSection}
@@ -180,6 +185,7 @@ export function StudyMemoryMap({
                 required
               />
             </label>
+
             <label htmlFor="map-range" className="grid min-w-0 gap-1">
               Aayah range
               <Input
@@ -193,23 +199,28 @@ export function StudyMemoryMap({
                 required
               />
             </label>
+
             {error === 'range' && (
               <p id="map-error" role="alert">
                 Enter one valid aayah or range, such as 1:1–3.
               </p>
             )}
+
             {error === 'catalogue' && (
               <p role="alert">Could not check the Surah. Try again.</p>
             )}
+
             {error === 'storage' && (
               <p role="alert">
                 Could not save. Check browser storage and try again.
               </p>
             )}
+
             <label htmlFor="map-cue" className="grid min-w-0 gap-1">
               Cue (optional)
               <Input id="map-cue" name="cue" dir="auto" readOnly={saving} />
             </label>
+
             <Button disabled={saving} type="submit">
               Save section
             </Button>

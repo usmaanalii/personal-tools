@@ -43,6 +43,7 @@ export function QuestionPassages({
           )}
         </ul>
       )}
+
       {Boolean(detail.passages?.length) && (
         <ul aria-label="Confirmed passages">
           {detail.passages?.map((passage) => (
@@ -54,6 +55,7 @@ export function QuestionPassages({
                 onClick={() => openPassage(passage)}
               >
                 <bdi>{formatPassage(passage)}</bdi>
+
                 {passage.location && (
                   <span> · {describeStudyLocation(passage.location)}</span>
                 )}
@@ -62,16 +64,19 @@ export function QuestionPassages({
           ))}
         </ul>
       )}
+
       <StudyPassageComparison
         key={`comparison:${detail.id}`}
         passages={getConfirmedPassages(detail)}
       />
+
       <StudyMemoryMap
         key={`map:${detail.id}`}
         accountId={accountId}
         question={detail}
         onOpen={openPassage}
       />
+
       {detail.answer?.trim() && (
         <StudyTransitions
           key={`transitions:${detail.id}`}

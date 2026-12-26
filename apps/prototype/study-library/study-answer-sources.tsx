@@ -12,6 +12,7 @@ export function StudyQafEvidence({
   return works.length ? (
     <section aria-label="Qaf evidence">
       <h3 className="font-semibold">Reported Qaf works</h3>
+
       <ul aria-label="Reported Qaf works">
         {[...new Set(works)].map((work) => (
           <li key={work}>
@@ -58,6 +59,7 @@ export function StudyAnswerSources({
   return (
     <section aria-label="Sources">
       <h3 className="font-semibold">Sources</h3>
+
       {support?.sources.length ? (
         <ul className="grid gap-3">
           {support.sources.map((source) => {
@@ -78,11 +80,13 @@ export function StudyAnswerSources({
                     {source.url}
                   </a>
                 )}
+
                 <p>
                   {source.checked
                     ? 'Checked by you'
                     : 'Supplied citation · Unchecked'}
                 </p>
+
                 {onUpdate && (
                   <Button
                     variant="outline"
@@ -101,6 +105,7 @@ export function StudyAnswerSources({
       ) : (
         <p>No sources attached</p>
       )}
+
       {failed && <p role="alert">Could not update source checks. Try again.</p>}
     </section>
   )

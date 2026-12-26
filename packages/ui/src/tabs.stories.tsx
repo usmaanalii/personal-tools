@@ -20,11 +20,14 @@ export const ManualActivation: Story = {
         className="flex border-b border-ui-border"
       >
         <TabsTrigger value="overview">Overview</TabsTrigger>
+
         <TabsTrigger value="details">Details</TabsTrigger>
       </TabsList>
+
       <TabsContent value="overview" className="p-4">
         A short introduction to the selected content.
       </TabsContent>
+
       <TabsContent value="details" className="p-4">
         Additional reading content. Arrow keys move focus; Enter or Space
         selects a tab.

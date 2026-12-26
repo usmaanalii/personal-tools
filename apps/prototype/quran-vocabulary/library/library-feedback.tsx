@@ -7,9 +7,11 @@ export function LibraryGuest({ signInHref }: { readonly signInHref: string }) {
   return (
     <section className="grid gap-2 pt-5">
       <h2 className="m-0 text-2xl font-semibold">Keep the words you know</h2>
+
       <p className="m-0">
         Sign in to track words you recognise and find them again in the Quran.
       </p>
+
       <div className="flex flex-wrap gap-3 pt-2 text-sm font-semibold">
         <a
           className="inline-flex min-h-11 items-center rounded-full bg-ui-primary px-4 text-ui-on-primary no-underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ui-focus"
@@ -17,6 +19,7 @@ export function LibraryGuest({ signInHref }: { readonly signInHref: string }) {
         >
           Sign in
         </a>
+
         <a
           className="inline-flex min-h-11 items-center px-2 text-ui-primary no-underline hover:underline focus-visible:outline-3 focus-visible:outline-ui-focus"
           href={vocabularyReaderPath}
@@ -51,6 +54,7 @@ export function LibraryFeedback({
         <p className="m-0" role="status">
           {pending ? 'Saving…' : status}
         </p>
+
         {onUndo && (
           <Button
             icon="undo"
@@ -64,6 +68,7 @@ export function LibraryFeedback({
           </Button>
         )}
       </div>
+
       {error && <ReaderAlert>{error}</ReaderAlert>}
     </>
   )
@@ -85,6 +90,7 @@ export function LibraryPagination({
   return (
     <>
       {failed && <ReaderAlert>Could not load more learned words.</ReaderAlert>}
+
       <Button
         icon={failed ? 'retry' : 'more'}
         size="compact"
@@ -106,10 +112,14 @@ export function LibraryLoading() {
   return (
     <div role="status" className="grid gap-3">
       <p className="m-0">Loading learned words…</p>
+
       <div aria-hidden="true" className="grid gap-2">
         <Skeleton className="h-4 w-5/6" />
+
         <Skeleton className="h-4 w-2/3" />
+
         <Skeleton className="h-4 w-5/6" />
+
         <Skeleton className="h-4 w-2/3" />
       </div>
     </div>
@@ -126,10 +136,12 @@ export function LibraryLoadFailure({
   return (
     <div className="grid gap-2">
       <ReaderAlert>Could not load learned words.</ReaderAlert>
+
       <div className="flex flex-wrap gap-2">
         <Button icon="retry" size="compact" variant="ghost" onClick={onRetry}>
           Try again
         </Button>
+
         {onUseAlternate && (
           <Button variant="outline" onClick={onUseAlternate}>
             Use Quran.com spelling

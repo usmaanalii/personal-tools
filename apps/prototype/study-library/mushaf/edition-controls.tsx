@@ -27,6 +27,7 @@ export function EditionControls({
         value={editionStatus === 'loading' ? otherChoice : shownChoice}
         onChange={(choice) => void changeEdition(choice)}
       />
+
       {alternate && !alternate.original && (
         <Button
           icon="back"
@@ -40,12 +41,15 @@ export function EditionControls({
           Return to original study page
         </Button>
       )}
+
       {editionStatus === 'loading' && (
         <p role="status">Finding this passage in {otherEdition}…</p>
       )}
+
       {editionStatus === 'failed' && (
         <div>
           <p role="alert">Could not verify this passage in {otherEdition}.</p>
+
           <Button
             icon="retry"
             size="compact"
@@ -56,6 +60,7 @@ export function EditionControls({
           </Button>
         </div>
       )}
+
       {alternate?.wordMismatch && (
         <p role="status">
           Showing aayah <bdi>{alternate.aayah}</bdi>. The exact word could not

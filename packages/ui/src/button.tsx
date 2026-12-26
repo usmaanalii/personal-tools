@@ -38,6 +38,7 @@ export function Button({
       {...props}
     >
       {icon && <Icon name={icon} />}
+
       {children}
     </button>
   )
