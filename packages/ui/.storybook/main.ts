@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url'
 import type { StorybookConfig } from '@storybook/react-vite'
 import tailwindcss from '@tailwindcss/vite'
 import { mergeConfig } from 'vite'
+import { studyPassagesPlugin } from '../../../apps/prototype/scripts/study-passages-plugin'
 import { generateDesignHistory } from './design-history/catalogue.mjs'
 
 const embedded = process.env['STORYBOOK_EMBEDDED_IN_PROTOTYPE'] === '1'
@@ -40,7 +41,11 @@ const config: StorybookConfig = {
   framework: '@storybook/react-vite',
   addons: ['@storybook/addon-docs'],
   viteFinal: async (config) => {
-    config.plugins = [...(config.plugins ?? []), tailwindcss()]
+    config.plugins = [
+      ...(config.plugins ?? []),
+      tailwindcss(),
+      studyPassagesPlugin,
+    ]
     config.define = {
       ...config.define,
       'import.meta.env.STORYBOOK_PROTOTYPE_BASE_URL': JSON.stringify(

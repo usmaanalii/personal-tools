@@ -5,8 +5,7 @@ import { isBuiltin } from 'node:module'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
-import { readMushaf } from './scripts/vocabulary/mushaf-alignment'
-import { normalizePassageText } from './study-library/study-search-text'
+import { studyPassagesPlugin } from './scripts/study-passages-plugin'
 
 const appRoot = fileURLToPath(new URL('.', import.meta.url))
 const edgeFunctionsRoot = fileURLToPath(
@@ -58,28 +57,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    {
-      name: 'study-passage-text',
-      resolveId(id) {
-        return id === 'virtual:study-passages'
-          ? '\0virtual:study-passages'
-          : null
-      },
-      async load(id) {
-        if (id !== '\0virtual:study-passages') return
-
-        const { words, wordCountsByVerse } = await readMushaf()
-        const passages = Array.from(wordCountsByVerse, ([ref, count]) => {
-          const text = Array.from({ length: count }, (_, index) =>
-            words.get(`${ref}:${index + 1}`),
-          ).join(' ')
-
-          return [ref, normalizePassageText(text)]
-        })
-
-        return `export default ${JSON.stringify(passages)}`
-      },
-    },
+    studyPassagesPlugin,
     {
       name: 'prototype-browser-dependencies',
       apply: 'build',
