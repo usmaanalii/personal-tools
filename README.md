@@ -52,18 +52,18 @@ Issue #19 adds grammar analysis to word details through the existing verse API.
 Release packaging records the published website/application-use grant and
 preserves the original source notices. The release guard still rejects missing
 permission evidence.
-See [grammar sources and publication status](apps/prototype/data/quran/README.md).
+See [grammar sources and publication status](supabase/functions/quran-reader/assets/data/quran/README.md).
 
 The #20 implementation adds on-demand Lane dictionary reading through the
 existing Supabase Quran function. Its initial reviewed mapping set covers eight
 entries. Backend version 9 was deployed and verified before frontend publication.
-See [dictionary sources and coverage](apps/prototype/data/lane/README.md).
+See [dictionary sources and coverage](supabase/functions/quran-reader/assets/data/lane/README.md).
 
 The #21 implementation adds original Arabic Mufradāt entries through the
 same Supabase function. It includes four inspected entries from OpenITI’s cleaned
 JK edition. Backend version 10 includes the four entries; frontend publication
 follows the approved push through Pages.
-See [edition review, licence and mappings](apps/prototype/data/mufradat/README.md).
+See [edition review, licence and mappings](supabase/functions/quran-reader/assets/data/mufradat/README.md).
 
 - Search for a chapter by name or English meaning.
 - In the Search view, enter a chapter and verse reference such as `1:3`, or search Arabic text and English translations across the chapters available in the reader.

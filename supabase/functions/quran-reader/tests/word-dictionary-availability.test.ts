@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { createQuranHandler } from '../handler'
-import { importCorpus } from '../../../../apps/prototype/scripts/quran-data/corpus.ts'
+import { importCorpus } from '../assets/scripts/quran-data/corpus.ts'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { LaneCollectionSchema } from '../../../../packages/api-contracts/src/quran-lane.ts'

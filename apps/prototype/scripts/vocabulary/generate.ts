@@ -5,8 +5,11 @@ import {
   VocabularyArabicKeySchema,
   vocabularyIdentityVersion,
 } from '@scratch-pages/api-contracts/quran-vocabulary'
-import { importCorpus } from '../quran-data/corpus.ts'
-import { readPinnedCorpus, sha256 } from '../quran-data/source.ts'
+import { importCorpus } from 'edge-functions/quran-reader/corpus'
+import {
+  readPinnedCorpus,
+  sha256,
+} from 'edge-functions/quran-reader/assets/source'
 import { morphologyIdentity } from './identity.ts'
 import {
   alignMushafToCorpus,

@@ -6,13 +6,7 @@ const { values } = parseArgs({
   options: { output: { type: 'string' }, preview: { type: 'boolean' } },
 })
 const outputDirectory =
-  values.output ??
-  fileURLToPath(
-    new URL(
-      '../../../../supabase/functions/quran-reader/data/',
-      import.meta.url,
-    ),
-  )
+  values.output ?? fileURLToPath(new URL('../../../data/', import.meta.url))
 const report = await packageMorphology({
   outputDirectory,
   preview: values.preview ?? false,

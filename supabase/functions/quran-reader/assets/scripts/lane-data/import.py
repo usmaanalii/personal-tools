@@ -13,7 +13,7 @@ from xml.etree import ElementTree as ET
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'quran-data'))
 from lexicon import coverage, load_inventory
 
-APP = Path(__file__).resolve().parents[2]
+ASSETS = Path(__file__).resolve().parents[2]
 COMMIT = '7dd04e1182c13a4b0883978867d2a3b04616542a'
 SOURCE_SHA256 = '633b60ec3dbccb8c5214dcb0dcdfb5979f26610789093dc18c32780ce2bb6b05'
 SOURCE_URL = 'https://github.com/alpheios-project/lan'
@@ -288,18 +288,18 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', type=Path)
     parser.add_argument(
-        '--source', type=Path, default=APP / 'data/lane/source/lane-7dd04e1.tar.gz'
+        '--source', type=Path, default=ASSETS / 'data/lane/source/lane-7dd04e1.tar.gz'
     )
     parser.add_argument(
-        '--mappings', type=Path, default=APP / 'data/lane/mappings.json'
+        '--mappings', type=Path, default=ASSETS / 'data/lane/mappings.json'
     )
     parser.add_argument('--notices-only', action='store_true')
     parser.add_argument('--expanded', action='store_true')
     args = parser.parse_args()
     default_output = (
-        APP / 'public/quran-lexicons'
+        Path.cwd() / 'public/quran-lexicons'
         if args.notices_only
-        else APP.parents[1] / 'supabase/functions/quran-reader/lane-data'
+        else ASSETS.parent / 'lane-data'
     )
     generate(
         args.output or default_output,

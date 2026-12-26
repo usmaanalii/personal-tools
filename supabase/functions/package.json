@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./quran-reader/corpus": "./quran-reader/assets/scripts/quran-data/corpus.ts",
+    "./quran-reader/assets/source": "./quran-reader/assets/scripts/quran-data/source.ts",
+    "./quran-reader/assets/package": "./quran-reader/assets/scripts/quran-data/package.ts",
+    "./quran-reader/assets/generate": "./quran-reader/assets/scripts/quran-data/generate.ts",
     "./prototype-vocabulary-identities/batch": "./prototype-vocabulary-identities/batch.ts",
     "./quran-reader/bundled-coverage": "./quran-reader/bundled-coverage.ts",
     "./quran-reader/bundled-lane": "./quran-reader/bundled-lane.ts",
@@ -15,6 +19,11 @@
     "./quran-reader/morphology-data": "./quran-reader/morphology-data.ts"
   },
   "scripts": {
+    "reader:assets": "pnpm quran:backend && pnpm lane:data && pnpm mufradat:data && pnpm coverage:data",
+    "quran:backend": "node quran-reader/assets/scripts/quran-data/package.mjs",
+    "lane:data": "python3 quran-reader/assets/scripts/lane-data/import.py --expanded",
+    "mufradat:data": "python3 quran-reader/assets/scripts/mufradat-data/import.py --expanded",
+    "coverage:data": "node quran-reader/assets/scripts/quran-data/coverage-index.mjs quran-reader/coverage-data",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "check:deno": "deno check --frozen --config quran-reader/deno.json quran-reader/index.ts && deno check --frozen --config prototype-quran-vocabulary-learning/deno.json prototype-quran-vocabulary-learning/index.ts prototype-vocabulary-identities/preview.ts && deno check --frozen --config quran-com-mushaf/deno.json quran-com-mushaf/index.ts quran-com-mushaf/run.ts quran-com-mushaf/freshness.ts && deno check --frozen --config account-deletion/deno.json account-deletion/index.ts"

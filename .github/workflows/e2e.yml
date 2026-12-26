@@ -48,7 +48,7 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
-          install-scope: prototype-functions
+          install-scope: ${{ needs.changes.outputs.verify_prototype == 'true' && 'prototype-functions' || 'functions' }}
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"

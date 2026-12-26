@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../tests/server'
 import { createQuranHandler } from '../handler'
-import { importCorpus } from '../../../../apps/prototype/scripts/quran-data/corpus.ts'
+import { importCorpus } from '../assets/scripts/quran-data/corpus.ts'
 import { VersePageSchema } from '../../../../packages/api-contracts/src/quran.ts'
 import {
   buildProviderVerseResponse,

@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../src/test-server'
 import { buildLanePage, buildWord } from './quran-fixtures.test-data'
-import { importCorpus } from '../scripts/quran-data/corpus'
+import { importCorpus } from 'edge-functions/quran-reader/corpus'
 import {
   WordGrammarSchema,
   type LaneMatch,

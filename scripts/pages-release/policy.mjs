@@ -24,10 +24,9 @@ const sharedBackendInputs = [
   'scripts/pages-release/',
   'scripts/release-shared/',
 ]
-const readerAssetInputs = ['apps/prototype/data/', 'apps/prototype/scripts/']
 const generatorDependencyPaths = [
   'pnpm-lock.yaml',
-  'apps/prototype/package.json',
+  'supabase/functions/package.json',
 ]
 
 export function canPublish({ selection, build, backend, required }) {
@@ -102,15 +101,9 @@ async function selectChangedFunctions({ base, paths }, current, revision, io) {
     return current.targets
   }
 
-  const readerAssetsChanged =
-    generatorChanged ||
-    runtime.some((path) =>
-      readerAssetInputs.some((prefix) => path.startsWith(prefix)),
-    )
-
   return current.targets.filter(
     (target) =>
-      (readerAssetsChanged && target.slug === 'quran-reader') ||
+      (generatorChanged && target.slug === 'quran-reader') ||
       !isDeepStrictEqual(
         target.config,
         previous.targets.find(({ slug }) => slug === target.slug)?.config,

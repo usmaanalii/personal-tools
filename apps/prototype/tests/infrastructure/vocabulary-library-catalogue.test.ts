@@ -9,7 +9,7 @@ import {
   buildLibraryCatalogueSql,
   buildQulLibraryAnnotations,
 } from '../../scripts/vocabulary/library-catalogue.ts'
-import { importCorpus } from '../../scripts/quran-data/corpus.ts'
+import { importCorpus } from 'edge-functions/quran-reader/corpus'
 
 test('catalogue command requires a supplied word snapshot for publication', () => {
   const script = fileURLToPath(

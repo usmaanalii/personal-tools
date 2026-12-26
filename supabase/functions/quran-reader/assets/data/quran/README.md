@@ -51,7 +51,7 @@ validates this boundary. To use another pinned snapshot, pass its path through
 
 ## Import and comparison
 
-- Run `pnpm --filter prototype quran:data --output /tmp/quran-data` with Node 24 and `unzip` installed.
+- Run `node supabase/functions/quran-reader/assets/scripts/quran-data/import.mjs --output /tmp/quran-data` with Node 24 and `unzip` installed.
 - The importer refuses a source ZIP whose checksum differs from the pin above.
 - Locations supply chapter, verse, word and segment identities. Duplicate or
   nonconsecutive segments fail the import. Prefixes, stems and suffixes remain
@@ -74,7 +74,7 @@ validates this boundary. To use another pinned snapshot, pass its path through
   `coverage.json`. Keep full imports outside `public/`. App development and
   builds use `--notices-only`; the browser receives only `quran-data/NOTICE.txt`.
   Vite's deployment base owns its URL. Grammar arrives through the verse API.
-- `pnpm --filter prototype quran:backend --preview` creates local-only gzip
+- `pnpm --filter edge-functions quran:backend --preview` creates local-only gzip
   chapters under `supabase/functions/quran-reader/data/`. The backend manifest records
   compressed/decoded hashes and sizes as well as the original provenance.
   The command without `--preview` enforces the publication requirement.
@@ -103,15 +103,15 @@ candidate revision.
 
 ```sh
 out=$(mktemp -d)
-pnpm --filter prototype quran:data --require-publication --output "$out/corpus"
-pnpm --filter prototype quran:backend --output "$out/morphology-package"
-pnpm --filter prototype lane:data --output "$out/lane"
-pnpm --filter prototype mufradat:data --output "$out/mufradat"
-pnpm --filter prototype exec node scripts/quran-data/coverage-index.mjs "$out/coverage-index"
-pnpm --filter prototype exec python3 scripts/quran-data/lexicon.py \
+node supabase/functions/quran-reader/assets/scripts/quran-data/import.mjs --require-publication --output "$out/corpus"
+pnpm --filter edge-functions quran:backend --output "$out/morphology-package"
+pnpm --filter edge-functions lane:data --output "$out/lane"
+pnpm --filter edge-functions mufradat:data --output "$out/mufradat"
+node supabase/functions/quran-reader/assets/scripts/quran-data/coverage-index.mjs "$out/coverage-index"
+python3 supabase/functions/quran-reader/assets/scripts/quran-data/lexicon.py \
   --lane "$out/lane/coverage.json" --mufradat "$out/mufradat/coverage.json" \
   --output "$out/overlap.json"
-pnpm --filter prototype exec python3 scripts/quran-data/coverage-summary.py "$out/summary.json"
+python3 supabase/functions/quran-reader/assets/scripts/quran-data/coverage-summary.py "$out/summary.json"
 cmp "$out/summary.json" apps/prototype/quran-data-coverage/quran-coverage-counts.json
 ```
 
@@ -143,4 +143,4 @@ checks are not established by Chromium/jsdom results.
 
 The private vocabulary generator reuses the pinned Corpus archive and aligns
 against the canonical QUL Mushaf assets. See the [identity rules, batch lookup,
-and migration guide](../../../../docs/architecture/quran-vocabulary-identities.md).
+and migration guide](../../../../../../docs/architecture/quran-vocabulary-identities.md).

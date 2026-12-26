@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'quran-data'))
 from lexicon import coverage, load_inventory
 
-APP = Path(__file__).resolve().parents[2]
+ASSETS = Path(__file__).resolve().parents[2]
 SOURCE_ID = '0502RaghibIsbahani.Mufradat.JK001150-ara1'
 COMMIT = '6290621b58e063ed1aa47ffd0a6fc1630191e7cb'
 SOURCE_SHA256 = '925bfcafa3cfe5ec467f7ac8c2b13228f8c34fc725b792c2d27e077fc17a88f9'
@@ -81,7 +81,7 @@ def generate(output, source, mapping_file, expanded=False):
 
     if expanded:
         addition = json.loads(
-            (APP / 'data/mufradat/expanded-mappings.json').read_text()
+            (ASSETS / 'data/mufradat/expanded-mappings.json').read_text()
         )
         mappings = dict(
             entries=baseline['entries'] + addition['entries'],
@@ -150,16 +150,16 @@ if __name__ == '__main__':
     parser.add_argument('--notices-only', action='store_true')
     parser.add_argument('--expanded', action='store_true')
     parser.add_argument(
-        '--source', type=Path, default=APP / 'data/mufradat/source' / SOURCE_ID
+        '--source', type=Path, default=ASSETS / 'data/mufradat/source' / SOURCE_ID
     )
     parser.add_argument(
-        '--mappings', type=Path, default=APP / 'data/mufradat/mappings.json'
+        '--mappings', type=Path, default=ASSETS / 'data/mufradat/mappings.json'
     )
     args = parser.parse_args()
     default_output = (
-        APP / 'public/quran-mufradat'
+        Path.cwd() / 'public/quran-mufradat'
         if args.notices_only
-        else APP.parents[1] / 'supabase/functions/quran-reader/mufradat-data'
+        else ASSETS.parent / 'mufradat-data'
     )
     output = args.output or default_output
     if args.notices_only:

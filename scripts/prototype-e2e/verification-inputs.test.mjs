@@ -68,8 +68,13 @@ for (const [scenario, paths, expected] of [
     ['prototype', 'pages', 'functions', 'biome'],
   ],
   [
+    'Prototype vocabulary tooling',
+    ['apps/prototype/scripts/vocabulary/generate.ts'],
+    ['prototype', 'pages', 'biome'],
+  ],
+  [
     'Python dictionary generator',
-    ['apps/prototype/scripts/lane-data/import.py'],
+    ['supabase/functions/quran-reader/assets/scripts/lane-data/import.py'],
     ['prototype', 'pages', 'functions', 'ruff'],
   ],
   [

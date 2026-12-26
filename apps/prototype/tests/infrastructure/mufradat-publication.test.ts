@@ -8,7 +8,10 @@ import { expect, it } from 'vitest'
 import { reviewedMufradatEntries } from '../../data/mufradat/reviewed-entries.test-data'
 
 const importer = fileURLToPath(
-  new URL('../../scripts/mufradat-data/import.py', import.meta.url),
+  new URL(
+    '../../../../supabase/functions/quran-reader/assets/scripts/mufradat-data/import.py',
+    import.meta.url,
+  ),
 )
 
 async function importedFiles(

@@ -6,7 +6,7 @@ import {
   buildOpeningVerse,
   buildVersePageFixture,
 } from '@prototype/quran/quran-fixtures.test-data'
-import { importCorpus } from '@prototype/scripts/quran-data/corpus'
+import { importCorpus } from 'edge-functions/quran-reader/corpus'
 import { enrichGrammar } from 'edge-functions/quran-reader/morphology'
 
 // Browser UI fixture: this does not exercise the hosted Edge Function or Quran API.

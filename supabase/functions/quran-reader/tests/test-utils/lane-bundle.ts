@@ -24,10 +24,7 @@ export async function withLaneData(
       const mappings = LaneIndexSchema.parse(
         JSON.parse(
           await readFile(
-            new URL(
-              '../../../../../apps/prototype/data/lane/mappings.json',
-              import.meta.url,
-            ),
+            new URL('../../assets/data/lane/mappings.json', import.meta.url),
             'utf8',
           ),
         ),
@@ -44,7 +41,7 @@ export async function withLaneData(
       'pnpm',
       [
         '--filter',
-        'prototype',
+        'edge-functions',
         'lane:data',
         '--output',
         directory,

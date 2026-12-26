@@ -50,7 +50,7 @@ it('counts dictionary overlap by source and verified occurrence and hashes both 
     ])
 
     execFileSync('python3', [
-      'scripts/quran-data/lexicon.py',
+      '../../supabase/functions/quran-reader/assets/scripts/quran-data/lexicon.py',
       '--lane',
       lane,
       '--mufradat',
@@ -88,7 +88,7 @@ it('reports dictionary overlap for every source word separately from occurrence-
     execFileSync(
       'python3',
       [
-        'scripts/quran-data/lexicon.py',
+        '../../supabase/functions/quran-reader/assets/scripts/quran-data/lexicon.py',
         '--lane',
         join(lane, 'coverage.json'),
         '--mufradat',

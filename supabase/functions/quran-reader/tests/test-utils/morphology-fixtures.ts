@@ -1,4 +1,4 @@
-import { importCorpus } from '../../../../../apps/prototype/scripts/quran-data/corpus.ts'
+import { importCorpus } from '../../assets/scripts/quran-data/corpus.ts'
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

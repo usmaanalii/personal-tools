@@ -13,7 +13,10 @@ import { createReaderHandler } from 'edge-functions/quran-reader/reader-http'
 it('packages the private index, integrity manifest and verbatim Corpus and Tanzil notices', async () => {
   const output = await mkdtemp(join(tmpdir(), 'quran-coverage-bundle-'))
   try {
-    execFileSync('node', ['scripts/quran-data/coverage-index.mjs', output])
+    execFileSync('node', [
+      '../../supabase/functions/quran-reader/assets/scripts/quran-data/coverage-index.mjs',
+      output,
+    ])
     const [config, notice, index, manifest] = await Promise.all([
       readFile('../../supabase/config.toml', 'utf8'),
       readFile(join(output, 'NOTICE.txt'), 'utf8'),
@@ -22,7 +25,10 @@ it('packages the private index, integrity manifest and verbatim Corpus and Tanzi
     ])
     const archive = execFileSync(
       'unzip',
-      ['-p', 'data/quran/source/quranic-corpus-morphology-0.4.zip'],
+      [
+        '-p',
+        '../../supabase/functions/quran-reader/assets/data/quran/source/quranic-corpus-morphology-0.4.zip',
+      ],
       { maxBuffer: 10_000_000 },
     )
     const headerEnd = archive.indexOf('LOCATION\tFORM\tTAG\tFEATURES')
@@ -44,7 +50,10 @@ it('reproduces the display aggregate from the pinned importers', async () => {
   const output = await mkdtemp(join(tmpdir(), 'quran-coverage-'))
   try {
     const display = join(output, 'coverage.json')
-    execFileSync('python3', ['scripts/quran-data/coverage-summary.py', display])
+    execFileSync('python3', [
+      '../../supabase/functions/quran-reader/assets/scripts/quran-data/coverage-summary.py',
+      display,
+    ])
     expect(await readFile(display, 'utf8')).toBe(
       await readFile('quran-data-coverage/quran-coverage-counts.json', 'utf8'),
     )
@@ -56,7 +65,10 @@ it('reproduces the display aggregate from the pinned importers', async () => {
 it('loads pinned root totals and finds original spellings with ordered analyses', async () => {
   const output = await mkdtemp(join(tmpdir(), 'quran-lookup-'))
   try {
-    execFileSync('node', ['scripts/quran-data/coverage-index.mjs', output])
+    execFileSync('node', [
+      '../../supabase/functions/quran-reader/assets/scripts/quran-data/coverage-index.mjs',
+      output,
+    ])
     const read = createBundledCoverageIndex(
       readFile,
       pathToFileURL(`${output}/`),
@@ -87,9 +99,12 @@ it('serves metadata from the pinned corpus and dictionary while isolating a fail
   const output = await mkdtemp(join(tmpdir(), 'quran-lookup-contract-'))
   try {
     const mufradatPath = join(output, 'mufradat')
-    execFileSync('node', ['scripts/quran-data/coverage-index.mjs', output])
+    execFileSync('node', [
+      '../../supabase/functions/quran-reader/assets/scripts/quran-data/coverage-index.mjs',
+      output,
+    ])
     execFileSync('python3', [
-      'scripts/mufradat-data/import.py',
+      '../../supabase/functions/quran-reader/assets/scripts/mufradat-data/import.py',
       '--expanded',
       '--output',
       mufradatPath,

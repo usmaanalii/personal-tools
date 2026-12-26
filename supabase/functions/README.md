@@ -372,10 +372,7 @@ The [Pages release workflow](../../.github/workflows/README.md#edge-function-rel
 For an approved manual recovery of the Quran reader, check out the compatible revision and generate all four bundles from the repository root.
 
 ```sh
-pnpm --filter prototype quran:backend
-pnpm --filter prototype lane:data
-pnpm --filter prototype mufradat:data
-pnpm --filter prototype exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran-reader/coverage-data
+pnpm --filter edge-functions reader:assets
 ```
 
 Use the Docker bundler and the explicit target with CLI 3.0.0. Deploy each named function from the complete repository root using `supabase functions deploy <function> --remote=<existing-project-ref> --yes`. Docker includes the assets declared in `supabase/config.toml`. Keep the attribution and notices from the guarded generators. Use the recovery workflow to reconcile release history after a manual deploy.

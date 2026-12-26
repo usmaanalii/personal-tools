@@ -17,7 +17,7 @@
     "enabled": true,
     "includes": [
       "**",
-      "!apps/prototype/data/quran/foundation-chapters-1-2.json",
+      "!supabase/functions/quran-reader/assets/data/quran/foundation-chapters-1-2.json",
       "!apps/prototype/public/qul/*.json",
       "!**/design-history/*/evidence/**/*.md",
       "!docs/database/schema.md"

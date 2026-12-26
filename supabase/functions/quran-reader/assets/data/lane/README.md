@@ -87,8 +87,8 @@ Use Python 3 with its standard library and install workspace dependencies from t
 Normal imports are offline and reject a changed source archive.
 
 ```sh
-pnpm --filter prototype lane:data
-pnpm --filter prototype lane:data --output /tmp/lane-data
+pnpm --filter edge-functions lane:data
+pnpm --filter edge-functions lane:data --output /tmp/lane-data
 pnpm --filter prototype lane:data --notices-only
 ```
 
@@ -139,7 +139,7 @@ Deploy and verify the backend addition before publishing the frontend.
 Backend version 9 was deployed on 2026-11-06 from [af358a5](https://github.com/usmaanalii/personal-tools/commit/af358a5626b42194769736ddaadc514b01928487).
 Live HTTP checks verified name/Allah matches, distinct mercy entries, no match, existing chapters and grammar, legacy chapters, CORS, validation, methods and preflight.
 Frontend publication uses the separate Pages workflow after push.
-See [function release instructions](../../../../supabase/functions/quran-reader/README.md).
+See [function release instructions](../../../README.md).
 The #44 expanded route is deployed in function version 11.
 Hosted entries for كتب, رزق, نفق and علم matched the generated pinned packs across every continuation page.
 Publish the #44 reader through the Pages workflow after the backend checks.

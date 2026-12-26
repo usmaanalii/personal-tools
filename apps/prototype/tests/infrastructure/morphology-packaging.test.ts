@@ -4,9 +4,9 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
-import { generateData } from '../../scripts/quran-data/generate.ts'
+import { generateData } from 'edge-functions/quran-reader/assets/generate'
 import { MorphologyChapterSchema } from 'edge-functions/quran-reader/morphology-data'
-import { packageMorphology } from '../../scripts/quran-data/package.ts'
+import { packageMorphology } from 'edge-functions/quran-reader/assets/package'
 import {
   createBundledMorphologyReader,
   MorphologyAssetManifestSchema,
@@ -18,7 +18,10 @@ it('releases browser notices using the recorded published terms without distribu
   const directory = await mkdtemp(join(tmpdir(), 'morphology-notices-'))
   try {
     const command = fileURLToPath(
-      new URL('../../scripts/quran-data/import.mjs', import.meta.url),
+      new URL(
+        '../../../../supabase/functions/quran-reader/assets/scripts/quran-data/import.mjs',
+        import.meta.url,
+      ),
     )
     execFileSync(
       process.execPath,
@@ -159,7 +162,10 @@ it('records the pinned Foundation snapshot checksum in the backend manifest', as
   try {
     await packageMorphology({ outputDirectory: directory, preview: true })
     const reference = await readFile(
-      new URL('../../data/quran/foundation-chapters-1-2.json', import.meta.url),
+      new URL(
+        '../../../../supabase/functions/quran-reader/assets/data/quran/foundation-chapters-1-2.json',
+        import.meta.url,
+      ),
       'utf8',
     )
     expect(
@@ -178,7 +184,10 @@ it('runs backend preview packaging from its documented command', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'morphology-backend-command-'))
   try {
     const command = fileURLToPath(
-      new URL('../../scripts/quran-data/package.mjs', import.meta.url),
+      new URL(
+        '../../../../supabase/functions/quran-reader/assets/scripts/quran-data/package.mjs',
+        import.meta.url,
+      ),
     )
     const output = execFileSync(
       process.execPath,

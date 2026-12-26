@@ -13,8 +13,11 @@ import {
   type WordOccurrence,
 } from 'edge-functions/quran-reader/morphology-data'
 import { z } from 'zod'
-import { importCorpus } from '../quran-data/corpus.ts'
-import { readPinnedCorpus, sha256 } from '../quran-data/source.ts'
+import { importCorpus } from 'edge-functions/quran-reader/corpus'
+import {
+  readPinnedCorpus,
+  sha256,
+} from 'edge-functions/quran-reader/assets/source'
 import { alignMushafToCorpus, readMushaf } from './mushaf-alignment.ts'
 
 const grammarTags = {

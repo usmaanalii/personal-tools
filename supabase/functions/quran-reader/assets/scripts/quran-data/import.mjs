@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 import { generateData } from './generate.ts'
 import { pinnedFoundationReference } from './source.ts'
 
@@ -11,9 +11,7 @@ const { values } = parseArgs({
     'notices-only': { type: 'boolean' },
   },
 })
-const outputDirectory =
-  values.output ??
-  fileURLToPath(new URL('../../public/quran-data/', import.meta.url))
+const outputDirectory = values.output ?? resolve('public/quran-data')
 const report = await generateData({
   outputDirectory,
   referenceFile: values.reference ?? pinnedFoundationReference,

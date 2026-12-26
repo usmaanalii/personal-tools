@@ -96,8 +96,8 @@ The complete-result API makes both readable; the legacy API retains its ambiguou
 Use Python 3 with its standard library:
 
 ```sh
-pnpm --filter prototype mufradat:data
-pnpm --filter prototype mufradat:data --output /tmp/mufradat-review
+pnpm --filter edge-functions mufradat:data
+pnpm --filter edge-functions mufradat:data --output /tmp/mufradat-review
 pnpm --filter prototype mufradat:data --notices-only
 ```
 
@@ -124,7 +124,7 @@ Production access beyond those chapters remains unverified.
 Generate cross-dictionary overlap after regenerating both reports:
 
 ```sh
-python3 apps/prototype/scripts/quran-data/lexicon.py \
+python3 supabase/functions/quran-reader/assets/scripts/quran-data/lexicon.py \
   --lane supabase/functions/quran-reader/lane-data/coverage.json \
   --mufradat supabase/functions/quran-reader/mufradat-data/coverage.json \
   --output /tmp/lexicon-overlap.json
@@ -149,13 +149,13 @@ approved push through Pages.
 Version 11 supersedes it with the inspected expansion and complete-result route.
 Live responses for the four new Al-Baqarah examples, both بعد entries and the original name/Allah selections matched the pinned imports.
 Publish the #44 reader through the Pages workflow after the backend checks.
-The [state inventory](journeys.md) records the reading journeys and responsive states.
+The [state inventory](../../../../../../apps/prototype/data/mufradat/journeys.md) records the reading journeys and responsive states.
 
 ## Verification boundaries
 
 Vitest import tests use the real pinned source and independent temporary output directories.
 They compare every generated entry against the complete reviewed text and provenance
-in `reviewed-entries.test-data.ts`. That fixture also supplies schema-validated UI
+in `apps/prototype/data/mufradat/reviewed-entries.test-data.ts`. That fixture also supplies schema-validated UI
 examples. Independent imports compare every output file byte for byte.
 Other cases cover boundaries, spelling exceptions and invalid inputs.
 Function-owned HTTP tests exercise real generated assets and the owned Request/Response contract.

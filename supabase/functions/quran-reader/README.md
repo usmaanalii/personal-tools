@@ -10,6 +10,26 @@ active `quran-reader` slug.
 
 Read-only bridge between Prototype and the current Quran Foundation Content and Search APIs. It uses native fetch and the documented OAuth2 Client Credentials flow; no database, service-role client, or user login is needed. The official SDK 3.15.1 was evaluated: its token cache handles early renewal but its Content path lacks in-flight token coordination and a 401 retry. The Quran Foundation adapter implements the documented lifecycle directly.
 
+## Build and test Reader independently
+
+Run these commands from the repository root with Node 24, pnpm, Python 3.12
+and unzip. They use the root OpenAPI tooling, the shared contracts and the
+Edge Functions workspace. They need no frontend installation or session.
+
+```sh
+pnpm install --frozen-lockfile --filter personal-tools --filter edge-functions...
+pnpm --filter edge-functions test quran-reader
+pnpm --filter edge-functions reader:assets
+```
+
+The release command builds morphology, Lane, Mufradāt and coverage from
+[pinned inputs](assets/data/). For an individual bundle use
+`pnpm --filter edge-functions` with `quran:backend`, `lane:data`,
+`mufradat:data` or `coverage:data`. Keep the publication check enabled
+for releases. Only the generated files listed in `supabase/config.toml`
+belong in the deployed static assets. Prototype generates browser notices
+separately during its build.
+
 ## Configuration
 
 Set these in Supabase Dashboard → Edge Functions → Secrets:
@@ -342,13 +362,13 @@ result falls back to temporary unavailability. This budget is not a hosted SLO.
 Generate the complete local package from the repository root:
 
 ```sh
-pnpm --filter prototype quran:backend
+pnpm --filter edge-functions quran:backend
 ```
 
 The output is gitignored `supabase/functions/quran-reader/data/`. Its manifest records
 gzip hashes, decoded sizes, pinned provenance, reference identity and preview
 status. `supabase/config.toml` includes the explicit nested gzip glob and notices
-for bundling. Use `pnpm --filter prototype quran:backend` for a release package.
+for bundling. Use `pnpm --filter edge-functions quran:backend` for a release package.
 That command refuses to write data while publication evidence is absent.
 Preview packages must not be deployed. The raw Supabase CLI does not enforce
 this project guard; always regenerate through the guarded release command.
@@ -356,7 +376,7 @@ Deploy with the Docker bundler. Do not use `--use-api`: its successful upload
 does not include the static assets needed by this reader. Verify an available
 grammar response after every deployment.
 
-Publication evidence in `apps/prototype/data/quran/publication.json` records
+Publication evidence in `supabase/functions/quran-reader/assets/data/quran/publication.json` records
 the published website/application-use grant reviewed on 2026-11-06. The original
 source ZIP and notices are preserved. Package and deploy the backend first. Verify aligned and
 unavailable occurrences, real latency, CORS and legacy responses before frontend
@@ -395,8 +415,8 @@ request allocations. See the
 Generate both backend datasets before a release:
 
 ```sh
-pnpm --filter prototype quran:backend
-pnpm --filter prototype lane:data
+pnpm --filter edge-functions quran:backend
+pnpm --filter edge-functions lane:data
 ```
 
 The Lane command uses Python 3 and the pinned, unchanged archive offline.
@@ -410,7 +430,7 @@ calls the real local Deno route using bundled Lane files and fixture verse data.
 These checks do not establish hosted Supabase bundling or physical-device use.
 
 Initial coverage is eight entries through three root mappings and two lemma
-exceptions. See [source, licence and coverage](../../../apps/prototype/data/lane/README.md).
+exceptions. See [source, licence and coverage](assets/data/lane/README.md).
 Deploy and verify name/Allah matches, multiple mercy entries, no-match and retry
 outcomes, CORS and existing content before frontend publication.
 The #20 route is available in function version 9, recorded below.
@@ -433,15 +453,15 @@ Cancellation or the article request deadline ends the caller's wait even if a
 file read is still pending. An article that arrives after cancellation is
 discarded.
 The source review, four-entry mapping set and CC BY-NC-SA 4.0 conditions are
-documented in [Mufradāt sources](../../../apps/prototype/data/mufradat/README.md).
+documented in [Mufradāt sources](assets/data/mufradat/README.md).
 Only original Arabic is distributed. No published English translation is included.
 
 Before deployment, generate all three datasets:
 
 ```sh
-pnpm --filter prototype quran:backend
-pnpm --filter prototype lane:data
-pnpm --filter prototype mufradat:data
+pnpm --filter edge-functions quran:backend
+pnpm --filter edge-functions lane:data
+pnpm --filter edge-functions mufradat:data
 ```
 
 The last command uses Python 3 and pinned offline inputs.
@@ -475,7 +495,7 @@ Offline dictionary occurrence reports are excluded from `static_files`.
 Browser builds contain attribution notices and API client code; they contain no dictionary packs or entry files.
 
 Each dictionary's `coverage.json` records the raw 114-chapter inventory, baseline and expanded associations, snapshot-verified denominators, unresolved keys and every word identity.
-The overlap command in [Mufradāt sources](../../../apps/prototype/data/mufradat/README.md#reproducible-import-and-delivery) verifies common input identity and hashes both reports.
+The overlap command in [Mufradāt sources](assets/data/mufradat/README.md#reproducible-import-and-delivery) verifies common input identity and hashes both reports.
 The chapters 1–2 reference verifies 5,250 occurrences, including 5,221 in Al-Baqarah.
 Expanded Lane associates 3,105 Al-Baqarah words; Mufradāt associates 1,258.
 Both associate 1,099 of those words.
@@ -505,7 +525,7 @@ Unresolved associations return no entries. Failed entry reads retain their IDs
 for retry. Every continuation retains the same lookup provenance.
 The reader treats missing provenance as unavailable and never reconstructs it from
 provider fields, query parameters or Arabic spelling.
-See [matching policy and reader states](../../../apps/prototype/data/lane/README.md#match-provenance-45).
+See [matching policy and reader states](assets/data/lane/README.md#match-provenance-45).
 
 Before publishing the frontend, regenerate all three datasets and deploy the
 complete function with the documented Docker bundler. Verify live name/Allah lemma
@@ -583,7 +603,7 @@ and verbatim notices stay in the function bundle, and the site links to the
 public source notices. This decision covers the integrated lookup. A
 downloadable, corpus-wide index needs a separate decision.
 [Corpus terms](https://corpus.quran.com/download/) ·
-[Pinned Corpus and Tanzil notices](../../../apps/prototype/data/quran/README.md#publication-status)
+[Pinned Corpus and Tanzil notices](assets/data/quran/README.md#publication-status)
 
 Lane and Mufradāt contribute status, match basis, and counts per source.
 Keep the source credits and licence links with the results via the page's
@@ -591,8 +611,8 @@ source notices. The underlying Lane mapping adaptation is CC BY-SA 3.0 US.
 The reviewed OpenITI Mufradāt mapping adaptation is CC BY-NC-SA 4.0. Each
 source retains its own licence and the lookup returns no headwords, entry IDs,
 or article bodies.
-[Lane source and licence](../../../apps/prototype/data/lane/README.md#attribution-and-licence) ·
-[Mufradāt source and licence](../../../apps/prototype/data/mufradat/README.md#licence-and-attribution)
+[Lane source and licence](assets/data/lane/README.md#attribution-and-licence) ·
+[Mufradāt source and licence](assets/data/mufradat/README.md#licence-and-attribution)
 
 Quran Foundation evidence on the page is limited to documented chapter
 availability and historical aggregate join counts. The lookup index uses
@@ -606,7 +626,7 @@ Generate the existing morphology and both dictionary bundles. Generate the
 coverage asset from the workspace root:
 
 ```sh
-pnpm --filter prototype exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran-reader/coverage-data
+pnpm --filter edge-functions coverage:data
 ```
 
 The Docker bundler selects the coverage index, checksum manifest and verbatim

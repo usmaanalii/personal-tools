@@ -8,7 +8,10 @@ import { MufradatEntrySchema } from '@scratch-pages/api-contracts/quran'
 import { reviewedMufradatEntries } from '../../data/mufradat/reviewed-entries.test-data'
 
 const importer = fileURLToPath(
-  new URL('../../scripts/mufradat-data/import.py', import.meta.url),
+  new URL(
+    '../../../../supabase/functions/quran-reader/assets/scripts/mufradat-data/import.py',
+    import.meta.url,
+  ),
 )
 
 it('validates an exact inspected opening for a genuine colonless lexical heading', async () => {

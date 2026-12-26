@@ -217,7 +217,7 @@ test('a changed Zod resolution selects the backend even when only the lockfile c
   const revision = 'b'.repeat(40)
   const lock = readFileSync('pnpm-lock.yaml', 'utf8')
   const manifest = JSON.parse(
-    readFileSync('apps/prototype/package.json', 'utf8'),
+    readFileSync('supabase/functions/package.json', 'utf8'),
   )
   const updatedLock = lock.replaceAll(manifest.dependencies.zod, '99.0.0')
   assert.notEqual(updatedLock, lock)
@@ -242,6 +242,29 @@ test('a changed Zod resolution selects the backend even when only the lockfile c
   assert.deepEqual(unchanged, { functions: [], pages: true })
 })
 
+test('selects Reader when the coverage generator imports a different module', async () => {
+  const manifest = 'supabase/functions/package.json'
+  const before = JSON.parse(readFileSync(manifest, 'utf8'))
+  const after = {
+    ...before,
+    exports: {
+      ...before.exports,
+      './quran-reader/coverage': './quran-reader/coverage-v2.ts',
+    },
+  }
+
+  const result = await selectRelease(
+    { revision: 'b'.repeat(40) },
+    {
+      latest: async () => verified,
+      changedSince: async () => [manifest],
+      readAt: (sha) => JSON.stringify(sha === verified.sha ? before : after),
+    },
+  )
+
+  assert.deepEqual(result.functions, [reader])
+})
+
 test('unreadable generator dependencies require a backend release', async () => {
   const result = await selectRelease(
     { revision: 'b'.repeat(40) },
@@ -259,12 +282,12 @@ test('retains release coverage for the existing shipped backend inputs', async (
     'supabase/functions/quran-reader/deno.lock',
     'supabase/functions/_shared/quran-foundation/token.ts',
     'packages/api-contracts/src/quran-reading.ts',
-    'apps/prototype/data/quran/publication.json',
-    'apps/prototype/data/lane/source.zip',
-    'apps/prototype/data/mufradat/source.xml',
-    'apps/prototype/scripts/quran-data/coverage-index.mjs',
-    'apps/prototype/scripts/lane-data/import.py',
-    'apps/prototype/scripts/mufradat-data/import.py',
+    'supabase/functions/quran-reader/assets/data/quran/publication.json',
+    'supabase/functions/quran-reader/assets/data/lane/source/lane-7dd04e1.tar.gz',
+    'supabase/functions/quran-reader/assets/data/mufradat/expanded-mappings.json',
+    'supabase/functions/quran-reader/assets/scripts/quran-data/coverage-index.mjs',
+    'supabase/functions/quran-reader/assets/scripts/lane-data/import.py',
+    'supabase/functions/quran-reader/assets/scripts/mufradat-data/import.py',
     '.github/workflows/deploy-pages.yml',
     '.github/actions/setup-release-node/action.yml',
     'scripts/release-shared/github.mjs',
@@ -418,10 +441,18 @@ test('selects consumers of an import map or bundled asset owned by another targe
   }
 })
 
+test('publishes Prototype tooling changes without redeploying Reader', async () => {
+  const result = await selectFunctionChanges([
+    'apps/prototype/scripts/vocabulary/generate.ts',
+  ])
+
+  assert.deepEqual(result, { functions: [], pages: true })
+})
+
 test('selects the Quran reader for changes to its generated asset inputs', async () => {
   const result = await selectFunctionChanges([
-    'apps/prototype/data/quran/publication.json',
-    'apps/prototype/scripts/quran-data/coverage-index.mjs',
+    'supabase/functions/quran-reader/assets/data/quran/publication.json',
+    'supabase/functions/quran-reader/assets/scripts/quran-data/coverage-index.mjs',
   ])
 
   assert.deepEqual(result.functions, [

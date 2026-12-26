@@ -12,7 +12,10 @@ import {
 } from 'edge-functions/quran-reader/bundled-lane'
 
 const importer = fileURLToPath(
-  new URL('../../scripts/lane-data/import.py', import.meta.url),
+  new URL(
+    '../../../../supabase/functions/quran-reader/assets/scripts/lane-data/import.py',
+    import.meta.url,
+  ),
 )
 
 async function readExpandedEntry(output: string, id: string) {

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { VocabularyOccurrenceSchema } from '@scratch-pages/api-contracts/quran-vocabulary'
-import type { importCorpus } from '../quran-data/corpus.ts'
-import { sha256 } from '../quran-data/source.ts'
+import type { importCorpus } from 'edge-functions/quran-reader/corpus'
+import { sha256 } from 'edge-functions/quran-reader/assets/source'
 import { normalizeArabic } from './identity.ts'
 
 export const mushafRevision = '509df641b97e5a570209cf0d2288594fe9decab2'

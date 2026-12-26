@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url'
 import { createQuranHandler } from '../../supabase/functions/quran-reader/handler.ts'
 import { createBundledLaneReader } from '../../supabase/functions/quran-reader/bundled-lane.ts'
 import { createBundledMufradatReader } from '../../supabase/functions/quran-reader/bundled-mufradat.ts'
-import { importCorpus } from '../../apps/prototype/scripts/quran-data/corpus.ts'
+import { importCorpus } from '../../supabase/functions/quran-reader/assets/scripts/quran-data/corpus.ts'
 
 const laneDirectory = process.argv[2]
 const mufradatDirectory = process.argv[3]

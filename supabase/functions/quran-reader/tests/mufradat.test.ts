@@ -26,10 +26,7 @@ async function withMufradatData(run: (directory: string) => Promise<void>) {
   try {
     execFileSync('python3', [
       fileURLToPath(
-        new URL(
-          '../../../../apps/prototype/scripts/mufradat-data/import.py',
-          import.meta.url,
-        ),
+        new URL('../assets/scripts/mufradat-data/import.py', import.meta.url),
       ),
       '--output',
       directory,
@@ -49,7 +46,7 @@ const itWithReleaseMufradat = it.extend(
     onCleanup(() => rm(directory, { recursive: true, force: true }))
     execFileSync(
       'pnpm',
-      ['--filter', 'prototype', 'mufradat:data', '--output', directory],
+      ['--filter', 'edge-functions', 'mufradat:data', '--output', directory],
       { stdio: 'pipe' },
     )
 

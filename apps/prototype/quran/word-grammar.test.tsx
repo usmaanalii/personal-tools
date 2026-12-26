@@ -5,7 +5,7 @@ import { HttpResponse } from 'msw'
 import { WordGrammarSchema } from '@scratch-pages/api-contracts/quran'
 import { server, mockVersePage } from '../src/test-server'
 import { buildWord } from './quran-fixtures.test-data'
-import { importCorpus } from '../scripts/quran-data/corpus'
+import { importCorpus } from 'edge-functions/quran-reader/corpus'
 import { renderWords } from './test-utils/render-word-study'
 import { buildGrammarFixture } from './test-utils/word-study-grammar'
 

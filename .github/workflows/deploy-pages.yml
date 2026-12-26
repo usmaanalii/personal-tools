@@ -74,7 +74,7 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
-          install-scope: prototype-functions
+          install-scope: ${{ needs.selection.outputs.verify_prototype == 'true' && 'prototype-functions' || 'functions' }}
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -219,14 +219,10 @@ jobs:
       - uses: ./.github/actions/setup-release-node
         with:
           node-version: "24"
-          install-scope: workspace
+          install-scope: functions
       - name: Generate licensed Quran reader release assets
         if: contains(fromJSON(needs.selection.outputs.backend_functions).*.slug, 'quran-reader')
-        run: |
-          pnpm --filter prototype quran:backend
-          pnpm --filter prototype lane:data
-          pnpm --filter prototype mufradat:data
-          pnpm --filter prototype exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran-reader/coverage-data
+        run: pnpm --filter edge-functions reader:assets
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: "3.0.0"

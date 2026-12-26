@@ -69,7 +69,7 @@ For a local memory observation, run the same harness from the baseline checkout 
 
 ```sh
 fixture_dir=$(mktemp -d)/lane
-python3 apps/prototype/scripts/lane-data/import.py --output "$fixture_dir"
+python3 supabase/functions/quran-reader/assets/scripts/lane-data/import.py --output "$fixture_dir"
 /usr/bin/time -l deno run --frozen --no-prompt --allow-read="$PWD,$fixture_dir" \
   --config supabase/functions/quran-reader/deno.json \
   scripts/quran/measure-baseline.mts "$PWD" "$fixture_dir" 40

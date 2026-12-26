@@ -1,10 +1,10 @@
 import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
 import { execFileSync } from 'node:child_process'
-import { importCorpus } from '../../scripts/quran-data/corpus.ts'
+import { importCorpus } from 'edge-functions/quran-reader/corpus'
 import { lookupMorphology } from 'edge-functions/quran-reader/morphology-data'
 
-// Verbatim v0.4 records. The complete unchanged source and notices live in data/quran/source/.
+// Verbatim v0.4 records from the pinned Reader archive.
 const bismi = () =>
   '(1:1:1:1)\tbi\tP\tPREFIX|bi+\n(1:1:1:2)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw|M|GEN'
 
@@ -65,7 +65,7 @@ it('imports the complete pinned corpus with Arabic conversion and readable annot
       '-p',
       fileURLToPath(
         new URL(
-          '../../data/quran/source/quranic-corpus-morphology-0.4.zip',
+          '../../../../supabase/functions/quran-reader/assets/data/quran/source/quranic-corpus-morphology-0.4.zip',
           import.meta.url,
         ),
       ),

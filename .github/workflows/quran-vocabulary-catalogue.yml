@@ -58,7 +58,7 @@ jobs:
           const [core, uthmani, reference] = await Promise.all([
             readFile(`${directory}/quran_core.json`, 'utf8').then(JSON.parse),
             readFile(`${directory}/mushafs.json`, 'utf8').then(JSON.parse),
-            readFile('apps/prototype/data/quran/foundation-chapters-1-2.json', 'utf8').then(JSON.parse),
+            readFile('supabase/functions/quran-reader/assets/data/quran/foundation-chapters-1-2.json', 'utf8').then(JSON.parse),
           ])
           const words = buildContentSyncWords(core, uthmani)
           const byOccurrence = new Map(words.map((word) => [occurrenceKey(word), word.arabic]))

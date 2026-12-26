@@ -1,14 +1,16 @@
 import { isDeepStrictEqual } from 'node:util'
 import { load } from 'js-yaml'
 
-const generators = ['quran:backend', 'lane:data', 'mufradat:data']
+const generators = [
+  'reader:assets',
+  'quran:backend',
+  'lane:data',
+  'mufradat:data',
+  'coverage:data',
+]
 // The Node generators use Zod directly and through the shared/function sources.
 // Hosted runtime dependencies are pinned separately by the function Deno locks.
-const generatorWorkspaces = [
-  'apps/prototype',
-  'packages/api-contracts',
-  'supabase/functions',
-]
+const generatorWorkspaces = ['packages/api-contracts', 'supabase/functions']
 
 function manifestInputs(text) {
   const manifest = JSON.parse(text)
@@ -23,6 +25,11 @@ function manifestInputs(text) {
   }
   return {
     scripts,
+    readerExports: Object.fromEntries(
+      Object.entries(manifest.exports).filter(([name]) =>
+        name.startsWith('./quran-reader/'),
+      ),
+    ),
     zod: manifest.dependencies.zod,
     type: manifest.type,
     engines: manifest.engines,

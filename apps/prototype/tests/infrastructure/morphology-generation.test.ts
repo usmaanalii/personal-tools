@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
-import { generateData } from '../../scripts/quran-data/generate.ts'
+import { generateData } from 'edge-functions/quran-reader/assets/generate'
 import { writePublication } from './test-utils/morphology-publication'
 
 it('exports the full lexicon inventory while distinguishing verified words from source-only occurrences', async () => {
@@ -15,7 +15,7 @@ it('exports the full lexicon inventory while distinguishing verified words from 
       outputDirectory: directory,
       referenceFile: fileURLToPath(
         new URL(
-          '../../data/quran/foundation-chapters-1-2.json',
+          '../../../../supabase/functions/quran-reader/assets/data/quran/foundation-chapters-1-2.json',
           import.meta.url,
         ),
       ),
@@ -160,7 +160,10 @@ it('runs the documented offline import command into a chosen output directory', 
   const directory = await mkdtemp(join(tmpdir(), 'morphology-command-'))
   try {
     const command = fileURLToPath(
-      new URL('../../scripts/quran-data/import.mjs', import.meta.url),
+      new URL(
+        '../../../../supabase/functions/quran-reader/assets/scripts/quran-data/import.mjs',
+        import.meta.url,
+      ),
     )
     const output = execFileSync(
       process.execPath,

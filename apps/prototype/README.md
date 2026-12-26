@@ -168,7 +168,7 @@ Grammar in #19 uses the recorded published website/application-use grant.
 `build` and the Pages build enforce its publication record.
 `build:preview` is for local verification. Both builds create frontend assets and source notices.
 Grammar and dictionary data are packaged separately for the backend. See the source
-[provenance and publication record](data/quran/README.md).
+[provenance and publication record](../../supabase/functions/quran-reader/assets/data/quran/README.md).
 
 Lane imports require Python 3. Browser checks also require Deno 2.9.6, already used by the backend checks.
 Playwright starts the local Quran function on port 8000. Its [provider fixture](tests/infrastructure/serve-reader.mjs)
@@ -640,13 +640,13 @@ See the [design record](src/app/design-history/reader-interactions/decision.md) 
 
 ## Qur’an data coverage
 
-Open `/quran-data-coverage/` under the Prototype base path. The lookup uses the v3 `/coverage` route. The overview compares pinned Corpus positions, direct dictionary roots, and historical Quran Foundation joins. Coverage counts reproduce with `pnpm --filter prototype exec python3 scripts/quran-data/coverage-summary.py quran-data-coverage/quran-coverage-counts.json`. Only the aggregate and source notices enter the browser build.
+Open `/quran-data-coverage/` under the Prototype base path. The lookup uses the v3 `/coverage` route. The overview compares pinned Corpus positions, direct dictionary roots, and historical Quran Foundation joins. Coverage counts reproduce with `python3 supabase/functions/quran-reader/assets/scripts/quran-data/coverage-summary.py apps/prototype/quran-data-coverage/quran-coverage-counts.json`. Only the aggregate and source notices enter the browser build.
 
 Word form lookup uses NFC, removes tatweel and Arabic marks U+064B–U+0652, and collapses whitespace. It preserves hamza, weak letters, alif wasla, and the source spelling in results. Root lookup uses NFC and exact root spelling. Dictionary selection uses the exact imported lemma and root, with an explicit lemma override taking precedence even when empty.
 
 **Load more occurrences** continues the submitted word lookup, even if you edit the form. If the next page fails, repeats a position or conflicts with the reported total, the earlier positions stay visible. Retry the same page or use **Restart lookup** to fetch the first page again. Submitting the form starts a new lookup.
 
-For local lookup, run `pnpm --filter prototype exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran-reader/coverage-data` from the workspace root. Generate Lane and Mufradāt indexes with `pnpm --filter prototype lane:data` and `pnpm --filter prototype mufradat:data`. Start the local Quran function with permission to read those generated assets. Point `VITE_SUPABASE_URL` at the local function gateway and allow the browser origin through `QF_ALLOWED_ORIGINS`. The lookup uses pinned data and requires no Foundation credentials.
+For local lookup, run `pnpm --filter edge-functions coverage:data` from the workspace root. Generate Lane and Mufradāt indexes with `pnpm --filter edge-functions lane:data` and `pnpm --filter edge-functions mufradat:data`. Start the local Quran function with permission to read those generated assets. Point `VITE_SUPABASE_URL` at the local function gateway and allow the browser origin through `QF_ALLOWED_ORIGINS`. The lookup uses pinned data and requires no Foundation credentials.
 
 The lookup is for noncommercial use. See the source notices on the page and the [lookup publication record](../../supabase/functions/quran-reader/README.md#data-coverage-lookup-68) for the response fields, source terms and release checks.
 
@@ -758,7 +758,7 @@ Generate the data offline with Node 24 and `unzip`:
 ```sh
 pnpm --filter prototype quran:data --notices-only
 pnpm --filter prototype quran:data --output /tmp/quran-data
-pnpm --filter prototype quran:backend
+pnpm --filter edge-functions quran:backend
 ```
 
 `dev` and `build:preview` generate only notices for the browser. Keep full
@@ -774,7 +774,7 @@ saved Foundation snapshot without fetching upstream data. Generated files are
 ignored by Git. Backend `manifest.json` records source versions, checksums,
 decoded sizes and preview status. `coverage.json` records
 corpus coverage, aligned references and all missing, mismatched or ambiguous
-occurrence keys. See [the input contract and known differences](data/quran/README.md).
+occurrence keys. See [the input contract and known differences](../../supabase/functions/quran-reader/assets/data/quran/README.md).
 
 The source contains 77,429 words and 128,219 segments across 114 chapters. The
 saved 2026-11-05 snapshot covers 6,145 Foundation occurrences in chapters 1 and 2.
@@ -902,10 +902,10 @@ The #44 import expands the original eight-entry baseline to source-derived root
 groups and exact rootless lemmas. The reader follows bounded continuation pages
 to display every result, including groups larger than 12. This remains incomplete
 dictionary coverage. See [sources, mappings,
-licence, import commands and journey states](data/lane/README.md).
+licence, import commands and journey states](../../supabase/functions/quran-reader/assets/data/lane/README.md).
 
 No new frontend environment variables are required. Generate backend files with
-`pnpm --filter prototype lane:data`, then deploy and verify the complete Quran
+`pnpm --filter edge-functions lane:data`, then deploy and verify the complete Quran
 function before publishing this frontend. Backend version 9 was deployed and verified
 on 2026-11-06 from `af358a5`; the Pages workflow publishes the frontend separately.
 Backend version 12 adds the #45 provenance field to the expanded dictionary route.
@@ -924,9 +924,9 @@ lemma keys, preserving all four original entries. It uses OpenITI’s cleaned `J
 source ranges, page markers, checksum and attribution.
 The Arabic data and mapping adaptation use CC BY-NC-SA 4.0, including its
 non-commercial and ShareAlike conditions. No English translation is included.
-See [edition comparison, review limits, imports and coverage](data/mufradat/README.md).
+See [edition comparison, review limits, imports and coverage](../../supabase/functions/quran-reader/assets/data/mufradat/README.md).
 
-Run `pnpm --filter prototype mufradat:data` before bundling the Quran function.
+Run `pnpm --filter edge-functions mufradat:data` before bundling the Quran function.
 Frontend development/builds generate attribution notices only.
 The API delivery supersedes #21’s original static entry-asset proposal.
 It uses existing browser configuration and works independently of the Pages prefix.

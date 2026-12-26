@@ -8,7 +8,7 @@ inputs:
     description: Checked-in Node.js version file when the job uses the workspace pin
     required: false
   install-scope:
-    description: Workspace dependency set (root, prototype, prototype-functions, pages, or workspace)
+    description: Workspace dependency set (root, prototype, functions, prototype-functions, pages, or workspace)
     required: true
 runs:
   using: composite
@@ -40,7 +40,7 @@ runs:
         case "$INSTALL_SCOPE" in
           root) filters=(--filter personal-tools) ;;
           prototype) filters=(--filter prototype...) ;;
-          # Edge Function contract tests use root OpenAPI tooling and Prototype data generators.
+          functions) filters=(--filter personal-tools --filter edge-functions...) ;;
           prototype-functions) filters=(--filter personal-tools --filter prototype... --filter edge-functions...) ;;
           # Pages also runs root release-policy tests. Its generator imports function modules.
           pages) filters=(--filter personal-tools --filter prototype... --filter edge-functions...) ;;

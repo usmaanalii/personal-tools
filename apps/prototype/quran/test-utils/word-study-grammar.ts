@@ -1,6 +1,6 @@
 /// <reference lib="es2024.promise" />
 import { WordGrammarSchema } from '@scratch-pages/api-contracts/quran'
-import { importCorpus } from '../../scripts/quran-data/corpus'
+import { importCorpus } from 'edge-functions/quran-reader/corpus'
 
 function buildGrammarChapter() {
   const chapter = importCorpus(

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { WordSchema } from '../../../../packages/api-contracts/src/quran-reading.ts'
-import snapshot from '../../data/quran/foundation-chapters-1-2.json' with {
+import snapshot from '../../../../supabase/functions/quran-reader/assets/data/quran/foundation-chapters-1-2.json' with {
   type: 'json',
 }
 

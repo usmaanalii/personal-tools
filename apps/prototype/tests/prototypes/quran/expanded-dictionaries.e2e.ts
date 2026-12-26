@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { readFileSync } from 'node:fs'
 import { z } from 'zod'
 import { WordSchema } from '@scratch-pages/api-contracts/quran'
-import { importCorpus } from '@prototype/scripts/quran-data/corpus'
+import { importCorpus } from 'edge-functions/quran-reader/corpus'
 import { enrichGrammar } from 'edge-functions/quran-reader/morphology'
 import {
   mockQuranContent,
@@ -22,7 +22,10 @@ test('reads expanded Lane pages and original Mufradāt for an Al-Baqarah word', 
     .object({ words: z.array(WordSchema) })
     .parse(
       JSON.parse(
-        readFileSync('data/quran/foundation-chapters-1-2.json', 'utf8'),
+        readFileSync(
+          '../../supabase/functions/quran-reader/assets/data/quran/foundation-chapters-1-2.json',
+          'utf8',
+        ),
       ),
     )
   const verseWords = reference.words.filter(
