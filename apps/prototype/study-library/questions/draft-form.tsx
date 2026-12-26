@@ -36,6 +36,7 @@ export function DraftForm({
       />
     )
   }
+
   return (
     <StudyQuestionForm
       key={draft.id}

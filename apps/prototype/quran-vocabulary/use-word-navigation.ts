@@ -234,12 +234,15 @@ export function useWordNavigation({
     navigationSequence.current += 1
     setSelected(null)
   }
+
   function rememberScroll() {
     if (!selected && readingArea.current)
       readingScroll.current = { page, top: readingArea.current.scrollTop }
   }
+
   function activateWord(word: MushafWordActivation) {
     if (!controlsOpen) rememberScroll()
+
     onActivate()
     setReturnToWordSearch(false)
     navigationSequence.current += 1
@@ -293,6 +296,7 @@ export function useWordNavigation({
       search: { page, ayah, view: 'read', word: undefined },
     })
   }
+
   return {
     heading,
     lookupReference,

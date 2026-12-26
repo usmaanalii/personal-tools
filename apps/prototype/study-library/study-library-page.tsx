@@ -1,3 +1,4 @@
+import { useStudyQuestions } from './questions/use-study-questions'
 import {
   type DraftComparison,
   useQuestionDraft,
@@ -6,23 +7,14 @@ import { DraftForm, QuestionComparison } from './questions/draft-form'
 import { PrototypeTitleRow } from '../src/app/prototype-layout'
 import { z } from 'zod'
 import { Button, IconButton, Input } from '@scratch-pages/ui'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { queryOptions, useQuery } from '@tanstack/react-query'
-import { useAccountQueryClient } from '../src/app/use-account-query-client'
+import { useEffect, useRef, useState } from 'react'
 import { getSignInHref } from '../src/app/account-location'
 import { usePrototypeSession } from '../src/app/prototype-layout'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { MushafPage, validPage } from '../src/features/mushaf/mushaf-page'
 import type { MushafWordActivation } from '../src/features/mushaf/mushaf-page'
 import { pageCount } from '../src/features/mushaf/mushaf-pages'
-import {
-  createStudyQuestionClient,
-  type StudyQuestion,
-  type QuestionUpdate,
-  studyPath,
-  StudyAnswerChangedError,
-  StudySessionExpiredError,
-} from './study-question-client'
+import { type StudyQuestion, studyPath } from './study-question-client'
 import { StudyQuestionEditor } from './study-question-editor'
 import {
   RemoveQuestion,
@@ -109,11 +101,15 @@ function AccountStudy({
 }) {
   const recall =
     new URLSearchParams(window.location.search).get('view') === 'recall'
-  const client = useMemo(
-    () => createStudyQuestionClient(accountId, () => getAccessToken(accountId)),
-    [accountId, getAccessToken],
-  )
-  const lifetime = useRef<AbortController | null>(null)
+  const {
+    questions,
+    loadFailed,
+    sessionExpired,
+    updateQuestion,
+    removeFromCache,
+    reload,
+    operations,
+  } = useStudyQuestions(accountId, getAccessToken)
   const [requestedQuestion] = useState(
     () =>
       z
@@ -125,22 +121,10 @@ function AccountStudy({
   const [library, setLibrary] = useState(
     () => new URLSearchParams(window.location.search).get('view') === 'library',
   )
-  const queryClient = useAccountQueryClient()
-  const questionList = queryOptions({
-    queryKey: ['study-questions', accountId],
-    queryFn: ({ signal }) => client.list(signal),
-  })
-  const {
-    data: questions,
-    error: listError,
-    refetch,
-  } = useQuery(questionList, queryClient)
-  const loadFailed = !questions && !!listError
   const notesHeading = useRef<HTMLHeadingElement>(null)
   const [favouriteStatus, setFavouriteStatus] = useState<
     'idle' | 'saving' | 'failed'
   >('idle')
-  const [sessionExpired, setSessionExpired] = useState(false)
   const [logging, setLogging] = useState(false)
   const [mistake, setMistake] = useState<MistakeDraft>()
   const [mistakeReturn, setMistakeReturn] = useState<{
@@ -178,12 +162,10 @@ function AccountStudy({
   const editor = useQuestionDraft({
     comparison,
     setComparison,
-    client,
-    lifetime,
+    ...operations,
     questions,
     mushaf,
-    reload: async () => (await refetch({ throwOnError: true })).data,
-    onExpired: () => setSessionExpired(true),
+    reload,
   })
   const {
     draft,
@@ -211,13 +193,6 @@ function AccountStudy({
   }
 
   useEffect(() => {
-    const controller = new AbortController()
-    lifetime.current = controller
-
-    return () => controller.abort()
-  }, [])
-
-  useEffect(() => {
     setFavouriteStatus('idle')
     if (comparison?.openedId) {
       const frame = requestAnimationFrame(() => detailHeading.current?.focus())
@@ -231,20 +206,16 @@ function AccountStudy({
   }, [detailId, comparison?.openedId])
 
   const removalActions = useQuestionRemoval({
-    client,
-    lifetime,
-    onExpired: () => setSessionExpired(true),
+    ...operations,
     focusNotes: () =>
       requestAnimationFrame(() => notesHeading.current?.focus()),
     reload: async () => {
-      await refetch({ throwOnError: true })
+      await reload()
     },
     onRemoved: (id) => {
       mushaf.cancelQuestionPage(id)
 
-      queryClient.setQueryData(questionList.queryKey, (rows) =>
-        rows?.filter((row) => row.id !== id),
-      )
+      removeFromCache(id)
 
       setOpen((current) => (current?.id === id ? undefined : current))
 
@@ -276,31 +247,6 @@ function AccountStudy({
     mushaf.highlightWord(word.ref)
   }
 
-  async function updateQuestion(
-    question: StudyQuestion,
-    changes: QuestionUpdate,
-  ) {
-    const signal = lifetime.current?.signal
-    if (!signal) throw new Error('Question unavailable.')
-
-    try {
-      const updated = await client.update(question, changes, signal)
-      if (signal.aborted) return
-
-      queryClient.setQueryData(questionList.queryKey, (rows) =>
-        rows?.map((row) => (row.id === question.id ? updated : row)),
-      )
-    } catch (error) {
-      if (error instanceof StudyAnswerChangedError && !signal.aborted) {
-        await refetch({ throwOnError: true })
-      }
-
-      if (error instanceof StudySessionExpiredError && !signal.aborted)
-        setSessionExpired(true)
-      throw error
-    }
-  }
-
   async function toggleFavourite(question: StudyQuestion) {
     setFavouriteStatus('saving')
 
@@ -312,7 +258,7 @@ function AccountStudy({
     }
   }
 
-  if (sessionExpired || listError instanceof StudySessionExpiredError) {
+  if (sessionExpired) {
     const destination = new URL(
       getSignInHref(new URL(window.location.href)),
       window.location.origin,
