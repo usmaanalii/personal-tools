@@ -247,6 +247,63 @@ test('lists three light brown peeks and one coral mistake on a pale highlighted 
   ])
 })
 
+test('keeps the muted brown peek and red mistake without counting neighbouring ink', async ({
+  page,
+}) => {
+  await page.goto(story)
+  const colours = { '17:90:1': '#a59185', '17:90:2': '#ec6965' }
+  const sheet = await colourPage(page, colours, ['#faf8fa'])
+  const words = sheet.getByRole('button')
+  const peek = words.nth(references.indexOf('17:90:1'))
+  const mistake = words.nth(references.indexOf('17:90:2'))
+
+  await peek.evaluate((element) =>
+    element.style.setProperty('box-shadow', 'inset 2px 0 black'),
+  )
+
+  await mistake.evaluate((element) =>
+    element.style.setProperty(
+      'background',
+      'linear-gradient(#a47c62 0 0) right top / 2px 4px no-repeat #faf8fa',
+    ),
+  )
+
+  const buffer = await sheet.screenshot()
+
+  await page.getByLabel('Screenshot', { exact: true }).setInputFiles({
+    name: 'overlap.png',
+    mimeType: 'image/png',
+    buffer,
+  })
+
+  await expect(page.getByRole('listitem')).toHaveText([
+    'Peek · 17:90:1',
+    'Mistake · 17:90:2',
+  ])
+})
+
+test('lists only the pale orange word as tashkeel on a small JPEG with history gradients', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(story)
+  const history = ['#fcd4d4', '#fbe5d6', '#fbf7d5', '#ebf9d4'].map(
+    (colour) =>
+      `radial-gradient(ellipse closest-side, ${colour} 60%, ${colour}cc 75%, ${colour}4d 90%, transparent)`,
+  )
+
+  const sheet = await colourPage(page, { '17:93:19': '#efbd68' }, history)
+  const buffer = await sheet.screenshot({ type: 'jpeg', quality: 90 })
+
+  await page.getByLabel('Screenshot', { exact: true }).setInputFiles({
+    name: 'orange-on-history.jpg',
+    mimeType: 'image/jpeg',
+    buffer,
+  })
+
+  await expect(page.getByRole('listitem')).toHaveText(['Tashkeel · 17:93:19'])
+})
+
 test('locates marks across the full sheet between a chapter heading and page number', async ({
   page,
 }) => {

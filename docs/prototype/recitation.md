@@ -54,7 +54,9 @@ LCD text rendering can leave a thin coloured edge on black letters. To filter th
 
 Run `pnpm --filter @scratch-pages/ui build:storybook`, then `pnpm test:catalogue recognition.e2e.ts`. The [browser fixtures](../../apps/prototype/tests/catalogue/recognition.e2e.ts) colour the printed glyphs and capture synthetic PNG and JPEG images in memory. No private screenshot is included.
 
-The JPEG test covers three light brown peeks and one coral mistake. Black letters can have brown or coral edges. To avoid counting these as marks, the detector checks for lighter shades only on pale backgrounds with little black ink in the word. It may miss light marks on stronger highlights or partly black words.
+[Tarteel’s guide](https://support.tarteel.ai/en/articles/12414495-understanding-mistake-highlight-colors) distinguishes historical highlights from current recitation mistakes. The small JPEG test uses soft gradients with approximate red `#FCD4D4`, orange `#FBE5D6`, yellow `#FBF7D5` and green `#EBF9D4` centres. Black words on those backgrounds should produce no suggestions. The pale orange word should produce one tashkeel suggestion.
+
+Other samples cover light brown peeks, coral mistakes and neighbouring letters that overlap a word’s edge. On pale backgrounds the checker can accept light marks beside black ink when enough adjacent pixels share a colour. A few brown pixels on a predominantly red word no longer add a second peek. Strong highlights and tightly spaced words can still affect the result.
 
 | Chromium fixture                                 | Exact word matches | Missed | False |
 | ------------------------------------------------ | -----------------: | -----: | ----: |

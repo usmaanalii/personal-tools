@@ -20,8 +20,17 @@ function getInk(
   allowLightInk: boolean,
 ) {
   if (red > 200 && green >= 100 && green < 165 && blue < 65) return 'Tashkeel'
+  if (
+    allowLightInk &&
+    red > 210 &&
+    green >= 155 &&
+    green < 215 &&
+    red - green >= 20 &&
+    green - blue >= 42
+  )
+    return 'Tashkeel'
   if (isPlainInk(red, green, blue)) return 'Plain'
-  if (red < 100 || green > 150 || red - green < 20) return
+  if (red < 100 || green > 150 || red - green < 14) return
   if (red >= 175 && red > 4 * green) return 'Mistake'
   if (red < 175 && red - green >= 45 && green <= 110 && green - blue > 20)
     return 'Peek'
@@ -35,7 +44,7 @@ function getInk(
     Math.abs(green - blue) < 25
   )
     return 'Mistake'
-  if (red < 185 && green - blue >= 15) return 'Peek'
+  if (red < 185 && green - blue >= 10) return 'Peek'
 
   return undefined
 }
@@ -53,21 +62,30 @@ function measureWord(image: ImageData, sheet: DOMRect, box: DOMRect) {
   const area = (right - left) * (bottom - top)
   let palePixels = 0
   let blackPixels = 0
+  let colouredPairs = 0
 
   // Black lettering can have brown or coral fringes after rendering and JPEG compression.
   for (let y = top; y < bottom; y++) {
+    let previous: ReturnType<typeof getInk>
+
     for (let x = left; x < right; x++) {
       const offset = (y * width + x) * 4
       const green = data[offset + 1] ?? 0
+      const blue = data[offset + 2] ?? 0
+      const ink = getInk(data[offset] ?? 0, green, blue, true)
 
-      if (green > 200) palePixels++
-      if (isPlainInk(data[offset] ?? 0, green, data[offset + 2] ?? 0))
-        blackPixels++
+      if (green > 200 && blue > 185) palePixels++
+      if (ink === 'Plain') blackPixels++
+      if (ink && ink !== 'Plain' && ink === previous) colouredPairs++
+
+      previous = ink
     }
   }
 
   const allowLightInk =
-    palePixels > area / 2 && blackPixels < area * minimumInkDensity
+    palePixels > area / 2 &&
+    (blackPixels < area * minimumInkDensity ||
+      colouredPairs > blackPixels * 0.1)
 
   for (let y = top; y < bottom; y++) {
     let previous: ReturnType<typeof getInk>
@@ -192,6 +210,7 @@ export function recognise(
   return aligned.flatMap(({ ref, counts, strokes }) =>
     categories
       .filter((kind) => counts[kind] >= 5 && strokes.has(kind))
+      .filter((kind) => kind !== 'Peek' || counts.Peek * 4 >= counts.Mistake)
       .map((kind) => ({ kind, ref })),
   )
 }
