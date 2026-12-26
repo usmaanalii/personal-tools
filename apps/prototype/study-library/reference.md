@@ -34,7 +34,9 @@ Use **Edit question** to add a quotation, memory cue, book citation or source UR
 
 In Library, choose **Paste a ChatGPT answer** for the version 1 capture instruction and sample. Preview the JSON, check the matched QUL positions, and edit the question, summary or explanation before saving. A missing or ambiguous word stays unlinked. The preview keeps tables, diagrams, shapes, charts and image references in order. Attach images privately or keep their descriptions. Use a text fallback for unsupported blocks. Pasting the same submission again keeps its existing saved entry.
 
-When a manual or pasted draft shares a phrase or passage with a saved question, you can open the existing entry, save the draft as its follow-up, or keep both. Return to the draft to continue editing. If the lookup fails, you can return and retry or save without comparing.
+When a manual or pasted draft shares a phrase or passage with a saved question, you can open the existing entry, save the draft as its follow-up, or keep both. If the lookup fails, you can return and retry or save without comparing.
+
+If you move to search while the library checks your draft, focus stays in search when **Related questions** appears. **Return to draft** takes you back to the control you used to submit the draft.
 
 ## Practise recall
 

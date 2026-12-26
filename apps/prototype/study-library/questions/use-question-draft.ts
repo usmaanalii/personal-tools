@@ -90,6 +90,7 @@ export function useQuestionDraft({
   function closeDraft() {
     if (!draft) return
 
+    comparisonTrigger.current = null
     setDraft(undefined)
 
     setAddingLocation(false)
@@ -111,7 +112,6 @@ export function useQuestionDraft({
   ) {
     if (!draft) return
 
-    const trigger = document.activeElement
     const signal = lifetime.current?.signal
     if (!signal) return
 
@@ -148,7 +148,6 @@ export function useQuestionDraft({
       return
     }
 
-    comparisonTrigger.current = trigger instanceof HTMLElement ? trigger : null
     setComparison({
       content,
       wholeAayah,
@@ -157,7 +156,13 @@ export function useQuestionDraft({
       lookupFailed: !rows,
     })
     setSaveFailed(false)
-    requestAnimationFrame(() => comparisonHeading.current?.focus())
+
+    requestAnimationFrame(() => {
+      const active = document.activeElement
+
+      if (active === document.body || active === comparisonTrigger.current)
+        comparisonHeading.current?.focus()
+    })
 
     return 'review' as const
   }
@@ -250,7 +255,11 @@ export function useQuestionDraft({
   function returnToDraft() {
     setComparison(undefined)
     setSaveFailed(false)
-    requestAnimationFrame(() => comparisonTrigger.current?.focus())
+
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body)
+        comparisonTrigger.current?.focus()
+    })
   }
 
   function saveComparedQuestion(parentId?: StudyQuestion['id']) {
@@ -290,6 +299,14 @@ export function useQuestionDraft({
 
   return {
     draft,
+    rememberSubmission(form: HTMLFormElement, submitter: HTMLElement | null) {
+      const active = document.activeElement
+
+      comparisonTrigger.current =
+        active instanceof HTMLElement && form.contains(active)
+          ? active
+          : submitter
+    },
     saving,
     saveFailed,
     startDraft,

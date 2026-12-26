@@ -324,7 +324,12 @@ function AccountStudy({
         </Button>
       )}
       {draft && (
-        <div hidden={Boolean(comparison)}>
+        <div
+          hidden={Boolean(comparison)}
+          onSubmitCapture={(event) =>
+            editor.rememberSubmission(event.target, event.nativeEvent.submitter)
+          }
+        >
           <DraftForm form={editor.form} library={library} />
         </div>
       )}
