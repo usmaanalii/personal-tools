@@ -79,7 +79,10 @@ search settings.
 Use **Reset** beside **Sort and filter** to clear the search and restore the
 default view. Remove a word from the library and use **Undo removal** to restore
 its original learning context. When the word reappears, focus returns to its
-Remove button unless you’ve already moved to another control.
+Remove button unless you’ve already moved to another control. If the filters
+hide the restored word, focus returns to search instead. A failed Undo leaves
+the current search running. If a newer change superseded the removal, the
+library refreshes the filtered results and withdraws Undo.
 
 The server filters and groups the full library using Quranic Arabic Corpus
 annotations verified where you first learned each word. With either spelling

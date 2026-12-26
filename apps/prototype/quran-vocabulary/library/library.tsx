@@ -114,8 +114,9 @@ function AccountLibrary({
   const [changeError, setChangeError] = useState('')
   const searchControls = useLibrarySearch()
   const query = getLibraryQuery(searchControls.search)
+  const libraryKey = ['learned-words', accountId]
   const library = infiniteQueryOptions({
-    queryKey: ['learned-words', accountId, query],
+    queryKey: [...libraryKey, query],
     initialPageParam: '',
     queryFn: ({ signal, pageParam }) =>
       client.getLibraryPage(
@@ -137,7 +138,6 @@ function AccountLibrary({
   } = useInfiniteQuery(library, queryClient)
   const retrievalFailed = isError && !continuationFailed
   const activePage = isPlaceholderData ? undefined : page
-  const entries = activePage?.items
 
   async function loadMore(button: HTMLButtonElement) {
     if (!activePage?.nextCursor || loadingMore || inFlight.current) return
@@ -173,7 +173,8 @@ function AccountLibrary({
   useEffect(() => {
     const destination = focusAfterSave.current
     const newEntry = focusAfterLoad.current
-    if (!entries || (!destination && !newEntry)) return
+
+    if (!activePage || (!destination && !newEntry)) return
 
     focusAfterSave.current = undefined
     focusAfterLoad.current = undefined
@@ -209,7 +210,7 @@ function AccountLibrary({
       entriesRegion.current?.querySelector('input[type="search"]') ??
       entriesRegion.current
     focusTarget?.focus()
-  }, [entries])
+  }, [activePage])
 
   async function saveLibraryChange(save: () => Promise<void>) {
     if (inFlight.current) return
@@ -219,8 +220,8 @@ function AccountLibrary({
     setChangeError('')
 
     try {
-      await queryClient.cancelQueries({ queryKey: library.queryKey })
       await save()
+      void refetch()
     } finally {
       inFlight.current = false
       setPending(false)
@@ -230,6 +231,7 @@ function AccountLibrary({
   function remove(entry: VocabularyLibraryEntry, button: HTMLButtonElement) {
     void saveLibraryChange(async () => {
       const { removalId } = await client.remove(entry.occurrence)
+      await queryClient.cancelQueries({ queryKey: libraryKey })
 
       if (document.activeElement === button) focusAfterSave.current = 'undo'
 
@@ -255,7 +257,6 @@ function AccountLibrary({
         }
       })
       setChangeStatus('Removed from known words.')
-      void refetch()
     }).catch(() => setChangeError('Could not remove this word. Try again.'))
   }
 
@@ -265,18 +266,20 @@ function AccountLibrary({
     void saveLibraryChange(async () => {
       const { entry, removalId } = removal
       const restored = await client.undo(entry.occurrence, removalId)
+      await queryClient.cancelQueries({ queryKey: libraryKey })
 
       if (document.activeElement === undoButton.current)
         focusAfterSave.current = restored.occurrence
 
       setRemoval(undefined)
       setChangeStatus('Restored to known words.')
-      void refetch()
-    }).catch((error: unknown) => {
+    }).catch(async (error: unknown) => {
       if (!(error instanceof VocabularyRemovalChangedError)) {
         setChangeError('Could not undo this removal. Try again.')
         return
       }
+
+      await queryClient.cancelQueries({ queryKey: libraryKey })
 
       if (document.activeElement === undoButton.current)
         entriesRegion.current?.focus()

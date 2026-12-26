@@ -39,3 +39,5 @@ If the next or previous word can’t load, the current word stays open. Tap the 
 1. Open **Vocabulary** from the reading controls. Search in Arabic or English, or choose **By surah** or **By root**.
 2. Use **Sort and filter** to narrow the list. Tap a word’s original reference to read it in context. **Back to Vocabulary** restores the filtered list.
 3. To correct a mistake, remove the word. **Undo removal** restores its original context. **Reset** clears the filters.
+
+If your current search hides the restored word, focus returns to **Search learned words**. If **Undo removal** fails, you can still finish your search and try again.

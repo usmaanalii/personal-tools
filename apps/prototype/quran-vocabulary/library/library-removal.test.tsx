@@ -63,6 +63,128 @@ test('restores the removed word and returns focus to its removal button after Un
   )
 })
 
+async function searchAfterRemoval(options?: {
+  readonly search: () => Promise<Response> | Response
+  readonly undo: () => Response
+}) {
+  const entry = buildEntry()
+  const other = buildEntry({
+    identityKey: 'رَبّ',
+    occurrence: '1:2:3',
+    meaning: 'Lord',
+  })
+
+  const stored = new Map([entry, other].map((word) => [word.identityKey, word]))
+  const removalId = '18500000-0000-4000-8000-000000000001'
+  mockLibrary(
+    (params) => {
+      const all = [...stored.values()]
+
+      if (params.get('q') !== 'Lord') return libraryResponse(all)
+
+      return options?.search() ?? libraryResponse([other], { all })
+    },
+    {
+      occurrence: entry.occurrence,
+      remove: () => {
+        stored.delete(entry.identityKey)
+
+        return HttpResponse.json({ removalId })
+      },
+      undo: () => {
+        if (options) return options.undo()
+
+        stored.set(entry.identityKey, entry)
+
+        return HttpResponse.json({
+          occurrence: entry.occurrence,
+          learnedAt: entry.learnedAt,
+        })
+      },
+    },
+  )
+
+  const user = userEvent.setup()
+  renderLibrary({ auth: readerAuth })
+  await user.click(
+    await screen.findByRole('button', {
+      name: /Remove from known words: the Book/,
+    }),
+  )
+
+  await screen.findByText('1 learned word')
+  const search = screen.getByRole('searchbox', { name: 'Search learned words' })
+  await user.click(search)
+  await user.paste('Lord')
+
+  return { user, search, other }
+}
+
+test('focuses search when Undo restores a word outside the current results', async () => {
+  const { user, search } = await searchAfterRemoval()
+  await screen.findByText('Lord')
+
+  await user.click(screen.getByRole('button', { name: 'Undo removal' }))
+
+  expect(await screen.findByText('2 learned words')).toBeVisible()
+  expect(screen.queryByText('the Book')).not.toBeInTheDocument()
+  expect(search).toHaveValue('Lord')
+  expect(search).toHaveFocus()
+})
+
+test('shows pending search results and keeps focus on Undo after a failed restore', async () => {
+  const pending = Promise.withResolvers<Response>()
+  const { user, other } = await searchAfterRemoval({
+    search: () => pending.promise,
+    undo: () => new HttpResponse(null, { status: 503 }),
+  })
+
+  await screen.findByText('Loading learned words…')
+  const undo = screen.getByRole('button', { name: 'Undo removal' })
+
+  await user.click(undo)
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Could not undo this removal. Try again.',
+  )
+
+  pending.resolve(libraryResponse([other]))
+
+  expect(await screen.findByText('Lord')).toBeVisible()
+  expect(undo).toHaveFocus()
+  expect(screen.queryByText('Loading learned words…')).not.toBeInTheDocument()
+})
+
+test('replaces a pending search with current results when Undo is superseded', async () => {
+  const pending = Promise.withResolvers<Response>()
+  const latest = buildEntry({
+    identityKey: 'رَبّ',
+    occurrence: '2:5:4',
+    meaning: 'Lord of all',
+  })
+
+  const read = vi
+    .fn<() => Promise<Response> | Response>(() => libraryResponse([latest]))
+    .mockImplementationOnce(() => pending.promise)
+
+  const { user, other } = await searchAfterRemoval({
+    search: read,
+    undo: buildRemovalChangedResponse,
+  })
+
+  await vi.waitFor(() => expect(read).toHaveBeenCalled())
+
+  await user.click(screen.getByRole('button', { name: 'Undo removal' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'A newer change superseded this removal.',
+  )
+
+  pending.resolve(libraryResponse([other]))
+
+  expect(await screen.findByText('Lord of all')).toBeVisible()
+  expect(screen.queryByText('Lord')).not.toBeInTheDocument()
+})
+
 test('keeps focus in search when the restored word loads after Undo', async () => {
   const entry = buildEntry()
   const other = buildEntry({
