@@ -1,21 +1,44 @@
 # Prototype
 
+Run `pnpm --filter prototype typecheck` to check browser code, scripts, Playwright configuration and tests. Use `pnpm typecheck:all` from the workspace root to include Next.js and shared UI stories.
+
+Vocabulary, Study Library and the Recitation Book use TanStack Query for authenticated reads. Each account screen has its own in-memory cache. The reader refreshes known words on focus and when restored from browser history. The library also refreshes on history restoration. Saves update or refresh the affected results after confirmation. See [state ownership](../../docs/application-architecture.md) for the cache rules.
+
+For a new signed-in prototype, pass the active account ID and `getAccountAccessToken` to the client that needs them. The [session adapter](src/app/supabase-auth.ts) checks that the session still belongs to that account before returning a token. Each feature can use this check independently of Vocabulary.
+
+Use the [shared icons and action labels](../../packages/ui/README.md#icons-and-actions) in each prototype. Give icon-only actions a specific accessible name and a 44px target. Keep the words when people need to know the destination, consequence or item they are choosing.
+
+| Prototype                                           | Action treatment                                                                                                   |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Mushaf Reader                                       | Use chevrons and a close icon. Keep the page number and source visible.                                            |
+| Recitation Book                                     | Name the destination beside the back arrow. Keep page numbers, review marks and practice actions legible.          |
+| Study Library                                       | Use icons for edit, favourite and close. Keep **Add follow-up**, **Undo removal** and **Remove question** visible. |
+| Quran reader                                        | Use icons for paging and bookmarks. Keep chapter names, verses and recovery instructions visible.                  |
+| Qur’an data coverage                                | Use a search icon to submit. Name the scope of reset and retry actions.                                            |
+| Vocabulary reader, Surahs, search and learned words | Use the compact reader controls. Keep learning decisions, search results and view names visible.                   |
+
+The catalogue includes the [Lucide and Feather notices](public/lucide-LICENSE.txt).
+
 ## Quran vocabulary reader (work in progress)
 
 Open `/quran-vocabulary/` under the Prototype base path to inspect the current
 reader. Select an Arabic word to see its reference and meaning. The **Word meaning** panel
-sit below the Mushaf in portrait and beside it on wider landscape screens.
+sits below the Mushaf in portrait and beside it on wider landscape screens.
 Previous and next move between words, including across pages. Use Tab to enter
 the Mushaf and the arrow keys to move between words. Close the panel or press
 Escape inside it to return focus to the selected word. Direct
 word links open the same occurrence. The reader saves the current page locally.
+If the browser blocks storage, you can still read and look up words. The reader
+warns you when it cannot save your place.
 
-The footer keeps Previous, Page, Next and Show controls available while reading.
-Select the page number to jump. Open **Show controls** to browse, search, open
-Vocabulary or switch between the Mushaf and **Aayah view**. Aayah view uses
+Tap the page margin to show or hide the floating controls. Keyboard users can
+Tab to the sliders icon and activate **Show controls**. Use the chevrons to
+turn pages or select the page number to jump. The bottom tray includes **Find**
+for browsing and search, and **Vocabulary** when learning is enabled.
+The top tray lets you switch between the Mushaf and **Aayah view**. Aayah view uses
 larger word buttons and supports Up and Down within an aayah. Switching layouts
 retains the selected passage and word. **Reading settings** contains the layout
-and highlighting controls, coverage and account links.
+and highlighting controls and page coverage.
 
 Word details link to the QUL translation source and licence. Release of uses
 that depend on permission is tracked in [#204](https://github.com/usmaanalii/personal-tools/issues/204).
@@ -36,9 +59,9 @@ Storybook's **Prototypes / Quran vocabulary** includes the focused reader,
 Aayah view, Reading settings, Word details, Find, chapter browsing, sign-in and Vocabulary.
 The examples use local pages and sample glosses.
 
-The Prototype home, Mushaf lab and vocabulary preview link to the dedicated
-`/sign-in/` entry. In the vocabulary reader, reveal the controls and open
-**Reading settings** to reach sign-in. Sign-in from the word panel preserves the
+The Prototype home, Mushaf Reader and vocabulary preview link to the dedicated
+`/sign-in/` entry. In the vocabulary reader, reveal the controls and select
+**Sign in**. Sign-in from the word panel preserves the
 exact word and offers **Back to the word**. Google and email use the existing
 Quran callback. After signing in, use the word panel to explicitly mark the word as known.
 
@@ -50,9 +73,9 @@ a new learning occurrence. If a newer change prevents undo, the reader explains
 what happened and refreshes the word's status. Progress also refreshes when the
 reader regains focus.
 
-**Reading settings** shows the known and verified counts alongside the percentage
-of verified words confirmed as known. It reports occurrences whose identity
-could not be verified. Coverage is unavailable
+**Reading settings** shows how many word occurrences on the page are known,
+verified and unverified. The coverage percentage divides known occurrences by
+all occurrences on the page, including unverified ones. Coverage is unavailable
 when no words can be verified or the status request fails.
 
 Open **Vocabulary** from the reading controls, or visit
@@ -60,7 +83,9 @@ Open **Vocabulary** from the reading controls, or visit
 learned identities and shows each word with the English meaning at its original
 occurrence. Use **Load more words** to continue through the current view. Open
 the origin link to see that word in the QUL reader. This visit leaves your saved
-reading page in place. Search in Arabic or English and switch between
+reading page in place. **Back to Vocabulary** returns to the filtered library
+when the browser supplies the original library address, even after you move
+to another word. Search in Arabic or English and switch between
 **Recent**, **By surah** and **By root**. Open **Sort and filter** to change
 the order or narrow the list by original Surah, grammatical type or exact
 Arabic root. In **Sort and filter**, use **Grammar matching** to switch from the
@@ -85,6 +110,12 @@ Words without a verified root have their own group. Words whose annotations are
 temporarily unavailable stay visible in linguistic searches and appear in a
 separate root group. The endpoint serves private results with `Cache-Control: no-store`.
 
+Use `client.getLibraryPage({ limit: 20 }, signal)` to read recent words with
+chapter options and annotation status. Pass the same filters and the returned
+`cursor: page.nextCursor` for another page when the cursor is non-null. The
+client supplies the default sort. The HTTP route still supports ordinal pages
+for older clients that send only a limit or cursor.
+
 The reader and library use the learning feature flag and authenticated
 `v1/me/learned-words` routes. Apply the search migrations and load the private
 catalogue and QUL annotations before deploying the Edge Function. Verify the search route before
@@ -99,17 +130,17 @@ Learning requires the vocabulary Edge Function and its private source files.
 See the [vocabulary identity guide](../../docs/architecture/quran-vocabulary-identities.md)
 for local setup and the data publication requirements.
 
-The Supabase connection page adopts the workspace's shared light tokens and owned Button. Its direct public Edge Function call, JSON response, local loading/error states and retry action remain app-owned. The shared guide is in [`docs/style-guide`](../../docs/style-guide/README.md). The Vite integration scans shared UI sources; `pnpm --filter prototype build` verifies its production CSS. No private credentials belong in `VITE_*` variables.
+The homepage groups the Mushaf Reader, Quran reader, Quran Vocabulary, Recitation Book and Study Library under **Prototypes**. **Developer tools** links to data coverage and Storybook. Build the complete directory with `pnpm build:pages` and serve it with `node apps/prototype/tests/infrastructure/serve-dist.mjs`.
 
-A React and Vite app with separately addressable pages: the homepage (`/`), Quran reader (`/quran/`), word availability (`/quran-word-availability/`), Qur’an data coverage (`/quran-data-coverage/`), and Supabase demo (`/supabase/`). The reader loads chapters and paginated Arabic verses with the English translation by M.A.S. Abdel Haleem through the Supabase `quran` Edge Function. Bookmarks last for the current session; audio and reading progress are not connected. The Pages workflow publishes frontend changes from `main`.
+The reader loads chapters and paginated Arabic verses with the English translation by M.A.S. Abdel Haleem through the Supabase `quran` Edge Function. Bookmarks last for the current session; audio and reading progress are not connected. The Pages workflow publishes frontend changes from `main`.
 
 The homepage and lazy-route loading shells use shared typography, surfaces, focus and spacing. Navigation cards have larger text and use the default guide without Quran-specific decoration. Each loading shell names its destination, announces progress with a polite status and links back to the homepage. The route-specific loading text is unchanged. Ordinary presentation uses Tailwind in each component. `src/app/styles.css` generates utilities once for the app, excluding test and story sources. The shared shell utility classes apply the document baseline only while a prototype shell is mounted. Prototype layouts and content remain app-owned. No dependencies or configuration values were added for #27.
 
-Storybook’s **Prototypes** group has one entry per prototype URL, including the legacy Quran.com Mushaf route when available. **Themes** contains foundations, shared components and presentation examples.
+Storybook’s **Prototypes** group includes live page links and examples of reader and study states. **Themes** contains foundations, shared components and presentation examples.
 
 The Quran reader opens in **Read**. **Search** accepts chapter and verse references such as `1:3`. It also finds Arabic and English text across the chapters available in the reader, including all 114 chapters in production. Selecting a result opens the verse in Read, focuses it and briefly highlights it. **Chapters** contains chapter search, and **Bookmarks** lists saved chapters and verses. Navigation stays at the top on all screen sizes. Read uses the document scroll and keeps the chapter heading compact. Page and chapter controls, translation credits, the word-source legend and source links follow the verses.
 
-Arabic search shows a matching aayah total when the reader has complete coverage and the provider's page data supports the count. Limited and unknown coverage are identified in Search. A page without readable results can still offer **Next results**. The reader highlights verified whole Arabic words or phrases in the original Uthmani text. Keyboard focus moves to the results region when advancing a page.
+Search accepts up to 100 characters after trimming spaces at either end. Arabic search shows a matching aayah total when the reader has complete coverage and the provider's page data supports the count. Limited and unknown coverage are identified in Search. A page without readable results can still offer **Next results**. The reader highlights verified whole Arabic words or phrases in the original Uthmani text. Keyboard focus moves to the results when advancing a page or retrying a search.
 
 All four views share the static `/quran/` entry point. Switching to Chapters or Bookmarks and back preserves the selected chapter, page and scroll position. Search retains its query, results and scroll position during the current visit. Selecting a chapter opens its first page. Selecting a saved verse opens its page and focuses the verse's bookmark control. The browser's Back and Forward buttons traverse page visits. A fresh load or refresh starts in Read at the first available chapter. Search and bookmarks belong to the current reader visit.
 
@@ -129,9 +160,9 @@ pnpm --filter prototype build:preview
 pnpm --filter prototype test:e2e
 ```
 
-For both the Quran reader and Supabase demo, copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Both are public browser configuration; never use a secret or service-role key. Vitest uses `.env.test` and MSW responses.
+For the Quran reader, copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Both are public browser configuration; never use a secret or service-role key. Vitest uses `.env.test` and MSW responses.
 
-`src/app/supabase-config.ts` reads those two values for Quran content and search. The Quran reader and Supabase demo share the same validated chapter catalogue request.
+`src/app/supabase-config.ts` reads those two values for Quran content and search.
 
 Grammar in #19 uses the recorded published website/application-use grant.
 `build` and the Pages build enforce its publication record.
@@ -140,19 +171,11 @@ Grammar and dictionary data are packaged separately for the backend. See the sou
 [provenance and publication record](data/quran/README.md).
 
 Lane imports require Python 3. Browser checks also require Deno 2.9.6, already used by the backend checks.
-Playwright starts the actual local Quran function on port 8000 with empty provider credentials and restricted permissions.
-It builds the frontend against that local URL; verse/provider responses remain fixtures and dictionary requests use the real local route.
+Playwright starts the local Quran function on port 8000. Its [provider fixture](tests/infrastructure/serve-reader.mjs)
+uses test credentials and the pinned word snapshot for chapters 1 and 2. Verse pages remain browser fixtures.
+Word requests go through the local occurrence handler, preview morphology and bundled dictionaries.
 
-The app moved from `apps/playground` to `apps/prototype`. Use
-`pnpm --filter prototype` for app commands. Published paths still use
-`/personal-tools/`. The reader keeps its existing `playground-auth:` storage
-key so returning readers can use their saved session. It continues to send
-`app: 'playground'` for account deletion until the hosted `prototype` callback
-flow is verified. Retire that request value only after supported clients have
-migrated and the hosted flow has been verified. The existing session key and
-Storybook story IDs containing `playground` are compatibility identifiers for
-saved sessions and published links; retain them unless a migration preserves
-those consumers.
+Run app commands with `pnpm --filter prototype`. Published paths use `/personal-tools/`. The account session and deletion callback identifiers must match the hosted authentication service.
 
 ## Privacy Policy and Terms of Use
 
@@ -175,10 +198,10 @@ details out of local test fixtures and tracked files.
 
 ## Quran.com source
 
-The published Quran.com edition serves all 604 pages. Existing Quran.com lab links open the shared layout with Quran.com selected.
+The published Quran.com edition serves all 604 pages.
 On 11 December 2026, Playwright opened page 302 directly, selected word
 `18:75:1`, then navigated to page 604 and verified it after a reload.
-[Live lab](https://usmaanalii.github.io/personal-tools/quran-com-mushaf/)
+[Read the Quran.com edition](https://usmaanalii.github.io/personal-tools/mushaf/?source=quran-com)
 · [Pages verification](https://github.com/usmaanalii/personal-tools/actions/runs/48741163777/job/149836214614)
 · [Backend verification](../../supabase/functions/README.md#qurancom-mushaf-full-edition)
 
@@ -194,7 +217,7 @@ for the production Quran Foundation credentials, run these commands from the
 repository root.
 
 ```sh
-VITE_QURAN_COM_MUSHAF_PREVIEW=true pnpm --filter prototype build:preview
+pnpm --filter prototype build:preview
 QF_PRODUCTION_CLIENT_ID="$(security find-generic-password -s QF_PRODUCTION_CLIENT_ID -w)" \
 QF_PRODUCTION_CLIENT_SECRET="$(security find-generic-password -s QF_PRODUCTION_CLIENT_SECRET -w)" \
 python3 apps/prototype/scripts/quran-com-mushaf/preview.py
@@ -203,7 +226,7 @@ python3 apps/prototype/scripts/quran-com-mushaf/preview.py
 Open `http://127.0.0.1:5186/personal-tools/mushaf/?source=quran-com` to read the preview.
 The Python server listens only on loopback. It uses the authorised
 `content.quran.read` scope, holds the page and WOFF2 in memory, and supplies
-them at `page-1.json` and `page-1.woff2` beside the lab's HTML. Restart the
+them at `page-1.json` and `page-1.woff2` under `mushaf/`. Restart the
 server to acquire fresh source assets. Supply credentials only to the preview
 process.
 
@@ -219,14 +242,7 @@ retry. Use the local preview to check the real data and font. Hosting
 real provider data requires an authorised Content Sync delivery and refresh
 path under the [Quran Foundation developer terms](https://api-docs.quran.foundation/legal/developer-terms/).
 
-The opt-in Pages build includes the legacy Quran.com static entry. Run
-`VITE_QURAN_COM_MUSHAF_PREVIEW=true pnpm test:pages --grep 'opens the legacy Quran.com link'`
-against that build to verify the alias, browser history and refresh. After
-publishing the full edition, use the live Pages check to verify that Quran.com
-opens page 302 and retains page 604 after refresh.
-
-For a hosted preview, build with `VITE_QURAN_COM_MUSHAF_PREVIEW=true` and set
-`VITE_QURAN_COM_MUSHAF_HOSTED_URL` to the deployed
+For a hosted preview, set `VITE_QURAN_COM_MUSHAF_HOSTED_URL` to the deployed
 `/functions/v1/quran-com-mushaf/pages/1` URL. The URL is public configuration. The
 reader loads numbered pages from that Edge Function and verifies the font
 downloaded from Quran Foundation's CDN. Keep the default Pages build in use
@@ -246,13 +262,12 @@ For the full edition, set the hosted URL to `/functions/v1/quran-com-mushaf/page
 after the backend has published all 604 pages. The reader then supports previous
 and next controls, a page number field, and direct links such as `?page=302`.
 It loads the requested page and the matching font and checks the font's SHA-256
-before showing the words. A failed page or font load offers a retry. New builds
-resolve the old page-one setting to the numbered endpoint.
+before showing the words. A failed page or font load offers a retry.
 [Full-edition backend setup](../../supabase/functions/README.md#qurancom-mushaf-full-edition)
 
-## Mushaf layout lab
+## Mushaf Reader
 
-The lab opens at `/personal-tools/mushaf/` on the default Vite base. It defaults
+The reader opens at `/personal-tools/mushaf/` on the default Vite base. It defaults
 to page 1 of the 604-page Tarteel / QUL QCF V2 (1421H print) layout. The source
 picker also offers Quran.com. Source and page are shareable URL parameters, such
 as `?source=quran-com&page=302`. When the selected source does not cover the
@@ -272,21 +287,18 @@ with the available width and the reader scrolls vertically through the page.
 The source's line breaks and relative word positions remain unchanged.
 The reader requests only the chosen page and its font.
 
-Tailwind owns the app’s presentation, including viewport-safe reader navigation
-and Arabic word target states. These styles remain with the rendering code:
+The Tailwind classes in `src/features/mushaf/mushaf-page.tsx` size the sheet
+and its lines relative to the container. They isolate the direction of each
+glyph and display the provider’s glyph string separately from the accessible
+word text. The 1441H edition preserves significant whitespace, uses its own
+opening-page proportions and offsets, and omits the printed page number on
+the first two pages. See the [1441H reference](https://tawheedtech.com/quran-downloads/files/previews/madinah-hafs-1441/juz-01.webp).
 
-- `src/features/mushaf/mushaf.css` ties the sheet height, width limit, line pitch
-  and padding to container width. It also isolates glyph direction and renders
-  the provider glyph string independently of the accessible word text.
-- `src/features/mushaf/quran-foundation-layout.css` retains the 1441H opening-page
-  ratio, heading and line offsets, and significant whitespace in Foundation
-  glyph strings. The 1441H opening pages omit the on-sheet page number,
-  consistent with the layout documented against the [1441H reference](https://tawheedtech.com/quran-downloads/files/previews/madinah-hafs-1441/juz-01.webp).
 - The renderer sets the registered page font and the size measured from the
   widest line at runtime. It supplies line padding and word gap from the same
   inputs used by the fit calculation.
-- The shared Arabic presentation module loads Noto Naskh Arabic in the reader,
-  the word availability prototype and their stories. If the font request fails,
+- The shared Arabic presentation module loads Noto Naskh Arabic in the reader
+  and its stories. If the font request fails,
   the controls and text still render with the serif fallback.
 
 Use QUL's signed-in download flow to get the
@@ -374,7 +386,7 @@ export function ReadingPanel() {
 The default source is QUL's 1421H layout. For the independent 1441H Quran
 Foundation edition, create one source per delivery configuration and reuse it
 across renders. The source resolves the same approved delivery configuration
-as the Quran.com lab.
+as the Mushaf Reader.
 
 ```tsx
 import { useState } from 'react'
@@ -409,7 +421,7 @@ export function FoundationReadingPanel() {
 
 QUL supports pages 1–604. Its `pageCount` and `validPage` exports support page
 pickers. Check `source.pageCount` before offering Foundation navigation. The
-local preview and the hosted legacy URL support page 1. The hosted
+local preview supports page 1. The hosted
 `/pages/1` URL enables pages 1–604. See [Quran.com source](#qurancom-source)
 for local assets, authorised hosting and release gates. The same page number
 can have different physical line membership, glyphs and dimensions across
@@ -428,7 +440,7 @@ mounted word button by reference for focus restoration; unmounting reports
 
 The optional `children` slot layers a background control beneath the lines.
 Set `onRetry` to move focus to a stable surrounding control when requested,
-as in the Quran.com lab. Navigation, gestures, viewport constraints and word
+as in the Mushaf Reader. Navigation, gestures, viewport constraints and word
 details belong to the surrounding prototype.
 
 The default QUL source resolves `qul/` under the Vite app base. Pass
@@ -446,10 +458,7 @@ including while another reader remains open. The CDN font follows browser
 caching rules and is verified against the current projection's expected digest
 on each read. Retry fetches the selected projection and refreshes its font.
 
-The **Mushaf interaction lab** is available locally from Prototype or at
-`/personal-tools/mushaf-interaction/` with the default base. It shows how to
-own selection outside the renderer. Activate two words, toggle either one off,
-or use **Clear highlights**. **Themes / Components / MushafPage** in Storybook includes
+**Themes / Components / MushafPage** in Storybook includes
 edition page controls, opening pages, embedded readers, highlights, loading,
 retry and a generated **Docs** page with the public prop reference. The
 **Foundation adapter fixture and QUL** story compares both adapters side by
@@ -462,25 +471,47 @@ Prototype's published pairs with the catalogue.
 
 ## Recitation Book
 
-Open `/quran-hifz/` under the configured Prototype base path. The sample book opens on the weekly calendar, where each due or overdue cell leads to Review marks. Progression shows the consolidation and interval columns. Mistake history opens the selected page’s practice when a review has enough events. Use New page below the calendar to try starting a page.
+Open `/quran-hifz/` under the configured Prototype base path. Sign in through **Page menu** and choose **New page**. Select QUL 1421H or Quran Foundation 1441H and enter the page number. Check the printed boundaries or edit the first and last aayah in `surah:aayah` form. A passage can cross a page or surah boundary and must include part of the selected page.
 
-The route uses an in-memory sample ledger. Reloading resets it. Its dates cover memorisation, six daily recitations and the start of stage 1–1. See [the Design History record](quran-hifz/design-history/recitation-book-ledger/decision.md) for the scope of the sample and the rendered examples.
+**Start today** uses the local date when you press the button. If the reader cannot confirm the save, it locks the submitted range. **Retry save** sends the same passage and date, even after midnight. To change the range, go back to **Today** and start a new entry.
+
+The calendar selects the saved entry. When the same passage appears twice, its start date distinguishes the two rows for screen readers. Open the same account on another device to see the weekly calendar. Select a page to inspect its passage or choose a memorisation date to revisit an earlier week.
+
+Use **Next week** and **Previous week** to follow a passage. Recite daily on days 2–7. Day 8 starts 1–1 with a rest day. The calendar shows each reading and rest day through 1–9, ending on day 76. **Next due** includes today if the reading is still outstanding.
+
+**Recitations** lists every reading due today or overdue, even on a rest day. If you miss Monday, Tuesday shows both readings for the same passage. Completing either one leaves Wednesday’s schedule unchanged.
+
+Enter a mistake count or leave it blank for zero, then choose **Complete**. The calendar returns to the passage and shows the count and local completion date under the original scheduled date. If the save fails, **Retry save** keeps the count you entered. If the first request already succeeded, the ledger shows the count saved by that request.
+
+Apply the Supabase migrations before deploying. The app uses the existing Prototype account configuration. Each learner can read and add only their own passages in `prototype_hifz_pages` and readings in `prototype_hifz_completions`. QUL reads bundled word references. Set `VITE_QURAN_COM_MUSHAF_HOSTED_URL` for Foundation pages beyond page 1. Edited passages use the Quran Reader chapter catalogue to check the aayah numbers.
+
+The database checks each new passage against the selected edition. Foundation saves require the corresponding page in the [published database edition](../../docs/database/README.md#recitation-book). A local page-one preview alone cannot verify a save.
+
+The calendar calls `listPages(account, signal)` for the signed-in learner. The [enrolment client](quran-hifz/enrolment.ts) reads up to 100 passages at a time in a stable order. It checks each `Content-Range` against the first total before showing the book. A missing count, repeated range or changed total prompts a reload. The browser must be able to read that response header. Use `startPage(account, record)` to save a passage.
+
+Guests and Storybook use a sample ledger that resets on reload. Its weekly calendar links to Review marks. Progression shows the start date of every stage, and Mistake history opens practice. [Design History and rendered examples](quran-hifz/design-history/recitation-book-ledger/decision.md)
 
 Run `pnpm --filter @scratch-pages/ui storybook` and open **Prototypes → Recitation Book** for the six screen examples and the empty, saving, failed save and completed states. Run `pnpm --filter prototype test quran-hifz` for interaction tests. The built Pages artifact can be checked with `pnpm test:pages quran-hifz.e2e.ts`.
 
 ## Study Library
 
-From the QUL Mushaf layout lab, open the page controls and choose **Study this page**. Select a word and choose whether the question is about that word or the whole aayah. **Page notes** lists the private questions linked to the current page. Open **Library** to save an unlinked question or filter saved questions.
+From the QUL Mushaf Reader, open the page controls and choose **Study this page**. Select a word and choose whether the question is about that word or the whole aayah. **Page notes** lists the private questions linked to the current page. Open **Library** to save an unlinked question or filter saved questions.
 
 Sign in with the shared Prototype account to save questions. You can add an answer and one described PNG, JPEG or WebP image up to 256 KiB. A question without an answer shows **Unanswered**. The original question and passage stay attached when you set a display title, favourite it, or add topics and a personal note. **Undo removal** is available in the current view after removal.
 
-Open **Recall** for a short practice session, or choose **Practise this answer** on a saved question. Linked answers use their original Mushaf page. [Recall and session recovery](study-library/README.md#practise-recall)
+If another device changes an answer while you edit it, the editor keeps your draft and blocks the save. Copy your changes, choose **Cancel edit**, then reopen the editor to compare them with the latest answer.
+
+When you replace an image in an import preview, the previous attachment is removed. If the new file is invalid, choose another image or save the description alone.
+
+Open **Recall** for a short practice session, or choose **Practise this answer** on a saved question. Linked answers use their original Mushaf page. If the browser cannot load review dates, you can still start a manual session. [Recall and session recovery](study-library/README.md#practise-recall)
+
+Open a saved question to [build a memorisation map or practise a transition](study-library/README.md#memorisation-maps-and-transitions). Maps and transition results stay in this browser for the signed-in account.
 
 Use the usual public `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` settings and apply the Study Library database migration before building or deploying the frontend. Serve the built `study-library/index.html` at the same base path as the other Prototype routes. Use `pnpm --filter prototype test study-library` for the page tests and `supabase test db supabase/tests/database/study-library` for the local database policies. [Private data API](study-library/README.md)
 
 ## Adding a prototype route
 
-Use [Mushaf Interaction](mushaf-interaction/) as the pattern. Create a
+Use [Qur’an data coverage](quran-data-coverage/) as the pattern. Create a
 `<route>/index.html` beside the page component and its Vitest tests. Keep any
 route-specific hooks, data adapters and fixtures in that folder as needed.
 The HTML entry loads `/src/main.tsx`. Register it in
@@ -505,7 +536,7 @@ Keep the renderer and its shared data and font handling in
 
 Reading is available to guests. Open **Sign in** to use Google or request a sign-in link by email. The browser restores a valid session on reload. Bookmarks belong to the current reading visit. The Quran Edge Function accepts anonymous requests and receives no reader session token.
 
-The Prototype layout supplies the account toolbar to every Prototype page, including the public policies. Storybook runs separately. The toolbar opens **Sign in** at `/sign-in/` for guests and **Profile** at `/profile/` for signed-in readers. The Quran reader places it above the reader controls. Full-page Mushaf readers show it when you tap the reading background or use **Show page controls**. Close the controls or swipe to resume reading. Page input and keyboard-focused controls stay available while in use. The interaction lab keeps its own demonstration instructions. [Mushaf design references](../../docs/design/mushaf-controls/README.md)
+Open **Menu** beside the page title or controls for **Home** and **Sign in** or **Profile**. Narrow screens show a hamburger button named **Page menu**. Phones open a bottom sheet and wide screens open a popover. Choose **Close** or press Escape to return focus to the button. Account pages offer Home only. In the Mushaf Reader, use **Show page controls**. In Quran Vocabulary, use **Show controls**. Storybook runs separately. [Mushaf design references](../../docs/design/mushaf-controls/README.md)
 
 Profile shows the current identity, sign-out and account deletion when enabled. A guest who opens Profile can sign in and return there. The return link on Profile opens the page that led there.
 
@@ -535,19 +566,41 @@ The Pages workflow enables deletion for production builds on `main` and checks t
 
 In the reader, sign in and choose **Delete account**. Send a verification link and open it in the browser that sent it. The link opens the final confirmation. Cancelling invalidates the request. A successful deletion ends the browser session and returns you to guest reading. A pending deletion is shown as pending while the server outcome is unresolved.
 
+If the link is invalid or expired, request a new one from your account. If the original session has ended, sign in and request a new link. If verification is unavailable or you’ve made too many attempts, wait before requesting another link. Only a verified response for the current account opens confirmation.
+
 The reader auth browser tests check the callback at the static Pages path, keyboard focus and dialog fit with HTTP fixtures. For a live check, use disposable accounts and an isolated Supabase project with mail delivery. Verify cancellation, a successful deletion and rejection of the deleted account's old session. Record hosted deletion results in [#113](https://github.com/usmaanalii/personal-tools/issues/113).
 
 ## Quran API setup
 
+New prototypes can import the [Reader client](src/features/quran/quran-api.ts)
+and select only the content they display. Pass an `AbortSignal` with each read.
+
+| Call                                                                     | Result                                                                |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `getVersePage({ chapter: 2 }, signal)`                                   | First page of text, translation, attribution and the next page number |
+| `getVersePage({ chapter: 2, page: 3, include: ['words'] }, signal)`      | Verse text with word data when available                              |
+| `getWordOccurrence(reference, signal)`                                   | One word and its attributed translation status                        |
+| `getWordOccurrence(reference, signal, { include: ['grammar', 'lane'] })` | One response with independently reported grammar and Lane results     |
+
+Use a reference such as `{ chapter: 2, verse: 1, position: 1 }`. Request
+`mufradat` independently or alongside the other sections. Each dictionary
+returns its own lookups. To continue a Lane page, pass `include: ['lane']`,
+`laneLookup` and the non-null `laneCursor` from that result's `lookup` and
+`nextCursor`. Keep the same reference. The client never follows these
+continuations automatically. Read each section’s status before using its data.
+The existing interactive Reader uses `getVerses` for its full set of indicators.
+
 The browser uses `/functions/v1/quran-reader/v3` on `VITE_SUPABASE_URL`. It loads the `/chapters` catalogue and reads up to 20 verses per page from `/chapters/{chapter}/verses`. The reader requests words, grammar and dictionary availability with `include=words,grammar,lane,mufradat`. Opening a saved verse restores its page. Translation text and attribution come from the verse page response.
 
-The reader and vocabulary Find screen use `/search`. Search addresses retain the query and opaque continuation. Retrying an expired continuation starts the search from the first results page. The vocabulary library requests grammar from the canonical word occurrence route. Lane and Mufradāt articles load from their paginated dictionary routes when their tabs open.
+The reader and vocabulary Find screen use `/search`. Search addresses retain the query and opaque continuation. Retrying an expired continuation starts the search from the first results page. The vocabulary library requests grammar from the canonical word occurrence route.
 
 The reader shows three circles under each selectable Arabic word. Their order is always Corpus, Lane and Mufradāt from left to right. A filled circle indicates Corpus analysis (including grammar-only analysis) or one or more indexed dictionary matches. A hollow circle can mean a missing match, unknown coverage or a temporary source failure. When the verse response omits availability, the circles are hollow and the word’s accessible description says availability was not reported. Otherwise, the description gives the status for each source.
 
-The indicators use the optional [word source availability](../../supabase/functions/quran-reader/README.md#word-source-availability-46) that comes with the verse page. An indexed match indicates possible content. The word dialog uses the existing grammar payload and requests dictionary articles when their tabs are opened.
+The indicators use the optional [word source availability](../../supabase/functions/quran-reader/README.md#word-source-availability-46) that comes with the verse page. An indexed match indicates possible content. The word dialog opens with the existing grammar. Opening either dictionary tab requests the first Lane and Mufradāt results together for that occurrence. Switching tabs reuses the response.
 
-The **Quran word availability** Prototype page (`/quran-word-availability/`) shows one filled or hollow circle per source on captured Arabic verses. It runs offline using v13 verses responses. See the [design decision and verification](quran-word-availability/word-availability-review.md) for the sample provenance and how the prototype maps availability.
+**Load more** follows the selected dictionary’s cursor, then advances to its next lookup. A retry requests only that dictionary. If a cursor expires, the reader replaces that dictionary’s results from its first page. Prototypes that already have an exact root or lemma can still use the standalone dictionary routes.
+
+See the [design record](src/app/design-history/reader-interactions/decision.md) for the source indicators and the alternatives considered.
 
 ## Qur’an data coverage
 
@@ -555,7 +608,7 @@ Open `/quran-data-coverage/` under the Prototype base path. The lookup uses the 
 
 Word form lookup uses NFC, removes tatweel and Arabic marks U+064B–U+0652, and collapses whitespace. It preserves hamza, weak letters, alif wasla, and the source spelling in results. Root lookup uses NFC and exact root spelling. Dictionary selection uses the exact imported lemma and root, with an explicit lemma override taking precedence even when empty.
 
-**Load more occurrences** continues the submitted word lookup, even if you edit the form. A failed continuation leaves the displayed positions available. Retry the same page or use **Restart lookup** to fetch the first page again. Submitting the form starts a new lookup.
+**Load more occurrences** continues the submitted word lookup, even if you edit the form. If the next page fails, repeats a position or conflicts with the reported total, the earlier positions stay visible. Retry the same page or use **Restart lookup** to fetch the first page again. Submitting the form starts a new lookup.
 
 For local lookup, run `pnpm --filter prototype exec node scripts/quran-data/coverage-index.mjs ../../supabase/functions/quran-reader/coverage-data` from the workspace root. Generate Lane and Mufradāt indexes with `pnpm --filter prototype lane:data` and `pnpm --filter prototype mufradat:data`. Start the local Quran function with permission to read those generated assets. Point `VITE_SUPABASE_URL` at the local function gateway and allow the browser origin through `QF_ALLOWED_ORIGINS`. The lookup uses pinned data and requires no Foundation credentials.
 
@@ -563,7 +616,7 @@ The lookup is for noncommercial use. See the source notices on the page and the 
 
 The reader uses the Quran Foundation environment selected by the Supabase `quran-reader` function. Store both credential pairs in Supabase Edge Function secrets. Pre-live includes Al-Fatihah and Al-Baqarah. Once Quran Foundation approves production Content API access, change `QF_ENV` and redeploy `quran-reader`. The browser uses the same URL in both environments. Follow the [setup, switch and rollback instructions](../../supabase/functions/quran-reader/README.md#production-access).
 
-The Pages workflow verifies `quran-reader` before publishing the frontend from `main`. After publication, verify the reader and a word lookup against the deployed `quran-reader/v2` URL. For local function development, copy `supabase/functions/.env.example` to the gitignored `.env`, populate the credentials, and configure the frontend public Supabase values for your local project. Explicitly configure `QF_ALLOWED_ORIGINS` for local browser origins; the hosted default only permits `https://usmaanalii.github.io`.
+The Pages workflow verifies `quran-reader` before publishing the frontend from `main`. After publication, verify the reader and a word lookup against the deployed `quran-reader/v3` URL. For local function development, copy `supabase/functions/.env.example` to the gitignored `.env`, populate the credentials, and configure the frontend public Supabase values for your local project. Explicitly configure `QF_ALLOWED_ORIGINS` for local browser origins. The hosted default only permits `https://usmaanalii.github.io`.
 
 See the [Quran function README](../../supabase/functions/quran-reader/README.md) for the API contract, security controls, limitations, and deployment verification. Without configuration or during upstream failures, the reader shows a retryable error; it never substitutes sample verses. The translation is rendered as plain text with attribution; formatting and footnote markers are removed. Quranic text opts out of browser translation. Audio controls are disabled until playback is implemented, and the chapter shortcut does not claim saved reading progress.
 
@@ -597,8 +650,7 @@ migration adds the exact `@radix-ui/react-dialog` 1.1.23 runtime dependency to
 for compatibility, bundle impact and revert details. Backend version 6 was
 deployed on 2026-11-01 with the existing server-side credentials. Live checks
 verified all 7 Al-Fatihah verses and Al-Baqarah pages 1, 2 and 15, including word
-positions, English glosses, transliteration, translation attribution, legacy
-responses and CORS. Pages publishes the frontend through the approved push;
+positions, English glosses, transliteration, translation attribution and CORS. Pages publishes the frontend through the approved push;
 the deployment smoke checks real word details after publication. An older
 backend remains usable but supplies whole-verse reading only. Full-Quran
 coverage still needs production access. See the [backend rollout checklist](../../supabase/functions/quran-reader/README.md#word-data-addition-18).
@@ -729,7 +781,6 @@ When a page suite needs a split, name each file `<page>.<domain>.test.tsx` and k
 - `tests/prototypes/quran/loading-layout.e2e.ts` checks reduced motion and the position of the verse region as scripture loads.
 - `tests/prototypes/quran/mobile-reading-space.e2e.ts` checks visible scripture at 320×568, document scrolling, scroll restoration at narrow and desktop widths, saved-verse focus and the start of the next word's analysis. Physical software keyboard and safe-area behaviour require device testing.
 - `tests/prototypes/quran/dictionary-browser.e2e.ts`: scrolling an entry returned by the actual local Deno dictionary while the selected word and verse context remain visible, then returning focus on close. Query mapping and source URL details are covered by Vitest.
-- `tests/prototypes/supabase/demo.e2e.ts`: direct loading, refresh, navigation back to the homepage and keyboard entry through its second destination.
 
 If Deno is unavailable, build the preview assets with the environment values from `playwright.config.ts`. Run only `word-dialog-browser.e2e.ts` with a temporary Playwright config that starts `node tests/infrastructure/serve-dist.mjs`. Keep the usual base URL and browser profiles. This verifies dialog continuity, focus and viewport fit with fixture responses. The dictionary journey still requires Deno.
 
@@ -745,7 +796,7 @@ The browser tests intercept Quran reader and coverage requests at that URL.
 
 Find Pages browser artifacts in `pages-test-results/` and deployment smoke artifacts in `smoke-test-results/`, relative to the Prototype app. Each browser suite clears its own output directory when it starts.
 
-The reader page, private components, hooks, stories, fixtures and page integration tests live beside `quran/index.html`. The Data Coverage route shares the Quran client, and Word Availability shares the Quran stylesheet, both under `src/features/quran/`.
+The reader page, private components, hooks, stories, fixtures and page integration tests live beside `quran/index.html`. The Data Coverage route shares the Quran client under `src/features/quran/`.
 
 `use-reader-bookmarks.ts` owns the saved chapter and verse lists for the reader session. `use-reader.ts` owns chapter and verse loading and the reading position. The reader page handles focus and scroll when opening a saved verse.
 
@@ -755,11 +806,8 @@ Tests follow the same ownership as source code:
 src/app/app.test.tsx                         # shared homepage/routing
 quran/*.test.tsx                             # reader page integration
 src/features/quran/*.test.ts                 # shared Quran client contract
-quran-word-availability/*.test.tsx           # availability preview integration
 quran-data-coverage/*.test.tsx               # data coverage preview integration
-supabase/*.test.tsx                          # demo page integration
 tests/prototypes/quran/                      # reader E2E, deployment smoke and content fixture
-tests/prototypes/supabase/                   # demo E2E and deployment smoke
 tests/infrastructure/                       # static server, launcher and HTTP integration check
 ../../supabase/functions/<function>/tests/  # backend-owned API contracts
 ```
@@ -774,7 +822,7 @@ Run against an existing deployed website, including its base prefix and trailing
 PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm --filter prototype test:smoke
 ```
 
-The `*-deployment.e2e.ts` files alongside each prototype’s E2E tests open the actual deployed Quran reader, confirm content and translation load after refresh, and load the live chapter catalogue through the Supabase demo. They run on desktop and mobile Chromium without replacing HTML, assets or backend responses. They do not build or deploy anything, and do not repeat detailed pagination/bookmark behavior. Loopback HTTP URLs are accepted for testing an already-served production build configured against real services. The Playwright workflow accepts the same root URL through its optional manual `deployment_url` input.
+The `*-deployment.e2e.ts` files alongside each prototype’s E2E tests open the actual deployed Quran reader, check the live chapter catalogue and confirm content and translation load after refresh. They run on desktop and mobile Chromium without replacing HTML, assets or backend responses. They do not build or deploy anything, and do not repeat detailed pagination/bookmark behavior. Loopback HTTP URLs are accepted for testing an already-served production build configured against real services. The Playwright workflow accepts the same root URL through its optional manual `deployment_url` input.
 
 ## Deployment
 
@@ -853,7 +901,7 @@ The Pages workflow publishes the #44 reader after the approved push.
 
 ## Default-guide adoption (#28)
 
-Home, route-loading shells, the connection demo and the Quran interface use the shared default guide. Verse toolbar and word-dialog actions use the owned Button, including its 44px action size and focus treatment. Latin translations use the shared 16px body font. Quran text retains Noto Naskh Arabic, shaping and its existing line layout. `VerseView` owns app-local verse presentation. The reading module owns chapter requests, bookmarks and pagination; the word-dialog module owns focus restoration.
+Home, route-loading shells and the Quran interface use the shared default guide. Verse toolbar and word-dialog actions use the owned Button, including its 44px action size and focus treatment. Latin translations use the shared 16px body font. Quran text retains Noto Naskh Arabic, shaping and its existing line layout. `VerseView` owns app-local verse presentation. The reading module owns chapter requests, bookmarks and pagination; the word-dialog module owns focus restoration.
 
 Storybook shows that same verse view stacked and with a parallel translation on wider canvases. The examples share data and actions; they introduce no production layout switcher. The catalogue also demonstrates an optional semantic theme without changing the production default. There are no new environment variables or dependencies.
 

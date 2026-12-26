@@ -38,22 +38,35 @@ export function buildResourceRequest(
 }
 
 export function createTestLearningEndpoint({
+  timeoutMs,
+  loadIndex,
+  loadMeanings,
   meanings = { [occurrence]: 'the Book' },
   entries = { [occurrence]: identity },
 }: {
   readonly meanings?: Readonly<Record<string, string>>
+  readonly timeoutMs?: number
+  readonly loadIndex?: Parameters<
+    typeof createVocabularyLearningEndpoint
+  >[0]['loadIndex']
+  readonly loadMeanings?: Parameters<
+    typeof createVocabularyLearningEndpoint
+  >[0]['loadMeanings']
   readonly entries?: Readonly<Record<string, string>>
 } = {}) {
   return createVocabularyLearningEndpoint({
+    ...(timeoutMs !== undefined && { timeoutMs }),
     supabaseUrl,
     publicKey: 'test-public-key',
     serviceRoleKey: 'test-service-key',
     allowedOrigins: ['https://reader.example'],
-    loadIndex: async () => ({
-      identityVersion: vocabularyIdentityVersion,
-      entries,
-    }),
-    loadMeanings: async () => meanings,
+    loadIndex:
+      loadIndex ??
+      (async () => ({
+        identityVersion: vocabularyIdentityVersion,
+        entries,
+      })),
+    loadMeanings: loadMeanings ?? (async () => meanings),
   })
 }
 

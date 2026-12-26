@@ -1,8 +1,9 @@
-import '../vocabulary-type.css'
+import { vocabularyTypeClassName } from '../vocabulary-type'
+import { PrototypePageMenu } from '../../src/app/prototype-layout'
 import { SearchPanel } from '../../quran/search-panel'
 import { getLibraryOrigin } from '../library/library-origin'
 import { vocabularyReaderPath } from '../paths'
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, type Ref, useEffect, useRef, useState } from 'react'
 import { useChapters } from '../../quran/use-reader'
 import { ChapterRequestStatus } from '../../quran/chapter-browser'
 import { SearchPageQuerySchema } from '@scratch-pages/api-contracts/quran-search'
@@ -15,6 +16,35 @@ function getVerseHref(chapter: number, verse: number) {
   const ayah = `${chapter}:${verse}`
   const { page } = getLibraryOrigin(`${ayah}:1`)
   return `${vocabularyReaderPath}?${new URLSearchParams({ page: String(page), ayah })}`
+}
+
+export function SearchPage({
+  heading,
+  children,
+}: {
+  readonly heading?: Ref<HTMLHeadingElement>
+  readonly children: ReactNode
+}) {
+  return (
+    <main
+      className={`${prototypeShellClassName} ${vocabularyTypeClassName} mx-auto min-h-dvh max-w-2xl bg-ui-background px-4 py-8 text-ui-foreground sm:px-6`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <AccountLink href={vocabularyReaderPath} variant="outline">
+          Back to reader
+        </AccountLink>
+        <PrototypePageMenu />
+      </div>
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className="mt-6 mb-4 font-ui-heading text-3xl font-bold"
+      >
+        Search Quran
+      </h1>
+      {children}
+    </main>
+  )
 }
 
 export default function VocabularySearch() {
@@ -61,19 +91,7 @@ export default function VocabularySearch() {
       ? getAayahRangeError(reference.chapter, state.chapters)
       : undefined
   return (
-    <main
-      className={`${prototypeShellClassName} vocabulary-type mx-auto min-h-dvh max-w-2xl bg-ui-background px-4 py-8 font-ui-body text-ui-foreground sm:px-6`}
-    >
-      <AccountLink href={vocabularyReaderPath} variant="outline">
-        Back to reader
-      </AccountLink>
-      <h1
-        ref={heading}
-        tabIndex={-1}
-        className="mt-6 mb-4 font-ui-heading text-3xl font-bold"
-      >
-        Search Quran
-      </h1>
+    <SearchPage heading={heading}>
       {state.status === 'error' && (
         <ChapterRequestStatus
           message={state.message}
@@ -125,6 +143,6 @@ export default function VocabularySearch() {
             Open {reference.chapter}:{reference.verse} in the reader
           </AccountLink>
         )}
-    </main>
+    </SearchPage>
   )
 }

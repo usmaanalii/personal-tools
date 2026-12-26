@@ -419,7 +419,7 @@ test('sets automatic direction for the search input', async () => {
   expect(input).toHaveAttribute('dir', 'auto')
 })
 
-test('moves focus to search when retrying chapter data', async () => {
+test('focuses the Search Quran heading when retrying chapter data', async () => {
   server.use(
     http.get(
       chapterCatalogueEndpoint,
@@ -617,7 +617,7 @@ test('jumps to the requested page from the Page tab in Find', async () => {
   expect(screen.queryByRole('dialog', { name: 'Find' })).not.toBeInTheDocument()
 })
 
-test('retries a partial search using the same query', async () => {
+test('focuses complete results after retrying the same partial search', async () => {
   const user = userEvent.setup()
   const result = {
     chapter: 1,
@@ -668,4 +668,5 @@ test('retries a partial search using the same query', async () => {
 
   expect(await screen.findByText('1 matching aayah')).toBeVisible()
   expect(query).toHaveValue('mercy')
+  expect(screen.getByRole('region', { name: 'Search results' })).toHaveFocus()
 })

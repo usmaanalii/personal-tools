@@ -4,25 +4,30 @@ import tailwindcss from '@tailwindcss/vite'
 import { mergeConfig } from 'vite'
 import { generateDesignHistory } from './design-history/catalogue.mjs'
 
-const embedded = process.env.STORYBOOK_EMBEDDED_IN_PROTOTYPE === '1'
+const embedded = process.env['STORYBOOK_EMBEDDED_IN_PROTOTYPE'] === '1'
 const designHistory = generateDesignHistory(
   fileURLToPath(new URL('../../../', import.meta.url)),
   fileURLToPath(new URL('./.generated-design-history/', import.meta.url)),
   {
     preview:
       !embedded &&
-      !process.env.CI &&
-      process.env.STORYBOOK_DESIGN_HISTORY_PREVIEW === '1',
+      !process.env['CI'] &&
+      process.env['STORYBOOK_DESIGN_HISTORY_PREVIEW'] === '1',
   },
 )
 
 const config: StorybookConfig = {
+  storySorts: [
+    {
+      order: ['Prototypes', 'Themes', ['Foundations', 'Components']],
+      method: 'alphabetical',
+    },
+  ],
   stories: [
     '../src/**/*.stories.@(ts|tsx)',
-    embedded && process.env.VITE_QURAN_COM_MUSHAF_PREVIEW !== 'true'
-      ? './prototypes/!(quran-com-mushaf).mdx'
-      : './prototypes/*.mdx',
+    './prototypes/*.mdx',
     '../../../apps/prototype/*/*.stories.@(ts|tsx)',
+    '../../../apps/prototype/src/app/*.stories.@(ts|tsx)',
     '../../../apps/prototype/src/features/**/*.stories.@(ts|tsx)',
     ...designHistory,
   ],

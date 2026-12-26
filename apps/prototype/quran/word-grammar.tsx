@@ -81,7 +81,9 @@ export function WordGrammar({
         )}
         {(current.status === 'failed' || current.status === 'loading') && (
           <Button
-            variant="outline"
+            icon="retry"
+            size="compact"
+            variant="ghost"
             className="aria-disabled:cursor-default aria-disabled:opacity-60"
             aria-disabled={current.status === 'loading'}
             onClick={(event) => void load(event.currentTarget)}

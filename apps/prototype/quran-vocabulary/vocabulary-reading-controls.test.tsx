@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { HttpResponse, http } from 'msw'
 import { server } from '../src/test-server'
@@ -18,6 +18,42 @@ import {
 afterEach(resetVocabularyReader)
 
 describe('Vocabulary reader', () => {
+  it.each(['getItem', 'setItem'] as const)(
+    'keeps page one readable and the hint dismissible when storage blocks %s',
+    async (method) => {
+      const user = userEvent.setup()
+      mockPageFontAndGetRegistry()
+      const blocked = vi
+        .spyOn(Storage.prototype, method)
+        .mockImplementation(() => {
+          throw new DOMException('Storage unavailable', 'SecurityError')
+        })
+
+      onTestFinished(() => {
+        blocked.mockRestore()
+        vi.unstubAllGlobals()
+        Reflect.deleteProperty(document, 'fonts')
+      })
+
+      server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+
+      renderAtPath('/personal-tools/quran-vocabulary/')
+      await user.click(
+        await screen.findByRole('button', { name: 'Dismiss word lookup hint' }),
+      )
+
+      expect(
+        await screen.findByRole('region', { name: 'Mushaf page 1' }),
+      ).toBeVisible()
+      expect(
+        screen.queryByRole('button', { name: 'Dismiss word lookup hint' }),
+      ).not.toBeInTheDocument()
+      expect(
+        screen.getByText(/Reading preferences are unavailable/),
+      ).toBeVisible()
+    },
+  )
+
   it('uses one Tab stop for the Mushaf and moves through its words with arrow keys', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
@@ -114,11 +150,12 @@ describe('Vocabulary reader', () => {
     })
 
     server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
-    renderAtPath('/personal-tools/quran-vocabulary/')
+    const { unmount } = renderAtPath('/personal-tools/quran-vocabulary/')
+
     await user.click(
       await screen.findByRole('button', { name: 'Dismiss word lookup hint' }),
     )
-    cleanup()
+    unmount()
 
     renderAtPath('/personal-tools/quran-vocabulary/')
     await screen.findByRole('region', { name: 'Mushaf page 1' })
@@ -128,7 +165,7 @@ describe('Vocabulary reader', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('shows Read, Find and Vocabulary together when opening the reading controls', async () => {
+  it('shows Read in the controls and groups the Find icon and labelled Vocabulary link with paging', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     vi.stubEnv('VITE_QURAN_VOCABULARY_LEARNING', 'true')
@@ -145,17 +182,24 @@ describe('Vocabulary reader', () => {
       await screen.findByRole('button', { name: 'Show controls' }),
     )
 
-    const destinations = within(
-      screen.getByRole('navigation', { name: 'Reading destinations' }),
+    const controls = within(
+      screen.getByRole('region', { name: 'Reading controls' }),
     )
-    expect(destinations.getByRole('button', { name: /^Read$/ })).toBeVisible()
-    expect(destinations.getByRole('button', { name: /^Find$/ })).toBeVisible()
-    expect(
-      destinations.getByRole('link', { name: /^Vocabulary$/ }),
-    ).toBeVisible()
+    const paging = within(
+      screen.getByRole('navigation', { name: 'Page navigation' }),
+    )
+
+    expect(controls.getByRole('button', { name: 'Read' })).toBeVisible()
+    const find = paging.getByRole('button', { name: 'Find' })
+
+    expect(find).toBeVisible()
+    expect(find).not.toHaveTextContent(/\S/)
+    expect(paging.getByRole('link', { name: 'Vocabulary' })).toHaveTextContent(
+      'Vocabulary',
+    )
   })
 
-  it('shows sign-in from Reading settings when page controls are open', async () => {
+  it('shows Home and Sign in in the reading controls', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -166,14 +210,10 @@ describe('Vocabulary reader', () => {
     server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
     renderAtPath('/personal-tools/quran-vocabulary/')
     await screen.findByRole('region', { name: 'Mushaf page 1' })
+
     await user.click(screen.getByRole('button', { name: 'Show controls' }))
 
-    expect(
-      screen.queryByRole('link', { name: 'Sign in' }),
-    ).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Reading settings' }))
-
+    expect(screen.getByRole('link', { name: 'Home' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
 
@@ -302,7 +342,6 @@ describe('Vocabulary reader', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Show controls' }),
     )
-    await user.click(screen.getByRole('button', { name: 'Reading settings' }))
     screen.getByRole('link', { name: 'Home' }).focus()
 
     fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }))

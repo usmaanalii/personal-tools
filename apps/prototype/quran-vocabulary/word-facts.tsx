@@ -22,7 +22,7 @@ export function WordFacts({
   loadGrammar = loadWordGrammar,
 }: {
   readonly word: Word
-  readonly loadGrammar?: (word: Word, signal: AbortSignal) => Promise<Grammar>
+  readonly loadGrammar: typeof loadWordGrammar | undefined
 }) {
   const [open, setOpen] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -84,12 +84,12 @@ export function WordFacts({
           <div className="py-2">
             <dt className="font-semibold text-ui-foreground">Root</dt>
             <dd className="m-0">
-              {!grammar ? (
-                <span role="status">Loading root…</span>
-              ) : grammar.status === 'temporarily_unavailable' ? (
+              {!grammar && <span role="status">Loading root…</span>}
+              {grammar?.status === 'temporarily_unavailable' && (
                 <>
                   <ReaderAlert>The root could not be loaded.</ReaderAlert>
                   <Button
+                    icon="retry"
                     variant="ghost"
                     size="compact"
                     onClick={() => setAttempt((previous) => previous + 1)}
@@ -97,13 +97,16 @@ export function WordFacts({
                     Retry grammar
                   </Button>
                 </>
-              ) : root ? (
+              )}
+              {root && (
                 <bdi lang="ar" dir="rtl" className="text-lg">
                   {root}
                 </bdi>
-              ) : (
-                'No verified root for this word.'
               )}
+              {grammar &&
+                grammar.status !== 'temporarily_unavailable' &&
+                !root &&
+                'No verified root for this word.'}
             </dd>
           </div>
         )}

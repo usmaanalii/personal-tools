@@ -1,26 +1,53 @@
-import './recitation-book.css'
+import { Icon } from '@scratch-pages/ui'
 import { useLayoutEffect, useRef, useState } from 'react'
+import { AccountBook } from './account-book'
+import type { BookAccount } from './enrolment'
 import { MistakeHistory, Practice } from './mistake-history'
 import { ReviewMarks, type SavedReview } from './review-marks'
 import { LedgerProgression } from './ledger-progression'
 import { LedgerCalendar } from './ledger-calendar'
+import { PrototypePageMenu } from '../src/app/prototype-layout'
 import {
   buildPage,
   formatDate,
   marks,
+  pageAayahRanges,
+  type RecitationPageNumber,
   samplePages,
   today,
   weekStart,
 } from './recitation-fixture'
+
+import {
+  backButton,
+  bookTitle,
+  detail,
+  paragraph,
+  primaryButton,
+  subheading,
+  tabButton,
+  viewHeading,
+} from './recitation-styles'
 
 const destinations = ['Today', 'Progression', 'Mistake history'] as const
 
 type Flow =
   | { readonly kind: 'new'; readonly page: 291 | 292 }
   | { readonly kind: 'practice' }
-  | { readonly kind: 'review'; readonly page: number; readonly date: number }
+  | {
+      readonly kind: 'review'
+      readonly page: RecitationPageNumber
+      readonly date: number
+    }
 
 const sampleReview = { page: 291, date: today, marks }
+
+function getOpeningDestination(view: RecitationView) {
+  if (view === 'Practice') return 'Mistake history'
+  if (view === 'Mistake history' || view === 'Progression') return view
+
+  return 'Today'
+}
 
 function getOpeningFlow(view: RecitationView): Flow | undefined {
   if (view === 'New page') return { kind: 'new', page: 291 }
@@ -41,13 +68,42 @@ type RecitationView =
 
 const saveLocally = async () => {}
 
-export function RecitationBook({
-  save = saveLocally,
-  initialView = 'Today',
-}: {
+type SampleProps = {
   readonly save?: () => Promise<void>
   readonly initialView?: RecitationView
+}
+
+export function RecitationBook({
+  accountId,
+  getToken,
+  ...sample
+}: SampleProps & {
+  readonly accountId?: string | undefined
+  readonly getToken?: BookAccount['getToken'] | undefined
 }) {
+  return (
+    <main className="recitation-book relative box-border min-h-dvh [body:has(:is(#root,#storybook-root)>&)]:m-0 ps-[max(clamp(1.75rem,6vw,4rem),calc((100%-53rem)/2))] pe-[max(clamp(0.65rem,3vw,2rem),calc((100%-55rem)/2))] bg-book-paper bg-[image:linear-gradient(var(--color-book-square)_1px,transparent_1px),linear-gradient(90deg,var(--color-book-square)_1px,transparent_1px)] bg-size-[0.75rem_0.75rem] before:pointer-events-none before:absolute before:inset-y-0 before:left-[max(clamp(0.55rem,2.5vw,1.6rem),calc((100%-56rem)/2))] before:border-0 before:border-s-4 before:border-double before:border-book-margin pt-[1.4rem] pb-8 font-[system-ui,sans-serif] leading-normal text-book-ink **:box-border selection:bg-book-wash selection:text-book-mark book-focus:outline-3 book-focus:outline-solid book-focus:outline-offset-2 book-focus:outline-book-mark">
+      <div className="flex items-start justify-between gap-2 font-book-slab">
+        <h1 className={bookTitle}>Recitation Book</h1>
+        <PrototypePageMenu />
+      </div>
+      {accountId && getToken ? (
+        <AccountBook
+          key={accountId}
+          accountId={accountId}
+          getToken={getToken}
+        />
+      ) : (
+        <SampleBook {...sample} />
+      )}
+    </main>
+  )
+}
+
+function SampleBook({
+  save = saveLocally,
+  initialView = 'Today',
+}: SampleProps) {
   const [selected, setSelected] = useState(291)
   const [enrolled, setEnrolled] = useState<
     readonly ReturnType<typeof buildPage>[]
@@ -61,11 +117,7 @@ export function RecitationBook({
   const focusNewRow = useRef(false)
   const primary = useRef<HTMLDivElement>(null)
   const [destination, setDestination] = useState<(typeof destinations)[number]>(
-    initialView === 'Practice' || initialView === 'Mistake history'
-      ? 'Mistake history'
-      : initialView === 'Progression'
-        ? 'Progression'
-        : 'Today',
+    getOpeningDestination(initialView),
   )
   const [reviews, setReviews] = useState<readonly SavedReview[]>(
     initialView === 'Practice' ||
@@ -78,7 +130,7 @@ export function RecitationBook({
   const adding = flow?.kind === 'new' ? flow : undefined
   const nextPage = enrolled.length === 0 ? 291 : 292
   const canAddPage = !enrolled.some(({ page }) => page === nextPage)
-  const nextPassage = adding?.page === 292 ? '17:97–104' : '17:87–96'
+  const nextPassage = adding && `17:${pageAayahRanges[adding.page].join('–')}`
   const practiceCount = repetitions[selected] ?? 0
   const origin = useRef<HTMLButtonElement>(null)
   const practiceTrigger = useRef<HTMLButtonElement>(null)
@@ -130,17 +182,20 @@ export function RecitationBook({
   }, [flow])
 
   return (
-    <main className="recitation-book">
-      <h1>Recitation Book</h1>
-      <p className="recitation-sample">
+    <>
+      <p className={`${paragraph} text-[0.8rem] text-book-muted`}>
         Sample book · changes last until you reload
       </p>
       <div ref={primary} hidden={Boolean(flow)}>
-        <nav className="recitation-nav" aria-label="Recitation Book">
+        <nav
+          className="mt-[0.65rem] flex flex-wrap gap-x-[0.7rem] border-0 border-b border-solid border-book-rule"
+          aria-label="Recitation Book"
+        >
           {destinations.map((name) => (
             <button
               type="button"
               key={name}
+              className={tabButton}
               aria-current={destination === name ? 'page' : undefined}
               onClick={() => setDestination(name)}
             >
@@ -148,10 +203,10 @@ export function RecitationBook({
             </button>
           ))}
         </nav>
-        <h2>{destination}</h2>
+        <h2 className={viewHeading}>{destination}</h2>
         {destination === 'Today' && (
           <>
-            <p>
+            <p className={paragraph}>
               {formatDate(today)} · Week of {formatDate(weekStart)}
             </p>
             {pages.length > 0 && (
@@ -173,23 +228,27 @@ export function RecitationBook({
             )}
             {canAddPage && (
               <section
-                className="recitation-detail recitation-next"
+                className={`${detail} flex flex-wrap items-center justify-between gap-x-3 gap-y-2`}
                 aria-label="Start a page"
               >
                 <div>
-                  {pages.length === 0 && <h3>No pages in your book yet</h3>}
-                  <p>Page {nextPage} · Al-Isrāʾ</p>
+                  {pages.length === 0 && (
+                    <h3 className={subheading}>No pages in your book yet</h3>
+                  )}
+                  <p className="my-[0.3rem] max-w-[65ch]">
+                    Page {nextPage} · Al-Isrāʾ
+                  </p>
                 </div>
                 <button
                   type="button"
-                  className="recitation-primary"
+                  className={primaryButton}
                   aria-label={pages.length ? `New page ${nextPage}` : undefined}
                   onClick={(event) => {
                     origin.current = event.currentTarget
                     setFlow({ kind: 'new', page: nextPage })
                   }}
                 >
-                  New page
+                  <Icon name="add" /> New page
                 </button>
               </section>
             )}
@@ -219,19 +278,16 @@ export function RecitationBook({
         <>
           <button
             type="button"
-            className="recitation-back"
+            className={backButton}
+            aria-label="Back to Today"
             onClick={() => setFlow(undefined)}
           >
-            Back to Today
+            <Icon name="back" /> Today
           </button>
-          <h2 tabIndex={-1} ref={heading}>
+          <h2 className={viewHeading} tabIndex={-1} ref={heading}>
             New page
           </h2>
-          <dl className="recitation-fields">
-            <div>
-              <dt>Edition</dt>
-              <dd>QUL 1421H</dd>
-            </div>
+          <dl className="mx-0 my-4 [&>div]:grid [&>div]:grid-cols-[1fr_2fr] [&>div]:gap-[0.65rem] [&>div]:border-0 [&>div]:border-be [&>div]:border-solid [&>div]:border-book-rule [&>div]:py-[0.55rem] [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dd]:font-book-mono [&_dd]:text-book-muted">
             <div>
               <dt>Page</dt>
               <dd>{adding.page} · Al-Isrāʾ</dd>
@@ -245,11 +301,13 @@ export function RecitationBook({
               <dd>{formatDate(today)}</dd>
             </div>
           </dl>
-          <h3>Day 1 of 7</h3>
-          <p>Memorise today. Six daily recitations follow.</p>
+          <h3 className={subheading}>Day 1 of 7</h3>
+          <p className={paragraph}>
+            Memorise today. Six daily recitations follow.
+          </p>
           <button
             type="button"
-            className="recitation-primary"
+            className={primaryButton}
             onClick={() => {
               focusNewRow.current = true
               setEnrolled((current) => [
@@ -260,7 +318,7 @@ export function RecitationBook({
               setFlow(undefined)
             }}
           >
-            Start today
+            <Icon name="play" /> Start today
           </button>
         </>
       )}
@@ -268,12 +326,13 @@ export function RecitationBook({
         <>
           <button
             type="button"
-            className="recitation-back"
+            className={backButton}
+            aria-label="Back to Mistake history"
             onClick={() => setFlow(undefined)}
           >
-            Back to Mistake history
+            <Icon name="back" /> Mistake history
           </button>
-          <h2 tabIndex={-1} ref={heading}>
+          <h2 className={viewHeading} tabIndex={-1} ref={heading}>
             Practice
           </h2>
           <Practice
@@ -301,6 +360,6 @@ export function RecitationBook({
           onSaved={(review) => setReviews((current) => [...current, review])}
         />
       )}
-    </main>
+    </>
   )
 }

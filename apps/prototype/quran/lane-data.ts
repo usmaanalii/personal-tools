@@ -4,26 +4,44 @@ import { dictionaryLookups } from '@scratch-pages/api-contracts/dictionary-looku
 import { getLaneEntries } from '../src/features/quran/quran-api'
 
 export type LaneResult = LaneResponse['entries'][number]
+export type LaneResults = {
+  readonly items: readonly LaneResult[]
+  readonly partial?: boolean
+  readonly more?: boolean
+  readonly unknown?: boolean
+}
 
 export function createLaneReader() {
   const cache = new Map<string, LaneResponse['entries']>()
 
-  return async (
-    word: QuranWord,
-    signal: AbortSignal,
-  ): Promise<LaneResult[]> => {
+  return async (word: QuranWord, signal: AbortSignal): Promise<LaneResults> => {
     const results = await Promise.all(
       dictionaryLookups(word.grammar).map(async (query) => {
         const key = JSON.stringify(query)
-        const entries =
-          cache.get(key) ?? (await getLaneEntries(query, signal)).entries
+        const cached = cache.get(key)
 
-        if (entries.every((item) => item.entry)) cache.set(key, entries)
+        if (cached) return cached
 
-        return entries
+        const result = await getLaneEntries(query, signal).catch(() => null)
+        signal.throwIfAborted()
+
+        if (!result) return null
+
+        if (result.entries.every((item) => item.entry))
+          cache.set(key, result.entries)
+
+        return result.entries
       }),
     )
 
-    return [...new Map(results.flat().map((item) => [item.id, item])).values()]
+    const entries = results.flatMap((result) => result ?? [])
+    const partial = results.includes(null)
+
+    if (partial && !entries.length) throw new Error('Lane lookup failed')
+
+    return {
+      items: [...new Map(entries.map((item) => [item.id, item])).values()],
+      partial,
+    }
   }
 }

@@ -74,7 +74,7 @@ const contentSchema = z.object({
 
 export type QuestionContent = z.infer<typeof contentSchema>
 
-const questionSchema = contentSchema.extend({
+export const questionSchema = contentSchema.extend({
   id: z.uuid(),
   parent_id: z.uuid().nullish(),
   answer_revision: z.uuid().optional(),
@@ -98,6 +98,16 @@ const questionSchema = contentSchema.extend({
 
 export type StudyQuestion = z.infer<typeof questionSchema>
 
+const positionSchema = questionSchema.pick({ id: true }).extend({
+  created_at: z.iso.datetime({ offset: true }),
+})
+type Position = z.infer<typeof positionSchema>
+
+const summarySchema = positionSchema.extend({
+  question: questionSchema.shape.question,
+  display_title: questionSchema.shape.display_title,
+})
+
 export type QuestionUpdate = Partial<
   Pick<
     StudyQuestion,
@@ -110,8 +120,15 @@ export type QuestionUpdate = Partial<
   >
 >
 
+type QuestionPage = 'summaries' | 'full'
+
 type QuestionRequest =
-  | { readonly method: 'GET'; readonly offset: number }
+  | {
+      readonly method: 'GET'
+      readonly after: Position | undefined
+      readonly page: QuestionPage
+    }
+  | { readonly method: 'GET'; readonly id: string }
   | { readonly method: 'DELETE'; readonly id: string }
   | { readonly method: 'POST'; readonly question: StudyQuestion }
   | {
@@ -123,6 +140,17 @@ type QuestionRequest =
 
 export class StudySessionExpiredError extends Error {}
 export class StudyAnswerChangedError extends Error {}
+
+function buildQuestionBody(operation: QuestionRequest, accountId: string) {
+  if (operation.method === 'PATCH') return operation.changes
+  if (operation.method !== 'POST') return undefined
+
+  return {
+    ...operation.question,
+    answer_revision: undefined,
+    user_id: accountId,
+  }
+}
 
 export function createStudyQuestionClient(
   accountId: string,
@@ -143,28 +171,32 @@ export function createStudyQuestionClient(
       config.supabaseUrl,
     )
 
-    if (operation.method === 'GET') {
+    if (operation.method !== 'POST')
+      url.searchParams.set('user_id', `eq.${accountId}`)
+
+    if ('page' in operation) {
       url.searchParams.set('order', 'created_at.desc,id.asc')
       url.searchParams.set('limit', String(questionBatchSize))
-      url.searchParams.set('offset', String(operation.offset))
     }
-    if ('id' in operation) {
-      url.searchParams.set('id', `eq.${operation.id}`)
-      url.searchParams.set('user_id', `eq.${accountId}`)
+
+    if ('page' in operation && operation.page === 'summaries')
+      url.searchParams.set('select', Object.keys(summarySchema.shape).join(','))
+
+    if ('after' in operation && operation.after) {
+      const { created_at, id } = operation.after
+
+      url.searchParams.set(
+        'or',
+        `(created_at.lt.${created_at},and(created_at.eq.${created_at},id.gt.${id}))`,
+      )
     }
+
+    if ('id' in operation) url.searchParams.set('id', `eq.${operation.id}`)
+
     if (operation.method === 'PATCH' && operation.revision)
       url.searchParams.set('answer_revision', `eq.${operation.revision}`)
 
-    const body =
-      operation.method === 'POST'
-        ? {
-            ...operation.question,
-            answer_revision: undefined,
-            user_id: accountId,
-          }
-        : operation.method === 'PATCH'
-          ? operation.changes
-          : undefined
+    const body = buildQuestionBody(operation, accountId)
 
     const response = await fetch(url, {
       method: operation.method,
@@ -192,20 +224,72 @@ export function createStudyQuestionClient(
     return response
   }
 
+  async function readPage(
+    signal: AbortSignal,
+    after: Position | undefined,
+    page: QuestionPage,
+  ) {
+    const response = await request(signal, { method: 'GET', page, after })
+    if (!response.ok) throw new Error('Could not load questions.')
+
+    const data = z
+      .array(z.unknown())
+      .max(questionBatchSize)
+      .parse(await response.json())
+    const next =
+      data.length === questionBatchSize
+        ? positionSchema.parse(data.at(-1))
+        : undefined
+
+    return { data, next }
+  }
+
   return {
+    async getQuestion(id: string, signal: AbortSignal) {
+      const response = await request(signal, {
+        method: 'GET',
+        id: questionSchema.shape.id.parse(id),
+      })
+      if (!response.ok) throw new Error('Could not load question.')
+
+      const [question] = questionSchema
+        .array()
+        .max(1)
+        .parse(await response.json())
+
+      if (question && question.id !== id)
+        throw new Error('Unexpected question.')
+
+      return question ?? null
+    },
+    async listSummaries(signal: AbortSignal, cursor: string | null = null) {
+      const after =
+        cursor === null ? undefined : positionSchema.parse(JSON.parse(cursor))
+      const { data, next } = await readPage(signal, after, 'summaries')
+      const rows = summarySchema.array().parse(data)
+
+      return {
+        items: rows.map(({ id, question, display_title }) => ({
+          id,
+          title: display_title ?? question,
+        })),
+        next: next ? JSON.stringify(next) : null,
+      }
+    },
     async list(signal: AbortSignal) {
       let rows: readonly StudyQuestion[] = []
-      let offset = 0
-      while (true) {
-        const response = await request(signal, { method: 'GET', offset })
-        if (!response.ok) throw new Error('Could not load questions.')
+      let after: Position | undefined
 
-        const batch = questionSchema.array().parse(await response.json())
+      while (true) {
+        const { data, next } = await readPage(signal, after, 'full')
+        const batch = questionSchema.array().parse(data)
         const knownIds = new Set(rows.map(({ id }) => id))
         rows = [...rows, ...batch.filter(({ id }) => !knownIds.has(id))]
-        if (batch.length < questionBatchSize) return rows
+        if (!next) return rows
 
-        offset += batch.length
+        after = next
+        if (knownIds.has(after.id))
+          throw new Error('Question page did not advance.')
       }
     },
     async update(
@@ -214,10 +298,11 @@ export function createStudyQuestionClient(
       signal: AbortSignal,
     ) {
       const { id, answer_revision } = question
-      const revision =
-        'answer' in changes || 'answer_support' in changes
-          ? answer_revision
-          : undefined
+      const editsAnswer = 'answer' in changes || 'answer_support' in changes
+
+      if (editsAnswer && !answer_revision) throw new StudyAnswerChangedError()
+
+      const revision = editsAnswer ? answer_revision : undefined
       const response = await request(signal, {
         method: 'PATCH',
         id,

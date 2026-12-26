@@ -1,4 +1,4 @@
-import './vocabulary-type.css'
+import { vocabularyTypeClassName } from './vocabulary-type'
 import '@scratch-pages/design-tokens/catalogue.css'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ChapterIndex } from './surahs/surahs'
@@ -11,7 +11,9 @@ const meta = {
   args: { retry: () => {} },
   decorators: [
     (Story) => (
-      <main className="vocabulary-type w-full max-w-2xl bg-ui-background p-4 font-ui-body text-ui-foreground">
+      <main
+        className={`${vocabularyTypeClassName} w-full max-w-2xl bg-ui-background p-4 text-ui-foreground`}
+      >
         <Story />
       </main>
     ),

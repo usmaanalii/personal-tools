@@ -232,7 +232,7 @@ it.each([
 
 it.each([
   { providerStatus: 'verified', result: 'verified' },
-  { providerStatus: 'pending', result: 'invalid' },
+  { providerStatus: 'pending', result: 'unavailable' },
 ])(
   'returns $result from the deletion callback when v1 responds 200 with $providerStatus',
   async ({ providerStatus, result }) => {

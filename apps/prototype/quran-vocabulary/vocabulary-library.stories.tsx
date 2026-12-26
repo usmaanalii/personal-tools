@@ -1,4 +1,3 @@
-import './vocabulary-type.css'
 import '@scratch-pages/design-tokens/catalogue.css'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { VocabularyLibrarySearchPage } from '@scratch-pages/api-contracts/quran-vocabulary'
@@ -57,11 +56,8 @@ function LibraryStory({
 }: LibraryStoryProps) {
   const searchControls = useLibrarySearch()
   const rootGrouping = searchControls.search.group === 'root'
-  const items = loading
-    ? undefined
-    : rootGrouping && rootItems !== undefined
-      ? (rootItems ?? undefined)
-      : entries
+  const results = rootGrouping && rootItems !== undefined ? rootItems : entries
+  const items = loading ? undefined : (results ?? undefined)
   const page = {
     items: entries,
     chapters: entries.length ? [1, 2] : [],
@@ -105,7 +101,7 @@ const meta = {
   args: { pending: false, onRemove: () => {} },
   decorators: [
     (Story, { parameters }) => (
-      <div data-theme={parameters.theme}>
+      <div data-theme={parameters['theme']}>
         <LibraryLayout>
           <Story />
         </LibraryLayout>

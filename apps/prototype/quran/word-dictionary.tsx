@@ -2,8 +2,13 @@ import { useId, useState } from 'react'
 import { Button } from '@scratch-pages/ui'
 import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 import type { LaneEntry } from '@scratch-pages/api-contracts/quran-lane'
-import { createLaneReader, type LaneResult } from './lane-data'
 import {
+  createLaneReader,
+  type LaneResult,
+  type LaneResults,
+} from './lane-data'
+import {
+  type DictionaryReader,
   dictionaryPanelKey,
   useDictionaryLookup,
 } from './use-dictionary-lookup'
@@ -88,7 +93,7 @@ export function WordDictionary({
   reader,
 }: {
   readonly word: QuranWord
-  readonly reader?: ReturnType<typeof createLaneReader>
+  readonly reader?: DictionaryReader<LaneResults>
 }) {
   const [localReader] = useState(createLaneReader)
   return (
@@ -100,8 +105,8 @@ export function WordDictionary({
   )
 }
 
-function hasAllEntries(entries: readonly LaneResult[]) {
-  return entries.every((item) => item.entry !== null)
+function hasAllEntries(result: LaneResults) {
+  return !result.partial && result.items.every((item) => item.entry !== null)
 }
 
 function DictionaryPanel({
@@ -109,20 +114,16 @@ function DictionaryPanel({
   reader,
 }: {
   readonly word: QuranWord
-  readonly reader: ReturnType<typeof createLaneReader>
+  readonly reader: DictionaryReader<LaneResults>
 }) {
-  const {
-    result: entries,
-    status,
-    section,
-    load,
-  } = useDictionaryLookup({
+  const { result, status, section, load } = useDictionaryLookup({
     word,
     read: reader,
     initialStatus: 'idle',
     isComplete: hasAllEntries,
   })
-  const hasUnavailableEntries = entries !== null && !hasAllEntries(entries)
+  const entries = result?.items
+  const hasUnavailableEntries = result !== null && !hasAllEntries(result)
 
   return (
     <div className="my-5 text-base leading-relaxed wrap-anywhere">
@@ -133,12 +134,12 @@ function DictionaryPanel({
           identifies a headword, not the meaning in this verse.
         </p>
         {status === 'loading' && <p role="status">Loading dictionary…</p>}
-        {status === 'failed' && (
+        {status === 'failed' && !hasUnavailableEntries && (
           <p role="status">Dictionary temporarily unavailable.</p>
         )}
         {entries?.length === 0 && (
           <p role="status">
-            {word.grammar?.status === 'available'
+            {word.grammar?.status === 'available' && !result?.unknown
               ? 'No verified Lane’s entry is available for this word.'
               : 'Verified morphology is unavailable for this word.'}
           </p>
@@ -149,16 +150,25 @@ function DictionaryPanel({
               <Entry key={item.id} entry={item.entry} match={item.match} />
             ),
         )}
+        {result?.more && status !== 'failed' && (
+          <Button
+            variant="outline"
+            aria-disabled={status === 'loading'}
+            onClick={(event) => void load(event.currentTarget)}
+          >
+            Load more Lane entries
+          </Button>
+        )}
         {hasUnavailableEntries && (
           <p role="status">
             Some dictionary entries are temporarily unavailable.
           </p>
         )}
-        {(status === 'failed' ||
-          status === 'loading' ||
-          hasUnavailableEntries) && (
+        {(status === 'failed' || status === 'loading') && (
           <Button
-            variant="outline"
+            icon="retry"
+            size="compact"
+            variant="ghost"
             aria-disabled={status === 'loading'}
             onClick={(event) => void load(event.currentTarget)}
           >

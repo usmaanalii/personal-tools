@@ -1,7 +1,9 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { beforeEach, expect, it } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { server } from '../src/test-server'
+import { questionSchema } from './study-question-client'
+import { buildQuestion } from './test-utils/study-recall-testing'
 import {
   getQulAssetUrl,
   mockPageFontAndGetRegistry,
@@ -25,18 +27,64 @@ beforeEach(() => {
 function buildSavedQuestion(
   overrides: { readonly question?: string; readonly answer?: string } = {},
 ) {
-  return {
+  return buildQuestion({
     id: '4ba125c7-28c4-4154-86e0-9a5294006557',
     question: 'The original question',
     answer: null,
-    edition: null,
-    page: null,
-    surah: null,
-    aayah: null,
-    word: null,
+    answer_revision: '21900000-0000-4000-8000-000000000008',
     ...overrides,
-  }
+  })
 }
+
+it('groups favourite and edit icons with a labelled follow-up action and keeps removal explicit', async () => {
+  const question = buildSavedQuestion()
+  server.use(http.get(questions, () => HttpResponse.json([question])))
+
+  renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?question=${question.id}`,
+  )
+
+  const actions = within(
+    await screen.findByRole('group', { name: 'Question actions' }),
+  )
+
+  expect(
+    actions.getByRole('button', { name: 'Favourite' }),
+  ).not.toHaveTextContent(/\S/)
+  expect(
+    actions.getByRole('button', { name: 'Edit question' }),
+  ).not.toHaveTextContent(/\S/)
+  expect(
+    actions.getByRole('button', { name: 'Add follow-up' }),
+  ).toHaveTextContent('Add follow-up')
+  expect(
+    screen.getByRole('button', { name: 'Remove question' }),
+  ).toHaveTextContent('Remove question')
+})
+
+it('keeps an edited answer for retry without sending a patch when its revision is missing', async () => {
+  const original = { ...buildSavedQuestion(), answer_revision: undefined }
+  const patch = vi.fn(() => HttpResponse.json([original]))
+  const answer = 'An unsaved answer'
+  server.use(
+    http.get(questions, () => HttpResponse.json([original])),
+    http.patch(questions, patch),
+  )
+
+  const { user } = renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?question=${original.id}`,
+  )
+
+  await user.click(await screen.findByRole('button', { name: 'Edit question' }))
+  await user.type(screen.getByRole('textbox', { name: 'Answer' }), answer)
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+  expect(
+    await screen.findByRole('button', { name: 'Retry changes' }),
+  ).toBeVisible()
+  expect(screen.getByRole('textbox', { name: 'Answer' })).toHaveValue(answer)
+  expect(patch).not.toHaveBeenCalled()
+})
 
 it('reopens the updated title and answer alongside the original question after an edit retry', async () => {
   const original = buildSavedQuestion()
@@ -88,6 +136,49 @@ it('reopens the updated title and answer alongside the original question after a
   expect(screen.getByText(answer)).toBeVisible()
 })
 
+it('keeps the draft but blocks saving over a newer answer until the editor reopens', async () => {
+  const original = {
+    ...buildSavedQuestion({ answer: 'Original answer' }),
+    answer_revision: '21900000-0000-4000-8000-000000000008',
+  }
+
+  const latest = {
+    ...original,
+    answer: 'Other device',
+    answer_revision: accountId,
+  }
+  server.use(
+    http.get(questions, () => HttpResponse.json([original]), { once: true }),
+    http.get(questions, () => HttpResponse.json([latest])),
+    http.patch(questions, () => HttpResponse.json([])),
+  )
+
+  const { user } = renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?question=${original.id}`,
+  )
+
+  await user.click(await screen.findByRole('button', { name: 'Edit question' }))
+  const answer = screen.getByRole('textbox', { name: 'Answer' })
+  await user.clear(answer)
+  await user.type(answer, 'Local draft')
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+  expect(
+    await screen.findByText(latest.answer, { selector: 'p' }),
+  ).toBeVisible()
+  expect(answer).toHaveValue('Local draft')
+  expect(screen.getByRole('alert')).toHaveTextContent(/answer changed/i)
+  expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+
+  await user.click(screen.getByRole('button', { name: 'Cancel edit' }))
+  await user.click(screen.getByRole('button', { name: 'Edit question' }))
+
+  expect(screen.getByRole('textbox', { name: 'Answer' })).toHaveValue(
+    latest.answer,
+  )
+  expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled()
+})
+
 it('shows only the favourited question after reloading the library', async () => {
   const favourite = buildSavedQuestion({ question: 'Keep this question' })
   const other = {
@@ -132,6 +223,100 @@ it('shows only the favourited question after reloading the library', async () =>
   expect(
     screen.queryByRole('link', { name: other.question }),
   ).not.toBeInTheDocument()
+})
+
+it.each(['success', 'failure'])(
+  'keeps the second draft focused and its removal action separate after a delayed removal %s',
+  async (result) => {
+    const first = buildSavedQuestion()
+    const second = buildQuestion({ question: 'Another question' })
+    const pending = Promise.withResolvers<Response>()
+    server.use(
+      http.get(questions, () => HttpResponse.json([first, second])),
+      http.delete(questions, () => pending.promise),
+    )
+
+    const { user } = renderStudyLibraryPage('/study-library/?view=library')
+    await user.click(await screen.findByRole('link', { name: first.question }))
+    await user.click(screen.getByRole('button', { name: 'Remove question' }))
+    await user.click(screen.getByRole('link', { name: second.question }))
+    await user.click(screen.getByRole('button', { name: 'Edit question' }))
+    const title = screen.getByRole('textbox', { name: 'Display title' })
+    await user.type(title, 'Unsaved draft')
+
+    pending.resolve(
+      result === 'success'
+        ? HttpResponse.json([first])
+        : new HttpResponse(null, { status: 503 }),
+    )
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Remove question' }),
+      ).toBeEnabled(),
+    )
+    expect(title).toHaveFocus()
+    expect(title).toHaveValue('Unsaved draft')
+    expect(
+      screen.queryByRole('button', { name: 'Retry removal' }),
+    ).not.toBeInTheDocument()
+  },
+)
+
+it('disables removal of another question until undo finishes restoring the first', async () => {
+  const first = buildSavedQuestion()
+  const second = { ...first, id: accountId, question: 'Another question' }
+  const pending = Promise.withResolvers<Response>()
+  server.use(
+    http.get(questions, () => HttpResponse.json([first, second])),
+    http.delete(questions, () => HttpResponse.json([first])),
+    http.post(questions, () => pending.promise),
+  )
+
+  const { user } = renderStudyLibraryPage('/study-library/?view=library')
+
+  await user.click(await screen.findByRole('link', { name: first.question }))
+  await user.click(screen.getByRole('button', { name: 'Remove question' }))
+  await user.click(await screen.findByRole('button', { name: 'Undo removal' }))
+  await user.click(screen.getByRole('link', { name: second.question }))
+
+  const remove = screen.getByRole('button', { name: 'Remove question' })
+  expect(remove).toBeDisabled()
+
+  pending.resolve(new HttpResponse(null, { status: 201 }))
+
+  expect(
+    await screen.findByRole('link', { name: first.question }),
+  ).toBeVisible()
+  expect(remove).toBeEnabled()
+})
+
+it('disables undo during a second removal and offers it again if removal fails', async () => {
+  const first = buildSavedQuestion()
+  const second = { ...first, id: accountId, question: 'Another question' }
+  const pending = Promise.withResolvers<Response>()
+  server.use(
+    http.get(questions, () => HttpResponse.json([first, second])),
+    http.delete(questions, () => HttpResponse.json([first]), { once: true }),
+    http.delete(questions, () => pending.promise),
+  )
+
+  const { user } = renderStudyLibraryPage('/study-library/?view=library')
+
+  await user.click(await screen.findByRole('link', { name: first.question }))
+  await user.click(screen.getByRole('button', { name: 'Remove question' }))
+  const undo = await screen.findByRole('button', { name: 'Undo removal' })
+  await user.click(screen.getByRole('link', { name: second.question }))
+  await user.click(screen.getByRole('button', { name: 'Remove question' }))
+
+  expect(undo).toBeDisabled()
+
+  pending.resolve(new HttpResponse(null, { status: 503 }))
+
+  expect(
+    await screen.findByRole('button', { name: 'Retry removal' }),
+  ).toBeEnabled()
+  expect(undo).toBeEnabled()
 })
 
 it('restores the same question link and image after retrying removal and undoing it', async () => {
@@ -198,6 +383,61 @@ it('restores the same question link and image after retrying removal and undoing
   expect(
     screen.getByRole('img', { name: original.image_description }),
   ).toBeVisible()
+})
+
+it('returns focus to the empty library and offers no undo for an already deleted question', async () => {
+  const question = buildSavedQuestion()
+  server.use(
+    http.get(questions, () => HttpResponse.json([question]), { once: true }),
+    http.get(questions, () => HttpResponse.json([])),
+    http.delete(questions, ({ request }) => {
+      const params = new URL(request.url).searchParams
+
+      if (
+        params.get('id') !== `eq.${question.id}` ||
+        params.get('user_id') !== `eq.${accountId}`
+      )
+        return new HttpResponse(null, { status: 400 })
+
+      return HttpResponse.json([])
+    }),
+  )
+
+  const { user } = renderStudyLibraryPage(
+    `${import.meta.env.BASE_URL}study-library/?view=library`,
+  )
+
+  await user.click(await screen.findByRole('link', { name: question.question }))
+  await user.click(screen.getByRole('button', { name: 'Remove question' }))
+
+  expect(await screen.findByText('No saved questions yet.')).toBeVisible()
+  expect(
+    screen.queryByRole('button', { name: 'Undo removal' }),
+  ).not.toBeInTheDocument()
+  await waitFor(() => {
+    expect(
+      screen.getByRole('heading', { name: 'Saved questions' }),
+    ).toHaveFocus()
+  })
+})
+
+it('describes the topic limit and the error on the invalid topics field', async () => {
+  const saved = buildSavedQuestion()
+  server.use(http.get(questions, () => HttpResponse.json([saved])))
+  const { user } = renderStudyLibraryPage(
+    `/study-library/?question=${saved.id}`,
+  )
+
+  await user.click(await screen.findByRole('button', { name: 'Edit question' }))
+  const topics = screen.getByRole('textbox', { name: 'Topics' })
+  await user.click(topics)
+  await user.paste('a'.repeat(81))
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+  expect(topics).toBeInvalid()
+  expect(topics).toHaveAccessibleDescription(
+    /80 characters each. Use fewer or shorter topics/,
+  )
 })
 
 it('reopens mixed-language topics and a personal note alongside the original answer', async () => {
@@ -372,6 +612,31 @@ it('shows the current answer before the dated, superseded answers on reopen', as
   )
 })
 
+it('identifies the missing author and locator when saving an incomplete citation', async () => {
+  const saved = buildSavedQuestion()
+  server.use(http.get(questions, () => HttpResponse.json([saved])))
+  const { user } = renderStudyLibraryPage(
+    `/study-library/?question=${saved.id}`,
+  )
+
+  await user.click(await screen.findByRole('button', { name: 'Edit question' }))
+  const book = screen.getByRole('textbox', { name: 'Book' })
+  await user.type(book, 'A study guide')
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+  expect(book).toBeValid()
+  const author = screen.getByRole('textbox', { name: 'Author' })
+  expect(author).toBeInvalid()
+  expect(author).toHaveAccessibleDescription(
+    'Enter a book, author and locator.',
+  )
+  expect(screen.getByRole('textbox', { name: 'Locator' })).toBeInvalid()
+
+  await user.type(author, 'Author')
+
+  expect(author).toBeValid()
+})
+
 it('shows a supplied book citation, quotation and memory cue after editing an uncited answer', async () => {
   const analysis = 'The second opening introduces a new pair.'
   const quote = 'The second opening'
@@ -385,7 +650,10 @@ it('shows a supplied book citation, quotation and memory cue after editing an un
     http.patch(questions, async ({ request }) => {
       const changes: unknown = await request.json()
 
-      return HttpResponse.json([{ ...saved, ...Object(changes) }])
+      if (!changes || typeof changes !== 'object')
+        return new HttpResponse(null, { status: 400 })
+
+      return HttpResponse.json([questionSchema.parse({ ...saved, ...changes })])
     }),
   )
   const { user } = renderStudyLibraryPage(
@@ -459,7 +727,6 @@ it('keeps the user’s explicit source check when the question reopens', async (
   const url = 'https://example.test/qaf-labelled-citation'
   const original = {
     ...buildSavedQuestion({ answer: 'Compare both openings.' }),
-    answer_revision: '21900000-0000-4000-8000-000000000008',
     answer_support: {
       quotation: '',
       memory_cue: '',

@@ -26,6 +26,7 @@ const ProviderSearchSchema = z.object({
 })
 const ProviderSearchVerseSchema = z.object({
   verse: z.object({
+    verse_key: z.string().optional(),
     verse_number: z.number().int(),
     text_uthmani: z.string().trim().min(1),
     translations: z.array(
@@ -47,10 +48,12 @@ function findArabicMatches(
     return undefined
   if (name.replaceAll(/<\/?em>/gu, '') !== canonical) return undefined
 
-  return Array.from(name.matchAll(/<em>([^<>]+)<\/em>/gu), (match, index) => {
-    const start = match.index - index * '<em></em>'.length
+  const markupLength = '<em></em>'.length
 
-    return { start, end: start + match[1].length }
+  return Array.from(name.matchAll(/<em>[^<>]+<\/em>/gu), (match, index) => {
+    const start = match.index - index * markupLength
+
+    return { start, end: start + match[0].length - markupLength }
   })
 }
 
@@ -117,7 +120,9 @@ export async function searchVerses(
       return []
 
     seenKeys.add(hit.key)
-    const [chapterId, verse] = hit.key.split(':').map(Number)
+    const separator = hit.key.indexOf(':')
+    const chapterId = Number(hit.key.slice(0, separator))
+    const verse = Number(hit.key.slice(separator + 1))
     const chapter = chaptersById.get(chapterId)
 
     return chapter && verse <= chapter.verses ? [{ hit, chapter, verse }] : []
@@ -130,7 +135,10 @@ export async function searchVerses(
         ),
       )
 
-      if (content.verse_number !== verse)
+      if (
+        content.verse_number !== verse ||
+        (content.verse_key !== undefined && content.verse_key !== hit.key)
+      )
         throw new Error('Verse identity mismatch')
 
       const translation = content.translations.find(

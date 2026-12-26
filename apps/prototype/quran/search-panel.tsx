@@ -6,10 +6,11 @@ import {
   type ComponentType,
   type Ref,
 } from 'react'
-import { Button, Input } from '@scratch-pages/ui'
-import type {
-  SearchRequest,
-  SearchResponse,
+import { IconButton, Input } from '@scratch-pages/ui'
+import {
+  SearchPageQuerySchema,
+  type SearchRequest,
+  type SearchResponse,
 } from '@scratch-pages/api-contracts/quran-search'
 import {
   getSearchResults,
@@ -25,7 +26,7 @@ type SearchPanelProps = {
     verse: number,
     trigger: HTMLButtonElement,
   ) => void
-  readonly referenceError?: string
+  readonly referenceError?: string | undefined
   readonly ErrorMessage?: ComponentType<{
     readonly id: string
     readonly children: string
@@ -33,7 +34,7 @@ type SearchPanelProps = {
   readonly onEdit?: () => void
   readonly onReset?: () => void
   readonly getVerseHref?: (chapter: number, verse: number) => string | undefined
-  readonly initialSearch?: SearchRequest
+  readonly initialSearch?: SearchRequest | undefined
   readonly onSearch?: (input: SearchRequest) => void
   readonly queryDirection?: 'auto'
   readonly getResultPage?: (chapter: number, verse: number) => number
@@ -58,6 +59,7 @@ export function SearchPanel({
   const [query, setQuery] = useState(initialSearch?.query ?? '')
   const [inputError, setInputError] = useState('')
   const errorId = useId()
+  const hintId = useId()
   const inputId = useId()
   const [response, setResponse] = useState<
     | SearchResponse
@@ -155,6 +157,13 @@ export function SearchPanel({
             return
           }
 
+          const term = SearchPageQuerySchema.shape.query
+
+          if (!term.safeParse(text).success) {
+            setInputError(`Enter ${term.maxLength} characters or fewer.`)
+            return
+          }
+
           const reference = /^(\d+):(\d+)$/.exec(text)
 
           if (reference) {
@@ -183,20 +192,21 @@ export function SearchPanel({
             }
             value={query}
             aria-invalid={error ? true : undefined}
-            aria-describedby={error ? errorId : undefined}
+            aria-describedby={error ? errorId : hintId}
             onChange={(event) => editQuery(event.target.value)}
           />
         </label>
-        <p className="text-sm text-ui-muted">
+        <p id={hintId} className="text-sm text-ui-muted">
           {getResultPage
             ? 'Search Arabic, English or a reference like 1:3.'
             : 'Enter a chapter and verse, such as 1:3.'}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button type="submit">Search Quran</Button>
+          <IconButton icon="search" label="Search Quran" type="submit" />
           {onReset && (query || error) && (
-            <Button
-              variant="ghost"
+            <IconButton
+              icon="reset"
+              label="Reset search"
               onClick={(event) => {
                 const input =
                   event.currentTarget.form?.elements.namedItem('query')
@@ -205,9 +215,7 @@ export function SearchPanel({
                 onReset()
                 if (input instanceof HTMLInputElement) input.focus()
               }}
-            >
-              Reset search
-            </Button>
+            />
           )}
         </div>
       </form>

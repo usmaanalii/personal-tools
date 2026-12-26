@@ -11,7 +11,7 @@ import {
 it('rejects hosted words without readable Arabic', () => {
   const invalid = makeRetainedPageOne('123')
 
-  expect(() => parseRetainedPageOne(invalid)).toThrow()
+  expect(() => parseRetainedPageOne(invalid)).toThrow(/Missing readable Arabic/)
 })
 
 it('rejects a hosted word whose canonical reference does not match its position', () => {
@@ -30,14 +30,18 @@ it('rejects a hosted word whose canonical reference does not match its position'
     ],
   }
 
-  expect(() => parseRetainedPageOne(invalid)).toThrow()
+  expect(() => parseRetainedPageOne(invalid)).toThrow(
+    /Unexpected word reference/,
+  )
 })
 
 it('rejects an incomplete hosted layout even when the supplied glyphs are correct', () => {
   const { lines } = makeRetainedPageOne('كلمة')
   const incomplete = { lines: lines.slice(0, -1) }
 
-  expect(() => parseRetainedPageOne(incomplete)).toThrow()
+  expect(() => parseRetainedPageOne(incomplete)).toThrow(
+    /Unexpected line layout/,
+  )
 })
 
 it('rejects a hosted glyph assigned to the wrong opening-page position', () => {
@@ -56,7 +60,7 @@ it('rejects a hosted glyph assigned to the wrong opening-page position', () => {
     ],
   }
 
-  expect(() => parseRetainedPageOne(invalid)).toThrow()
+  expect(() => parseRetainedPageOne(invalid)).toThrow(/Unexpected glyph/)
 })
 
 it('groups Quran Foundation words and verse ends in their physical lines', () => {
@@ -105,7 +109,7 @@ it('rejects a glyph assigned to the wrong word on page 1', () => {
     ],
   }
 
-  expect(() => parsePageOne(invalid)).toThrow()
+  expect(() => parsePageOne(invalid)).toThrow(/Unexpected word or verse end/)
 })
 
 it('rejects a misplaced word even when the page still has all seven text lines', () => {
@@ -126,5 +130,5 @@ it('rejects a misplaced word even when the page still has all seven text lines',
     ],
   }
 
-  expect(() => parsePageOne(invalid)).toThrow()
+  expect(() => parsePageOne(invalid)).toThrow(/Unexpected line layout/)
 })

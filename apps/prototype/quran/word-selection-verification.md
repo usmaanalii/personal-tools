@@ -55,7 +55,7 @@ Representative description changes:
 
 E2E is smoke-only. It does not repeat detailed navigation, unavailable-data,
 focus containment, rotation, font sizing or lifecycle contracts. Other existing
-reader, Supabase demo and Next.js browser journeys were inspected and already
+reader and Next.js browser journeys were inspected and already
 have high-level smoke scope; no Next.js source or configuration change was needed.
 
 jsdom's native-dialog shim models visibility only. The context tests deliberately

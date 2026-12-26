@@ -1,5 +1,6 @@
+import { vocabularyTypeClassName } from '../vocabulary-type'
 import { getLibraryOrigin } from '../library/library-origin'
-import { Button } from '@scratch-pages/ui'
+import { Button, IconButton } from '@scratch-pages/ui'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { SearchPanel } from '../../quran/search-panel'
 import { useChapters } from '../../quran/use-reader'
@@ -100,14 +101,13 @@ export function ReaderFind({
       return
     }
 
-    const target =
-      view === 'search'
-        ? input.current
-        : view === 'browse'
-          ? browse.current
-          : view === 'page'
-            ? pagePane.current?.querySelector('input')
-            : close.current
+    const target = {
+      search: input.current,
+      browse: browse.current,
+      page: pagePane.current?.querySelector('input'),
+      results: close.current,
+    }[view]
+
     target?.focus({ preventScroll: true })
   }, [view])
 
@@ -144,22 +144,19 @@ export function ReaderFind({
     <dialog
       ref={dialog}
       aria-labelledby={title}
-      className="vocabulary-type fixed inset-x-0 top-[var(--find-top,0px)] m-0 mx-auto box-border h-[var(--find-height,100dvh)] max-h-none w-full max-w-none flex-col overflow-hidden border-0 bg-[#f8faf5] p-0 font-ui-body text-[#152821] backdrop:bg-black/20 open:flex sm:h-auto sm:max-h-[var(--find-height,100dvh)] sm:min-h-[min(36rem,var(--find-height,100dvh))] sm:max-w-lg sm:rounded-ui-card sm:border sm:border-ui-border sm:shadow-ui-card"
+      className={`${vocabularyTypeClassName} fixed inset-x-0 top-[var(--find-top,0px)] m-0 mx-auto box-border h-[var(--find-height,100dvh)] max-h-none w-full max-w-none flex-col overflow-hidden border-0 bg-[#f8faf5] p-0 text-[#152821] backdrop:bg-black/20 open:flex sm:h-auto sm:max-h-[var(--find-height,100dvh)] sm:min-h-[min(36rem,var(--find-height,100dvh))] sm:max-w-lg sm:rounded-ui-card sm:border sm:border-ui-border sm:shadow-ui-card`}
       onCancel={(event) => {
         event.preventDefault()
         onClose()
       }}
     >
       <StudyHeader>
-        <Button
+        <IconButton
+          icon="back"
+          label="Back to reading, close Find"
           ref={close}
-          variant="ghost"
-          size="compact"
-          aria-label="Back to reading, close Find"
           onClick={onClose}
-        >
-          Back to reading
-        </Button>
+        />
       </StudyHeader>
       <div className="flex min-h-0 flex-1 flex-col px-5 pt-4">
         <h2 id={title} className="m-0 mb-4 text-2xl font-semibold">
@@ -311,6 +308,7 @@ function ReferenceResult({
           <p className="m-0 text-sm text-ui-muted">Page {page}</p>
         </div>
         <Button
+          icon="read"
           variant="ghost"
           size="compact"
           aria-label={`Open aayah ${reference} in the reader`}

@@ -56,7 +56,6 @@ function VerseReadingExample({
 
 const meta = {
   title: 'Themes/Components/Quran verse reading',
-  id: 'playground-quran-verse-reading',
   component: VerseReadingExample,
   tags: ['autodocs'],
   argTypes: {

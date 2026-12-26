@@ -1,5 +1,10 @@
-import '../vocabulary-type.css'
 import { LibraryResults } from './library-results'
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  useInfiniteQuery,
+} from '@tanstack/react-query'
+import { useAccountQueryClient } from '../../src/app/use-account-query-client'
 import {
   LibraryFeedback,
   LibraryGuest,
@@ -7,7 +12,10 @@ import {
   LibraryPagination,
 } from './library-feedback'
 import { LibraryLayout } from './library-layout'
-import type { VocabularyLibraryEntry } from '@scratch-pages/api-contracts/quran-vocabulary'
+import type {
+  VocabularyLibraryEntry,
+  VocabularyLibrarySearchPage as LibraryPage,
+} from '@scratch-pages/api-contracts/quran-vocabulary'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReaderAuth } from '../../src/app/reader-account'
 import {
@@ -15,7 +23,7 @@ import {
   VocabularyLibraryCursorError,
   VocabularyRemovalChangedError,
 } from '../learning-client'
-import { getProfileHref, getSignInHref } from '../../src/app/account-location'
+import { getSignInHref } from '../../src/app/account-location'
 import { usePrototypeSession } from '../../src/app/prototype-layout'
 import { prototypeShellClassName } from '../../src/app/prototype-shell'
 import { getLibraryQuery, useLibrarySearch } from './library-search'
@@ -25,15 +33,32 @@ type Removal = {
   readonly removalId: string
 }
 
-type GetAccessToken = NonNullable<ReaderAuth['getVocabularyAccessToken']>
-type LibraryPage = Awaited<
-  ReturnType<ReturnType<typeof createLearningClient>['getLibraryPage']>
->
+type GetAccessToken = NonNullable<ReaderAuth['getAccountAccessToken']>
+
+function getLibraryResults({
+  pages,
+}: {
+  readonly pages: readonly LibraryPage[]
+}) {
+  const last = pages.at(-1)
+  if (!last) return undefined
+
+  const entries = new Map<string, LibraryPage['items'][number]>()
+
+  for (const page of pages) {
+    for (const entry of page.items) {
+      const key = JSON.stringify([entry.identityKey, entry.group?.key])
+      if (!entries.has(key)) entries.set(key, entry)
+    }
+  }
+
+  return { ...last, items: [...entries.values()] }
+}
 
 export default function VocabularyLibrary({
   getAccessToken,
 }: {
-  readonly getAccessToken: ReaderAuth['getVocabularyAccessToken']
+  readonly getAccessToken: ReaderAuth['getAccountAccessToken']
 }) {
   const session = usePrototypeSession()
   const enabled = import.meta.env.VITE_QURAN_VOCABULARY_LEARNING === 'true'
@@ -41,22 +66,7 @@ export default function VocabularyLibrary({
 
   return (
     <div className={prototypeShellClassName}>
-      <LibraryLayout
-        account={
-          session && (
-            <a
-              className="inline-flex min-h-11 items-center text-sm text-inherit no-underline hover:underline focus-visible:outline-3 focus-visible:outline-ui-focus"
-              href={
-                session.status === 'authenticated'
-                  ? getProfileHref(location)
-                  : getSignInHref(location)
-              }
-            >
-              Account
-            </a>
-          )
-        }
-      >
+      <LibraryLayout>
         {enabled && !session && <p role="status">Loading learned words…</p>}
         {enabled && session?.status === 'authenticated' && getAccessToken && (
           <AccountLibrary
@@ -90,119 +100,64 @@ function AccountLibrary({
   const focusAfterSave = useRef<string | 'undo' | undefined>(undefined)
   const focusAfterLoad = useRef<LibraryPage['items'][number]>(undefined)
   const inFlight = useRef(false)
-  const libraryRequest = useRef<AbortController>(null)
+  const queryClient = useAccountQueryClient()
   const [pending, setPending] = useState(false)
   const [removal, setRemoval] = useState<Removal>()
   const [changeStatus, setChangeStatus] = useState('')
   const [changeError, setChangeError] = useState('')
   const searchControls = useLibrarySearch()
   const query = getLibraryQuery(searchControls.search)
-  const [page, setPage] = useState<
-    LibraryPage & { readonly resolvedQuery: string | undefined }
-  >()
-  const activePage = page?.resolvedQuery === query ? page : undefined
+  const library = infiniteQueryOptions({
+    queryKey: ['learned-words', accountId, query],
+    initialPageParam: '',
+    queryFn: ({ signal, pageParam }) =>
+      client.getLibraryPage(
+        { ...query, cursor: pageParam || undefined },
+        signal,
+      ),
+    getNextPageParam: (page) => page.nextCursor,
+    placeholderData: keepPreviousData,
+    select: getLibraryResults,
+  })
+  const {
+    data: page,
+    isPlaceholderData,
+    isFetchingNextPage: loadingMore,
+    isFetchNextPageError: continuationFailed,
+    isError,
+    fetchNextPage,
+    refetch,
+  } = useInfiniteQuery(library, queryClient)
+  const retrievalFailed = isError && !continuationFailed
+  const activePage = isPlaceholderData ? undefined : page
   const entries = activePage?.items
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [continuationFailed, setContinuationFailed] = useState(false)
-  const [retrievalFailed, setRetrievalFailed] = useState(false)
-  const [attempt, setAttempt] = useState(0)
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the attempt refreshes the same library
-  useEffect(() => {
-    const request = new AbortController()
-    libraryRequest.current = request
-
-    setLoadingMore(false)
-    setContinuationFailed(false)
-    setRetrievalFailed(false)
-    setPage((previousPage) => {
-      if (
-        previousPage?.resolvedQuery === undefined ||
-        previousPage.resolvedQuery === query
-      )
-        return previousPage
-
-      // Keep the filter controls mounted while replacing the results.
-      return { ...previousPage, resolvedQuery: undefined }
-    })
-
-    void client.getLibraryPage(query, request.signal).then(
-      (results) => {
-        if (request.signal.aborted) return
-
-        setPage({ ...results, resolvedQuery: query })
-        setRetrievalFailed(false)
-      },
-      () => {
-        if (!request.signal.aborted) setRetrievalFailed(true)
-      },
-    )
-
-    return () => libraryRequest.current?.abort()
-  }, [client, attempt, query])
 
   async function loadMore(button: HTMLButtonElement) {
     if (!activePage?.nextCursor || loadingMore || inFlight.current) return
 
-    const request = new AbortController()
-    libraryRequest.current?.abort()
-    libraryRequest.current = request
-    setLoadingMore(true)
-    setContinuationFailed(false)
+    const next = await fetchNextPage()
 
-    try {
-      const next = await client.getLibraryPage(
-        query,
-        request.signal,
-        activePage.nextCursor,
-      )
-      if (request.signal.aborted) return
-
-      const shown = new Set(
-        activePage.items.map(({ identityKey, group }) =>
-          JSON.stringify([identityKey, group?.key]),
-        ),
-      )
-      const unseen = next.items.filter(
-        (entry) =>
-          !shown.has(JSON.stringify([entry.identityKey, entry.group?.key])),
-      )
-
-      if (button === document.activeElement) {
-        focusAfterLoad.current = unseen[0]
-        if (!unseen.length && !next.nextCursor)
-          focusAfterSave.current = 'search'
-      }
-
-      setPage({
-        ...next,
-        resolvedQuery: query,
-        items: [...activePage.items, ...unseen],
-      })
-    } catch (error) {
-      if (request.signal.aborted) return
-      if (error instanceof VocabularyLibraryCursorError) {
-        if (button === document.activeElement) entriesRegion.current?.focus()
-        setAttempt((current) => current + 1)
-
-        return
-      }
-
-      setContinuationFailed(true)
-    } finally {
-      if (!request.signal.aborted) setLoadingMore(false)
+    if (next.error instanceof VocabularyLibraryCursorError) {
+      if (button === document.activeElement) entriesRegion.current?.focus()
+      void refetch()
+      return
     }
+
+    if (!next.isSuccess || button !== document.activeElement) return
+
+    focusAfterLoad.current = next.data?.items[activePage.items.length]
+    if (!focusAfterLoad.current && !next.hasNextPage)
+      focusAfterSave.current = 'search'
   }
 
   useEffect(() => {
     const refreshOnReturn = (event: PageTransitionEvent) => {
-      if (event.persisted && !inFlight.current)
-        setAttempt((current) => current + 1)
+      if (event.persisted && !inFlight.current) void refetch()
     }
     window.addEventListener('pageshow', refreshOnReturn)
 
     return () => window.removeEventListener('pageshow', refreshOnReturn)
-  }, [])
+  }, [refetch])
 
   useEffect(() => {
     const destination = focusAfterSave.current
@@ -219,8 +174,8 @@ function AccountLibrary({
         ) ?? [],
       ).find(
         ({ dataset }) =>
-          dataset.learnedOrigin === newEntry.occurrence &&
-          dataset.learnedGroup === newEntry.group?.key,
+          dataset['learnedOrigin'] === newEntry.occurrence &&
+          dataset['learnedGroup'] === newEntry.group?.key,
       )
     const target =
       destination === 'undo'
@@ -241,12 +196,11 @@ function AccountLibrary({
     if (inFlight.current) return
 
     inFlight.current = true
-    libraryRequest.current?.abort()
-    setLoadingMore(false)
     setPending(true)
     setChangeError('')
 
     try {
+      await queryClient.cancelQueries({ queryKey: library.queryKey })
       await save()
     } finally {
       inFlight.current = false
@@ -261,19 +215,28 @@ function AccountLibrary({
       if (document.activeElement === button) focusAfterSave.current = 'undo'
 
       setRemoval(removalId ? { entry, removalId } : undefined)
-      setPage(
-        (current) =>
-          current && {
-            ...current,
-            items: current.items.filter(
-              (item) => item.identityKey !== entry.identityKey,
-            ),
-            totalLearned: Math.max(0, current.totalLearned - 1),
-            nextCursor: null,
-          },
-      )
+      queryClient.setQueryData(library.queryKey, (current) => {
+        if (!current) return
+
+        const results = getLibraryResults(current)
+        if (!results) return
+
+        return {
+          pageParams: [''],
+          pages: [
+            {
+              ...results,
+              items: results.items.filter(
+                (item) => item.identityKey !== entry.identityKey,
+              ),
+              totalLearned: Math.max(0, results.totalLearned - 1),
+              nextCursor: null,
+            },
+          ],
+        }
+      })
       setChangeStatus('Removed from known words.')
-      setAttempt((current) => current + 1)
+      void refetch()
     }).catch(() => setChangeError('Could not remove this word. Try again.'))
   }
 
@@ -289,7 +252,7 @@ function AccountLibrary({
 
       setRemoval(undefined)
       setChangeStatus('Restored to known words.')
-      setAttempt((current) => current + 1)
+      void refetch()
     }).catch((error: unknown) => {
       if (error instanceof VocabularyRemovalChangedError) {
         if (document.activeElement === undoButton.current)
@@ -297,7 +260,7 @@ function AccountLibrary({
         setRemoval(undefined)
         setChangeStatus('')
         setChangeError('A newer change superseded this removal.')
-        setAttempt((current) => current + 1)
+        void refetch()
 
         return
       }
@@ -312,8 +275,7 @@ function AccountLibrary({
         <LibraryLoadFailure
           onRetry={() => {
             entriesRegion.current?.focus()
-            setRetrievalFailed(false)
-            setAttempt((current) => current + 1)
+            void refetch()
           }}
           onUseAlternate={
             !page && searchControls.search.grammarMatchingSource === 'qul'

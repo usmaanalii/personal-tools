@@ -173,36 +173,57 @@ it('stops a repeated continuation instead of requesting it indefinitely', async 
   expect(requests).toHaveLength(2)
 })
 
-it('keeps entries from both loaded Lane pages when the third page fails', async () => {
-  const entries = Array.from({ length: 25 }, (_, index) => ({
-    id: `n${100 + index}`,
-    entry: buildLaneEntry(`n${100 + index}`),
-  }))
-  const revision = 'a'.repeat(64)
-  const secondCursor = `${revision}.12.${'b'.repeat(64)}`
-  const thirdCursor = `${revision}.24.${'b'.repeat(64)}`
-  server.use(
-    http.get(endpoint, ({ request }) => {
-      const cursor = new URL(request.url).searchParams.get('cursor')
-      if (cursor === thirdCursor) return new HttpResponse(null, { status: 503 })
+it.each(['service failure', 'cursor cycle'])(
+  'keeps the first two Lane pages and stops at the third (%s)',
+  async (failure) => {
+    const entries = Array.from({ length: 25 }, (_, index) => ({
+      id: `n${100 + index}`,
+      entry: buildLaneEntry(`n${100 + index}`),
+    }))
+    const revision = 'a'.repeat(64)
+    const secondCursor = `${revision}.12.${'b'.repeat(64)}`
+    const thirdCursor = `${revision}.24.${'b'.repeat(64)}`
+    const requests: (string | null)[] = []
 
-      return HttpResponse.json(
-        buildLanePage({
-          entries:
-            cursor === secondCursor
-              ? entries.slice(12, 24)
-              : entries.slice(0, 12),
-          entryIds: entries.map(({ id }) => id),
-          nextCursor: cursor === secondCursor ? thirdCursor : secondCursor,
-        }),
-      )
-    }),
-  )
+    server.use(
+      http.get(endpoint, ({ request }) => {
+        const cursor = new URL(request.url).searchParams.get('cursor')
+        requests.push(cursor)
 
-  render(<WordDictionary word={buildDictionaryWord()} />)
+        if (
+          requests.length > 3 ||
+          (cursor === thirdCursor && failure === 'service failure')
+        )
+          return new HttpResponse(null, { status: 503 })
 
-  expect(await screen.findAllByRole('article')).toHaveLength(24)
-  expect(
-    screen.getByText('Entry n124 is temporarily unavailable.'),
-  ).toBeVisible()
-})
+        if (cursor === thirdCursor)
+          return HttpResponse.json(
+            buildLanePage({
+              entries: entries.slice(24),
+              entryIds: entries.map(({ id }) => id),
+              nextCursor: secondCursor,
+            }),
+          )
+
+        return HttpResponse.json(
+          buildLanePage({
+            entries:
+              cursor === secondCursor
+                ? entries.slice(12, 24)
+                : entries.slice(0, 12),
+            entryIds: entries.map(({ id }) => id),
+            nextCursor: cursor === secondCursor ? thirdCursor : secondCursor,
+          }),
+        )
+      }),
+    )
+
+    render(<WordDictionary word={buildDictionaryWord()} />)
+
+    expect(await screen.findAllByRole('article')).toHaveLength(24)
+    expect(
+      screen.getByText('Entry n124 is temporarily unavailable.'),
+    ).toBeVisible()
+    expect(requests).toEqual([null, secondCursor, thirdCursor])
+  },
+)

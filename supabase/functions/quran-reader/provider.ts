@@ -1,8 +1,12 @@
 import { z } from 'zod'
-import type { WordReference } from '../../../packages/api-contracts/src/quran-word-details.ts'
+import type {
+  WordReference,
+  WordOccurrenceQuerySchema,
+} from '../../../packages/api-contracts/src/quran-word-details.ts'
 import {
   ChaptersResponseSchema,
   isSequentialVersePagination,
+  VERSES_PER_PAGE,
   VersesResponseSchema,
 } from '../../../packages/api-contracts/src/quran-reading.ts'
 
@@ -41,6 +45,7 @@ export function mapChapters(payload: unknown) {
 const ProviderVersesSchema = z.object({
   verses: z.array(
     z.object({
+      verse_key: z.string().optional(),
       verse_number: z.number(),
       text_uthmani: z.string(),
       translations: z.array(
@@ -49,7 +54,10 @@ const ProviderVersesSchema = z.object({
       words: z.unknown().optional(),
     }),
   ),
-  pagination: z.object({ next_page: z.number().nullable() }),
+  pagination: z.object({
+    current_page: z.number().int().optional(),
+    next_page: z.number().nullable(),
+  }),
 })
 
 const ProviderWordTranslationSchema = z
@@ -110,9 +118,24 @@ function mapWords(
 
 export function mapVerses(payload: unknown, page: number, chapter: number) {
   const provider = ProviderVersesSchema.parse(payload)
-  if (!isSequentialVersePagination(page, provider.pagination.next_page)) {
+  const { current_page, next_page } = provider.pagination
+
+  if (
+    provider.verses.some(
+      ({ verse_key, verse_number }) =>
+        Math.ceil(verse_number / VERSES_PER_PAGE) !== page ||
+        (verse_key !== undefined && verse_key !== `${chapter}:${verse_number}`),
+    )
+  )
+    throw new Error('Verse identity mismatch')
+
+  if (
+    (current_page !== undefined && current_page !== page) ||
+    !isSequentialVersePagination(page, next_page)
+  ) {
     throw new Error('Unexpected provider pagination')
   }
+
   return VersesResponseSchema.parse({
     verses: provider.verses.map((verse) => ({
       number: verse.verse_number,
@@ -123,7 +146,7 @@ export function mapVerses(payload: unknown, page: number, chapter: number) {
       words: mapWords(verse.words, chapter, verse.verse_number),
     })),
     translationName: englishTranslation.name,
-    nextPage: provider.pagination.next_page,
+    nextPage: next_page,
   })
 }
 
@@ -139,7 +162,8 @@ export class InvalidWordOccurrence extends Error {}
 
 export function mapWordDetails(
   payload: unknown,
-  reference: WordReference & { arabic?: string },
+  reference: WordReference &
+    Pick<z.output<typeof WordOccurrenceQuerySchema>, 'arabic'>,
 ) {
   const { chapter, verse, position, arabic } = reference
   const record = ProviderWordVerseSchema.parse(payload).verse

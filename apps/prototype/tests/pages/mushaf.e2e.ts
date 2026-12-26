@@ -223,7 +223,7 @@ test('opens a real Mushaf page, selects a word, and refreshes the next page', as
   page,
 }) => {
   await page.goto('./')
-  await page.getByRole('link', { name: /Mushaf layout lab/ }).click()
+  await page.getByRole('link', { name: /Mushaf Reader/ }).click()
   await expect(page).toHaveURL(/\/personal-tools\/mushaf\/$/)
 
   const opening = page.getByRole('region', {

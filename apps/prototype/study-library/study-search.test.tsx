@@ -105,7 +105,7 @@ it('ranks a confirmed reference before incidental wording and excludes longer nu
   ).toEqual(['Confirmed aayah', 'Remembered reference'])
 })
 
-it('returns to the filtered search result after visiting its confirmed passage', async () => {
+it('returns focus to the filtered result through the labelled back icon', async () => {
   const corrected = buildQuestion({
     passages: [{ surah: 1, start: 1, end: 1 }],
   })
@@ -124,9 +124,12 @@ it('returns to the filtered search result after visiting its confirmed passage',
   await user.click(screen.getByRole('button', { name: 'Open passage 1:1' }))
   await screen.findByRole('region', { name: 'Mushaf page 1' })
 
-  await user.click(
-    screen.getByRole('button', { name: 'Return to library results' }),
-  )
+  const back = screen.getByRole('button', { name: 'Return to library results' })
+
+  expect(back.querySelector('svg')).toBeVisible()
+  expect(back).toHaveTextContent('Return to library results')
+
+  await user.click(back)
 
   expect(
     screen.getByRole('searchbox', { name: 'Search questions' }),

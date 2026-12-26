@@ -24,7 +24,7 @@ export async function packageMorphology({
       outputDirectory: temporary,
       requirePublication: !preview,
       referenceFile,
-      publicationFile,
+      ...(publicationFile === undefined ? {} : { publicationFile }),
     })
     const provenance = z
       .record(z.string(), z.unknown())

@@ -5,7 +5,7 @@ test('opens an API operation from the Pages reference and refreshes its direct l
 }) => {
   const operation = 'Read a numbered Mushaf page'
   const heading = page.getByRole('heading', { name: operation, exact: true })
-  const revision = process.env.GITHUB_SHA ?? '[a-f0-9]{40}'
+  const revision = process.env['GITHUB_SHA'] ?? '[a-f0-9]{40}'
 
   const response = await page.goto('./api-docs/')
 

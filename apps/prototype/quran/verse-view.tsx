@@ -1,8 +1,7 @@
-import { Button } from '@scratch-pages/ui'
+import { IconButton } from '@scratch-pages/ui'
 import type { Ref } from 'react'
 import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 import type { Ayah, Chapter } from '../src/features/quran/quran-api'
-import { Icon } from './reader-icon'
 import { VerseWords } from './verse-words'
 
 type VerseViewProps = {
@@ -11,8 +10,8 @@ type VerseViewProps = {
   readonly active: boolean
   readonly saved: boolean
   readonly onBookmark: () => void
-  readonly bookmarkRef?: Ref<HTMLButtonElement>
-  readonly verseRef?: Ref<HTMLElement>
+  readonly bookmarkRef?: Ref<HTMLButtonElement> | undefined
+  readonly verseRef?: Ref<HTMLElement> | undefined
   readonly onActivate: () => void
   readonly selectedWord: QuranWord | undefined
   readonly onSelectWord: (word: QuranWord) => void
@@ -47,39 +46,26 @@ export function VerseView({
           {chapter.id}:{verse.number}
         </span>
         <div className="flex gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Audio coming soon"
-            disabled
-          >
-            <Icon name="play" size={16} />
-          </Button>
-          <Button
+          <IconButton icon="play" label="Audio coming soon" disabled />
+          <IconButton
+            icon="bookmark"
+            label={`Bookmark verse ${verse.number}`}
             ref={bookmarkRef}
-            variant="ghost"
-            size="icon"
-            aria-label={`Bookmark verse ${verse.number}`}
             aria-pressed={saved}
             onClick={(event) => {
               event.stopPropagation()
               onBookmark()
               onActivate()
             }}
-          >
-            <Icon name="bookmark" size={16} />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="More verse actions"
+          />
+          <IconButton
+            icon="more"
+            label="More verse actions"
             onClick={(event) => {
               event.stopPropagation()
               onActivate()
             }}
-          >
-            <Icon name="more" size={17} />
-          </Button>
+          />
         </div>
       </div>
       <VerseWords

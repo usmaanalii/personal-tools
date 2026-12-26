@@ -10,24 +10,19 @@ import {
   mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
 import { server } from '../src/test-server'
-import type { StudyQuestion } from './study-question-client'
+import { questionSchema, type StudyQuestion } from './study-question-client'
+import { buildQuestion } from './test-utils/study-recall-testing'
 import {
   questions,
   renderStudyLibraryPage,
 } from './test-utils/study-library-testing'
 
 function question(overrides: Partial<StudyQuestion> = {}): StudyQuestion {
-  return {
-    id: crypto.randomUUID(),
+  return buildQuestion({
     question: 'Study verification fixture',
     answer: null,
-    edition: null,
-    page: null,
-    surah: null,
-    aayah: null,
-    word: null,
     ...overrides,
-  }
+  })
 }
 
 function servePages() {
@@ -186,7 +181,7 @@ it('keeps the primary Mushaf anchor and the manually entered passages after reop
     ),
     http.get(questions, () => HttpResponse.json(rows)),
     http.post(questions, async ({ request }) => {
-      rows.push((await request.json()) as StudyQuestion)
+      rows.push(questionSchema.parse(await request.json()))
       return new HttpResponse(null, { status: 201 })
     }),
   )
@@ -264,7 +259,7 @@ it('switches a spanning range by its visible aayah, ignores stale responses, and
       () => HttpResponse.arrayBuffer(foundationFont),
     ),
     http.get(`${editionBase}/:number`, async ({ params }) => {
-      const number = Number(params.number)
+      const number = Number(params['number'])
       if (number !== 2 && number !== 3 && number !== 4)
         return new HttpResponse(null, { status: 404 })
       if (delayed) {
@@ -343,6 +338,45 @@ it('switches a spanning range by its visible aayah, ignores stale responses, and
   expect(methods).toEqual(['GET', 'GET'])
 })
 
+it.each([
+  { label: 'Question', message: 'Enter a question.' },
+  { label: 'Image description', message: 'Describe the image.' },
+  {
+    label: 'Private image (optional)',
+    message: 'Choose a PNG, JPEG or WebP image up to 256 KiB.',
+  },
+])(
+  'focuses the invalid $label and describes its error',
+  async ({ label, message }) => {
+    servePages()
+    server.use(http.get(questions, () => HttpResponse.json([])))
+    const { user } = renderStudyLibraryPage('/study-library/?view=library')
+    await user.click(
+      await screen.findByRole('button', { name: 'New unlinked question' }),
+    )
+    await user.type(
+      screen.getByLabelText('Question'),
+      label === 'Question' ? '  ' : 'What is this?',
+    )
+    await user.upload(
+      screen.getByLabelText('Private image (optional)'),
+      new File([], 'empty.png', { type: 'image/png' }),
+    )
+    await user.type(
+      screen.getByLabelText('Image description'),
+      label === 'Image description' ? '  ' : 'A diagram',
+    )
+    const field = screen.getByLabelText(label)
+
+    await user.click(screen.getByRole('button', { name: 'Save question' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(field).toHaveFocus()
+    expect(field).toBeInvalid()
+    expect(field).toHaveAccessibleDescription(expect.stringContaining(message))
+  },
+)
+
 it('finds a visual entry by its caption and table text after saving and reopening the library', async () => {
   servePages()
   const rows: StudyQuestion[] = []
@@ -353,7 +387,7 @@ it('finds a visual entry by its caption and table text after saving and reopenin
     ),
     http.get(questions, () => HttpResponse.json(rows)),
     http.post(questions, async ({ request }) => {
-      rows.push((await request.json()) as StudyQuestion)
+      rows.push(questionSchema.parse(await request.json()))
       return new HttpResponse(null, { status: 201 })
     }),
   )

@@ -6,13 +6,17 @@ import {
   getDocumentedOperation,
 } from '../../tests/openapi.ts'
 import { createQuranHandler } from '../handler'
+import { buildProviderChapter } from './test-utils/search-chapters'
 import {
   buildQuranHandler,
   buildQuranRequest,
   mockUpstreamChapters,
   origin,
 } from './test-utils/content-requests'
-import { buildProviderVerseResponse } from './test-utils/verse-word-requests'
+import {
+  buildProviderVerseResponse,
+  mockProviderAndRequestVerses,
+} from './test-utils/verse-word-requests'
 
 describe('Quran content proxy', () => {
   it('rejects GET requests to the four retired Reader paths', async () => {
@@ -46,45 +50,52 @@ describe('Quran content proxy', () => {
     expect(await response.json()).toEqual({ error: 'Invalid content request.' })
   })
 
-  it('returns 502 and aborts an in-flight Quran Foundation verse request when the reader cancels', async () => {
-    mockUpstreamChapters()
-    const started = Promise.withResolvers<AbortSignal>()
-    const release = Promise.withResolvers<void>()
+  it.each([
+    { route: 'v3/chapters', upstream: 'chapters' },
+    {
+      route: 'v3/chapters/1/verses?include=words,grammar,lane,mufradat',
+      upstream: 'verses/by_chapter/1',
+    },
+  ])(
+    'returns 502 and aborts the provider request when the reader cancels $route',
+    async ({ route, upstream }) => {
+      mockUpstreamChapters()
+      const started = Promise.withResolvers<AbortSignal>()
+      const release = Promise.withResolvers<void>()
 
-    server.use(
-      http.get(
-        'https://apis-prelive.quran.foundation/content/api/v4/verses/by_chapter/1',
-        async ({ request }) => {
-          started.resolve(request.signal)
-          await release.promise
-          return HttpResponse.json({
-            verses: [],
-            pagination: { next_page: null },
-          })
-        },
-      ),
-    )
+      server.use(
+        http.get(
+          `https://apis-prelive.quran.foundation/content/api/v4/${upstream}`,
+          async ({ request }) => {
+            started.resolve(request.signal)
+            await release.promise
 
-    const controller = new AbortController()
-    const pending = buildQuranHandler()(
-      new Request(
-        buildQuranRequest(
-          'v3/chapters/1/verses?include=words,grammar,lane,mufradat',
+            if (upstream === 'chapters')
+              return HttpResponse.json({
+                chapters: [
+                  buildProviderChapter(1, 'Al-Fatihah', { verseCount: 7 }),
+                ],
+              })
+
+            return HttpResponse.json(buildProviderVerseResponse())
+          },
         ),
-        {
-          signal: controller.signal,
-        },
-      ),
-    )
-    const upstreamSignal = await started.promise
+      )
 
-    controller.abort()
-    release.resolve()
-    const response = await pending
+      const controller = new AbortController()
+      const pending = buildQuranHandler()(
+        new Request(buildQuranRequest(route), { signal: controller.signal }),
+      )
+      const upstreamSignal = await started.promise
 
-    expect(upstreamSignal.aborted).toBe(true)
-    expect(response.status).toBe(502)
-  })
+      controller.abort()
+      release.resolve()
+      const response = await pending
+
+      expect(upstreamSignal.aborted).toBe(true)
+      expect(response.status).toBe(502)
+    },
+  )
 
   it('requests English translation 85 in pre-live', async () => {
     mockUpstreamChapters()
@@ -343,6 +354,28 @@ it('returns owned verse content and attribution without provider translation IDs
     translationName: 'M.A.S. Abdel Haleem',
     nextPage: 3,
   })
+})
+
+it('returns 502 when the provider identifies a verse from a different chapter', async () => {
+  const page = buildProviderVerseResponse()
+  const verses = page.verses.map((verse) => ({ ...verse, verse_key: '2:1' }))
+
+  const response = await mockProviderAndRequestVerses({ ...page, verses })
+
+  expect(response.status).toBe(502)
+  expect(await response.json()).toMatchObject({ code: 'UPSTREAM_UNAVAILABLE' })
+})
+
+it('returns 502 when the provider reports a different current page', async () => {
+  const page = buildProviderVerseResponse()
+
+  const response = await mockProviderAndRequestVerses({
+    ...page,
+    pagination: { ...page.pagination, current_page: 2 },
+  })
+
+  expect(response.status).toBe(502)
+  expect(await response.json()).toMatchObject({ code: 'UPSTREAM_UNAVAILABLE' })
 })
 
 it('returns 502 when upstream verse pagination skips a page', async () => {

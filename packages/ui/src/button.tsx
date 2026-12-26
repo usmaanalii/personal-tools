@@ -1,6 +1,8 @@
 import type { ComponentPropsWithRef } from 'react'
+import { Icon, type IconName } from './icon'
 
 type ButtonProps = ComponentPropsWithRef<'button'> & {
+  readonly icon?: IconName | undefined
   variant?: 'primary' | 'outline' | 'ghost'
   size?: 'default' | 'icon' | 'compact'
 }
@@ -21,6 +23,8 @@ const sizes = {
 }
 
 export function Button({
+  icon,
+  children,
   className = '',
   type = 'button',
   variant = 'primary',
@@ -32,6 +36,36 @@ export function Button({
       className={`ui-button box-border inline-flex min-h-11 items-center justify-center gap-2 rounded-ui-control font-ui-body font-bold leading-normal cursor-pointer transition-colors duration-(--theme-motion-fast) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-3 focus-visible:outline-ui-focus disabled:cursor-default disabled:opacity-60 ${variants[variant]} ${sizes[size]} ${className}`}
       type={type}
       {...props}
-    />
+    >
+      {icon && <Icon name={icon} />}
+      {children}
+    </button>
+  )
+}
+
+type IconButtonProps = Omit<
+  ButtonProps,
+  'children' | 'size' | 'variant' | 'aria-label' | 'title'
+> & {
+  readonly icon: IconName
+  readonly label: string
+}
+
+export function IconButton({ icon, label, ...props }: IconButtonProps) {
+  return (
+    <Button
+      {...props}
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      title={label}
+    >
+      <Icon
+        name={icon}
+        filled={
+          props['aria-pressed'] === true || props['aria-pressed'] === 'true'
+        }
+      />
+    </Button>
   )
 }

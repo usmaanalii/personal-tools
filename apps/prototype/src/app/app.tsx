@@ -1,11 +1,13 @@
 import {
   vocabularyLibraryPath,
   vocabularyReaderPath,
+  vocabularySearchPath,
 } from '../../quran-vocabulary/paths'
 import { VocabularySignIn } from '../../quran-vocabulary/vocabulary-sign-in'
 import { validPage } from '../features/mushaf/mushaf-pages'
 import { wordReferenceSchema } from '../features/mushaf/mushaf-source'
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { AccountToolbar } from '@scratch-pages/ui'
 import type { Session } from '@scratch-pages/auth'
 import {
   getAccountReturn,
@@ -15,10 +17,10 @@ import {
 import {
   guestSession,
   PrototypeLayout,
-  PrototypeToolbarSlot,
+  PrototypePageMenu,
+  PrototypeTitleRow,
 } from './prototype-layout'
 import { PrototypeHome } from './prototype-home'
-import { showQuranComMushafPreview } from './quran-com-mushaf-preview'
 import { RouteLoading } from './route-loading'
 import { ReaderLoading } from '../../quran/reader-loading'
 import { ReaderAccount, type ReaderAuth } from './reader-account'
@@ -46,24 +48,16 @@ const RecitationBook = lazy(() =>
 const StudyLibraryPage = lazy(
   () => import('../../study-library/study-library-page'),
 )
-const MushafLab = lazy(() => import('../../mushaf/mushaf-lab'))
-const MushafInteractionLab = lazy(
-  () => import('../../mushaf-interaction/mushaf-interaction-lab'),
-)
-const WordAvailabilityPreview = lazy(
-  () => import('../../quran-word-availability/word-availability-preview'),
-)
+const MushafReader = lazy(() => import('../../mushaf/mushaf-reader'))
 const QuranDataCoverage = lazy(
   () => import('../../quran-data-coverage/quran-data-coverage'),
 )
-const SupabaseDemo = lazy(() => import('../../supabase/supabase-demo'))
 
 export function getPrototypeRoute() {
   const pathname = getPrototypePathname(window.location.pathname)
 
   if (pathname === vocabularyLibraryPath) return 'vocabulary-library'
-  if (pathname === `${import.meta.env.BASE_URL}quran-vocabulary/search/`)
-    return 'vocabulary-search'
+  if (pathname === vocabularySearchPath) return 'vocabulary-search'
 
   return pathname.split('/').filter(Boolean).at(-1)
 }
@@ -88,25 +82,6 @@ function getVocabularySignIn(returnTo: ReturnType<typeof getAccountReturn>) {
   return word.success && validPage(page)
     ? ({ kind: 'word', word: word.data, page } as const)
     : undefined
-}
-
-function getToolbarPlacement(
-  route: string | undefined,
-  vocabularySignIn: boolean,
-) {
-  if (vocabularySignIn || route === 'vocabulary-library') return 'reader'
-  if (route === 'sign-in' || route === 'profile') return 'account'
-
-  if (
-    route === 'quran' ||
-    route === 'quran-vocabulary' ||
-    route === 'mushaf' ||
-    (showQuranComMushafPreview && route === 'quran-com-mushaf')
-  ) {
-    return 'reader'
-  }
-
-  return 'header'
 }
 
 export default function App({
@@ -137,10 +112,7 @@ export default function App({
   }, [profileSignInHref])
 
   return (
-    <PrototypeLayout
-      session={session}
-      toolbarPlacement={getToolbarPlacement(route, Boolean(vocabularySignIn))}
-    >
+    <PrototypeLayout session={session}>
       {profileSignInHref ? (
         <main className="mx-auto max-w-md px-6 py-10">
           <p role="status">Opening sign-in…</p>
@@ -172,7 +144,7 @@ function PrototypeRoute({
   readonly returnTo: ReturnType<typeof getAccountReturn>
   readonly vocabularySignIn: ReturnType<typeof getVocabularySignIn>
 }) {
-  if (route === 'privacy' || route === 'terms') return null
+  if (route === 'privacy' || route === 'terms') return <PrototypePageMenu />
 
   if (route === 'sign-in' || route === 'profile') {
     const vocabularyWord =
@@ -182,6 +154,10 @@ function PrototypeRoute({
       new URLSearchParams(window.location.search).get('reason') === 'expired'
     const accountSession = reauthenticate ? guestSession : session
     const signedIn = accountSession?.status === 'authenticated'
+    const signInTitle = vocabularySignIn ? 'Sign in to track words' : 'Sign in'
+    const defaultTitle = signedIn ? 'Account' : signInTitle
+    const accountTitle = route === 'profile' ? 'Profile' : defaultTitle
+    const title = reauthenticate ? 'Sign in again' : accountTitle
     const returnHref = returnTo?.href ?? import.meta.env.BASE_URL
     const returnLabel = vocabularyWord
       ? 'Back to the word'
@@ -190,13 +166,7 @@ function PrototypeRoute({
     if (vocabularySignIn) {
       return (
         <VocabularySignIn
-          title={
-            reauthenticate
-              ? 'Sign in again'
-              : signedIn
-                ? 'Account'
-                : 'Sign in to track words'
-          }
+          title={title}
           auth={auth}
           session={accountSession}
           returnHref={returnHref}
@@ -217,19 +187,15 @@ function PrototypeRoute({
       )
     }
 
-    const title = reauthenticate
-      ? 'Sign in again'
-      : route === 'profile'
-        ? 'Profile'
-        : signedIn
-          ? 'Account'
-          : 'Sign in'
-
     return (
       <main
         className={`${prototypeShellClassName} mx-auto max-w-md px-6 py-10 font-ui-body text-ui-foreground`}
       >
-        <h1 className="m-0 text-3xl font-bold">{title}</h1>
+        <PrototypeTitleRow
+          links={<AccountToolbar homeHref={import.meta.env.BASE_URL} />}
+        >
+          <h1 className="m-0 text-3xl font-bold">{title}</h1>
+        </PrototypeTitleRow>
         {route === 'profile' && signedIn && (
           <p className="mt-2 mb-6 wrap-anywhere text-ui-muted">
             {accountSession.identity.label}
@@ -241,17 +207,19 @@ function PrototypeRoute({
             enabled, either option can create an account.
           </p>
         )}
-        {!accountSession ? (
+        {!accountSession && (
           <p role="status">
             {route === 'profile' ? 'Loading profile…' : 'Loading sign-in…'}
           </p>
-        ) : auth ? (
+        )}
+        {accountSession && auth && (
           <ReaderAccount
             auth={auth}
             session={accountSession}
             presentation={route}
           />
-        ) : (
+        )}
+        {accountSession && !auth && (
           <p role="status">Sign-in is currently unavailable.</p>
         )}
         <a
@@ -274,7 +242,14 @@ function PrototypeRoute({
           />
         }
       >
-        <RecitationBook />
+        <RecitationBook
+          accountId={
+            session?.status === 'authenticated'
+              ? session.identity.id
+              : undefined
+          }
+          getToken={auth?.getAccountAccessToken}
+        />
       </Suspense>
     )
   }
@@ -289,7 +264,7 @@ function PrototypeRoute({
           />
         }
       >
-        <StudyLibraryPage getAccessToken={auth?.getVocabularyAccessToken} />
+        <StudyLibraryPage getAccessToken={auth?.getAccountAccessToken} />
       </Suspense>
     )
   }
@@ -304,7 +279,7 @@ function PrototypeRoute({
           />
         }
       >
-        <VocabularyLibrary getAccessToken={auth?.getVocabularyAccessToken} />
+        <VocabularyLibrary getAccessToken={auth?.getAccountAccessToken} />
       </Suspense>
     )
   }
@@ -345,51 +320,29 @@ function PrototypeRoute({
           key={
             session?.status === 'authenticated' ? session.identity.id : 'guest'
           }
-          getAccessToken={auth?.getVocabularyAccessToken}
+          getAccessToken={auth?.getAccountAccessToken}
         />
       </Suspense>
     )
   }
 
-  const foundationAlias =
-    showQuranComMushafPreview && route === 'quran-com-mushaf'
-
-  if (route === 'mushaf' || foundationAlias) {
+  if (route === 'mushaf') {
     return (
       <Suspense
         fallback={
           <RouteLoading
-            title="Mushaf layout lab"
-            message="Loading Mushaf lab…"
+            title="Mushaf Reader"
+            message="Loading Mushaf Reader…"
           />
         }
       >
-        <MushafLab defaultSource={foundationAlias ? 'quran-com' : 'tarteel'} />
-      </Suspense>
-    )
-  }
-
-  if (route === 'mushaf-interaction') {
-    return (
-      <Suspense
-        fallback={
-          <RouteLoading
-            title="Mushaf interaction lab"
-            message="Loading Mushaf interaction lab…"
-          />
-        }
-      >
-        <MushafInteractionLab />
+        <MushafReader />
       </Suspense>
     )
   }
 
   if (route === 'quran') {
-    const toolbar = (
-      <header>
-        <PrototypeToolbarSlot />
-      </header>
-    )
+    const toolbar = <PrototypePageMenu />
 
     return (
       <Suspense
@@ -405,21 +358,6 @@ function PrototypeRoute({
     )
   }
 
-  if (route === 'quran-word-availability') {
-    return (
-      <Suspense
-        fallback={
-          <RouteLoading
-            title="Quran word availability"
-            message="Loading word availability…"
-          />
-        }
-      >
-        <WordAvailabilityPreview />
-      </Suspense>
-    )
-  }
-
   if (route === 'quran-data-coverage') {
     return (
       <Suspense
@@ -431,21 +369,6 @@ function PrototypeRoute({
         }
       >
         <QuranDataCoverage />
-      </Suspense>
-    )
-  }
-
-  if (route === 'supabase') {
-    return (
-      <Suspense
-        fallback={
-          <RouteLoading
-            title="Supabase API demo"
-            message="Loading Supabase demo…"
-          />
-        }
-      >
-        <SupabaseDemo />
       </Suspense>
     )
   }

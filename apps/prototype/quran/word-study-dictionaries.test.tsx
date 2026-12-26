@@ -1,0 +1,429 @@
+/// <reference lib="es2024.promise" />
+import { screen } from '@testing-library/react'
+import { afterEach, expect, it } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { server } from '../src/test-server'
+import { buildWord } from './quran-fixtures.test-data'
+import { buildMufradatEntry } from './mufradat-fixtures.test-data'
+import { renderWords } from './test-utils/render-word-study'
+import { buildGrammarFixture } from './test-utils/word-study-grammar'
+import { buildLaneEntry } from './test-utils/lane-entry'
+import {
+  occurrence,
+  buildDictionaries,
+  buildNoMatch,
+} from './test-utils/occurrence-dictionaries'
+
+afterEach(() => window.history.pushState({}, '', '/'))
+
+it('cancels the previous word lookup and keeps the next word visible when a late reply arrives', async () => {
+  const pending = Promise.withResolvers<Response>()
+  const requested = Promise.withResolvers<AbortSignal>()
+  const next = buildWord({
+    position: 2,
+    arabic: 'ٱللَّهِ',
+    meaning: 'of Allah',
+    grammar: buildGrammarFixture(),
+  })
+
+  server.use(
+    http.get(occurrence, ({ request }) => {
+      requested.resolve(request.signal)
+
+      return pending.promise
+    }),
+    http.get('*/functions/v1/quran-reader/v3/chapters/1/verses/1/words/2', () =>
+      HttpResponse.json({ ...buildNoMatch(), word: next }),
+    ),
+  )
+
+  const { user, word } = await renderWords({
+    verseWords: [buildWord({ grammar: buildGrammarFixture() }), next],
+  })
+
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  const signal = await requested.promise
+
+  await user.click(screen.getByRole('button', { name: 'Next word' }))
+  pending.resolve(HttpResponse.json(buildDictionaries()))
+
+  expect(signal.aborted).toBe(true)
+  expect(
+    await screen.findByText(
+      'No verified Lane’s entry is available for this word.',
+    ),
+  ).toBeVisible()
+  expect(screen.getByText('of Allah')).toBeVisible()
+  expect(screen.queryByText('Entry n20831')).not.toBeInTheDocument()
+})
+
+it('distinguishes unavailable morphology from a verified no-match in both tabs', async () => {
+  const { lane, mufradat, ...details } = buildNoMatch()
+  const unknown = { status: 'unknown', lookups: [] }
+
+  server.use(
+    http.get(occurrence, () =>
+      HttpResponse.json({
+        ...details,
+        lane: { source: lane.source, ...unknown },
+        mufradat: { source: mufradat.source, ...unknown },
+      }),
+    ),
+  )
+
+  const { user, word } = await renderWords({
+    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
+  })
+
+  await user.click(word)
+
+  for (const name of ['Dictionary', 'Mufradāt']) {
+    await user.click(screen.getByRole('tab', { name }))
+
+    expect(
+      await screen.findByText(
+        'Verified morphology is unavailable for this word.',
+      ),
+    ).toBeVisible()
+    expect(screen.queryByText(/No verified .*entry/)).not.toBeInTheDocument()
+  }
+})
+
+it('shows ambiguous Mufradāt matches once per article across distinct stems', async () => {
+  const { mufradat, ...details } = buildDictionaries()
+  const lookups = [...mufradat.lookups, { root: 'كتب' }]
+
+  server.use(
+    http.get(occurrence, ({ request }) => {
+      const lookup = Number(
+        new URL(request.url).searchParams.get('mufradatLookup'),
+      )
+
+      return HttpResponse.json({
+        ...details,
+        mufradat: {
+          ...mufradat,
+          lookup,
+          lookups,
+          status: 'ambiguous',
+          total: 2,
+          items: [...mufradat.items, buildMufradatEntry()],
+        },
+      })
+    }),
+  )
+
+  const { user, word } = await renderWords({
+    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
+  })
+
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
+  await user.click(
+    await screen.findByRole('button', { name: 'Load more Mufradāt entries' }),
+  )
+
+  expect(
+    await screen.findByText(/More than one Mufradāt entry may match/),
+  ).toBeVisible()
+  expect(
+    screen.getAllByText(/^OpenITI original/).map((link) => link.textContent),
+  ).toEqual(['OpenITI original · jk-l7446', 'OpenITI original · jk-l5840'])
+})
+
+it('keeps the original Lane entries when a continuation belongs to a different revision', async () => {
+  const { lane, ...details } = buildDictionaries()
+  const cursor = ['a'.repeat(64), '1', 'b'.repeat(64), 'c'.repeat(64)].join('.')
+
+  server.use(
+    http.get(occurrence, ({ request }) => {
+      const next = new URL(request.url).searchParams.has('laneCursor')
+
+      return HttpResponse.json({
+        ...details,
+        lane: {
+          ...lane,
+          total: 2,
+          status: 'ambiguous',
+          items: next ? [buildLaneEntry('n20832')] : lane.items,
+          revision: next ? 'e'.repeat(64) : lane.revision,
+          nextCursor: next ? null : cursor,
+        },
+      })
+    }),
+  )
+
+  const { user, word } = await renderWords({
+    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
+  })
+
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  await user.click(
+    await screen.findByRole('button', { name: 'Load more Lane entries' }),
+  )
+
+  expect(
+    await screen.findByText('Dictionary temporarily unavailable.'),
+  ).toBeVisible()
+  expect(screen.getByText('Entry n20831')).toBeVisible()
+  expect(screen.queryByText('Entry n20832')).not.toBeInTheDocument()
+})
+
+it('keeps a readable Lane article during a partial failure and restores the missing entry on retry', async () => {
+  const { lane, ...details } = buildDictionaries()
+  const requests: string[] = []
+
+  server.use(
+    http.get(occurrence, ({ request }) => {
+      const include = new URL(request.url).searchParams.get('include') ?? ''
+      requests.push(include)
+      const recovered = include === 'lane'
+
+      return HttpResponse.json({
+        ...details,
+        lane: {
+          ...lane,
+          total: 2,
+          status: recovered ? 'ambiguous' : 'temporarily_unavailable',
+          items: [
+            ...lane.items,
+            recovered
+              ? buildLaneEntry('n20832')
+              : { id: 'n20832', status: 'temporarily_unavailable' },
+          ],
+        },
+      })
+    }),
+  )
+
+  const { user, word } = await renderWords({
+    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
+  })
+
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  expect(await screen.findByText('Entry n20831')).toBeVisible()
+  expect(
+    screen.getByText('Entry n20832 is temporarily unavailable.'),
+  ).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Retry dictionary' }))
+
+  expect(await screen.findByText('Entry n20832')).toBeVisible()
+  expect(screen.getAllByText('Entry n20831')).toHaveLength(1)
+  expect(
+    screen.getByRole('region', { name: 'Lane’s dictionary' }),
+  ).toHaveFocus()
+  expect(requests).toEqual(['lane,mufradat', 'lane'])
+})
+
+it('shows both dictionary tabs from one occurrence request after opening Dictionary', async () => {
+  const requests: string[] = []
+  server.use(
+    http.get(occurrence, ({ request }) => {
+      requests.push(new URL(request.url).searchParams.toString())
+      return HttpResponse.json(buildDictionaries())
+    }),
+  )
+
+  const { user, word } = await renderWords({
+    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
+  })
+
+  await user.click(word)
+  expect(requests).toEqual([])
+
+  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  expect(await screen.findByText('Entry n20831')).toBeVisible()
+
+  await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
+  expect(await screen.findByRole('article', { name: 'سما' })).toBeVisible()
+  expect(requests).toEqual(['include=lane%2Cmufradat'])
+})
+
+it('retries only the failed Mufradāt source and keeps Lane available', async () => {
+  const requests: string[] = []
+  const dictionaries = buildDictionaries()
+
+  server.use(
+    http.get(occurrence, ({ request }) => {
+      const include = new URL(request.url).searchParams.get('include') ?? ''
+      requests.push(include)
+
+      if (include === 'mufradat')
+        return HttpResponse.json({ ...dictionaries, lane: undefined })
+
+      return HttpResponse.json({
+        ...dictionaries,
+        mufradat: {
+          ...buildNoMatch().mufradat,
+          status: 'temporarily_unavailable',
+        },
+      })
+    }),
+  )
+
+  const { user, word } = await renderWords({
+    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
+  })
+
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  await screen.findByText('Entry n20831')
+  await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
+  expect(
+    await screen.findByText('Mufradāt temporarily unavailable.'),
+  ).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Retry Mufradāt' }))
+  expect(await screen.findByRole('article', { name: 'سما' })).toBeVisible()
+
+  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  expect(await screen.findByText('Entry n20831')).toBeVisible()
+  expect(requests).toEqual(['lane,mufradat', 'mufradat'])
+})
+
+it('appends the next Lane page on demand before loading the next stem and keeps source order', async () => {
+  const queries: URLSearchParams[] = []
+  const cursor = ['a'.repeat(64), '1', 'b'.repeat(64), 'c'.repeat(64)].join('.')
+  const { lane, ...details } = buildDictionaries()
+  const lookups = [...lane.lookups, { root: 'كتب' }]
+
+  server.use(
+    http.get(occurrence, ({ request }) => {
+      const query = new URL(request.url).searchParams
+      queries.push(query)
+
+      if (query.get('laneLookup') === '1')
+        return HttpResponse.json({
+          ...details,
+          mufradat: undefined,
+          lane: {
+            ...lane,
+            lookups,
+            lookup: 1,
+            match: { kind: 'root', key: 'كتب' },
+            items: [buildLaneEntry('n30555')],
+          },
+        })
+
+      const next = query.get('laneCursor') === cursor
+
+      return HttpResponse.json({
+        ...details,
+        lane: {
+          ...lane,
+          lookups,
+          total: 2,
+          status: 'ambiguous',
+          items: next ? [buildLaneEntry('n20832')] : lane.items,
+          nextCursor: next ? null : cursor,
+        },
+      })
+    }),
+  )
+
+  const { user, word } = await renderWords({
+    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
+  })
+
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  await screen.findByText('Entry n20831')
+  expect(queries).toHaveLength(1)
+
+  const more = () =>
+    screen.getByRole('button', { name: 'Load more Lane entries' })
+  await user.click(more())
+  await screen.findByText('Entry n20832')
+  expect(queries).toHaveLength(2)
+  expect(Object.fromEntries(queries[1] ?? [])).toEqual({
+    include: 'lane',
+    laneLookup: '0',
+    laneCursor: cursor,
+  })
+
+  await user.click(more())
+  await screen.findByText('Entry n30555')
+
+  expect(Object.fromEntries(queries[2] ?? [])).toEqual({
+    include: 'lane',
+    laneLookup: '1',
+  })
+  expect(
+    screen.getAllByText(/^Entry n/).map((item) => item.textContent),
+  ).toEqual(['Entry n20831', 'Entry n20832', 'Entry n30555'])
+  expect(screen.queryByText('Load more Lane entries')).not.toBeInTheDocument()
+})
+
+it('replaces stale Mufradāt articles from the first page without restarting Lane', async () => {
+  const queries: URLSearchParams[] = []
+  const { mufradat, ...details } = buildDictionaries()
+  const cursor = ['a'.repeat(64), '2', 'b'.repeat(64), 'c'.repeat(64)].join('.')
+
+  server.use(
+    http.get(occurrence, ({ request }) => {
+      const query = new URL(request.url).searchParams
+      queries.push(query)
+
+      if (query.has('mufradatCursor'))
+        return HttpResponse.json(
+          {
+            type: 'about:blank',
+            title: 'Invalid cursor',
+            code: 'INVALID_CURSOR',
+            detail: 'Restart the lookup.',
+            status: 400,
+          },
+          {
+            status: 400,
+            headers: { 'Content-Type': 'application/problem+json' },
+          },
+        )
+
+      if (query.get('include') === 'mufradat')
+        return HttpResponse.json({
+          ...details,
+          lane: undefined,
+          mufradat: {
+            ...mufradat,
+            revision: 'b'.repeat(64),
+            items: [buildMufradatEntry()],
+          },
+        })
+
+      return HttpResponse.json({
+        ...details,
+        mufradat: {
+          ...mufradat,
+          status: 'ambiguous',
+          total: 2,
+          nextCursor: cursor,
+        },
+      })
+    }),
+  )
+
+  const { user, word } = await renderWords({
+    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
+  })
+
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
+  await screen.findByRole('article', { name: 'سما' })
+  await user.click(
+    screen.getByRole('button', { name: 'Load more Mufradāt entries' }),
+  )
+
+  expect(await screen.findByText('OpenITI original · jk-l5840')).toBeVisible()
+  expect(
+    screen.queryByText('OpenITI original · jk-l7446'),
+  ).not.toBeInTheDocument()
+  expect(queries.map((query) => Object.fromEntries(query))).toEqual([
+    { include: 'lane,mufradat' },
+    { include: 'mufradat', mufradatCursor: cursor, mufradatLookup: '0' },
+    { include: 'mufradat' },
+  ])
+})

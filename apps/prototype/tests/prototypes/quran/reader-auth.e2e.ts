@@ -2,6 +2,26 @@ import { createHash } from 'node:crypto'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { mockQuranContent } from './content-fixture'
+import { buildBookPage } from '@prototype/quran-hifz/test-utils/book-page'
+
+const bookHeaders = {
+  'Content-Range': '0-0/1',
+  'Access-Control-Expose-Headers': 'Content-Range',
+}
+
+async function openSignedInBook(page: Page) {
+  await page.goto('./quran-hifz/')
+  await page.getByRole('button', { name: 'Page menu' }).click()
+  await page.getByRole('link', { name: 'Sign in' }).click()
+  await page.getByRole('button', { name: 'Sign in with Google' }).click()
+}
+
+async function openReaderPageMenu(page: Page) {
+  await expect(
+    page.getByRole('navigation', { name: 'Reader controls' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Page menu' }).click()
+}
 
 async function mockGoogleSignIn(
   page: Page,
@@ -72,15 +92,19 @@ test('returns from Google sign-in to the static reader and restores the session 
   })
 
   await page.goto(reader)
+  await openReaderPageMenu(page)
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page
     .getByRole('button', { name: 'Sign in with Google' })
     .press('Enter', { timeout: 5_000 })
 
   await expect(page).toHaveURL(reader)
+  await openReaderPageMenu(page)
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await page.reload()
+  await openReaderPageMenu(page)
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('region', { name: 'Verses' })).toBeVisible()
 })
 
@@ -94,11 +118,8 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
 
   await mockGoogleSignIn(page, reader, 'vocabulary-fixture')
   await page.goto(vocabulary)
-  await page.getByRole('button', { name: 'Show controls' }).click({
-    position: { x: 5, y: 5 },
-  })
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   const readingLocation = page.url()
-  await page.getByRole('button', { name: 'Reading settings' }).click()
   await page.getByRole('link', { name: 'Sign in' }).click()
 
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
@@ -108,10 +129,7 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
     page.getByRole('region', { name: 'Mushaf page 19' }),
   ).toBeVisible()
 
-  await page.getByRole('button', { name: 'Show controls' }).click({
-    position: { x: 5, y: 5 },
-  })
-  await page.getByRole('button', { name: 'Reading settings' }).press('Enter')
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
   await page.getByRole('link', { name: 'Profile' }).press('Enter')
   await expect(page).toHaveURL(/\/profile\//)
@@ -122,29 +140,32 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
 
   await page.getByRole('link', { name: 'Return to reader' }).click()
   await expect(page).toHaveURL(readingLocation)
-  await page.getByRole('button', { name: 'Show controls' }).click({
-    position: { x: 5, y: 5 },
-  })
-  await page.getByRole('button', { name: 'Reading settings' }).click()
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   await page.getByRole('link', { name: 'Home', exact: true }).click()
 
+  await page.getByRole('button', { name: 'Page menu' }).click()
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
-  await page.getByRole('link', { name: /Mushaf layout lab/ }).click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('link', { name: /Mushaf Reader/ }).click()
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
 
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
 
   await page.goto(reader)
+  await openReaderPageMenu(page)
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect(
     page.getByRole('navigation', { name: 'Reader controls' }),
   ).toBeVisible()
-  await page.goto('./supabase/')
+  await page.goto('./quran-data-coverage/')
+  await page.getByRole('button', { name: 'Page menu' }).click()
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect(
-    page.getByRole('heading', { name: 'Quran chapters from Supabase' }),
+    page.getByRole('heading', { name: 'Qur’an data coverage' }),
   ).toBeVisible()
 })
 
@@ -182,8 +203,10 @@ test('renders a long Profile identity on a narrow screen and restores the guest 
 
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  await page.getByRole('button', { name: 'Page menu' }).click()
   await page.getByRole('link', { name: 'Home' }).click()
 
+  await page.getByRole('button', { name: 'Page menu' }).click()
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Profile' })).toHaveCount(0)
 })
@@ -227,6 +250,7 @@ test('returns from an email link to the static reader in the browser that reques
   })
 
   await page.goto(reader)
+  await openReaderPageMenu(page)
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).press('Tab')
   const email = page.getByRole('textbox', { name: 'Email address' })
@@ -243,6 +267,7 @@ test('returns from an email link to the static reader in the browser that reques
   await expect(page.getByText(/if a link can be sent/i)).toBeVisible()
   await page.goto(`${reader}?code=email-fixture`)
   await expect(page).toHaveURL(reader)
+  await openReaderPageMenu(page)
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
 })
 
@@ -301,8 +326,10 @@ test('opens the deletion dialog from a static callback and restores keyboard foc
     },
   )
   await page.goto(reader)
+  await openReaderPageMenu(page)
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).press('Enter')
+  await openReaderPageMenu(page)
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
 
   await page.goto(`${reader}?deletion_intent=${intent}&code=proof-fixture`)
@@ -346,7 +373,7 @@ test('restores root grouping and grammar matching selection after refresh and op
       const request = route.request()
       const headers = { 'access-control-allow-origin': '*' }
 
-      if (request.headers().authorization !== 'Bearer access-fixture') {
+      if (request.headers()['authorization'] !== 'Bearer access-fixture') {
         await route.fulfill({ status: 401, headers })
         return
       }
@@ -401,9 +428,7 @@ test('restores root grouping and grammar matching selection after refresh and op
   )
 
   await page.goto('quran-vocabulary/?page=19')
-  await page
-    .getByRole('button', { name: 'Show controls' })
-    .click({ position: { x: 5, y: 5 } })
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   await page.getByRole('link', { name: 'Vocabulary' }).press('Enter')
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
@@ -449,8 +474,133 @@ test('restores root grouping and grammar matching selection after refresh and op
   await expect(page).toHaveURL(/page=3&view=word/)
   await page.goBack()
   await expect(origin).toBeVisible()
+
+  await origin.press('Enter')
+  await page.getByRole('button', { name: 'Next word' }).click()
+  await expect(page.getByText('Word 4', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Close word details' }).click()
+  await page.getByRole('link', { name: 'Back to Vocabulary' }).click()
+
+  await expect(origin).toBeVisible()
+  await expect(
+    page.getByRole('searchbox', { name: 'Search learned words' }),
+  ).toHaveValue('DISBELIEVE')
+
   await page.getByRole('link', { name: 'Read' }).press('Enter')
   await expect(
     page.getByRole('region', { name: 'Mushaf page 19' }),
   ).toBeVisible()
+})
+
+test('shows entry into 1–1 in the 1 November cell after signing in on simulated 25 October', async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-10-25T12:00:00'))
+  await mockGoogleSignIn(page, new URL('quran/', baseURL).href, 'book-fixture')
+  await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
+    route.fulfill({
+      headers: bookHeaders,
+      json: [buildBookPage({ start_date: '2026-10-25' })],
+    }),
+  )
+
+  await openSignedInBook(page)
+  await page.getByRole('button', { name: 'Next week' }).click()
+
+  const header = page.getByRole('columnheader', { name: '11-01' })
+  const stage = page.getByRole('cell', { name: '1–1 begins · Rest' })
+  await stage.scrollIntoViewIfNeeded()
+
+  await expect(stage).toHaveJSProperty(
+    'cellIndex',
+    await header.evaluate((cell: HTMLTableCellElement) => cell.cellIndex),
+  )
+  await expect(stage).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Page 2' })).toBeInViewport()
+})
+
+test('returns to Monday’s row and restores the simulated 22 December completion date in Tokyo', async ({
+  page,
+  baseURL,
+  isMobile,
+}) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 720 })
+
+  const device = await page.context().newCDPSession(page)
+  await device.send('Emulation.setTimezoneOverride', {
+    timezoneId: 'America/Los_Angeles',
+  })
+
+  await page.clock.setFixedTime(new Date('2026-12-23T02:00:00Z'))
+  await mockGoogleSignIn(
+    page,
+    new URL('quran/', baseURL).href,
+    'recitation-fixture',
+  )
+
+  const completions: unknown[] = []
+  await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
+    route.fulfill({
+      headers: bookHeaders,
+      json: [{ ...buildBookPage(), completions }],
+    }),
+  )
+
+  await page.route('**/rest/v1/prototype_hifz_completions', (route) => {
+    completions.push(route.request().postDataJSON())
+
+    return route.fulfill({ status: 201 })
+  })
+
+  await openSignedInBook(page)
+
+  const monday = page.getByRole('form', { name: /scheduled 2026-12-21/ })
+  await expect(monday).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    page.viewportSize()?.width,
+  )
+
+  const calendar = page.getByRole('region', { name: 'Weekly calendar' })
+  const row = calendar.getByRole('button', { name: 'Page 2', pressed: true })
+  const header = calendar.getByRole('columnheader', { name: '12-21' })
+  const column = await header.evaluate(
+    (cell: HTMLTableCellElement) => cell.cellIndex,
+  )
+
+  await expect(
+    calendar.getByRole('cell', { name: 'Overdue' }),
+  ).toHaveJSProperty('cellIndex', column)
+  await expect(
+    calendar.getByRole('columnheader', { name: '12-22' }),
+  ).toHaveAttribute('aria-current', 'date')
+  await expect(
+    calendar.getByRole('cell', { name: 'Due today' }),
+  ).toHaveJSProperty('cellIndex', column + 1)
+
+  const audit = await new AxeBuilder({ page }).include('main').analyze()
+
+  expect(audit.violations).toEqual([])
+
+  await monday.getByRole('spinbutton').press('Tab')
+  await expect(monday.getByRole('button', { name: /Complete/ })).toBeFocused()
+  await page.keyboard.press('Enter')
+
+  await expect(row).toBeFocused()
+  await expect(row).toBeInViewport()
+
+  const completed = calendar.getByRole('cell', { name: /Completed/ })
+  await expect(completed).toHaveJSProperty('cellIndex', column)
+
+  await device.send('Emulation.setTimezoneOverride', {
+    timezoneId: 'Asia/Tokyo',
+  })
+
+  await page.reload()
+
+  await expect(
+    calendar.getByRole('columnheader', { name: '12-23' }),
+  ).toHaveAttribute('aria-current', 'date')
+  await expect(completed).toHaveJSProperty('cellIndex', column)
+  await expect(completed).toHaveText(/2026-12-22/)
 })

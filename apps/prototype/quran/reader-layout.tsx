@@ -11,7 +11,7 @@ export function ReaderLayout({
 }) {
   return (
     <div
-      className={`${readerDocumentClassName} min-h-dvh bg-ui-surface font-ui-body text-ui-foreground has-[.reader-navigation]:pr-[env(safe-area-inset-right)] has-[.reader-navigation]:pl-[env(safe-area-inset-left)] min-[20rem]:has-[.reader-navigation]:pt-(--reader-nav-space)`}
+      className={`${readerDocumentClassName} min-h-dvh bg-ui-surface font-ui-body text-ui-foreground has-[.reader-navigation]:pr-[env(safe-area-inset-right)] has-[.reader-navigation]:pl-[env(safe-area-inset-left)]`}
     >
       <ArabicFont />
       {navigation}

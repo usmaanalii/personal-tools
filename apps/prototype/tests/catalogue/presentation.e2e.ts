@@ -1,9 +1,89 @@
 import { expect, test } from '../infrastructure/accessibility'
 
-test('links from standalone Storybook to the Mushaf layout URL', async ({
+test('keeps reader paging and tools on one line at 320px with 44px targets', async ({
   page,
 }) => {
-  await page.goto('?path=/docs/prototypes-mushaf-layout-lab--docs')
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto(
+    'iframe.html?id=prototypes-quran-vocabulary-focused-reader--controls-open&viewMode=story',
+  )
+  const navigation = page.getByRole('navigation', { name: 'Page navigation' })
+  await expect(
+    navigation.getByRole('link', { name: 'Vocabulary' }),
+  ).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+
+  const targets = await navigation
+    .locator('button, a')
+    .evaluateAll((elements) =>
+      elements.map((element) => {
+        const { top, width, height, left, right } =
+          element.getBoundingClientRect()
+
+        return { top, width, height, left, right }
+      }),
+    )
+
+  expect(targets).toHaveLength(6)
+  expect(new Set(targets.map(({ top }) => top)).size).toBe(1)
+
+  for (const target of targets) {
+    expect(target.width).toBeGreaterThanOrEqual(44)
+    expect(target.height).toBeGreaterThanOrEqual(44)
+    expect(target.left).toBeGreaterThanOrEqual(0)
+    expect(target.right).toBeLessThanOrEqual(320)
+  }
+})
+
+test('keeps a 44px favourite target in view at 320px and toggles it with Space', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 600 })
+  await page.goto(
+    'iframe.html?id=controls-icon-button--quiet-toolbar&viewMode=story',
+  )
+  const favourite = page.getByRole('button', { name: 'Favourite' })
+  await expect(favourite).toBeInViewport({ ratio: 1 })
+  const target = await favourite.boundingBox()
+
+  expect(target?.width).toBeGreaterThanOrEqual(44)
+  expect(target?.height).toBeGreaterThanOrEqual(44)
+  await expect(favourite).toHaveAttribute('aria-pressed', 'false')
+
+  await favourite.press('Space')
+
+  await expect(favourite).toHaveAttribute('aria-pressed', 'true')
+  await expect(favourite).toBeFocused()
+})
+
+test('keeps the ledger type and ink on the Profile sheet at double text size', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 600 })
+  await page.goto('iframe.html?id=prototype-page-menu--profile&viewMode=story')
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%'
+  })
+  const profile = page.getByRole('link', { name: 'Profile' })
+  await expect(profile).toBeVisible()
+
+  const ledger = await page
+    .getByText('Recitation Book', { exact: true })
+    .evaluate((el) => {
+      const style = getComputedStyle(el)
+
+      return { ink: style.color, typeface: style.fontFamily }
+    })
+
+  await expect(profile).toHaveCSS('color', ledger.ink)
+  await expect(profile).toHaveCSS('font-family', ledger.typeface)
+  await expect(profile).toBeInViewport({ ratio: 1 })
+})
+
+test('links from standalone Storybook to the Mushaf Reader', async ({
+  page,
+}) => {
+  await page.goto('?path=/docs/prototypes-mushaf-reader--docs')
   const preview = page.frameLocator('iframe[title="storybook-preview-iframe"]')
   await expect(
     preview.getByRole('link', { name: 'Open prototype (new tab)' }).first(),
@@ -18,7 +98,7 @@ test('keeps the word dialog in the shared body typeface outside the reader subtr
 }) => {
   // The portal boundary changes CSS inheritance; jsdom cannot resolve its rendered typeface.
   await page.goto(
-    'iframe.html?id=playground-quran-verse-reading--stacked&viewMode=story',
+    'iframe.html?id=themes-components-quran-verse-reading--stacked&viewMode=story',
   )
   const bodyTypeface = await page
     .getByRole('main')
@@ -41,7 +121,7 @@ for (const composition of ['stacked', 'parallel-translation']) {
     // Only the browser can measure the responsive composition and pointer targets.
     await page.setViewportSize({ width: 1000, height: 900 })
     await page.goto(
-      `iframe.html?id=playground-quran-verse-reading--${composition}&viewMode=story`,
+      `iframe.html?id=themes-components-quran-verse-reading--${composition}&viewMode=story`,
     )
     const word = page.getByRole('button', { name: 'بِسْمِ · 1:1:1' })
     const translation = page.getByText(

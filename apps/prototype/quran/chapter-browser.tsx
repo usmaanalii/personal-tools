@@ -1,5 +1,5 @@
 import { useId, type ReactNode, type Ref } from 'react'
-import { Button, Input } from '@scratch-pages/ui'
+import { Button, IconButton, Input } from '@scratch-pages/ui'
 
 export type ChapterView = 'chapters' | 'bookmarks'
 
@@ -55,14 +55,7 @@ export function ChapterSearch({
           onChange={(event) => onQueryChange(event.target.value)}
           placeholder="Search by chapter or meaning…"
         />
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Close search"
-          onClick={onClose}
-        >
-          ×
-        </Button>
+        <IconButton icon="close" label="Close search" onClick={onClose} />
       </div>
     </div>
   )
@@ -85,7 +78,11 @@ export function ChapterRequestStatus({
       >
         {message}
       </p>
-      {failed && <Button onClick={onRetry}>Retry chapters</Button>}
+      {failed && (
+        <Button icon="retry" size="compact" variant="ghost" onClick={onRetry}>
+          Retry chapters
+        </Button>
+      )}
     </div>
   )
 }

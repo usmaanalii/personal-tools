@@ -6,6 +6,14 @@ import {
   week,
 } from './recitation-fixture'
 
+import {
+  gridButton,
+  markSymbol,
+  scrollTable,
+  paragraph,
+  tableScroller,
+} from './recitation-styles'
+
 const marks = {
   Memorisation: '+',
   Read: '✓',
@@ -13,18 +21,19 @@ const marks = {
   'Due today': '○',
   Scheduled: '·',
   Rest: '—',
-  'Stage 1–1 begins': '↦',
+  'Stage 1–1 begins · Rest': '—',
   'No entry': '',
 }
 
 type Mark = keyof typeof marks
 
 function getMark(entry: LedgerPage, date: number): Mark {
-  const day = entry.dates.indexOf(date)
+  const day = entry.schedule.find((item) => Date.parse(item.date) === date)
 
-  if (day === 0) return 'Memorisation'
-  if (day === 7) return 'Stage 1–1 begins'
-  if (day < 0) return 'No entry'
+  if (!day) return 'No entry'
+  if (day.activity === 'Memorisation') return 'Memorisation'
+  if (day.begins && day.stage === '1–1') return 'Stage 1–1 begins · Rest'
+  if (day.activity === 'Rest') return 'Rest'
   if (entry.reads.includes(date)) return 'Read'
   if (date < today) return 'Overdue'
   if (date === today) return 'Due today'
@@ -34,7 +43,10 @@ function getMark(entry: LedgerPage, date: number): Mark {
 
 function MarkSymbol({ mark }: { readonly mark: Mark }) {
   return (
-    <span className="recitation-mark" data-mark={mark} aria-hidden="true">
+    <span
+      className={`${markSymbol} ${mark === 'Rest' || mark === 'Scheduled' ? 'text-book-muted' : 'text-book-mark'}`}
+      aria-hidden="true"
+    >
       {marks[mark]}
     </span>
   )
@@ -60,13 +72,13 @@ export function LedgerCalendar({
   return (
     <>
       <section
-        className="recitation-scroll"
+        className={tableScroller}
         aria-label="Weekly calendar"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to pan the table without activating its cells.
         tabIndex={0}
       >
-        <table className="recitation-grid">
-          <caption className="recitation-sr-only">Weekly recitations</caption>
+        <table className={`${scrollTable} min-w-[25rem]`}>
+          <caption className="sr-only">Weekly recitations</caption>
           <thead>
             <tr>
               <th scope="col">Page</th>
@@ -75,6 +87,7 @@ export function LedgerCalendar({
                   scope="col"
                   key={date}
                   aria-label={formatDate(date)}
+                  className="aria-[current=date]:bg-book-wash"
                   aria-current={date === today ? 'date' : undefined}
                 >
                   {formatWeekday(date)}
@@ -88,9 +101,14 @@ export function LedgerCalendar({
           </thead>
           <tbody>
             {pages.map((entry) => (
-              <tr key={entry.page} data-selected={selected === entry.page}>
+              <tr
+                key={entry.page}
+                className="data-[selected=true]:[--book-row:var(--color-book-wash)]"
+                data-selected={selected === entry.page}
+              >
                 <th scope="row">
                   <button
+                    className={gridButton}
                     type="button"
                     aria-label={`Page ${entry.page}`}
                     aria-pressed={selected === entry.page}
@@ -103,11 +121,16 @@ export function LedgerCalendar({
                   const mark = getMark(entry, date)
 
                   return (
-                    <td key={date} data-today={date === today}>
+                    <td
+                      key={date}
+                      className="data-[today=true]:bg-book-wash"
+                      data-today={date === today}
+                    >
                       {mark === 'Due today' ||
                       mark === 'Overdue' ||
                       hasReview(entry.page, date) ? (
                         <button
+                          className={gridButton}
                           type="button"
                           aria-label={`Page ${entry.page}, ${formatDate(date)}: ${mark}`}
                           onClick={(event) =>
@@ -119,7 +142,7 @@ export function LedgerCalendar({
                       ) : (
                         <>
                           <MarkSymbol mark={mark} />
-                          <span className="recitation-sr-only">{mark}</span>
+                          <span className="sr-only">{mark}</span>
                         </>
                       )}
                     </td>
@@ -130,7 +153,10 @@ export function LedgerCalendar({
           </tbody>
         </table>
       </section>
-      <ul className="recitation-key" aria-label="Calendar key">
+      <ul
+        className="mt-[0.65rem] mb-[0.85rem] flex list-none flex-wrap gap-x-[0.9rem] gap-y-1 p-0 font-book-mono text-[0.8rem]/normal"
+        aria-label="Calendar key"
+      >
         {(
           ['Due today', 'Read', 'Rest', 'Overdue'] satisfies readonly Mark[]
         ).map((mark) => (
@@ -139,6 +165,7 @@ export function LedgerCalendar({
           </li>
         ))}
       </ul>
+      <p className={paragraph}>Simulated date · {formatDate(today)} 2026</p>
     </>
   )
 }

@@ -100,7 +100,19 @@ test('documents only numbered Mushaf pages with page identity and font digest', 
       'number',
     ),
   )
-  assert.deepEqual(Object.keys(current.responses), ['200', '403', '404', '503'])
+  assert.deepEqual(Object.keys(current.responses), [
+    '200',
+    '403',
+    '404',
+    '405',
+    '503',
+  ])
+  assert.equal(current.responses[405].headers.Allow.schema.const, 'GET')
+  assert.equal(current.responses[405].headers.Allow.required, true)
+  assert.deepEqual(
+    current.responses[405].content['application/json'].schema.required,
+    ['error'],
+  )
   assert.ok(
     current.responses[200].content['application/json'].schema.required.includes(
       'fontSha256',

@@ -1,10 +1,13 @@
+import { VocabularyOccurrenceSchema } from '@scratch-pages/api-contracts/quran-vocabulary'
 import { z } from 'zod'
 
 export const readableArabic = /[\u0621-\u063a\u0641-\u064a\u0671]/u
 
 export const wordReferenceSchema = z
   .templateLiteral([z.number(), ':', z.number(), ':', z.number()])
-  .refine((reference) => /^[1-9]\d*:[1-9]\d*:[1-9]\d*$/.test(reference))
+  .refine(
+    (reference) => VocabularyOccurrenceSchema.safeParse(reference).success,
+  )
 
 export type WordReference = z.infer<typeof wordReferenceSchema>
 

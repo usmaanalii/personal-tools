@@ -1,5 +1,74 @@
 import { expect, test } from '@playwright/test'
 
+test('keeps Find in page navigation and matches account labels to compact reading controls', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('quran-vocabulary/?page=3')
+  await page.getByRole('button', { name: 'Dismiss word lookup hint' }).click()
+  const controls = page.getByRole('region', { name: 'Reading controls' })
+
+  await page.getByRole('main').click({ position: { x: 3, y: 350 } })
+
+  await expect(controls).toBeVisible()
+  const find = page
+    .getByRole('navigation', { name: 'Page navigation' })
+    .getByRole('button', { name: 'Find' })
+  const read = controls.getByRole('button', { name: 'Read', exact: true })
+  const font = await read.evaluate((el) => getComputedStyle(el).fontSize)
+  const close = controls.getByRole('button', { name: 'Close reading controls' })
+
+  await expect(find).toBeInViewport({ ratio: 1 })
+  await expect(find).toHaveCSS('width', '44px')
+  await expect(find).toHaveCSS('height', '44px')
+  expect((await controls.boundingBox())?.height).toBeLessThanOrEqual(192)
+  await expect(controls.getByRole('link', { name: 'Home' })).toBeVisible()
+  await expect(controls.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  await expect(close).toHaveCSS('width', '44px')
+
+  for (const link of await controls.getByRole('link').all()) {
+    await expect(link).toHaveCSS('font-size', font)
+    await expect(link).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(link).toHaveCSS('border-width', '0px')
+    expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  }
+
+  await close.press('Enter')
+
+  await expect(controls).toBeHidden()
+  await expect(
+    page.getByRole('button', { name: 'Show controls' }),
+  ).toBeFocused()
+})
+
+test('toggles floating trays from the page margin with the last word in place', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 })
+  await page.goto('quran-vocabulary/?page=320')
+  await page.getByRole('button', { name: 'Dismiss word lookup hint' }).click()
+  const sheet = page.getByRole('region', { name: 'Mushaf page 320' })
+  const last = sheet.getByRole('button').last()
+  await expect(last).toBeInViewport({ ratio: 1 })
+  const before = await last.boundingBox()
+  const margin = { position: { x: 3, y: 350 } }
+
+  await page.getByRole('main').click(margin)
+
+  await expect(
+    page.getByRole('region', { name: 'Reading controls' }),
+  ).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Next page' })).toBeInViewport()
+  expect(await last.boundingBox()).toEqual(before)
+
+  await page.getByRole('main').click(margin)
+
+  await expect(
+    page.getByRole('button', { name: 'Next page' }),
+  ).not.toBeInViewport()
+  expect(await last.boundingBox()).toEqual(before)
+})
+
 for (const viewport of [
   { width: 320, height: 640 },
   { width: 390, height: 844 },
@@ -76,7 +145,7 @@ test('opens Find as a full-screen destination and returns to reading', async ({
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('quran-vocabulary/?page=19')
 
-  await page.getByRole('button', { name: 'Show controls' }).click()
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   await page.getByRole('button', { name: 'Find', exact: true }).click()
 
   const find = page.getByRole('dialog', { name: 'Find' })
@@ -129,7 +198,7 @@ test('shows reading layout in Settings and opens Aayah view', async ({
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('quran-vocabulary/?page=19')
 
-  await page.getByRole('button', { name: 'Show controls' }).click()
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   await page.getByRole('button', { name: 'Reading settings' }).click()
 
   const settings = page.getByRole('dialog', { name: 'Reading settings' })

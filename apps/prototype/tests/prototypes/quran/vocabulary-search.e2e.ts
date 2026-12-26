@@ -40,9 +40,7 @@ test('returns to the reader search button on cancelling Find', async ({
   page,
 }) => {
   await page.goto('quran-vocabulary/?page=19')
-  await page
-    .getByRole('button', { name: 'Show controls' })
-    .click({ position: { x: 5, y: 5 } })
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   const search = page.getByRole('button', { name: 'Find', exact: true })
 
   await search.press('Enter')
@@ -98,9 +96,7 @@ test('returns to the same Find results after opening an aayah', async ({
     })
   })
   await page.goto('quran-vocabulary/?page=1')
-  await page
-    .getByRole('button', { name: 'Show controls' })
-    .click({ position: { x: 5, y: 5 } })
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   await page.getByRole('button', { name: 'Find', exact: true }).click()
   const find = page.getByRole('dialog', { name: 'Find' })
   await find.getByRole('button', { name: 'Search Quran tab' }).click()

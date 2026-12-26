@@ -106,8 +106,9 @@ export function AccountControls({
       )}
       <Button
         type="button"
-        variant={signedIn ? 'outline' : 'ghost'}
-        size={signedIn ? 'default' : 'compact'}
+        variant="ghost"
+        size="compact"
+        icon={signedIn ? 'signOut' : undefined}
         className="max-w-full"
         disabled={pending}
         onClick={() => {

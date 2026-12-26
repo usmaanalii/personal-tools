@@ -97,13 +97,22 @@ export function ConnectionCheck() {
       </p>
       <Button
         className="mt-4"
+        size={state.status === 'success' ? 'icon' : 'compact'}
+        variant={state.status === 'success' ? 'ghost' : 'primary'}
+        icon={
+          state.status === 'success' || state.status === 'error'
+            ? 'retry'
+            : undefined
+        }
+        aria-label={copy.button}
+        title={state.status === 'success' ? copy.button : undefined}
         type="button"
         disabled={state.status === 'loading'}
         onClick={() => {
           void checkConnection()
         }}
       >
-        {copy.button}
+        {state.status !== 'success' && copy.button}
       </Button>
       {state.status === 'error' && (
         <p className="max-w-[40rem] text-ui-error" role="alert">

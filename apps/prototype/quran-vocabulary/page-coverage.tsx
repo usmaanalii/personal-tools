@@ -20,7 +20,13 @@ export function PageCoverage({
           <strong className="block">Page coverage unavailable</strong>
           You can still read and look up words.
         </ReaderAlert>
-        <Button onClick={onRetry} className="justify-self-start">
+        <Button
+          icon="retry"
+          size="compact"
+          variant="ghost"
+          onClick={onRetry}
+          className="justify-self-start"
+        >
           Try again
         </Button>
       </section>

@@ -17,8 +17,23 @@ function renderAtPath(path: string) {
 afterEach(() => window.history.pushState({}, '', '/'))
 
 describe('Prototype navigation', () => {
-  it('links guests from the prototype home to sign in', () => {
+  it('returns focus to the page menu when its close icon is activated', async () => {
+    const user = userEvent.setup()
     renderAtPath(import.meta.env.BASE_URL)
+    const menu = screen.getByRole('button', { name: 'Page menu' })
+    await user.click(menu)
+    const close = screen.getByRole('button', { name: 'Close' })
+
+    expect(close).not.toHaveTextContent(/\S/)
+
+    await user.click(close)
+
+    expect(menu).toHaveFocus()
+  })
+
+  it('links guests from the prototype home menu to sign in', async () => {
+    renderAtPath(import.meta.env.BASE_URL)
+    await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
 
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
       'href',
@@ -43,13 +58,52 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', `${import.meta.env.BASE_URL}quran-hifz/`)
   })
 
-  it('opens the Recitation Book with the Prototype account toolbar', async () => {
+  it('reveals Home and Sign in from the Recitation Book menu and returns focus on Escape', async () => {
+    const user = userEvent.setup()
     renderAtPath(`${import.meta.env.BASE_URL}quran-hifz/`)
+    const menu = await screen.findByRole('button', { name: 'Page menu' })
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+    expect(
+      screen.queryByRole('link', { name: 'Sign in' }),
+    ).not.toBeInTheDocument()
+
+    await user.click(menu)
+
+    expect(menu).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('link', { name: 'Home' })).toBeVisible()
+    const signIn = screen.getByRole('link', { name: 'Sign in' })
+    expect(signIn).toBeVisible()
+    signIn.focus()
+
+    await user.keyboard('{Escape}')
+
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+    expect(menu).toHaveFocus()
+    expect(
+      screen.queryByRole('link', { name: 'Sign in' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('returns to the Search Quran results from sign-in', () => {
+    const results = `${import.meta.env.BASE_URL}quran-vocabulary/search/?q=peace&language=english&page=2`
+    const search = new URLSearchParams({ returnTo: results })
+
+    renderAtPath(`${import.meta.env.BASE_URL}sign-in/?${search}`)
 
     expect(
-      await screen.findByRole('heading', { name: 'Recitation Book' }),
-    ).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
+      screen.getByRole('link', { name: 'Return to search' }),
+    ).toHaveAttribute('href', results)
+  })
+
+  it('returns to the chapter browser from sign-in', () => {
+    const chapters = `${import.meta.env.BASE_URL}quran-vocabulary/surahs/`
+    const search = new URLSearchParams({ returnTo: chapters })
+
+    renderAtPath(`${import.meta.env.BASE_URL}sign-in/?${search}`)
+
+    expect(
+      screen.getByRole('link', { name: 'Return to page' }),
+    ).toHaveAttribute('href', chapters)
   })
 
   it('links from sign-in back to the Recitation Book', () => {
@@ -63,13 +117,17 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', book)
   })
 
-  it('shows the default account toolbar on a directly opened prototype page', async () => {
-    renderAtPath(`${import.meta.env.BASE_URL}supabase/`)
+  it('reveals Home and Sign in on a directly opened prototype page', async () => {
+    renderAtPath(`${import.meta.env.BASE_URL}quran-data-coverage/`)
 
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Loading Supabase demo…',
+    expect(screen.getByRole('status')).toHaveTextContent('Loading coverage…')
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute(
+      'href',
+      import.meta.env.BASE_URL,
     )
-    await screen.findByRole('heading', { name: 'Quran chapters from Supabase' })
+    const menu = await screen.findByRole('button', { name: 'Page menu' })
+
+    await userEvent.click(menu)
 
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute(
       'href',
@@ -179,7 +237,7 @@ describe('Prototype navigation', () => {
     )
   })
 
-  it('keeps Home and Sign in available as the Quran reader loads', async () => {
+  it('shows the Quran reader page menu while loading and reveals its account links', async () => {
     renderAtPath('/personal-tools/quran/')
 
     expect(screen.getByRole('status')).toHaveTextContent(
@@ -190,15 +248,17 @@ describe('Prototype navigation', () => {
       screen.getByRole('region', { name: 'Current chapter' }),
     ).toHaveAttribute('aria-busy', 'true')
 
-    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute(
-      'href',
-      import.meta.env.BASE_URL,
-    )
-    expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Page menu' })).toBeVisible()
     expect(
       await screen.findByRole('heading', { name: 'Al-Fātiḥah' }),
     ).toBeVisible()
     expect(screen.queryByText('Loading Quran reader…')).not.toBeInTheDocument()
+    const controls = screen.getByRole('navigation', { name: 'Reader controls' })
+
+    await userEvent.click(
+      within(controls).getByRole('button', { name: 'Page menu' }),
+    )
+
     expect(screen.getByRole('link', { name: 'Home' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
@@ -222,6 +282,7 @@ describe('Prototype navigation', () => {
     )
 
     await screen.findByRole('heading', { name: 'Al-Fātiḥah' })
+    await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
 
     const profile = screen.getByRole('link', { name: 'Profile' })
     expect(within(profile).getByText('R')).toBeVisible()
@@ -230,18 +291,27 @@ describe('Prototype navigation', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('offers separate destinations for the Quran reader and Supabase demo', () => {
-    renderAtPath('/')
+  it('groups five prototypes separately from coverage and Storybook', () => {
+    renderAtPath(import.meta.env.BASE_URL)
 
-    expect(screen.getByRole('heading', { name: 'Prototypes' })).toBeVisible()
-    expect(
-      screen.getByRole('link', { name: /Quran reader/i }).getAttribute('href'),
-    ).toMatch(/quran\/$/)
-    expect(
-      screen
-        .getByRole('link', { name: /Supabase API demo/i })
-        .getAttribute('href'),
-    ).toMatch(/supabase\/$/)
+    const destinations = (name: string) =>
+      within(screen.getByRole('navigation', { name }))
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'))
+
+    expect(destinations('Prototypes')).toEqual(
+      [
+        'mushaf/',
+        'quran/',
+        'quran-vocabulary/',
+        'quran-hifz/',
+        'study-library/',
+      ].map((path) => import.meta.env.BASE_URL + path),
+    )
+    expect(destinations('Developer tools')).toEqual([
+      `${import.meta.env.BASE_URL}quran-data-coverage/`,
+      `${import.meta.env.BASE_URL}storybook/`,
+    ])
   })
 
   it.each([
@@ -258,6 +328,24 @@ describe('Prototype navigation', () => {
       'href',
       name === 'Return to reader' ? returnTo : base,
     )
+  })
+
+  it('offers Home without a second sign-in link in the vocabulary account menu', async () => {
+    const base = import.meta.env.BASE_URL
+    const params = new URLSearchParams({
+      returnTo: `${base}quran-vocabulary/library/`,
+    })
+    renderAtPath(`${base}sign-in/?${params}`)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
+
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute(
+      'href',
+      base,
+    )
+    expect(
+      screen.queryByRole('link', { name: 'Sign in' }),
+    ).not.toBeInTheDocument()
   })
 
   it('shows the selected Arabic word and its return link during vocabulary sign-in', async () => {
@@ -322,7 +410,7 @@ describe('Prototype navigation', () => {
     ).not.toBeInTheDocument()
     expect(await screen.findByText('بِسۡمِ')).toBeVisible()
     expect(screen.getByText(address)).toBeVisible()
-    expect(requestEmailLink).toHaveBeenCalledWith(address)
+    expect(requestEmailLink).toHaveBeenCalledExactlyOnceWith(address)
 
     await user.click(screen.getByRole('button', { name: 'Change email' }))
 
@@ -365,16 +453,19 @@ describe('Prototype navigation', () => {
     expect(requestEmailLink).not.toHaveBeenCalled()
   })
 
-  it('links back to vocabulary page 42 with only the page parameter', () => {
+  it('links back to the selected vocabulary chapter start and page without unrelated parameters', () => {
     const base = import.meta.env.BASE_URL
-    const target = `${base}quran-vocabulary/?page=42&extra=ignored`
+    const target = `${base}quran-vocabulary/?page=50&start=3:1:1&extra=ignored`
     const params = new URLSearchParams({ returnTo: target })
 
     renderAtPath(`${base}sign-in/?${params}`)
 
     expect(
       screen.getByRole('link', { name: 'Return to reader' }),
-    ).toHaveAttribute('href', `${base}quran-vocabulary/?page=42`)
+    ).toHaveAttribute(
+      'href',
+      `${base}quran-vocabulary/?page=50&start=3%3A1%3A1`,
+    )
   })
 
   it('links back to Privacy Policy from the account screen', () => {
@@ -390,11 +481,12 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', `${base}privacy/`)
   })
 
-  it('shows only the shared shell when the policy HTML is opened directly', () => {
+  it('reveals the shared sign-in link over directly opened policy HTML', async () => {
     const base = import.meta.env.BASE_URL
     const params = new URLSearchParams({ returnTo: `${base}privacy/` })
 
     renderAtPath(`${base}privacy/index.html`)
+    await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
 
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
       'href',
@@ -403,33 +495,13 @@ describe('Prototype navigation', () => {
     expect(screen.queryByRole('main')).not.toBeInTheDocument()
   })
 
-  it('links to the Mushaf layout without a separate Quran.com lab link', () => {
+  it('links to the Mushaf Reader', () => {
     renderAtPath(import.meta.env.BASE_URL)
 
-    expect(
-      screen.getByRole('link', { name: /Mushaf layout lab/ }),
-    ).toHaveAttribute('href', `${import.meta.env.BASE_URL}mushaf/`)
-    expect(
-      screen.queryByRole('link', { name: /Quran.com Mushaf lab/ }),
-    ).toBeNull()
-  })
-
-  it('links to the word availability page and renders it at that path', async () => {
-    renderAtPath('/')
-    const destination = screen.getByRole('link', {
-      name: /Quran word availability/i,
-    })
-
-    const href = destination.getAttribute('href')
-
-    expect(href).toBe(`${import.meta.env.BASE_URL}quran-word-availability/`)
-
-    window.history.pushState({}, '', href)
-    render(<App />)
-
-    expect(
-      await screen.findByRole('heading', { name: 'Quran word availability' }),
-    ).toBeVisible()
+    expect(screen.getByRole('link', { name: /Mushaf Reader/ })).toHaveAttribute(
+      'href',
+      `${import.meta.env.BASE_URL}mushaf/`,
+    )
   })
 
   it('links to the Qur’an data coverage page and renders it at that path', async () => {

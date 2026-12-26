@@ -13,7 +13,9 @@ import {
 import { cacheIndex, selectEntries } from './dictionary-index.ts'
 import { waitForSource } from './wait-for-source.ts'
 
-export class InvalidLaneCursor extends Error {}
+import { InvalidDictionaryCursor } from './dictionary-pages.ts'
+
+export class InvalidLaneCursor extends InvalidDictionaryCursor {}
 
 export const LaneIndexSchema = z.object({
   roots: z.record(z.string(), z.array(LaneEntryIdSchema)),
@@ -87,7 +89,10 @@ export function createBundledLaneReader(
       ? await new Response(
           new Blob([raw])
             .stream()
-            .pipeThrough(new DecompressionStream('gzip'), { signal }),
+            .pipeThrough(
+              new DecompressionStream('gzip'),
+              signal ? { signal } : {},
+            ),
         ).text()
       : new TextDecoder().decode(raw)
     return JSON.parse(text)
@@ -99,7 +104,7 @@ export function createBundledLaneReader(
   const page = async (
     query: LanePageRequest,
     signal: AbortSignal,
-  ): Promise<LanePageResponse & { match?: LaneMatch }> => {
+  ): Promise<LanePageResponse & { match: LaneMatch | undefined }> => {
     signal.throwIfAborted()
     const lookup = await loadCatalogue(signal)
     signal.throwIfAborted()

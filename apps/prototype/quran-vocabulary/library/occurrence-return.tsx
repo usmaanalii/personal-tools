@@ -19,20 +19,6 @@ export function OccurrenceReturn({
       <a
         href={libraryReferrer ?? vocabularyLibraryPath}
         className="inline-flex min-h-11 items-center rounded-ui-control border border-ui-border px-3 font-semibold text-ui-primary no-underline focus-visible:outline-3 focus-visible:outline-ui-focus"
-        onClick={(event) => {
-          if (
-            !libraryReferrer ||
-            event.metaKey ||
-            event.ctrlKey ||
-            event.altKey ||
-            event.shiftKey ||
-            window.history.length <= 1
-          )
-            return
-
-          event.preventDefault()
-          window.history.back()
-        }}
       >
         Back to Vocabulary
       </a>

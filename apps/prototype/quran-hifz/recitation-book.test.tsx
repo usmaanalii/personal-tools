@@ -3,6 +3,15 @@ import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import { RecitationBook } from './recitation-book'
 
+it('pairs the back arrow with the Today destination on the review screen', () => {
+  render(<RecitationBook initialView="Review marks" />)
+
+  const back = screen.getByRole('button', { name: 'Back to Today' })
+
+  expect(back).toHaveTextContent(/^Today$/)
+  expect(back.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+})
+
 it('opens the weekly calendar on page 291 with separate overdue and due recitations', () => {
   render(<RecitationBook />)
 
@@ -50,6 +59,25 @@ it('keeps the selected page when switching between the calendar, stage columns a
   ).toBeVisible()
 })
 
+it('lists aayahs 17:67 through 17:75 when reviewing page 289', async () => {
+  const user = userEvent.setup()
+  render(<RecitationBook />)
+  const due = screen.getByRole('button', {
+    name: 'Page 289, 24 December: Due today',
+  })
+
+  await user.click(due)
+
+  const review = screen.getByRole('table', {
+    name: 'Recitation mistakes by aayah',
+  })
+  expect(
+    within(review)
+      .getAllByRole('rowheader')
+      .map((header) => header.textContent),
+  ).toEqual(Array.from({ length: 9 }, (_, index) => `17:${67 + index}`))
+})
+
 it('keeps edited marks through a failed save, then records the read and restores its cell focus', async () => {
   const user = userEvent.setup()
   const save = vi
@@ -62,14 +90,16 @@ it('keeps edited marks through a failed save, then records the read and restores
   })
   await user.click(due)
   expect(screen.getByRole('heading', { name: 'Review marks' })).toHaveFocus()
-  const events = screen.getByRole('spinbutton', { name: 'Events for 17:91' })
+  const events = screen.getByRole('textbox', {
+    name: 'Mistakes for aayah 17:91',
+  })
   await user.clear(events)
   await user.type(events, '2')
 
   await user.click(screen.getByRole('button', { name: 'Confirm review' }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not save')
-  expect(events).toHaveValue(2)
+  expect(events).toHaveValue('2')
 
   await user.click(screen.getByRole('button', { name: 'Retry save' }))
 
@@ -91,6 +121,7 @@ it('starts page 291 in an empty book and returns to its selected calendar row', 
 
   expect(screen.getByRole('heading', { name: 'New page' })).toHaveFocus()
   expect(screen.getByText('17:87–96')).toBeVisible()
+  expect(screen.queryByText('QUL 1421H')).not.toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Start today' }))
 
@@ -103,15 +134,19 @@ it('starts page 291 in an empty book and returns to its selected calendar row', 
   ).toBeInTheDocument()
 })
 
-it('shows saved events by aayah and returns to the practice action after three repetitions', async () => {
+it('shows saved mistakes, restores focus to the practice icon and keeps all stage dates after three repetitions', async () => {
   const user = userEvent.setup()
   render(<RecitationBook />)
   await user.click(
     screen.getByRole('button', { name: /page 291, 24 December.*due today/i }),
   )
-  const events = screen.getByRole('spinbutton', { name: 'Events for 17:91' })
-  await user.clear(events)
-  await user.type(events, '3')
+  const count = screen.getByRole('textbox', {
+    name: 'Mistakes for aayah 17:91',
+  })
+  await user.type(count, '3')
+
+  expect(screen.getByText('3 mistakes total')).toBeVisible()
+
   await user.click(screen.getByRole('button', { name: 'Confirm review' }))
   await screen.findByText('Recitation recorded.')
   await user.click(screen.getByRole('button', { name: 'Back to Today' }))
@@ -122,14 +157,25 @@ it('shows saved events by aayah and returns to the practice action after three r
     name: 'Mistakes by aayah and date',
   })
   expect(
+    within(history).getByRole('columnheader', { name: 'Mistakes' }),
+  ).toBeVisible()
+  expect(
     within(history).getByRole('row', { name: /17:91 24 December 3/ }),
   ).toBeVisible()
 
   const practice = screen.getByRole('button', { name: 'Practice page 291' })
+
+  expect(practice.querySelector('svg')).toBeVisible()
+  expect(practice).toHaveTextContent('Practice page 291')
+
   await user.click(practice)
 
   expect(screen.getByRole('heading', { name: 'Practice' })).toHaveFocus()
   const log = screen.getByRole('button', { name: 'Log repetition' })
+
+  expect(log.querySelector('svg')).toBeVisible()
+  expect(log).toHaveTextContent('Log repetition')
+
   await user.click(log)
   await user.click(log)
   await user.click(log)
@@ -138,6 +184,27 @@ it('shows saved events by aayah and returns to the practice action after three r
     screen.getByRole('button', { name: 'Back to Mistake history' }),
   )
   expect(practice).toHaveFocus()
+
+  await user.click(screen.getByRole('button', { name: 'Progression' }))
+
+  const row = within(screen.getByRole('row', { name: /^291 / }))
+
+  expect(
+    row
+      .getAllByRole('cell')
+      .slice(1)
+      .map((cell) => cell.textContent),
+  ).toEqual([
+    '28 December',
+    '4 January',
+    '11 January',
+    '18 January',
+    '25 January',
+    '1 February',
+    '8 February',
+    '16 February',
+    '25 February',
+  ])
 })
 
 it('shows saving and accepts one confirmation while the review is in flight', async () => {
@@ -198,4 +265,32 @@ it('opens the next page from the populated calendar and restores the add action 
   expect(
     screen.getByRole('button', { name: 'Page 291', pressed: true }),
   ).toBeVisible()
+})
+
+it('shows when spaced review starts for a newly memorised page', async () => {
+  const user = userEvent.setup()
+  render(<RecitationBook initialView="New page" />)
+  await user.click(screen.getByRole('button', { name: 'Start today' }))
+
+  await user.click(screen.getByRole('button', { name: 'Progression' }))
+
+  expect(
+    screen.getByText('Start spaced review on 31 December (stage 1–1).'),
+  ).toBeVisible()
+  expect(
+    screen.getByText('This follows six days of daily recitation.'),
+  ).toBeVisible()
+})
+
+it('starts 1–1 with rest on 26 December and schedules the next reading on 27 December', () => {
+  render(<RecitationBook />)
+
+  const calendar = within(
+    screen.getByRole('table', { name: 'Weekly recitations' }),
+  )
+  const page = within(calendar.getByRole('row', { name: /^289 / }))
+  const days = page.getAllByRole('cell')
+
+  expect(days[5]).toHaveAccessibleName('Stage 1–1 begins · Rest')
+  expect(days[6]).toHaveAccessibleName('Scheduled')
 })

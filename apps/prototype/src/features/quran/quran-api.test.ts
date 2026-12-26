@@ -1,7 +1,19 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../test-server'
-import { getChapters, getVerses } from './quran-api'
+import {
+  getChapters,
+  getVersePage,
+  getVerses,
+  getWordOccurrence,
+} from './quran-api'
+import {
+  buildOpeningVerse,
+  buildVersePageFixture,
+  buildWord,
+} from '@prototype/quran/quran-fixtures.test-data'
+import { buildGrammarFixture } from '@prototype/quran/test-utils/word-study-grammar'
+import { WordOccurrenceResponseSchema } from '@scratch-pages/api-contracts/quran-word-details'
 
 it('returns the v3 chapter catalogue and ignores extra response fields', async () => {
   const chapters = [
@@ -24,6 +36,18 @@ it('returns the v3 chapter catalogue and ignores extra response fields', async (
   const result = await getChapters(new AbortController().signal)
 
   expect(result).toEqual(chapters)
+})
+
+it('rejects malformed chapter JSON with the Quran format error', async () => {
+  server.use(
+    http.get('*/functions/v1/quran-reader/v3/chapters', () =>
+      HttpResponse.text('<html>Unavailable</html>'),
+    ),
+  )
+
+  await expect(getChapters(new AbortController().signal)).rejects.toThrow(
+    'Quran content has an unexpected format.',
+  )
 })
 
 it.each([
@@ -53,6 +77,197 @@ it.each([
   await expect(getChapters(new AbortController().signal)).rejects.toThrow(
     'Quran content has an unexpected format.',
   )
+})
+
+function buildOccurrence() {
+  const word = buildWord()
+
+  return WordOccurrenceResponseSchema.parse({
+    word,
+    translation: {
+      status: 'available',
+      source: 'Quran Foundation',
+      language: 'en',
+      meaning: word.meaning,
+    },
+  })
+}
+
+function mockOccurrence(details: ReturnType<typeof buildOccurrence>) {
+  const requested = vi.fn()
+  server.use(
+    http.get(
+      '*/functions/v1/quran-reader/v3/chapters/1/verses/1/words/1',
+      ({ request }) => {
+        requested(Object.fromEntries(new URL(request.url).searchParams))
+
+        return HttpResponse.json(details)
+      },
+    ),
+  )
+
+  return requested
+}
+
+it('returns the selected word and translation with no optional parameters by default', async () => {
+  const details = buildOccurrence()
+  const requested = mockOccurrence(details)
+
+  const result = await getWordOccurrence(
+    details.word,
+    new AbortController().signal,
+  )
+
+  expect(requested).toHaveBeenCalledExactlyOnceWith({})
+  expect(result).toEqual(details)
+})
+
+it('returns grammar and a temporary Lane failure together in one word request', async () => {
+  const details = WordOccurrenceResponseSchema.parse({
+    ...buildOccurrence(),
+    grammar: {
+      source: 'Quranic Arabic Corpus 0.4',
+      result: buildGrammarFixture(),
+    },
+    lane: {
+      source: 'Lane’s Arabic-English Lexicon',
+      status: 'temporarily_unavailable',
+      lookups: [{ root: 'سمو' }],
+      lookup: 0,
+    },
+  })
+
+  const requested = mockOccurrence(details)
+
+  const result = await getWordOccurrence(
+    details.word,
+    new AbortController().signal,
+    {
+      include: ['grammar', 'lane'],
+    },
+  )
+
+  expect(requested).toHaveBeenCalledExactlyOnceWith({ include: 'grammar,lane' })
+  expect(result).toEqual(details)
+})
+
+it('continues the selected Lane lookup with its cursor in one Lane-only request', async () => {
+  const laneCursor = `${'a'.repeat(64)}.12.${'b'.repeat(64)}.${'c'.repeat(64)}`
+  const details = WordOccurrenceResponseSchema.parse({
+    ...buildOccurrence(),
+    lane: {
+      source: 'Lane’s Arabic-English Lexicon',
+      status: 'temporarily_unavailable',
+      lookups: [{ root: 'سمو' }, { lemma: 'اسم' }],
+      lookup: 1,
+    },
+  })
+
+  const requested = mockOccurrence(details)
+
+  const result = await getWordOccurrence(
+    details.word,
+    new AbortController().signal,
+    {
+      include: ['lane'],
+      laneLookup: 1,
+      laneCursor,
+    },
+  )
+
+  expect(requested).toHaveBeenCalledExactlyOnceWith({
+    include: 'lane',
+    laneLookup: '1',
+    laneCursor,
+  })
+  expect(result.lane).toEqual(details.lane)
+})
+
+it('rejects an occurrence response that omits the requested dictionary', async () => {
+  const details = buildOccurrence()
+  mockOccurrence(details)
+
+  const result = getWordOccurrence(details.word, new AbortController().signal, {
+    include: ['mufradat'],
+  })
+
+  await expect(result).rejects.toThrow(
+    'Quran content has an unexpected format.',
+  )
+})
+
+function mockOpeningPage() {
+  const { number, arabic, translation, words } = buildOpeningVerse()
+  const translationName = 'Translator'
+  const requested = vi.fn()
+  server.use(
+    http.get(
+      '*/functions/v1/quran-reader/v3/chapters/1/verses',
+      ({ request }) => {
+        const params = new URL(request.url).searchParams
+        requested(params.getAll('include'))
+
+        return HttpResponse.json(
+          buildVersePageFixture(1, {
+            verses: [
+              {
+                number,
+                arabic,
+                translationHtml: translation,
+                ...(params.has('include') && { words }),
+              },
+            ],
+            translationName,
+            nextPage: null,
+          }),
+        )
+      },
+    ),
+  )
+
+  return { requested, number, arabic, translation, translationName }
+}
+
+it('returns an attributed text page and omits the include parameter by default', async () => {
+  const { requested, number, arabic, translation, translationName } =
+    mockOpeningPage()
+
+  const page = await getVersePage({ chapter: 1 }, new AbortController().signal)
+
+  expect(requested).toHaveBeenCalledExactlyOnceWith([])
+  expect(page).toEqual({
+    chapter: 1,
+    items: [{ number, arabic, translation }],
+    translationName,
+    nextPage: null,
+  })
+})
+
+it('requests words alone and returns their positions and meanings', async () => {
+  const { requested } = mockOpeningPage()
+
+  const page = await getVersePage(
+    { chapter: 1, include: ['words'] },
+    new AbortController().signal,
+  )
+
+  expect(requested).toHaveBeenCalledExactlyOnceWith(['words'])
+  expect(page.items[0]?.words?.[0]).toMatchObject({
+    position: 1,
+    meaning: 'In (the) name',
+  })
+})
+
+it('rejects repeated verse selectors before requesting the page', async () => {
+  const { requested } = mockOpeningPage()
+
+  const page = getVersePage(
+    { chapter: 1, include: ['words', 'words'] },
+    new AbortController().signal,
+  )
+
+  await expect(page).rejects.toThrow('Duplicate include selectors')
+  expect(requested).not.toHaveBeenCalled()
 })
 
 it('returns v3 verse text and translator attribution', async () => {

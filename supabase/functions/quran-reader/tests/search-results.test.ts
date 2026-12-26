@@ -114,6 +114,31 @@ it('returns successive Arabic search pages with the same readable ayah total', a
   ).toEqual(Array.from({ length: 21 }, (_, index) => index + 1))
 })
 
+it('returns 502 when a search hit resolves to the same verse number in another chapter', async () => {
+  mockSearchPages(1)
+  server.use(
+    http.get(
+      'https://apis-prelive.quran.foundation/content/api/v4/verses/by_key/:key',
+      () =>
+        HttpResponse.json({
+          verse: {
+            verse_key: '3:1',
+            verse_number: 1,
+            text_uthmani: 'نص',
+            translations: [{ resource_id: 85, text: 'Translation' }],
+          },
+        }),
+    ),
+  )
+
+  const response = await buildQuranHandler()(
+    buildQuranRequest('v3/search?query=العالمين&language=arabic'),
+  )
+
+  expect(response.status).toBe(502)
+  expect(await response.json()).toMatchObject({ code: 'UPSTREAM_UNAVAILABLE' })
+})
+
 it('follows an opaque search continuation and rejects it for another query', async () => {
   mockSearchPages()
   const handler = buildQuranHandler()

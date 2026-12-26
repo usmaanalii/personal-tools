@@ -12,6 +12,18 @@ import { renderReader } from './quran-reader.test-render'
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
+it('keeps the page number visible between icon-only verse controls', async () => {
+  await renderReader()
+
+  expect(screen.getByText('Page 1')).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'Previous verses' }),
+  ).not.toHaveTextContent(/\S/)
+  expect(
+    screen.getByRole('button', { name: 'Next verses' }),
+  ).not.toHaveTextContent(/\S/)
+})
+
 it('shows the Bismillah before chapter 2 only on its first page and omits it for chapters 1 and 9', async () => {
   server.use(
     mockVersePage(({ request }) => {
@@ -265,7 +277,7 @@ describe('Quran request recovery and pagination', () => {
     expect(screen.getByText(secondPageText)).toBeVisible()
   })
 
-  it('hides old verses when a new chapter fails and lets readers retry', async () => {
+  it('replaces old verses with an error and focuses the retried chapter', async () => {
     const { user } = await renderReader()
     server.use(mockVersePage(() => HttpResponse.json({}, { status: 502 })))
     await user.click(screen.getByRole('button', { name: /NEXT/ }))
@@ -276,10 +288,13 @@ describe('Quran request recovery and pagination', () => {
       screen.queryByText('All praise is for Allah—Lord of all worlds,'),
     ).not.toBeInTheDocument()
     server.resetHandlers()
+
     await user.click(screen.getByRole('button', { name: 'Retry verses' }))
+
     expect(
       await screen.findByText('Test translation for chapter 2.'),
     ).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Al-Baqarah' })).toHaveFocus()
   })
 })
 

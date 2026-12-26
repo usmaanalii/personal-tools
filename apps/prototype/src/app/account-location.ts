@@ -1,36 +1,28 @@
 import {
   vocabularyLibraryPath,
   vocabularyLibrarySearchKeys,
+  vocabularySearchPath,
+  vocabularySurahsPath,
 } from '../../quran-vocabulary/paths'
-import { showQuranComMushafPreview } from './quran-com-mushaf-preview'
 
 const base = import.meta.env.BASE_URL
 const signInReturnKey = 'prototype-sign-in-return'
-const mushafParams = ['page', 'source']
 const readerParams = new Map<string, readonly string[]>([
   [`${base}quran/`, []],
   [vocabularyLibraryPath, vocabularyLibrarySearchKeys],
+  [vocabularySearchPath, ['q', 'language', 'page']],
   [
     `${base}quran-vocabulary/`,
-    ['page', 'view', 'word', 'origin', 'layout', 'ayah'],
+    ['page', 'view', 'word', 'origin', 'layout', 'ayah', 'start'],
   ],
-  [`${base}mushaf/`, mushafParams],
+  [`${base}mushaf/`, ['page', 'source']],
   [`${base}study-library/`, ['page', 'question', 'view']],
 ])
 const prototypePaths = new Set(
-  [
-    'mushaf-interaction',
-    'privacy',
-    'quran-data-coverage',
-    'quran-hifz',
-    'quran-word-availability',
-    'supabase',
-    'terms',
-  ].map((route) => `${base}${route}/`),
+  ['privacy', 'quran-data-coverage', 'quran-hifz', 'terms'].map(
+    (route) => `${base}${route}/`,
+  ),
 )
-
-if (showQuranComMushafPreview)
-  readerParams.set(`${base}quran-com-mushaf/`, mushafParams)
 
 export function getPrototypePathname(pathname: string) {
   return pathname.replace(/\/index\.html$/, '/')
@@ -58,6 +50,8 @@ function getPublicDestination(target: string | null) {
 
   const [path] = target.split(/[?#]/, 1)
   if (!path) return undefined
+  if (path === vocabularySurahsPath)
+    return { href: path, label: 'Return to page' }
 
   const allowed = readerParams.get(path)
   if (!allowed) {
@@ -71,13 +65,13 @@ function getPublicDestination(target: string | null) {
     [...url.searchParams].filter(([key]) => allowed.includes(key)),
   )
 
-  return {
-    href: params.size > 0 ? `${path}?${params}` : path,
-    label:
-      path === vocabularyLibraryPath
-        ? 'Return to learned vocabulary'
-        : 'Return to reader',
-  }
+  const href = params.size > 0 ? `${path}?${params}` : path
+
+  if (path === vocabularySearchPath) return { href, label: 'Return to search' }
+  if (path === vocabularyLibraryPath)
+    return { href, label: 'Return to learned vocabulary' }
+
+  return { href, label: 'Return to reader' }
 }
 
 export function getAccountReturn(search: string) {

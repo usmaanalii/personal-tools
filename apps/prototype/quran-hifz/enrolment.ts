@@ -1,0 +1,225 @@
+import { z } from 'zod'
+import { getToday } from './schedule'
+import { getChapters } from '../src/features/quran/quran-api'
+import { getSupabaseConfig } from '../src/app/supabase-config'
+import { createQulSource, validPage } from '../src/features/mushaf/mushaf-pages'
+import { createQuranFoundationSource } from '../src/features/mushaf/quran-foundation-source'
+import type { MushafSourceChoice } from '../src/features/mushaf/mushaf-source-select'
+
+export type BookAccount = {
+  readonly accountId: string
+  readonly getToken: (accountId: string) => Promise<string>
+}
+
+const aayah = z.tuple([z.int().positive(), z.int().positive()])
+export const entry = z.object({
+  edition: z.enum(['qul-1421h', 'foundation-1441h']),
+  page: z.number().refine(validPage),
+  first_aayah: aayah,
+  last_aayah: aayah,
+  start_date: z.iso.date(),
+})
+
+export type Entry = z.infer<typeof entry>
+
+export const completion = z.object({
+  scheduled_date: z.iso.date(),
+  completed_date: z.iso.date(),
+  mistakes: z.int32().nonnegative(),
+})
+
+const bookPage = entry.extend({ completions: completion.array() })
+export type BookPage = z.infer<typeof bookPage>
+export type CompletedEntry = Entry & z.infer<typeof completion>
+
+const pageBatchSize = 100
+
+async function requestPages(
+  { accountId, getToken }: BookAccount,
+  options:
+    | { readonly record: Entry | CompletedEntry }
+    | { readonly signal: AbortSignal | null; readonly offset: number },
+) {
+  const record = 'record' in options ? options.record : undefined
+  const config = getSupabaseConfig()
+  if (!config) throw new Error('Missing Supabase configuration')
+
+  const table =
+    record && 'scheduled_date' in record
+      ? 'prototype_hifz_completions'
+      : 'prototype_hifz_pages'
+  const url = new URL(`/rest/v1/${table}`, config.supabaseUrl)
+
+  if ('offset' in options) {
+    url.searchParams.set('user_id', `eq.${accountId}`)
+    url.searchParams.set(
+      'select',
+      `${Object.keys(entry.shape).join(',')},completions:prototype_hifz_completions(${Object.keys(completion.shape).join(',')})`,
+    )
+    url.searchParams.set(
+      'order',
+      'start_date.desc,page.asc,edition.asc,first_aayah.asc,last_aayah.asc',
+    )
+    url.searchParams.set('limit', String(pageBatchSize))
+    url.searchParams.set('offset', String(options.offset))
+  }
+
+  const response = await fetch(url, {
+    signal: 'signal' in options ? options.signal : null,
+    method: record ? 'POST' : 'GET',
+    headers: {
+      authorization: `Bearer ${await getToken(accountId)}`,
+      apikey: config.supabasePublishableKey,
+      Prefer: record ? 'resolution=ignore-duplicates' : 'count=exact',
+      'Content-Type': 'application/json',
+    },
+    body: record ? JSON.stringify({ ...record, user_id: accountId }) : null,
+  })
+  if (!response.ok) throw new Error('Book request failed')
+
+  return response
+}
+
+export async function listPages(
+  account: BookAccount,
+  signal: AbortSignal | null,
+) {
+  let pages: readonly BookPage[] = []
+  let total: number | undefined
+
+  while (true) {
+    const response = await requestPages(account, {
+      signal,
+      offset: pages.length,
+    })
+    const batch = bookPage
+      .array()
+      .max(pageBatchSize)
+      .parse(await response.json())
+    const range = response.headers.get('content-range')
+    const next = pages.length + batch.length
+
+    if (total === undefined && range === '*/0' && !batch.length) return []
+
+    total ??= Number(range?.split('/')[1])
+
+    if (
+      !Number.isSafeInteger(total) ||
+      !batch.length ||
+      next > total ||
+      range !== `${pages.length}-${next - 1}/${total}`
+    )
+      throw new Error('Incomplete book')
+
+    pages = [...pages, ...batch]
+
+    if (next === total) return pages
+  }
+}
+
+export async function startPage(account: BookAccount, record: Entry) {
+  await requestPages(account, { record })
+}
+
+export async function completeRecitation(
+  account: BookAccount,
+  record: CompletedEntry,
+) {
+  await requestPages(account, { record })
+}
+
+export function describePage(record: Entry) {
+  const edition =
+    record.edition === 'qul-1421h' ? 'QUL 1421H' : 'Quran Foundation 1441H'
+
+  return `${edition} · Page ${record.page} · ${record.first_aayah.join(':')}–${record.last_aayah.join(':')}`
+}
+
+export function pageKey(record: Entry) {
+  return describePage(record) + record.start_date
+}
+
+export function hasRepeatedPassage(
+  pages: readonly BookPage[],
+  record: BookPage,
+) {
+  const passage = describePage(record)
+
+  return pages.some(
+    (page) =>
+      page.page === record.page &&
+      page.start_date !== record.start_date &&
+      describePage(page) === passage,
+  )
+}
+
+export function getCompletion(record: BookPage, date: string) {
+  return record.completions.find((read) => read.scheduled_date === date)
+}
+
+export async function loadPage(
+  choice: MushafSourceChoice,
+  page: number,
+  signal: AbortSignal,
+): Promise<Entry> {
+  const source =
+    choice === 'tarteel' ? createQulSource() : createQuranFoundationSource()
+  const words = await source.loadWords(page, { signal })
+  const references = words.map(({ ref }) =>
+    ref?.split(':').slice(0, 2).map(Number),
+  )
+
+  return {
+    edition: source.edition,
+    page,
+    first_aayah: aayah.parse(references[0]),
+    last_aayah: aayah.parse(references.at(-1)),
+    start_date: getToday(),
+  }
+}
+
+type Reference = Entry['first_aayah']
+
+function parseReference(value: string) {
+  if (!/^[1-9]\d{0,2}:[1-9]\d{0,2}$/.test(value.trim())) return undefined
+
+  return aayah.safeParse(value.trim().split(':').map(Number)).data
+}
+
+function precedes(
+  [chapter, verse]: Reference,
+  [otherChapter, otherVerse]: Reference,
+) {
+  return (
+    chapter < otherChapter || (chapter === otherChapter && verse < otherVerse)
+  )
+}
+
+export async function getPassage(record: Entry, first: string, last: string) {
+  const start = parseReference(first)
+  const end = parseReference(last)
+
+  if (
+    !start ||
+    !end ||
+    precedes(end, start) ||
+    precedes(end, record.first_aayah) ||
+    precedes(record.last_aayah, start)
+  )
+    return undefined
+
+  if (
+    first === record.first_aayah.join(':') &&
+    last === record.last_aayah.join(':')
+  )
+    return record
+
+  const chapters = await getChapters(new AbortController().signal)
+  const valid = [start, end].every(([chapter, verse]) =>
+    chapters.some(({ id, verses }) => chapter === id && verse <= verses),
+  )
+
+  if (!valid) return undefined
+
+  return { ...record, first_aayah: start, last_aayah: end }
+}

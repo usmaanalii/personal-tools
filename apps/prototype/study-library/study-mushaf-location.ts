@@ -120,9 +120,12 @@ export async function locateStudyAayah(
       const next =
         getAayahReference(high.ref) === aayah &&
         position > Number(high.ref.split(':')[2])
-      const adjacent = previous ? number - 1 : next ? number + 1 : number
-      if (adjacent === number || adjacent < 1 || adjacent > source.pageCount)
-        return page
+
+      if (!previous && !next) return page
+
+      const adjacent = previous ? number - 1 : number + 1
+
+      if (adjacent < 1 || adjacent > source.pageCount) return page
 
       const continuation = await source.load(adjacent, signal, false)
       signal.throwIfAborted()
@@ -137,6 +140,8 @@ export async function locateStudyAayah(
     if (compareAayahs(high.ref, aayah) < 0) first = number + 1
     else if (compareAayahs(low.ref, aayah) > 0) last = number - 1
     else throw new Error('Passage absent from the destination page')
+
+    return undefined
   }
 
   const origin = Math.min(hint, last)

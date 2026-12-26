@@ -119,19 +119,53 @@ function parseEditionPage(payload: unknown, number: number) {
 export function createQuranFoundationSource(
   hostedUrl = import.meta.env.VITE_QURAN_COM_MUSHAF_HOSTED_URL,
   request: typeof fetch = globalThis.fetch,
-): MushafSource {
+): MushafSource & {
+  loadWords: (
+    number: number,
+    options: { signal: AbortSignal },
+  ) => Promise<readonly MushafToken[]>
+} {
   const localDirectory = () =>
-    new URL(
-      `${import.meta.env.BASE_URL}quran-com-mushaf/`,
-      window.location.origin,
-    )
+    new URL(`${import.meta.env.BASE_URL}mushaf/`, window.location.origin)
   const pageCount = hostedUrl ? qcfV2PageCount : 1
+
+  async function loadData(number: number, signal: AbortSignal) {
+    mushafPageNumberSchema.parse(number)
+    if (number > pageCount)
+      throw new Error('Quran Foundation page unavailable in this delivery mode')
+
+    const relativePagePath = number === 1 ? '' : String(number)
+    const pageUrl = hostedUrl
+      ? new URL(relativePagePath, hostedUrl)
+      : new URL('page-1.json', localDirectory())
+    const pageResponse = await request(pageUrl, { signal, cache: 'no-store' })
+    if (!pageResponse.ok)
+      throw new Error('Missing Quran Foundation page assets')
+
+    const payload: unknown = await pageResponse.json()
+
+    return hostedUrl
+      ? parseEditionPage(payload, number)
+      : {
+          lines: openingLines(parsePageOne(payload)),
+          digest: pageOneFontDigest,
+        }
+  }
 
   return {
     id: `foundation-1441h:${hostedUrl || localDirectory().href}`,
     edition: 'foundation-1441h',
     pageCount,
     reuse: 'in-flight',
+    async loadWords(number, { signal }) {
+      const { lines } = await loadData(number, signal)
+
+      return lines.flatMap((line) =>
+        line.type === 'ayah'
+          ? line.tokens.filter((token) => token.ref !== null)
+          : [],
+      )
+    },
     async load(number, signal, reload) {
       mushafPageNumberSchema.parse(number)
       if (number > pageCount)
@@ -139,28 +173,16 @@ export function createQuranFoundationSource(
           'Quran Foundation page unavailable in this delivery mode',
         )
 
-      const relativePagePath = number === 1 ? '' : String(number)
-      const pageUrl = hostedUrl
-        ? new URL(relativePagePath, hostedUrl)
-        : new URL('page-1.json', localDirectory())
       const fontUrl = hostedUrl
         ? `${fontDirectory}/p${number}.woff2`
         : new URL('page-1.woff2', localDirectory())
-      const [pageResponse, fontResponse] = await Promise.all([
-        request(pageUrl, { signal, cache: 'no-store' }),
+      const [{ lines, digest }, fontResponse] = await Promise.all([
+        loadData(number, signal),
         request(fontUrl, { signal, cache: reload ? 'reload' : 'default' }),
       ])
 
-      if (!pageResponse.ok || !fontResponse.ok)
+      if (!fontResponse.ok)
         throw new Error('Missing Quran Foundation page assets')
-
-      const payload: unknown = await pageResponse.json()
-      const { lines, digest } = hostedUrl
-        ? parseEditionPage(payload, number)
-        : {
-            lines: openingLines(parsePageOne(payload)),
-            digest: pageOneFontDigest,
-          }
       const font = await loadVerifiedFont(
         `QuranFoundationQcfPage${number}`,
         fontResponse,

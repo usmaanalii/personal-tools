@@ -74,16 +74,4 @@ Keyboard, mixed-direction text, direct open and refresh, and the four lookup-sta
 
 Usmaan selected Modern Minimal from the original concepts. Round 2 records the current design direction. The remaining questions from Round 1 are whether readers notice the on-demand cue, whether the narrower margin layout stays comfortable on the smallest phone, and whether visible links are worth the space they take above the page. [Round 1 owner decision](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-study-library-experience--docs&viewMode=docs#decision-c80c7342-8703-490b-9e5d-598cc120204b).
 
-The first-round interactive stories preserve the three alternatives for audit. They use bundled QUL assets and synthetic notes. [Open the fixture gallery](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/study-library--fixtures) or start the comparison in [Modern Minimal](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/study-library--modern-minimal), [Classical Study](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/study-library--classical-study) or [Connected Knowledge](https://usmaanalii.github.io/personal-tools/storybook/?path=/story/study-library--connected-knowledge).
-
-## Reproduce the review locally
-
-From the checkout root, use Node 22.22.3 and the workspace pnpm.
-
-```sh
-STORYBOOK_DESIGN_HISTORY_PREVIEW=1 pnpm --filter @scratch-pages/ui storybook
-pnpm --filter prototype test study-library src/features/mushaf/mushaf-page.test.tsx
-node --test packages/ui/.storybook/design-history/*.test.mjs
-```
-
-The captures used a static build from `STORYBOOK_DESIGN_HISTORY_PREVIEW=1 pnpm --filter @scratch-pages/ui build:storybook --output-dir /tmp/study-216-local`, served on loopback and opened with Playwright 1.65.1 in Chromium 159.0.8154.113. Full-page phone captures include content below the initial viewport. Exercise the same three viewport sizes and both answer formats. Exclude requests to other origins during review.
+The three captures above preserve the original layouts with synthetic notes and bundled QUL pages. The current Study Library stories show the saved questions list while it loads, when it is empty and when loading fails. The guest view shows how to sign in from the Mushaf.

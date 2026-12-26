@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { buildWord } from '@prototype/quran/quran-fixtures.test-data'
-import { availabilitySnapshots } from '@prototype/quran-word-availability/word-availability-snapshots'
+import { denseVerseWords } from './word-availability-snapshots'
 import {
   mockQuranContent,
   versePagePattern,
@@ -14,11 +14,8 @@ test('fits dense Arabic and restores focus to the last selected word', async ({
 }, testInfo) => {
   if (testInfo.project.name === 'mobile')
     await page.setViewportSize({ width: 320, height: 568 })
-  const dense = availabilitySnapshots.find(
-    (snapshot) => snapshot.reference === '2:20',
-  )
-  if (!dense) throw new Error('Expected the approved dense verse fixture')
-  const words = dense.words.map(([arabic, corpus, lane, mufradat], index) =>
+
+  const words = denseVerseWords.map(([arabic, corpus, lane, mufradat], index) =>
     buildWord({
       chapter: 2,
       verse: 20,

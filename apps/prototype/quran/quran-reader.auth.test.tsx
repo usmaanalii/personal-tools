@@ -213,7 +213,7 @@ it('keeps the current account and offers retry when sign-out fails', async ({
   expect(signOut).toBeEnabled()
 })
 
-it('offers a fresh sign-in when the callback fails even if chapters are unavailable', async () => {
+it('offers sign-in and a labelled retry icon when the callback and chapter load fail', async () => {
   server.use(
     http.get(chapterCatalogueEndpoint, () =>
       HttpResponse.json({}, { status: 503 }),
@@ -230,9 +230,10 @@ it('offers a fresh sign-in when the callback fails even if chapters are unavaila
   expect(
     screen.getByRole('button', { name: 'Sign in with Google' }),
   ).toBeEnabled()
-  expect(
-    await screen.findByRole('button', { name: 'Retry chapters' }),
-  ).toBeVisible()
+  const retry = await screen.findByRole('button', { name: 'Retry chapters' })
+
+  expect(retry).toHaveTextContent('Retry chapters')
+  expect(retry.querySelector('svg')).toBeVisible()
 })
 
 it('re-enables sign-in after a persisted pageshow event', async () => {

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { DialogContent, DialogRoot, DialogTitle, DialogTrigger } from './dialog'
-import { Button } from './button'
+import { Button, IconButton } from './button'
 
 export type AccountDeletion = {
   readonly begin: () => Promise<
@@ -195,15 +195,19 @@ export function AccountDeletionDialog({
               </p>
             )}
             <div className="flex flex-wrap gap-2">
-              <Button
+              <IconButton
+                icon="close"
+                label="Close"
                 ref={closeButton}
-                variant="outline"
                 onClick={() => changeOpen(false)}
-              >
-                Close
-              </Button>
+              />
               {stage === 'cancel-failed' && activeIntent && (
-                <Button onClick={() => void cancel(activeIntent)}>
+                <Button
+                  icon="retry"
+                  size="compact"
+                  variant="ghost"
+                  onClick={() => void cancel(activeIntent)}
+                >
                   Retry cancellation
                 </Button>
               )}

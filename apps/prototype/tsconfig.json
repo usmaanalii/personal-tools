@@ -1,4 +1,5 @@
 {
+  "extends": "../../tsconfig.strict.json",
   "compilerOptions": {
     "target": "ES2022",
     "useDefineForClassFields": true,
@@ -13,21 +14,11 @@
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
     "noEmit": true,
-    "jsx": "react-jsx",
-    "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true,
-    "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true
+    "jsx": "react-jsx"
   },
   "include": [
     "src",
     "mushaf",
-    "mushaf-interaction",
-    "quran-com-mushaf",
-    "supabase",
-    "quran-word-availability",
     "quran-data-coverage",
     "quran-vocabulary",
     "study-library",

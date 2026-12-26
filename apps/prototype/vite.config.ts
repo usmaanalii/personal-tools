@@ -6,13 +6,11 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 
-const includeQuranComMushafPreview =
-  process.env.VITE_QURAN_COM_MUSHAF_PREVIEW === 'true'
 const appRoot = fileURLToPath(new URL('.', import.meta.url))
 const edgeFunctionsRoot = fileURLToPath(
   new URL('../../supabase/functions/', import.meta.url),
 )
-const policyEffectiveDate = process.env.VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE
+const policyEffectiveDate = process.env['VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE']
 
 const policyContactSchema = z.object({
   operator: z.string().trim().min(1),
@@ -23,7 +21,7 @@ const policyContactSchema = z.object({
 function getPolicyContact() {
   try {
     return policyContactSchema.parse(
-      JSON.parse(process.env.PROTOTYPE_POLICY_CONTACT ?? ''),
+      JSON.parse(process.env['PROTOTYPE_POLICY_CONTACT'] ?? ''),
     )
   } catch {
     throw new Error(
@@ -41,7 +39,7 @@ function escapePolicyText(text: string) {
 
 const policyContact = policyEffectiveDate ? getPolicyContact() : null
 
-if (process.env.VITE_QURAN_COM_MUSHAF_HOSTED_URL && !policyContact) {
+if (process.env['VITE_QURAN_COM_MUSHAF_HOSTED_URL'] && !policyContact) {
   throw new Error('The hosted Mushaf requires the public Prototype policies')
 }
 
@@ -53,7 +51,7 @@ if (
 }
 
 export default defineConfig({
-  base: process.env.VITE_BASE_PATH ?? '/personal-tools/',
+  base: process.env['VITE_BASE_PATH'] ?? '/personal-tools/',
   resolve: { tsconfigPaths: true },
   plugins: [
     react(),
@@ -96,9 +94,6 @@ export default defineConfig({
       },
     },
   ],
-  define: {
-    'import.meta.env.QURAN_COM_MUSHAF_PREVIEW': includeQuranComMushafPreview,
-  },
   build: {
     rollupOptions: {
       input: {
@@ -110,10 +105,6 @@ export default defineConfig({
         quranHifz: resolve(appRoot, 'quran-hifz/index.html'),
         studyLibrary: resolve(appRoot, 'study-library/index.html'),
         mushaf: resolve(appRoot, 'mushaf/index.html'),
-        mushafInteraction: resolve(appRoot, 'mushaf-interaction/index.html'),
-        ...(includeQuranComMushafPreview && {
-          quranComMushaf: resolve(appRoot, 'quran-com-mushaf/index.html'),
-        }),
         quran: resolve(appRoot, 'quran/index.html'),
         signIn: resolve(appRoot, 'sign-in/index.html'),
         profile: resolve(appRoot, 'profile/index.html'),
@@ -130,12 +121,7 @@ export default defineConfig({
           'quran-vocabulary/search/index.html',
         ),
         quranVocabulary: resolve(appRoot, 'quran-vocabulary/index.html'),
-        quranWordAvailability: resolve(
-          appRoot,
-          'quran-word-availability/index.html',
-        ),
         quranDataCoverage: resolve(appRoot, 'quran-data-coverage/index.html'),
-        supabase: resolve(appRoot, 'supabase/index.html'),
       },
     },
   },
@@ -149,9 +135,6 @@ export default defineConfig({
           include: [
             'src/**/*.test.{ts,tsx}',
             'mushaf/**/*.test.{ts,tsx}',
-            'mushaf-interaction/**/*.test.{ts,tsx}',
-            'supabase/**/*.test.{ts,tsx}',
-            'quran-word-availability/**/*.test.{ts,tsx}',
             'quran-data-coverage/**/*.test.{ts,tsx}',
             'quran/**/*.test.{ts,tsx}',
             'quran-hifz/**/*.test.{ts,tsx}',

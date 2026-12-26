@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
-import { expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 
 it.each([
   {
@@ -9,9 +9,8 @@ it.each([
   },
   { dependency: 'node:fs', diagnostic: /__vite-browser-external/ },
 ])(
-  'rejects a lazy $dependency import from the optional Pages Mushaf entry',
+  'rejects a lazy $dependency import from the Pages Mushaf entry',
   async ({ dependency, diagnostic }) => {
-    vi.stubEnv('VITE_QURAN_COM_MUSHAF_PREVIEW', 'true')
     const root = fileURLToPath(new URL('../../', import.meta.url))
 
     const browserBuild = build({
@@ -24,11 +23,11 @@ it.each([
       build: { write: false, minify: false },
       plugins: [
         {
-          name: 'optional-mushaf-browser-dependency-fixture',
+          name: 'mushaf-browser-dependency-fixture',
           transformIndexHtml: {
             order: 'pre',
             handler(html, { path }) {
-              if (!path.endsWith('/quran-com-mushaf/index.html')) return html
+              if (!path.endsWith('/mushaf/index.html')) return html
 
               return html.replace(
                 '</body>',

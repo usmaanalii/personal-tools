@@ -18,7 +18,11 @@ test('reloads the calendar with blocked fonts and returns keyboard focus to the 
     name: 'Page 291, 23 December: Overdue',
   })
   await expect(cell).toBeVisible()
+  const menu = page.getByRole('button', { name: 'Page menu' })
+  await menu.press('Enter')
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeFocused()
   await expect
     .poll(() => slabRequests.some((url) => url.includes('RobotoSlab')))
     .toBe(true)
@@ -67,6 +71,41 @@ test('keeps page labels visible while panning stage columns in zoomed landscape'
   ).toBe(0)
 })
 
+test('shows the simulated rest date beside a pinned page number on a narrow screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto('./quran-hifz/')
+
+  const calendar = page.getByRole('region', { name: 'Weekly calendar' })
+  const row = calendar.getByRole('row').filter({
+    has: page.getByRole('rowheader', { name: 'Page 289', exact: true }),
+  })
+  const pageNumber = row.getByRole('button', { name: 'Page 289', exact: true })
+  const date = calendar.getByRole('columnheader', { name: '26 December' })
+  const dateIndex = await date.evaluate((header) =>
+    Array.from(header.parentElement?.children ?? []).indexOf(header),
+  )
+  const rest = row.getByRole('cell', { name: 'Stage 1–1 begins · Rest' })
+  const before = await pageNumber.boundingBox()
+
+  await calendar.evaluate((element) => {
+    element.scrollLeft = element.scrollWidth
+  })
+
+  expect(
+    await calendar.evaluate((element) => element.scrollLeft),
+  ).toBeGreaterThan(0)
+  await expect(rest).toHaveJSProperty('cellIndex', dateIndex)
+  await expect(rest.getByText('—', { exact: true })).toBeInViewport()
+  await expect(rest.getByRole('button')).toHaveCount(0)
+  await expect(pageNumber).toBeInViewport()
+  expect((await pageNumber.boundingBox())?.x).toBeCloseTo(before?.x ?? -1, 0)
+  await expect(
+    page.getByText('Simulated date · 24 December 2026'),
+  ).toBeVisible()
+})
+
 test('renders the six fixture journeys and save states independently of the account shell', async ({
   page,
 }) => {
@@ -105,4 +144,41 @@ test('renders the six fixture journeys and save states independently of the acco
     './storybook/iframe.html?id=recitation-book--completed&viewMode=story',
   )
   await expect(page.getByRole('status')).toHaveText('Recitation recorded.')
+})
+
+test('replaces an existing mistake count when typing after a click', async ({
+  page,
+}) => {
+  await page.goto('./quran-hifz/')
+  await page
+    .getByRole('button', { name: 'Page 291, 24 December: Due today' })
+    .click()
+  const count = page.getByRole('textbox', { name: 'Mistakes for aayah 17:91' })
+  await count.fill('8')
+  await page.getByRole('heading', { name: 'Review marks' }).click()
+  await count.click()
+  await page.getByRole('heading', { name: 'Review marks' }).click()
+  await expect(count).toHaveValue('8')
+
+  await count.click()
+  await page.keyboard.type('3')
+
+  await expect(count).toHaveValue('3')
+})
+
+test('fills the window with the ledger on a wide screen', async ({ page }) => {
+  const viewport = { width: 1440, height: 900 }
+  await page.setViewportSize(viewport)
+  await page.goto('./quran-hifz/')
+
+  await expect(
+    page.getByRole('table', { name: 'Weekly recitations' }),
+  ).toBeVisible()
+  const ledger = await page.getByRole('main').boundingBox()
+
+  expect(ledger?.x).toBe(0)
+  expect(ledger?.width).toBe(viewport.width)
+  expect((ledger?.y ?? 0) + (ledger?.height ?? 0)).toBeGreaterThanOrEqual(
+    viewport.height,
+  )
 })

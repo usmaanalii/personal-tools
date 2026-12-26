@@ -1,3 +1,4 @@
+import { vocabularyTypeClassName } from './vocabulary-type'
 import {
   Button,
   DialogContent,
@@ -9,14 +10,12 @@ import { type ReactNode, useRef, useState } from 'react'
 import { StudyHeader } from './study-navigation'
 
 export function ReaderSettings({
-  children,
   aayahView,
   onChangeLayout,
   onBackToReading,
   highlights,
   coverage,
 }: {
-  readonly children: ReactNode
   readonly aayahView: boolean
   readonly onChangeLayout: () => void
   readonly onBackToReading: () => void
@@ -37,12 +36,12 @@ export function ReaderSettings({
   return (
     <DialogRoot open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button ref={trigger} variant="ghost" size="compact">
+        <Button ref={trigger} icon="settings" variant="ghost" size="compact">
           Reading settings
         </Button>
       </DialogTrigger>
       <DialogContent
-        className="vocabulary-type !h-dvh !max-h-dvh !w-full !rounded-none !border-0 !bg-[#f8faf5] !text-[#152821] sm:!h-fit sm:!max-h-[90dvh] sm:!max-w-lg sm:!rounded-ui-card"
+        className={`${vocabularyTypeClassName} !h-dvh !max-h-dvh !w-full !rounded-none !border-0 !bg-[#f8faf5] !text-[#152821] sm:!h-fit sm:!max-h-[90dvh] sm:!max-w-lg sm:!rounded-ui-card`}
         onCloseAutoFocus={(event) => {
           const action = afterClose.current
           if (!action && trigger.current?.isConnected) return
@@ -104,10 +103,10 @@ export function ReaderSettings({
             variant="ghost"
             size="compact"
             onClick={() => leave(onBackToReading)}
+            icon="back"
           >
             Back to reading
           </Button>
-          {children}
         </div>
       </DialogContent>
     </DialogRoot>

@@ -1,6 +1,6 @@
 import { verseArabicClassName } from '../src/features/quran/arabic-presentation'
 import { Fragment, useRef } from 'react'
-import { Button } from '@scratch-pages/ui'
+import { Button, IconButton } from '@scratch-pages/ui'
 import type {
   SearchResponse,
   SearchResult,
@@ -75,6 +75,11 @@ export function SearchResults({
   const status = getStatus(state)
   const nextPage = state.status === 'ready' ? state.nextPage : null
 
+  function retrySearch(retry: () => void) {
+    results.current?.focus()
+    retry()
+  }
+
   return (
     <section
       ref={results}
@@ -97,7 +102,12 @@ export function SearchResults({
             Search is limited to chapters available in the reader.
           </p>
           {onRetryPartial && (
-            <Button size="compact" onClick={onRetryPartial}>
+            <Button
+              icon="retry"
+              variant="ghost"
+              size="compact"
+              onClick={() => retrySearch(onRetryPartial)}
+            >
               Retry search for complete results
             </Button>
           )}
@@ -115,7 +125,14 @@ export function SearchResults({
       {state.status === 'error' && (
         <>
           <p role="alert">Search is temporarily unavailable.</p>
-          <Button onClick={onRetry}>Retry search</Button>
+          <Button
+            icon="retry"
+            size="compact"
+            variant="ghost"
+            onClick={() => retrySearch(onRetry)}
+          >
+            Retry search
+          </Button>
         </>
       )}
       {state.status === 'ready' &&
@@ -187,15 +204,15 @@ export function SearchResults({
           )
         })}
       {nextPage && (
-        <Button
+        <IconButton
+          icon="next"
+          label="Next results"
           onClick={() => {
             results.current?.focus({ preventScroll: true })
             results.current?.scrollIntoView({ block: 'start' })
             onNextPage(nextPage)
           }}
-        >
-          Next results
-        </Button>
+        />
       )}
     </section>
   )

@@ -1,0 +1,276 @@
+import { screen, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+import { expect, it } from 'vitest'
+import { server } from '../src/test-server'
+import { completion, entry, type BookPage } from './enrolment'
+import {
+  account,
+  backend,
+  bookResponse,
+  endpoint,
+  openBook,
+  setToday,
+} from './test-utils/book'
+import { buildBookPage } from './test-utils/book-page'
+
+const completionsUrl = `${backend}/rest/v1/prototype_hifz_completions`
+
+it('restores both dated completions with their counts and shows Wednesday as next due', async () => {
+  const today = '2026-12-22'
+  const monday = '2026-12-21'
+  const page = buildBookPage()
+  const passage = {
+    ...entry.parse(page),
+    user_id: account,
+    completed_date: today,
+  }
+
+  const saved: BookPage['completions'] = []
+  const requests: unknown[] = []
+  setToday(today)
+  server.use(
+    http.get(endpoint, () => bookResponse([{ ...page, completions: saved }])),
+    http.post(completionsUrl, async ({ request }) => {
+      if (request.headers.get('authorization') !== 'Bearer learner-token')
+        return new HttpResponse(null, { status: 401 })
+
+      const body = await request.json()
+      requests.push(body)
+      saved.push(completion.parse(body))
+
+      return new HttpResponse(null, { status: 201 })
+    }),
+  )
+
+  const { user, unmount } = openBook()
+  const overdue = within(
+    await screen.findByRole('form', {
+      name: new RegExp(`scheduled ${monday}`),
+    }),
+  )
+
+  await user.type(overdue.getByRole('spinbutton', { name: /Mistakes/ }), '1')
+  await user.click(overdue.getByRole('button', { name: /Complete/ }))
+
+  expect(await screen.findByText('Completed · 1 mistake')).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'Page 2', pressed: true }),
+  ).toHaveFocus()
+  expect(screen.getByText(`Next due · ${today}`)).toBeVisible()
+
+  const due = within(
+    screen.getByRole('form', { name: new RegExp(`scheduled ${today}`) }),
+  )
+
+  await user.click(due.getByRole('button', { name: /Complete/ }))
+
+  expect(await screen.findByText('No outstanding recitations.')).toBeVisible()
+  expect(requests).toEqual([
+    { ...passage, scheduled_date: monday, mistakes: 1 },
+    { ...passage, scheduled_date: today, mistakes: 0 },
+  ])
+
+  unmount()
+  openBook()
+
+  expect(await screen.findByText('Next due · 2026-12-23')).toBeVisible()
+
+  const days = screen.getAllByRole('cell')
+
+  expect(days[0]).toHaveTextContent('Completed · 1 mistake')
+  expect(days[1]).toHaveTextContent('Completed · 0 mistakes')
+  expect(days[2]).toHaveTextContent('Recite')
+  expect(screen.getByText('No outstanding recitations.')).toBeVisible()
+})
+
+it('distinguishes the same passage started twice by its memorisation date in the list and calendar', async () => {
+  setToday('2026-12-22')
+  const recent = buildBookPage({ start_date: '2026-12-21' })
+  const earlier = buildBookPage()
+  server.use(http.get(endpoint, () => bookResponse([recent, earlier])))
+
+  openBook()
+
+  const today = await screen.findAllByRole('form', {
+    name: /scheduled 2026-12-22/,
+  })
+
+  expect(today).toHaveLength(2)
+  expect(today[0]).toHaveTextContent(`Started ${recent.start_date}`)
+  expect(today[1]).toHaveTextContent(`Started ${earlier.start_date}`)
+  expect(
+    screen.getByRole('button', {
+      name: /Page 2, .*started 2026-12-21/,
+      pressed: true,
+    }),
+  ).toBeVisible()
+  expect(
+    screen.getByRole('button', {
+      name: /Page 2, .*started 2026-12-20/,
+      pressed: false,
+    }),
+  ).toBeVisible()
+})
+
+it('offers retry with the entered count when only another passage confirms the same date', async () => {
+  setToday('2026-12-22')
+  const other = buildBookPage({
+    first_aayah: [1, 7],
+    completions: [
+      {
+        scheduled_date: '2026-12-21',
+        completed_date: '2026-12-22',
+        mistakes: 1,
+      },
+    ],
+  })
+
+  server.use(
+    http.get(endpoint, () => bookResponse([buildBookPage(), other])),
+    http.post(completionsUrl, () => new HttpResponse(null, { status: 201 })),
+  )
+
+  const { user } = openBook()
+  const form = within(
+    await screen.findByRole('form', { name: /scheduled 2026-12-21/ }),
+  )
+
+  await user.type(form.getByRole('spinbutton'), '2')
+  await user.click(form.getByRole('button', { name: /Complete/ }))
+
+  expect(await form.findByRole('alert')).toHaveTextContent(/confirm/i)
+  expect(form.getByRole('button', { name: /Retry save/ })).toBeEnabled()
+  expect(form.getByRole('spinbutton')).toHaveValue(2)
+})
+
+it('reopens the ledger after a failed history request', async () => {
+  setToday('2026-12-22')
+  const page = buildBookPage({
+    completions: [
+      {
+        scheduled_date: '2026-12-21',
+        completed_date: '2026-12-21',
+        mistakes: 1,
+      },
+    ],
+  })
+
+  server.use(
+    http.get(endpoint, () => new HttpResponse(null, { status: 503 }), {
+      once: true,
+    }),
+    http.get(endpoint, () => bookResponse([page])),
+  )
+
+  const { user } = openBook()
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(/open your book/)
+  expect(screen.queryByRole('form')).toBeNull()
+
+  await user.click(screen.getByRole('button', { name: 'Retry' }))
+
+  expect(await screen.findByText('Completed · 1 mistake')).toBeVisible()
+  expect(
+    screen.getByRole('form', { name: /scheduled 2026-12-22/ }),
+  ).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'Today' })).toHaveFocus()
+})
+
+it('retains the count after a lost response and shows the original saved result on retry', async () => {
+  setToday('2026-12-22')
+  const page = buildBookPage()
+  const attempts: unknown[] = []
+  const saved: BookPage['completions'] = []
+  server.use(
+    http.get(endpoint, () => bookResponse([{ ...page, completions: saved }])),
+    http.post(completionsUrl, async ({ request }) => {
+      const body = await request.json()
+      attempts.push(body)
+
+      if (attempts.length === 1) {
+        saved.push(completion.parse(body))
+
+        return HttpResponse.error()
+      }
+
+      if (
+        !request.headers.get('prefer')?.includes('resolution=ignore-duplicates')
+      )
+        return new HttpResponse(null, { status: 409 })
+
+      return new HttpResponse(null, { status: 201 })
+    }),
+  )
+
+  const { user } = openBook()
+  const form = within(
+    await screen.findByRole('form', { name: /scheduled 2026-12-21/ }),
+  )
+
+  const mistakes = form.getByRole('spinbutton')
+  await user.type(mistakes, '3')
+  await user.click(form.getByRole('button', { name: /Complete/ }))
+
+  expect(await form.findByRole('alert')).toHaveTextContent(/confirm/i)
+  expect(mistakes).toHaveValue(3)
+  expect(screen.getAllByRole('cell')[0]).toHaveTextContent('Overdue')
+
+  await user.clear(mistakes)
+  await user.type(mistakes, '4')
+  await user.click(form.getByRole('button', { name: /Retry save/ }))
+
+  expect(await screen.findByText('Completed · 3 mistakes')).toBeVisible()
+  expect(screen.getAllByRole('cell')[1]).toHaveTextContent('Due today')
+  expect(attempts).toEqual([
+    expect.objectContaining({ scheduled_date: '2026-12-21', mistakes: 3 }),
+    expect.objectContaining({ scheduled_date: '2026-12-21', mistakes: 4 }),
+  ])
+})
+
+it('shows one pending save on a double tap and returns to the older passage', async () => {
+  setToday('2026-12-29')
+  const recent = buildBookPage({ start_date: '2026-12-28' })
+  const earlier = buildBookPage()
+  const pending = Promise.withResolvers<Response>()
+  const attempts: unknown[] = []
+  const saved: BookPage['completions'] = []
+  server.use(
+    http.get(endpoint, () =>
+      bookResponse([recent, { ...earlier, completions: saved }]),
+    ),
+    http.post(completionsUrl, async ({ request }) => {
+      const body = await request.json()
+      attempts.push(body)
+      saved.push(completion.parse(body))
+
+      return pending.promise
+    }),
+  )
+
+  const { user } = openBook()
+  const form = within(
+    await screen.findByRole('form', { name: /scheduled 2026-12-21/ }),
+  )
+
+  await user.dblClick(form.getByRole('button', { name: /Complete/ }))
+
+  expect(form.getByRole('button', { name: /Saving/ })).toBeDisabled()
+  expect(form.getByRole('spinbutton')).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'New page' })).toBeDisabled()
+
+  pending.resolve(new HttpResponse(null, { status: 201 }))
+
+  expect(await screen.findByText('Completed · 0 mistakes')).toBeVisible()
+  expect(screen.getByLabelText('Memorisation date')).toHaveValue(
+    earlier.start_date,
+  )
+  expect(
+    screen.getByRole('button', { name: 'Page 2', pressed: true }),
+  ).toHaveFocus()
+  expect(attempts).toEqual([
+    expect.objectContaining({
+      start_date: earlier.start_date,
+      scheduled_date: '2026-12-21',
+    }),
+  ])
+})

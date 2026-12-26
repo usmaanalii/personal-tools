@@ -9,6 +9,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest'
 import App from '../../src/app/app'
 import type { ReaderAuth } from '../../src/app/reader-account'
+import { createLearningClient } from '../learning-client'
 import {
   mockVocabularyPage,
   readerAuth,
@@ -34,7 +35,7 @@ function renderLibrary({
 
 afterEach(() => window.history.replaceState({}, '', '/'))
 
-test('shows the saved filters and a loading status before the first library page arrives', async () => {
+test('shows search and a loading status before the first learned word arrives', async () => {
   const first = buildEntry()
   const response = Promise.withResolvers<Response>()
   onTestFinished(() => response.resolve(libraryResponse([first])))
@@ -107,7 +108,7 @@ function mockLibrary(
       async ({ request, params }) =>
         request.headers.get('authorization') === 'Bearer user-session' &&
         removal &&
-        params.occurrence === removal.occurrence &&
+        params['occurrence'] === removal.occurrence &&
         (await request.text()) === ''
           ? removal.remove()
           : new HttpResponse(null, { status: 400 }),
@@ -117,10 +118,10 @@ function mockLibrary(
       async ({ request, params }) =>
         request.headers.get('authorization') === 'Bearer user-session' &&
         removal?.undo &&
-        params.occurrence === removal.occurrence &&
-        typeof params.removalId === 'string' &&
+        params['occurrence'] === removal.occurrence &&
+        typeof params['removalId'] === 'string' &&
         (await request.text()) === ''
-          ? removal.undo(params.removalId)
+          ? removal.undo(params['removalId'])
           : new HttpResponse(null, { status: 400 }),
     ),
   )
@@ -146,6 +147,38 @@ function libraryResponse(
     hasUnavailableAnnotations: false,
   })
 }
+
+test('returns the recent library page and chapter options when only a page size is supplied', async () => {
+  mockVocabularyPage({ meanings: {} })
+  const client = createLearningClient(readerAuth.getAccountAccessToken)
+  const entry = buildEntry()
+  mockLibrary((params) => {
+    if (!params.has('sort'))
+      return HttpResponse.json({
+        items: [entry],
+        totalLearned: 1,
+        nextCursor: null,
+      })
+
+    if (params.get('sort') !== 'recent' || params.get('limit') !== '1')
+      return new HttpResponse(null, { status: 400 })
+
+    return libraryResponse([entry])
+  })
+
+  const page = await client.getLibraryPage(
+    { limit: 1 },
+    new AbortController().signal,
+  )
+
+  expect(page).toEqual({
+    items: [entry],
+    totalLearned: 1,
+    chapters: [2],
+    hasUnavailableAnnotations: false,
+    nextCursor: null,
+  })
+})
 
 test('shows the results of the selected grammatical type with the original search and Surah', async () => {
   const book = buildEntry()
@@ -561,7 +594,7 @@ test('resets filters from the collapsed panel and returns focus to search', asyn
   expect(location.search).toBe('')
 })
 
-test('removes a learned entry after confirmation and restores it with Undo removal', async () => {
+test('focuses the labelled Undo removal icon and restores the learned entry on activation', async () => {
   const entry = buildEntry()
   const removalId = '18500000-0000-4000-8000-000000000001'
   const stored = new Map([[entry.identityKey, entry]])
@@ -583,6 +616,7 @@ test('removes a learned entry after confirmation and restores it with Undo remov
       })
     },
   })
+
   const user = userEvent.setup()
 
   renderLibrary({ auth: readerAuth })
@@ -590,8 +624,12 @@ test('removes a learned entry after confirmation and restores it with Undo remov
   await user.click(
     await screen.findByRole('button', { name: /Remove from known words/ }),
   )
+
   const undo = await screen.findByRole('button', { name: 'Undo removal' })
-  expect(undo).toHaveFocus()
+
+  expect(undo.querySelector('svg')).toBeVisible()
+  expect(undo).toHaveTextContent('Undo removal')
+  await vi.waitFor(() => expect(undo).toHaveFocus())
   expect(screen.getByText('0 learned words')).toBeVisible()
   expect(screen.queryByText(entry.identityKey)).not.toBeInTheDocument()
 
@@ -599,9 +637,11 @@ test('removes a learned entry after confirmation and restores it with Undo remov
 
   expect(await screen.findByText('the Book')).toBeVisible()
   expect(screen.getByText('1 learned word')).toBeVisible()
-  expect(
-    screen.getByRole('button', { name: /Remove from known words/ }),
-  ).toHaveFocus()
+  await vi.waitFor(() =>
+    expect(
+      screen.getByRole('button', { name: /Remove from known words/ }),
+    ).toHaveFocus(),
+  )
 })
 
 test('links a learned word to its original QUL page and word details', async () => {
@@ -709,6 +749,28 @@ test('refreshes the library when a newer change supersedes Undo removal', async 
   ).not.toBeInTheDocument()
   expect(screen.getByRole('alert')).toHaveTextContent(
     'A newer change superseded this removal.',
+  )
+})
+
+test('offers Home and a Profile link back to the current library search in the page menu', async () => {
+  const user = userEvent.setup()
+  mockLibrary(() => libraryResponse([buildEntry()]))
+  renderLibrary({ auth: readerAuth })
+  const search = await screen.findByRole('searchbox', {
+    name: 'Search learned words',
+  })
+
+  await user.type(search, 'book')
+  await user.click(screen.getByRole('button', { name: 'Page menu' }))
+
+  expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute(
+    'href',
+    import.meta.env.BASE_URL,
+  )
+  const params = new URLSearchParams({ returnTo: `${libraryPath}?q=book` })
+  expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute(
+    'href',
+    `${import.meta.env.BASE_URL}profile/?${params}`,
   )
 })
 

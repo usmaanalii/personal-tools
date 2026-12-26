@@ -41,7 +41,9 @@ export function createQuranFoundation({
   const cachedTokens: Partial<
     Record<ProviderScope, { value: string; expiresAt: number }>
   > = {}
-  const pendingTokens: Partial<Record<ProviderScope, Promise<string>>> = {}
+  const pendingTokens: Partial<
+    Record<ProviderScope, Promise<string> | undefined>
+  > = {}
 
   async function fetchToken(scope: ProviderScope): Promise<string> {
     const auth = await fetch(`${authBase}/oauth2/token`, {

@@ -7,9 +7,7 @@ test('browses chapters without leaving the reader', async ({ page }) => {
     route.fulfill({ json: { items: chapters } }),
   )
   await page.goto('quran-vocabulary/?page=1')
-  await page
-    .getByRole('button', { name: 'Show controls' })
-    .click({ position: { x: 5, y: 5 } })
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
 
   await page.getByRole('button', { name: 'Find', exact: true }).press('Enter')
 
@@ -27,9 +25,7 @@ test('keeps the chapter query when switching between Browse and Search', async (
     route.fulfill({ json: { items: chapters } }),
   )
   await page.goto('quran-vocabulary/?page=1')
-  await page
-    .getByRole('button', { name: 'Show controls' })
-    .click({ position: { x: 5, y: 5 } })
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   await page.getByRole('button', { name: 'Find', exact: true }).press('Enter')
   const find = page.getByRole('dialog', { name: 'Find' })
   const chapterSearch = find.getByRole('searchbox', { name: 'Search chapters' })

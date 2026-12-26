@@ -1,0 +1,83 @@
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bookmark,
+  BookOpen,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CircleAlert,
+  Copy,
+  Ellipsis,
+  History,
+  House,
+  Library,
+  List,
+  ListFilter,
+  LogOut,
+  Menu,
+  Pencil,
+  Play,
+  Plus,
+  RotateCcw,
+  RefreshCw,
+  Search,
+  Settings,
+  SlidersHorizontal,
+  Star,
+  Undo2,
+  X,
+} from 'lucide-react'
+
+export const icons = {
+  add: Plus,
+  alert: CircleAlert,
+  back: ArrowLeft,
+  bookmark: Bookmark,
+  chapters: List,
+  check: Check,
+  close: X,
+  controls: SlidersHorizontal,
+  copy: Copy,
+  edit: Pencil,
+  favourite: Star,
+  filter: ListFilter,
+  forward: ArrowRight,
+  history: History,
+  home: House,
+  library: Library,
+  menu: Menu,
+  more: Ellipsis,
+  next: ChevronRight,
+  play: Play,
+  previous: ChevronLeft,
+  read: BookOpen,
+  reset: RotateCcw,
+  retry: RefreshCw,
+  search: Search,
+  settings: Settings,
+  signOut: LogOut,
+  undo: Undo2,
+}
+
+export type IconName = keyof typeof icons
+
+export function Icon({
+  name,
+  filled = false,
+}: {
+  readonly name: IconName
+  readonly filled?: boolean
+}) {
+  const Glyph = icons[name]
+  const solid = filled && (name === 'bookmark' || name === 'favourite')
+
+  return (
+    <Glyph
+      aria-hidden="true"
+      size={20}
+      fill={solid ? 'currentColor' : 'none'}
+      className="shrink-0"
+    />
+  )
+}

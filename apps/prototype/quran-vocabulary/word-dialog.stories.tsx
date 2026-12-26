@@ -1,4 +1,4 @@
-import './vocabulary-type.css'
+import { vocabularyTypeClassName } from './vocabulary-type'
 import { AccountLink, Button } from '@scratch-pages/ui'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useRef, useState } from 'react'
@@ -80,7 +80,9 @@ function WordDialogExample({
   }
 
   return (
-    <div className="vocabulary-type bg-ui-surface text-ui-foreground">
+    <div
+      className={`${vocabularyTypeClassName} bg-ui-surface text-ui-foreground`}
+    >
       <Button ref={trigger} onClick={() => setOpen(true)}>
         Open word details
       </Button>

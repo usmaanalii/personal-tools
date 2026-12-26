@@ -1,3 +1,5 @@
+import { Button, IconButton } from '@scratch-pages/ui'
+import { occurrenceKey } from '@scratch-pages/api-contracts/quran-reading'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   CoverageLookupRequestSchema,
@@ -22,22 +24,35 @@ type LookupState =
   | { status: 'page_failed'; attempt: Continuation }
   | { status: 'failed'; submitted: LookupQuery }
 
-function appendOccurrences(
-  { request, previous }: Continuation,
+function parseLookupPage(
+  { request, previous }: LookupAttempt,
   next: CoveragePageResponse,
-): WordResult {
+): CoveragePageResponse {
+  if (next.mode === 'root') return next
+
+  const items = [...(previous?.items ?? []), ...next.items]
+  const positions = new Set(items.map(occurrenceKey))
+
   if (
-    next.mode !== 'word' ||
-    next.total !== previous.total ||
-    next.nextCursor === request.cursor
+    (previous &&
+      (next.total !== previous.total || next.nextCursor === request.cursor)) ||
+    positions.size !== items.length ||
+    (next.total > 0 && next.items.length === 0) ||
+    items.length > next.total ||
+    Boolean(next.nextCursor) !== items.length < next.total
   ) {
-    throw new Error('The lookup continuation is invalid.')
+    throw new Error('The lookup page is invalid.')
   }
 
-  return {
-    ...next,
-    items: [...previous.items, ...next.items],
-  }
+  return { ...next, items }
+}
+
+function getLookupResult(state: LookupState) {
+  if (state.status === 'ready') return state.result
+  if (state.status === 'pending' || state.status === 'page_failed')
+    return state.attempt.previous
+
+  return undefined
 }
 
 function lookupStatus(state: LookupState) {
@@ -84,6 +99,7 @@ const control =
 export function QuranCoverageLookup() {
   const [state, setState] = useState<LookupState>({ status: 'idle' })
   const pending = useRef<AbortController | null>(null)
+  const status = useRef<HTMLParagraphElement>(null)
   useEffect(() => () => pending.current?.abort(), [])
 
   async function search(attempt: LookupAttempt) {
@@ -101,19 +117,24 @@ export function QuranCoverageLookup() {
       setState({
         status: 'ready',
         submitted,
-        result: attempt.previous ? appendOccurrences(attempt, page) : page,
+        result: parseLookupPage(attempt, page),
       })
     } catch {
-      if (!controller.signal.aborted) {
-        setState(
-          attempt.previous
-            ? { status: 'page_failed', attempt }
-            : { status: 'failed', submitted },
-        )
-      }
+      if (controller.signal.aborted) return
+
+      setState(
+        attempt.previous
+          ? { status: 'page_failed', attempt }
+          : { status: 'failed', submitted },
+      )
     } finally {
       if (pending.current === controller) pending.current = null
     }
+  }
+
+  function resumeLookup(attempt: LookupAttempt) {
+    status.current?.focus()
+    void search(attempt)
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -131,12 +152,7 @@ export function QuranCoverageLookup() {
     void search({ request: input.data })
   }
 
-  const result =
-    state.status === 'ready'
-      ? state.result
-      : state.status === 'pending' || state.status === 'page_failed'
-        ? state.attempt.previous
-        : undefined
+  const result = getLookupResult(state)
   const continuation: Continuation | undefined =
     state.status === 'ready' && result?.mode === 'word' && result.nextCursor
       ? {
@@ -164,72 +180,79 @@ export function QuranCoverageLookup() {
           <option value="root">Exact root</option>
         </select>
         <label htmlFor="coverage-query">Arabic query</label>
-        <input
-          id="coverage-query"
-          name="query"
-          lang="ar"
-          dir="rtl"
-          required
-          maxLength={64}
-          className={control}
-          aria-invalid={state.status === 'invalid'}
-          aria-describedby="coverage-query-help"
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && event.nativeEvent.isComposing)
-              event.preventDefault()
-          }}
-        />
+        <div className="flex items-center gap-2">
+          <input
+            id="coverage-query"
+            name="query"
+            lang="ar"
+            dir="rtl"
+            required
+            maxLength={64}
+            className={`${control} min-w-0 flex-1`}
+            aria-invalid={state.status === 'invalid'}
+            aria-describedby={
+              state.status === 'invalid'
+                ? 'coverage-query-status coverage-query-help'
+                : 'coverage-query-help'
+            }
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && event.nativeEvent.isComposing)
+                event.preventDefault()
+            }}
+          />
+          <IconButton type="submit" icon="search" label="Search" />
+        </div>
         <p id="coverage-query-help" className="m-0 text-sm text-ui-muted">
           Word lookup ignores short vowels. Exact root lookup uses the Corpus
           root spelling.
         </p>
-        <button
-          type="submit"
-          className="min-h-11 rounded-ui-control bg-ui-primary px-4 text-ui-on-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ui-focus"
-        >
-          Search
-        </button>
       </form>
-      <p role="status">{lookupStatus(state)}</p>
+      <p id="coverage-query-status" role="status" tabIndex={-1} ref={status}>
+        {lookupStatus(state)}
+      </p>
       {state.status === 'failed' && (
-        <button
-          type="button"
-          className={control}
-          onClick={() => void search({ request: state.submitted })}
+        <Button
+          variant="ghost"
+          size="compact"
+          icon="retry"
+          onClick={() => resumeLookup({ request: state.submitted })}
         >
           Retry lookup
-        </button>
+        </Button>
       )}
       {result && <CoverageResults result={result} />}
       {continuation && (
-        <button
-          type="button"
-          className={control}
-          onClick={() => void search(continuation)}
+        <Button
+          variant="ghost"
+          size="compact"
+          icon="add"
+          onClick={() => resumeLookup(continuation)}
         >
           Load more occurrences
-        </button>
+        </Button>
       )}
       {state.status === 'page_failed' && (
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={control}
-            onClick={() => void search(state.attempt)}
+          <Button
+            variant="ghost"
+            size="compact"
+            icon="retry"
+            onClick={() => resumeLookup(state.attempt)}
           >
             Retry loading more
-          </button>
-          <button
-            type="button"
-            className={control}
+          </Button>
+          <Button
+            variant="ghost"
+            size="compact"
+            icon="reset"
             onClick={() =>
-              void search({
+              resumeLookup({
                 request: { mode: 'word', query: state.attempt.request.query },
               })
             }
           >
             Restart lookup
-          </button>
+          </Button>
         </div>
       )}
     </section>
@@ -243,7 +266,7 @@ function CoverageResults({ result }: { result: CoveragePageResponse }) {
         <ol className="space-y-2 pl-5">
           {result.items.map(
             ({ chapter, verse, position, spelling, analyses }) => (
-              <li key={`${chapter}:${verse}:${position}`}>
+              <li key={occurrenceKey({ chapter, verse, position })}>
                 <bdi lang="ar" dir="rtl">
                   {spelling}
                 </bdi>{' '}

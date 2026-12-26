@@ -33,6 +33,8 @@ export function StudyVisualAnswer({
                   id={`fallback-${position}`}
                   name={`fallback-${position}`}
                   defaultValue={block.fallback}
+                  pattern=".*\S.*"
+                  title="Enter a text fallback."
                   maxLength={16_000}
                   dir="auto"
                   required

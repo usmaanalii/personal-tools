@@ -1,5 +1,5 @@
 import { Button } from '@scratch-pages/ui'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useState } from 'react'
 import type {
   MushafPageProps,
   WordReference,
@@ -7,7 +7,7 @@ import type {
 import type { MushafPageAssets } from '../src/features/mushaf/mushaf-source'
 
 type AayahLine = Extract<MushafPageAssets['lines'][number], { type: 'ayah' }>
-type Word = AayahLine['tokens'][number]
+export type Word = AayahLine['tokens'][number]
 
 type AayahViewProps = Pick<
   MushafPageProps,
@@ -63,10 +63,9 @@ export function AayahView({
           <ol
             className="m-0 list-none divide-y divide-ui-border p-0"
             onKeyDown={(event) => {
-              const direction =
-                event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
-              if (!direction) return
+              if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
 
+              const direction = event.key === 'ArrowDown' ? 1 : -1
               const buttons = Array.from(
                 event.currentTarget.querySelectorAll('button'),
               )
@@ -124,9 +123,11 @@ export function AayahView({
 export function AayahPage({
   page,
   getWords,
+  onWords,
   ...view
 }: Omit<AayahViewProps, 'words'> & {
   readonly page: number
+  readonly onWords: (words: readonly Word[] | undefined) => void
   readonly getWords: (
     page: number,
     options: RequestInit,
@@ -158,6 +159,11 @@ export function AayahPage({
     }
   }, [attempt, getWords, page])
 
+  useLayoutEffect(() => {
+    if (state.kind === 'failed') onWords(undefined)
+    if (state.kind === 'ready') onWords(state.words)
+  }, [state, onWords])
+
   if (state.kind === 'ready') return <AayahView {...view} words={state.words} />
 
   return (
@@ -168,6 +174,9 @@ export function AayahPage({
         <>
           <p role="alert">Could not load aayahs on page {page}.</p>
           <Button
+            icon="retry"
+            size="compact"
+            variant="ghost"
             onClick={() => {
               setState({ kind: 'loading' })
               setAttempt((previous) => previous + 1)

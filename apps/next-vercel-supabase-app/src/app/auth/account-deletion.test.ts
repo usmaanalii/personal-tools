@@ -87,6 +87,28 @@ it('preserves the initiating session and removes proof parameters from the retur
   expect(response.cookies.has('next-lab-refresh')).toBe(false)
 })
 
+it.each([
+  { status: 503, result: 'unavailable' },
+  { status: 429, result: 'rate-limited' },
+])(
+  'redirects verification HTTP $status to $result without issuing proof',
+  async ({ status, result }) => {
+    server.use(
+      http.post(`${endpoint}/v1/intents/${intent}/verify`, () =>
+        HttpResponse.json({ status: 'verified' }, { status }),
+      ),
+    )
+
+    const response = await followProof()
+
+    expect(response.status).toBe(303)
+    expect(response.headers.get('location')).toBe(
+      `${site}/?deletion=${result}#account`,
+    )
+    expect(response.headers.getSetCookie()).toEqual([])
+  },
+)
+
 it.each(['different-session', 'replayed'])(
   'redirects to the invalid-link account state when the service rejects proof (%s bearer)',
   async (token) => {

@@ -1,4 +1,6 @@
 import { getPageCoverage } from './coverage'
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query'
+import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { useEffect, useRef, useState } from 'react'
 import type { WordReference } from '../src/features/mushaf/mushaf-page'
 import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
@@ -30,12 +32,16 @@ function getLearningAction({
 
 export function useVocabularyLearning({
   client,
+  accountId,
+  layout,
   page,
   getPageWords,
   selectedRef,
   hasTranslation,
 }: {
   readonly client: LearningClient | undefined
+  readonly accountId: string | undefined
+  readonly layout: string | undefined
   readonly page: number
   readonly getPageWords: (
     page: number,
@@ -43,12 +49,7 @@ export function useVocabularyLearning({
   readonly selectedRef: WordReference | undefined
   readonly hasTranslation: boolean
 }) {
-  const [pageStatuses, setPageStatuses] = useState<{
-    page: number
-    results: PageStatusResults
-  }>()
-  const [pageStatusRefreshVersion, setPageStatusRefreshVersion] = useState(0)
-  const [failedLearningPage, setFailedLearningPage] = useState<number>()
+  const queryClient = useAccountQueryClient()
   const [pendingLearning, setPendingLearning] = useState(false)
   const [learningActionFailure, setLearningActionFailure] = useState<{
     occurrence: WordReference
@@ -62,57 +63,49 @@ export function useVocabularyLearning({
     removalId: string
   }>()
   const learningInFlight = useRef(false)
-  const currentPageRequest = useRef<AbortController | undefined>(undefined)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the version refreshes confirmed page status on request
-  useEffect(() => {
-    if (!client) return
+  const statusQuery = queryOptions({
+    queryKey: ['vocabulary-status', accountId, page, layout],
+    queryFn: client
+      ? async ({ signal }): Promise<PageStatusResults> => {
+          const words = await getPageWords(page)
+          signal.throwIfAborted()
+          const refs = words.flatMap(({ ref }) => (ref ? [ref] : []))
 
-    const controller = new AbortController()
-    currentPageRequest.current = controller
+          if (!refs.length) return []
 
-    void getPageWords(page)
-      .then(async (words) => {
-        const refs = words.flatMap(({ ref }) => (ref ? [ref] : []))
+          const results = await client.getPageStatus(refs, signal)
 
-        if (!refs.length || controller.signal.aborted) return
-
-        const results = await client.getPageStatus(refs, controller.signal)
-
-        if (!controller.signal.aborted) {
-          setPageStatuses({
-            page,
-            results: refs.map((occurrence) => ({
-              occurrence,
-              status:
-                results.find((result) => result.occurrence === occurrence)
-                  ?.status ?? 'unresolved',
-            })),
-          })
-          setFailedLearningPage(undefined)
-          setRemovalReceipt((receipt) =>
-            receipt &&
-            results.some(
-              ({ occurrence, status }) =>
-                occurrence === receipt.ref && status === 'known',
-            )
-              ? undefined
-              : receipt,
-          )
+          return refs.map((occurrence) => ({
+            occurrence,
+            status:
+              results.find((result) => result.occurrence === occurrence)
+                ?.status ?? 'unresolved',
+          }))
         }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailedLearningPage(page)
-      })
+      : skipToken,
+  })
+  const {
+    data: currentPageStatuses = [],
+    isError: lookupFailed,
+    refetch,
+  } = useQuery(statusQuery, queryClient)
 
-    return () => controller.abort()
-  }, [getPageWords, page, client, pageStatusRefreshVersion])
+  if (
+    removalReceipt &&
+    currentPageStatuses.some(
+      ({ occurrence, status }) =>
+        occurrence === removalReceipt.ref && status === 'known',
+    )
+  ) {
+    setRemovalReceipt(undefined)
+  }
 
   useEffect(() => {
     if (!client) return
 
     const refresh = () => {
       if (!learningInFlight.current) {
-        setPageStatusRefreshVersion((version) => version + 1)
+        void refetch()
       }
     }
     const refreshAfterNavigation = (event: PageTransitionEvent) => {
@@ -125,10 +118,8 @@ export function useVocabularyLearning({
       window.removeEventListener('focus', refresh)
       window.removeEventListener('pageshow', refreshAfterNavigation)
     }
-  }, [client])
+  }, [client, refetch])
 
-  const currentPageStatuses =
-    pageStatuses?.page === page ? pageStatuses.results : []
   const selectedStatus = currentPageStatuses.find(
     (result) => result.occurrence === selectedRef,
   )?.status
@@ -145,11 +136,11 @@ export function useVocabularyLearning({
     if (!selectedRef || !client || learningInFlight.current) return
 
     learningInFlight.current = true
-    currentPageRequest.current?.abort()
     setPendingLearning(true)
     setLearningActionFailure(undefined)
 
     try {
+      await queryClient.cancelQueries({ queryKey: statusQuery.queryKey })
       const ref = selectedRef
 
       if (action === 'remove') {
@@ -168,17 +159,14 @@ export function useVocabularyLearning({
       }
 
       const status = action === 'remove' ? 'unknown' : 'known'
-      setPageStatuses((confirmed) => {
-        if (confirmed?.page !== page) return confirmed
-
-        return {
-          page,
-          results: confirmed.results.map((result) =>
-            result.occurrence === ref ? { ...result, status } : result,
-          ),
-        }
+      queryClient.setQueryData(statusQuery.queryKey, (confirmed) =>
+        confirmed?.map((result) =>
+          result.occurrence === ref ? { ...result, status } : result,
+        ),
+      )
+      void queryClient.invalidateQueries({
+        queryKey: ['vocabulary-status', accountId],
       })
-      setPageStatusRefreshVersion((version) => version + 1)
     } catch (error) {
       if (error instanceof VocabularyRemovalChangedError) {
         setRemovalReceipt(undefined)
@@ -186,7 +174,9 @@ export function useVocabularyLearning({
           occurrence: selectedRef,
           outcome: { kind: 'removal_changed' },
         })
-        setPageStatusRefreshVersion((version) => version + 1)
+        void queryClient.invalidateQueries({
+          queryKey: ['vocabulary-status', accountId],
+        })
 
         return
       }
@@ -212,7 +202,6 @@ export function useVocabularyLearning({
     learningActionFailure?.occurrence === selectedRef
       ? learningActionFailure?.outcome
       : undefined
-  const lookupFailed = failedLearningPage === page
   const coverageStatuses = lookupFailed
     ? []
     : currentPageStatuses.map(({ status }) => status)
@@ -236,6 +225,6 @@ export function useVocabularyLearning({
     knownWords,
     lookupFailed,
     pending: pendingLearning,
-    refresh: () => setPageStatusRefreshVersion((version) => version + 1),
+    refresh: () => void refetch(),
   }
 }

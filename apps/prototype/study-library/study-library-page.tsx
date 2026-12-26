@@ -1,6 +1,9 @@
+import { PrototypeTitleRow } from '../src/app/prototype-layout'
 import { z } from 'zod'
-import { Button, Input } from '@scratch-pages/ui'
+import { Button, IconButton, Input } from '@scratch-pages/ui'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { queryOptions, useQuery } from '@tanstack/react-query'
+import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { getSignInHref } from '../src/app/account-location'
 import { usePrototypeSession } from '../src/app/prototype-layout'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
@@ -34,10 +37,15 @@ import { findRelatedQuestions } from './study-search'
 import { StudyQuestionList } from './study-question-list'
 import { StudyRecallSession } from './study-recall-session'
 import { StudyQuestionForm } from './study-question-form'
+import { StudyPassageComparison } from './study-passage-comparison'
+import { StudyMemoryMap } from './study-memory-map'
+import { StudyTransitions } from './study-transitions'
 import {
   type CapturedStudyPassage,
+  type StudyPassage,
   describeStudyLocation,
   formatPassage,
+  getConfirmedPassages,
   studyPassageKey,
 } from './study-passages'
 import {
@@ -81,7 +89,9 @@ function getStudyPage() {
 
 export default function StudyLibraryPage({
   getAccessToken,
+  assetBaseUrl,
 }: {
+  readonly assetBaseUrl?: string
   readonly getAccessToken: ((accountId: string) => Promise<string>) | undefined
 }) {
   const session = usePrototypeSession()
@@ -91,7 +101,11 @@ export default function StudyLibraryPage({
     <main
       className={`${prototypeShellClassName} mx-auto grid max-w-xl gap-4 px-4 py-4 font-ui-body text-ui-foreground`}
     >
-      <h1 className="m-0 font-ui-heading text-2xl font-bold">Study Library</h1>
+      <PrototypeTitleRow>
+        <h1 className="m-0 font-ui-heading text-2xl font-bold">
+          Study Library
+        </h1>
+      </PrototypeTitleRow>
       {session?.status === 'authenticated' && getAccessToken ? (
         <AccountStudy
           key={session.identity.id}
@@ -101,7 +115,7 @@ export default function StudyLibraryPage({
         />
       ) : (
         <>
-          <MushafPage number={page} />
+          <MushafPage number={page} assetBaseUrl={assetBaseUrl} />
           {session?.status === 'guest' ? (
             <a href={getSignInHref(new URL(window.location.href))}>
               Sign in to save private questions
@@ -156,20 +170,32 @@ function AccountStudy({
   const [library, setLibrary] = useState(
     () => new URLSearchParams(window.location.search).get('view') === 'library',
   )
-  const [questions, setQuestions] = useState<readonly StudyQuestion[]>()
+  const queryClient = useAccountQueryClient()
+  const questionList = queryOptions({
+    queryKey: ['study-questions', accountId],
+    queryFn: ({ signal }) => client.list(signal),
+  })
+  const {
+    data: questions,
+    error: listError,
+    refetch,
+  } = useQuery(questionList, queryClient)
+  const loadFailed = !questions && !!listError
   const [removed, setRemoved] = useState<StudyQuestion>()
-  const [removalStatus, setRemovalStatus] = useState<
-    'idle' | 'removing' | 'failed'
-  >('idle')
+  const [removal, setRemoval] = useState<{
+    readonly id: StudyQuestion['id']
+    readonly status: 'removing' | 'failed'
+  }>()
   const [undoStatus, setUndoStatus] = useState<'idle' | 'restoring' | 'failed'>(
     'idle',
   )
+  const changingQuestions =
+    removal?.status === 'removing' || undoStatus === 'restoring'
   const undoButton = useRef<HTMLButtonElement>(null)
   const notesHeading = useRef<HTMLHeadingElement>(null)
   const [favouriteStatus, setFavouriteStatus] = useState<
     'idle' | 'saving' | 'failed'
   >('idle')
-  const [loadFailed, setLoadFailed] = useState(false)
   const [sessionExpired, setSessionExpired] = useState(false)
   const [draft, setDraft] = useState<{
     readonly id: string
@@ -223,12 +249,18 @@ function AccountStudy({
   const directQuestion = directView
     ? questions?.find(({ id }) => id === requestedQuestion)
     : undefined
-  const detail = comparison?.openedId
-    ? questions?.find(({ id }) => id === comparison.openedId)
-    : open
-      ? questions?.find(({ id }) => id === open.id)
-      : directQuestion
+  const openedId = comparison?.openedId ?? open?.id
+  const detail = openedId
+    ? questions?.find(({ id }) => id === openedId)
+    : directQuestion
   const detailId = detail?.id
+  const removalStatus =
+    removal && removal.id === detailId ? removal.status : 'idle'
+  const removalLabel = {
+    removing: 'Removing…',
+    failed: 'Retry removal',
+    idle: 'Remove question',
+  }[removalStatus]
   const parent = detail?.parent_id
     ? questions?.find(({ id }) => id === detail.parent_id)
     : undefined
@@ -236,6 +268,8 @@ function AccountStudy({
     ? questions?.filter(({ parent_id }) => parent_id === detail.id)
     : undefined
   const shownPage = alternate?.number ?? page
+  const activeWord = alternate ? alternate.word : selected
+  const alternateAyah = alternate?.word ? undefined : alternate?.aayah
   const shownEdition = alternate?.source.edition ?? 'qul-1421h'
   const shownChoice = shownEdition === 'qul-1421h' ? 'tarteel' : 'quran-com'
   const otherChoice = shownChoice === 'tarteel' ? 'quran-com' : 'tarteel'
@@ -262,7 +296,6 @@ function AccountStudy({
       return
     }
 
-    const activeWord = alternate ? alternate.word : selected
     const originalWord = visibleWords.find(({ ref }) => ref === activeWord)
     const startingReference = activeWord ?? visibleWords[0]?.ref
     const aayah =
@@ -372,6 +405,32 @@ function AccountStudy({
     leaveLibrary()
   }
 
+  function openPassage(passage: StudyPassage) {
+    if (passage.location) {
+      void openOriginalPage({
+        page: passage.location.page,
+        edition: passage.location.edition,
+        surah: passage.surah,
+        aayah: passage.start,
+        word: getStudyPassageWord(passage),
+      })
+      return
+    }
+
+    const aayah = `${passage.surah}:${passage.start}`
+    pendingPassageFocus.current = aayah
+    setPage(getQulPassagePage(`${passage.surah}:${passage.start}:1`))
+    setSelected(null)
+    setSelectedAyah(aayah)
+    editionRequest.current?.abort()
+    setOriginStatus('idle')
+    setAlternate(undefined)
+    setFoundationOrigin(undefined)
+    setEditionStatus('idle')
+    setDirectView(false)
+    leaveLibrary()
+  }
+
   function leaveLibrary() {
     if (library && open) setLibraryReturn(open)
     setLibrary(false)
@@ -381,24 +440,12 @@ function AccountStudy({
   useEffect(() => {
     const controller = new AbortController()
     lifetime.current = controller
-    void client.list(controller.signal).then(
-      (rows) => {
-        if (!controller.signal.aborted) setQuestions(rows)
-      },
-      (error: unknown) => {
-        if (controller.signal.aborted) return
-
-        if (error instanceof StudySessionExpiredError) setSessionExpired(true)
-        else setLoadFailed(true)
-      },
-    )
 
     return () => controller.abort()
-  }, [client])
+  }, [])
 
   useEffect(() => {
     setFavouriteStatus('idle')
-    setRemovalStatus('idle')
     if (comparison?.openedId) {
       const frame = requestAnimationFrame(() => detailHeading.current?.focus())
 
@@ -406,10 +453,13 @@ function AccountStudy({
     }
 
     if (detailId) detailHeading.current?.focus()
+
+    return undefined
   }, [detailId, comparison?.openedId])
 
   useEffect(() => {
-    if (removed) undoButton.current?.focus()
+    if (removed && document.activeElement === document.body)
+      undoButton.current?.focus()
   }, [removed])
 
   async function reviewQuestion(
@@ -428,11 +478,7 @@ function AccountStudy({
       setSaving(true)
 
       try {
-        rows = await client.list(signal)
-        if (!signal.aborted) {
-          setQuestions(rows)
-          setLoadFailed(false)
-        }
+        rows = (await refetch({ throwOnError: true })).data
       } catch (error) {
         if (error instanceof StudySessionExpiredError && !signal.aborted) {
           setSessionExpired(true)
@@ -505,11 +551,10 @@ function AccountStudy({
         },
         signal,
       )
-      const rows = await client.list(signal)
+      if (signal.aborted) return
+      await refetch({ throwOnError: true })
       if (signal.aborted) return
 
-      setQuestions(rows)
-      setLoadFailed(false)
       setDraft(undefined)
       setComparison(undefined)
       if (
@@ -647,13 +692,12 @@ function AccountStudy({
       const updated = await client.update(question, changes, signal)
       if (signal.aborted) return
 
-      setQuestions((rows) =>
+      queryClient.setQueryData(questionList.queryKey, (rows) =>
         rows?.map((row) => (row.id === question.id ? updated : row)),
       )
     } catch (error) {
       if (error instanceof StudyAnswerChangedError && !signal.aborted) {
-        const rows = await client.list(signal)
-        if (!signal.aborted) setQuestions(rows)
+        await refetch({ throwOnError: true })
       }
 
       if (error instanceof StudySessionExpiredError && !signal.aborted)
@@ -677,25 +721,31 @@ function AccountStudy({
     const signal = lifetime.current?.signal
     if (!signal) return
 
-    setRemovalStatus('removing')
+    setRemoval({ id: question.id, status: 'removing' })
 
     try {
       const deleted = await client.remove(question.id, signal)
       if (signal.aborted) return
 
-      setQuestions((rows) => rows?.filter(({ id }) => id !== question.id))
-      setRemoved(deleted ?? question)
+      queryClient.setQueryData(questionList.queryKey, (rows) =>
+        rows?.filter(({ id }) => id !== question.id),
+      )
+      setRemoved(deleted)
+      setRemoval(undefined)
       setUndoStatus('idle')
-      setOpen(undefined)
+      setOpen((current) => (current?.id === question.id ? undefined : current))
+
       if (directView) {
         setDirectView(false)
         setLibrary(true)
       }
+
+      if (!deleted) requestAnimationFrame(() => notesHeading.current?.focus())
     } catch (error) {
       if (signal.aborted) return
 
       if (error instanceof StudySessionExpiredError) setSessionExpired(true)
-      else setRemovalStatus('failed')
+      else setRemoval({ id: question.id, status: 'failed' })
     }
   }
 
@@ -707,11 +757,12 @@ function AccountStudy({
 
     try {
       await client.save(removed, signal)
-      const rows = await client.list(signal)
+      if (signal.aborted) return
+      await refetch({ throwOnError: true })
       if (signal.aborted) return
 
-      setQuestions(rows)
       setRemoved(undefined)
+      setUndoStatus('idle')
       requestAnimationFrame(() => notesHeading.current?.focus())
     } catch (error) {
       if (signal.aborted) return
@@ -721,7 +772,7 @@ function AccountStudy({
     }
   }
 
-  if (sessionExpired) {
+  if (sessionExpired || listError instanceof StudySessionExpiredError) {
     const destination = new URL(
       getSignInHref(new URL(window.location.href)),
       window.location.origin,
@@ -771,15 +822,15 @@ function AccountStudy({
     return (
       <>
         {navigation}
-        {questions ? (
+        {questions && (
           <StudyRecallSession
             accountId={accountId}
             questionId={requestedQuestion}
             questions={questions}
           />
-        ) : loadFailed ? (
-          <p role="alert">Could not load your saved questions.</p>
-        ) : (
+        )}
+        {loadFailed && <p role="alert">Could not load your saved questions.</p>}
+        {!questions && !loadFailed && (
           <p role="status">Loading your questions…</p>
         )}
       </>
@@ -791,7 +842,9 @@ function AccountStudy({
       {navigation}
       {!library && libraryReturn && (
         <Button
-          variant="outline"
+          icon="back"
+          size="compact"
+          variant="ghost"
           className="justify-self-start"
           disabled={Boolean(draft)}
           onClick={() => {
@@ -818,7 +871,9 @@ function AccountStudy({
           />
           {alternate && !alternate.original && (
             <Button
-              variant="outline"
+              icon="back"
+              size="compact"
+              variant="ghost"
               onClick={() => {
                 void changeEdition(foundationOrigin ? 'quran-com' : 'tarteel')
                 sourceSelect.current?.focus()
@@ -836,7 +891,9 @@ function AccountStudy({
                 Could not verify this passage in {otherEdition}.
               </p>
               <Button
-                variant="outline"
+                icon="retry"
+                size="compact"
+                variant="ghost"
                 onClick={() => void changeEdition(otherChoice)}
               >
                 Retry edition switch
@@ -902,22 +959,8 @@ function AccountStudy({
             source={alternate?.source}
             onPageReady={setVisiblePage}
             arrowKeyNavigation
-            highlightedWords={
-              alternate
-                ? alternate.word
-                  ? [alternate.word]
-                  : []
-                : selected
-                  ? [selected]
-                  : []
-            }
-            highlightedAyah={
-              alternate
-                ? alternate.word
-                  ? undefined
-                  : alternate.aayah
-                : selectedAyah
-            }
+            highlightedWords={activeWord ? [activeWord] : []}
+            highlightedAyah={alternate ? alternateAyah : selectedAyah}
             onWordElement={focusOriginalWord}
             onWordActivate={captureWord}
           />
@@ -925,6 +968,8 @@ function AccountStudy({
       )}
       {library && !directView && (
         <Button
+          icon="add"
+          size="compact"
           className="justify-self-start"
           disabled={Boolean(draft)}
           onClick={(event) => {
@@ -941,7 +986,9 @@ function AccountStudy({
       )}
       {library && !directView && (
         <Button
-          variant="outline"
+          icon="add"
+          variant="ghost"
+          size="compact"
           className="justify-self-start"
           disabled={Boolean(draft)}
           onClick={(event) => {
@@ -998,13 +1045,15 @@ function AccountStudy({
                         )
                       }
                     },
-                    onRemove: (key) =>
+                    onRemove: (key) => {
                       setDraft({
                         ...draft,
                         locations: draft.locations.filter(
                           (passage) => studyPassageKey(passage) !== key,
                         ),
-                      }),
+                      })
+                      addLocationButton.current?.focus()
+                    },
                   }
                 : undefined
             }
@@ -1046,7 +1095,9 @@ function AccountStudy({
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Button
-                      variant="outline"
+                      icon="read"
+                      size="compact"
+                      variant="ghost"
                       disabled={saving}
                       onClick={() =>
                         setComparison({ ...comparison, openedId: match.id })
@@ -1055,7 +1106,9 @@ function AccountStudy({
                       Open existing
                     </Button>
                     <Button
-                      variant="outline"
+                      icon="add"
+                      size="compact"
+                      variant="ghost"
                       disabled={saving}
                       onClick={() =>
                         void saveQuestion(
@@ -1099,7 +1152,9 @@ function AccountStudy({
               </Button>
             )}
             <Button
-              variant="outline"
+              icon="back"
+              size="compact"
+              variant="ghost"
               disabled={saving}
               onClick={() => {
                 setComparison(undefined)
@@ -1180,9 +1235,11 @@ function AccountStudy({
         <div className="flex flex-wrap items-center gap-3">
           <p role="status">Question removed.</p>
           <Button
-            variant="outline"
+            icon="undo"
+            size="compact"
+            variant="ghost"
             ref={undoButton}
-            disabled={undoStatus === 'restoring'}
+            disabled={changingQuestions}
             onClick={() => void undoRemoval()}
           >
             {undoStatus === 'restoring' ? 'Restoring…' : 'Undo removal'}
@@ -1204,7 +1261,7 @@ function AccountStudy({
       {detail && (
         <section
           aria-labelledby="study-question-title"
-          className="rounded-ui-card border border-ui-border bg-ui-surface p-4"
+          className="min-w-0 rounded-ui-card border border-ui-border bg-ui-surface p-4"
         >
           <h2
             id="study-question-title"
@@ -1263,33 +1320,7 @@ function AccountStudy({
                     variant="outline"
                     aria-label={`Open passage ${formatPassage(passage)}${passage.location ? ` · ${describeStudyLocation(passage.location)}` : ''}`}
                     disabled={originStatus === 'loading'}
-                    onClick={() => {
-                      if (passage.location) {
-                        void openOriginalPage({
-                          page: passage.location.page,
-                          edition: passage.location.edition,
-                          surah: passage.surah,
-                          aayah: passage.start,
-                          word: getStudyPassageWord(passage),
-                        })
-                        return
-                      }
-                      const aayah = `${passage.surah}:${passage.start}`
-                      pendingPassageFocus.current = aayah
-                      setPage(
-                        getQulPassagePage(
-                          `${passage.surah}:${passage.start}:1`,
-                        ),
-                      )
-                      setSelected(null)
-                      setSelectedAyah(aayah)
-                      editionRequest.current?.abort()
-                      setAlternate(undefined)
-                      setFoundationOrigin(undefined)
-                      setEditionStatus('idle')
-                      setDirectView(false)
-                      leaveLibrary()
-                    }}
+                    onClick={() => openPassage(passage)}
                   >
                     <bdi>{formatPassage(passage)}</bdi>
                     {passage.location && (
@@ -1299,6 +1330,23 @@ function AccountStudy({
                 </li>
               ))}
             </ul>
+          )}
+          <StudyPassageComparison
+            key={`comparison:${detail.id}`}
+            passages={getConfirmedPassages(detail)}
+          />
+          <StudyMemoryMap
+            key={`map:${detail.id}`}
+            accountId={accountId}
+            question={detail}
+            onOpen={openPassage}
+          />
+          {detail.answer?.trim() && (
+            <StudyTransitions
+              key={`transitions:${detail.id}`}
+              accountId={accountId}
+              questionId={detail.id}
+            />
           )}
           {detail.answer_support?.quotation && (
             <section aria-label="Quotation">
@@ -1311,7 +1359,7 @@ function AccountStudy({
               </blockquote>
             </section>
           )}
-          <section aria-label="Analysis">
+          <section aria-label="Analysis" id="study-analysis" tabIndex={-1}>
             {detail.answer_support && (
               <h3 className="font-semibold">Analysis</h3>
             )}
@@ -1415,47 +1463,51 @@ function AccountStudy({
               ))}
             </ul>
           )}
-          <Button
-            variant="outline"
-            disabled={Boolean(draft)}
-            onClick={(event) => {
-              setDraft({
-                id: crypto.randomUUID(),
-                parentId: detail.id,
-                trigger: event.currentTarget,
-                locations: [],
-              })
-              setSaveFailed(false)
-            }}
+          <fieldset
+            aria-label="Question actions"
+            className="mx-0 my-2 flex min-w-0 flex-wrap items-center gap-2 border-0 border-t border-solid border-ui-border p-0 pt-2 [&_form]:w-full"
           >
-            Add follow-up
-          </Button>
+            <Button
+              icon="add"
+              variant="ghost"
+              size="compact"
+              disabled={Boolean(draft)}
+              onClick={(event) => {
+                setDraft({
+                  id: crypto.randomUUID(),
+                  parentId: detail.id,
+                  trigger: event.currentTarget,
+                  locations: [],
+                })
+                setSaveFailed(false)
+              }}
+            >
+              Add follow-up
+            </Button>
+            <IconButton
+              icon="favourite"
+              label="Favourite"
+              aria-pressed={Boolean(detail.favourite)}
+              disabled={favouriteStatus === 'saving'}
+              onClick={() => void toggleFavourite(detail)}
+            />
+            {favouriteStatus === 'failed' && (
+              <p role="alert">Could not change favourite. Try again.</p>
+            )}
+            <StudyQuestionEditor
+              key={detail.id}
+              question={detail}
+              onUpdate={(changes) => updateQuestion(detail, changes)}
+            />
+          </fieldset>
           <Button
-            variant="outline"
-            aria-pressed={Boolean(detail.favourite)}
-            disabled={favouriteStatus === 'saving'}
-            onClick={() => void toggleFavourite(detail)}
-          >
-            Favourite
-          </Button>
-          {favouriteStatus === 'failed' && (
-            <p role="alert">Could not change favourite. Try again.</p>
-          )}
-          <StudyQuestionEditor
-            key={detail.id}
-            question={detail}
-            onUpdate={(changes) => updateQuestion(detail, changes)}
-          />
-          <Button
-            variant="outline"
-            disabled={removalStatus === 'removing'}
+            icon={removalStatus === 'failed' ? 'retry' : undefined}
+            variant="ghost"
+            size="compact"
+            disabled={changingQuestions}
             onClick={() => void removeQuestion(detail)}
           >
-            {removalStatus === 'removing'
-              ? 'Removing…'
-              : removalStatus === 'failed'
-                ? 'Retry removal'
-                : 'Remove question'}
+            {removalLabel}
           </Button>
           {removalStatus === 'failed' && (
             <p role="alert">Could not remove question. Try again.</p>
@@ -1477,8 +1529,9 @@ function AccountStudy({
             </p>
           )}
           {open && (
-            <Button
-              variant="outline"
+            <IconButton
+              icon="close"
+              label="Close question"
               onClick={() => {
                 setOpen(undefined)
                 setSelected(open.previousWord)
@@ -1495,9 +1548,7 @@ function AccountStudy({
                 const scrolling = document.scrollingElement
                 if (scrolling) scrolling.scrollTop = open.scrollTop
               }}
-            >
-              Close question
-            </Button>
+            />
           )}
         </section>
       )}

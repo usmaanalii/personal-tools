@@ -23,6 +23,21 @@ it('shows the ready message before checking the connection', () => {
   expect(screen.getByRole('status')).toBeVisible()
 })
 
+it('offers an icon-only Check again action after a successful connection', async () => {
+  server.use(
+    http.get('/api/supabase', () => HttpResponse.json({ chapters: [opening] })),
+  )
+
+  const user = renderPageWithUser()
+
+  await user.click(screen.getByRole('button', { name: 'Check connection' }))
+
+  const refresh = await screen.findByRole('button', { name: 'Check again' })
+
+  expect(refresh).not.toHaveTextContent(/\S/)
+  expect(refresh.querySelector('svg')).toBeVisible()
+})
+
 it('lists the returned chapter after Check connection', async () => {
   server.use(
     http.get('/api/supabase', () => HttpResponse.json({ chapters: [opening] })),
@@ -39,7 +54,7 @@ it('lists the returned chapter after Check connection', async () => {
   expect(screen.getByRole('status')).toBeVisible()
 })
 
-it('lists the chapter and clears the connection error after Try again', async () => {
+it('shows a labelled retry icon and clears the connection error on success', async () => {
   server.use(
     http.get('/api/supabase', () =>
       HttpResponse.json({ error: 'Backend unavailable' }, { status: 502 }),
@@ -59,7 +74,12 @@ it('lists the chapter and clears the connection error after Try again', async ()
     http.get('/api/supabase', () => HttpResponse.json({ chapters: [opening] })),
   )
 
-  await user.click(screen.getByRole('button', { name: 'Try again' }))
+  const retry = screen.getByRole('button', { name: 'Try again' })
+
+  expect(retry.querySelector('svg')).toBeVisible()
+  expect(retry).toHaveTextContent('Try again')
+
+  await user.click(retry)
   await screen.findByRole('button', { name: 'Check again' })
 
   expect(screen.getByRole('listitem')).toHaveTextContent(opening.name)

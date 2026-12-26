@@ -123,6 +123,34 @@ it('asks for a query when the input is empty without making a request', async ()
   expect(queries).toEqual([])
 })
 
+it('describes an overlong query and shows results after trimming it to 100 characters', async () => {
+  const term = 'a'.repeat(100)
+  mockSearch((_request, params) =>
+    params.get('query') === term
+      ? HttpResponse.json(buildSearchPage(2))
+      : new HttpResponse(null, { status: 400 }),
+  )
+
+  const { user, input, submit } = renderSearchPanel()
+  await user.click(input)
+  await user.paste(`${term}a`)
+
+  await submit()
+
+  expect(input).toHaveAccessibleDescription('Enter 100 characters or fewer.')
+
+  await user.clear(input)
+  await user.paste(` ${term} `)
+  await submit()
+
+  expect(
+    await screen.findByRole('button', { name: /Al-Fātiḥah 1:3/ }),
+  ).toBeVisible()
+  expect(input).toHaveAccessibleDescription(
+    'Enter a chapter and verse, such as 1:3.',
+  )
+})
+
 it('displays Arabic results for an Arabic query', async () => {
   mockSearch((_request, params) =>
     params.get('query') === 'الرحمن' && params.get('language') === 'arabic'
@@ -153,7 +181,7 @@ it('finds results when the query has surrounding spaces', async () => {
   ).toBeVisible()
 })
 
-it('displays results after retrying a failed search', async () => {
+it('focuses the results after retrying a failed search', async () => {
   let available = false
   mockSearch(() =>
     available
@@ -168,6 +196,7 @@ it('displays results after retrying a failed search', async () => {
 
   await user.click(retry)
 
+  expect(screen.getByRole('region', { name: 'Search results' })).toHaveFocus()
   expect(
     await screen.findByRole('button', { name: /Al-Fātiḥah 1:3/ }),
   ).toBeVisible()

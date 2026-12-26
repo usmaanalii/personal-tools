@@ -22,25 +22,59 @@ When a manual or pasted draft shares a phrase or passage with a saved question, 
 
 Open **Recall** for up to five answered questions, or choose **Practise this answer** from a saved question in Library or Page notes. Use **Start missing-word recall** to practise questions with a confirmed word location. The saved Mushaf page stays in view and the missing word keeps its place until you reveal it.
 
+In **Choose questions**, pick a Surah, enter a saved topic, choose difficult questions, or draw a random selection. The count shows how many answered questions match before the five-question limit. **Clear selection** brings back all answered questions. A question enters **Difficult questions** when you rate it **Try again** and leaves when you rate it **Recalled**. The browser keeps this selection history for each signed-in account.
+
 Reveal each answer and choose **Recalled** or **Try again**. Skip a question if it was removed. The summary counts each question once. Refreshing the same tab resumes the session with the next unrated question. The tab stores question IDs, the practice mode and ratings for your signed-in account. Saved answers and images are loaded from the Study Library.
+
+**Review due questions** starts with the oldest due date. You can still start manual recall at any time. On any session, **Recalled** advances through 1, 3, 7, 14 and then 30 calendar days. **Try again** makes the question due tomorrow and restarts the sequence. **Skip** keeps its existing review date. The summary shows the next date and the rating that set it. Reviews become due at local midnight. This browser keeps the review history per account, so the schedule is available when you reopen Recall here.
+
+## Memorisation maps and transitions
+
+Open a saved question and expand **Memorisation map**. Enter a theme, one aayah or range such as `19:65–66`, and an optional cue. **Save section** adds it to the end of the map for this question. Reopen the question to see the sections in the same order. **Hide themes** leaves the references and cues visible. Use **Reveal themes** to check your recall.
+
+Choose a section’s reference to open its first aayah. If the question records an edition and page for that starting aayah, the section keeps them even after you switch editions. Otherwise the reader uses the QUL index and leaves the saved edition unset.
+
+On an answered question, expand **Practise transitions**. Enter the preceding aayah, for example `19:65`, and choose **Save transition**. Choose **Review 19:65–66** to read the cue. Recite what comes next, then choose **Reveal next opening** to check the first three words. Choose **Recalled** or **Try again**, then **Return to explanation**. A transition stays within one Surah.
+
+This browser stores maps, transitions and the latest transition result separately for each signed-in account. They do not sync across devices. Clearing site data removes them.
+
+## Compare passages
+
+Open a saved question with at least two confirmed passages and choose **Compare passages**. The comparison uses the bundled QUL 1421H word text, with the exact spelling and marks from the source. It underlines words that differ and labels them for assistive technology. Choose **Hide differences** to recall the missing wording, then **Reveal differences** to check it. **Close comparison** returns focus to the comparison button on the question.
+
+Search for a similar Arabic phrase from Al-Isrāʾ through An-Nās. Use **Show more passages** for the next group of matches or **Search the whole Qur’an** for the wider range. A direct reference such as `1:1` opens that passage alongside the first passage, regardless of the current search range.
 
 ## Data API
 
+Create a [Study client](study-question-client.ts) for the signed-in account. A prototype that only needs a question picker can load titles and fetch the selected answer separately.
+
+```ts
+const study = createStudyQuestionClient(accountId, () =>
+  getAccountAccessToken(accountId),
+)
+const page = await study.listSummaries(signal)
+const question = await study.getQuestion(selectedId, signal)
+```
+
+`listSummaries` returns up to 100 `{ id, title }` items. Pass a non-null `page.next` unchanged to `study.listSummaries(signal, page.next)` when the user asks for more. A full final page can be followed by an empty page. The title query excludes answers, images and edit history. `getQuestion` returns one full question or `null` when no row is visible. A failed read rejects.
+
+The existing Study screen uses `study.list(signal)` to search answer text and visual descriptions, link questions and run recall across the full library. Both list operations continue from the last creation timestamp and question ID, preserving the database timestamp precision.
+
 The Prototype calls `/rest/v1/prototype_study_questions` on its configured Supabase project. Requests carry the public API key and the signed-in user's bearer token. The database applies row-level security to each operation. A second account cannot access a row by guessing its question ID.
 
-| Method | Request                                                                                                                       | Result                                                                                                               |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| GET    | Order by `created_at.desc,id.asc`. Read batches with `limit` and `offset`.                                                    | Array of owned rows. Absent or inaccessible questions do not appear.                                                 |
-| POST   | Send the account UUID as `user_id`, a new UUID as `id`, and the question content. Set `Prefer: resolution=ignore-duplicates`. | Success has an empty body. Reusing the owner and question UUID after an interrupted response keeps the original row. |
-| PATCH  | Filter by `user_id` and `id`. Send only changed editable fields. Set `Prefer: return=representation`.                         | Array containing the updated row, or an empty array if the row is unavailable.                                       |
-| DELETE | Filter by `user_id` and `id`. Set `Prefer: return=representation`.                                                            | Array containing the deleted row, or an empty array if the row was already unavailable.                              |
+| Method | Request                                                                                                                           | Result                                                                                                               |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| GET    | Filter by owner and ID for detail. Lists use `created_at.desc,id.asc` and continue with older rows or later IDs at the same time. | Array of owned rows. Absent or inaccessible questions do not appear.                                                 |
+| POST   | Send the account UUID as `user_id`, a new UUID as `id`, and the question content. Set `Prefer: resolution=ignore-duplicates`.     | Success has an empty body. Reusing the owner and question UUID after an interrupted response keeps the original row. |
+| PATCH  | Filter by `user_id` and `id`. Send only changed editable fields. Set `Prefer: return=representation`.                             | Array containing the updated row, or an empty array if the row is unavailable.                                       |
+| DELETE | Filter by `user_id` and `id`. Set `Prefer: return=representation`.                                                                | Array containing the deleted row, or an empty array if the row was already unavailable.                              |
 
 `question` holds the original cue of up to 280 characters. Store the original `page`, `surah`, `aayah` and `edition` for a Mushaf capture. The editions are `qul-1421h` and `foundation-1441h`. `word` holds the optional canonical word reference in `surah:aayah:word` form. Additional confirmed references use the `passages` array with `surah`, `start` and `end` for each aayah or inclusive range. A captured passage includes a `location` with `edition`, `page` and an optional one-based `occurrence`. A word occurrence requires a single aayah. Typed references omit `location`. An unlinked draft has null location fields and an empty `passages` array. Displaying a different edition leaves the saved locations intact.
 
-Editable fields are `display_title`, `answer`, `answer_support`, `favourite`, `topics` and `personal_note`. Topics preserve their display spelling. An answer update archives the previous text. Answer and citation edits filter on the opaque `answer_revision` so a check submitted from an older copy cannot mark a newer answer as checked.
+Editable fields are `display_title`, `answer`, `answer_support`, `favourite`, `topics` and `personal_note`. Topics preserve their display spelling. An answer update archives the previous text. Answer and citation edits filter on the opaque `answer_revision` so a check submitted from an older copy cannot mark a newer answer as checked. If the revision is missing, the client sends no edit, refreshes the question and keeps the draft for retry. Edits to the title, favourite, topics or note alone need no revision.
 
 On capture, `parent_id` can point to an existing question in the same account. The parent must exist before the follow-up insert, including in a bulk request. The database clears the parent reference when that question is removed. `answer_support` separates quotation, memory cue and sources from the analysis in `answer`. `capture_details` stores the pasted summary, ordered visual blocks, reported Qaf works and unresolved references. The capture preview checks a supplied word against the QUL data before adding a confirmed location.
 
-An optional `image_data` field holds a PNG, JPEG or WebP data URL with a matching `image_description`. The encoded image is part of the same private row. Deleting the row removes the image. Undo submits the deleted row with its original question ID from the current browser view. Deleting the account cascades to its questions and images. The browser keeps the active account's data in memory and requests it with caching disabled.
+An optional `image_data` field holds a PNG, JPEG or WebP data URL with a matching `image_description`. The encoded image is part of the same private row. Deleting the row removes the image. Undo submits the row returned by DELETE with its original question ID. If DELETE returns an empty array, the library drops the stale copy and offers no undo. This also applies when an earlier deletion succeeded but its response was lost. Deleting the account cascades to its questions and images. The browser keeps the active account's data in memory and requests it with caching disabled.
 
 The detail URL is `study-library/?question=<uuid>`. It contains only an opaque record ID and requires sign-in to resolve. A missing row and a row owned by another account both show **Question unavailable**.

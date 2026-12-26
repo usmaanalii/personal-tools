@@ -1,4 +1,5 @@
 import { ProblemDetailsSchema } from '@scratch-pages/api-contracts/error'
+import type { z } from 'zod'
 import {
   ChapterCatalogueSchema,
   isSequentialVersePagination,
@@ -6,6 +7,7 @@ import {
   VersePageSchema,
   type Chapter,
   type WordGrammar,
+  type VersesRequest,
   type VersesResponse,
 } from '@scratch-pages/api-contracts/quran-reading'
 import {
@@ -32,7 +34,10 @@ import {
 } from '@scratch-pages/api-contracts/quran-search'
 import { getSupabaseConfig } from '../../app/supabase-config'
 import {
+  VersePageQuerySchema,
+  WordOccurrenceQuerySchema,
   WordOccurrenceResponseSchema,
+  type VerseWordField,
   type WordReference,
 } from '@scratch-pages/api-contracts/quran-word-details'
 import { normalizeArabic } from './normalize-arabic'
@@ -84,7 +89,12 @@ async function getContent(
         ? 'Quran content is not configured yet.'
         : 'Quran content is temporarily unavailable. Please try again.',
     )
-  return response.json()
+
+  return response.json().catch((error: unknown) => {
+    signal.throwIfAborted()
+
+    throw new Error(formatError, { cause: error })
+  })
 }
 
 export async function getChapters(
@@ -99,25 +109,50 @@ export async function getChapters(
   return [first, ...rest]
 }
 
-export async function getWordGrammar(
+export async function getWordOccurrence(
   { chapter, verse, position }: WordReference,
   signal: AbortSignal,
-  expectedSpelling?: string,
-): Promise<WordGrammar> {
-  const { word, grammar } = WordOccurrenceResponseSchema.parse(
+  options: z.output<typeof WordOccurrenceQuerySchema> = {},
+) {
+  const params = new URLSearchParams()
+
+  Object.entries(options).forEach(([key, value]) => {
+    if (value !== undefined) params.set(key, String(value))
+  })
+
+  const { include } = WordOccurrenceQuerySchema.parse(
+    Object.fromEntries(params),
+  )
+
+  const details = WordOccurrenceResponseSchema.parse(
     await getContent(
-      `v3/chapters/${chapter}/verses/${verse}/words/${position}?include=grammar`,
+      `v3/chapters/${chapter}/verses/${verse}/words/${position}${params.size ? `?${params}` : ''}`,
       signal,
     ),
   )
+  const { word } = details
 
   if (
     word.chapter !== chapter ||
     word.verse !== verse ||
     word.position !== position ||
-    !grammar
+    include?.some((source) => !details[source])
   )
     throw new Error(formatError)
+
+  return details
+}
+
+export async function getWordGrammar(
+  reference: WordReference,
+  signal: AbortSignal,
+  expectedSpelling?: string,
+): Promise<WordGrammar> {
+  const { word, grammar } = await getWordOccurrence(reference, signal, {
+    include: ['grammar'],
+  })
+
+  if (!grammar) throw new Error(formatError)
 
   if (
     expectedSpelling !== undefined &&
@@ -161,27 +196,46 @@ export async function lookupCoverage(
   const result = CoveragePageResponseSchema.parse(
     await getContent(`v3/coverage?${params}`, signal),
   )
+
   if (result.mode !== mode) throw new Error(formatError)
+  if (result.mode === 'root' && result.root !== query.normalize('NFC'))
+    throw new Error(formatError)
+
   return result
+}
+
+function getDictionaryParams({ root, lemma }: LaneRequest | MufradatRequest) {
+  const params = new URLSearchParams()
+
+  if (root) params.set('root', root)
+  if (lemma) params.set('lemma', lemma)
+
+  return params
 }
 
 export async function getLaneEntries(query: LaneRequest, signal: AbortSignal) {
   const input = LaneRequestSchema.parse(query)
-  const params = new URLSearchParams(Object.entries(input))
+  const params = getDictionaryParams(input)
+
   async function page(
-    cursor?: string,
+    cursors: readonly string[],
     previousRevision?: string,
     loaded: LaneResponse['entries'] = [],
   ): Promise<LaneResponse['entries']> {
     const query = new URLSearchParams(params)
+    const cursor = cursors.at(-1)
+
     if (cursor) query.set('cursor', cursor)
+
     const result = LaneCollectionSchema.parse(
       await getContent(`v3/dictionaries/lane/entries?${query}`, signal),
     )
 
     if (previousRevision && result.revision !== previousRevision)
       throw new Error(formatError)
-    if (cursor && result.nextCursor === cursor) throw new Error(formatError)
+
+    if (result.nextCursor && cursors.includes(result.nextCursor))
+      throw new Error(formatError)
 
     const entries = [
       ...loaded,
@@ -194,7 +248,11 @@ export async function getLaneEntries(query: LaneRequest, signal: AbortSignal) {
 
     if (!result.nextCursor) return entries
 
-    return page(result.nextCursor, result.revision, entries).catch(() => {
+    return page(
+      [...cursors, result.nextCursor],
+      result.revision,
+      entries,
+    ).catch(() => {
       signal.throwIfAborted()
       const missing = result.entryIds
         .filter((id) => !entries.some((item) => item.id === id))
@@ -203,7 +261,8 @@ export async function getLaneEntries(query: LaneRequest, signal: AbortSignal) {
       return [...entries, ...missing]
     })
   }
-  return { entries: await page() }
+
+  return { entries: await page([]) }
 }
 
 export async function getMufradatEntries(
@@ -211,7 +270,7 @@ export async function getMufradatEntries(
   signal: AbortSignal,
 ) {
   const input = MufradatRequestSchema.parse(query)
-  const params = new URLSearchParams(Object.entries(input))
+  const params = getDictionaryParams(input)
   const cursors = new Set<string>()
   const articles = new Map<string, MufradatArticle>()
 
@@ -235,26 +294,39 @@ export async function getMufradatEntries(
   }
 }
 
-export async function getVerses(
-  chapter: number,
-  page: number,
+export async function getVersePage(
+  request: VersesRequest & { readonly include?: readonly VerseWordField[] },
   signal: AbortSignal,
-): Promise<VersePage> {
-  const input = VersesRequestSchema.parse({ chapter, page })
-  const query = new URLSearchParams({
-    page: String(input.page),
-    include: 'words,grammar,lane,mufradat',
-  })
+) {
+  const { chapter, page } = VersesRequestSchema.parse(request)
+  const query = new URLSearchParams({ page: String(page) })
+
+  if (request.include?.length) query.set('include', request.include.join(','))
+
+  VersePageQuerySchema.parse(Object.fromEntries(query))
+
   const result = VersePageSchema.safeParse(
-    await getContent(`v3/chapters/${input.chapter}/verses?${query}`, signal),
+    await getContent(`v3/chapters/${chapter}/verses?${query}`, signal),
   )
 
   if (!result.success || result.data.chapter !== chapter)
     throw new Error(formatError)
 
-  const { nextPage, translationName, items } = result.data
-  if (!isSequentialVersePagination(page, nextPage))
+  if (!isSequentialVersePagination(page, result.data.nextPage))
     throw new Error('Quran pagination has an unexpected format.')
+
+  return result.data
+}
+
+export async function getVerses(
+  chapter: number,
+  page: number,
+  signal: AbortSignal,
+): Promise<VersePage> {
+  const { nextPage, translationName, items } = await getVersePage(
+    { chapter, page, include: ['words', 'grammar', 'lane', 'mufradat'] },
+    signal,
+  )
 
   const verses = items.map(
     ({ number, arabic, translation, words }): Ayah => ({

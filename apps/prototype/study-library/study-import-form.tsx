@@ -34,6 +34,13 @@ type Preview = {
   readonly positions: readonly ImportPosition[]
 }
 
+function getPreviewError(error: unknown) {
+  if (error instanceof SyntaxError) return 'Paste one valid JSON object.'
+  if (error instanceof Error) return error.message
+
+  return 'Could not prepare the answer. Try again.'
+}
+
 export function StudyImportForm({
   busy,
   saveFailed,
@@ -118,14 +125,7 @@ export function StudyImportForm({
         },
       })
     } catch (error) {
-      if (!controller.signal.aborted)
-        setErrors([
-          error instanceof SyntaxError
-            ? 'Paste one valid JSON object.'
-            : error instanceof Error
-              ? error.message
-              : 'Could not prepare the answer. Try again.',
-        ])
+      if (!controller.signal.aborted) setErrors([getPreviewError(error)])
     } finally {
       if (!controller.signal.aborted) setPreparing(false)
     }
@@ -141,10 +141,12 @@ export function StudyImportForm({
   }
 
   async function attachImage(position: number, file: File | undefined) {
+    setAttachments(({ [position]: _previous, ...remaining }) => remaining)
+    setImageError('')
+
     if (!file) return
 
     setReadingImage(true)
-    setImageError('')
 
     try {
       const data = await readStudyImage(file)
@@ -210,7 +212,12 @@ export function StudyImportForm({
         <summary className="min-h-11 cursor-pointer py-2">
           Capture instruction and sample
         </summary>
-        <Button variant="outline" onClick={() => void copyInstruction()}>
+        <Button
+          icon="copy"
+          variant="ghost"
+          size="compact"
+          onClick={() => void copyInstruction()}
+        >
           Copy capture instruction
         </Button>
         <p role="status">{copyStatus}</p>
@@ -270,6 +277,8 @@ export function StudyImportForm({
               dir="auto"
               ref={questionInput}
               required
+              pattern=".*\S.*"
+              title="Enter a question."
               maxLength={questionLimit}
               defaultValue={preview.entry.question}
             />
@@ -335,7 +344,13 @@ export function StudyImportForm({
           </Button>
         </form>
       )}
-      <Button variant="outline" disabled={busy} onClick={onCancel}>
+      <Button
+        icon="close"
+        size="compact"
+        variant="ghost"
+        disabled={busy}
+        onClick={onCancel}
+      >
         Cancel import
       </Button>
     </section>

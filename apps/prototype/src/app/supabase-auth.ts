@@ -1,8 +1,9 @@
 import {
   type AccountDeletionCommand,
   AccountDeletionCancelledSchema,
+  AccountDeletionIntentParamsSchema,
   AccountDeletionSentSchema,
-  AccountDeletionVerifiedSchema,
+  readDeletionVerification,
   buildAccountDeletionRequest,
 } from '@scratch-pages/api-contracts/account-deletion'
 import { AuthClient } from '@supabase/auth-js'
@@ -20,6 +21,15 @@ import {
 } from './auth-callback'
 import type { AccountDeletion } from '@scratch-pages/ui'
 import type { DeletionCallbackResult } from './reader-account'
+
+class AccountSessionRequiredError extends Error {}
+
+function getVerificationFailure(error: unknown): DeletionCallbackResult {
+  if (error instanceof AccountSessionRequiredError)
+    return { status: 'session-required' }
+
+  return { status: 'unavailable' }
+}
 
 const sessionSchema = z.object({
   expires_at: z.number().int().positive(),
@@ -73,7 +83,11 @@ export function createSupabaseAuth({
     expectedAccount?: string,
   ) {
     const { data, error } = await client.getSession()
-    if (error || !data.session) throw new Error('Account session unavailable.')
+
+    if (error) throw error
+    if (!data.session)
+      throw new AccountSessionRequiredError('Account session unavailable.')
+
     const accountId = data.session.user.id
     if (expectedAccount && accountId !== expectedAccount)
       throw new Error('Account session changed.')
@@ -97,14 +111,20 @@ export function createSupabaseAuth({
     intent: string,
     code: string,
   ): Promise<DeletionCallbackResult> {
+    if (!AccountDeletionIntentParamsSchema.shape.id.safeParse(intent).success)
+      return { status: 'invalid' }
+
     const { response, accountId } = await requestDeletion({
       action: 'verify',
       intent,
       code,
     })
-    if (response.status !== 200) return { status: 'invalid' }
 
-    AccountDeletionVerifiedSchema.parse(await response.json())
+    if (response.status === 401) return { status: 'session-required' }
+
+    const status = await readDeletionVerification(response)
+
+    if (status !== 'verified') return { status }
 
     return { status: 'verified', intent, accountId }
   }
@@ -166,9 +186,9 @@ export function createSupabaseAuth({
         return {
           deletionCallback:
             accountDeletionEnabled && proof
-              ? verifyDeletion(proof.intent, proof.code).catch(() => ({
-                  status: 'invalid',
-                }))
+              ? verifyDeletion(proof.intent, proof.code).catch(
+                  getVerificationFailure,
+                )
               : Promise.resolve({ status: 'invalid' }),
         }
       }
@@ -181,7 +201,7 @@ export function createSupabaseAuth({
 
   return {
     callback,
-    async getVocabularyAccessToken(accountId: string) {
+    async getAccountAccessToken(accountId: string) {
       const { data, error } = await client.getSession()
 
       if (error || data.session?.user.id !== accountId) {
@@ -256,6 +276,6 @@ export function createSupabaseAuth({
       readonly callback: Promise<CallbackResult> | undefined
       readonly deletionCallback: Promise<DeletionCallbackResult> | undefined
       readonly deletion: AccountDeletion | undefined
-      readonly getVocabularyAccessToken: (accountId: string) => Promise<string>
+      readonly getAccountAccessToken: (accountId: string) => Promise<string>
     }
 }

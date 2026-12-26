@@ -40,4 +40,4 @@ static_files = [
 # The handler verifies the bearer with Supabase Auth before serving private data.
 verify_jwt = false
 entrypoint = "./functions/prototype-quran-vocabulary-learning/index.ts"
-import_map = "./functions/quran-reader/deno.json"
+import_map = "./functions/prototype-quran-vocabulary-learning/deno.json"

@@ -1,5 +1,20 @@
+import { Icon } from '@scratch-pages/ui'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { formatDate, marks } from './recitation-fixture'
+import {
+  formatDate,
+  marks,
+  pageAayahRanges,
+  type RecitationPageNumber,
+} from './recitation-fixture'
+
+import {
+  backButton,
+  ledgerTable,
+  meta,
+  paragraph,
+  primaryButton,
+  viewHeading,
+} from './recitation-styles'
 
 export type ReviewMark = {
   readonly aayah: string
@@ -26,9 +41,9 @@ export function ReviewMarks({
   onBack,
   headingRef,
 }: {
-  readonly page: number
+  readonly page: RecitationPageNumber
   readonly date: number
-  readonly finished?: SavedReview
+  readonly finished: SavedReview | undefined
   readonly sampleMarks: boolean
   readonly save: () => Promise<void>
   readonly onBack: () => void
@@ -37,13 +52,24 @@ export function ReviewMarks({
 }) {
   const [draft, setDraft] = useState<readonly ReviewMark[]>(() => {
     if (finished) return finished.marks
-    if (page !== 291) return [{ aayah: 'Unassigned', events: 0 }]
 
-    return sampleMarks
-      ? marks
-      : marks.map(({ aayah }) => ({ aayah, events: 0 }))
+    const [first, last] = pageAayahRanges[page]
+    const recorded = sampleMarks ? marks : []
+
+    return Array.from({ length: last - first + 1 }, (_, index) => {
+      const aayah = `17:${first + index}`
+
+      return {
+        aayah,
+        events: recorded.find((mark) => mark.aayah === aayah)?.events ?? 0,
+      }
+    })
   })
   const [status, setStatus] = useState<'ready' | 'saving' | 'failed'>('ready')
+  const [editing, setEditing] = useState<{
+    readonly aayah: string
+    readonly value: string
+  }>()
   const total = getEventTotal(draft)
   const completion = useRef<HTMLParagraphElement>(null)
   const started = useRef(false)
@@ -74,29 +100,28 @@ export function ReviewMarks({
     <>
       <button
         type="button"
-        className="recitation-back"
+        className={backButton}
+        aria-label="Back to Today"
         aria-disabled={status === 'saving' && !finished}
         onClick={() => {
           if (status !== 'saving' || finished) onBack()
         }}
       >
-        Back to Today
+        <Icon name="back" /> Today
       </button>
-      <h2 tabIndex={-1} ref={headingRef}>
+      <h2 className={viewHeading} tabIndex={-1} ref={headingRef}>
         Review marks
       </h2>
       <form onSubmit={submit}>
-        <p className="recitation-meta">
+        <p className={meta}>
           Page {page} · {formatDate(date)}
         </p>
-        <table className="recitation-grid">
-          <caption className="recitation-sr-only">
-            Recitation mistakes by aayah
-          </caption>
+        <table className={ledgerTable}>
+          <caption className="sr-only">Recitation mistakes by aayah</caption>
           <thead>
             <tr>
               <th scope="col">Aayah</th>
-              <th scope="col">Events</th>
+              <th scope="col">Mistakes</th>
             </tr>
           </thead>
           <tbody>
@@ -108,13 +133,35 @@ export function ReviewMarks({
                     mark.events
                   ) : (
                     <input
-                      type="number"
-                      aria-label={`Events for ${mark.aayah}`}
-                      min="0"
-                      value={mark.events}
+                      className="min-h-11 w-18 max-w-full rounded-[0.2rem] border border-solid border-book-rule bg-book-paper text-center font-[family-name:inherit] text-base leading-[inherit] text-inherit"
+                      type="text"
+                      inputMode="numeric"
+                      aria-label={`Mistakes for aayah ${mark.aayah}`}
+                      value={
+                        editing?.aayah === mark.aayah
+                          ? editing.value
+                          : mark.events
+                      }
+                      placeholder={String(mark.events)}
                       disabled={status === 'saving'}
+                      onFocus={() =>
+                        setEditing({ aayah: mark.aayah, value: '' })
+                      }
+                      onClick={() =>
+                        setEditing({ aayah: mark.aayah, value: '' })
+                      }
+                      onBlur={() => setEditing(undefined)}
                       onChange={(event) => {
-                        const events = event.currentTarget.valueAsNumber || 0
+                        const value = event.currentTarget.value
+                        const events = Number(value)
+
+                        if (
+                          !/^\d*$/.test(value) ||
+                          !Number.isSafeInteger(events)
+                        )
+                          return
+
+                        setEditing({ aayah: mark.aayah, value })
                         setDraft((current) =>
                           current.map((item) =>
                             item.aayah === mark.aayah
@@ -130,27 +177,30 @@ export function ReviewMarks({
             ))}
           </tbody>
         </table>
-        <p>
-          {total} {total === 1 ? 'event' : 'events'}
+        <p className={paragraph}>
+          {total} {total === 1 ? 'mistake' : 'mistakes'} total
         </p>
         {status === 'failed' && (
-          <p role="alert">
+          <p className={paragraph} role="alert">
             Could not save the review. Your marks are still here.
           </p>
         )}
         {finished && (
-          <p role="status" tabIndex={-1} ref={completion}>
+          <p className={paragraph} role="status" tabIndex={-1} ref={completion}>
             Recitation recorded.
           </p>
         )}
         {!finished && (
           <>
-            <p role="status">{status === 'saving' && 'Saving review…'}</p>
+            <p className={paragraph} role="status">
+              {status === 'saving' && 'Saving review…'}
+            </p>
             <button
               type="submit"
-              className="recitation-primary"
+              className={primaryButton}
               aria-disabled={status === 'saving'}
             >
+              <Icon name={status === 'failed' ? 'retry' : 'check'} />
               {status === 'failed' ? 'Retry save' : 'Confirm review'}
             </button>
           </>

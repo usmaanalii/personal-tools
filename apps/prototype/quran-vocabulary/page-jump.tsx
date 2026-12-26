@@ -1,4 +1,4 @@
-import './vocabulary-type.css'
+import { vocabularyTypeClassName } from './vocabulary-type'
 import {
   Button,
   DialogContent,
@@ -34,7 +34,7 @@ export function PageJump({
           </span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="vocabulary-type p-4">
+      <DialogContent className={`${vocabularyTypeClassName} p-4`}>
         <DialogTitle>Go to page</DialogTitle>
         <PageNumberForm
           page={page}
@@ -105,7 +105,7 @@ export function PageNumberForm({
         </p>
       )}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="outline" onClick={onCancel}>
+        <Button icon="close" size="compact" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
         <Button type="submit">Go</Button>

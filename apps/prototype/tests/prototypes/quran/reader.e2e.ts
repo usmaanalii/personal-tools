@@ -22,6 +22,13 @@ test('opens the Quran reader from the homepage by keyboard', async ({
   ).toBe(true)
 
   await page.keyboard.press('Tab')
+  const pageMenu = page.getByRole('button', {
+    name: 'Page menu',
+    expanded: false,
+  })
+  await expect(pageMenu).toBeFocused()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab')
   await expect(
     page.getByRole('link', { name: 'Home', exact: true }),
   ).toBeFocused()
@@ -29,16 +36,10 @@ test('opens the Quran reader from the homepage by keyboard', async ({
   await expect(
     page.getByRole('link', { name: 'Sign in', exact: true }),
   ).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(pageMenu).toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(
-    page.getByRole('link', { name: /Mushaf layout lab/i }),
-  ).toBeFocused()
-  await page.keyboard.press('Tab')
-  await expect(page.getByRole('link', { name: /Study Library/i })).toBeFocused()
-  await page.keyboard.press('Tab')
-  await expect(
-    page.getByRole('link', { name: /Mushaf interaction lab/i }),
-  ).toBeFocused()
+  await expect(page.getByRole('link', { name: /Mushaf Reader/i })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: /Quran reader/i })).toBeFocused()
   await page.keyboard.press('Enter')

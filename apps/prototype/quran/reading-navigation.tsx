@@ -1,6 +1,5 @@
-import { Button } from '@scratch-pages/ui'
+import { Button, Icon, IconButton } from '@scratch-pages/ui'
 import type { Chapter } from '../src/features/quran/quran-api'
-import { Icon } from './reader-icon'
 
 type AdjacentChapter = Pick<Chapter, 'id' | 'name'>
 
@@ -23,24 +22,20 @@ export function ReadingNavigation({
 }) {
   return (
     <>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 py-2 text-sm">
-        <Button
-          variant="outline"
-          size="compact"
+      <div className="flex items-center justify-center gap-2 py-2 text-sm">
+        <IconButton
+          icon="previous"
+          label="Previous verses"
           disabled={page === 1}
           onClick={onPreviousPage}
-        >
-          Previous verses
-        </Button>
+        />
         <span>Page {page}</span>
-        <Button
-          variant="outline"
-          size="compact"
+        <IconButton
+          icon="next"
+          label="Next verses"
           disabled={!hasNextPage}
           onClick={onNextPage}
-        >
-          Next verses
-        </Button>
+        />
       </div>
       <div className="grid grid-cols-2 items-center gap-2 border-0 border-t border-solid border-ui-border pt-2">
         <Button
@@ -51,7 +46,7 @@ export function ReadingNavigation({
             if (previousChapter) onOpenChapter(previousChapter.id)
           }}
         >
-          <Icon name="back" size={17} />
+          <Icon name="back" />
           <span className="min-w-0 text-left wrap-anywhere">
             <span className="block text-xs whitespace-nowrap">PREVIOUS</span>
             {previousChapter?.name ?? 'Beginning'}
@@ -69,7 +64,7 @@ export function ReadingNavigation({
             <span className="block text-xs whitespace-nowrap">NEXT</span>
             {nextChapter?.name ?? 'End of Quran'}
           </span>
-          <Icon name="next" size={17} />
+          <Icon name="forward" />
         </Button>
       </div>
     </>

@@ -1,4 +1,5 @@
 import { type ComponentProps, useEffect, useRef, useState } from 'react'
+import type { DeletionVerificationFailure } from '@scratch-pages/api-contracts/account-deletion'
 import type { Auth, EmailLinkAuth, Session } from '@scratch-pages/auth'
 import {
   AccountDeletionDialog,
@@ -9,13 +10,26 @@ import {
 import type { CallbackResult } from './auth-callback'
 import googleSignInArtwork from '@scratch-pages/ui/google-sign-in.png'
 
+type VerificationFailure = DeletionVerificationFailure | 'session-required'
+
 export type DeletionCallbackResult =
   | {
       readonly status: 'verified'
       readonly intent: string
       readonly accountId: string
     }
-  | { readonly status: 'invalid' }
+  | { readonly status: VerificationFailure }
+
+const verificationErrors: Readonly<Record<VerificationFailure, string>> = {
+  'session-required':
+    'Open this link in the browser where you requested it. If you signed out, sign in and request a new link.',
+  invalid:
+    'This deletion link is invalid or expired. Request a new link from your account.',
+  unavailable:
+    'We couldn’t verify this deletion link. Request a new link from your account later.',
+  'rate-limited':
+    'Too many verification attempts. Wait before requesting a new link from your account.',
+}
 
 type Operation = 'sign-in' | 'sign-out'
 type AccountAction = {
@@ -24,8 +38,8 @@ type AccountAction = {
 }
 
 export type ReaderAuth = Auth & {
-  readonly getVocabularyAccessToken?: (accountId: string) => Promise<string>
-  readonly callback?: Promise<CallbackResult>
+  readonly getAccountAccessToken?: (accountId: string) => Promise<string>
+  readonly callback?: Promise<CallbackResult> | undefined
   readonly requestEmailLink?: EmailLinkAuth['requestEmailLink'] | undefined
   readonly deletion?: AccountDeletion | undefined
   readonly deletionCallback?: Promise<DeletionCallbackResult> | undefined
@@ -133,7 +147,9 @@ export function ReaderAccount({
               </h2>
             )}
             <Button
-              variant="outline"
+              variant="ghost"
+              size="compact"
+              icon="signOut"
               disabled={signOutState === 'pending'}
               onClick={() => void run('sign-out')}
             >
@@ -173,12 +189,10 @@ export function ReaderAccount({
         {deletionReturn === 'pending' && (
           <p role="status">Verifying account deletion link…</p>
         )}
-        {deletionReturn !== 'pending' &&
-          deletionReturn?.status === 'invalid' && (
-            <p role="alert">
-              This deletion link is invalid or expired. Request a new link from
-              your account.
-            </p>
+        {deletionReturn &&
+          deletionReturn !== 'pending' &&
+          deletionReturn.status !== 'verified' && (
+            <p role="alert">{verificationErrors[deletionReturn.status]}</p>
           )}
         {deleted && (
           <p role="status" tabIndex={-1} ref={deletedMessage}>

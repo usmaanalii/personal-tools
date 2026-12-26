@@ -11,7 +11,10 @@ test('opens a shared button through Storybook and refreshes its direct link', as
   await expect(
     preview.getByRole('button', { name: 'Check connection', exact: true }),
   ).toBeVisible()
-  await page.getByRole('link', { name: 'Retry', exact: true }).click()
+  await page
+    .getByRole('navigation', { name: 'Stories' })
+    .getByRole('row', { name: 'Retry', exact: true })
+    .click()
   await expect(
     preview.getByRole('button', { name: 'Try again', exact: true }),
   ).toBeVisible()
@@ -22,59 +25,38 @@ test('opens a shared button through Storybook and refreshes its direct link', as
   ).toBeVisible()
 })
 
-test('lists catalogue entries for the configured prototype routes', async ({
+test('opens the configured prototype docs from the catalogue sidebar', async ({
   page,
 }) => {
   const destinations = [
-    ['Mushaf layout lab', 'mushaf', 'prototypes-mushaf-layout-lab'],
-    [
-      'Mushaf interaction lab',
-      'mushaf-interaction',
-      'prototypes-mushaf-interaction-lab',
-    ],
+    ['Mushaf Reader', 'mushaf', 'prototypes-mushaf-reader'],
     ['Quran reader', 'quran', 'prototypes-quran-reader'],
-    [
-      'Quran word availability',
-      'quran-word-availability',
-      'prototypes-quran-word-availability',
-    ],
     [
       'Qur’an data coverage',
       'quran-data-coverage',
       'prototypes-qur-an-data-coverage',
     ],
-    ['Supabase API demo', 'supabase', 'prototypes-supabase-api-demo'],
-    ...(process.env.VITE_QURAN_COM_MUSHAF_PREVIEW === 'true'
-      ? [
-          [
-            'Quran.com Mushaf legacy link',
-            'quran-com-mushaf',
-            'prototypes-quran-com-mushaf-legacy-link',
-          ] as const,
-        ]
-      : []),
   ] as const
 
   await page.goto('./storybook/')
   const sidebar = page.getByRole('navigation', { name: 'Stories' })
-  await expect(sidebar.getByText(/^(Prototypes|Themes)$/)).toHaveText([
-    'Prototypes',
-    'Themes',
-  ])
+
   await expect(
-    sidebar.getByRole('button', { name: /^(Foundations|Components)$/ }),
+    sidebar.getByRole('row', { name: /^(Prototypes|Themes)$/ }),
+  ).toHaveText(['Prototypes', 'Themes'])
+  await expect(
+    sidebar.getByRole('row', { name: /^(Foundations|Components)$/ }),
   ).toHaveText(['Foundations', 'Components'])
-  const prototypeEntries = sidebar
-    .getByRole('link')
-    .and(page.locator('[href*="/prototypes-"]'))
-  await expect(prototypeEntries).toHaveCount(destinations.length)
+
   const preview = page.frameLocator('iframe[title="storybook-preview-iframe"]')
 
   for (const [title, route, entryId] of destinations) {
-    await prototypeEntries
-      .and(page.locator(`[href$="/docs/${entryId}--docs"]`))
-      .click()
-    await expect(preview.getByRole('heading', { level: 1 })).toHaveText(title)
+    await sidebar.getByRole('row', { name: title, exact: true }).click()
+
+    await expect(page).toHaveURL(
+      (url) => url.searchParams.get('path') === `/docs/${entryId}--docs`,
+    )
+    await expect(preview.getByRole('heading', { level: 1 })).toHaveText([title])
     const link = preview.getByRole('link', { name: 'Open prototype (new tab)' })
     await expect(link).toHaveAttribute('href', `../${route}/`)
     const url = await link.evaluate((anchor: HTMLAnchorElement) => anchor.href)
@@ -86,7 +68,7 @@ test('opens the generated Mushaf Docs page from its deployed URL', async ({
   page,
 }) => {
   // The combined artifact must include the generated entry, prop table and preview assets.
-  await page.goto('./storybook/?path=/docs/playground-mushaf--docs')
+  await page.goto('./storybook/?path=/docs/themes-components-mushafpage--docs')
   const preview = page.frameLocator('iframe[title="storybook-preview-iframe"]')
   await expect(
     preview.getByRole('row', { name: /source.*Defaults to QUL/ }),
@@ -132,7 +114,7 @@ test('loads real QUL fonts in embedded Storybook panels and retains the shared f
   page,
 }) => {
   await page.goto(
-    './storybook/iframe.html?id=playground-mushaf--embedded-readers',
+    './storybook/iframe.html?id=themes-components-mushafpage--embedded-readers',
   )
   const wide = page.getByRole('region', { name: 'Reader', exact: true })
   const duplicate = page.getByRole('region', { name: 'Matching page' })
@@ -164,7 +146,7 @@ test('registers separate native fonts for same-number readers in the Foundation 
   page,
 }) => {
   await page.goto(
-    './storybook/iframe.html?id=playground-mushaf--foundation-and-qul',
+    './storybook/iframe.html?id=themes-components-mushafpage--foundation-and-qul',
   )
   const foundation = page.getByRole('region', {
     name: 'Foundation fixture reader',
@@ -197,7 +179,7 @@ test('gives ordinary Mushaf pages the same reading space in both source fixtures
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(
-    './storybook/iframe.html?id=playground-mushaf--foundation-and-qul&args=number:3',
+    './storybook/iframe.html?id=themes-components-mushafpage--foundation-and-qul&args=number:3',
   )
 
   const pages = page.getByRole('region', { name: 'Mushaf page 3', exact: true })
@@ -217,7 +199,7 @@ test('preserves Foundation fixture word positions as the viewport changes', asyn
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(
-    './storybook/iframe.html?id=playground-mushaf--foundation-and-qul&args=number:3',
+    './storybook/iframe.html?id=themes-components-mushafpage--foundation-and-qul&args=number:3',
   )
   const reading = page
     .getByRole('region', { name: 'Foundation fixture reader' })
@@ -253,14 +235,13 @@ test('preserves Foundation fixture word positions as the viewport changes', asyn
 for (const [route, heading] of [
   ['./', 'Prototypes'],
   ['./quran/', 'Al-Fātiḥah'],
-  ['./supabase/', 'Quran chapters from Supabase'],
-]) {
+] as const) {
   test(`preserves direct loading and refresh of ${route} in the combined artifact`, async ({
     page,
   }) => {
     // Assembly risk: publishing the catalogue must retain each existing static entry and its assets.
     const hostedReader =
-      route === './quran/' && Boolean(process.env.PLAYWRIGHT_BASE_URL)
+      route === './quran/' && Boolean(process.env['PLAYWRIGHT_BASE_URL'])
     if (route === './quran/' && !hostedReader) await mockQuranContent(page)
     const name = hostedReader ? 'Al-Fatihah' : heading
     await page.goto(route)
@@ -269,3 +250,22 @@ for (const [route, heading] of [
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
   })
 }
+
+test('shows the Study Library question states and guest reader in the embedded catalogue', async ({
+  page,
+}) => {
+  // The embedded catalogue loads the reader's QUL assets from the parent site.
+  for (const [story, message] of [
+    ['loading', 'Loading your questions…'],
+    ['empty', 'No saved questions yet.'],
+    ['failure', 'Could not load your questions.'],
+    ['signed-out', 'Sign in to save private questions'],
+  ] as const) {
+    await page.goto(`./storybook/iframe.html?id=study-library--${story}`)
+    await expect(page.getByText(message, { exact: true })).toBeVisible()
+  }
+
+  await expect(
+    page.getByRole('region', { name: 'Mushaf page 320' }),
+  ).toBeVisible()
+})

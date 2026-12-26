@@ -1,5 +1,4 @@
-import './vocabulary-type.css'
-import { AccountLink } from '@scratch-pages/ui'
+import { vocabularyTypeClassName } from './vocabulary-type'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
@@ -42,8 +41,9 @@ function FocusedReaderExample({
   }
 
   return (
-    <div className="vocabulary-type flex h-dvh flex-col font-ui-body">
+    <div className={`${vocabularyTypeClassName} flex h-dvh flex-col`}>
       <ReaderLayout
+        onToggleControls={() => setControlsOpen((open) => !open)}
         notice={
           printUnavailable &&
           aayah && (
@@ -55,6 +55,9 @@ function FocusedReaderExample({
         }
         navigation={
           <ReaderNavigation
+            onFind={closeControls}
+            onClose={closeControls}
+            showVocabulary
             page={page}
             onPageChange={setPage}
             controlsOpen={controlsOpen}
@@ -69,14 +72,11 @@ function FocusedReaderExample({
           controlsOpen ? (
             <ReaderTools
               onClose={closeControls}
-              onFind={closeControls}
               aayahView={aayah}
-              showVocabulary
               onChangeLayout={() => {
                 setAayah((open) => !open)
                 closeControls()
               }}
-              settings={<AccountLink href="#sign-in">Sign in</AccountLink>}
               highlights={{
                 enabled: showHighlights,
                 toggle: () => setShowHighlights((enabled) => !enabled),

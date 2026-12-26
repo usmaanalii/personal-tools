@@ -2,48 +2,42 @@
 
 ## Quick access
 
-- [Prototype index](https://usmaanalii.github.io/personal-tools/)
-- [Prototype sign-in](https://usmaanalii.github.io/personal-tools/sign-in/)
-- [Prototype profile](https://usmaanalii.github.io/personal-tools/profile/)
-- [Prototype Privacy Policy](https://usmaanalii.github.io/personal-tools/privacy/)
-- [Prototype Terms of Use](https://usmaanalii.github.io/personal-tools/terms/)
-- [Quran reader](https://usmaanalii.github.io/personal-tools/quran/)
-- [Quran vocabulary reader (QA preview)](https://usmaanalii.github.io/personal-tools/quran-vocabulary/)
-- [Browse Surahs](https://usmaanalii.github.io/personal-tools/quran-vocabulary/surahs/)
-- [Learned vocabulary](https://usmaanalii.github.io/personal-tools/quran-vocabulary/library/)
-- [Quran.com Mushaf legacy link](https://usmaanalii.github.io/personal-tools/quran-com-mushaf/)
-- [Mushaf layout lab](https://usmaanalii.github.io/personal-tools/mushaf/)
-- [Mushaf interaction lab](https://usmaanalii.github.io/personal-tools/mushaf-interaction/)
-- [Quran word availability](https://usmaanalii.github.io/personal-tools/quran-word-availability/)
-- [Qur’an data coverage](https://usmaanalii.github.io/personal-tools/quran-data-coverage/)
-- [Supabase API demo](https://usmaanalii.github.io/personal-tools/supabase/)
-- [Next.js connection lab](https://next-vercel-supabase-app.vercel.app)
-- [Next.js sign-in](https://next-vercel-supabase-app.vercel.app/sign-in)
-- [Next.js profile](https://next-vercel-supabase-app.vercel.app/profile)
-- [Shared UI Storybook](https://usmaanalii.github.io/personal-tools/storybook/)
-- [Design History · Revising from the Mushaf](https://usmaanalii.github.io/personal-tools/storybook/?path=/docs/design-history-study-library-experience--docs)
-- [Design History · Quran vocabulary audit](https://usmaanalii.github.io/personal-tools/storybook/?path=/docs/design-history-vocabulary-word-targets--docs)
-- [Edge Function API reference](https://usmaanalii.github.io/personal-tools/api-docs/)
+### Quran tools
+
+- [Quran reader](https://usmaanalii.github.io/personal-tools/quran/) — Read, search and explore the Quran.
+- [Mushaf Reader](https://usmaanalii.github.io/personal-tools/mushaf/) — Switch between Tarteel and Quran.com Mushaf editions.
+- [Quran vocabulary](https://usmaanalii.github.io/personal-tools/quran-vocabulary/) — Learn and track Quranic vocabulary (QA preview).
+- [Recitation Book](https://usmaanalii.github.io/personal-tools/quran-hifz/) — Track memorisation and revision.
+- [Study Library](https://usmaanalii.github.io/personal-tools/study-library/) — Capture questions and practise recall.
+
+### Developer tools
+
+- [Quran data coverage](https://usmaanalii.github.io/personal-tools/quran-data-coverage/) — Explore Quranic data coverage.
+- [Next.js connection lab](https://next-vercel-supabase-app.vercel.app) — Test server-side API connectivity.
+
+### Platform and development
+
+- [Prototype home](https://usmaanalii.github.io/personal-tools/) — Browse all available prototypes.
+- [Storybook](https://usmaanalii.github.io/personal-tools/storybook/) — Shared UI components, themes and Design History.
+- [API documentation](https://usmaanalii.github.io/personal-tools/api-docs/) — Edge Function API reference.
 
 A small monorepo for personal web app experiments.
 
-The Prototype homepage, route-loading shells, Quran interface and two connection demos use the [shared light style guide](docs/style-guide/README.md) from `packages/design-tokens` and `packages/ui`. The [adoption inventory](docs/style-guide/adoption.md) records states, content exceptions and verification limits. The links above open the live sites. Local changes reach them only after an approved push and successful deployment. Production dark mode is planned for later; the catalogue demonstrates an alternate semantic mapping.
+The Prototype homepage, route-loading shells, Quran interface and Next.js connection check use the [shared light style guide](docs/style-guide/README.md) from `packages/design-tokens` and `packages/ui`. The [adoption inventory](docs/style-guide/adoption.md) records states, content exceptions and verification limits. The links above open the live sites. Local changes reach them only after an approved push and successful deployment. Production dark mode is planned for later; the catalogue demonstrates an alternate semantic mapping.
 
 ## Prototypes
 
 The prototype app hosts a small collection of tools and experiments. Start at the [index page](https://usmaanalii.github.io/personal-tools/) to choose one.
 
-The Quran word availability prototype uses captured verses to show whether each of the three sources has data for a word. [Design decision and verification](apps/prototype/quran-word-availability/word-availability-review.md)
-
-The Mushaf layout lab offers Tarteel / QUL and Quran.com as reading sources. The published Quran.com edition covers all 604 pages. The legacy Quran.com link opens the same reader with that source selected. [Mushaf layout lab](https://usmaanalii.github.io/personal-tools/mushaf/) · [Local preview](apps/prototype/README.md#qurancom-source)
+The Mushaf Reader offers Tarteel / QUL and Quran.com as reading sources. The published Quran.com edition covers all 604 pages. [Mushaf Reader](https://usmaanalii.github.io/personal-tools/mushaf/) · [Local preview](apps/prototype/README.md#qurancom-source)
 
 ### Recitation Book prototype
 
-Try a weekly ledger for newly memorised pages, record a sample recitation and practise a passage. [Local route, Storybook examples and checks](apps/prototype/README.md#recitation-book)
+Sign in to save a memorised passage, complete today’s recitations and catch up on missed readings. Guests can explore the sample ledger and practise. [Local route, Storybook examples and checks](apps/prototype/README.md#recitation-book)
 
 ### Study Library prototype
 
-Save private questions from QUL Mushaf passages and reopen them on their original page. The route is available in local builds. [Study Library setup and behaviour](apps/prototype/README.md#study-library)
+Save private questions from QUL Mushaf passages and reopen them on their original page. The route is available in the published Prototype app and local builds. [Study Library setup and behaviour](apps/prototype/README.md#study-library)
 
 ### Quran reader
 
@@ -86,7 +80,7 @@ The reader loads Quran Foundation content through a Supabase Edge Function. It l
 
 [`packages/auth`](packages/auth/src/index.ts) owns the shared identity and session contract. Prototype manages its browser session through its Supabase adapter. The Next.js server verifies sessions and manages credential cookies before passing the shared identity to its account controls.
 
-The reader uses the `quran-reader/v3` contracts. The Pages workflow verifies the backend before publishing the frontend. The function also serves the v2 and legacy routes for existing consumers. See [release order](supabase/functions/quran-reader/README.md#quran-reader-v3).
+The reader uses the `quran-reader/v3` contracts. The Pages workflow verifies the backend before publishing the frontend. See [release order](supabase/functions/quran-reader/README.md#quran-reader-v3).
 
 ## Test strategy
 
@@ -135,6 +129,7 @@ pnpm lint:fix # Apply safe lint fixes; review the diff
 pnpm format:check
 pnpm test
 pnpm typecheck
+pnpm typecheck:all
 pnpm build
 pnpm test:e2e
 ```
@@ -147,17 +142,11 @@ Run a workspace app directly with `pnpm --filter prototype <script>`.
 
 See the [Prototype README](apps/prototype/README.md) for route-specific browser test files and the boundaries of the test evidence.
 
-### Supabase API demo
+### Quran reader configuration
 
-**Page:** [Open the Supabase API demo](https://usmaanalii.github.io/personal-tools/supabase/)
-
-Load the Quran chapter catalogue from the public `quran-reader` Edge Function. The demo shows each chapter’s name, meaning and verse count.
-
-For local work on the Supabase example, copy `apps/prototype/.env.example` to `apps/prototype/.env.local` and fill in the project URL and publishable key. GitHub Actions reads the same public values from repository variables named `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+For local work on the Quran reader, copy `apps/prototype/.env.example` to `apps/prototype/.env.local` and fill in the project URL and publishable key. GitHub Actions reads the same public values from repository variables named `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
 Values prefixed with `VITE_` are included in the browser build. Use only the Supabase publishable key there; it is intentionally public and must be paired with appropriate Row Level Security policies. Never put a Supabase secret or service-role key in a `VITE_` variable or frontend code.
-
-The demo uses the same read-only `GET /functions/v1/quran-reader/v3/chapters` operation as the Quran reader.
 
 ## GitHub Pages
 
@@ -169,7 +158,7 @@ In repository settings, set **Pages > Build and deployment > Source** to **GitHu
 
 **Live app:** [Next.js connection lab](https://next-vercel-supabase-app.vercel.app)
 
-[`apps/next-vercel-supabase-app`](apps/next-vercel-supabase-app/README.md) is an independent Next.js App Router app configured for Vercel and the existing public Supabase demo function.
+[`apps/next-vercel-supabase-app`](apps/next-vercel-supabase-app/README.md) is an independent Next.js App Router app configured for Vercel and the public chapter catalogue.
 
 Select **Check connection** to call Supabase through the Next.js server. The page shows progress, displays the chapter catalogue on success, and lets you retry after a failed request. The app has strict TypeScript, lint and formatting checks, API and page integration tests, and desktop/mobile browser smoke checks.
 
@@ -182,5 +171,7 @@ pnpm --filter next-vercel-supabase-app test:e2e
 ```
 
 Root commands such as `pnpm dev`, `pnpm test`, and `pnpm build` run Prototype. Use `pnpm test:all`, `pnpm typecheck:all`, `pnpm build:all`, or `pnpm test:e2e:all` to run the corresponding scripts across the workspace; `test:all` also includes the Edge Function tests.
+
+Both apps and shared UI extend [the strict TypeScript settings](tsconfig.strict.json). Run `pnpm typecheck:all` to check both apps, the shared sources they import, Prototype scripts and browser tests, and Storybook. CI runs this command with Biome.
 
 See the app README for server-only environment variables and browser checks. After the one-time environment and credential setup, the [shared Vercel release workflow](.github/workflows/VERCEL_RELEASES.md) tests each new production build at its own URL before pointing the public domain at it. The live URLs above stay the same.

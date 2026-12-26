@@ -6,6 +6,8 @@ The connection page uses the [shared light style guide](../../docs/style-guide/R
 
 This App Router app runs independently of Prototype. Select Check connection on the home page to call the public Supabase Quran reader through the Next.js server at `GET /api/supabase`. The page shows progress, lists the chapter names, meanings and verse counts on success, displays a safe error if the request fails, and lets you retry. The last successful catalogue survives reload in the same tab when browser session storage is available. Select **Check again** to fetch fresh data.
 
+After a successful check, the circular arrows replace the initial button label. The control keeps the accessible name **Check again**. Sign out keeps its visible label. See [shared icon guidance](../../packages/ui/README.md#icons-and-actions) and the [Lucide and Feather notices](public/lucide-LICENSE.txt).
+
 ## Run locally
 
 Use the repository's Node version (`.nvmrc`) and pnpm 9.5.0. Install from the repository root:
@@ -142,6 +144,8 @@ verification email. Open the link in the browser that requested it. Verification
 keeps the app session and opens the final confirmation. Cancelling invalidates
 the request. Confirmed deletion clears both app session cookies and returns the
 user to the connection lab with guest navigation. An unresolved result appears as pending.
+
+An invalid or expired link needs a fresh request. If verification is unavailable or you’ve made too many attempts, wait before requesting a new link from Profile. Only a verified response sets a proof cookie.
 
 Enable the feature on the Next.js server with `ACCOUNT_DELETION_ENABLED=true`.
 Set the Edge Function's `ACCOUNT_DELETION_NEXT_CALLBACK` to

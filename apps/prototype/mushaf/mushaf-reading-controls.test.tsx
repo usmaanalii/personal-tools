@@ -12,7 +12,7 @@ import {
   buildQulPageResponse,
   mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
-import MushafLab from './mushaf-lab'
+import MushafReader from './mushaf-reader'
 
 import { resetMushafReader } from './test-utils/mushaf-reading'
 
@@ -37,7 +37,7 @@ it('dismisses the controls on a reading swipe, including at the page boundary', 
       }),
     ),
   )
-  render(<MushafLab />)
+  render(<MushafReader />)
   const first = await screen.findByRole('region', { name: 'Mushaf page 1' })
 
   fireEvent.click(screen.getByRole('button', { name: 'Show page controls' }))
@@ -78,7 +78,7 @@ it('dismisses the controls on a reading swipe, including at the page boundary', 
 it('keeps the current page for vertical and multi-touch gestures', async () => {
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
-  render(<MushafLab />)
+  render(<MushafReader />)
   const first = await screen.findByRole('region', { name: 'Mushaf page 1' })
 
   fireEvent.touchStart(first, { touches: [{ clientX: 200, clientY: 50 }] })
@@ -106,7 +106,7 @@ it('leaves the current page and text selection in place during a touch selection
 }) => {
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
-  render(<MushafLab />)
+  render(<MushafReader />)
 
   const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
   const title = within(page).getByRole('heading')
@@ -132,7 +132,7 @@ it('ignores a click from a completed swipe before accepting a new tap', async ()
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
-  render(<MushafLab />)
+  render(<MushafReader />)
 
   await screen.findByRole('region', { name: 'Mushaf page 1' })
   const toggle = screen.getByRole('button', { name: 'Show page controls' })
@@ -156,7 +156,7 @@ it('keeps the page-number input focused on a swipe and restores focus on explici
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
-  render(<MushafLab />)
+  render(<MushafReader />)
 
   const first = await screen.findByRole('region', { name: 'Mushaf page 1' })
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
@@ -182,7 +182,7 @@ it('reveals and hides navigation after selecting a word', async () => {
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
-  render(<MushafLab />)
+  render(<MushafReader />)
 
   const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
   expect(screen.getByText('Show page controls')).toBeVisible()
@@ -211,11 +211,32 @@ it('reveals and hides navigation after selecting a word', async () => {
   ).toHaveFocus()
 })
 
+it('focuses the reader heading when Previous page reaches the first QUL page', async () => {
+  const user = userEvent.setup()
+  window.history.replaceState(null, '', '?page=2')
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get(getQulAssetUrl('p2.json'), () => HttpResponse.error()),
+    http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+  )
+
+  render(<MushafReader />)
+
+  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+  await user.click(screen.getByRole('button', { name: 'Previous page' }))
+
+  expect(
+    await screen.findByRole('region', { name: 'Mushaf page 1' }),
+  ).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'Mushaf Reader' })).toHaveFocus()
+})
+
 it('moves keyboard focus to Home when the reader reveals page controls', async () => {
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
-  render(<MushafLab />)
+  render(<MushafReader />)
 
   await user.tab()
   expect(
@@ -232,7 +253,7 @@ it('closes the toolbar when the browser restores the reading page from its back-
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
-  render(<MushafLab />)
+  render(<MushafReader />)
 
   const reading = await screen.findByRole('region', { name: 'Mushaf page 1' })
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
@@ -254,8 +275,8 @@ it('updates the revealed toolbar when the session resolves and keeps it hidden o
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   const { rerender } = render(
-    <PrototypeLayout toolbarPlacement="reader" session={undefined}>
-      <MushafLab />
+    <PrototypeLayout session={undefined}>
+      <MushafReader />
     </PrototypeLayout>,
   )
 
@@ -268,16 +289,16 @@ it('updates the revealed toolbar when the session resolves and keeps it hidden o
     screen.queryByRole('link', { name: 'Profile' }),
   ).not.toBeInTheDocument()
   rerender(
-    <PrototypeLayout toolbarPlacement="reader" session={signedIn}>
-      <MushafLab />
+    <PrototypeLayout session={signedIn}>
+      <MushafReader />
     </PrototypeLayout>,
   )
 
   expect(screen.getByRole('link', { name: 'Profile' })).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Close page controls' }))
   rerender(
-    <PrototypeLayout toolbarPlacement="reader" session={guestSession}>
-      <MushafLab />
+    <PrototypeLayout session={guestSession}>
+      <MushafReader />
     </PrototypeLayout>,
   )
   expect(
@@ -295,7 +316,7 @@ it('updates the revealed toolbar when the session resolves and keeps it hidden o
 it('links from the QUL controls to study the current Mushaf page', async () => {
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
-  render(<MushafLab />)
+  render(<MushafReader />)
   const user = userEvent.setup()
 
   await user.click(

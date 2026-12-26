@@ -1,0 +1,62 @@
+import { render } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { onTestFinished, vi } from 'vitest'
+import App from '@prototype/src/app/app'
+import { server } from '@prototype/src/test-server'
+import { getQulAssetUrl } from '@prototype/src/features/mushaf/mushaf.test-data'
+import pageTwo from '@prototype/public/qul/p2.json'
+
+export const backend = 'https://book.example.test'
+export const endpoint = `${backend}/rest/v1/prototype_hifz_pages`
+export const account = '22600000-0000-4000-8000-000000000001'
+
+export function bookResponse(records: readonly unknown[]) {
+  const count = records.length
+
+  return HttpResponse.json(records, {
+    headers: { 'Content-Range': count ? `0-${count - 1}/${count}` : '*/0' },
+  })
+}
+
+export function setToday(date: string) {
+  vi.setSystemTime(new Date(`${date}T12:00:00`))
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+}
+
+export function openBook() {
+  vi.stubEnv('VITE_SUPABASE_URL', backend)
+  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'public-key')
+  window.history.replaceState({}, '', `${import.meta.env.BASE_URL}quran-hifz/`)
+  onTestFinished(() => {
+    vi.unstubAllEnvs()
+    window.history.replaceState({}, '', '/')
+  })
+
+  server.use(
+    http.get(getQulAssetUrl('p2.json'), () => HttpResponse.json(pageTwo)),
+  )
+
+  return {
+    user: userEvent.setup(),
+    ...render(
+      <App
+        auth={{
+          observeSession(listener) {
+            listener({
+              status: 'authenticated',
+              identity: { id: account, label: 'Learner' },
+            })
+
+            return () => {}
+          },
+          getAccountAccessToken: async () => 'learner-token',
+          signIn: async () => {},
+          signOut: async () => {},
+        }}
+      />,
+    ),
+  }
+}

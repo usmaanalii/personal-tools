@@ -36,6 +36,9 @@ export function StudyQuestionList({
   const topicInput = useRef<HTMLInputElement>(null)
   const normalisedTopic = topic.trim().toLowerCase()
   const query = normalizeStudySearch(search)
+  const emptyMessage = library
+    ? 'No saved questions yet.'
+    : 'No questions on this page yet.'
   const hasFilters = Boolean(
     search || topic || surah || favouritesOnly || unansweredOnly,
   )
@@ -176,7 +179,9 @@ export function StudyQuestionList({
           {hasFilters && (
             <Button
               className="justify-self-start"
-              variant="outline"
+              variant="ghost"
+              size="compact"
+              icon="reset"
               onClick={() => {
                 setSearch('')
                 setTopic('')
@@ -194,11 +199,7 @@ export function StudyQuestionList({
       )}
       {rows?.length === 0 && (
         <p role="status">
-          {hasFilters
-            ? 'No questions match these filters.'
-            : library
-              ? 'No saved questions yet.'
-              : 'No questions on this page yet.'}
+          {hasFilters ? 'No questions match these filters.' : emptyMessage}
         </p>
       )}
       {locations

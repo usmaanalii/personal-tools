@@ -1,6 +1,36 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
+test('keeps the unsaved reading notice clear of the lookup hint on narrow screens', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.addInitScript(() => {
+    const save = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'quran-vocabulary-page')
+        throw new DOMException('Storage full', 'QuotaExceededError')
+
+      save.call(this, key, value)
+    }
+  })
+
+  await page.goto('quran-vocabulary/')
+
+  const warning = page.getByText(/Reading preferences are unavailable/)
+  const hint = page.getByText(/Tap a word for its meaning/)
+  await expect(warning).toBeInViewport()
+  await expect(hint).toBeInViewport()
+
+  const notice = await warning.boundingBox()
+  const tip = await hint.boundingBox()
+  if (!notice || !tip) throw new Error('Missing reader notice or lookup hint')
+
+  expect(
+    notice.y + notice.height <= tip.y || tip.y + tip.height <= notice.y,
+  ).toBe(true)
+})
+
 test.describe('landscape reader', () => {
   test.use({ viewport: { width: 844, height: 390 } })
 
@@ -15,15 +45,16 @@ test.describe('landscape reader', () => {
     await expect(mushaf.getByRole('button').last()).toBeInViewport()
   })
 
-  test('shows the page controls before scrolling', async ({ page }) => {
+  test('reveals the page controls on keyboard focus', async ({ page }) => {
     await page.goto('quran-vocabulary/?page=19')
     await expect(
       page.getByRole('region', { name: 'Mushaf page 19' }),
     ).toBeVisible()
 
-    await expect(
-      page.getByRole('button', { name: 'Show controls', exact: true }),
-    ).toBeInViewport()
+    const controls = page.getByRole('button', { name: 'Show controls' })
+    await controls.focus()
+
+    await expect(controls).toBeInViewport()
   })
 
   test('opens page controls on a wide screen', async ({ page }) => {
@@ -35,15 +66,15 @@ test.describe('landscape reader', () => {
 
     await page
       .getByRole('button', { name: 'Show controls', exact: true })
-      .click({ timeout: 2000 })
+      .press('Enter')
 
     await expect(
       page.getByRole('button', { name: 'Reading settings' }),
     ).toBeVisible()
   })
 
-  test('shows a larger Mushaf in the interaction lab', async ({ page }) => {
-    await page.goto('mushaf-interaction/')
+  test('shows a wide opening page in the Mushaf Reader', async ({ page }) => {
+    await page.goto('mushaf/')
     const mushaf = page.getByRole('region', { name: 'Mushaf page 1' })
     await expect(mushaf.getByRole('button').first()).toBeVisible()
     const bounds = await mushaf.boundingBox()
@@ -138,10 +169,7 @@ test('returns to the same vocabulary page after visiting sign-in as a guest', as
   page,
 }) => {
   await page.goto('quran-vocabulary/?page=19')
-  await page.getByRole('button', { name: 'Show controls' }).click({
-    position: { x: 5, y: 5 },
-  })
-  await page.getByRole('button', { name: 'Reading settings' }).click()
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page.reload()
 
@@ -165,9 +193,7 @@ test('restores the Mushaf position after closing the controls', async ({
   expect(before).not.toBeNull()
   expect((before?.y ?? 0) + (before?.height ?? 0)).toBeLessThanOrEqual(700)
 
-  await page.getByRole('button', { name: 'Show controls' }).click({
-    position: { x: 5, y: 5 },
-  })
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
 
   await expect(
     page.getByRole('button', { name: 'Reading settings' }),
@@ -414,14 +440,29 @@ test.describe('touch navigation', () => {
     viewport: { width: 390, height: 844 },
   })
 
-  test('opens the reading controls from the strip on touch', async ({
+  test('opens the reading controls beside a word at the left page edge', async ({
+    page,
+  }) => {
+    await page.goto('quran-vocabulary/?page=19')
+    await expect(
+      page.getByRole('region', { name: 'Mushaf page 19' }),
+    ).toBeVisible()
+
+    await page.touchscreen.tap(3, 422)
+
+    await expect(
+      page.getByRole('region', { name: 'Reading controls' }),
+    ).toBeInViewport()
+  })
+
+  test('opens the reading controls from the page margin on touch', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 667, height: 375 })
     await page.goto('quran-vocabulary/?page=19')
     const mushaf = page.getByRole('region', { name: 'Mushaf page 19' })
     await expect(mushaf.getByRole('button').first()).toBeVisible()
-    await page.getByRole('button', { name: 'Show controls' }).tap()
+    await page.getByRole('main').tap({ position: { x: 3, y: 190 } })
 
     await expect(
       page.getByRole('region', { name: 'Reading controls' }),

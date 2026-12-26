@@ -1,11 +1,19 @@
-import { Button } from '@scratch-pages/ui'
-import { useState } from 'react'
+import { Button, Input } from '@scratch-pages/ui'
+import { useEffect, useId, useRef, useState } from 'react'
 import { z } from 'zod'
 import { MushafPage } from '../src/features/mushaf/mushaf-page'
 import { createQuranFoundationSource } from '../src/features/mushaf/quran-foundation-source'
+import { surahNames } from '../src/features/mushaf/surah-names'
 import { getStudyPassageWord } from './study-mushaf-location'
-import { formatPassage } from './study-passages'
-import type { StudyQuestion } from './study-question-client'
+import { formatPassage, getConfirmedPassages } from './study-passages'
+import { type StudyQuestion, topicLength } from './study-question-client'
+import {
+  getLocalReviewDate,
+  getNextReviewMidnight,
+  getReviewSchedule,
+  readStudyReviews,
+  saveStudyReview,
+} from './study-review-schedule'
 import { StudyVisualAnswer } from './study-visual-answer'
 
 const sessionLimit = 5
@@ -18,11 +26,57 @@ const queueSchema = z
   )
 
 const modeSchema = z.enum(['explanation', 'missing-word'])
-const sessionSchema = z.object({ mode: modeSchema, queue: queueSchema })
+const sessionSchema = z.object({
+  id: z.uuid().optional(),
+  mode: modeSchema,
+  queue: queueSchema,
+})
+const selectionSchema = z.enum(['all', 'surah', 'topic', 'random', 'difficult'])
+const selectClass =
+  'min-h-11 w-full rounded-ui-control border border-ui-border bg-ui-surface px-2 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ui-focus'
 
 type Rating = z.infer<typeof ratingSchema>
 type RecallMode = z.infer<typeof modeSchema>
 type RecallSession = Readonly<z.infer<typeof sessionSchema>>
+
+const reviewDateFormatter = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'long',
+  timeZone: 'UTC',
+})
+
+function getReviewStatus(dueCount: number, nextReview: string | undefined) {
+  if (dueCount === 1) return '1 question due for review.'
+  if (dueCount > 1) return `${dueCount} questions due for review.`
+  if (!nextReview) return 'No questions are scheduled yet.'
+
+  return `Next review is ${reviewDateFormatter.format(new Date(nextReview))}.`
+}
+
+function readReviews(accountId: string) {
+  try {
+    return readStudyReviews(accountId)
+  } catch {
+    return undefined
+  }
+}
+
+function getRandomQuestions(
+  questions: readonly StudyQuestion[],
+  count: number,
+): readonly StudyQuestion[] {
+  if (count === 0 || questions.length === 0) return []
+
+  const index = Math.floor(Math.random() * questions.length)
+  const question = questions[index]
+  if (!question) return []
+
+  const remaining = [
+    ...questions.slice(0, index),
+    ...questions.slice(index + 1),
+  ]
+
+  return [question, ...getRandomQuestions(remaining, count - 1)]
+}
 
 function readSession(storageKey: string): RecallSession | undefined {
   try {
@@ -195,6 +249,17 @@ export function StudyRecallSession({
   const storageKey = `study-recall:${accountId}:${questionId ?? 'library'}`
   const [session, setSession] = useState(() => readSession(storageKey))
   const [saveFailed, setSaveFailed] = useState(false)
+  const [selection, setSelection] =
+    useState<z.infer<typeof selectionSchema>>('all')
+  const [surah, setSurah] = useState('')
+  const [topic, setTopic] = useState('')
+  const [difficultIds, setDifficultIds] = useState<readonly string[]>([])
+  const [difficultyUnavailable, setDifficultyUnavailable] = useState(false)
+  const [reviews, setReviews] = useState(() => readReviews(accountId))
+  const [today, setToday] = useState(() => getLocalReviewDate(new Date()))
+  const topicInputId = useId()
+  const dueStatusId = useId()
+  const selectionInput = useRef<HTMLSelectElement>(null)
   const answered = questions.filter(
     ({ id, answer }) =>
       (!questionId || id === questionId) && Boolean(answer?.trim()),
@@ -202,6 +267,48 @@ export function StudyRecallSession({
   const wordQuestions = answered.filter((question) =>
     getRecallLocation(question, 'missing-word'),
   )
+  const normalisedTopic = topic.trim().toLowerCase()
+  const eligible = answered.filter((question) => {
+    if (selection === 'surah') {
+      return getConfirmedPassages(question).some(
+        (passage) => passage.surah === Number(surah),
+      )
+    }
+
+    if (selection === 'topic') {
+      return question.topics?.some(
+        (label) => label.toLowerCase() === normalisedTopic,
+      )
+    }
+
+    if (selection === 'difficult') {
+      return difficultIds.includes(question.id)
+    }
+
+    return true
+  })
+  const eligibleWords = wordQuestions.filter((question) =>
+    eligible.includes(question),
+  )
+  const schedules = new Map(
+    answered.map(({ id }) => [
+      id,
+      getReviewSchedule(
+        reviews?.filter((review) => review.questionId === id) ?? [],
+      ),
+    ]),
+  )
+  const scheduledQuestions = answered
+    .flatMap((question) => {
+      const schedule = schedules.get(question.id)
+
+      return schedule ? [{ question, dueOn: schedule.dueOn }] : []
+    })
+    .sort((left, right) => left.dueOn.localeCompare(right.dueOn))
+  const dueQuestions = scheduledQuestions
+    .filter(({ dueOn }) => dueOn <= today)
+    .map(({ question }) => question)
+  const nextReview = scheduledQuestions[0]?.dueOn
   const missingWord = session?.mode === 'missing-word'
   const queue = session?.queue ?? []
 
@@ -210,6 +317,37 @@ export function StudyRecallSession({
   const current = (missingWord ? wordQuestions : answered).find(
     ({ id }) => id === pending?.id,
   )
+
+  useEffect(() => {
+    const nextMidnight = getNextReviewMidnight(today)
+    const timer = window.setTimeout(
+      () => setToday(getLocalReviewDate(new Date())),
+      nextMidnight.getTime() - Date.now(),
+    )
+
+    return () => window.clearTimeout(timer)
+  }, [today])
+
+  function difficultyKey(id: string) {
+    return `study-recall-difficult:${accountId}:${id}`
+  }
+
+  function chooseQuestions(value: string) {
+    const next = selectionSchema.parse(value)
+    setSelection(next)
+    if (next !== 'difficult') return
+
+    try {
+      setDifficultIds(
+        answered
+          .filter(({ id }) => localStorage.getItem(difficultyKey(id)) === '1')
+          .map(({ id }) => id),
+      )
+      setDifficultyUnavailable(false)
+    } catch {
+      setDifficultyUnavailable(true)
+    }
+  }
 
   function saveSession(next: RecallSession | undefined) {
     try {
@@ -226,20 +364,77 @@ export function StudyRecallSession({
 
   function startSession(mode: RecallMode, entries: readonly StudyQuestion[]) {
     saveSession({
+      id: crypto.randomUUID(),
       mode,
       queue: entries.slice(0, sessionLimit).map(({ id }) => ({ id })),
     })
   }
 
-  function finishQuestion(rating: Rating) {
+  function startManualRecall(
+    mode: RecallMode,
+    entries: readonly StudyQuestion[],
+  ) {
+    startSession(
+      mode,
+      selection === 'random'
+        ? getRandomQuestions(entries, sessionLimit)
+        : entries,
+    )
+  }
+
+  function recordRating(
+    id: string,
+    sessionId: string | undefined,
+    rating: Rating,
+  ) {
+    if (rating === 'skipped') return rating
+
+    try {
+      const saved = saveStudyReview(
+        accountId,
+        id,
+        sessionId ?? `legacy:${questionId ?? 'library'}`,
+        rating,
+        new Date(),
+      )
+      setReviews(readStudyReviews(accountId))
+
+      return saved
+    } catch {
+      setReviews(undefined)
+
+      return rating
+    }
+  }
+
+  function finishQuestion(submitted: Rating) {
     if (!session || !pending) return
 
+    const rating = recordRating(pending.id, session.id, submitted)
     saveSession({
-      mode: session.mode,
+      ...session,
       queue: queue.map((item) =>
         item.id === pending.id ? { ...item, rating } : item,
       ),
     })
+
+    if (rating === 'skipped') return
+
+    try {
+      const key = difficultyKey(pending.id)
+      if (rating === 'again') localStorage.setItem(key, '1')
+      else localStorage.removeItem(key)
+
+      setDifficultyUnavailable(false)
+    } catch {
+      setDifficultyUnavailable(true)
+    }
+
+    setDifficultIds((ids) =>
+      rating === 'again'
+        ? [...new Set([...ids, pending.id])]
+        : ids.filter((id) => id !== pending.id),
+    )
   }
 
   return (
@@ -255,6 +450,14 @@ export function StudyRecallSession({
       {saveFailed && (
         <p role="status">
           Progress since the last save will be lost if you refresh.
+        </p>
+      )}
+      {(difficultyUnavailable || !reviews) && (
+        <p role="alert">
+          {difficultyUnavailable &&
+            'Could not update difficult questions in this browser.'}
+          {difficultyUnavailable && !reviews && ' '}
+          {!reviews && 'Could not save or load review dates in this browser.'}
         </p>
       )}
       {current && session && (
@@ -274,6 +477,9 @@ export function StudyRecallSession({
           </h3>
           <p>This question is no longer available.</p>
           <Button
+            icon="forward"
+            size="compact"
+            variant="ghost"
             className="justify-self-start"
             onClick={() => finishQuestion('skipped')}
           >
@@ -296,7 +502,24 @@ export function StudyRecallSession({
           <p>
             Skipped: {queue.filter(({ rating }) => rating === 'skipped').length}
           </p>
+          {queue.map(({ id, rating }, index) => {
+            const schedule = schedules.get(id)
+            if (!schedule || rating === 'skipped') return null
+
+            const reason =
+              schedule.rating === 'recalled' ? 'Recalled' : 'Try again'
+            const date = reviewDateFormatter.format(new Date(schedule.dueOn))
+
+            return (
+              <p key={id}>
+                Question {index + 1} is due {date} after {reason}.
+              </p>
+            )
+          })}
           <Button
+            icon="reset"
+            size="compact"
+            variant="ghost"
             className="justify-self-start"
             onClick={() => saveSession(undefined)}
           >
@@ -306,20 +529,110 @@ export function StudyRecallSession({
       )}
       {queue.length === 0 && answered.length > 0 && (
         <>
-          <p>
-            {answered.length} answered{' '}
-            {answered.length === 1 ? 'question' : 'questions'} available.
+          {!questionId && reviews && (
+            <div className="grid gap-2">
+              <p id={dueStatusId} aria-live="polite">
+                {getReviewStatus(dueQuestions.length, nextReview)}
+              </p>
+              <Button
+                icon="play"
+                size="compact"
+                aria-describedby={dueStatusId}
+                className="justify-self-start"
+                variant="ghost"
+                disabled={dueQuestions.length === 0}
+                onClick={() => startSession('explanation', dueQuestions)}
+              >
+                Review due questions
+              </Button>
+            </div>
+          )}
+          {!questionId && (
+            <div className="grid max-w-sm gap-3">
+              <label className="grid gap-1">
+                Choose questions
+                <select
+                  className={selectClass}
+                  ref={selectionInput}
+                  value={selection}
+                  onChange={(event) =>
+                    chooseQuestions(event.currentTarget.value)
+                  }
+                >
+                  <option value="all">All answered questions</option>
+                  <option value="surah">By Surah</option>
+                  <option value="topic">By topic</option>
+                  <option value="difficult">Difficult questions</option>
+                  <option value="random">Random selection</option>
+                </select>
+              </label>
+              {selection === 'surah' && (
+                <label className="grid gap-1">
+                  Surah
+                  <select
+                    className={selectClass}
+                    value={surah}
+                    onChange={(event) => setSurah(event.currentTarget.value)}
+                  >
+                    <option value="">Choose a Surah</option>
+                    {surahNames.map((name, index) => (
+                      <option key={name} lang="ar" value={index + 1}>
+                        {index + 1} · {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {selection === 'topic' && (
+                <label className="grid gap-1" htmlFor={topicInputId}>
+                  Topic
+                  <Input
+                    id={topicInputId}
+                    dir="auto"
+                    value={topic}
+                    maxLength={topicLength}
+                    onChange={(event) => setTopic(event.currentTarget.value)}
+                  />
+                </label>
+              )}
+            </div>
+          )}
+          <p role="status">
+            {eligible.length} answered{' '}
+            {eligible.length === 1 ? 'question' : 'questions'} available.
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => startSession('explanation', answered)}>
+            <Button
+              icon="play"
+              size="compact"
+              disabled={eligible.length === 0}
+              onClick={() => startManualRecall('explanation', eligible)}
+            >
               Start recall
             </Button>
-            {wordQuestions.length > 0 && (
+            {eligibleWords.length > 0 && (
               <Button
-                variant="outline"
-                onClick={() => startSession('missing-word', wordQuestions)}
+                icon="play"
+                size="compact"
+                variant="ghost"
+                onClick={() => startManualRecall('missing-word', eligibleWords)}
               >
                 Start missing-word recall
+              </Button>
+            )}
+            {selection !== 'all' && (
+              <Button
+                icon="reset"
+                size="compact"
+                variant="ghost"
+                onClick={() => {
+                  setSelection('all')
+                  setSurah('')
+                  setTopic('')
+                  selectionInput.current?.focus()
+                }}
+              >
+                Clear selection
               </Button>
             )}
           </div>

@@ -29,6 +29,25 @@ The generator renders the PNG from the same Mermaid source and records that sour
 
 **Quran.com mushaf.** `public.quran_mushaf_edition` identifies the active revision. `public.quran_mushaf_pages` holds its page projections. The publication routine replaces the edition and pages in one transaction and also refreshes the legacy page-one projection in `public.quran_mushaf_page_one`.
 
+### Recitation Book
+
+Before enabling Foundation saves, verify that `public.quran_mushaf_pages` contains the published edition. The database accepts a passage when its first and last aayah form a valid interval that intersects the selected page. A passage may extend across either boundary. A missing Foundation page blocks a new save. The [migration](../../supabase/migrations/20261225235048_hifz_page_overlap.sql) pins QUL 1421H bounds from the first and last non-null word references in each bundled page. Foundation 1441H uses word references from its own published projection.
+
+The trigger leaves existing enrolments intact. After applying the migration in staging, run this read-only check as the migration owner. Review any nonzero count before rollout. Check publication first for missing pages. The query returns counts without learner identifiers.
+
+```sql
+with passages as (
+  select edition, hifz_private.page_bounds(edition, page) as bounds,
+         int4range(first_aayah[1] * 1000 + first_aayah[2],
+                   last_aayah[1] * 1000 + last_aayah[2], '[]') as passage
+  from public.prototype_hifz_pages
+)
+select edition, count(*) filter (where bounds is null) as missing_page,
+       count(*) filter (where not (bounds && passage)) as outside_page
+from passages
+group by edition;
+```
+
 ## Tool choice and scope
 
 | Option                                                                   | Version reviewed                                              | Result                                                                                                                                                                                                                                                                                        |

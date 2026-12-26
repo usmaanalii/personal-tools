@@ -1,5 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { expect, it, vi, onTestFinished } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../src/test-server'
 import { buildWord } from './quran-fixtures.test-data'
@@ -98,28 +98,12 @@ it('shows verified Mufradat articles from both pages with their source links', a
   ).toBeVisible()
 })
 
-it('shows distinct verified entries when a word has different stem matches', async () => {
-  server.use(
-    http.get(endpoint, ({ request }) => {
-      const root = new URL(request.url).searchParams.get('root')
-      if (root === 'حمد')
-        return HttpResponse.json({
-          status: 'available',
-          items: [buildMufradatEntry('jk-l3990')],
-          nextCursor: null,
-        })
-      if (root === 'رحم')
-        return HttpResponse.json({
-          status: 'available',
-          items: [buildMufradatEntry()],
-          nextCursor: null,
-        })
-      return new HttpResponse(null, { status: 400 })
-    }),
-  )
+function renderTwoStemWord() {
   const selected = buildMufradatWord()
+
   if (selected.grammar?.status !== 'available')
     throw new Error('Expected available grammar fixture')
+
   render(
     <WordMufradat
       word={buildWord({
@@ -140,12 +124,93 @@ it('shows distinct verified entries when a word has different stem matches', asy
       })}
     />,
   )
+}
+
+function mockStemMatches() {
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      const root = new URL(request.url).searchParams.get('root')
+
+      if (root === 'حمد')
+        return HttpResponse.json({
+          status: 'available',
+          items: [buildMufradatEntry('jk-l3990')],
+          nextCursor: null,
+        })
+
+      if (root === 'رحم')
+        return HttpResponse.json({
+          status: 'available',
+          items: [buildMufradatEntry()],
+          nextCursor: null,
+        })
+
+      return new HttpResponse(null, { status: 400 })
+    }),
+  )
+}
+
+it('shows distinct verified entries when a word has different stem matches', async () => {
+  mockStemMatches()
+
+  renderTwoStemWord()
+
   expect(await screen.findByRole('article', { name: 'رحم' })).toBeVisible()
   expect(screen.getByRole('article', { name: 'حمد' })).toBeVisible()
   expect(
     screen.queryByText(
       'More than one Mufradāt entry may match. No entry has been selected.',
     ),
+  ).not.toBeInTheDocument()
+})
+
+it('keeps the available Mufradāt stem visible while retrying the other stem', async () => {
+  const user = userEvent.setup()
+  const retry = Promise.withResolvers<Response>()
+  onTestFinished(() => retry.resolve(HttpResponse.error()))
+  const firstLookup = vi.fn()
+  const otherLookup = vi
+    .fn<() => Promise<Response>>()
+    .mockResolvedValueOnce(new HttpResponse(null, { status: 503 }))
+    .mockReturnValue(retry.promise)
+
+  mockMufradatEntry()
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      if (new URL(request.url).searchParams.get('root') === 'حمد')
+        return otherLookup()
+
+      firstLookup()
+
+      return undefined
+    }),
+  )
+
+  renderTwoStemWord()
+
+  expect(await screen.findByRole('article', { name: 'رحم' })).toBeVisible()
+  expect(screen.getByRole('status')).toHaveTextContent(
+    /temporarily unavailable/,
+  )
+
+  await user.click(screen.getByRole('button', { name: 'Retry Mufradāt' }))
+
+  expect(screen.getByText('Loading Mufradāt…')).toBeVisible()
+  expect(screen.getByRole('article', { name: 'رحم' })).toBeVisible()
+
+  retry.resolve(
+    HttpResponse.json({
+      status: 'available',
+      items: [buildMufradatEntry('jk-l3990')],
+      nextCursor: null,
+    }),
+  )
+
+  expect(await screen.findByRole('article', { name: 'حمد' })).toBeVisible()
+  expect(firstLookup).toHaveBeenCalledTimes(1)
+  expect(screen.getByRole('article', { name: 'رحم' })).toBeVisible()
+  expect(
+    screen.queryByRole('button', { name: 'Retry Mufradāt' }),
   ).not.toBeInTheDocument()
 })
 

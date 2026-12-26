@@ -53,8 +53,10 @@ export function LibraryFeedback({
         </p>
         {onUndo && (
           <Button
+            icon="undo"
+            size="compact"
             ref={undoRef}
-            variant="outline"
+            variant="ghost"
             aria-disabled={pending}
             onClick={onUndo}
           >
@@ -78,11 +80,15 @@ export function LibraryPagination({
   readonly saving?: boolean
   readonly onLoadMore: (button: HTMLButtonElement) => void
 }) {
+  const label = failed ? 'Retry loading more words' : 'Load more words'
+
   return (
     <>
       {failed && <ReaderAlert>Could not load more learned words.</ReaderAlert>}
       <Button
-        variant="outline"
+        icon={failed ? 'retry' : 'more'}
+        size="compact"
+        variant="ghost"
         aria-disabled={loading || saving}
         onClick={(event) => {
           if (loading || saving) return
@@ -90,11 +96,7 @@ export function LibraryPagination({
           onLoadMore(event.currentTarget)
         }}
       >
-        {loading
-          ? 'Loading more words…'
-          : failed
-            ? 'Retry loading more words'
-            : 'Load more words'}
+        {loading ? 'Loading more words…' : label}
       </Button>
     </>
   )
@@ -125,7 +127,9 @@ export function LibraryLoadFailure({
     <div className="grid gap-2">
       <ReaderAlert>Could not load learned words.</ReaderAlert>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={onRetry}>Try again</Button>
+        <Button icon="retry" size="compact" variant="ghost" onClick={onRetry}>
+          Try again
+        </Button>
         {onUseAlternate && (
           <Button variant="outline" onClick={onUseAlternate}>
             Use Quran.com spelling

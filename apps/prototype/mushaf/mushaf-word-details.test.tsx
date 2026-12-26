@@ -10,7 +10,7 @@ import {
   buildQulPageResponse,
   mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
-import MushafLab from './mushaf-lab'
+import MushafReader from './mushaf-reader'
 
 import { goToPage, resetMushafReader } from './test-utils/mushaf-reading'
 
@@ -20,7 +20,7 @@ it('closes word details when the selected word is activated again', async () => 
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
-  render(<MushafLab />)
+  render(<MushafReader />)
 
   const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
   await user.click(word)
@@ -36,7 +36,7 @@ it('shows the selected Arabic word and reference and restores focus on dismissal
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
-  render(<MushafLab />)
+  render(<MushafReader />)
 
   const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
   const word = within(page).getByRole('button', { name: 'بِسۡمِ' })
@@ -59,6 +59,24 @@ it('shows the selected Arabic word and reference and restores focus on dismissal
   expect(details).not.toBeInTheDocument()
   expect(word).toHaveFocus()
   expect(word).toHaveAttribute('aria-pressed', 'false')
+})
+
+it('keeps the page number focused while typing after keyboard word selection', async () => {
+  const user = userEvent.setup()
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  render(<MushafReader />)
+  const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
+
+  word.focus()
+  await user.keyboard('{Enter}')
+  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+  const input = screen.getByRole('spinbutton', { name: 'Page number' })
+  await user.clear(input)
+  await user.keyboard('123')
+
+  expect(input).toHaveFocus()
+  expect(input).toHaveValue(123)
 })
 
 it('keeps headings and basmallah outside the selectable words on the last page', async () => {
@@ -86,7 +104,7 @@ it('keeps headings and basmallah outside the selectable words on the last page',
       }),
     ),
   )
-  render(<MushafLab />)
+  render(<MushafReader />)
   await goToPage(user, 604)
   expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
 
@@ -123,7 +141,7 @@ it('opens a directly linked non-sample page with the At-Tawbah heading', async (
     http.get(getQulAssetUrl('p187.woff2'), buildFontResponse),
   )
   window.history.replaceState(null, '', '?page=187')
-  render(<MushafLab />)
+  render(<MushafReader />)
 
   const page = await screen.findByRole('region', { name: 'Mushaf page 187' })
   expect(within(page).getByRole('heading', { level: 2 })).toHaveTextContent(

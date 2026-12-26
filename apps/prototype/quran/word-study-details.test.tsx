@@ -3,10 +3,15 @@ import { screen, within } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../src/test-server'
-import { buildLanePage, buildWord } from './quran-fixtures.test-data'
+import { buildWord } from './quran-fixtures.test-data'
 import { buildMufradatEntry } from './mufradat-fixtures.test-data'
 import { renderWords } from './test-utils/render-word-study'
 import { buildGrammarFixture } from './test-utils/word-study-grammar'
+import {
+  occurrence,
+  buildDictionaries,
+  buildNoMatch,
+} from './test-utils/occurrence-dictionaries'
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
@@ -101,17 +106,10 @@ it('shows each reported source in Corpus, Lane and Mufradāt order', async () =>
 it('reuses a no-match result when word details are reopened', async () => {
   const requests: string[] = []
   server.use(
-    http.get(
-      '*/functions/v1/quran-reader/v3/dictionaries/mufradat/entries',
-      ({ request }) => {
-        requests.push(request.url)
-        return HttpResponse.json({
-          status: 'missing',
-          items: [],
-          nextCursor: null,
-        })
-      },
-    ),
+    http.get(occurrence, ({ request }) => {
+      requests.push(request.url)
+      return HttpResponse.json(buildNoMatch())
+    }),
   )
   const { user, word } = await renderWords({
     verseWords: [buildWord({ grammar: buildGrammarFixture() })],
@@ -165,20 +163,10 @@ it('reuses a loaded entry when word details are reopened', async () => {
     throw new Error('Expected an opening paragraph in the reviewed name entry')
   const requests: string[] = []
   server.use(
-    http.get(
-      '*/functions/v1/quran-reader/v3/dictionaries/mufradat/entries',
-      ({ request }) => {
-        const query = new URL(request.url).searchParams
-        if (query.get('root') !== 'سمو' || query.get('lemma') !== 'ٱسْم')
-          return new HttpResponse(null, { status: 400 })
-        requests.push(request.url)
-        return HttpResponse.json({
-          status: 'available',
-          items: [entry],
-          nextCursor: null,
-        })
-      },
-    ),
+    http.get(occurrence, ({ request }) => {
+      requests.push(request.url)
+      return HttpResponse.json(buildDictionaries())
+    }),
   )
   const { user, word } = await renderWords({
     verseWords: [buildWord({ grammar: buildGrammarFixture() })],
@@ -204,17 +192,10 @@ it('reuses a loaded entry when word details are reopened', async () => {
 it('loads Mufradāt only when opened and leaves grammar and contextual meaning usable', async () => {
   const requests: string[] = []
   server.use(
-    http.get(
-      '*/functions/v1/quran-reader/v3/dictionaries/mufradat/entries',
-      ({ request }) => {
-        requests.push(request.url)
-        return HttpResponse.json({
-          status: 'missing',
-          items: [],
-          nextCursor: null,
-        })
-      },
-    ),
+    http.get(occurrence, ({ request }) => {
+      requests.push(request.url)
+      return HttpResponse.json(buildNoMatch())
+    }),
   )
   const { user, word } = await renderWords({
     verseWords: [
@@ -246,13 +227,10 @@ it('loads Mufradāt only when opened and leaves grammar and contextual meaning u
 it('shows Grammar initially and retains Dictionary when the next word is selected', async () => {
   const requests: string[] = []
   server.use(
-    http.get(
-      '*/functions/v1/quran-reader/v3/dictionaries/lane/entries',
-      ({ request }) => {
-        requests.push(request.url)
-        return HttpResponse.json(buildLanePage({ entries: [] }))
-      },
-    ),
+    http.get(occurrence, ({ request }) => {
+      requests.push(request.url)
+      return HttpResponse.json(buildNoMatch())
+    }),
   )
   const { user, word } = await renderWords({
     verseWords: [
@@ -361,13 +339,10 @@ it('retains Grammar for the next word after switching back from Dictionary', asy
 it('reuses dictionary results when word details are closed and reopened', async () => {
   const requests: string[] = []
   server.use(
-    http.get(
-      '*/functions/v1/quran-reader/v3/dictionaries/lane/entries',
-      ({ request }) => {
-        requests.push(request.url)
-        return HttpResponse.json(buildLanePage({ entries: [] }))
-      },
-    ),
+    http.get(occurrence, ({ request }) => {
+      requests.push(request.url)
+      return HttpResponse.json(buildNoMatch())
+    }),
   )
   const { user, word } = await renderWords({
     verseWords: [buildWord({ grammar: buildGrammarFixture() })],

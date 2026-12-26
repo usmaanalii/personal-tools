@@ -16,13 +16,17 @@ flowchart TB
   relation_0["account_deletion.audit"]
   relation_1["account_deletion.intents"]
   relation_2["auth.users"]
-  relation_3["public.prototype_quran_vocabulary__known_words"]
-  relation_4["public.prototype_study_questions"]
+  relation_3["public.prototype_hifz_completions"]
+  relation_4["public.prototype_hifz_pages"]
+  relation_5["public.prototype_quran_vocabulary__known_words"]
+  relation_6["public.prototype_study_questions"]
   relation_1 -->|"intents_account_id_fkey"| relation_2
   relation_1 -->|"intents_audit_id_fkey"| relation_0
-  relation_3 -->|"prototype_quran_vocabulary__known_words_user_id_fkey"| relation_2
-  relation_4 -->|"prototype_study_questions_user_id_fkey"| relation_2
-  relation_4 -->|"study_question_parent"| relation_4
+  relation_3 -->|"enrolled_passage"| relation_4
+  relation_4 -->|"prototype_hifz_pages_user_id_fkey"| relation_2
+  relation_5 -->|"prototype_quran_vocabulary__known_words_user_id_fkey"| relation_2
+  relation_6 -->|"prototype_study_questions_user_id_fkey"| relation_2
+  relation_6 -->|"study_question_parent"| relation_6
 ```
 
 </details>
@@ -31,6 +35,8 @@ flowchart TB
 | --- | --- | --- |
 | <code>account_deletion.intents</code> | <code>auth.users</code> | <code>intents_account_id_fkey</code> |
 | <code>account_deletion.intents</code> | <code>account_deletion.audit</code> | <code>intents_audit_id_fkey</code> |
+| <code>public.prototype_hifz_completions</code> | <code>public.prototype_hifz_pages</code> | <code>enrolled_passage</code> |
+| <code>public.prototype_hifz_pages</code> | <code>auth.users</code> | <code>prototype_hifz_pages_user_id_fkey</code> |
 | <code>public.prototype_quran_vocabulary__known_words</code> | <code>auth.users</code> | <code>prototype_quran_vocabulary__known_words_user_id_fkey</code> |
 | <code>public.prototype_study_questions</code> | <code>auth.users</code> | <code>prototype_study_questions_user_id_fkey</code> |
 | <code>public.prototype_study_questions</code> | <code>public.prototype_study_questions</code> | <code>study_question_parent</code> |
@@ -148,6 +154,85 @@ Enabled: Yes. Forced for owner: No.
 | --- | --- | --- | --- | --- | --- |
 | <code>design_history_decisions_owner_publish</code> | <code>PERMISSIVE</code> | <code>INSERT</code> | <code>authenticated</code> | — | <code>(((( SELECT auth.jwt() AS jwt) -&gt; &#x27;app_metadata&#x27;::text) -&gt; &#x27;design_review_owner&#x27;::text) = &#x27;true&#x27;::jsonb)</code> |
 | <code>design_history_decisions_public_read</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>anon, authenticated</code> | <code>true</code> | — |
+
+## <code>public.prototype_hifz_completions</code>
+
+Table
+
+| Column | Type | Default or generation | Nullable |
+| --- | --- | --- | --- |
+| <code>user_id</code> | <code>uuid</code> | — | No |
+| <code>edition</code> | <code>text</code> | — | No |
+| <code>page</code> | <code>integer</code> | — | No |
+| <code>first_aayah</code> | <code>integer[]</code> | — | No |
+| <code>last_aayah</code> | <code>integer[]</code> | — | No |
+| <code>start_date</code> | <code>date</code> | — | No |
+| <code>scheduled_date</code> | <code>date</code> | — | No |
+| <code>completed_date</code> | <code>date</code> | — | No |
+| <code>mistakes</code> | <code>integer</code> | <code>0</code> | No |
+
+### Constraints
+
+| Name | Definition |
+| --- | --- |
+| <code>completion_order</code> | <code>CHECK ((completed_date &gt;= scheduled_date))</code> |
+| <code>enrolled_passage</code> | <code>FOREIGN KEY (user_id, edition, page, first_aayah, last_aayah, start_date) REFERENCES public.prototype_hifz_pages(user_id, edition, page, first_aayah, last_aayah, start_date) ON DELETE CASCADE</code> |
+| <code>nonnegative_mistakes</code> | <code>CHECK ((mistakes &gt;= 0))</code> |
+| <code>prototype_hifz_completions_pkey</code> | <code>PRIMARY KEY (user_id, edition, page, first_aayah, last_aayah, start_date, scheduled_date)</code> |
+
+### Indexes
+
+| Name | Definition |
+| --- | --- |
+| <code>prototype_hifz_completions_pkey</code> | <code>CREATE UNIQUE INDEX prototype_hifz_completions_pkey ON public.prototype_hifz_completions USING btree (user_id, edition, page, first_aayah, last_aayah, start_date, scheduled_date)</code> |
+
+### Row level security
+
+Enabled: Yes. Forced for owner: No.
+
+| Policy | Mode | Command | Roles | Using | With check |
+| --- | --- | --- | --- | --- | --- |
+| <code>Learners complete their recitations</code> | <code>PERMISSIVE</code> | <code>INSERT</code> | <code>authenticated</code> | — | <code>(user_id = ( SELECT auth.uid() AS uid))</code> |
+| <code>Learners read their completions</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>authenticated</code> | <code>(user_id = ( SELECT auth.uid() AS uid))</code> | — |
+
+## <code>public.prototype_hifz_pages</code>
+
+Table
+
+| Column | Type | Default or generation | Nullable |
+| --- | --- | --- | --- |
+| <code>user_id</code> | <code>uuid</code> | — | No |
+| <code>edition</code> | <code>text</code> | — | No |
+| <code>page</code> | <code>integer</code> | — | No |
+| <code>first_aayah</code> | <code>integer[]</code> | — | No |
+| <code>last_aayah</code> | <code>integer[]</code> | — | No |
+| <code>start_date</code> | <code>date</code> | — | No |
+
+### Constraints
+
+| Name | Definition |
+| --- | --- |
+| <code>known_edition</code> | <code>CHECK ((edition = ANY (ARRAY[&#x27;qul-1421h&#x27;::text, &#x27;foundation-1441h&#x27;::text])))</code> |
+| <code>ordered_passage</code> | <code>CHECK ((first_aayah &lt;= last_aayah))</code> |
+| <code>prototype_hifz_pages_pkey</code> | <code>PRIMARY KEY (user_id, edition, page, first_aayah, last_aayah, start_date)</code> |
+| <code>prototype_hifz_pages_user_id_fkey</code> | <code>FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE</code> |
+| <code>valid_page</code> | <code>CHECK (((page &gt;= 1) AND (page &lt;= 604)))</code> |
+| <code>valid_passage</code> | <code>CHECK ((public.hifz_valid_aayah(first_aayah) AND public.hifz_valid_aayah(last_aayah)))</code> |
+
+### Indexes
+
+| Name | Definition |
+| --- | --- |
+| <code>prototype_hifz_pages_pkey</code> | <code>CREATE UNIQUE INDEX prototype_hifz_pages_pkey ON public.prototype_hifz_pages USING btree (user_id, edition, page, first_aayah, last_aayah, start_date)</code> |
+
+### Row level security
+
+Enabled: Yes. Forced for owner: No.
+
+| Policy | Mode | Command | Roles | Using | With check |
+| --- | --- | --- | --- | --- | --- |
+| <code>Learners read their pages</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>authenticated</code> | <code>(user_id = ( SELECT auth.uid() AS uid))</code> | — |
+| <code>Learners start their pages</code> | <code>PERMISSIVE</code> | <code>INSERT</code> | <code>authenticated</code> | — | <code>(user_id = ( SELECT auth.uid() AS uid))</code> |
 
 ## <code>public.prototype_quran_vocabulary__known_words</code>
 
@@ -391,6 +476,26 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Relation</code> | <code>public.design_history__decisions</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
 | <code>Relation</code> | <code>public.design_history__decisions</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
 | <code>Relation</code> | <code>public.design_history__decisions</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_completions</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_completions</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_completions</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_completions</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_completions</code> | <code>service_role</code> | <code>postgres</code> | <code>MAINTAIN</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_completions</code> | <code>service_role</code> | <code>postgres</code> | <code>REFERENCES</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_completions</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_completions</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_completions</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_completions</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_pages</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_pages</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>MAINTAIN</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>REFERENCES</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
 | <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
 | <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
@@ -423,6 +528,8 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Routine</code> | <code>public.account_deletion_session_active(account uuid, session uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.archive_study_question_answer()</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.claim_account_deletion(intent uuid, account uuid, session uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.hifz_valid_aayah(reference integer[])</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.hifz_valid_aayah(reference integer[])</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__known_keys(candidates text[])</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__known_keys(candidates text[])</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__learn_word(owner_id uuid, word_key text, word_version integer, word_occurrence text)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |

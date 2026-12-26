@@ -7,16 +7,18 @@
     <link rel="stylesheet" href="/src/app/styles.css" />
   </head>
   <body class="bg-ui-background font-ui-body text-ui-foreground">
-    <div id="root">
-      <nav aria-label="Prototype"><a href="../">Home</a></nav>
-    </div>
     <main class="mx-auto max-w-[42rem] px-6 py-12 leading-relaxed [&_a]:underline [&_h1]:mt-4 [&_h1]:font-ui-heading [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:mt-6 [&_h2]:text-lg [&_h2]:font-bold [&_p]:mt-3">
-      <h1>Privacy Policy</h1>
+      <div class="flex items-center justify-between gap-2 wrap-anywhere">
+        <h1>Privacy Policy</h1>
+        <div id="root" class="shrink-0">
+          <nav aria-label="Prototype"><a href="../">Home</a></nav>
+        </div>
+      </div>
       <p>Effective %VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE%. Prototype is operated by <!-- policy-operator -->.</p>
       <p>Prototype is independent. It uses Quran Foundation APIs for public Quran text, translations, word information and Mushaf layouts. Quran.com and QuranReflect are part of the Quran Foundation ecosystem. The app uses server credentials for public content and has no access to your Quran Foundation or QuranReflect account.</p>
 
       <h2>Reading and searching</h2>
-      <p>You can read as a guest. The backend receives requests such as chapter, verse, page and search input to deliver the content you ask for. The reading view keeps bookmarks for the current visit, and word selection in the Mushaf lab stays in your browser.</p>
+      <p>You can read as a guest. The backend receives requests such as chapter, verse, page and search input to deliver the content you ask for. The reading view keeps bookmarks for the current visit, and word selection in the Mushaf Reader stays in your browser.</p>
       <p>Hosting and font services receive network information such as your IP address when they serve requests. GitHub Pages logs visitor IP addresses for security. Supabase may keep operational request and authentication logs to run and protect the service.</p>
       <p>We do not use information to create advertising profiles, sell or repurpose Quran Foundation user data, or use user-generated content to train AI models. Information about religious beliefs may be sensitive. We do not ask you to disclose your beliefs. We will ask separately for explicit consent before introducing any feature that collects that information.</p>
 
