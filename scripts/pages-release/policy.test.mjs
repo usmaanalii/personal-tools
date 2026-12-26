@@ -381,6 +381,21 @@ test('selects the target whose deployment settings changed and omits retired tar
   ])
 })
 
+test('a Reader dependency update leaves personal Learning out of the release', async () => {
+  const config = readFileSync('supabase/config.toml', 'utf8')
+  const files = [
+    readerEntrypoint,
+    'supabase/functions/prototype-quran-vocabulary-learning/index.ts',
+  ]
+
+  const plan = await selectFunctionChanges(
+    ['supabase/functions/quran-reader/deno.lock'],
+    { before: config, oldFiles: files },
+  )
+
+  assert.deepEqual(plan.functions, [reader])
+})
+
 test('selects consumers of an import map or bundled asset owned by another target', async () => {
   const prefix = 'supabase/functions/quran-reader/'
   const settings =
