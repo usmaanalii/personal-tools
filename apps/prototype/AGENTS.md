@@ -15,6 +15,7 @@
 
 ## Prototype structure
 
+- Give every prototype a README covering its mobile user journeys with concise numbered steps, expected results and screenshots. When adding, changing or removing a journey, update the guide in the same change. Recapture affected screenshots whenever the visible interface changes, even if the steps remain the same. Follow the [mobile guide instructions](README.md#development). Before handover, report which journeys and screenshots you verified or explain why no update was needed.
 - Keep the page and route integration tests beside `index.html`. Keep small routes flat. As a route grows, group the code and tests for each distinct capability in a named directory. See [Recitation Book](../../docs/application-architecture.md#prototype-route-structure).
 - Keep route-specific code private to its prototype. When another route needs the same capability, move the shared part to its common owner and import it directly.
 - Before moving a story below the route root, check the story patterns in `packages/ui/.storybook/main.ts` and compare the discovered stories before and after the move.
