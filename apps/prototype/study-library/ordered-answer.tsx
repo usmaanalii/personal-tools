@@ -1,10 +1,11 @@
 import type { QafLayout } from '@prototype/src/features/study/qaf-layout'
-import Markdown from 'react-markdown'
+import { AnswerMarkdown } from './qaf-markdown'
+import { useState } from 'react'
 import { QafQuiz } from './qaf-quiz'
-import { citationUrlSchema } from '@prototype/src/features/study/study-source-url'
 import { StudyVisualAnswer } from '@prototype/src/features/study/study-visual-answer'
 
 type Block = QafLayout['blocks'][number]
+const stepNumbers = new Intl.NumberFormat('ar-EG')
 
 function getOrigin(block: Block) {
   if (block.kind === 'gap' || block.kind === 'quiz') return null
@@ -12,6 +13,8 @@ function getOrigin(block: Block) {
 
   const original = block.origin === 'original'
 
+  if (block.kind === 'heading' && original) return null
+  if (block.kind === 'table') return original ? 'جدول أصلي' : 'جدول مستعاد'
   if (block.kind === 'timeline')
     return original ? 'تسلسل زمني أصلي' : 'تسلسل زمني مستعاد'
   if (block.kind === 'diagram' || block.kind === 'graph')
@@ -35,42 +38,7 @@ function Content({ block }: { readonly block: Block }) {
       </>
     )
 
-  if (block.kind === 'text')
-    return (
-      <Markdown
-        allowedElements={[
-          'p',
-          'strong',
-          'em',
-          'a',
-          'br',
-          'ol',
-          'li',
-          'ul',
-          'code',
-        ]}
-        unwrapDisallowed
-        components={{
-          a: ({ href, children }) => {
-            const url = citationUrlSchema.safeParse(href)
-
-            if (!url.success) return <span>{children} · رابط غير مؤكد</span>
-
-            return (
-              <a
-                className="inline-block min-h-11 py-2 text-ui-primary underline"
-                href={url.data}
-                rel="noreferrer"
-              >
-                {children}
-              </a>
-            )
-          },
-        }}
-      >
-        {block.text}
-      </Markdown>
-    )
+  if (block.kind === 'text') return <AnswerMarkdown text={block.text} />
 
   if (block.kind === 'quote')
     return (
@@ -126,10 +94,33 @@ function Content({ block }: { readonly block: Block }) {
   }
 
   if (block.kind === 'heading')
-    return <h4 className="text-lg font-semibold">{block.text}</h4>
+    return <h4 className="m-0 text-lg font-semibold">{block.text}</h4>
 
   if (block.kind === 'timeline')
-    return <StudyVisualAnswer blocks={[{ ...block, kind: 'diagram' }]} />
+    return (
+      <div className="grid gap-2">
+        <strong>{block.label}</strong>
+
+        <ol aria-label={block.label} className="m-0 list-none p-0">
+          {block.steps.map((step, index) => (
+            <li
+              // biome-ignore lint/suspicious/noArrayIndexKey: The same step can recur at different positions.
+              key={index}
+              className="relative flex items-start gap-3 pb-3 last:pb-0 before:absolute before:inset-s-3.5 before:top-7 before:bottom-0 before:w-px before:bg-ui-border last:before:hidden"
+            >
+              <span
+                aria-hidden="true"
+                className="grid size-7 shrink-0 place-items-center rounded-full bg-ui-primary text-sm font-bold text-ui-on-primary"
+              >
+                {stepNumbers.format(index + 1)}
+              </span>
+
+              <bdi className="leading-7">{step}</bdi>
+            </li>
+          ))}
+        </ol>
+      </div>
+    )
 
   return <StudyVisualAnswer blocks={[block]} />
 }
@@ -141,37 +132,48 @@ export function OrderedAnswer({
   readonly layout: QafLayout
   readonly answer: string
 }) {
+  const [showOriginal, setShowOriginal] = useState(false)
+
   return (
     <article
       lang="ar"
       dir="rtl"
       aria-label="الإجابة"
-      className="min-w-0 space-y-3 wrap-anywhere text-start leading-relaxed"
+      className="min-w-0 space-y-3 wrap-anywhere text-start leading-relaxed [&_table]:[direction:rtl]"
     >
       {answer !== layout.original && (
         <p className="whitespace-pre-wrap">{answer}</p>
       )}
 
       {answer === layout.original &&
-        layout.blocks.map((block, position) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: Repeated sections have immutable positions in the source answer.
-          <div key={position}>
-            <small>{getOrigin(block)}</small>
+        layout.blocks.map((block, position) => {
+          const origin = getOrigin(block)
 
-            {block.kind === 'image' && !block.attachment && (
-              <small>المرفق مفقود</small>
-            )}
+          return (
+            <div
+              // biome-ignore lint/suspicious/noArrayIndexKey: Repeated sections have immutable positions in the source answer.
+              key={position}
+              className="min-w-0 [&>ol]:my-0 [&>ol>li]:border-t-0 [&>ol>li]:pt-0"
+            >
+              {origin && (
+                <small className="block text-ui-muted">{origin}</small>
+              )}
 
-            <Content block={block} />
-          </div>
-        ))}
+              {block.kind === 'image' && !block.attachment && (
+                <small>المرفق مفقود</small>
+              )}
 
-      <details>
+              <Content block={block} />
+            </div>
+          )
+        })}
+
+      <details onToggle={(event) => setShowOriginal(event.currentTarget.open)}>
         <summary className="min-h-11 cursor-pointer py-2">
           عرض النص الأصلي
         </summary>
 
-        <p className="whitespace-pre-wrap">{layout.original}</p>
+        {showOriginal && <AnswerMarkdown text={layout.original} />}
       </details>
     </article>
   )

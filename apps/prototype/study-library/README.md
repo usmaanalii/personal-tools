@@ -45,12 +45,12 @@ To add missing screenshots, import the new file and select the same turns again.
 
 ### Check the order of an Arabic answer
 
-1. Try the [two synthetic chats](test-utils/qaf-v2.json) with **Import Qaf chats**. Select **ترتيب القراءة** and expand turn 1. The reading steps sit between two headings that both say **لنتأمّل**. One table follows. Open **عرض النص الأصلي** to compare the source.
+1. Try the [two synthetic chats](test-utils/qaf-v2.json) with **Import Qaf chats**. Select **ترتيب القراءة** and expand turn 1. The steps numbered ١ and ٢ sit between two headings that both say **لنتأمّل**. One table follows. Open **عرض النص الأصلي** to compare the original wording and formatted table. Close it to return to the timeline alone.
 2. Select **خريطة البطاقات**. This answer starts with a table. Read the connection from right to left. The label says which card points to which example. The quotation links to a synthetic source. Check the attribution yourself.
 3. **أصلي** marks original material and **مستعاد** marks a reconstruction. **تمرين بديل مولّد** is a replacement exercise. Choose **اثنان** to see the correction, tap **إعادة الاختبار**, then choose **واحد** for a full score. A warning beside plain text means part of the answer needs review.
 4. Save the turns, clear the preview and reopen each question. In **Recall**, tap **Start recall** then **Reveal answer**. Check that the table and diagram appear in the same places as in the preview.
 
-![Repeated Arabic headings around reading steps, followed by one comparison table](screenshots/qaf-timeline.png)
+![Numbered Arabic reading steps and a right-to-left table above the expanded original answer](screenshots/qaf-timeline.png)
 
 ![A table followed by a labelled relationship, quotation and replacement exercise](screenshots/qaf-relationship.png)
 

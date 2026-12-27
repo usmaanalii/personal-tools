@@ -60,7 +60,13 @@ it('keeps the timeline between repeated headings in preview, saved answer and re
 
     expect(headings).toHaveLength(2)
     expect(headings[0]).toAppearBefore(timeline)
-    expect(timeline).toHaveTextContent(/أقرأ.*أتذكّر/u)
+    expect(
+      within(timeline)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['١أقرأ', '٢أتذكّر'])
+    expect(answer.queryByText('محتوى أصلي')).toBeNull()
+    expect(answer.getByText('جدول أصلي')).toBeVisible()
     expect(headings[1]).toAppearAfter(timeline)
     expect(headings[1]).toAppearBefore(answer.getByRole('table'))
     expect(answer.getByRole('cell', { name: 'بِسْمِ' })).toBeVisible()
@@ -120,7 +126,10 @@ it('shows a table before the labelled relationship and cited quotation through r
   )
   await checkOrder()
   await user.click(screen.getByText('عرض النص الأصلي'))
-  expect(screen.getByText(/## مسار آخر/u)).toBeVisible()
+  expect(screen.getByText('البطاقة أ تشير إلى المثال ب')).toBeVisible()
+  expect(screen.queryByText(/## مسار آخر/u)).toBeNull()
+  expect(screen.queryByText(/\|بطاقة\|مثال\|/u)).toBeNull()
+  expect(screen.getAllByRole('cell', { name: 'ب' })).toHaveLength(2)
   unmount()
 
   const recall = openRecall()
