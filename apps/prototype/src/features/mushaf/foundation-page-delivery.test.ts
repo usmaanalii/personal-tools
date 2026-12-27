@@ -4,6 +4,7 @@ import { expect, it, onTestFinished, vi } from 'vitest'
 import { server } from '../../test-server'
 import { fontIntegrity, mockPageFontAndGetRegistry } from './mushaf.test-data'
 import { createQuranFoundationSource } from './quran-foundation-source'
+import { createFoundationStorySource } from './quran-foundation-story-fixture'
 import {
   makePageOneResponse,
   makeRetainedPageOne,
@@ -48,6 +49,22 @@ function loadBundledPage(page: ReturnType<typeof makePageOneResponse>) {
     false,
   )
 }
+
+it('centres only the four short aayah lines on Foundation page 604', async () => {
+  const directory = 'https://example.test/qul/'
+  const source = createFoundationStorySource(directory)
+
+  server.use(
+    http.get(`${directory}p604.json`, () =>
+      HttpResponse.text(readFileSync('public/qul/p604.json', 'utf8')),
+    ),
+  )
+
+  const lines = await source.loadLines(604, new AbortController().signal)
+  const centred = lines.filter((line) => line.type === 'ayah' && line.centered)
+
+  expect(centred.map((line) => line.number)).toEqual([4, 9, 14, 15])
+})
 
 it('rejects hosted words with digits in place of Arabic text', async () => {
   const invalid = makeRetainedPageOne('123')

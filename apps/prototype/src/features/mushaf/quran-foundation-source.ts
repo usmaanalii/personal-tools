@@ -19,6 +19,7 @@ import {
 const pageOneFontDigest = 'OXTiLz6xtzuffE4RjZqRvcPGtei7xMUBuytA1xf/XGo='
 const fontDirectory =
   'https://verses.quran.foundation/fonts/quran/hafs/v2/woff2'
+const centeredFinalPageLines = [4, 9, 14, 15]
 
 function openingLines(
   lines: ReturnType<typeof parseRetainedPageOne>,
@@ -64,7 +65,11 @@ function parseEditionPage(payload: unknown, number: number) {
     return {
       type: 'ayah',
       number: line.number,
-      centered: number <= 2 || line.tokens.length === 1,
+      centered:
+        number <= 2 ||
+        line.tokens.length === 1 ||
+        (number === qcfV2PageCount &&
+          centeredFinalPageLines.includes(line.number)),
       tokens: line.tokens.map((token): MushafToken => {
         if (token.kind === 'end')
           return {
