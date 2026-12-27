@@ -66,7 +66,7 @@ test('places stage 1–1 under 1 November for a 25 October start', async ({
   await expect(page.getByRole('button', { name: 'Page 2' })).toBeInViewport()
 })
 
-test('keeps the 22 December completion in its original column after reloading in Tokyo', async ({
+test('shows the 22 December completion in both views after reloading in Tokyo', async ({
   page,
   baseURL,
   isMobile,
@@ -149,6 +149,52 @@ test('keeps the 22 December completion in its original column after reloading in
   ).toHaveAttribute('aria-current', 'date')
   await expect(completed).toHaveJSProperty('cellIndex', column)
   await expect(completed).toHaveText(/2026-12-22/)
+
+  await page.getByRole('button', { name: 'Progression' }).press('Enter')
+
+  if (!isMobile) await page.setViewportSize({ width: 667, height: 375 })
+
+  const ledger = page.getByRole('region', { name: 'Stage columns' })
+  const label = ledger.getByRole('button', { name: 'Page 2', exact: true })
+  const before = await label.boundingBox()
+  const stageAudit = await new AxeBuilder({ page }).include('main').analyze()
+
+  expect(stageAudit.violations.map(({ id }) => id)).toEqual([])
+
+  const last = ledger.getByRole('button', { name: /Page 2, 1–9,/ })
+  await label.focus()
+
+  for (const stage of await ledger.getByRole('cell').all()) {
+    await page.keyboard.press('Tab')
+
+    await expect(stage.getByRole('button')).toBeFocused()
+    await expect(stage.getByRole('button')).toBeInViewport({ ratio: 1 })
+  }
+
+  const position = await ledger.evaluate((element) => element.scrollLeft)
+  expect(position).toBeGreaterThan(0)
+
+  await page.keyboard.press('Enter')
+
+  const details = page.getByRole('dialog')
+
+  await expect(
+    details.getByRole('row', { name: /2026-12-21.*Completed.*2026-12-22/ }),
+  ).toBeVisible()
+
+  await page.keyboard.press('Tab')
+
+  await expect(
+    details.getByRole('button', { name: 'Close page details' }),
+  ).toBeFocused()
+
+  await page.keyboard.press('Escape')
+
+  await expect(last).toBeFocused()
+  await expect(last).toBeInViewport({ ratio: 1 })
+  await expect(label).toBeInViewport()
+  expect((await label.boundingBox())?.x).toBe(before?.x)
+  expect(await ledger.evaluate((element) => element.scrollLeft)).toBe(position)
 })
 
 test('hides the manual count when the word editor opens in the built ledger', async ({

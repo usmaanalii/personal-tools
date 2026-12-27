@@ -3,6 +3,7 @@ import { queryOptions, useMutation, useQuery } from '@tanstack/react-query'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { WeeklyCalendar } from './calendar/weekly-calendar'
+import { Progression } from './calendar/progression'
 import {
   type BookAccount,
   type CompletedEntry,
@@ -13,7 +14,7 @@ import {
   startPage,
 } from './enrolment'
 import { NewPage } from './enrolment/new-page'
-import { primaryButton, viewHeading } from './recitation-styles'
+import { primaryButton, tabButton, viewHeading } from './recitation-styles'
 
 export function AccountBook({ accountId, getToken }: BookAccount) {
   const queryClient = useAccountQueryClient()
@@ -23,6 +24,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
   })
   const { data: pages, isError: failed, refetch } = useQuery(book, queryClient)
   const [adding, setAdding] = useState(false)
+  const [view, setView] = useState('Today')
   const heading = useRef<HTMLHeadingElement>(null)
   const retrying = useRef(false)
   const newPageButton = useRef<HTMLButtonElement>(null)
@@ -112,31 +114,60 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
 
   return (
     <>
+      {selected && (
+        <nav
+          aria-label="Recitation Book"
+          className="flex gap-3 border-0 border-b border-solid border-book-rule"
+        >
+          {['Today', 'Progression'].map((name) => (
+            <button
+              type="button"
+              key={name}
+              className={tabButton}
+              aria-current={view === name ? 'page' : undefined}
+              onClick={() => setView(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </nav>
+      )}
+
       <h2 className={viewHeading} ref={heading} tabIndex={-1}>
-        Today
+        {view}
       </h2>
 
       {pages.length === 0 && <p>No pages in your book yet</p>}
 
-      {selected && (
-        <WeeklyCalendar
+      {selected && view === 'Progression' && (
+        <Progression
           pages={pages}
           selected={selected}
           onSelect={(record) => setSelection(pageKey(record))}
-          save={save}
-          focusRow={Boolean(selection)}
         />
       )}
 
-      <button
-        type="button"
-        className={primaryButton}
-        ref={newPageButton}
-        disabled={save.isPending}
-        onClick={() => setAdding(true)}
-      >
-        <Icon name="add" /> New page
-      </button>
+      <div hidden={view !== 'Today'}>
+        {selected && (
+          <WeeklyCalendar
+            pages={pages}
+            selected={selected}
+            onSelect={(record) => setSelection(pageKey(record))}
+            save={save}
+            focusRow={Boolean(selection)}
+          />
+        )}
+
+        <button
+          type="button"
+          className={primaryButton}
+          ref={newPageButton}
+          disabled={save.isPending}
+          onClick={() => setAdding(true)}
+        >
+          <Icon name="add" /> New page
+        </button>
+      </div>
     </>
   )
 }

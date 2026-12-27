@@ -35,6 +35,19 @@ function getDueStatus(date: string, today: string) {
   return 'Recite'
 }
 
+export function getNextDue(
+  record: BookPage,
+  schedule: ReturnType<typeof buildSchedule>,
+  today: string,
+) {
+  return schedule.find(
+    (day) =>
+      day.activity === 'Recite' &&
+      day.date >= today &&
+      !getCompletion(record, day.date),
+  )
+}
+
 export function getRecitationStatus(
   record: BookPage,
   date: string,

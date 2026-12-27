@@ -3,7 +3,6 @@ import { editionLabels } from '@prototype/src/features/mushaf/mushaf-source'
 import {
   type BookPage,
   describePage,
-  getCompletion,
   hasRepeatedPassage,
   pageKey,
 } from '../enrolment'
@@ -18,6 +17,7 @@ import {
 } from '../recitation-styles'
 import {
   type CompletionSave,
+  getNextDue,
   getRecitationStatus,
   Recitations,
 } from '../recitations'
@@ -27,6 +27,10 @@ import {
   getPlannedDay,
   getToday,
 } from '../schedule'
+
+function getMonday(date: string) {
+  return getCalendarDate(date, -((new Date(date).getUTCDay() + 6) % 7))
+}
 
 export function WeeklyCalendar({
   pages,
@@ -44,19 +48,18 @@ export function WeeklyCalendar({
   const row = useRef<HTMLButtonElement>(null)
   const today = getToday()
   const schedule = buildSchedule(selected.start_date)
-  const [anchor, setAnchor] = useState(() =>
-    schedule.some((day) => day.date === today) ? today : selected.start_date,
+  const openingDate = schedule.some((day) => day.date === today)
+    ? today
+    : selected.start_date
+  const [anchor, setAnchor] = useState(openingDate)
+  const due = getNextDue(selected, schedule, today)
+  const weekStart = getMonday(anchor)
+  const weekEnd = getCalendarDate(weekStart, 6)
+  const monday = schedule.some(
+    (day) => day.date >= weekStart && day.date <= weekEnd,
   )
-  const due = schedule.find(
-    (day) =>
-      day.activity === 'Recite' &&
-      day.date >= today &&
-      !getCompletion(selected, day.date),
-  )
-  const monday = getCalendarDate(
-    anchor,
-    -((new Date(anchor).getUTCDay() + 6) % 7),
-  )
+    ? weekStart
+    : getMonday(openingDate)
   const nextMonday = getCalendarDate(monday, 7)
   const week = Array.from({ length: 7 }, (_, index) =>
     getCalendarDate(monday, index),

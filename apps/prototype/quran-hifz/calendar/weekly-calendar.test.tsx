@@ -6,6 +6,133 @@ import { entry } from '../enrolment'
 import { bookResponse, endpoint, openBook, setToday } from '../test-utils/book'
 import { buildBookPage } from '../test-utils/book-page'
 
+it('keeps the selected passage across views and shows each page’s own stage dates and progress', async () => {
+  setToday('2026-12-28')
+  const earlier = buildBookPage({
+    completions: [21, 22, 23, 24, 25, 26].map((day) => ({
+      scheduled_date: `2026-12-${day}`,
+      completed_date: `2026-12-${day}`,
+      mistakes: 0,
+    })),
+  })
+
+  const later = buildBookPage({
+    page: 3,
+    first_aayah: [2, 6],
+    last_aayah: [2, 16],
+    start_date: '2026-12-26',
+  })
+
+  server.use(http.get(endpoint, () => bookResponse([later, earlier])))
+  const { user } = openBook()
+  await user.click(await screen.findByRole('button', { name: 'Page 2' }))
+
+  await user.click(screen.getByRole('button', { name: 'Progression' }))
+
+  const ledger = within(screen.getByRole('table', { name: 'Page progression' }))
+  expect(
+    ledger.getAllByRole('columnheader').map((cell) => cell.textContent),
+  ).toEqual([
+    'Page',
+    'Consolidation',
+    '1–1',
+    '1–2',
+    '1–3',
+    '1–4',
+    '1–5',
+    '1–6',
+    '1–7',
+    '1–8',
+    '1–9',
+  ])
+  expect(
+    ledger.getByRole('button', { name: 'Page 2', pressed: true }),
+  ).toBeVisible()
+  expect(
+    ledger.getByRole('cell', { name: /Page 2, Consolidation, Complete/ }),
+  ).toBeVisible()
+  expect(
+    ledger.getByRole('cell', { name: /Page 2, 1–1, Current, 2026-12-27/ }),
+  ).toBeVisible()
+  expect(
+    ledger.getByRole('cell', { name: /Page 3, Consolidation, Current/ }),
+  ).toBeVisible()
+  expect(
+    ledger.getByRole('cell', { name: /Page 3, 1–1, Future, 2027-01-02/ }),
+  ).toBeVisible()
+
+  await user.click(ledger.getByRole('button', { name: 'Page 3' }))
+  await user.click(screen.getByRole('button', { name: 'Today' }))
+
+  expect(
+    screen.getByRole('button', { name: 'Page 3', pressed: true }),
+  ).toBeVisible()
+})
+
+it('shows missed and completed readings against their due dates and returns to the opened stage', async () => {
+  setToday('2026-12-28')
+  const page = buildBookPage({
+    completions: [
+      {
+        scheduled_date: '2026-12-21',
+        completed_date: '2026-12-23',
+        mistakes: 1,
+      },
+    ],
+  })
+
+  server.use(http.get(endpoint, () => bookResponse([page])))
+  const { user } = openBook()
+  await user.click(await screen.findByRole('button', { name: 'Progression' }))
+  const stage = screen.getByRole('button', {
+    name: /Page 2, Consolidation, Overdue/,
+  })
+
+  await user.click(stage)
+
+  const details = within(screen.getByRole('dialog', { name: /Page 2/ }))
+  expect(details.getByText('Next due · 2026-12-28')).toBeVisible()
+  expect(
+    details.getByRole('row', {
+      name: /2026-12-21.*Completed.*1\s+mistake.*2026-12-23/,
+    }),
+  ).toBeVisible()
+  expect(
+    details.getByRole('row', { name: /2026-12-22.*Overdue/ }),
+  ).toBeVisible()
+  expect(
+    details.getByRole('row', { name: /2026-12-28.*Due today/ }),
+  ).toBeVisible()
+  expect(details.getByRole('row', { name: /2026-12-30.*Recite/ })).toBeVisible()
+
+  await user.keyboard('{Escape}')
+
+  expect(
+    await screen.findByRole('button', {
+      name: /Page 2, Consolidation, Overdue/,
+    }),
+  ).toHaveFocus()
+})
+
+it('returns to the earlier calendar when selecting a previous enrolment of the same passage', async () => {
+  setToday('2026-12-22')
+  const earlier = buildBookPage({ start_date: '2026-08-03' })
+  server.use(http.get(endpoint, () => bookResponse([buildBookPage(), earlier])))
+  const { user } = openBook()
+  await user.click(await screen.findByRole('button', { name: 'Progression' }))
+
+  await user.click(
+    screen.getByRole('button', { name: /Page 2.*started 2026-08-03$/ }),
+  )
+  await user.click(screen.getByRole('button', { name: 'Today' }))
+
+  const week = within(screen.getByRole('region', { name: 'Weekly calendar' }))
+  expect(
+    week.getByRole('button', { name: 'Page 2', pressed: true }),
+  ).toBeVisible()
+  expect(week.getByRole('columnheader', { name: '08-03' })).toBeVisible()
+})
+
 it('reopens an earlier week and distinguishes passages by edition and start date', async () => {
   const earlier = buildBookPage({ start_date: '2026-10-31' })
   const later = buildBookPage({ start_date: '2026-11-01' })

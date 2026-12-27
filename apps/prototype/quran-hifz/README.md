@@ -50,6 +50,17 @@ If the book can’t open, tap **Retry**. The calendar stays hidden when the save
 2. Recite it, enter the mistake count or leave it blank for zero, then tap **Complete**.
 3. Check the count under the scheduled date. Use **Previous week** or **Next week** to review the calendar. If saving fails, the count stays in the form. Focus moves to **Retry save** unless you moved elsewhere.
 
+## Check a page’s progress
+
+1. In your signed-in book, select a page number in **Today** and tap **Progression**. The same page stays selected.
+2. Swipe across the grid from **Consolidation** to **1–9**. Each date marks the start of a stage. A past stage stays **Overdue** until you finish every reading in it.
+3. Tap any stage to see the page’s next due date and all scheduled readings. A late reading shows its actual completion date beside the original due date.
+4. Tap **Close page details** or press Escape to return to the same cell. Choose **Today** to see the selected page in the calendar.
+
+![The ledger on 28 December 2026 with page 2 selected and consolidation overdue](screenshots/progression.png)
+
+![Page 2 showing the reading due on 21 December completed on 23 December and the next reading due on 28 December](screenshots/readings.png)
+
 ## Record marked words
 
 1. In a scheduled reading, tap **Mark words**. Enter the surah, aayah and word number, for example `2:2:1`.
