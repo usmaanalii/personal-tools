@@ -5,7 +5,7 @@ Use this workspace to change an API operation, test a handler or prepare a backe
 | Function                             | Access                                                               | Setup                                                                                            |
 | ------------------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `quran-reader`                       | Public. Only the chapter catalogue allows server GET without Origin. | [Content, search, dictionaries and coverage](quran-reader/README.md)                             |
-| `quran-com-mushaf`                   | Public numbered pages from allowed origins                           | [Publish and refresh an edition](../../docs/operations/mushaf.md)                                |
+| `mushaf-reader`                      | Public numbered pages from allowed origins                           | [Publish and refresh an edition](../../docs/operations/mushaf.md)                                |
 | `prototype-quran-vocabulary-tracker` | Verified non-anonymous session                                       | [Learning records and private catalogue](../../docs/architecture/quran-vocabulary-identities.md) |
 | `account-deletion`                   | Gateway JWT check and active session                                 | [Callbacks, proof and recovery](../../docs/operations/account-deletion.md)                       |
 

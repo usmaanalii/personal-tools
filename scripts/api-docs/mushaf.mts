@@ -8,11 +8,11 @@ import { apiError, jsonResponse } from './responses.mts'
 import {
   mushafReadMethod,
   mushafReadPath,
-} from '../../supabase/functions/quran-com-mushaf/read.ts'
+} from '../../supabase/functions/mushaf-reader/read.ts'
 
 const readAccess = {
   security: [],
-  tags: ['Quran.com Mushaf'],
+  tags: ['Mushaf Reader'],
 }
 const errors = {
   403: { description: 'Origin rejected. Empty body.' },
@@ -29,7 +29,7 @@ const errors = {
 }
 
 export const mushafPaths = {
-  [`/functions/v1/quran-com-mushaf${mushafReadPath}`]: {
+  [`/functions/v1/mushaf-reader${mushafReadPath}`]: {
     get: {
       ...readAccess,
       operationId: 'getMushafPage',

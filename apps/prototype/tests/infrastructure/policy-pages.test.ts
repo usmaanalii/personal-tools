@@ -50,7 +50,7 @@ it('builds the default set of 13 HTML entry points without the policy pages', as
     'hifz-revision-planner/index.html',
     'index.html',
     'mushaf-explorer/index.html',
-    'mushaf/index.html',
+    'mushaf-reader/index.html',
     'profile/index.html',
     'quran-data-coverage/index.html',
     'quran-vocabulary-tracker/index.html',
@@ -67,7 +67,7 @@ it('requires public policies for the hosted Mushaf', async () => {
   const outDir = await mkdtemp(join(tmpdir(), 'prototype-policies-required-'))
   onTestFinished(() => rm(outDir, { recursive: true, force: true }))
   vi.stubEnv('VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE', undefined)
-  vi.stubEnv('VITE_QURAN_COM_MUSHAF_HOSTED_URL', 'https://example.org/pages/1')
+  vi.stubEnv('VITE_MUSHAF_READER_HOSTED_URL', 'https://example.org/pages/1')
   onTestFinished(() => {
     vi.unstubAllEnvs()
   })

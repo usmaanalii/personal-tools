@@ -2,7 +2,7 @@
 @import "../../hifz-revision-planner/recitation-book.css";
 @import "../../quran-vocabulary-tracker/vocabulary-type.css";
 @source "../";
-@source "../../mushaf";
+@source "../../mushaf-reader";
 @source "../../mushaf-explorer";
 @source "../../quran-data-coverage";
 @source "../../quran";

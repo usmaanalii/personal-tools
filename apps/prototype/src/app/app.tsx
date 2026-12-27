@@ -53,7 +53,7 @@ const RecitationBook = lazy(() =>
 const StudyLibraryPage = lazy(
   () => import('../../study-library/study-library-page'),
 )
-const MushafReader = lazy(() => import('../../mushaf/mushaf-reader'))
+const MushafReader = lazy(() => import('../../mushaf-reader/mushaf-reader'))
 const MushafExplorer = lazy(() => import('../../mushaf-explorer/explorer'))
 const QuranDataCoverage = lazy(
   () => import('../../quran-data-coverage/quran-data-coverage'),
@@ -136,7 +136,7 @@ function ReadingRoute(props: Parameters<typeof PrototypeRoute>[0]) {
   if (
     !route ||
     ![
-      'mushaf',
+      'mushaf-reader',
       'mushaf-explorer',
       'study-library',
       'hifz-revision-planner',
@@ -396,11 +396,14 @@ function PrototypeRoute({
     )
   }
 
-  if (route === 'mushaf') {
+  if (route === 'mushaf-reader') {
     return (
       <Suspense
         fallback={
-          <RouteLoading title="Page Reader" message="Loading Page Reader…" />
+          <RouteLoading
+            title="Mushaf Reader"
+            message="Loading Mushaf Reader…"
+          />
         }
       >
         <MushafReader />

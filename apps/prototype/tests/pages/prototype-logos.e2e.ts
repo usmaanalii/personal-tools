@@ -2,7 +2,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test'
 import { mockQuranContent } from '../prototypes/quran/content-fixture'
 
 const tools = [
-  'Page Reader',
+  'Mushaf Reader',
   'Mushaf Explorer',
   'Quran Translation & Grammar',
   'Quran Vocabulary Tracker',
@@ -101,13 +101,13 @@ test('keeps the homepage logo beside the Explorer, planner, library and coverage
   }
 })
 
-test('Page Reader and Quran Vocabulary Tracker show their logo beside Close only while controls are open at 320px', async ({
+test('Mushaf Reader and Quran Vocabulary Tracker show their logo beside Close only while controls are open at 320px', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 720 })
 
   for (const [name, open, close] of [
-    ['Page Reader', 'Show page controls', 'Close page controls'],
+    ['Mushaf Reader', 'Show page controls', 'Close page controls'],
     ['Quran Vocabulary Tracker', 'Show controls', 'Close reading controls'],
   ] as const) {
     await page.goto('./')

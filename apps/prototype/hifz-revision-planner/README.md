@@ -12,7 +12,7 @@
 
 ## Add a page
 
-1. Sign in and tap **New page**. For this example, use the default [reading preference](../mushaf/README.md#set-your-reading-preference).
+1. Sign in and tap **New page**. For this example, use the default [reading preference](../mushaf-reader/README.md#set-your-reading-preference).
 2. Enter `121` and check the suggested range of 5:77 to 5:82 before saving.
 
 ![Hifz Revision Planner showing the suggested aayahs for page 121](screenshots/1405h.png)

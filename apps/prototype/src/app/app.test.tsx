@@ -165,7 +165,7 @@ describe('Prototype navigation', () => {
 
     expect(destinations('Prototypes')).toEqual(
       [
-        'mushaf/',
+        'mushaf-reader/',
         'mushaf-explorer/',
         'quran/',
         'quran-vocabulary-tracker/',
@@ -193,12 +193,12 @@ describe('Prototype navigation', () => {
     expect(screen.queryByRole('main')).not.toBeInTheDocument()
   })
 
-  it('links to the Page Reader', () => {
+  it('links to the Mushaf Reader', () => {
     renderAtPath(import.meta.env.BASE_URL)
 
-    expect(screen.getByRole('link', { name: /Page Reader/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Mushaf Reader/ })).toHaveAttribute(
       'href',
-      `${import.meta.env.BASE_URL}mushaf/`,
+      `${import.meta.env.BASE_URL}mushaf-reader/`,
     )
   })
 

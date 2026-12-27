@@ -121,14 +121,16 @@ test('keeps Profile in view with the ledger’s font and colour at double text s
   await expect(profile).toBeInViewport({ ratio: 1 })
 })
 
-test('links from standalone Storybook to the Page Reader', async ({ page }) => {
-  await page.goto('?path=/docs/prototypes-page-reader--docs')
+test('links from standalone Storybook to the Mushaf Reader', async ({
+  page,
+}) => {
+  await page.goto('?path=/docs/prototypes-mushaf-reader--docs')
   const preview = page.frameLocator('iframe[title="storybook-preview-iframe"]')
   await expect(
     preview.getByRole('link', { name: 'Open prototype (new tab)' }).first(),
   ).toHaveAttribute(
     'href',
-    'https://usmaanalii.github.io/personal-tools/mushaf/',
+    'https://usmaanalii.github.io/personal-tools/mushaf-reader/',
   )
 })
 

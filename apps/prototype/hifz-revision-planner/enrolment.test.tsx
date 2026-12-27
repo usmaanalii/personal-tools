@@ -321,7 +321,7 @@ it('focuses the invalid range, blocks saving and clears feedback on edit', async
 
 it('saves the Foundation account’s page with its own aayah range', async () => {
   vi.stubEnv(
-    'VITE_QURAN_COM_MUSHAF_HOSTED_URL',
+    'VITE_MUSHAF_READER_HOSTED_URL',
     'https://edition.example.test/pages/1',
   )
   const saved: unknown[] = []

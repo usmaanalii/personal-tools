@@ -7,7 +7,7 @@ import { vocabularyLearningPaths } from '../../supabase/functions/prototype-qura
 import {
   mushafReadMethod,
   mushafReadPath,
-} from '../../supabase/functions/quran-com-mushaf/read.ts'
+} from '../../supabase/functions/mushaf-reader/read.ts'
 import {
   readerReadMethod,
   readerV3Paths,
@@ -17,7 +17,7 @@ const publicOperations = [
   ...readerV3Paths.map(
     (path) => `${readerReadMethod} /functions/v1/quran-reader/${path}`,
   ),
-  `${mushafReadMethod} /functions/v1/quran-com-mushaf${mushafReadPath}`,
+  `${mushafReadMethod} /functions/v1/mushaf-reader${mushafReadPath}`,
 ]
 const signedInOperations = [
   ...Object.values(accountDeletionOperationPaths).map(

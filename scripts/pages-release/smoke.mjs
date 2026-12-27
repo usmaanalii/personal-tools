@@ -134,7 +134,7 @@ export async function verifyHostedFunction(
     return passedChecks
   }
 
-  if (slug === 'quran-com-mushaf') {
+  if (slug === 'mushaf-reader') {
     await check('Retired Mushaf opening page', '/page-1', {
       status: 404,
       checkBody: (data) => data?.error === 'Mushaf page not found.',

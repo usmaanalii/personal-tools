@@ -23,10 +23,10 @@ it('returns to page 1 and explains the Quran.com page limit', async () => {
   mockPageFontAndGetRegistry()
   server.use(
     http.get(
-      '*/mushaf/page-1.json',
+      '*/mushaf-reader/page-1.json',
       () => new HttpResponse(null, { status: 503 }),
     ),
-    http.get('*/mushaf/page-1.woff2', buildFontResponse),
+    http.get('*/mushaf-reader/page-1.woff2', buildFontResponse),
   )
   render(
     <ReadingEdition value="foundation-1441h">

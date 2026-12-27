@@ -27,7 +27,7 @@ it.each([
           transformIndexHtml: {
             order: 'pre',
             handler(html, { path }) {
-              if (!path.endsWith('/mushaf/index.html')) return html
+              if (!path.endsWith('/mushaf-reader/index.html')) return html
 
               return html.replace(
                 '</body>',

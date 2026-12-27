@@ -35,18 +35,20 @@ it('opens the default page from a legacy source link with edition-free controls 
 
   expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
-  expect(screen.queryByText(/QCF|Mushaf|QUL/i)).not.toBeInTheDocument()
+  expect(screen.getAllByText(/QCF|Mushaf|QUL/i)).toEqual([
+    screen.getByRole('heading', { name: 'Mushaf Reader' }),
+  ])
   expect(screen.getByRole('link', { name: 'Study this page' })).toHaveAttribute(
     'href',
     `${import.meta.env.BASE_URL}study-library/?page=1`,
   )
 })
 
-it('exposes one Page Reader heading with the page controls closed or open', async () => {
+it('exposes one Mushaf Reader heading with the page controls closed or open', async () => {
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   const user = userEvent.setup()
-  const title = { level: 1, name: 'Page Reader' }
+  const title = { level: 1, name: 'Mushaf Reader' }
 
   render(<MushafReader />)
   await screen.findByRole('region', { name: 'Page 1' })
@@ -309,7 +311,7 @@ it('focuses the reader heading when Back disables the focused Previous page butt
 
   expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
   expect(previous).toBeDisabled()
-  expect(screen.getByRole('heading', { name: 'Page Reader' })).toHaveFocus()
+  expect(screen.getByRole('heading', { name: 'Mushaf Reader' })).toHaveFocus()
 })
 
 it('keeps focus in Page number after submitting the first page', async () => {
@@ -344,7 +346,7 @@ it('focuses the reader heading when Previous page reaches the first QUL page', a
   await user.click(screen.getByRole('button', { name: 'Previous page' }))
 
   expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
-  expect(screen.getByRole('heading', { name: 'Page Reader' })).toHaveFocus()
+  expect(screen.getByRole('heading', { name: 'Mushaf Reader' })).toHaveFocus()
 })
 
 it('moves keyboard focus to Home when the reader reveals page controls', async () => {
@@ -449,7 +451,7 @@ it('shows a retry after a failed settings refresh on browser Back and reopens th
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   let available = true
-  renderAtPath(`${import.meta.env.BASE_URL}mushaf/`, {
+  renderAtPath(`${import.meta.env.BASE_URL}mushaf-reader/`, {
     observeSession(listener) {
       listener(createAuthenticatedSession({ id: 'reader' }))
 
@@ -489,7 +491,7 @@ it('opens the account’s 1421H page from a link to another edition', async () =
     http.get(getQulAssetUrl('p1.json', 'qul'), buildQulPageResponse),
     http.get(getQulAssetUrl('p1.woff2', 'qul'), buildFontResponse),
   )
-  renderAtPath(`${import.meta.env.BASE_URL}mushaf/?source=qul-1405h`, {
+  renderAtPath(`${import.meta.env.BASE_URL}mushaf-reader/?source=qul-1405h`, {
     observeSession(listener) {
       listener(createAuthenticatedSession({ id: 'reader' }))
 

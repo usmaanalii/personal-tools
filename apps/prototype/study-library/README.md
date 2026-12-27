@@ -4,7 +4,7 @@
 
 ## Study a page
 
-1. In Page Reader, open page `121` and tap **Study this page**.
+1. In Mushaf Reader, open page `121` and tap **Study this page**.
 2. Sign in and select a word to start a question. **Open original page** returns to its saved location even after a change in Profile.
 
 ![Study Library showing page 121](screenshots/1405h.png)

@@ -36,7 +36,7 @@ export function buildOpenApiDocument(
         description: 'Shared dictionary and coverage lookups',
       },
       {
-        name: 'Quran.com Mushaf',
+        name: 'Mushaf Reader',
         description: 'Shared Mushaf page publication',
       },
       ...(full

@@ -154,7 +154,7 @@ test('selects a pending API reference change for Pages without redeploying funct
 
 test('selects Pages when a documented function or its configuration changes', async () => {
   for (const path of [
-    'supabase/functions/quran-com-mushaf/read.ts',
+    'supabase/functions/mushaf-reader/read.ts',
     'supabase/config.toml',
   ]) {
     const result = await selectFunctionChanges([path])

@@ -131,7 +131,7 @@ Prefix `account-deletion/v1/intents`. Requests require the verified active sessi
 
 ## Mushaf and migration
 
-Use [`GET quran-com-mushaf/pages/{page}`](../../packages/api-contracts/src/quran-com-mushaf.ts) for pages 1–604. Keep line order, glyphs, word references, Arabic, verse markers and decorations together. Check `fontSha256` before rendering. See [edition publication](../operations/mushaf.md).
+Use [`GET mushaf-reader/pages/{page}`](../../packages/api-contracts/src/quran-com-mushaf.ts) for pages 1–604. Keep line order, glyphs, word references, Arabic, verse markers and decorations together. Check `fontSha256` before rendering. See [edition publication](../operations/mushaf.md).
 
 [Retired operations](https://github.com/usmaanalii/personal-tools/issues/202#issuecomment-7968154974) include the Mushaf `/page-1` path (404). Use `/pages/1`. [Reader v2 and the private root POSTs](https://github.com/usmaanalii/personal-tools/issues/203) are retired. Old Reader routes return 400 from allowed origins. Private root paths return 404 after gateway acceptance. Account deletion can fail authentication earlier.
 

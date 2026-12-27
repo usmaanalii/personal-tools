@@ -1,6 +1,6 @@
-# Page Reader
+# Mushaf Reader
 
-[Open Page Reader](https://usmaanalii.github.io/personal-tools/mushaf/) to read a printed page, locate a word or start a study note.
+[Open Mushaf Reader](https://usmaanalii.github.io/personal-tools/mushaf-reader/) to read a printed page, locate a word or start a study note.
 
 ## Set your reading preference
 
@@ -12,7 +12,7 @@
 
 With the default setting, page 121 begins at 5:77. Tap **Study this page** to open it in Study Library.
 
-![Page Reader controls over page 121](screenshots/1405h.png)
+![Mushaf Reader controls over page 121](screenshots/1405h.png)
 
 ## Open a page
 

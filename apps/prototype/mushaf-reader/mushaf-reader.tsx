@@ -140,7 +140,7 @@ export default function MushafReader() {
     <main
       className={`${prototypeShellClassName} mx-auto flex h-dvh max-w-[44rem] items-center justify-center overflow-hidden font-ui-body text-ui-foreground landscape:items-start landscape:overflow-y-auto`}
     >
-      {!controlsOpen && <h1 className="sr-only">Page Reader</h1>}
+      {!controlsOpen && <h1 className="sr-only">Mushaf Reader</h1>}
 
       {notices.length > 0 && (
         <div
@@ -172,7 +172,7 @@ export default function MushafReader() {
               className="me-auto flex min-w-0 flex-1 items-center gap-1 wrap-anywhere font-ui-heading text-base font-bold min-[23rem]:gap-2 min-[23rem]:text-lg"
             >
               <PrototypeLogo name="page" className="size-7 shrink-0" />
-              Page Reader
+              Mushaf Reader
             </h1>
 
             <a

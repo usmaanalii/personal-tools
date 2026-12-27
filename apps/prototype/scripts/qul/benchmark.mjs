@@ -99,7 +99,7 @@ async function measureRun(browser, base, number, trace) {
       await context.tracing.start({ screenshots: true, snapshots: true })
 
     const start = performance.now()
-    await page.goto(`${base}mushaf/?page=${number}`, {
+    await page.goto(`${base}mushaf-reader/?page=${number}`, {
       waitUntil: 'domcontentloaded',
     })
     await ready(page, number)
@@ -224,7 +224,7 @@ try {
             encoding: 'utf8',
           }).trim(),
           entrySha256: createHash('sha256')
-            .update(await readFile(resolve(dist, 'mushaf/index.html')))
+            .update(await readFile(resolve(dist, 'mushaf-reader/index.html')))
             .digest('hex'),
         },
         method:

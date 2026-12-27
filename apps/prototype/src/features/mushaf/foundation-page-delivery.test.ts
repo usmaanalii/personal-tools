@@ -35,8 +35,8 @@ function loadBundledPage(page: ReturnType<typeof makePageOneResponse>) {
   })
 
   server.use(
-    http.get('*/mushaf/page-1.json', () => HttpResponse.json(page)),
-    http.get('*/mushaf/page-1.woff2', () =>
+    http.get('*/mushaf-reader/page-1.json', () => HttpResponse.json(page)),
+    http.get('*/mushaf-reader/page-1.woff2', () =>
       HttpResponse.arrayBuffer(
         new Uint8Array(readFileSync('public/qul/p1.woff2')).buffer,
       ),

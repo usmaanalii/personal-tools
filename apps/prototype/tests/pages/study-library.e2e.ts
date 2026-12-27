@@ -5,7 +5,7 @@ test.use({ viewport: { width: 390, height: 844 } })
 test('opens and reloads the Study Library page and a private question link on Pages', async ({
   page,
 }) => {
-  await page.goto('./mushaf/?page=320')
+  await page.goto('./mushaf-reader/?page=320')
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
   await page.getByRole('link', { name: 'Study this page' }).press('Enter')
 

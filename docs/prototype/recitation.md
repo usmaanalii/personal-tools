@@ -34,7 +34,7 @@ At a score of 3 or more, **Reading results** offers three repetitions. Finish by
 
 Apply `20261226195600_hifz_practice.sql` before releasing the updated client. The ledger reads the marks and repetition total on each completion. Only the learner can log practice. The client updates the repetition total only when the previous count still matches, then reads the book again to confirm it. Retrying a lost response cannot add the same repetition twice.
 
-Apply the Supabase migrations before deploying. The app uses the existing Prototype account configuration. Each learner can read and add only their own passages in `prototype_hifz_pages` and readings in `prototype_hifz_completions`. QUL reads bundled word references. Set `VITE_QURAN_COM_MUSHAF_HOSTED_URL` for Foundation pages beyond page 1. Edited passages use the Quran Reader chapter catalogue to check the aayah numbers.
+Apply the Supabase migrations before deploying. The app uses the existing Prototype account configuration. Each learner can read and add only their own passages in `prototype_hifz_pages` and readings in `prototype_hifz_completions`. QUL reads bundled word references. Set `VITE_MUSHAF_READER_HOSTED_URL` for Foundation pages beyond page 1. Edited passages use the Quran Reader chapter catalogue to check the aayah numbers.
 
 The database checks each new passage against the selected edition. Foundation saves require the corresponding page in the [published database edition](../../docs/database/README.md#hifz-revision-planner). A local page-one preview alone cannot verify a save.
 

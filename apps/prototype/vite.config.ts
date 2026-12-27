@@ -41,7 +41,7 @@ function escapePolicyText(text: string) {
 
 const policyContact = policyEffectiveDate ? getPolicyContact() : null
 
-if (process.env['VITE_QURAN_COM_MUSHAF_HOSTED_URL'] && !policyContact) {
+if (process.env['VITE_MUSHAF_READER_HOSTED_URL'] && !policyContact) {
   throw new Error('The hosted Mushaf requires the public Prototype policies')
 }
 
@@ -110,7 +110,7 @@ export default defineConfig({
           'hifz-revision-planner/index.html',
         ),
         studyLibrary: resolve(appRoot, 'study-library/index.html'),
-        mushaf: resolve(appRoot, 'mushaf/index.html'),
+        mushafReader: resolve(appRoot, 'mushaf-reader/index.html'),
         mushafExplorer: resolve(appRoot, 'mushaf-explorer/index.html'),
         quran: resolve(appRoot, 'quran/index.html'),
         signIn: resolve(appRoot, 'sign-in/index.html'),
@@ -146,7 +146,7 @@ export default defineConfig({
           environment: 'jsdom',
           include: [
             'src/**/*.test.{ts,tsx}',
-            'mushaf/**/*.test.{ts,tsx}',
+            'mushaf-reader/**/*.test.{ts,tsx}',
             'mushaf-explorer/**/*.test.{ts,tsx}',
             'quran-data-coverage/**/*.test.{ts,tsx}',
             'quran/**/*.test.{ts,tsx}',

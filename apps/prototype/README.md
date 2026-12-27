@@ -7,7 +7,7 @@ Run the Quran reading and study tools locally or add a route to the static site.
 | Walkthrough                                                    | Try it on your phone                                 | Developer reference                                                                  |
 | -------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | [Quran Translation & Grammar](quran/README.md)                 | Find a verse, read its translation and study a word. | [Reader](../../docs/prototype/reader.md)                                             |
-| [Page Reader](mushaf/README.md)                                | Read a printed page and identify a word.             | [Page assets](../../docs/prototype/mushaf.md)                                        |
+| [Mushaf Reader](mushaf-reader/README.md)                       | Read a printed page and identify a word.             | [Page assets](../../docs/prototype/mushaf.md)                                        |
 | [Mushaf Explorer](mushaf-explorer/README.md)                   | Read a translation and inspect its API response.     | [Explorer reads](../../docs/architecture/edge-function-contracts.md#mushaf-explorer) |
 | [Quran Vocabulary Tracker](quran-vocabulary-tracker/README.md) | Look up a word and review saved vocabulary.          | [Learning](../../docs/prototype/vocabulary.md)                                       |
 | [Hifz Revision Planner](hifz-revision-planner/README.md)       | Schedule a passage and record a reading.             | [Scheduling](../../docs/prototype/recitation.md)                                     |
@@ -44,9 +44,9 @@ The shared page menu opens `sign-in/` or `profile/`. Google and email return thr
 
 [Enable and verify deletion](../../docs/prototype/accounts.md#account-deletion) on an isolated test project. Only final confirmation can delete an account.
 
-## Page Reader
+## Mushaf Reader
 
-[Profile → Reading](../../docs/prototype/accounts.md#reading-preference) sets one preference for Page Reader, Study Library, Vocabulary and new Hifz Revision Planner pages. QUL 1405H is the default. Both QUL editions use bundled page and font pairs. [Regenerate QUL assets](../../docs/prototype/mushaf.md#prepare-qul-pages) when the edition changes.
+[Profile → Reading](../../docs/prototype/accounts.md#reading-preference) sets one preference for Mushaf Reader, Study Library, Vocabulary and new Hifz Revision Planner pages. QUL 1405H is the default. Both QUL editions use bundled page and font pairs. [Regenerate QUL assets](../../docs/prototype/mushaf.md#prepare-qul-pages) when the edition changes.
 
 ### Quran.com source
 

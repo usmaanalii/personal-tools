@@ -37,11 +37,19 @@ owners:
     edge: quran-reader
     release: pages
     history: "quran replaced by https://github.com/usmaanalii/personal-tools/issues/137 S7"
-  quran_com_mushaf:
+  mushaf_reader:
     kind: shared
     purpose: Retain and publish Quran.com editions independently of the single reader UI.
-    consumers: [Mushaf Reader, Mushaf sync workflow]
-    edge: quran-com-mushaf
+    consumers:
+      [
+        Mushaf Reader,
+        Mushaf Explorer,
+        Quran Vocabulary Tracker,
+        Hifz Revision Planner,
+        Study Library,
+        Mushaf sync workflow,
+      ]
+    edge: mushaf-reader
     release: pages
     history: "quran-mushaf replaced by https://github.com/usmaanalii/personal-tools/issues/137 S7"
     legacy:

@@ -18,7 +18,7 @@
   },
   "include": [
     "src",
-    "mushaf",
+    "mushaf-reader",
     "mushaf-explorer",
     "quran-data-coverage",
     "quran-vocabulary-tracker",

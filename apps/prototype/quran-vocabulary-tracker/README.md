@@ -4,7 +4,7 @@
 
 ## Read with your saved preference
 
-1. Open **Profile → Reading** to [save your choice](../mushaf/README.md#set-your-reading-preference) across readers.
+1. Open **Profile → Reading** to [save your choice](../mushaf-reader/README.md#set-your-reading-preference) across readers.
 2. Return to Vocabulary and tap a word. Your reading position stays on this device.
 
 ![Vocabulary controls on page 121](screenshots/1405h.png)

@@ -26,7 +26,7 @@
     "coverage:data": "node quran-reader/assets/scripts/quran-data/coverage-index.mjs quran-reader/coverage-data",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "check:deno": "deno check --frozen --config quran-reader/deno.json quran-reader/index.ts && deno check --frozen --config prototype-quran-vocabulary-tracker/deno.json prototype-quran-vocabulary-tracker/index.ts prototype-vocabulary-identities/preview.ts && deno check --frozen --config quran-com-mushaf/deno.json quran-com-mushaf/index.ts quran-com-mushaf/run.ts quran-com-mushaf/freshness.ts && deno check --frozen --config account-deletion/deno.json account-deletion/index.ts"
+    "check:deno": "deno check --frozen --config quran-reader/deno.json quran-reader/index.ts && deno check --frozen --config prototype-quran-vocabulary-tracker/deno.json prototype-quran-vocabulary-tracker/index.ts prototype-vocabulary-identities/preview.ts && deno check --frozen --config mushaf-reader/deno.json mushaf-reader/index.ts mushaf-reader/run.ts mushaf-reader/freshness.ts && deno check --frozen --config account-deletion/deno.json account-deletion/index.ts"
   },
   "devDependencies": {
     "@types/node": "26.6.6",

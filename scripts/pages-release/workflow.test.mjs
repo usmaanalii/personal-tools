@@ -82,19 +82,19 @@ test('enables hosted Mushaf build and checks only when main has a hosted URL', (
   const { jobs } = readReleaseWorkflow()
   const artifact = load(readFileSync(jobs.build.uses, 'utf8'))
   const build = artifact.jobs.prototype.steps.find(
-    ({ env }) => env?.VITE_QURAN_COM_MUSHAF_HOSTED_URL,
+    ({ env }) => env?.VITE_MUSHAF_READER_HOSTED_URL,
   )
   const hosted = jobs.verify.steps.find(({ run }) =>
     run?.endsWith(' pnpm test:pages'),
   )
 
   assert.equal(
-    build.env.VITE_QURAN_COM_MUSHAF_HOSTED_URL,
-    `\${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL || '' }}`,
+    build.env.VITE_MUSHAF_READER_HOSTED_URL,
+    `\${{ github.ref == 'refs/heads/main' && vars.MUSHAF_READER_HOSTED_URL || '' }}`,
   )
   assert.equal(
-    hosted.env.VITE_QURAN_COM_MUSHAF_HOSTED_URL,
-    `\${{ vars.QURAN_COM_MUSHAF_HOSTED_URL }}`,
+    hosted.env.VITE_MUSHAF_READER_HOSTED_URL,
+    `\${{ vars.MUSHAF_READER_HOSTED_URL }}`,
   )
 })
 
@@ -697,7 +697,7 @@ test('shared features and styles keep all suites even alongside a route change',
       ['apps/prototype/study-library/study-related.test.tsx', path],
       {
         existing: [
-          'apps/prototype/mushaf/search.test.tsx',
+          'apps/prototype/mushaf-reader/search.test.tsx',
           'apps/prototype/tests/prototypes/quran/recitation-calendar.e2e.ts',
         ],
       },

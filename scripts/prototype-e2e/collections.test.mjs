@@ -36,7 +36,7 @@ test('the manual check returns app-relative Vitest files and exact browser filte
 
   assert.ok(run.vitest.includes('study-library/study-related.test.tsx'))
   assert.ok(run.vitest.includes('quran/linked-questions.test.tsx'))
-  assert.ok(!run.vitest.some((file) => file.startsWith('mushaf/')))
+  assert.ok(!run.vitest.some((file) => file.startsWith('mushaf-reader/')))
   assert.ok(run.browser.some((filter) => new RegExp(filter).test(mistakes)))
   assert.ok(run.browser.some((filter) => new RegExp(filter).test(dictionary)))
   assert.ok(
@@ -78,7 +78,7 @@ test('shared study code and another route combine consumers once and exclude dep
     `${browser}recitation-calendar.e2e.ts`,
     `${browser}reader-deployment.e2e.ts`,
     'apps/prototype/tests/pages/catalogue.e2e.ts',
-    'apps/prototype/mushaf/search.test.ts',
+    'apps/prototype/mushaf-reader/search.test.ts',
   ]
 
   const plan = getPrototypeTests([feature, study, coverage], files)
@@ -129,7 +129,7 @@ test('an unassigned test anywhere in either suite prevents narrowing', () => {
 })
 
 test('a Mushaf change keeps both cross-route journeys and authentication without Reader-only specs', () => {
-  const layout = 'apps/prototype/mushaf/mushaf-reader.tsx'
+  const layout = 'apps/prototype/mushaf-reader/mushaf-reader.tsx'
   const auth = `${browser}reader-auth.e2e.ts`
   const calendar = `${browser}recitation-calendar.e2e.ts`
   const vocabulary = `${browser}vocabulary-layout.e2e.ts`
@@ -160,8 +160,8 @@ test('shared Mushaf features include indirect Reader use through study and exclu
 
   assert.deepEqual(plan.collections, [
     'hifz-revision-planner',
-    'mushaf',
     'mushaf-explorer',
+    'mushaf-reader',
     'quran',
     'quran-vocabulary-tracker',
     'study-library',
@@ -205,8 +205,8 @@ test('known documentation leaves the route scope intact but shared package chang
 
 test('the manual check rejects a wrong collection and a fallback caused by a missing route file', () => {
   assert.throws(
-    () => getCollectionRun(['quran/quran-reader.tsx'], 'mushaf'),
-    /Expected mushaf, selected quran/,
+    () => getCollectionRun(['quran/quran-reader.tsx'], 'mushaf-reader'),
+    /Expected mushaf-reader, selected quran/,
   )
   assert.throws(
     () => getCollectionRun(['quran/removed.tsx'], 'quran'),

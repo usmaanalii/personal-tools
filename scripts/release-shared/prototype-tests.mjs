@@ -6,7 +6,7 @@ const root = 'apps/prototype/'
 const browserRoot = `${root}tests/prototypes/`
 const routes = [
   'hifz-revision-planner',
-  'mushaf',
+  'mushaf-reader',
   'mushaf-explorer',
   'quran',
   'quran-data-coverage',
@@ -19,7 +19,10 @@ const mushafConsumers = routes.filter(
 )
 const journeys = new Map([
   ['quran/reader-auth.e2e.ts', routes],
-  ['quran/vocabulary-layout.e2e.ts', ['quran-vocabulary-tracker', 'mushaf']],
+  [
+    'quran/vocabulary-layout.e2e.ts',
+    ['quran-vocabulary-tracker', 'mushaf-reader'],
+  ],
   ['quran/study-mistakes.e2e.ts', ['study-library']],
   ['quran/dictionary-browser.e2e.ts', ['quran']],
   ['quran/expanded-dictionaries.e2e.ts', ['quran']],
@@ -35,7 +38,10 @@ const journeys = new Map([
   ['quran/vocabulary-library.e2e.ts', ['quran-vocabulary-tracker']],
   ['quran/vocabulary-search.e2e.ts', ['quran-vocabulary-tracker']],
   ['quran/vocabulary-touch.e2e.ts', ['quran-vocabulary-tracker']],
-  ['quran/recitation-calendar.e2e.ts', ['hifz-revision-planner', 'mushaf']],
+  [
+    'quran/recitation-calendar.e2e.ts',
+    ['hifz-revision-planner', 'mushaf-reader'],
+  ],
   ['quran/vocabulary.e2e.ts', ['quran-vocabulary-tracker']],
 ])
 

@@ -27,7 +27,7 @@ test('opens prototype documentation with working links to each app', async ({
   page,
 }) => {
   const destinations = [
-    ['Page Reader', 'mushaf', 'prototypes-page-reader'],
+    ['Mushaf Reader', 'mushaf-reader', 'prototypes-mushaf-reader'],
     ['Quran Translation & Grammar', 'quran', 'prototypes-quran-reader'],
     [
       'Qur’an data coverage',

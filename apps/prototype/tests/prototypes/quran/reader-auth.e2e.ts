@@ -105,7 +105,7 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
   await page.keyboard.press('Escape')
-  await page.getByRole('link', { name: /Page Reader/ }).click()
+  await page.getByRole('link', { name: /Mushaf Reader/ }).click()
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
 
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
@@ -234,7 +234,7 @@ test('stays on Sign in after cancellation and returns to the same page after ret
   baseURL,
 }) => {
   const callback = new URL('quran/', baseURL)
-  const reading = new URL('mushaf/?page=19', baseURL)
+  const reading = new URL('mushaf-reader/?page=19', baseURL)
   await mockQuranContent(page)
   await mockGoogleSignIn(page, callback.href, 'retry-fixture')
   callback.searchParams.set('error', 'access_denied')

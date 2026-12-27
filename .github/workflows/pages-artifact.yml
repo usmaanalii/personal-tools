@@ -59,7 +59,7 @@ jobs:
           VITE_ACCOUNT_DELETION_ENABLED: ${{ github.ref == 'refs/heads/main' && 'true' || 'false' }}
           VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE: ${{ github.ref == 'refs/heads/main' && (vars.PROTOTYPE_POLICY_EFFECTIVE_DATE || vars.PLAYGROUND_POLICY_EFFECTIVE_DATE) || '' }}
           PROTOTYPE_POLICY_CONTACT: ${{ secrets.prototype_policy_contact }}
-          VITE_QURAN_COM_MUSHAF_HOSTED_URL: ${{ github.ref == 'refs/heads/main' && vars.QURAN_COM_MUSHAF_HOSTED_URL || '' }}
+          VITE_MUSHAF_READER_HOSTED_URL: ${{ github.ref == 'refs/heads/main' && vars.MUSHAF_READER_HOSTED_URL || '' }}
       - id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

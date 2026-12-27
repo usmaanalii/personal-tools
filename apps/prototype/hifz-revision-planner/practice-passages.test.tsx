@@ -134,7 +134,7 @@ it('offers the assignment with a warning when one marked word cannot be located'
 
 it('uses the saved Foundation layout for a long aayah crossing two quarters', async () => {
   server.use(
-    http.get('*/mushaf/page-1.json', () =>
+    http.get('*/mushaf-reader/page-1.json', () =>
       HttpResponse.json(makePageOneResponse()),
     ),
   )

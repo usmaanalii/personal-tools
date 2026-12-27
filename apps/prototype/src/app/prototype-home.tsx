@@ -6,9 +6,9 @@ import { prototypeShellClassName } from './prototype-shell'
 const basePath = import.meta.env.BASE_URL
 const destinations = [
   {
-    path: 'mushaf/',
+    path: 'mushaf-reader/',
     logo: 'page',
-    title: 'Page Reader',
+    title: 'Mushaf Reader',
     description:
       'Read the Quran page by page and select a word to see its reference.',
   },

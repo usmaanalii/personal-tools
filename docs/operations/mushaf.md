@@ -1,10 +1,10 @@
 # Publish and refresh Quran.com Mushaf pages
 
-Use the [private sync workflow](../../.github/workflows/quran-mushaf-sync.yml) to publish the opening page or the full 604-page edition. The [read function](../../supabase/functions/quran-com-mushaf/) serves `/functions/v1/quran-com-mushaf/pages/<number>`. Keep raw data, credentials and checkpoints out of build artefacts and logs.
+Use the [private sync workflow](../../.github/workflows/quran-mushaf-sync.yml) to publish the opening page or the full 604-page edition. The [read function](../../supabase/functions/mushaf-reader/) serves `/functions/v1/mushaf-reader/pages/<number>`. Keep raw data, credentials and checkpoints out of build artefacts and logs.
 
 ## Bootstrap page 1
 
-The server-side [refresh module](../../supabase/functions/quran-com-mushaf/refresh.ts) builds the page-1 projection
+The server-side [refresh module](../../supabase/functions/mushaf-reader/refresh.ts) builds the page-1 projection
 and its checkpoint together. It uses Quran Foundation Content Sync with the
 production `content.quran.read` and `content.sync.read` scopes. QCF V2 layout
 comes from Mushaf 1, QPC Hafs Arabic from Mushaf 5, and canonical word
@@ -28,7 +28,7 @@ Run manually from `main` with the page-one setting. Verify the scheduled refresh
 
 ## Publish all 604 pages
 
-Apply the full-edition migration and deploy the `quran-com-mushaf` Edge Function
+Apply the full-edition migration and deploy the `mushaf-reader` Edge Function
 before switching the `quran-mushaf-sync-production` environment variable
 `MUSHAF_SYNC_EDITION` to `full`. The worker uses the same three Quran Foundation
 resources and server credentials. It validates all 604 pages and their canonical
@@ -45,7 +45,7 @@ select a word, then navigate to page 604 and reload it.
 [Prototype deployment settings](../prototype/mushaf.md#enable-the-hosted-edition)
 
 The full-edition endpoint returns the projection for one requested page under
-`/functions/v1/quran-com-mushaf/pages/<number>`. Its expected font digest comes from
+`/functions/v1/mushaf-reader/pages/<number>`. Its expected font digest comes from
 `qcf-v2-font-sha256.json` in page order. The digests were verified against the
 documented Quran Foundation WOFF2 files and the corresponding Content Sync glyphs.
 If a CDN font changes, verify the new font's glyph mappings against the current
@@ -70,6 +70,6 @@ available provider update or a labelled controlled mutation. GitHub can disable
 schedules on inactive public repositories, so workflow silence is insufficient
 evidence of freshness.
 
-Run `pnpm --filter edge-functions test quran-com-mushaf/tests` under Node 24 and `supabase test db` on a local migrated instance. For rollback to the [retired slug](https://github.com/usmaanalii/personal-tools/issues/137#issuecomment-7669537122), restore a compatible deployment before changing the Pages setting.
+Run `pnpm --filter edge-functions test mushaf-reader/tests` under Node 24 and `supabase test db` on a local migrated instance. For rollback to the [retired slug](https://github.com/usmaanalii/personal-tools/issues/137#issuecomment-7669537122), restore a compatible deployment before changing the Pages setting.
 
 [Bootstrap run](https://github.com/usmaanalii/personal-tools/actions/runs/48675213271) · [Recovery drill](https://github.com/usmaanalii/personal-tools/actions/runs/48675430106) · [Full-edition refresh](https://github.com/usmaanalii/personal-tools/actions/runs/48739361186) · [Pages verification](https://github.com/usmaanalii/personal-tools/actions/runs/48741163777/job/149836214614)

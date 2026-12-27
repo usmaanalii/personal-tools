@@ -124,8 +124,8 @@ def load_assets(client, secret):
             read, 'https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p1.woff2'
         )
         return {
-            'mushaf/page-1.json': ('application/json', page.result()),
-            'mushaf/page-1.woff2': ('font/woff2', font.result()),
+            'mushaf-reader/page-1.json': ('application/json', page.result()),
+            'mushaf-reader/page-1.woff2': ('font/woff2', font.result()),
         }
 
 
@@ -159,7 +159,7 @@ class PreviewHandler(SimpleHTTPRequestHandler):
 
 
 def main():
-    if not (DIST / 'mushaf/index.html').is_file():
+    if not (DIST / 'mushaf-reader/index.html').is_file():
         raise SystemExit('Build Prototype with pnpm --filter prototype build:preview.')
 
     client = os.environ.get('QF_PRODUCTION_CLIENT_ID')
@@ -186,7 +186,7 @@ def main():
         route = (
             'mushaf-explorer/'
             if '--explorer' in sys.argv
-            else 'mushaf/?source=quran-com'
+            else 'mushaf-reader/?source=quran-com'
         )
         print(
             f'Local preview: http://127.0.0.1:5186{PREFIX}{route}',

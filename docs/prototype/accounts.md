@@ -4,7 +4,7 @@ Set up Google and email sign-in for [Prototype](../../apps/prototype/README.md),
 
 ## Account menu
 
-Open **Menu** or **Page menu** for **Home** and **Sign in** or **Profile**. Phones open a bottom sheet and wide screens open a popover. Choose **Close** or press Escape to return focus to the button. Account pages offer Home only. In Page Reader, use **Show page controls**. In Quran Vocabulary Tracker, use **Show controls**. Storybook runs separately.
+Open **Menu** or **Page menu** for **Home** and **Sign in** or **Profile**. Phones open a bottom sheet and wide screens open a popover. Choose **Close** or press Escape to return focus to the button. Account pages offer Home only. In Mushaf Reader, use **Show page controls**. In Quran Vocabulary Tracker, use **Show controls**. Storybook runs separately.
 
 ## Reading preference
 
@@ -12,7 +12,7 @@ Sign in and open **Profile → Reading**. Choose QUL 1405H, QUL 1421H or Quran F
 
 The Supabase Auth user holds this display preference in `user_metadata.reading_edition`. The client checks the active account and the three supported values. This user-editable field has no role in authorisation. It follows the account across devices and is removed with the Auth user. No additional table or migration is required. A failed fetch offers **Retry**. A failed save keeps the selection available to retry.
 
-Page Reader, Vocabulary, Study Library and new Hifz Revision Planner entries use this preference. Existing saved locations retain their original references. [Configure full page coverage](mushaf.md#enable-the-hosted-edition) before publishing.
+Mushaf Reader, Vocabulary, Study Library and new Hifz Revision Planner entries use this preference. Existing saved locations retain their original references. [Configure full page coverage](mushaf.md#enable-the-hosted-edition) before publishing.
 
 ## Sign-in and callbacks
 

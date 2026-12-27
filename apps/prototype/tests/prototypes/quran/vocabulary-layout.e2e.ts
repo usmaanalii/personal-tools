@@ -71,7 +71,7 @@ test.describe('landscape reader', () => {
   })
 
   test('shows the opening page at more than 500px wide', async ({ page }) => {
-    await page.goto('mushaf/')
+    await page.goto('mushaf-reader/')
     const mushaf = page.getByRole('region', { name: 'Page 1' })
     await expect(mushaf.getByRole('button').first()).toBeVisible()
     const bounds = await mushaf.boundingBox()

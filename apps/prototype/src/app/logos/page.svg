@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-<title>Page Reader</title>
+<title>Mushaf Reader</title>
 <path fill="#14564C" d="M9 5H55V59H9Z"/>
 <path fill="none" stroke="#F5DE9C" stroke-width="2.5" d="M22 11H42Q42 17 49 18V46Q42 47 42 53H22Q22 47 15 46V18Q22 17 22 11Z"/>
 <path fill="#ECC270" d="M32 13L37 23H42V28L46 32L42 36V41H37L32 51L27 41H22V36L18 32L22 28V23H27Z"/>

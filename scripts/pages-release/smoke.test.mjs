@@ -220,10 +220,10 @@ test('fails Reader smoke when the retired v2 chapter catalogue still serves chap
 
 test('fails Mushaf smoke when the retired opening-page route still serves a payload', async (t) => {
   mockHostedResponsesAndGetRoutes(t, {
-    '/quran-com-mushaf/page-1': [200, { lines: [] }],
+    '/mushaf-reader/page-1': [200, { lines: [] }],
   })
 
-  await assert.rejects(verifyHostedFunction('quran-com-mushaf', publicUrl), {
+  await assert.rejects(verifyHostedFunction('mushaf-reader', publicUrl), {
     message: 'Hosted smoke failed: Retired Mushaf opening page',
   })
 })

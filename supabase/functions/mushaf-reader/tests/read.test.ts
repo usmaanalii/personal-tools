@@ -7,7 +7,7 @@ import { server } from '../../tests/server'
 
 const databaseUrl = 'https://db.example'
 const appOrigin = 'https://prototype.example'
-const base = 'https://edge.example/functions/v1/quran-com-mushaf'
+const base = 'https://edge.example/functions/v1/mushaf-reader'
 const endpoint = `${base}/pages/1`
 const store = `${databaseUrl}/rest/v1/rpc/quran_mushaf_read_page`
 
@@ -95,6 +95,24 @@ it('returns 503 instead of a late publication after the read deadline', async ()
     error: 'Mushaf page 1 is unavailable.',
   })
 })
+
+it.each(['quran-mushaf', 'quran-com-mushaf'])(
+  'returns 404 without redirecting numbered pages under the retired %s URL',
+  async (slug) => {
+    const { handle } = buildReadFixture()
+    const request = new Request(
+      `https://edge.example/functions/v1/${slug}/pages/1`,
+      {
+        headers: { Origin: appOrigin },
+      },
+    )
+
+    const response = await handle(request)
+
+    expect(response.status).toBe(404)
+    expect(response.headers.has('Location')).toBe(false)
+  },
+)
 
 it('returns 404 for the retired first-page path', async () => {
   const { handle, page } = buildReadFixture()

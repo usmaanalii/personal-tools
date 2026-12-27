@@ -28,7 +28,7 @@ test('publishes the nine Reader v3 reads and numbered Mushaf as the public API',
   const reader = '/functions/v1/quran-reader/v3'
 
   assert.deepEqual(Object.keys(paths).sort(), [
-    '/functions/v1/quran-com-mushaf/pages/{page}',
+    '/functions/v1/mushaf-reader/pages/{page}',
     `${reader}/chapters`,
     `${reader}/chapters/{chapter}/verses`,
     `${reader}/chapters/{chapter}/verses/{verse}/words/{position}`,
@@ -79,7 +79,7 @@ test('documents the verse page path coordinate and optional query parameters', (
 })
 
 test('documents only numbered Mushaf pages with page identity and font digest', () => {
-  const prefix = '/functions/v1/quran-com-mushaf'
+  const prefix = '/functions/v1/mushaf-reader'
 
   const { paths } = JSON.parse(generate('full'))
   const current = paths[`${prefix}/pages/{page}`]?.get

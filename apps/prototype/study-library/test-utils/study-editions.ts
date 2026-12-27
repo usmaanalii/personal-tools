@@ -16,7 +16,7 @@ export const editionFonts =
 
 export function serveStudyEditions() {
   mockPageFontAndGetRegistry()
-  vi.stubEnv('VITE_QURAN_COM_MUSHAF_HOSTED_URL', `${editionPages}/1`)
+  vi.stubEnv('VITE_MUSHAF_READER_HOSTED_URL', `${editionPages}/1`)
   const foundationFont = new Uint8Array(readFileSync('public/qul/p1.woff2'))
     .buffer
   server.use(

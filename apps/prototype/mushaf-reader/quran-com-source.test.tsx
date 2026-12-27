@@ -14,8 +14,10 @@ import {
 import MushafReader from './mushaf-reader'
 
 const getQuranComAssetUrl = (file: string) =>
-  new URL(`${import.meta.env.BASE_URL}mushaf/${file}`, window.location.origin)
-    .href
+  new URL(
+    `${import.meta.env.BASE_URL}mushaf-reader/${file}`,
+    window.location.origin,
+  ).href
 const pageFont = new Uint8Array(readFileSync('public/qul/p1.woff2')).buffer
 const fixtureFontDigest = 'OXTiLz6xtzuffE4RjZqRvcPGtei7xMUBuytA1xf/XGo='
 
@@ -57,7 +59,7 @@ function renderQuranComReader() {
   )
 }
 
-const editionApi = 'https://edge.example/functions/v1/quran-com-mushaf/pages'
+const editionApi = 'https://edge.example/functions/v1/mushaf-reader/pages'
 const editionFonts = 'https://verses.quran.foundation/fonts/quran/hafs/v2/woff2'
 
 function mockEditionAndSetLocation(
@@ -72,7 +74,7 @@ function mockEditionAndSetLocation(
 
   direct.searchParams.set('page', String(initialPage))
   window.history.replaceState(null, '', direct)
-  vi.stubEnv('VITE_QURAN_COM_MUSHAF_HOSTED_URL', `${editionApi}/1`)
+  vi.stubEnv('VITE_MUSHAF_READER_HOSTED_URL', `${editionApi}/1`)
   servePageOne(onTestFinished)
   onTestFinished(() => {
     canvas.mockRestore()
@@ -152,7 +154,7 @@ it('shows a load error when the hosted opening page returns 404', async ({
   const hostedUrl = `${editionApi}/1`
 
   servePageOne(onTestFinished)
-  vi.stubEnv('VITE_QURAN_COM_MUSHAF_HOSTED_URL', hostedUrl)
+  vi.stubEnv('VITE_MUSHAF_READER_HOSTED_URL', hostedUrl)
   onTestFinished(() => {
     vi.unstubAllEnvs()
   })

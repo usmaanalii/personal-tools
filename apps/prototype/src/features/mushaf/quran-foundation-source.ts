@@ -123,7 +123,7 @@ function parseEditionPage(payload: unknown, number: number) {
 }
 
 export function createQuranFoundationSource(
-  hostedUrl = import.meta.env.VITE_QURAN_COM_MUSHAF_HOSTED_URL,
+  hostedUrl = import.meta.env.VITE_MUSHAF_READER_HOSTED_URL,
   request: typeof fetch = globalThis.fetch,
 ): MushafSource & {
   loadLines: (
@@ -136,7 +136,7 @@ export function createQuranFoundationSource(
   ) => Promise<readonly MushafToken[]>
 } {
   const localDirectory = () =>
-    new URL(`${import.meta.env.BASE_URL}mushaf/`, window.location.origin)
+    new URL(`${import.meta.env.BASE_URL}mushaf-reader/`, window.location.origin)
   const pageCount = hostedUrl ? qcfV2PageCount : 1
 
   async function loadData(number: number, signal: AbortSignal) {

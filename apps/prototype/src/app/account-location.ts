@@ -15,7 +15,7 @@ const readerParams = new Map<string, readonly string[]>([
     `${base}quran-vocabulary-tracker/`,
     ['page', 'view', 'word', 'origin', 'layout', 'ayah', 'start'],
   ],
-  [`${base}mushaf/`, ['page']],
+  [`${base}mushaf-reader/`, ['page']],
   [`${base}mushaf-explorer/`, ['page']],
   [`${base}study-library/`, ['page', 'question', 'view']],
 ])

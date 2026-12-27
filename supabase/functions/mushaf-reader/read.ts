@@ -39,10 +39,9 @@ export function createMushafReadHandler(config: Config) {
     }
 
     const { pathname } = new URL(request.url)
-    const route =
-      /^\/(?:functions\/v1\/)?(?:quran-mushaf|quran-com-mushaf)(\/.*)$/.exec(
-        pathname,
-      )?.[1]
+    const route = /^\/(?:functions\/v1\/)?mushaf-reader(\/.*)$/.exec(
+      pathname,
+    )?.[1]
     const requestedPage = numberedPageRoute.exec(route ?? '')?.[1]
     const number = mushafPageNumberSchema.safeParse(Number(requestedPage)).data
 

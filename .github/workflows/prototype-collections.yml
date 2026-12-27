@@ -15,9 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - scenario: mushaf
-            changes: mushaf/mushaf-reader.tsx
-            expected: mushaf
+          - scenario: mushaf-reader
+            changes: mushaf-reader/mushaf-reader.tsx
+            expected: mushaf-reader
           - scenario: quran
             changes: quran/quran-reader.tsx
             expected: quran
@@ -38,10 +38,10 @@ jobs:
             expected: quran,quran-vocabulary-tracker,study-library
           - scenario: shared-mushaf
             changes: src/features/mushaf/edition-source.ts
-            expected: hifz-revision-planner,mushaf,quran,quran-vocabulary-tracker,study-library
+            expected: hifz-revision-planner,mushaf-explorer,mushaf-reader,quran,quran-vocabulary-tracker,study-library
           - scenario: mixed
-            changes: mushaf/mushaf-reader.tsx hifz-revision-planner/recitation-book.tsx
-            expected: hifz-revision-planner,mushaf
+            changes: mushaf-reader/mushaf-reader.tsx hifz-revision-planner/recitation-book.tsx
+            expected: hifz-revision-planner,mushaf-reader
           - scenario: full-fallback
             changes: src/app/app.tsx
             expected: Global or unmapped input.

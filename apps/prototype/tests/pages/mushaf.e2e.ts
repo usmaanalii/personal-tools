@@ -29,7 +29,7 @@ test.describe('touch navigation', () => {
       })
     }
 
-    await page.goto('./mushaf/?page=394')
+    await page.goto('./mushaf-reader/?page=394')
     const firstPage = page.getByRole('region', { name: 'Page 394' })
     const firstWord = firstPage.getByRole('button').first()
     await expect(firstWord).toBeVisible()
@@ -51,7 +51,7 @@ test.describe('touch navigation', () => {
       page.getByRole('region', { name: 'Selected word' }),
     ).toBeVisible()
 
-    await page.goto('./mushaf/?page=604')
+    await page.goto('./mushaf-reader/?page=604')
     await expect(page.getByRole('region', { name: 'Page 604' })).toBeVisible()
     await page.getByText('Show page controls', { exact: true }).tap()
     await swipe(50, 300, 650)
@@ -71,7 +71,7 @@ test('keeps the revealed toolbar inside the device safe area without moving the 
   const device = await page.context().newCDPSession(page)
   const insets = { top: 48, left: 32, right: 32, bottom: 24 }
   await device.send('Emulation.setSafeAreaInsetsOverride', { insets })
-  await page.goto('./mushaf/?page=19')
+  await page.goto('./mushaf-reader/?page=19')
   const reading = page.getByRole('region', { name: 'Page 19' })
   await expect(reading.getByRole('button').first()).toBeVisible()
   const before = await reading.boundingBox()
@@ -101,7 +101,7 @@ test('shows 16px text in a 44px page field on narrow screens', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 })
-  await page.goto('./mushaf/?page=19')
+  await page.goto('./mushaf-reader/?page=19')
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
 
   const field = page.getByRole('spinbutton', { name: 'Page number' })
@@ -116,7 +116,7 @@ test('keeps page arrows on one row and account and page targets at least 44 by 4
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 })
-  await page.goto('./mushaf/?page=19')
+  await page.goto('./mushaf-reader/?page=19')
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
 
   const previous = page.getByRole('button', { name: 'Previous page' })
@@ -143,7 +143,7 @@ test.describe('landscape Mushaf', () => {
   test.use({ viewport: { width: 844, height: 390 } })
 
   test('shows the controls hint before scrolling', async ({ page }) => {
-    await page.goto('./mushaf/?page=19')
+    await page.goto('./mushaf-reader/?page=19')
     await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
 
     await expect(
@@ -153,7 +153,7 @@ test.describe('landscape Mushaf', () => {
 
   test('opens controls from the hint on a wide screen', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 })
-    await page.goto('./mushaf/?page=19')
+    await page.goto('./mushaf-reader/?page=19')
     await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
 
     await page
@@ -166,7 +166,7 @@ test.describe('landscape Mushaf', () => {
   test('brings the last word into view on a page wider than 500px', async ({
     page,
   }) => {
-    await page.goto('./mushaf/?page=19')
+    await page.goto('./mushaf-reader/?page=19')
     const reading = page.getByRole('region', { name: 'Page 19' })
     await expect(reading.getByRole('button').first()).toBeVisible()
     const bounds = await reading.boundingBox()
@@ -184,7 +184,7 @@ test('keeps the whole reading page stationary in portrait', async ({
   for (const viewport of [{ width: 390, height: 700 }]) {
     await page.setViewportSize(viewport)
     for (const number of [1, 2, 9, 394, 604]) {
-      await page.goto(`./mushaf/?page=${number}`)
+      await page.goto(`./mushaf-reader/?page=${number}`)
       const reading = page.getByRole('region', {
         name: `Page ${number}`,
       })
@@ -234,8 +234,8 @@ test('returns focus after closing word details and keeps page 303 open on reload
   page,
 }) => {
   await page.goto('./')
-  await page.getByRole('link', { name: /Page Reader/ }).click()
-  await expect(page).toHaveURL(/\/personal-tools\/mushaf\/$/)
+  await page.getByRole('link', { name: /Mushaf Reader/ }).click()
+  await expect(page).toHaveURL(/\/personal-tools\/mushaf-reader\/$/)
 
   const opening = page.getByRole('region', {
     name: 'Page 1',

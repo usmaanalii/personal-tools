@@ -281,7 +281,7 @@ test('keeps a local screenshot visible at the last mark and clears it on cancel 
 
   const viewport = page.viewportSize()
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('./mushaf/?page=291')
+  await page.goto('./mushaf-reader/?page=291')
   const sheet = page.getByRole('region', { name: 'Page 291' })
   const words = sheet.getByRole('button')
   const refs = page291.lines.flatMap((line) =>
