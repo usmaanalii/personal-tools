@@ -6,7 +6,7 @@ export default defineConfig({
   testIgnore: '**/*-deployment.e2e.ts',
   fullyParallel: true,
   forbidOnly: true,
-  workers: 1,
+  workers: 2,
   reporter: [
     ['list'],
     ['html', { outputFolder: 'playwright-report', open: 'never' }],

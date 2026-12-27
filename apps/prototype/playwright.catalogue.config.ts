@@ -5,8 +5,9 @@ export default defineConfig({
   testDir: './tests/catalogue',
   testMatch: '**/*.e2e.ts',
   outputDir: 'catalogue-test-results',
+  fullyParallel: true,
   forbidOnly: true,
-  workers: 1,
+  workers: 2,
   reporter: 'list',
   use: {
     ...devices['Desktop Chrome'],
