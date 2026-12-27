@@ -38,7 +38,7 @@ async function painted(page) {
 
 async function ready(page, number) {
   await page
-    .getByRole('region', { name: `Mushaf page ${number}`, exact: true })
+    .getByRole('region', { name: `Page ${number}`, exact: true })
     .waitFor()
   await painted(page)
 }
@@ -107,7 +107,7 @@ async function measureRun(browser, base, number, trace) {
     const cls = await page.evaluate(() => window.mushafLayoutShift)
     const assets = await assetSizes(page, base)
     const words = page
-      .getByRole('region', { name: `Mushaf page ${number}`, exact: true })
+      .getByRole('region', { name: `Page ${number}`, exact: true })
       .getByRole('button')
     const count = await words.count()
     const taps = []
