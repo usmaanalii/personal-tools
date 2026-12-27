@@ -5,10 +5,12 @@ import type { BookPage } from './enrolment'
 import { buildSchedule, getCalendarDate } from './schedule'
 
 export const weights = { Green: 1.25, Yellow: 1.5, Red: 2 }
+export const grouping = z.enum(['Start event', 'Join previous'])
 
 export const currentMark = z.object({
   ref: wordReferenceSchema,
   kind: z.enum(categories),
+  grouping: grouping.optional(),
   history: z
     .custom<keyof typeof weights>(
       (value) => typeof value === 'string' && Object.hasOwn(weights, value),
@@ -18,16 +20,24 @@ export const currentMark = z.object({
 
 export type CurrentMark = z.infer<typeof currentMark>
 
-export function scoreMarks(marks: readonly CurrentMark[]) {
-  const sorted = [...marks].sort((a, b) =>
+export function sortMarks(marks: readonly CurrentMark[]) {
+  return [...marks].sort((a, b) =>
     a.ref.localeCompare(b.ref, 'en', { numeric: true }),
   )
-  const starts = sorted.flatMap(({ ref }, index) => {
+}
+
+export function scoreMarks(marks: readonly CurrentMark[]) {
+  const sorted = sortMarks(marks)
+  const starts = sorted.flatMap(({ ref, grouping }, index) => {
     const [chapter, verse, word] = ref.split(':')
     const previous = sorted[index - 1]?.ref
-    const adjacent = previous === `${chapter}:${verse}:${Number(word) - 1}`
+    const prefix = `${chapter}:${verse}:`
 
-    return previous === ref || adjacent ? [] : [index]
+    if (!previous?.startsWith(prefix)) return [index]
+    if (previous === ref || grouping === 'Join previous') return []
+    if (grouping === 'Start event') return [index]
+
+    return previous === prefix + (Number(word) - 1) ? [] : [index]
   })
   const runs = starts.map((start, index) => {
     const words = sorted.slice(start, starts[index + 1])

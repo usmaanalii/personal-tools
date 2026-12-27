@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { buildBookPage } from '@prototype/quran-hifz/test-utils/book-page'
 import { mockGoogleSignIn } from './sign-in-fixture'
+import page291 from '../../../public/qul-1405h/p291.json'
 
 const bookHeaders = {
   'Content-Range': '0-0/1',
@@ -217,4 +218,187 @@ test('hides the manual count when the word editor opens in the built ledger', as
     page.getByRole('textbox', { name: 'Word reference' }),
   ).toBeFocused()
   await expect(count).toBeHidden()
+})
+
+test('keeps a local screenshot visible at the last mark and clears it on cancel or navigation', async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-21T12:00:00'))
+  await mockGoogleSignIn(page, new URL('quran/', baseURL).href, 'marks-fixture')
+  const passage = buildBookPage({
+    edition: 'qul-1405h',
+    page: 291,
+    first_aayah: [17, 90],
+    last_aayah: [17, 95],
+  })
+
+  await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
+    route.fulfill({ headers: bookHeaders, json: [passage] }),
+  )
+
+  const viewport = page.viewportSize()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./mushaf/?page=291')
+  const sheet = page.getByRole('region', { name: 'Mushaf page 291' })
+  const words = sheet.getByRole('button')
+  const refs = page291.lines.flatMap((line) =>
+    line.tokens.map((token) => token.ref).filter(Boolean),
+  )
+
+  await expect(words).toHaveCount(refs.length)
+  await words.evaluateAll((elements, refs) => {
+    const colours = new Map([
+      ['17:90:1', '#d51932'],
+      ['17:91:4', '#875029'],
+      ['17:92:2', '#d51932'],
+      ['17:92:3', '#d51932'],
+      ['17:92:8', '#875029'],
+      ['17:93:2', '#d51932'],
+      ['17:93:16', '#d51932'],
+      ['17:94:7', '#875029'],
+      ['17:95:5', '#d51932'],
+    ])
+
+    elements.forEach((element, index) => {
+      const colour = colours.get(refs[index] ?? '') ?? 'black'
+
+      element.setAttribute('style', `color:${colour}`)
+    })
+  }, refs)
+
+  const buffer = await sheet.screenshot({
+    mask: [sheet.getByText('291', { exact: true })],
+    maskColor: 'white',
+  })
+
+  if (viewport) await page.setViewportSize(viewport)
+
+  await openSignedInBook(page)
+  await page.getByRole('button', { name: 'Mark words' }).click()
+  const file = { name: 'synthetic.png', mimeType: 'image/png', buffer }
+  const picker = page.getByLabel('Screenshot', { exact: true })
+  await picker.setInputFiles(file)
+
+  await expect(page.getByText(/Page number unclear/)).toBeVisible()
+  await page.getByRole('button', { name: 'Use page 291' }).click()
+  await expect(page.getByText('Count 8 · Score 8')).toBeVisible()
+  await expect(page.getByLabel('Mark 17:92:8')).toHaveValue('Peek')
+  await expect(page.getByText('17:92 · 2 events')).toBeVisible()
+  const preview = page.getByRole('img', { name: 'Screenshot preview' })
+  const last = page.getByLabel('Mark 17:95:5')
+  await last.focus()
+
+  await expect(last).toBeInViewport()
+  await expect(preview).toBeInViewport()
+  const imagePanel = page.getByRole('region', { name: 'Scroll screenshot' })
+  await expect(imagePanel).toBeInViewport()
+  await imagePanel.press('End')
+
+  await expect
+    .poll(() => imagePanel.evaluate((panel) => panel.scrollTop))
+    .toBeGreaterThan(0)
+  await expect(last).toBeInViewport()
+  const audit = await new AxeBuilder({ page }).include('main').analyze()
+
+  expect(audit.violations).toEqual([])
+  await page.getByRole('button', { name: 'Cancel review' }).click()
+
+  await expect(preview).toHaveCount(0)
+  await expect(page.getByLabel(/Mistakes for/)).toBeFocused()
+
+  await page.getByRole('button', { name: 'Mark words' }).click()
+  await picker.setInputFiles(file)
+  await expect(preview).toBeVisible()
+  await picker.setInputFiles({
+    name: 'broken.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('broken'),
+  })
+
+  await expect(page.getByText(/Cannot read this image/)).toBeVisible()
+  await expect(preview).toHaveCount(0)
+
+  await picker.setInputFiles(file)
+  await expect(preview).toBeVisible()
+  await page.getByRole('button', { name: 'Progression' }).click()
+  await page.getByRole('button', { name: 'Today', exact: true }).click()
+
+  await expect(preview).toHaveCount(0)
+})
+
+test('rejects a mismatched screenshot, sends only the manual reading and clears the image on a failed save', async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-21T12:00:00'))
+  await mockGoogleSignIn(page, new URL('quran/', baseURL).href, 'marks-fixture')
+  const passage = buildBookPage({ edition: 'qul-1405h' })
+  const submissions: unknown[] = []
+
+  await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
+    route.fulfill({ headers: bookHeaders, json: [passage] }),
+  )
+  await page.route('**/rest/v1/prototype_hifz_completions', (route) => {
+    submissions.push(route.request().postDataJSON())
+
+    return route.fulfill({ status: 503 })
+  })
+
+  await openSignedInBook(page)
+  await page.getByRole('button', { name: 'Mark words' }).click()
+  const screenshot = page.getByLabel('Screenshot', { exact: true })
+  const encoded = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 590
+    canvas.height = 1280
+    const context = canvas.getContext('2d')
+
+    if (!context) throw new Error('Missing canvas')
+
+    context.fillStyle = 'white'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    context.fillStyle = 'black'
+    context.font = '20px Arial'
+    context.fillText('604', 32, 1176)
+
+    return canvas.toDataURL().split(',')[1] ?? ''
+  })
+
+  await screenshot.setInputFiles({
+    name: 'wrong.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(encoded, 'base64'),
+  })
+
+  await expect(
+    page.getByText(/Screenshot shows page 604.*Choose page 2/),
+  ).toBeVisible()
+  const preview = page.getByRole('img', { name: 'Screenshot preview' })
+  await expect(preview).toBeVisible()
+
+  await page.getByLabel('Word reference').fill('2:2:1')
+  await page.getByRole('button', { name: 'Add mark' }).click()
+
+  expect(submissions).toEqual([])
+
+  await page.getByRole('button', { name: /Complete/ }).click()
+
+  await expect(page.getByRole('button', { name: /Retry save/ })).toBeVisible()
+  await expect(page.getByText('Count 1 · Score 1')).toBeVisible()
+  await expect(preview).toHaveCount(0)
+  expect(submissions).toEqual([
+    {
+      edition: passage.edition,
+      page: passage.page,
+      first_aayah: passage.first_aayah,
+      last_aayah: passage.last_aayah,
+      start_date: passage.start_date,
+      scheduled_date: '2026-12-21',
+      completed_date: '2026-12-21',
+      user_id: expect.any(String),
+      mistakes: 1,
+      marks: [{ ref: '2:2:1', kind: 'Mistake' }],
+    },
+  ])
 })

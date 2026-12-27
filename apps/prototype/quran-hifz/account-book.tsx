@@ -1,6 +1,6 @@
 import { Icon } from '@scratch-pages/ui'
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { Activity, useLayoutEffect, useRef, useState } from 'react'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { WeeklyCalendar } from './calendar/weekly-calendar'
 import { Progression } from './calendar/progression'
@@ -147,7 +147,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
         />
       )}
 
-      <div hidden={view !== 'Today'}>
+      <Activity mode={view === 'Today' ? 'visible' : 'hidden'}>
         {selected && (
           <WeeklyCalendar
             pages={pages}
@@ -167,7 +167,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
         >
           <Icon name="add" /> New page
         </button>
-      </div>
+      </Activity>
     </>
   )
 }
