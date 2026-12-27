@@ -48,7 +48,7 @@ export function ReaderLoading({
         busy={!failure}
         header={
           <h1 className="m-0 font-ui-heading text-xl font-semibold">
-            Quran reader
+            Quran Translation &amp; Grammar
           </h1>
         }
       >

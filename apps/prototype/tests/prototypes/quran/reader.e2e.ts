@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { mockQuranContent } from './content-fixture'
 
-test('opens the Quran reader from the homepage by keyboard', async ({
+test('opens Quran Translation & Grammar from the homepage by keyboard', async ({
   page,
 }) => {
   await mockQuranContent(page)
@@ -38,13 +38,24 @@ test('opens the Quran reader from the homepage by keyboard', async ({
   ).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(pageMenu).toBeFocused()
-  await page.keyboard.press('Tab')
-  await expect(page.getByRole('link', { name: /Page Reader/i })).toBeFocused()
-  await page.keyboard.press('Tab')
-  await expect(page.getByRole('link', { name: /Quran reader/i })).toBeFocused()
+
+  const prototypes = page.getByRole('navigation', { name: 'Prototypes' })
+  const reader = prototypes.getByRole('link', {
+    name: /^Quran Translation & Grammar /,
+  })
+
+  for (const link of await prototypes.getByRole('link').all()) {
+    await page.keyboard.press('Tab')
+    await expect(link).toBeFocused()
+
+    if (await link.and(reader).count()) break
+  }
+
+  await expect(reader).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { name: 'Al-Fātiḥah' })).toBeVisible()
   await expect(page).toHaveURL(/\/quran\/$/)
+  await expect(page).toHaveTitle('Quran Translation & Grammar')
   await expect(page.getByRole('article').first()).toBeVisible()
   await page.reload()
   await expect(page.getByRole('article').first()).toBeVisible()

@@ -190,7 +190,9 @@ describe('Loading chapters and verses', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Quran content is not configured yet.',
     )
-    expect(screen.getByRole('heading', { name: 'Quran reader' })).toBeVisible()
+    expect(
+      screen.getByRole('heading', { name: 'Quran Translation & Grammar' }),
+    ).toBeVisible()
     const reading = screen.getByRole('region', { name: 'Current chapter' })
     expect(reading).toHaveAttribute('aria-busy', 'false')
     expect(screen.queryByText(/private server detail/)).not.toBeInTheDocument()

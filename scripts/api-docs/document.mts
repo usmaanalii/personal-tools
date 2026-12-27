@@ -2,7 +2,7 @@ import { METHODS } from 'node:http'
 import { createDocument, type oas31 } from 'zod-openapi'
 import { mushafPaths } from './mushaf.mts'
 import { assertOperationCoverage } from './operation-coverage.mts'
-import { readerReferencePaths } from './quran-reader.mts'
+import { readerReferencePaths, readerTag } from './quran-reader.mts'
 import { signedInPaths } from './signed-in.mts'
 
 export function buildOpenApiDocument(
@@ -30,7 +30,7 @@ export function buildOpenApiDocument(
           : localDescription,
     },
     tags: [
-      { name: 'Quran Reader', description: 'Shared Quran reading and search' },
+      { name: readerTag, description: 'Shared Quran reading and search' },
       {
         name: 'Dictionaries',
         description: 'Shared dictionary and coverage lookups',

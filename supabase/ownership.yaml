@@ -32,7 +32,8 @@ owners:
   quran_reader:
     kind: shared
     purpose: Compose chapters, search and lexical content.
-    consumers: [Quran reader, Quran data coverage, Next connection demo]
+    consumers:
+      [Quran Translation & Grammar, Quran data coverage, Next connection demo]
     edge: quran-reader
     release: pages
     history: "quran replaced by https://github.com/usmaanalii/personal-tools/issues/137 S7"

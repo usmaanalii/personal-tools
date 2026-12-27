@@ -2,7 +2,7 @@
 
 Choose an operation and check its access rules, pagination and failure responses. Use [OpenAPI](../../supabase/functions/README.md#openapi-catalogue) for exact request and response schemas. See [the migration baseline](edge-function-baseline.md) for earlier consumers and measurements.
 
-- [Quran Reader v3](#quran-reader-v3) serves public text, search and word study.
+- [Quran Translation & Grammar](#quran-reader-v3) uses the shared `quran-reader/v3` service for public text, search and word study.
 - [Learning v1](#prototype-learned-vocabulary-v1) stores a signed-in reader's known words.
 - [Account deletion v1](#account-deletion-v1) handles proof and confirmation.
 - [Mushaf and migration](#mushaf-and-migration) covers printed pages and retired routes.

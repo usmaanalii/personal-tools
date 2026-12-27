@@ -12,9 +12,9 @@ const destinations = [
   },
   {
     path: 'quran/',
-    title: 'Quran reader',
+    title: 'Quran Translation & Grammar',
     description:
-      'Browse chapters and read verses with their English translation.',
+      'Read English translations and explore the grammar of individual Arabic words.',
   },
   {
     path: 'quran-vocabulary/',

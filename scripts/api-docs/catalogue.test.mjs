@@ -144,7 +144,7 @@ test('includes only versioned signed-in operations in the full catalogue', () =>
   assert.equal(candidate.components?.securitySchemes?.userBearer, undefined)
 })
 
-test('exports only the selected chapter read without unused tags or authentication', async () => {
+test('exports the selected chapter read under Quran Translation & Grammar without authentication', async () => {
   const path = '/functions/v1/quran-reader/v3/chapters'
   const full = JSON.parse(generate('full'))
   const chapter = full.paths[path].get
@@ -153,6 +153,7 @@ test('exports only the selected chapter read without unused tags or authenticati
   const document = JSON.parse(source)
 
   assert.deepEqual(document.paths, { [path]: { get: chapter } })
+  assert.deepEqual(chapter.tags, ['Quran Translation & Grammar'])
   assert.deepEqual(
     document.tags.map(({ name }) => name),
     chapter.tags,

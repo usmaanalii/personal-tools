@@ -1,12 +1,17 @@
 import { expect, test } from '../infrastructure/accessibility'
 
-test('opens both public policies and reloads them under the Pages prefix', async ({
+test('reloads both public policies with links to Quran Translation & Grammar under the Pages prefix', async ({
   page,
   expectNoAxeViolations,
 }) => {
   test.skip(!process.env['VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE'])
 
   await page.setViewportSize({ width: 390, height: 844 })
+  const readerLink = page.getByRole('link', {
+    name: 'Quran Translation & Grammar',
+    exact: true,
+  })
+
   await page.goto('./')
   await page.getByRole('link', { name: 'Privacy Policy' }).click()
   await expect(page).toHaveURL(/\/privacy\/$/)
@@ -14,6 +19,7 @@ test('opens both public policies and reloads them under the Pages prefix', async
   await expect(
     page.getByRole('heading', { name: 'Privacy Policy' }),
   ).toBeVisible()
+  await expect.soft(readerLink).toHaveAttribute('href', '../quran/')
   const title = await page
     .getByRole('heading', { name: 'Privacy Policy' })
     .boundingBox()
@@ -38,6 +44,7 @@ test('opens both public policies and reloads them under the Pages prefix', async
   await expect(
     page.getByRole('heading', { name: 'Terms of Use' }),
   ).toBeVisible()
+  await expect(readerLink).toHaveAttribute('href', '../quran/')
   await page.getByRole('button', { name: 'Page menu' }).click()
   await expect(
     page.getByRole('dialog').getByRole('link', { name: 'Home' }),

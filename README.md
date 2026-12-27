@@ -4,7 +4,7 @@
 
 ### Quran tools
 
-- [Quran reader](https://usmaanalii.github.io/personal-tools/quran/) — Search by reference or text and inspect individual words.
+- [Quran Translation & Grammar](https://usmaanalii.github.io/personal-tools/quran/) — Read English translations and explore Arabic grammar.
 - [Page Reader](https://usmaanalii.github.io/personal-tools/mushaf/) — Read a printed page and select a word to see its reference.
 - [Quran vocabulary](https://usmaanalii.github.io/personal-tools/quran-vocabulary/) — Learn and track Quranic vocabulary (QA preview).
 - [Recitation Book](https://usmaanalii.github.io/personal-tools/quran-hifz/) — Track memorisation and revision.

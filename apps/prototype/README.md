@@ -6,7 +6,7 @@ Run the Quran reading and study tools locally or add a route to the static site.
 
 | Walkthrough                                    | Try it on your phone                                 | Developer reference                                         |
 | ---------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------- |
-| [Quran reader](quran/README.md)                | Find a verse, read its translation and study a word. | [Reader](../../docs/prototype/reader.md)                    |
+| [Quran Translation & Grammar](quran/README.md) | Find a verse, read its translation and study a word. | [Reader](../../docs/prototype/reader.md)                    |
 | [Page Reader](mushaf/README.md)                | Read a printed page and identify a word.             | [Page assets](../../docs/prototype/mushaf.md)               |
 | [Quran Vocabulary](quran-vocabulary/README.md) | Look up a word and review saved vocabulary.          | [Learning](../../docs/prototype/vocabulary.md)              |
 | [Recitation Book](quran-hifz/README.md)        | Schedule a passage and record a reading.             | [Scheduling](../../docs/prototype/recitation.md)            |
@@ -31,7 +31,7 @@ When a mobile journey changes, repeat it on the current build and update the rou
 
 Use the [Reader and Learning clients](../../docs/prototype/reader.md#call-the-api) for public content and private learning. For server configuration, see [Reader credentials](../../supabase/functions/quran-reader/README.md#production-access) and [Learning storage and feature flag](../../docs/architecture/quran-vocabulary-identities.md#local-and-hosted-setup).
 
-## Quran reader sign-in
+## Quran Translation & Grammar sign-in
 
 The shared page menu opens `sign-in/` or `profile/`. Google and email return through `quran/`. [Configure callbacks and test sessions](../../docs/prototype/accounts.md).
 

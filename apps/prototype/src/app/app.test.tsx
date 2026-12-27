@@ -110,13 +110,15 @@ describe('Prototype navigation', () => {
     )
   })
 
-  it('shows the Quran reader page menu while loading and reveals its account links', async () => {
+  it('shows the Quran Translation & Grammar menu while loading and reveals its account links', async () => {
     renderAtPath('/personal-tools/quran/')
 
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Loading Quran reader…',
+      'Loading Quran Translation & Grammar…',
     )
-    expect(screen.getByRole('heading', { name: 'Quran reader' })).toBeVisible()
+    expect(
+      screen.getByRole('heading', { name: 'Quran Translation & Grammar' }),
+    ).toBeVisible()
     expect(
       screen.getByRole('region', { name: 'Current chapter' }),
     ).toHaveAttribute('aria-busy', 'true')
@@ -125,7 +127,9 @@ describe('Prototype navigation', () => {
     expect(
       await screen.findByRole('heading', { name: 'Al-Fātiḥah' }),
     ).toBeVisible()
-    expect(screen.queryByText('Loading Quran reader…')).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('Loading Quran Translation & Grammar…'),
+    ).not.toBeInTheDocument()
     const controls = screen.getByRole('navigation', { name: 'Reader controls' })
 
     await userEvent.click(

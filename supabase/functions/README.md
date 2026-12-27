@@ -21,7 +21,7 @@ pnpm --silent api:spec full > dist/openapi-local/full.openapi.json
 pnpm --silent api:spec public-candidate > dist/openapi-local/public-candidate.openapi.json
 ```
 
-Keep the full document local. The public reference contains the seven Quran Reader v3 reads and numbered Quran.com Mushaf pages approved in [#203](https://github.com/usmaanalii/personal-tools/issues/203). These reads require an approved browser origin. The Reader chapter catalogue also accepts server GET requests without an `Origin` header.
+Keep the full document local. The public reference groups the seven `quran-reader/v3` reads under **Quran Translation & Grammar**. It also lists numbered Quran.com Mushaf pages. [#203](https://github.com/usmaanalii/personal-tools/issues/203) covers both groups. These reads require an approved browser origin. The chapter catalogue also accepts server GET requests without an `Origin` header.
 
 [Supabase configuration](../config.toml) and function entry points determine the active operations. Exclude refresh jobs, local previews, database calls and CORS preflight. Use shared Zod schemas and document constraints such as matching continuations in operation descriptions.
 

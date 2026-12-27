@@ -1,6 +1,6 @@
-# Quran reader
+# Quran Translation & Grammar
 
-[Open the Quran reader](https://usmaanalii.github.io/personal-tools/quran/) to find a verse, read its translation and study individual words. You can use all three without signing in.
+[Open Quran Translation & Grammar](https://usmaanalii.github.io/personal-tools/quran/) to find a verse, read its translation and study individual words. You can use all three without signing in.
 
 ## Open a chapter
 

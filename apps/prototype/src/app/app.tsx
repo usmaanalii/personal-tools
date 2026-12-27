@@ -396,7 +396,10 @@ function PrototypeRoute({
     return (
       <Suspense
         fallback={
-          <ReaderLoading message="Loading Quran reader…" toolbar={toolbar} />
+          <ReaderLoading
+            message="Loading Quran Translation & Grammar…"
+            toolbar={toolbar}
+          />
         }
       >
         <QuranReader toolbar={toolbar} />

@@ -1,4 +1,6 @@
-# Quran Reader function
+# Quran Translation & Grammar
+
+The `quran-reader` function also serves the data coverage tool and the Next connection demo. Keep its route stable for all three clients.
 
 Serve public chapters, verses, word details and search through `/functions/v1/quran-reader/v3`. Quran Foundation supplies live content. [Corpus, Lane and Mufradāt](assets/data/) supply local enrichment. Standalone dictionary and coverage reads work without provider credentials. No database, service role or reader session is required.
 

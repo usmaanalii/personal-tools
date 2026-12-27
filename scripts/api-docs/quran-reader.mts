@@ -42,7 +42,7 @@ import {
   wordOccurrencePath,
 } from '../../supabase/functions/quran-reader/routes.ts'
 
-const tag = 'Quran Reader'
+export const readerTag = 'Quran Translation & Grammar'
 const dictionaryTag = 'Dictionaries'
 
 function describeOrigin(path: string) {
@@ -62,7 +62,7 @@ const verseCoordinates =
   'Use decimal integers without a leading zero, sign or whitespace.'
 function readerGet({
   responses,
-  tags = [tag],
+  tags = [readerTag],
   ...operation
 }: ZodOpenApiOperationObject) {
   return {
@@ -231,7 +231,7 @@ export const readerReferencePaths = {
   [`/functions/v1/quran-reader/${laneCollectionPath}`]: readerV3Get({
     operationId: 'listLaneEntriesV3',
     summary: 'List exact matches from Lane’s Arabic-English Lexicon',
-    tags: [tag, dictionaryTag],
+    tags: [readerTag, dictionaryTag],
     description: `${describeOrigin(laneCollectionPath)} ${queryRules} Supply a root, lemma or both. Each page has up to 12 indexed entries with stable identity and lookup provenance. Entry IDs support recovery across partial failures. A cursor is tied to its lookup and revision.`,
     requestParams: { query: LanePageRequestSchema },
     responses: { 200: jsonResponse('Lane collection', LaneCollectionSchema) },
@@ -239,7 +239,7 @@ export const readerReferencePaths = {
   [`/functions/v1/quran-reader/${mufradatCollectionPath}`]: readerV3Get({
     operationId: 'listMufradatEntriesV3',
     summary: 'List exact matches from Al-Mufradāt',
-    tags: [tag, dictionaryTag],
+    tags: [readerTag, dictionaryTag],
     description: `${describeOrigin(mufradatCollectionPath)} ${queryRules} Supply a root, lemma or both. Each page has up to four articles in source order. A cursor is tied to its lookup and revision.`,
     requestParams: { query: MufradatPageRequestSchema },
     responses: {

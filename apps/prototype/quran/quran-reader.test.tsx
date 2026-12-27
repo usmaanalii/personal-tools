@@ -42,7 +42,9 @@ it('marks the verses as busy while the chapter list loads', async ({
     'role',
     'status',
   )
-  expect(screen.getByRole('heading', { name: 'Quran reader' })).toBeVisible()
+  expect(
+    screen.getByRole('heading', { name: 'Quran Translation & Grammar' }),
+  ).toBeVisible()
   expect(screen.getByRole('region', { name: 'Sources' })).toBeVisible()
   const reading = screen.getByRole('region', { name: 'Current chapter' })
   expect(reading).toHaveAttribute('aria-busy', 'true')

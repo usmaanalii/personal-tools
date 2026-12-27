@@ -1,4 +1,4 @@
-# Quran reader and data coverage
+# Quran Translation & Grammar and data coverage
 
 [Run Prototype](../../apps/prototype/README.md#development) and open `quran/` to read or search the Quran with M.A.S. Abdel Haleem’s English translation. For a source lookup without a reading session, use [Data Coverage](#data-coverage).
 
