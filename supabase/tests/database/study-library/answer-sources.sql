@@ -53,7 +53,7 @@ select throws_ok(
        answer_support, '{sources,1,url}', '"javascript:alert(1)"'
      ) $$,
   '23514', null,
-  'A stored citation cannot use an executable URL'
+  'The database rejects a JavaScript URL in a web citation'
 );
 
 create temporary table previous_answer_revision as
@@ -67,7 +67,7 @@ select is_empty(
      )
      where answer_revision = (select answer_revision from previous_answer_revision)
      returning id $$,
-  'A source check submitted for a superseded answer revision cannot change the current answer'
+  'A source check for a superseded answer revision updates no rows'
 );
 
 select * from finish();

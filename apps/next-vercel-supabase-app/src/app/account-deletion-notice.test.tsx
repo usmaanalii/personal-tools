@@ -12,7 +12,7 @@ it.each([
     'Too many verification attempts. Wait before requesting a new link from Profile.',
   ],
 ])(
-  'shows recovery advice for a %s deletion callback',
+  'shows recovery advice when the deletion callback is %s',
   async (deletion, message) => {
     vi.stubEnv('ACCOUNT_DELETION_ENABLED', 'true')
     const searchParams = Promise.resolve({ deletion })

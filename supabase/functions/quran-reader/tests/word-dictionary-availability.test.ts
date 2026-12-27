@@ -149,7 +149,7 @@ it('reports multiple Lane matches and missing Mufradat coverage for an empty lem
   ).toEqual({ corpus: 'lexical', lane: 'multiple', mufradat: 'missing' })
 })
 
-it('reports one indexed entry when repeated stems select the same article', async () => {
+it('marks Lane’s as indexed when repeated stems select the same article', async () => {
   const chapter = importCorpus(
     '(1:1:1:1)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw\n(1:1:1:2)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw',
   ).chapters['1']

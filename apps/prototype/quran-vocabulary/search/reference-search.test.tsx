@@ -12,7 +12,7 @@ import {
 
 afterEach(() => window.history.replaceState({}, '', '/'))
 
-test('marks the matching aayah number and leaves its words unselected', async () => {
+test('marks the matching aayah number and leaves the first word unselected', async () => {
   mockVocabularyPage({ meanings: {} })
   window.history.replaceState(
     {},

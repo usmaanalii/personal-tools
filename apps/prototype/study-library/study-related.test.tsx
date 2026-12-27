@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
@@ -56,9 +56,10 @@ it('keeps search focused during comparison and restores Save question on return 
   expect(search).toHaveFocus()
 
   await user.click(screen.getByRole('button', { name: 'Return to draft' }))
-  await new Promise(requestAnimationFrame)
 
-  expect(screen.getByRole('button', { name: 'Save question' })).toHaveFocus()
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Save question' })).toHaveFocus(),
+  )
 })
 
 it('focuses related questions and saves the draft as a follow-up after visiting a match', async () => {
@@ -100,9 +101,10 @@ it('focuses related questions and saves the draft as a follow-up after visiting 
     name: 'Related questions',
   })
 
-  await new Promise(requestAnimationFrame)
+  await waitFor(() =>
+    expect(within(matches).getByRole('heading')).toHaveFocus(),
+  )
 
-  expect(within(matches).getByRole('heading')).toHaveFocus()
   expect(within(matches).getByText(parent.display_title)).toBeVisible()
   expect(
     within(matches).getByText(/Matching phrase.*the first pair/iu),

@@ -190,7 +190,7 @@ test('sets the search field’s text direction to automatic for Arabic input', a
   expect(input).toHaveAttribute('dir', 'auto')
 })
 
-test('links an Arabic search result to its aayah', async () => {
+test('shows Arabic text in the result link and sets language=arabic in the URL', async () => {
   server.use(
     http.get(searchEndpoint, ({ request }) => {
       const params = new URL(request.url).searchParams

@@ -34,7 +34,7 @@ it('builds direct policy routes with the configured contact rendered as text', a
   expect(privacy).toContain('mailto:test@example.org')
 })
 
-it('publishes only current reader, study, account and coverage pages by default', async () => {
+it('builds the default set of 12 HTML entry points without the policy pages', async () => {
   const outDir = await mkdtemp(join(tmpdir(), 'prototype-routes-'))
   onTestFinished(() => rm(outDir, { recursive: true, force: true }))
 

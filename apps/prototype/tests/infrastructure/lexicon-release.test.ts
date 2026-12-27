@@ -127,7 +127,7 @@ it('reports dictionary overlap for every source word separately from occurrence-
   }
 }, 30_000)
 
-it('selects expanded dictionary assets without audit reports in quran-reader config', async () => {
+it('selects dictionary assets under 15 MB without coverage reports for quran-reader', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'lexicon-release-'))
   try {
     const lane = join(directory, 'functions/quran-reader/lane-data')

@@ -156,7 +156,7 @@ it('rejects a request outside the configured Prototype origins', async () => {
   expect(response.headers.has('Access-Control-Allow-Origin')).toBe(false)
 })
 
-it('returns unavailable when storage supplies a different numbered page', async () => {
+it('returns 503 with the requested page number when storage supplies a different page', async () => {
   const { handle, page } = buildReadFixture()
 
   server.use(
@@ -184,7 +184,7 @@ it('returns unavailable when storage supplies a different numbered page', async 
   })
 })
 
-it('returns an unavailable response when the retained page has been withdrawn', async () => {
+it('returns 503 with the page number when the retained page has been withdrawn', async () => {
   const { handle } = buildReadFixture()
   server.use(
     http.get(store, () =>
@@ -205,7 +205,7 @@ it('returns an unavailable response when the retained page has been withdrawn', 
   })
 })
 
-it('returns an unavailable response when a saved page reaches its sync deadline', async () => {
+it('returns 503 when a saved page reaches its sync deadline', async () => {
   const { handle, page } = buildReadFixture()
   const sevenDaysMs = 7 * 24 * 60 * 60 * 1000
   server.use(
@@ -252,7 +252,7 @@ it.each(['POST', 'OPTIONS'])(
   },
 )
 
-it('returns an unavailable response when the data store rejects the read', async () => {
+it('returns 503 when the data store rejects the read', async () => {
   const { handle } = buildReadFixture()
   server.use(http.get(store, () => new HttpResponse(null, { status: 503 })))
 

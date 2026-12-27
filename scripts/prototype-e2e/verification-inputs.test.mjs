@@ -171,7 +171,7 @@ for (const [scenario, paths, expected] of [
   ['unowned files', ['new-folder/tool.sh'], all],
   ['unavailable comparison', null, all],
 ]) {
-  test(`selects the expected verification for ${scenario}`, () => {
+  test(`selects ${expected.join(', ') || 'no checks'} for ${scenario}`, () => {
     assert.deepEqual(verificationPlan(paths).tasks, new Set(expected))
   })
 }

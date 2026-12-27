@@ -49,7 +49,7 @@ it('marks the verses as busy while the chapter list loads', async ({
   expect(within(reading).queryByRole('button')).not.toBeInTheDocument()
 })
 
-it('shows Search and Bookmarks as icons alongside labelled Read and Chapters destinations', async () => {
+it('shows text for Read and Chapters and no text for Search and Bookmarks', async () => {
   await renderReader()
 
   const controls = within(
@@ -81,7 +81,7 @@ it('opens Al-Baqarah at the beginning when selected in Chapters', async () => {
 })
 
 describe('Quran reader chapter search', () => {
-  it('shows Search chapters and Close search as icon buttons', async () => {
+  it('shows Search chapters and Close search buttons without text', async () => {
     const { user } = await renderReader()
     await user.click(screen.getByRole('button', { name: 'Chapters' }))
     const search = screen.getByRole('button', { name: 'Search chapters' })

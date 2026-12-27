@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { server } from '../../tests/server.ts'
 import { readMushafSyncAgeHours } from '../freshness.ts'
 
-it('reports a full-edition publication at the five-day alert threshold', async () => {
+it('rejects a full-edition publication as 120 hours old at the five-day threshold', async () => {
   const database = { url: 'https://database.example', serviceKey: 'test-key' }
   server.use(
     http.get(`${database.url}/rest/v1/quran_mushaf_edition`, ({ request }) => {

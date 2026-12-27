@@ -69,7 +69,7 @@ it('returns 403 without sending a magic link for a cross-origin request', async 
   expect(send).not.toHaveBeenCalled()
 })
 
-it('reports throttling without exposing the provider response or setting cookies', async () => {
+it('returns 429 with an empty body and no cookies when the provider throttles sign-in', async () => {
   vi.stubEnv('AUTH_ORIGIN', site)
   vi.stubEnv('SUPABASE_URL', provider)
   vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_fixture')
@@ -93,7 +93,7 @@ it('reports throttling without exposing the provider response or setting cookies
   expect(response.headers.getSetCookie()).toEqual([])
 })
 
-it('returns an expired email link to the account page with a safe recovery state', async () => {
+it('sets the account recovery URL with auth=link-expired for an expired email link', async () => {
   vi.stubEnv('AUTH_ORIGIN', site)
   const response = await callback(
     new NextRequest(

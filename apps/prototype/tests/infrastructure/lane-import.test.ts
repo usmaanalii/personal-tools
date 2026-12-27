@@ -48,7 +48,7 @@ async function readExpandedEntry(output: string, id: string) {
 }
 
 itWithExpandedLane(
-  'generates source-derived entries for the previously unsupported Quranic root نفق',
+  'indexes seven entries for نفق and includes content blocks for the first entry',
   async ({ output }) => {
     const index = LaneIndexSchema.parse(
       JSON.parse(await readFile(join(output, 'catalogue.json'), 'utf8')),

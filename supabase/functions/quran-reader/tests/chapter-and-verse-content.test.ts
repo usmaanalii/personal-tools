@@ -19,7 +19,7 @@ import {
 } from './test-utils/verse-word-requests'
 
 describe('Quran content proxy', () => {
-  it('rejects GET requests to the four retired Reader paths', async () => {
+  it('returns 400 for four retired Reader paths without provider credentials', async () => {
     const handle = buildQuranHandler({ clientId: '', clientSecret: '' })
     const paths = [
       'chapters',

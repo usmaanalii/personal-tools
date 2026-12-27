@@ -13,7 +13,7 @@ import { renderAtPath } from './test-utils/render-at-path'
 afterEach(() => window.history.pushState({}, '', '/'))
 
 describe('Prototype navigation', () => {
-  it('returns to the selected 1405H study page after sign-in', () => {
+  it('links from sign-in back to the selected 1405H study page', () => {
     const returnTo = `${import.meta.env.BASE_URL}study-library/?page=121&source=qul-1405h`
     const search = new URLSearchParams({ returnTo })
 
@@ -24,7 +24,7 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', returnTo)
   })
 
-  it('returns to the Search Quran results from sign-in', () => {
+  it('links from sign-in back to the Search Quran results', () => {
     const results = `${import.meta.env.BASE_URL}quran-vocabulary/search/?q=peace&language=english&page=2`
     const search = new URLSearchParams({ returnTo: results })
 
@@ -35,7 +35,7 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', results)
   })
 
-  it('returns to the chapter browser from sign-in', () => {
+  it('links from sign-in back to the chapter browser', () => {
     const chapters = `${import.meta.env.BASE_URL}quran-vocabulary/surahs/`
     const search = new URLSearchParams({ returnTo: chapters })
 

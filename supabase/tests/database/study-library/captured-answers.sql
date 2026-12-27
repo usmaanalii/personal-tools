@@ -33,7 +33,7 @@ select throws_ok(
           "attachment":"data:image/svg+xml;base64,AAAA"}]}'
      ) $$,
   '23514', null,
-  'Stored visual answers accept only the private raster image formats'
+  'The database rejects an SVG data URL in a captured answer'
 );
 
 select * from finish();

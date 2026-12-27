@@ -46,7 +46,7 @@ select throws_ok(
        'A question with invalid revision data', '[{"answer":"Old answer","superseded_at":"yesterday"}]'
      ) $$,
   '23514', null,
-  'The database rejects a revision without an explicit timestamp'
+  'The database rejects yesterday as a revision timestamp'
 );
 
 select * from finish();

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 // Deployment smoke: no asset replacement or backend response interception.
-test('reads Quran content from the deployed app and backend after refresh', async ({
+test('shows verses, dictionary entries and the corpus notice after reloading the deployed reader', async ({
   page,
 }) => {
   await page.goto('./quran/')

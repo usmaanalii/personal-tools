@@ -160,7 +160,7 @@ test('shows the chapter list after a successful retry', async () => {
   expect(await screen.findByText('Al-Fātiḥah')).toBeVisible()
 })
 
-test('shows chapters in canonical order when the response is unordered', async () => {
+test('lists Al-Fātiḥah before Al-Baqarah when chapters arrive in reverse order', async () => {
   server.use(
     http.get(chapterCatalogueEndpoint, () =>
       HttpResponse.json({ items: [...chapters].reverse() }),

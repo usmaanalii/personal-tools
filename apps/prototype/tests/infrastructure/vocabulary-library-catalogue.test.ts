@@ -123,7 +123,7 @@ test('catalogue publication rejects a Foundation snapshot missing an entire aaya
   ).toThrow('Foundation snapshot is missing aayah 1:2')
 })
 
-test('QUL catalogue includes all pinned occurrences and withholds grammar for sampled alignment failures', async () => {
+test('QUL catalogue has 77,432 distinct occurrences and omits roots and grammar for sampled alignment failures', async () => {
   const rows = await buildQulLibraryAnnotations()
   const byOccurrence = new Map(rows.map((row) => [row.occurrence, row]))
 

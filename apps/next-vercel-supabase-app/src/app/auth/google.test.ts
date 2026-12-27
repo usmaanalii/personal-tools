@@ -61,7 +61,7 @@ it('returns 403 without setting cookies for cross-origin sign-in and sign-out', 
   expect(end.headers.getSetCookie()).toEqual([])
 })
 
-it('rejects sign-in from the configured origin when it uses non-loopback HTTP', async () => {
+it('returns 403 without cookies for sign-in from a configured non-loopback HTTP origin', async () => {
   configureAuth()
   const insecureOrigin = 'http://lab.example.test'
   vi.stubEnv('AUTH_ORIGIN', insecureOrigin)

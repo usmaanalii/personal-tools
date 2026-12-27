@@ -294,7 +294,7 @@ it.each([
     query: `lemma=${'ر'.repeat(80)}`,
     status: 200,
   },
-])('$description', async ({ query, status }) => {
+])('$description (HTTP $status)', async ({ query, status }) => {
   await withMufradatData(async (directory) => {
     expect(
       (await buildMufradatHandler(directory)(buildMufradatRequest(query)))

@@ -1,7 +1,7 @@
 import { expect, test } from '../infrastructure/accessibility'
 
 for (const story of ['controlled-highlights', 'foundation-and-qul']) {
-  test(`gives each opening word a 24px touch target in ${story}`, async ({
+  test(`gives each opening word a touch target of at least 24px in ${story}`, async ({
     page,
   }) => {
     await page.goto(

@@ -6,7 +6,7 @@ import {
   qulPageSchema,
 } from '../../src/features/mushaf/mushaf-pages'
 
-test('opens 5:77 on page 121 by default', () => {
+test('returns page 121 for 5:77:1 by default', () => {
   expect(getLibraryOrigin('5:77:1').page).toBe(121)
 })
 

@@ -41,7 +41,7 @@ select throws_ok(
      values ('21700000-0000-4000-8000-000000000005', '21700000-0000-4000-8000-000000000001',
        'An incomplete location', '[{"surah":2,"start":6,"end":6,"location":{"edition":"qul-1421h"}}]') $$,
   '23514', null,
-  'The database requires a page and edition for a saved location'
+  'The database rejects a passage location with an edition but no page'
 );
 
 select throws_ok(
@@ -56,7 +56,7 @@ select lives_ok(
   $$ update public.prototype_study_questions
      set display_title = 'An updated title', answer = 'A private answer'
      where id = '21700000-0000-4000-8000-000000000003' $$,
-  'The owner can update a display title and answer'
+  'The database accepts an owner’s update to the display title and answer'
 );
 
 select throws_ok(
@@ -140,7 +140,7 @@ select results_eq(
   $$ delete from public.prototype_study_questions
      where id = '21700000-0000-4000-8000-000000000004' returning image_description $$,
   $$ values ('A synthetic diagram'::text) $$,
-  'Removing an unlinked question removes its image row'
+  'Deleting an unlinked question returns its image description'
 );
 
 select lives_ok(

@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 
-it('activates Search chapters with Enter and labels its icon', async () => {
+it('activates Search chapters with Enter and hides its icon from assistive technology', async () => {
   const user = userEvent.setup()
   const onSearch = vi.fn()
   render(
@@ -96,7 +96,7 @@ it('renders each suite action as a decorative 20px icon', () => {
   ).toHaveLength(actions.length)
 })
 
-it('leaves the form unsubmitted when the default button is pressed', async () => {
+it('submits the form only with the explicit submit button', async () => {
   const user = userEvent.setup()
   const onSubmit = vi.fn()
   render(

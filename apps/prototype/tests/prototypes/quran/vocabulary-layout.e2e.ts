@@ -33,7 +33,7 @@ test('keeps the unsaved reading notice clear of the lookup hint on narrow screen
 test.describe('landscape reader', () => {
   test.use({ viewport: { width: 844, height: 390 } })
 
-  test('scrolls to the last word on a Mushaf page wider than 500px', async ({
+  test('brings the last word into view on a Mushaf page wider than 500px', async ({
     page,
   }) => {
     await page.goto('quran-vocabulary/?page=19')

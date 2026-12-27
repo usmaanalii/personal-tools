@@ -7,7 +7,7 @@ test.describe('touch navigation', () => {
     viewport: { width: 390, height: 844 },
   })
 
-  test('hides controls on swipe and opens word details on the next tap', async ({
+  test('hides controls on swipe and opens word details after swiping back and tapping', async ({
     page,
   }) => {
     const touch = await page.context().newCDPSession(page)
@@ -121,7 +121,7 @@ test('shows 16px text in 44px Mushaf fields on narrow screens', async ({
   }
 })
 
-test('provides 44-pixel touch targets for the Mushaf account and page controls', async ({
+test('gives each Mushaf account and page control a touch target of at least 44 by 44 pixels', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 })
@@ -172,7 +172,7 @@ test.describe('landscape Mushaf', () => {
     await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
 
-  test('scrolls to the last word on a page wider than 500px', async ({
+  test('brings the last word into view on a page wider than 500px', async ({
     page,
   }) => {
     await page.goto('./mushaf/?page=19')
@@ -239,7 +239,7 @@ test('keeps the whole reading page stationary in portrait', async ({
   }
 })
 
-test('keeps the next Mushaf page open after selecting a word and reloading', async ({
+test('returns focus after closing word details and keeps page 303 open on reload', async ({
   page,
 }) => {
   await page.goto('./')

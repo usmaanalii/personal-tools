@@ -23,7 +23,7 @@ import {
 
 const searchRpcRequest = z.object({ search: z.record(z.string(), z.unknown()) })
 
-test('POST status returns ordered known, unknown and unresolved occurrences with private caching', async () => {
+test('POST status returns known, unresolved and unknown occurrences in request order with no-store', async () => {
   const unknown = '2:2:3'
   const unresolved = '2:2:999'
   const endpoint = createTestLearningEndpoint({

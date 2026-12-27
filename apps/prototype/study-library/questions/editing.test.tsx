@@ -14,7 +14,7 @@ import {
 
 beforeEach(mockUnavailableStudyPage)
 
-it('shows favourite and edit icons beside labelled follow-up and removal actions', async () => {
+it('shows text for Add follow-up and Remove question but none for Favourite or Edit question', async () => {
   const question = buildSavedQuestion()
   server.use(http.get(questions, () => HttpResponse.json([question])))
 

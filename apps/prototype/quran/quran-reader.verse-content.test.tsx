@@ -12,7 +12,7 @@ import { renderReader } from './quran-reader.test-render'
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
-it('keeps the page number visible between icon-only verse controls', async () => {
+it('shows the page number and leaves both verse buttons without text', async () => {
   await renderReader()
 
   expect(screen.getByText('Page 1')).toBeVisible()

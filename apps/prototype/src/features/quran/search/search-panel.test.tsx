@@ -149,7 +149,7 @@ it('asks for a search term when the query is empty', async () => {
   expect(queries).toEqual([])
 })
 
-it('describes an overlong query and shows results after trimming it to 100 characters', async () => {
+it('describes the error at 101 characters and shows results for 100 surrounded by spaces', async () => {
   const term = 'a'.repeat(100)
   mockSearch((_request, params) =>
     params.get('query') === term
@@ -264,29 +264,7 @@ it('continues from an empty search page to results on the next page', async () =
   ).toBeVisible()
 })
 
-it('replaces the current results after loading the next page', async () => {
-  mockSearch((_request, params) => {
-    const page = params.get('cursor')
-
-    if (page === null) return HttpResponse.json(buildSearchPage(1, '2'))
-    if (page === '2') return HttpResponse.json(buildSearchPage(2))
-
-    return new HttpResponse(null, { status: 400 })
-  })
-  const { user, input, submit } = renderSearchPanel()
-  await user.type(input, 'mercy')
-  await submit()
-  const first = await screen.findByRole('button', { name: /Al-Fātiḥah 1:2/ })
-
-  await user.click(screen.getByRole('button', { name: 'Next results' }))
-
-  expect(
-    await screen.findByRole('button', { name: /Al-Fātiḥah 1:3/ }),
-  ).toBeVisible()
-  expect(first).not.toBeInTheDocument()
-})
-
-it('offers a fresh first page when Next results points back to an earlier page', async () => {
+it('replaces the first result and restores it on retry when Next points back', async () => {
   mockSearch((_request, params) => {
     const cursor = params.get('cursor')
 
@@ -300,10 +278,18 @@ it('offers a fresh first page when Next results points back to an earlier page',
   })
 
   const { user, input, submit } = renderSearchPanel()
+
   await user.type(input, 'mercy')
   await submit()
-  await user.click(await screen.findByRole('button', { name: 'Next results' }))
-  await screen.findByRole('button', { name: /Al-Fātiḥah 1:3/ })
+
+  const first = await screen.findByRole('button', { name: /Al-Fātiḥah 1:2/ })
+
+  await user.click(screen.getByRole('button', { name: 'Next results' }))
+
+  expect(
+    await screen.findByRole('button', { name: /Al-Fātiḥah 1:3/ }),
+  ).toBeVisible()
+  expect(first).not.toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Next results' }))
 
@@ -321,7 +307,7 @@ it('offers a fresh first page when Next results points back to an earlier page',
   expect(screen.getByRole('button', { name: 'Next results' })).toBeEnabled()
 })
 
-it('shows the requested results after a successful retry', async () => {
+it('shows Al-Fātiḥah 1:3 on retry after Next results fails', async () => {
   let nextCursorAvailable = false
   mockSearch((_request, params) => {
     const page = params.get('cursor')

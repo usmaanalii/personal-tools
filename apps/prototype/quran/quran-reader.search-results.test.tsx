@@ -24,7 +24,7 @@ it('focuses the Search heading and replaces the verses with the search form', as
   ).not.toBeInTheDocument()
 })
 
-it('focuses Search when returning after using reader navigation', async () => {
+it('focuses the Search heading when returning from Read', async () => {
   const { user } = await renderReader()
   await user.click(screen.getByRole('button', { name: /^Search$/ }))
   await user.click(screen.getByRole('button', { name: 'Read' }))
@@ -297,7 +297,7 @@ it('keeps an ayah unmarked when a match range cuts through a word', async () => 
   expect(within(result).getByText(arabic).textContent).toBe(arabic)
 })
 
-it('opens a search result in a later chapter and restores focus to the result on return', async () => {
+it('focuses the verse in a later chapter and restores focus to the result on return', async () => {
   const resultName = /Ar-Raḥmān 55:1/
   server.use(
     http.get(searchEndpoint, () =>
@@ -335,7 +335,7 @@ it('opens a search result in a later chapter and restores focus to the result on
   expect(screen.getByRole('button', { name: resultName })).toHaveFocus()
 })
 
-it('keeps the ayah total and keyboard focus through pagination and return from Read', async () => {
+it('keeps the ayah total across pages and restores the query and result focus on return', async () => {
   const query = 'الرحمن'
   server.use(
     http.get(searchEndpoint, ({ request }) => {

@@ -103,7 +103,7 @@ it('shows each reported source in Corpus, Lane and Mufradāt order', async () =>
   )
 })
 
-it('reuses a no-match result when word details are reopened', async () => {
+it('requests Mufradāt once across two openings of word details with no match', async () => {
   const requests: string[] = []
   server.use(
     http.get(occurrence, ({ request }) => {
@@ -156,7 +156,7 @@ it('explains circle order and what a hollow circle means in the reading panel', 
   ).toBeVisible()
 })
 
-it('reuses a loaded entry when word details are reopened', async () => {
+it('shows the Mufradāt entry again without a second request when word details reopen', async () => {
   const entry = buildMufradatEntry('jk-l7446')
   const opening = entry.paragraphs[0]
   if (!opening)
@@ -336,7 +336,7 @@ it('retains Grammar for the next word after switching back from Dictionary', asy
   ).toBeVisible()
 })
 
-it('reuses dictionary results when word details are closed and reopened', async () => {
+it('shows no Lane’s match again without a second request when word details reopen', async () => {
   const requests: string[] = []
   server.use(
     http.get(occurrence, ({ request }) => {
