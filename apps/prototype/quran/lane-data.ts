@@ -9,6 +9,7 @@ export type LaneResults = {
   readonly partial?: boolean
   readonly more?: boolean
   readonly unknown?: boolean
+  readonly ambiguous?: boolean
 }
 
 export function createLaneReader() {

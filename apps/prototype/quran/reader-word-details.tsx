@@ -1,4 +1,10 @@
-import { useRef, useState, type ReactNode, type RefObject } from 'react'
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import {
   occurrenceKey,
   type QuranWord,
@@ -34,7 +40,26 @@ export function ReaderWordDetails({
   const [dictionaries] = useState(createOccurrenceDictionaries)
   const previous = useRef<HTMLButtonElement>(null)
   const next = useRef<HTMLButtonElement>(null)
-  const { word, transition } = selection
+  const { word, selectedWord, transition } = selection
+  const [details, setDetails] = useState<QuranWord>()
+
+  useLayoutEffect(() => {
+    if (!selectedWord) return
+
+    const controller = new AbortController()
+
+    dictionaries.select(selectedWord, controller.signal).then(
+      ({ grammar }) => {
+        if (!controller.signal.aborted && grammar)
+          setDetails({ ...selectedWord, grammar: grammar.result })
+      },
+      () => {
+        if (!controller.signal.aborted) setDetails(undefined)
+      },
+    )
+
+    return () => controller.abort()
+  }, [selectedWord, dictionaries])
 
   const loading = transition?.status === 'loading'
   const failed = transition?.status === 'failed'
@@ -43,6 +68,13 @@ export function ReaderWordDetails({
   if (!word) return null
 
   const selectedOccurrence = occurrenceKey(word)
+  const analysisWord =
+    details &&
+    occurrenceKey(details) === selectedOccurrence &&
+    (details.grammar?.status === 'available' ||
+      word.grammar?.status !== 'available')
+      ? details
+      : word
 
   return (
     <WordDialog
@@ -75,7 +107,7 @@ export function ReaderWordDetails({
           value="grammar"
           meaning={word.meaning}
         >
-          <WordGrammar word={word} onRetryGrammar={onRetryGrammar} />
+          <WordGrammar word={analysisWord} onRetryGrammar={onRetryGrammar} />
         </WordStudyTab>
 
         <WordStudyTab

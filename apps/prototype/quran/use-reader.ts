@@ -1,12 +1,13 @@
 import { getReaderErrorMessage } from '@prototype/src/features/quran/reader-error'
 import { useEffect, useState } from 'react'
+import { dictionaryLookups } from '@scratch-pages/api-contracts/dictionary-lookups'
 import {
   occurrenceKey,
   type QuranWord,
-  type WordGrammar,
 } from '@scratch-pages/api-contracts/quran-reading'
 import {
   getVerses,
+  getWordGrammar,
   type Chapter,
   type VersePage,
 } from '../src/features/quran/quran-api'
@@ -19,6 +20,20 @@ export type RetryGrammar = (
 
 function sameOccurrence(word: QuranWord, candidate: QuranWord) {
   return occurrenceKey(candidate) === occurrenceKey(word)
+}
+
+function getRecoveredAvailability(
+  word: QuranWord,
+  grammar: QuranWord['grammar'],
+): QuranWord['availability'] {
+  if (!word.availability) return undefined
+
+  if (grammar?.status !== 'available')
+    return { ...word.availability, corpus: 'missing' }
+
+  const corpus = dictionaryLookups(grammar).length ? 'lexical' : 'grammar_only'
+
+  return { ...word.availability, corpus }
 }
 
 type ReadingPosition = {
@@ -83,20 +98,10 @@ export function useReader(chapters: readonly [Chapter, ...Chapter[]]) {
     setActiveVerse(null)
   }
   const retryGrammar: RetryGrammar = async (word, signal) => {
-    const refreshed = await getVerses(
-      word.chapter,
-      getVersePage(word.verse),
-      signal,
-    )
+    const grammar = await getWordGrammar(word, signal, word.arabic)
+
     signal.throwIfAborted()
-    const occurrence = refreshed.verses
-      .find((verse) => verse.number === word.verse)
-      ?.words?.find((item) => sameOccurrence(word, item))
-    const compatibleOccurrence =
-      occurrence?.arabic === word.arabic ? occurrence : undefined
-    const grammar: WordGrammar = compatibleOccurrence?.grammar ?? {
-      status: 'unavailable',
-    }
+
     if (grammar.status === 'temporarily_unavailable') return 'failed'
 
     setCurrent((state) => {
@@ -120,7 +125,7 @@ export function useReader(chapters: readonly [Chapter, ...Chapter[]]) {
                   ? {
                       ...item,
                       grammar,
-                      availability: compatibleOccurrence?.availability,
+                      availability: getRecoveredAvailability(item, grammar),
                     }
                   : item,
               ),

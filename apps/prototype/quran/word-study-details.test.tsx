@@ -15,6 +15,54 @@ import {
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
+it('shows fresh grammar when a word is reopened after cancelling its lookup', async () => {
+  const pending = Promise.withResolvers<Response>()
+  const started = Promise.withResolvers<AbortSignal>()
+  server.use(
+    http.get(
+      occurrence,
+      ({ request }) => {
+        started.resolve(request.signal)
+
+        return pending.promise
+      },
+      { once: true },
+    ),
+    http.get(occurrence, () => HttpResponse.json(buildDictionaries())),
+  )
+
+  const { user, word } = await renderWords()
+  await user.click(word)
+  const signal = await started.promise
+
+  await user.click(screen.getByRole('button', { name: 'Close word meaning' }))
+  await user.click(word)
+  pending.resolve(HttpResponse.json(buildNoMatch(), { status: 503 }))
+
+  expect(signal.aborted).toBe(true)
+  expect(await screen.findByText('Genitive')).toBeVisible()
+})
+
+it('shows the Lane entry when a word is reopened after a failed request', async () => {
+  server.use(
+    http.get(occurrence, () => new HttpResponse(null, { status: 503 }), {
+      once: true,
+    }),
+    http.get(occurrence, () => HttpResponse.json(buildDictionaries())),
+  )
+
+  const { user, word } = await renderWords()
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  await screen.findByText('Dictionary temporarily unavailable.')
+
+  await user.click(screen.getByRole('button', { name: 'Close word meaning' }))
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+
+  expect(await screen.findByText('Entry n20831')).toBeVisible()
+})
+
 it('shows each reported source in Corpus, Lane and Mufradāt order', async () => {
   const { word } = await renderWords({
     verseWords: [
@@ -189,7 +237,7 @@ it('shows the Mufradāt entry again without a second request when word details r
   expect(requests).toHaveLength(1)
 })
 
-it('loads Mufradāt on first opening and keeps the word meaning available', async () => {
+it('keeps the word meaning visible when Mufradāt has no match', async () => {
   const requests: string[] = []
   server.use(
     http.get(occurrence, ({ request }) => {
@@ -210,7 +258,7 @@ it('loads Mufradāt on first opening and keeps the word meaning available', asyn
     ],
   })
   await user.click(word)
-  expect(requests).toEqual([])
+  expect(requests).toHaveLength(1)
   await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
   const panel = within(screen.getByRole('tabpanel', { name: 'Mufradāt' }))
   expect(
@@ -251,7 +299,7 @@ it('shows Grammar initially and retains Dictionary when the next word is selecte
     details.getByRole('tab', { name: 'Grammar', selected: true }),
   ).toBeVisible()
   expect(details.getByText('Stem · Noun')).toBeVisible()
-  expect(requests).toEqual([])
+  expect(requests).toHaveLength(1)
   await user.click(details.getByRole('tab', { name: 'Dictionary' }))
   expect(
     await details.findByText(
@@ -301,7 +349,27 @@ it('keeps English word attribution in the active reading panel', async () => {
   ).toBeVisible()
 })
 
+function mockUnknownMorphology() {
+  const { word, translation, lane, mufradat } = buildNoMatch()
+
+  server.use(
+    http.get(occurrence, () =>
+      HttpResponse.json({
+        word,
+        translation,
+        grammar: {
+          source: 'Quranic Arabic Corpus 0.4',
+          result: { status: 'unavailable' },
+        },
+        lane: { source: lane.source, lookups: [], status: 'unknown' },
+        mufradat: { source: mufradat.source, lookups: [], status: 'unknown' },
+      }),
+    ),
+  )
+}
+
 it('opens Dictionary within the selected word while keeping its meaning and verse context', async () => {
+  mockUnknownMorphology()
   const { user, word } = await renderWords()
   await user.click(word)
   const details = within(screen.getByRole('dialog', { name: 'Word meaning' }))
@@ -316,6 +384,7 @@ it('opens Dictionary within the selected word while keeping its meaning and vers
 })
 
 it('retains Grammar for the next word after switching back from Dictionary', async () => {
+  mockUnknownMorphology()
   const { user, word } = await renderWords()
   await user.click(word)
   const details = within(screen.getByRole('dialog', { name: 'Word meaning' }))
@@ -345,7 +414,7 @@ it('shows no Lane’s match again without a second request when word details reo
     }),
   )
   const { user, word } = await renderWords({
-    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
+    verseWords: [buildWord()],
   })
   await user.click(word)
   await user.click(screen.getByRole('tab', { name: 'Dictionary' }))

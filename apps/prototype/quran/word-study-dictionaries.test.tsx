@@ -277,11 +277,16 @@ it('keeps a readable Lane article during a partial failure and restores the miss
   expect(
     screen.getByRole('region', { name: 'Lane’s dictionary' }),
   ).toHaveFocus()
-  expect(requests).toEqual(['lane,mufradat', 'lane'])
+  expect(requests).toEqual(['grammar,lane,mufradat', 'lane'])
 })
 
-it('loads Lane and Mufradāt together when Dictionary opens', async () => {
+it('shows grammar, Lane and Mufradāt from one request on word selection', async () => {
   const requests: string[] = []
+  const grammar = buildGrammarFixture()
+
+  if (grammar.status !== 'available')
+    throw new Error('Expected opening grammar')
+
   server.use(
     http.get(occurrence, ({ request }) => {
       requests.push(new URL(request.url).searchParams.toString())
@@ -290,18 +295,24 @@ it('loads Lane and Mufradāt together when Dictionary opens', async () => {
   )
 
   const { user, word } = await renderWords({
-    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
+    verseWords: [
+      buildWord({
+        grammar: { ...grammar, segments: grammar.segments.slice(0, 1) },
+      }),
+    ],
   })
 
   await user.click(word)
-  expect(requests).toEqual([])
+
+  expect(await screen.findByText('Genitive')).toBeVisible()
+  expect(requests).toEqual(['include=grammar%2Clane%2Cmufradat'])
 
   await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
   expect(await screen.findByText('Entry n20831')).toBeVisible()
 
   await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
   expect(await screen.findByRole('article', { name: 'سما' })).toBeVisible()
-  expect(requests).toEqual(['include=lane%2Cmufradat'])
+  expect(requests).toEqual(['include=grammar%2Clane%2Cmufradat'])
 })
 
 it('retries only the failed Mufradāt source and keeps Lane available', async () => {
@@ -343,10 +354,10 @@ it('retries only the failed Mufradāt source and keeps Lane available', async ()
 
   await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
   expect(await screen.findByText('Entry n20831')).toBeVisible()
-  expect(requests).toEqual(['lane,mufradat', 'mufradat'])
+  expect(requests).toEqual(['grammar,lane,mufradat', 'mufradat'])
 })
 
-it('adds Lane entries in source order across pages and stems', async () => {
+it('flags multiple Lane matches and adds entries in source order across pages and stems', async () => {
   const queries: URLSearchParams[] = []
   const cursor = ['a'.repeat(64), '1', 'b'.repeat(64), 'c'.repeat(64)].join('.')
   const { lane, ...details } = buildDictionaries()
@@ -393,6 +404,8 @@ it('adds Lane entries in source order across pages and stems', async () => {
   await user.click(word)
   await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
   await screen.findByText('Entry n20831')
+
+  expect(screen.getByText('More than one Lane entry may match.')).toBeVisible()
   expect(queries).toHaveLength(1)
 
   const more = () =>
@@ -483,7 +496,7 @@ it('replaces stale Mufradāt articles from the first page without restarting Lan
     screen.queryByText('OpenITI original · jk-l7446'),
   ).not.toBeInTheDocument()
   expect(queries.map((query) => Object.fromEntries(query))).toEqual([
-    { include: 'lane,mufradat' },
+    { include: 'grammar,lane,mufradat' },
     { include: 'mufradat', mufradatCursor: cursor, mufradatLookup: '0' },
     { include: 'mufradat' },
   ])

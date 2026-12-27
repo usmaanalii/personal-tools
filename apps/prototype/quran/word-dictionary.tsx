@@ -130,6 +130,8 @@ function DictionaryPanel({
     isComplete: hasAllEntries,
   })
   const entries = result?.items
+  const unknownMorphology =
+    result?.unknown ?? word.grammar?.status !== 'available'
   const hasUnavailableEntries = result !== null && !hasAllEntries(result)
 
   return (
@@ -149,10 +151,14 @@ function DictionaryPanel({
 
         {entries?.length === 0 && (
           <p role="status">
-            {word.grammar?.status === 'available' && !result?.unknown
-              ? 'No verified Lane’s entry is available for this word.'
-              : 'Verified morphology is unavailable for this word.'}
+            {unknownMorphology
+              ? 'Verified morphology is unavailable for this word.'
+              : 'No verified Lane’s entry is available for this word.'}
           </p>
+        )}
+
+        {result?.ambiguous && (
+          <p role="status">More than one Lane entry may match.</p>
         )}
 
         {entries?.map(

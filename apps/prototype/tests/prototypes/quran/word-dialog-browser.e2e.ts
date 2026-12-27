@@ -156,20 +156,28 @@ test('keeps long meanings scrollable and the dialog in view after rotation', asy
 test('keeps the dialog in place and focuses the analysis after a successful grammar retry', async ({
   page,
 }) => {
-  const recovered = await mockQuranContent(page, {
+  await mockQuranContent(page, {
     temporaryGrammarFailure: true,
   })
-  await page.goto('./quran/')
-  await page.getByRole('button', { name: 'بِسْمِ · 1:1:1' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Word meaning' })
+
   let complete = () => {}
   const pending = new Promise<void>((resolve) => {
     complete = resolve
   })
-  await page.route(versePagePattern, async (route) => {
+
+  await page.route('**/chapters/1/verses/1/words/1?*', async (route) => {
+    const params = new URL(route.request().url()).searchParams
+
+    if (params.get('include') !== 'grammar')
+      return route.fulfill({ status: 503 })
+
     await pending
-    await fulfillVersePage(route, recovered)
+    await route.continue()
   })
+
+  await page.goto('./quran/')
+  await page.getByRole('button', { name: 'بِسْمِ · 1:1:1' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Word meaning' })
   const retry = dialog.getByRole('button', { name: 'Retry grammar' })
   const beforeRetry = await dialog.boundingBox()
   await retry.focus()

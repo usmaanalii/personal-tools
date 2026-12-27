@@ -1,10 +1,12 @@
-import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
+import {
+  occurrenceKey,
+  type QuranWord,
+} from '@scratch-pages/api-contracts/quran-reading'
 import {
   getWordOccurrence,
   InvalidQuranCursor,
 } from '../src/features/quran/quran-api'
 import type { MufradatResult } from './mufradat-data'
-import { dictionaryPanelKey } from './use-dictionary-lookup'
 
 type Details = Awaited<ReturnType<typeof getWordOccurrence>>
 type Source = 'lane' | 'mufradat'
@@ -25,13 +27,35 @@ function getNext(page: NonNullable<Details[Source]>) {
 }
 
 export function createOccurrenceDictionaries() {
-  const first = new Map<string, Details>()
+  const first = new Map<string, Promise<Details>>()
+
+  function select(word: QuranWord, signal: AbortSignal) {
+    const key = occurrenceKey(word)
+    const cached = first.get(key)
+
+    if (cached) return cached
+
+    const discard = () => first.delete(key)
+    signal.addEventListener('abort', discard, { once: true })
+
+    const request = getWordOccurrence(word, signal, {
+      include: ['grammar', 'lane', 'mufradat'],
+    }).then((details) => {
+      signal.removeEventListener('abort', discard)
+
+      return details
+    })
+
+    first.set(key, request)
+
+    return request
+  }
 
   function createReader<S extends Source>(source: S) {
     const loaded = new Map<string, readonly NonNullable<Details[S]>[]>()
 
     return async (word: QuranWord, signal: AbortSignal, advance: boolean) => {
-      const key = dictionaryPanelKey(word)
+      const key = occurrenceKey(word)
       const pages = loaded.get(key) ?? []
       const last = pages.at(-1)
       const next = last && getNext(last)
@@ -40,11 +64,12 @@ export function createOccurrenceDictionaries() {
 
       const cached = first.get(key)
       async function requestPage() {
-        if (!advance && cached) return { response: cached, previous: pages }
+        if (!advance && cached)
+          return { response: await cached, previous: pages }
 
         try {
           const response = await getWordOccurrence(word, signal, {
-            include: cached ? [source] : ['lane', 'mufradat'],
+            include: [source],
             ...(source === 'lane'
               ? { laneLookup: next?.lookup, laneCursor: next?.cursor }
               : { mufradatLookup: next?.lookup, mufradatCursor: next?.cursor }),
@@ -65,8 +90,6 @@ export function createOccurrenceDictionaries() {
       const { response, previous } = await requestPage()
 
       signal.throwIfAborted()
-
-      if (!cached) first.set(key, response)
 
       const page = response[source]
 
@@ -115,9 +138,8 @@ export function createOccurrenceDictionaries() {
   const mufradat = createReader('mufradat')
 
   return {
+    select,
     async lane(word: QuranWord, signal: AbortSignal, advance = false) {
-      if (!word.grammar) return { items: [] }
-
       const { pages, more } = await lane(word, signal, advance)
       const items = pages.flatMap((page) => {
         if (!('items' in page)) return []
@@ -133,6 +155,7 @@ export function createOccurrenceDictionaries() {
         items: distinctEntries(items),
         more,
         unknown: pages.some((page) => page.status === 'unknown'),
+        ambiguous: pages.some((page) => page.status === 'ambiguous'),
       }
     },
     async mufradat(

@@ -20,7 +20,7 @@ test('keeps the word summary in view while reading Mufradāt in portrait and lan
   await page.reload()
   await page.getByRole('button', { name: 'بِسْمِ · 1:1:1' }).click()
   const dialog = page.getByRole('dialog', { name: 'Word meaning' })
-  expect(requests).toEqual([])
+  await expect.poll(() => requests.length).toBe(1)
   await dialog.getByRole('tab', { name: 'Mufradāt' }).click()
   const article = dialog.getByRole('article', { name: 'سما' })
   await expect(article).toBeVisible()

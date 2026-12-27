@@ -37,6 +37,18 @@ export function mockVersePage(
 }
 
 export const server = setupServer(
+  http.get(
+    `${chapterCatalogueEndpoint}/:chapter/verses/:verse/words/:position`,
+    ({ request }) => {
+      if (
+        new URL(request.url).searchParams.get('include') !==
+        'grammar,lane,mufradat'
+      )
+        return
+
+      return new HttpResponse(null, { status: 503 })
+    },
+  ),
   http.get(chapterCatalogueEndpoint, () =>
     HttpResponse.json({ items: chapters }),
   ),

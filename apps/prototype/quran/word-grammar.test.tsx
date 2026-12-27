@@ -1,9 +1,14 @@
 /// <reference lib="es2024.promise" />
 import { screen, within } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
-import { HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { WordGrammarSchema } from '@scratch-pages/api-contracts/quran'
-import { server, mockVersePage } from '../src/test-server'
+import { server } from '../src/test-server'
+import {
+  buildDictionaries,
+  buildGrammarResponse,
+  occurrence,
+} from './test-utils/occurrence-dictionaries'
 import { buildWord } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import { importCorpus } from 'edge-functions/quran-reader/corpus'
 import { renderWords } from './test-utils/render-word-study'
@@ -77,7 +82,7 @@ it('cancels the grammar retry when the next word is selected', async ({
   await user.click(word)
   const details = within(screen.getByRole('dialog'))
   server.use(
-    mockVersePage(({ request }) => {
+    http.get(occurrence, ({ request }) => {
       started.resolve(request)
       return pending.promise
     }),
@@ -87,54 +92,41 @@ it('cancels the grammar retry when the next word is selected', async ({
   expect(details.getByRole('status')).toHaveTextContent('Loading grammar…')
   await user.click(details.getByRole('button', { name: 'Next word' }))
   expect(request.signal.aborted).toBe(true)
-  pending.resolve(
-    HttpResponse.json({
-      verses: [
-        {
-          number: 1,
-          arabic: 'بِسْمِ',
-          translationHtml: 'Translation',
-          words: [buildWord({ grammar: buildGrammarFixture() })],
-        },
-      ],
-      translationName: 'Translator',
-      nextPage: null,
-    }),
-  )
+  pending.resolve(HttpResponse.json(buildGrammarResponse()))
   expect(await details.findByText('Analysis unavailable.')).toBeVisible()
   expect(details.getByText('of Allah')).toBeVisible()
   expect(details.queryByText('سمو')).not.toBeInTheDocument()
 })
 
 it('retains recovered grammar when the same word is reopened', async () => {
-  const { user, word } = await renderWords({
-    verseWords: [buildWord({ grammar: { status: 'temporarily_unavailable' } })],
-  })
-  await user.click(word)
-  const details = within(screen.getByRole('dialog'))
+  const initial = buildDictionaries()
+  const unavailable = { status: 'temporarily_unavailable', lookups: [] }
   server.use(
-    mockVersePage(({ request, params: { chapter } }) => {
-      const params = new URL(request.url).searchParams
-      if (chapter !== '1' || params.get('page') !== '1')
-        return HttpResponse.json(
-          { error: 'Unexpected verse page' },
-          { status: 404 },
-        )
+    http.get(occurrence, ({ request }) => {
+      if (new URL(request.url).searchParams.get('include') === 'grammar')
+        return HttpResponse.json(buildGrammarResponse())
+
       return HttpResponse.json({
-        verses: [
-          {
-            number: 1,
-            arabic: 'بِسْمِ',
-            translationHtml: 'Translation',
-            words: [buildWord({ grammar: buildGrammarFixture() })],
-          },
-        ],
-        translationName: 'Translator',
-        nextPage: null,
+        ...initial,
+        grammar: {
+          source: 'Quranic Arabic Corpus 0.4',
+          result: { status: 'temporarily_unavailable' },
+        },
+        lane: { source: initial.lane.source, ...unavailable },
+        mufradat: { source: initial.mufradat.source, ...unavailable },
       })
     }),
   )
-  await user.click(details.getByRole('button', { name: 'Retry grammar' }))
+
+  const { user, word } = await renderWords({
+    verseWords: [buildWord()],
+  })
+
+  await user.click(word)
+  const details = within(screen.getByRole('dialog'))
+  await user.click(
+    await details.findByRole('button', { name: 'Retry grammar' }),
+  )
   expect(await details.findByText('Genitive')).toBeVisible()
   await user.click(details.getByRole('button', { name: 'Close word meaning' }))
   await user.click(word)
@@ -150,21 +142,12 @@ it('shows unavailable analysis and the original meaning when a retry changes the
   await user.click(word)
   const details = within(screen.getByRole('dialog'))
   server.use(
-    mockVersePage(() =>
-      HttpResponse.json({
-        verses: [
-          {
-            number: 1,
-            arabic: 'ٱللَّهِ',
-            translationHtml: 'Translation',
-            words: [
-              buildWord({ arabic: 'ٱللَّهِ', grammar: buildGrammarFixture() }),
-            ],
-          },
-        ],
-        translationName: 'Translator',
-        nextPage: null,
-      }),
+    http.get(occurrence, () =>
+      HttpResponse.json(
+        buildGrammarResponse(
+          buildWord({ arabic: 'ٱللَّهِ', meaning: 'of Allah' }),
+        ),
+      ),
     ),
   )
   await user.click(details.getByRole('button', { name: 'Retry grammar' }))
@@ -192,26 +175,9 @@ it('retains recovered grammar for the selected occurrence when moving between wo
   const details = within(screen.getByRole('dialog'))
   await user.click(details.getByRole('button', { name: 'Next word' }))
   server.use(
-    mockVersePage(({ request, params: { chapter } }) => {
-      const params = new URL(request.url).searchParams
-      if (chapter !== '1' || params.get('page') !== '1')
-        return HttpResponse.json(
-          { error: 'Unexpected verse page' },
-          { status: 404 },
-        )
-      return HttpResponse.json({
-        verses: [
-          {
-            number: 1,
-            arabic: 'بِسْمِ ٱللَّهِ',
-            translationHtml: 'Translation',
-            words: [first, { ...second, grammar }],
-          },
-        ],
-        translationName: 'Translator',
-        nextPage: null,
-      })
-    }),
+    http.get('*/functions/v1/quran-reader/v3/chapters/1/verses/1/words/2', () =>
+      HttpResponse.json(buildGrammarResponse({ ...second, grammar })),
+    ),
   )
   await user.click(details.getByRole('button', { name: 'Retry grammar' }))
   expect(await details.findByText('Stem · Proper noun')).toBeVisible()

@@ -105,6 +105,7 @@ export function useWordSelection({
   }
   return {
     word,
+    selectedWord: word && selected,
     index,
     count: words?.length,
     transition,
