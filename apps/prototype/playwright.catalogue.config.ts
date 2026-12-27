@@ -13,7 +13,7 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     baseURL: 'http://127.0.0.1:5174/personal-tools/',
     reducedMotion: 'reduce',
-    trace: 'retain-on-failure',
+    trace: process.env['CI'] ? 'off' : 'retain-on-failure',
   },
   webServer: {
     command: 'pnpm serve:catalogue',

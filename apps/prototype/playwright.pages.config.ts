@@ -6,14 +6,14 @@ export default defineConfig({
   testMatch: '**/*.e2e.ts',
   outputDir: 'pages-test-results',
   forbidOnly: true,
-  workers: 2,
+  workers: process.env['CI'] ? 3 : 2,
   reporter: 'list',
   use: {
     ...devices['Desktop Chrome'],
     baseURL:
       process.env['PLAYWRIGHT_BASE_URL'] ??
       'http://127.0.0.1:5173/personal-tools/',
-    trace: 'retain-on-failure',
+    trace: process.env['CI'] ? 'off' : 'retain-on-failure',
   },
   ...(process.env['PLAYWRIGHT_BASE_URL']
     ? {}

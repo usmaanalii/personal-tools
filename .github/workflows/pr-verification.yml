@@ -51,6 +51,10 @@ jobs:
 
   browser:
     name: Prototype browser journeys
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, mobile]
     needs: selection
     if: needs.selection.outputs.prototype == 'true'
     runs-on: ubuntu-latest
@@ -71,11 +75,11 @@ jobs:
           deno-version: "2.9.6"
       - uses: ./.github/actions/setup-prototype-chromium
       - name: Production frontend journeys (fixture verses, local Deno dictionary)
-        run: pnpm test:e2e
+        run: pnpm --filter prototype run test:e2e --project ${{ matrix.project }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: |
             apps/prototype/playwright-report/
             apps/prototype/test-results/

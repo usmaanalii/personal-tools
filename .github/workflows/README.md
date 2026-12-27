@@ -23,7 +23,7 @@ PR selectors compare the tested merge commit against its first parent and verify
 
 When moving a script, test the destination path alone against both verification and release selection. A rename can conceal missing ownership because the old path still selects work.
 
-Prototype and Pages share integration checks. The separate Prototype browser job contributes to **playwright**. Pages publication depends on **Pages quality and routing** and the backend gate. Each production run builds its own artifact.
+Prototype and Pages share integration checks. On PRs and pushes to main, the desktop and mobile browser jobs run in parallel. Both feed **playwright** and upload separate reports. Keep both workflow matrices in sync with the [Playwright projects](../../apps/prototype/playwright.config.ts). Pages publication depends on **Pages quality and routing** and the backend gate. Each production run builds its own artifact.
 
 A job-level `if` without a status function implicitly requires `success()`. A skipped upstream job can therefore skip a downstream release job even when an intervening summary succeeds. When a release must proceed after intentionally skipped checks, use an explicit status function such as `!cancelled()` and explicitly require successful selection and quality results. Verify the selected, skipped, failed and cancelled paths; never use the status function alone to bypass release gates.
 
@@ -90,7 +90,9 @@ Both Storybook modes write to `packages/ui/storybook-static/`. Rebuild standalon
 
 ### Verify or recover Pages
 
-**Verify the published Pages site** fails if a selected publication failed or was skipped. To repeat the check locally, run `PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm test:pages`. Hosted Quran requests use the live service. The coverage keyboard case still supplies data, the font failure case blocks Google Fonts and Foundation stories use fixtures.
+**Verify the published Pages site** fails if a selected publication failed or was skipped. It checks out the test dependencies and loads public assets from the deployed site. To repeat the check locally, run `PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm test:pages`. Hosted Quran requests use the live service. The coverage keyboard case still supplies data, the font failure case blocks Google Fonts and Foundation stories use fixtures.
+
+Pages uses three workers in CI and two locally. Pages and catalogue checks skip trace recording in CI. Run them locally with `CI` unset to retain traces on failure.
 
 For a smoke-only retry confirm the same revision is live, then rerun just **Verify the published Pages site**. For recovery, fix or revert through the approved workflow or dispatch a fresh run on `main`. Verify public routes afterwards. Keep Prototype, Storybook and the API reference together.
 
