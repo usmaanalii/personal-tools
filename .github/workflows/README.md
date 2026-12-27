@@ -21,6 +21,8 @@ PR selectors compare the tested merge commit against its first parent and verify
 
 [Verification inputs](../../scripts/release-shared/verification-inputs.mjs) identify consumers of each path. Check new exports and dependencies with `node --test scripts/prototype-e2e/verification-inputs.test.mjs`. Only known documentation paths skip checks. Generated database references have their own checks. On pushes, compare verification with successful check history and publication with verified deployments independently.
 
+When moving a script, test the destination path alone against both verification and release selection. A rename can conceal missing ownership because the old path still selects work.
+
 Prototype and Pages share integration checks. The separate Prototype browser job contributes to **playwright**. Pages publication depends on **Pages quality and routing** and the backend gate. Each production run builds its own artifact.
 
 A job-level `if` without a status function implicitly requires `success()`. A skipped upstream job can therefore skip a downstream release job even when an intervening summary succeeds. When a release must proceed after intentionally skipped checks, use an explicit status function such as `!cancelled()` and explicitly require successful selection and quality results. Verify the selected, skipped, failed and cancelled paths; never use the status function alone to bypass release gates.
