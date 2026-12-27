@@ -14,6 +14,36 @@ import {
 
 beforeEach(mockUnavailableStudyPage)
 
+it('focuses Related questions as soon as it opens after pressing Enter on Save question', async () => {
+  const saved = buildSavedQuestion()
+  server.use(http.get(questions, () => HttpResponse.json([saved])))
+
+  const { user } = renderStudyLibraryPage('/study-library/?view=library')
+
+  await user.click(
+    await screen.findByRole('button', { name: 'New unlinked question' }),
+  )
+  await user.type(
+    screen.getByRole('textbox', { name: 'Question' }),
+    saved.question,
+  )
+
+  screen.getByRole('button', { name: 'Save question' }).focus()
+  vi.useFakeTimers({
+    toFake: ['requestAnimationFrame', 'cancelAnimationFrame'],
+  })
+
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
+  await user.keyboard('{Enter}')
+
+  expect(
+    await screen.findByRole('heading', { name: 'Related questions' }),
+  ).toHaveFocus()
+})
+
 it('keeps search focused during comparison and restores Save question on return to the draft', async () => {
   const saved = buildSavedQuestion()
   const pending = Promise.withResolvers<Response>()

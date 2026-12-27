@@ -1,4 +1,4 @@
-import { type RefObject, useRef, useState } from 'react'
+import { type RefObject, useLayoutEffect, useRef, useState } from 'react'
 import type { MushafWordActivation } from '@prototype/src/features/mushaf/mushaf-page'
 import type { useStudyMushaf } from '../mushaf/use-study-mushaf'
 import {
@@ -68,6 +68,16 @@ export function useQuestionDraft({
   const [saveFailed, setSaveFailed] = useState(false)
   const comparisonHeading = useRef<HTMLHeadingElement>(null)
   const comparisonTrigger = useRef<HTMLElement>(null)
+  const comparisonOpen = Boolean(comparison)
+
+  useLayoutEffect(() => {
+    if (!comparisonOpen) return
+
+    const active = document.activeElement
+
+    if (active === document.body || active === comparisonTrigger.current)
+      comparisonHeading.current?.focus()
+  }, [comparisonOpen])
 
   function startDraft(
     trigger: HTMLButtonElement,
@@ -159,13 +169,6 @@ export function useQuestionDraft({
       lookupFailed: !rows,
     })
     setSaveFailed(false)
-
-    requestAnimationFrame(() => {
-      const active = document.activeElement
-
-      if (active === document.body || active === comparisonTrigger.current)
-        comparisonHeading.current?.focus()
-    })
 
     return 'review' as const
   }
