@@ -9,6 +9,7 @@ import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { useReadingEdition } from '../src/app/reading-settings'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { PrototypeToolbarSlot } from '../src/app/prototype-layout'
+import { PrototypeLogo } from '../src/app/prototype-logo'
 
 function readLocation(lastPage: number) {
   const url = new URL(window.location.href)
@@ -164,12 +165,13 @@ export default function MushafReader() {
         >
           <PrototypeToolbarSlot location={location.url} />
 
-          <div className="flex flex-wrap items-center gap-1 ps-4 pe-1 pt-1">
+          <div className="flex flex-wrap items-center gap-1 ps-2 pe-1 pt-1 min-[23rem]:ps-4">
             <h1
               ref={heading}
               tabIndex={-1}
-              className="me-auto font-ui-heading text-base font-bold min-[23rem]:text-lg"
+              className="me-auto flex items-center gap-1 font-ui-heading text-base font-bold min-[23rem]:gap-2 min-[23rem]:text-lg"
             >
+              <PrototypeLogo name="page" className="size-7 shrink-0" />
               Page Reader
             </h1>
 
@@ -177,7 +179,9 @@ export default function MushafReader() {
               className="inline-flex min-h-11 items-center gap-1 rounded-ui-control px-1 text-sm font-bold text-ui-primary no-underline hover:bg-ui-background focus-visible:outline-3 focus-visible:outline-ui-focus"
               href={`${import.meta.env.BASE_URL}study-library/?page=${number}`}
             >
-              <Icon name="library" />
+              <span className="hidden min-[23rem]:inline-flex">
+                <Icon name="library" />
+              </span>
               Study this page
             </a>
 

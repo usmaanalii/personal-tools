@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>Study Library</title>
+<path fill="#385448" d="M4 16H17V57H4ZM21 6H35V57H21Z"/>
+<path fill="#995028" d="M38 16L51 13L60 54L47 57Z"/>
+<path fill="#F3D489" d="M6 22H15V25H6ZM6 48H15V51H6ZM10.5 29L14 36L10.5 43L7 36ZM23 12H33V15H23ZM23 48H33V51H23ZM28 20L33 31L28 42L23 31Z"/>
+<path fill="#F3D489" transform="rotate(-12 38 16)" d="M40 22H49V25H40ZM40 48H49V51H40ZM44.5 29L48 36L44.5 43L41 36Z"/>
+</svg>

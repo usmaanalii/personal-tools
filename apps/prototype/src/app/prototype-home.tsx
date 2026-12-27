@@ -1,34 +1,40 @@
 import { Icon } from '@scratch-pages/ui'
 import { PrototypeTitleRow } from './prototype-layout'
+import { PrototypeLogo } from './prototype-logo'
 import { prototypeShellClassName } from './prototype-shell'
 
 const basePath = import.meta.env.BASE_URL
 const destinations = [
   {
     path: 'mushaf/',
+    logo: 'page',
     title: 'Page Reader',
     description:
       'Read the Quran page by page and select a word to see its reference.',
   },
   {
     path: 'quran/',
+    logo: 'translation',
     title: 'Quran Translation & Grammar',
     description:
       'Read English translations and explore the grammar of individual Arabic words.',
   },
   {
     path: 'quran-vocabulary/',
+    logo: 'vocabulary',
     title: 'Quran Vocabulary',
     description: 'Look up words as you read and review your vocabulary.',
   },
   {
     path: 'quran-hifz/',
+    logo: 'recitation',
     title: 'Recitation Book',
     description:
       'Try a weekly ledger for newly memorised pages and recitation practice.',
   },
   {
     path: 'study-library/',
+    logo: 'library',
     title: 'Study Library',
     description:
       'Save private questions and revisit them on the original page.',
@@ -38,6 +44,7 @@ const destinations = [
 const tools = [
   {
     path: 'quran-data-coverage/',
+    logo: 'coverage',
     title: 'Qur’an data coverage',
     description: 'Compare corpus, dictionary and provider coverage.',
   },
@@ -82,15 +89,22 @@ export function PrototypeHome() {
             {links.map((destination) => (
               <a
                 key={destination.path}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-ui-card border border-solid border-ui-border bg-ui-surface p-6 text-ui-foreground no-underline shadow-ui-card transition-colors hover:border-ui-primary hover:bg-ui-background focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ui-focus"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-ui-card border border-solid border-ui-border bg-ui-surface p-6 text-ui-foreground no-underline shadow-ui-card transition-colors hover:border-ui-primary hover:bg-ui-background focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ui-focus max-sm:has-[img]:gap-2 max-sm:has-[img]:p-4.5"
                 href={`${basePath}${destination.path}`}
               >
-                <span className="min-w-0">
-                  <strong className="block text-base font-semibold">
+                <span className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-y-2">
+                  {'logo' in destination && (
+                    <PrototypeLogo
+                      name={destination.logo}
+                      className="me-2.5 size-9 sm:row-span-2 sm:me-4 sm:size-13"
+                    />
+                  )}
+
+                  <strong className="col-start-2 text-base font-semibold">
                     {destination.title}
                   </strong>
 
-                  <small className="mt-2 block text-sm leading-relaxed text-ui-muted">
+                  <small className="col-span-full text-sm leading-relaxed text-ui-muted sm:col-start-2">
                     {destination.description}
                   </small>
                 </span>

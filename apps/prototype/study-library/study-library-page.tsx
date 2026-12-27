@@ -8,6 +8,7 @@ import {
 } from './questions/use-question-draft'
 import { DraftForm, QuestionComparison } from './questions/draft-form'
 import { PrototypeTitleRow } from '../src/app/prototype-layout'
+import { PrototypeLogo } from '../src/app/prototype-logo'
 import { z } from 'zod'
 import { Button } from '@scratch-pages/ui'
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -65,7 +66,8 @@ export default function StudyLibraryPage({
       className={`${prototypeShellClassName} mx-auto grid max-w-xl gap-4 px-4 py-4 font-ui-body text-ui-foreground`}
     >
       <PrototypeTitleRow>
-        <h1 className="m-0 font-ui-heading text-2xl font-bold">
+        <h1 className="m-0 flex items-center gap-2 font-ui-heading text-2xl font-bold">
+          <PrototypeLogo name="library" className="size-9 shrink-0" />
           Study Library
         </h1>
       </PrototypeTitleRow>

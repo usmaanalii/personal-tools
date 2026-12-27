@@ -2,6 +2,7 @@ import { Button, IconButton } from '@scratch-pages/ui'
 import { type ReactNode, type Ref, useId } from 'react'
 import { ReaderSettings } from './reader-settings'
 import { PrototypeToolbarSlot } from '../src/app/prototype-layout'
+import { PrototypeLogo } from '../src/app/prototype-logo'
 
 export function ReaderTools({
   panelRef,
@@ -35,7 +36,14 @@ export function ReaderTools({
       }}
     >
       <header className="flex flex-wrap items-center gap-1">
-        <h2 id={titleId} className="m-0 me-auto ps-2 text-base font-semibold">
+        <h2
+          id={titleId}
+          className="m-0 me-auto flex items-center gap-1 text-base font-semibold min-[23rem]:gap-2 min-[23rem]:ps-2"
+        >
+          <PrototypeLogo
+            name="vocabulary"
+            className="size-6 shrink-0 min-[23rem]:size-7"
+          />
           Reading controls
         </h2>
 

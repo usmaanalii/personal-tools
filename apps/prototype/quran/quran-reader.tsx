@@ -8,6 +8,7 @@ import {
   ChapterSearch,
 } from '@prototype/src/components/chapter-browser'
 import { ReaderLayout } from './reader-layout'
+import { PrototypeLogo } from '../src/app/prototype-logo'
 import { ReadingNavigation } from './reading-navigation'
 import { ReadingPanel } from './reading-panel'
 import type { Chapter } from '../src/features/quran/quran-api'
@@ -237,6 +238,10 @@ function Reader({
             aria-label="Reader controls"
             className="flex min-h-14 flex-wrap items-center justify-between gap-1 border-0 border-b border-solid border-ui-border px-[max(0.5rem,env(safe-area-inset-left),env(safe-area-inset-right))] py-1 sm:justify-center max-sm:[&_button[aria-haspopup=dialog]_span]:hidden"
           >
+            <span className="me-1 border-0 border-e border-solid border-ui-border pe-2">
+              <PrototypeLogo name="translation" className="block size-7" />
+            </span>
+
             {toolbar}
 
             {destinations.map((destination) => {
@@ -261,7 +266,7 @@ function Reader({
                   key={destination.id}
                   variant="ghost"
                   size="compact"
-                  className="min-w-0 max-w-36 grow basis-24 wrap-anywhere transition-none"
+                  className="min-w-0 max-w-36 grow basis-18 wrap-anywhere transition-none sm:basis-24"
                   {...action}
                 >
                   {destination.label}
