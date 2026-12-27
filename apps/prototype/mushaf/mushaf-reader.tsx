@@ -169,7 +169,7 @@ export default function MushafReader() {
             <h1
               ref={heading}
               tabIndex={-1}
-              className="me-auto flex items-center gap-1 font-ui-heading text-base font-bold min-[23rem]:gap-2 min-[23rem]:text-lg"
+              className="me-auto flex min-w-0 flex-1 items-center gap-1 wrap-anywhere font-ui-heading text-base font-bold min-[23rem]:gap-2 min-[23rem]:text-lg"
             >
               <PrototypeLogo name="page" className="size-7 shrink-0" />
               Page Reader

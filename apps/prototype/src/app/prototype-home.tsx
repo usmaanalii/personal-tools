@@ -64,7 +64,7 @@ const tools = [
 export function PrototypeHome() {
   return (
     <main
-      className={`${prototypeShellClassName} grid min-h-dvh content-start bg-ui-background px-6 py-12 font-ui-body text-ui-foreground sm:content-center`}
+      className={`${prototypeShellClassName} grid min-h-dvh content-start bg-ui-background px-3 py-12 font-ui-body text-ui-foreground sm:content-center sm:px-6`}
     >
       <div className="mx-auto w-full max-w-[40rem]">
         <p className="m-0 mb-3 text-xs font-bold tracking-widest text-ui-muted">
@@ -106,7 +106,7 @@ export function PrototypeHome() {
                     />
                   )}
 
-                  <strong className="col-start-2 text-base font-semibold">
+                  <strong className="col-start-2 text-sm font-semibold sm:text-base">
                     {destination.title}
                   </strong>
 

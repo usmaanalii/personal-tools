@@ -269,7 +269,7 @@ function Reader({
                   key={destination.id}
                   variant="ghost"
                   size="compact"
-                  className="min-w-0 max-w-36 grow basis-18 wrap-anywhere transition-none sm:basis-24"
+                  className="min-w-0 max-w-36 grow basis-18 wrap-anywhere transition-none max-[23rem]:px-0.5 sm:basis-24"
                   {...action}
                 >
                   {destination.label}
