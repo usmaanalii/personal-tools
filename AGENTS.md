@@ -13,6 +13,7 @@ This file owns rules shared by the personal-tools workspace. App-specific additi
 
 ## Test allocation
 
+- Use [Module and spec placement](docs/development.md#module-and-spec-placement) when planning, implementing and reviewing a capability. Identify its owner and public outcome first. Check the nearest reference implementation, fixture lifetime and runner discovery before moving code or tests.
 - For new frontend source directories or TypeScript configuration changes, apply the `typescript-strict` coverage check to tracked `.ts` and `.tsx` files in `apps/` and `packages/` across all frontend projects.
 - Put detailed UI behavior, states and copy in Vitest integration tests with real application components and MSW at HTTP boundaries.
 - Use the strict MSW 3 Node setup in `front-end-testing` for both apps. Unmatched HTTP requests must fail.
