@@ -70,7 +70,7 @@ jobs:
           retention-days: 1
 
   storybook:
-    name: Storybook / Build and verify catalogue
+    name: Storybook / Build embedded catalogue
     if: inputs.build_site
     runs-on: ubuntu-latest
     outputs:
@@ -97,6 +97,19 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
+
+  catalogue:
+    name: Storybook / Verify standalone catalogue
+    if: inputs.build_site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-release-node
+        with:
+          node-version: "24"
+          install-scope: pages
       - name: Build standalone Storybook
         run: pnpm --filter @scratch-pages/ui build:storybook
       - uses: ./.github/actions/setup-prototype-chromium
