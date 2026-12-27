@@ -145,7 +145,9 @@ test('opens page 604 from a pasted image and clears the detected number on disca
   })
 
   await expect(number).toHaveValue('604')
-  await expect(page.getByRole('region', { name: 'Page 604' })).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: 'Page 604', exact: true }),
+  ).toBeVisible()
   await page.getByRole('button', { name: 'Discard image' }).click()
 
   await expect(number).toHaveValue('')
