@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { build } from 'vite'
 import { expect, it, onTestFinished, vi } from 'vitest'
 
-it('builds direct policy routes with the configured contact rendered as text', async () => {
+it('builds policy pages with escaped contact details and a linked Quran Foundation credit in Terms', async () => {
   const outDir = await mkdtemp(join(tmpdir(), 'prototype-policies-'))
   onTestFinished(() => rm(outDir, { recursive: true, force: true }))
   vi.stubEnv('VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE', '2026-12-09')
@@ -29,6 +29,10 @@ it('builds direct policy routes with the configured contact rendered as text', a
 
   expect(privacy).toContain('<h1>Privacy Policy</h1>')
   expect(terms).toContain('<h1>Terms of Use</h1>')
+  expect(terms).toContain(
+    'Quran data provided by <a href="https://quran.foundation/">Quran Foundation</a>.',
+  )
+  expect(terms).toContain('Quranic Universal Library')
   expect(privacy).toContain('Example &lt;Postal&gt; Address')
   expect(terms).toContain('Example &amp; Co')
   expect(privacy).toContain('mailto:test@example.org')
