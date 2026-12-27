@@ -7,6 +7,7 @@ import {
   type WordReference,
 } from '../../../packages/api-contracts/src/quran-word-details.ts'
 import {
+  getLanePageSummary,
   InvalidDictionaryCursor,
   type DictionaryPages,
 } from './dictionary-pages.ts'
@@ -109,31 +110,24 @@ export function createWordReader({
             input.laneCursor,
             lane &&
               (async (query, sourceSignal) => {
-                const {
-                  entries,
-                  entryIds,
-                  revision,
-                  nextCursor,
-                  match: pageMatch,
-                } = await lane.page(
+                const page = await lane.page(
                   { ...query, cursor: input.laneCursor },
                   sourceSignal,
                 )
-                if (!entryIds.length) return { status: 'missing' }
+
+                if (!page.entryIds.length) return { status: 'missing' }
+
                 const match =
-                  entries.find((entry) => entry.match)?.match ?? pageMatch
+                  page.entries.find((entry) => entry.match)?.match ?? page.match
+
                 if (!match) return { status: 'temporarily_unavailable' }
+
                 return {
-                  entries,
-                  total: entryIds.length,
-                  revision,
-                  nextCursor,
+                  ...getLanePageSummary(page),
+                  entries: page.entries,
+                  revision: page.revision,
+                  nextCursor: page.nextCursor,
                   match,
-                  status: entries.some(({ entry }) => !entry)
-                    ? 'temporarily_unavailable'
-                    : entryIds.length > 1
-                      ? 'ambiguous'
-                      : 'available',
                 }
               }),
           )

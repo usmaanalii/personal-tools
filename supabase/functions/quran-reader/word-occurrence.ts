@@ -1,4 +1,5 @@
 import type { z } from 'zod'
+import { buildLaneItems } from './dictionary-pages.ts'
 import {
   type WordOccurrenceQuerySchema,
   WordOccurrenceResponseSchema,
@@ -78,15 +79,7 @@ export async function readWordOccurrence(
       ('entries' in lane
         ? {
             ...lane,
-            items: lane.entries.map(({ id, entry, match }) =>
-              entry
-                ? { ...entry, match }
-                : {
-                    id,
-                    status: 'temporarily_unavailable',
-                    match: match ?? lane.match,
-                  },
-            ),
+            items: buildLaneItems(lane.entries, lane.match),
             nextCursor: laneNext,
           }
         : lane),

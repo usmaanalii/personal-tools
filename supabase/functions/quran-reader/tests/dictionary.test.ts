@@ -1,12 +1,36 @@
 import { readDocumentedJson } from '../../tests/openapi.ts'
 import { expect, it } from 'vitest'
-import { LaneCollectionSchema } from '../../../../packages/api-contracts/src/quran-lane.ts'
+import {
+  LaneCollectionSchema,
+  type LaneEntry,
+  type LaneMatch,
+} from '../../../../packages/api-contracts/src/quran-lane.ts'
 import { createBundledLaneReader } from '../bundled-lane.ts'
+import { buildQuranRequest } from './test-utils/content-requests'
+import { buildBismiChapter } from './test-utils/morphology-fixtures'
 import {
   buildLaneRequest,
   createHandler,
   origin,
 } from './test-utils/lane-requests'
+
+function buildNameEntry(): LaneEntry {
+  return {
+    id: 'n20831',
+    headword: 'اِسْمٌ',
+    root: 'سمو',
+    file: 'us0.xml',
+    sourceUrl:
+      'https://github.com/alpheios-project/lan/blob/7dd04e1182c13a4b0883978867d2a3b04616542a/db/lexica/ara/lan/us0.xml',
+    blocks: [
+      {
+        kind: 'text',
+        label: '',
+        runs: [{ text: 'The name of a thing.', lang: null, emphasis: false }],
+      },
+    ],
+  }
+}
 
 it('returns the matching Lane entry with CORS and no-store headers', async () => {
   const handler = createHandler({
@@ -19,32 +43,7 @@ it('returns the matching Lane entry with CORS and no-store headers', async () =>
           entryIds: ['n20831'],
           revision: 'a'.repeat(64),
           nextCursor: null,
-          entries: [
-            {
-              id: 'n20831',
-              entry: {
-                id: 'n20831',
-                headword: 'اِسْمٌ',
-                root: 'سمو',
-                file: 'us0.xml',
-                sourceUrl:
-                  'https://github.com/alpheios-project/lan/blob/7dd04e1182c13a4b0883978867d2a3b04616542a/db/lexica/ara/lan/us0.xml',
-                blocks: [
-                  {
-                    kind: 'text',
-                    label: '',
-                    runs: [
-                      {
-                        text: 'The name of a thing.',
-                        lang: null,
-                        emphasis: false,
-                      },
-                    ],
-                  },
-                ],
-              },
-            },
-          ],
+          entries: [{ id: 'n20831', entry: buildNameEntry() }],
         }
       },
     },
@@ -61,6 +60,58 @@ it('returns the matching Lane entry with CORS and no-store headers', async () =>
     LaneCollectionSchema.parse(await readDocumentedJson(request, response))
       .items[0],
   ).toMatchObject({ headword: 'اِسْمٌ' })
+})
+
+it('keeps the readable Lane article and uses each route’s fallback match for the failed ID', async () => {
+  const entry = buildNameEntry()
+  const failedId = 'n20832'
+  const pageMatch: LaneMatch = { kind: 'root', key: 'سمو' }
+  const articleMatch: LaneMatch = { kind: 'lemma', key: 'ٱسْم' }
+  const handler = createHandler({
+    readWord: async (reference) => ({
+      ...reference,
+      arabic: 'بِسْمِ',
+      meaning: null,
+      transliteration: null,
+    }),
+    readMorphology: async () => buildBismiChapter(),
+    lane: {
+      page: async () => ({
+        match: pageMatch,
+        entryIds: [entry.id, failedId],
+        revision: 'a'.repeat(64),
+        nextCursor: null,
+        entries: [
+          { id: entry.id, match: articleMatch, entry },
+          { id: failedId, entry: null },
+        ],
+      }),
+    },
+  })
+
+  const [collection, occurrence] = await Promise.all([
+    handler(buildLaneRequest()),
+    handler(buildQuranRequest('v3/chapters/1/verses/1/words/1?include=lane')),
+  ])
+
+  expect(collection.status).toBe(200)
+  expect(occurrence.status).toBe(200)
+  expect(await collection.json()).toMatchObject({
+    status: 'temporarily_unavailable',
+    total: 2,
+    items: [
+      { ...entry, match: articleMatch },
+      { id: failedId, status: 'temporarily_unavailable', match: pageMatch },
+    ],
+  })
+  expect((await occurrence.json()).lane).toMatchObject({
+    status: 'temporarily_unavailable',
+    total: 2,
+    items: [
+      { ...entry, match: articleMatch },
+      { id: failedId, status: 'temporarily_unavailable', match: articleMatch },
+    ],
+  })
 })
 
 it.each([

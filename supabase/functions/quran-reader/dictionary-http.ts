@@ -1,13 +1,14 @@
 import {
   LaneCollectionSchema,
   LanePageRequestSchema,
-  type LanePageResponse,
 } from '../../../packages/api-contracts/src/quran-lane.ts'
 import {
   MufradatCollectionSchema,
   MufradatPageRequestSchema,
 } from '../../../packages/api-contracts/src/quran-mufradat.ts'
 import {
+  buildLaneItems,
+  getLanePageSummary,
   InvalidDictionaryCursor,
   type DictionaryPages,
 } from './dictionary-pages.ts'
@@ -15,14 +16,6 @@ import { dictionaryRoutes, laneCollectionPath } from './routes.ts'
 
 export function getDictionaryRoute(path: string) {
   return dictionaryRoutes.find((route) => route.path === path)
-}
-
-function laneCollectionStatus({ entryIds, entries }: LanePageResponse) {
-  if (entries.some(({ entry }) => !entry)) return 'temporarily_unavailable'
-  if (entryIds.length === 0) return 'missing'
-  if (entryIds.length === 1) return 'available'
-
-  return 'ambiguous'
 }
 
 export function createDictionaryHandler({
@@ -56,19 +49,10 @@ export function createDictionaryHandler({
         const page = await lane.page(query.data, getSignal())
 
         const body = LaneCollectionSchema.parse({
-          status: laneCollectionStatus(page),
-          items: page.entries.map(({ id, entry, match }) =>
-            entry
-              ? { ...entry, match }
-              : {
-                  id,
-                  status: 'temporarily_unavailable',
-                  match: match ?? page.match,
-                },
-          ),
+          ...getLanePageSummary(page),
+          items: buildLaneItems(page.entries, page.match),
           entryIds: page.entryIds,
           revision: page.revision,
-          total: page.entryIds.length,
           nextCursor: page.nextCursor,
         })
 
