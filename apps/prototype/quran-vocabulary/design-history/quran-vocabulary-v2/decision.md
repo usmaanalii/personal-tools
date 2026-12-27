@@ -1,6 +1,6 @@
 # Quran Vocabulary v2 design audit and proposal
 
-23 December 2026 · Accepted
+23 December 2026 · Implemented · Device verification pending
 
 [See the reading-first designs](#mushaf-reading-first) · [Browse the screen and UI state demonstrations](#screen-and-ui-state-demonstrations).
 
@@ -15,6 +15,12 @@ The owner approved the focused Mushaf, an annotation region outside the print an
 
 ## Implementation verification
 
+GitHub Pages published the [reader implementation](https://github.com/usmaanalii/personal-tools/commit/c951aa86a70758b9467a7374c8ac708db51b3fc5) in [release 8fe19c8](https://github.com/usmaanalii/personal-tools/commit/8fe19c872846a64ccf8fe2bad7ce8310b623b7c0). The [release workflow](https://github.com/usmaanalii/personal-tools/actions/runs/51451706462) passed the browser journeys, Storybook catalogue checks, deployment and hosted checks.
+
+The [release checkpoint](https://github.com/usmaanalii/personal-tools/issues/205#issuecomment-8011051965) records the owner's decision to publish while [translation permission #204](https://github.com/usmaanalii/personal-tools/issues/204) remains open. [#205](https://github.com/usmaanalii/personal-tools/issues/205) still needs checks on physical phones in Safari and Chrome, including short landscape, keyboard dismissal and return, and screen-reader focus at larger text sizes.
+
+### Local checks before release
+
 The local build starts from `c890e6e`. The baseline on page 19 covered the final word of 2:126 at 320 × 640 and 390 × 844. With the annotation in its own pane, the word and sample gloss stay visible at those sizes and at 844 × 390 and 1440 × 900. Escape restores the previous scroll position and focus. The viewport checks use the real route, local QUL assets and a sample gloss.
 
 Local and Linux Chromium preserved relative word positions when resizing the opening and dense pages. Chromium and WebKit mobile emulations exercised Aayah navigation and inspected the accessibility tree at larger text size. The browser journeys also covered touch scrolling, the landscape safe-area overrides, Find dismissal and return to a result. Physical-device and screen-reader checks remain open.
@@ -23,15 +29,18 @@ The route uses the report’s full-screen study destinations on phones. Find sup
 
 The local verification ran 565 Prototype tests, 111 Storybook catalogue checks and 34 Pages browser checks. The Pages suite skipped three checks for features outside this build. The focused reader passed eight checks in both iPhone WebKit emulation and Linux Chromium. The Linux test also compared normalised word positions on opening and dense pages. The mobile captures used sample meanings and browser emulation. Automated accessibility checks covered lookup, Find, Reading settings and Vocabulary.
 
-- [Focused reader and Aayah view](./?path=/story/prototypes-quran-vocabulary-focused-reader--reading)
+### Reader stories
+
+- [Mushaf](./?path=/story/prototypes-quran-vocabulary-focused-reader--reading)
+- [Aayah view](./?path=/story/prototypes-quran-vocabulary-focused-reader--aayah-words)
 - [Reading settings](./?path=/story/prototypes-quran-vocabulary-focused-reader--reading-settings)
 - [Find and aayah preview](./?path=/story/prototypes-quran-vocabulary-find--reference-preview)
-- [Find results](./?path=/story/prototypes-quran-vocabulary-search-results--return-to-result)
+- [Invalid page](./?path=/story/prototypes-quran-vocabulary-find--invalid-page)
+- [Partial results](./?path=/story/prototypes-quran-vocabulary-search-results--partial-coverage)
+- [Return to a result](./?path=/story/prototypes-quran-vocabulary-search-results--return-to-result)
 - [Word details](./?path=/story/prototypes-quran-vocabulary-word-details--retry-save)
 - [Email confirmation](./?path=/story/prototypes-quran-vocabulary-sign-in--check-email)
 - [Learned vocabulary](./?path=/story/prototypes-quran-vocabulary-learned-vocabulary--remove-and-undo)
-
-These results describe a local build. The release revision, hosted checks and translation permission are still pending. [Implementation #205](https://github.com/usmaanalii/personal-tools/issues/205) · [Translation permission #204](https://github.com/usmaanalii/personal-tools/issues/204)
 
 ## Mushaf reading first
 
