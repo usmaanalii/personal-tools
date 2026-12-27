@@ -177,7 +177,10 @@ function Reader({
     const navigationBottomPx =
       navigation.current?.getBoundingClientRect().bottom ?? 0
     const overlapPx = navigationBottomPx - verse.getBoundingClientRect().top
-    if (overlapPx > 0) window.scrollBy({ top: -overlapPx, behavior: 'instant' })
+
+    if (overlapPx > 0)
+      window.scrollBy({ top: -Math.ceil(overlapPx), behavior: 'instant' })
+
     const timer = window.setTimeout(() => setHighlightedVerse(null), 2000)
     return () => {
       window.clearTimeout(timer)

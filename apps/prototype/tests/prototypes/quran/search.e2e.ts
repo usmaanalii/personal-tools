@@ -165,26 +165,32 @@ test('focuses the verse found by reference after reloading the desktop reader', 
   ).toBe(true)
 })
 
-test('positions the focused verse below tall Reader controls with enlarged text', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 640, height: 800 })
-  await mockQuranContent(page)
-  await page.goto('./quran/')
-  await page.addStyleTag({
-    content:
-      'html { font-size: 200%; } .reader-navigation { min-height: 180px; }',
+for (const textSize of [187.5, 200]) {
+  test(`positions the focused verse below tall Reader controls at ${textSize}% text size`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 640, height: 800 })
+    await mockQuranContent(page)
+    await page.goto('./quran/')
+    await page.addStyleTag({
+      content: `html { font-size: ${textSize}%; } .reader-navigation { min-height: 180px; }`,
+    })
+
+    await page.getByRole('button', { name: 'Search', exact: true }).click()
+    await page.getByRole('textbox', { name: 'Search the Quran' }).fill('1:3')
+    await page.getByRole('button', { name: 'Search Quran' }).click()
+
+    const verse = page.getByRole('article').filter({ hasText: '1:3' })
+    await expect(verse).toBeFocused()
+
+    const position = await verse.boundingBox()
+    const navigation = await page
+      .getByRole('navigation', { name: 'Reader controls' })
+      .boundingBox()
+
+    if (!position || !navigation)
+      throw new Error('Verse and navigation must be visible')
+
+    expect(position.y).toBeGreaterThanOrEqual(navigation.y + navigation.height)
   })
-  await page.getByRole('button', { name: 'Search', exact: true }).click()
-  await page.getByRole('textbox', { name: 'Search the Quran' }).fill('1:3')
-  await page.getByRole('button', { name: 'Search Quran' }).click()
-  const verse = page.getByRole('article').filter({ hasText: '1:3' })
-  await expect(verse).toBeFocused()
-  const position = await verse.boundingBox()
-  const navigation = await page
-    .getByRole('navigation', { name: 'Reader controls' })
-    .boundingBox()
-  if (!position || !navigation)
-    throw new Error('Verse and navigation must be visible')
-  expect(position.y).toBeGreaterThanOrEqual(navigation.y + navigation.height)
-})
+}
