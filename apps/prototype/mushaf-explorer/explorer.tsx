@@ -9,6 +9,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { surahNames } from '../src/features/mushaf/surah-names'
 import { PrototypeTitleRow } from '../src/app/prototype-layout'
+import { PrototypeLogo } from '../src/app/prototype-logo'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { useReadingEdition } from '../src/app/reading-settings'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
@@ -105,15 +106,20 @@ export default function MushafExplorer() {
       }}
       className={`${prototypeShellClassName} mx-auto min-h-dvh max-w-7xl font-ui-body text-ui-foreground`}
     >
-      <header className="px-2 py-2 sm:px-4">
+      <header className="px-2 py-2 sm:px-4 max-sm:[&_button[aria-haspopup=dialog]_span]:hidden">
         <PrototypeTitleRow>
-          <h1 className="m-0 text-base font-semibold sm:text-lg">
+          <h1 className="m-0 flex min-w-0 items-center gap-1.5 text-sm font-semibold min-[23rem]:text-base sm:gap-2 sm:text-lg">
+            <PrototypeLogo
+              name="explorer"
+              className="size-6 shrink-0 min-[23rem]:size-7 sm:size-9"
+            />
             Mushaf Explorer
           </h1>
 
           <Button
             size="compact"
             variant="outline"
+            className="shrink-0"
             onClick={() => openTab(tab === 'API' ? 'Explore' : 'API')}
           >
             {tab === 'API' ? 'Back to page' : 'Browse all APIs'}

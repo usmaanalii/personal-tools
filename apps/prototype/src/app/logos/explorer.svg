@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Mushaf Explorer</title>
+  <g transform="translate(26 26) rotate(-45)">
+    <path fill="#124D51" d="M-4 20H4L5 43Q5 48 0 49Q-5 48-5 43Z"/>
+    <path fill="#BE872E" d="M-6 25H6V30H-6Z"/>
+  </g>
+  <circle cx="26" cy="26" r="24" fill="#124D51"/>
+  <circle cx="26" cy="26" r="17.5" fill="#FFFAEB"/>
+  <path fill="#B47C24" d="M26 11L30.4 15.4H36.6V21.6L41 26L36.6 30.4V36.6H30.4L26 41L21.6 36.6H15.4V30.4L11 26L15.4 21.6V15.4H21.6Z"/>
+  <path fill="#FFFAEB" d="M26 16L28.8 23.2L36 26L28.8 28.8L26 36L23.2 28.8L16 26L23.2 23.2Z"/>
+  <path fill="#124D51" d="M26 22L30 26L26 30L22 26Z"/>
+</svg>

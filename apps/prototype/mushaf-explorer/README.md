@@ -4,6 +4,8 @@ Read a printed page, then trace a selected word to Quran Foundation data. **Read
 
 ## Open a page
 
+Look for the magnifying glass with a gold rosette in the Prototype directory and the Explorer header. On a phone, tap the three lines beside **Browse all APIs** to open the page menu. On larger screens, the button also says **Menu**.
+
 1. Open **Mushaf Explorer** from the Prototype directory. For the examples below, use the guest edition, QUL 1405H.
 2. Enter `19` in **Page number** and tap **Go**. The first word at the top right is وَلَن. Use the arrows, swipe or open a page directly with `?page=19`.
 3. Go to the next page and use browser Back. Page 19 returns. The edition follows **Profile → Reading**.

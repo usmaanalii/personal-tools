@@ -1,11 +1,20 @@
 import coverage from './logos/coverage.svg'
+import explorer from './logos/explorer.svg'
 import library from './logos/library.svg'
 import page from './logos/page.svg'
 import recitation from './logos/recitation.svg'
 import translation from './logos/translation.svg'
 import vocabulary from './logos/vocabulary.svg'
 
-const logos = { coverage, library, page, recitation, translation, vocabulary }
+const logos = {
+  coverage,
+  explorer,
+  library,
+  page,
+  recitation,
+  translation,
+  vocabulary,
+}
 
 export function PrototypeLogo({
   name,

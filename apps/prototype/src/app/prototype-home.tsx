@@ -14,6 +14,7 @@ const destinations = [
   },
   {
     path: 'mushaf-explorer/',
+    logo: 'explorer',
     title: 'Mushaf Explorer',
     description:
       'Explore Quran Foundation sources and APIs alongside the printed page.',
