@@ -18,6 +18,10 @@ export type AccountDeletionSession = {
   readonly sessionId: string
 }
 
+export type AccountDeletionApp = z.infer<
+  typeof BeginAccountDeletionSchema
+>['app']
+
 type Dependencies = {
   readonly authenticate: (
     token: string,
@@ -28,7 +32,7 @@ type Dependencies = {
   ) => Promise<'deleted' | 'invalid_intent' | 'pending'>
   readonly begin?: (
     session: AccountDeletionSession,
-    app: 'playground' | 'next',
+    app: AccountDeletionApp,
   ) => Promise<
     | Readonly<z.infer<typeof AccountDeletionSentSchema>>
     | { readonly status: 'invalid_intent' | 'rate_limited' }
@@ -57,7 +61,7 @@ async function parseDeletionCommand(
 
     return {
       action: 'begin',
-      app: data.app === 'prototype' ? 'playground' : 'next',
+      app: data.app,
     } as const
   }
 

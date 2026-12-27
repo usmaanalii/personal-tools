@@ -43,7 +43,7 @@ it('returns 201 with the intent from the emailed Prototype proof link', async ()
       )
       const body = await request.json()
       expect(callback.origin + callback.pathname).toBe(
-        settings.callbacks.playground,
+        settings.callbacks.prototype,
       )
       expect(body).toMatchObject({
         email,

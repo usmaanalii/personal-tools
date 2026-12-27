@@ -30,7 +30,7 @@ it('returns a private 404 for a confirmation sent to the retired root', async ()
 
 it('returns 404 for preflight on the retired account deletion root', async () => {
   const { settings, supabaseUrl } = mockSignedInAccountAndBuildRequest()
-  const origin = new URL(settings.callbacks.playground).origin
+  const origin = new URL(settings.callbacks.prototype).origin
 
   const response = await createAccountDeletionEndpoint(settings)(
     new Request(`${supabaseUrl}/functions/v1/account-deletion`, {
@@ -200,9 +200,55 @@ it.each([
   },
 )
 
+it.for([
+  { source: 'Prototype', configured: 'https://prototype.example/quran/' },
+  { source: 'legacy', configured: undefined },
+])(
+  'allows only the $source callback origin for v1 preflight',
+  async ({ configured }, { onTestFinished }) => {
+    const { settings, supabaseUrl } = mockSignedInAccountAndBuildRequest()
+    const legacy = settings.callbacks.prototype
+    const origin = new URL(configured ?? legacy).origin
+    const other = configured ? new URL(legacy).origin : 'https://other.example'
+    const environment = new Map([
+      ['SUPABASE_URL', supabaseUrl],
+      ['SUPABASE_ANON_KEY', settings.publicKey],
+      ['SUPABASE_SERVICE_ROLE_KEY', settings.serviceRoleKey],
+      ['ACCOUNT_DELETION_PROTOTYPE_CALLBACK', configured],
+      ['ACCOUNT_DELETION_PLAYGROUND_CALLBACK', legacy],
+    ])
+
+    const serve =
+      vi.fn<
+        (handler: ReturnType<typeof createAccountDeletionEndpoint>) => void
+      >()
+    vi.stubGlobal('Deno', { env: environment, serve })
+    onTestFinished(() => vi.unstubAllGlobals())
+    vi.resetModules()
+    await import('../index')
+    const [[handle]] = serve.mock.calls
+
+    const preflight = (origin: string) =>
+      handle(
+        new Request(`${supabaseUrl}/functions/v1/account-deletion/v1/intents`, {
+          method: 'OPTIONS',
+          headers: { origin, 'access-control-request-method': 'POST' },
+        }),
+      )
+
+    const allowed = await preflight(origin)
+    const rejected = await preflight(other)
+
+    expect(allowed.status).toBe(204)
+    expect(allowed.headers.get('access-control-allow-origin')).toBe(origin)
+    expect(rejected.status).toBe(403)
+    expect(rejected.headers.has('access-control-allow-origin')).toBe(false)
+  },
+)
+
 it('allows a preflight for v1 from the configured Prototype origin', async () => {
   const { settings, supabaseUrl } = mockSignedInAccountAndBuildRequest()
-  const origin = new URL(settings.callbacks.playground).origin
+  const origin = new URL(settings.callbacks.prototype).origin
 
   const response = await createAccountDeletionEndpoint(settings)(
     new Request(`${supabaseUrl}/functions/v1/account-deletion/v1/intents`, {

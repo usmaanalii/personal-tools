@@ -4,7 +4,11 @@ import {
   readAccountDeletionClaims,
 } from './authenticate.ts'
 import { confirmAccountDeletion } from './confirm.ts'
-import { accountDeletionHandler, accountDeletionMethod } from './handler.ts'
+import {
+  type AccountDeletionApp,
+  accountDeletionHandler,
+  accountDeletionMethod,
+} from './handler.ts'
 import {
   buildDeletionProblem,
   getDeletionPath,
@@ -16,7 +20,7 @@ type Configuration = {
   readonly publicKey: string
   readonly serviceRoleKey: string
   readonly timeoutMs?: number
-  readonly callbacks?: Readonly<Partial<Record<'playground' | 'next', string>>>
+  readonly callbacks?: Readonly<Partial<Record<AccountDeletionApp, string>>>
 }
 
 const reconciliationResult = z.enum(['deleted', 'invalid_intent', 'pending'])
@@ -258,7 +262,7 @@ export function createAccountDeletionEndpoint({
   }
 
   const readerOrigin =
-    callbacks?.playground && new URL(callbacks.playground).origin
+    callbacks?.prototype && new URL(callbacks.prototype).origin
   return async (request: Request) => {
     const origin = request.headers.get('origin')
     const headers = new Headers({ 'cache-control': 'no-store', vary: 'Origin' })

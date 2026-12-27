@@ -6,7 +6,20 @@ Configure deletion for Prototype and Next.js, verify the email flow and reconcil
 
 [Account deletion v1](../architecture/edge-function-contracts.md#account-deletion-v1) binds the intent to the initiating session. Each account can request one link per minute. An unclaimed intent expires after ten minutes or when a new link replaces it. Each account can have only one active claim. Keep the service role in the Edge Function. Only the final confirmation can hard-delete an account.
 
-Set `ACCOUNT_DELETION_PLAYGROUND_CALLBACK` and `ACCOUNT_DELETION_NEXT_CALLBACK` as Edge Function settings for the apps being tested. The function adds a `deletion_intent` query parameter to the callback URL. For a callback outside the Supabase Auth Site URL origin, add an allowlist pattern with the exact origin and path followed by `[?]deletion_intent=????????-????-????-????-????????????`. The bracketed question mark matches the literal query delimiter. The remaining question marks match the intent UUID's character positions. Keep the ordinary sign-in callbacks as exact URLs.
+Set the callback for each enabled app in the Edge Function environment. The client sends the app identifier to `POST /functions/v1/account-deletion/v1/intents`.
+
+| App       | v1 identifier | Edge Function setting                 | Return path                                         |
+| --------- | ------------- | ------------------------------------- | --------------------------------------------------- |
+| Prototype | `prototype`   | `ACCOUNT_DELETION_PROTOTYPE_CALLBACK` | `/personal-tools/quran/` on Pages                   |
+| Next.js   | `next`        | `ACCOUNT_DELETION_NEXT_CALLBACK`      | `/auth/account-deletion/callback` on the app origin |
+
+Use absolute URLs. The [v1 migration](https://github.com/usmaanalii/personal-tools/issues/200#issuecomment-7960492690) moved both clients before the [old endpoint was retired](https://github.com/usmaanalii/personal-tools/issues/203#issuecomment-7972425783). Sending `playground` to v1 returns 400 for an authenticated request.
+
+Existing installations can keep `ACCOUNT_DELETION_PLAYGROUND_CALLBACK` while upgrading. If the Prototype setting is missing or empty, the function reads the old setting. A nonempty Prototype value controls both the verification link and the sole allowed browser origin. Keep both settings identical while older releases can still serve traffic or roll back.
+
+Before removing the fallback, migrate every environment and verify the deployed version, allowed and rejected origins, and email return in each environment. Use the [isolated callback checks](https://github.com/usmaanalii/personal-tools/issues/113) with a controlled mailbox. Open the link in the initiating session, stop at confirmation and cancel. Record the revisions and results on [#174](https://github.com/usmaanalii/personal-tools/issues/174). Retire the old setting only once no supported rollback needs it.
+
+The function adds a `deletion_intent` query parameter to the callback URL. For a callback outside the Supabase Auth Site URL origin, add an allowlist pattern with the exact origin and path followed by `[?]deletion_intent=????????-????-????-????-????????????`. The bracketed question mark matches the literal query delimiter. The remaining question marks match the intent UUID's character positions. Keep the ordinary sign-in callbacks as exact URLs.
 
 Check the pattern against [Supabase Auth redirect matching](https://github.com/supabase/auth/blob/master/internal/utilities/request.go). The configured Prototype callback supplies the allowed browser origin. Next.js sends account commands from its server and uses `/auth/account-deletion/callback` on its configured origin. Supabase provides the URL, anon key and service-role key to the function runtime.
 

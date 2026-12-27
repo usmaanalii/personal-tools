@@ -39,10 +39,12 @@ On the deployed reader, request a link for a controlled test address. Open it in
 The Pages workflow enables deletion on `main` and checks the hosted Edge Function before publishing. For local checks, use a test Supabase project with the account-deletion migrations and Edge Function installed.
 
 1. Set `VITE_ACCOUNT_DELETION_ENABLED=true` for the test build.
-2. Set `ACCOUNT_DELETION_PLAYGROUND_CALLBACK` in the Edge Function environment to the exact reader URL, including the trailing slash.
+2. Set `ACCOUNT_DELETION_PROTOTYPE_CALLBACK` in the Edge Function environment to the exact reader URL, including the trailing slash. For existing installations, follow the [callback migration steps](../operations/account-deletion.md#configure-callbacks).
 3. [Configure the callback and query pattern](../operations/account-deletion.md#configure-callbacks) in Supabase Auth and test with a controlled mailbox.
 
-The reader calls `/functions/v1/account-deletion/v1/intents` and its verify, cancel and confirm operations with the current session and public key. Keep the service role key in the function environment.
+The reader starts deletion with `{"app":"prototype"}` at `/functions/v1/account-deletion/v1/intents`. It sends the current session and public key for this request and the verify, cancel and confirm operations. Keep the service role key in the function environment.
+
+The browser storage key remains `playground-auth:<Supabase origin>` so returning readers keep their sessions. Preserve it until a migration can restore existing sessions and pending sign-in links.
 
 Sign in and choose **Delete account**. Open the verification link in the browser that requested it. At the final confirmation, cancelling invalidates the request. Successful deletion ends the session and returns you to guest reading. If the reader says “Account deletion is still pending”, follow the [recovery procedure](../operations/account-deletion.md#recovery-and-audit).
 
@@ -59,10 +61,17 @@ configured Pages prefix. On `main`, the Pages build reads the
 and `address` strings). The secret keeps these values out of Git history and
 build logs. The approved values become public text in the built pages. A build
 with an effective date and invalid contact configuration fails. Builds without
-an effective date omit the policy links and pages. GitHub Actions falls back
-to the existing `PLAYGROUND_POLICY_EFFECTIVE_DATE` and
-`PLAYGROUND_POLICY_CONTACT` settings. Remove those fallbacks after the new
-settings are configured and a Pages release verifies both policy pages.
+an effective date omit the policy links and pages.
+
+GitHub Actions falls back separately to `PLAYGROUND_POLICY_EFFECTIVE_DATE`
+and `PLAYGROUND_POLICY_CONTACT` when the corresponding new setting is empty.
+To retire those fallbacks, confirm both new names in repository Actions settings
+and run an authorised Pages release from `main`. In **Verify the published Pages site**,
+check that **opens both public policies and reloads them under the Pages prefix**
+passed. A skipped test or a release using either fallback leaves the check open.
+Record the release SHA and job link on [#174](https://github.com/usmaanalii/personal-tools/issues/174)
+without copying contact details. Then remove both fallbacks from the build and
+verification workflows, update the release tests and repeat the hosted check.
 
 For local verification, use synthetic contact details in
 `PROTOTYPE_POLICY_CONTACT` and set `VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE`

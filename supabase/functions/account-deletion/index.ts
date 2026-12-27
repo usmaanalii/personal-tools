@@ -14,7 +14,9 @@ Deno.serve(
     publicKey,
     serviceRoleKey,
     callbacks: {
-      playground: Deno.env.get('ACCOUNT_DELETION_PLAYGROUND_CALLBACK'),
+      prototype:
+        Deno.env.get('ACCOUNT_DELETION_PROTOTYPE_CALLBACK') ||
+        Deno.env.get('ACCOUNT_DELETION_PLAYGROUND_CALLBACK'),
       next: Deno.env.get('ACCOUNT_DELETION_NEXT_CALLBACK'),
     },
   }),

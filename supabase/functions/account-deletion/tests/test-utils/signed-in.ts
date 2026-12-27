@@ -9,7 +9,7 @@ export function mockSignedInAccountAndBuildRequest() {
     supabaseUrl,
     publicKey: 'publishable-key',
     serviceRoleKey: 'service-role',
-    callbacks: { playground: 'https://reader.example/quran/' },
+    callbacks: { prototype: 'https://reader.example/quran/' },
   }
   const claims = Buffer.from(
     JSON.stringify({ sub: account, session_id: session }),
