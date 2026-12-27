@@ -241,6 +241,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          sparse-checkout: |
+            scripts/pages-release
+            scripts/release-shared
+            scripts/releases
       - run: |
           test "$QUALITY_RESULT" = success
           test "$SUITES_RESULT" = success
@@ -274,6 +278,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          sparse-checkout: |
+            scripts/pages-release
+            scripts/release-shared
       - name: Require a fresh run at the current main revision
         run: node scripts/pages-release/ci.mjs current
         env:
