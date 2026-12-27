@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { expect, it } from 'vitest'
+import { createReaderBundleTest } from './test-utils/reader-bundle'
 import { LaneEntrySchema } from '@scratch-pages/api-contracts/quran'
 import {
   LaneIndexSchema,
@@ -18,22 +19,19 @@ const importer = fileURLToPath(
   ),
 )
 
-const itWithExpandedLane = it.extend<{ output: string }>({
-  output: [
-    // biome-ignore lint/correctness/noEmptyPattern: Vitest requires fixture dependencies to be destructured.
-    async ({}, use) => {
-      const output = await mkdtemp(join(tmpdir(), 'lane-expanded-'))
+const itWithExpandedLane = createReaderBundleTest(
+  'lane-expanded-',
+  (output) => {
+    execFileSync('python3', [importer, '--expanded', '--output', output])
+  },
+)
 
-      try {
-        execFileSync('python3', [importer, '--expanded', '--output', output])
-        await use(output)
-      } finally {
-        await rm(output, { recursive: true, force: true })
-      }
-    },
-    { scope: 'file' },
-  ],
-})
+const itWithReviewedLane = createReaderBundleTest(
+  'lane-reviewed-',
+  (output) => {
+    execFileSync('python3', [importer, '--output', output])
+  },
+)
 
 async function readExpandedEntry(output: string, id: string) {
   const catalogue = LaneCatalogueSchema.parse(
@@ -91,17 +89,18 @@ itWithExpandedLane(
   30_000,
 )
 
-it('imports the pinned Lane entry for name with its Arabic, senses and source references', async () => {
-  const output = await mkdtemp(join(tmpdir(), 'lane-import-'))
-  try {
-    execFileSync('python3', [importer, '--output', output])
+itWithReviewedLane(
+  'imports the pinned Lane entry for name with its Arabic, senses and source references',
+  async ({ output }) => {
     const index = LaneIndexSchema.parse(
       JSON.parse(await readFile(join(output, 'index.json'), 'utf8')),
     )
-    expect(index.lemmas['ٱسْم']).toEqual(['n20831'])
+
     const entry = LaneEntrySchema.parse(
       JSON.parse(await readFile(join(output, 'lane/n20831.json'), 'utf8')),
     )
+
+    expect(index.lemmas['ٱسْم']).toEqual(['n20831'])
     expect(entry).toMatchObject({
       id: 'n20831',
       headword: 'اِسْمٌ',
@@ -135,6 +134,7 @@ it('imports the pinned Lane entry for name with its Arabic, senses and source re
         },
       ]),
     })
+
     const readingOrder = entry.blocks
       .filter(
         (block) =>
@@ -144,15 +144,14 @@ it('imports the pinned Lane entry for name with its Arabic, senses and source re
           block.runs.some((run) => run.text === 'name'),
       )
       .map(({ kind, label }) => ({ kind, label }))
+
     expect(readingOrder).toEqual([
       { kind: 'form', label: '' },
       { kind: 'text', label: '' },
       { kind: 'sense', label: '2' },
     ])
-  } finally {
-    await rm(output, { recursive: true, force: true })
-  }
-})
+  },
+)
 
 itWithExpandedLane(
   'reports full-source and verified Al-Baqarah coverage separately from the original mapping baseline',
@@ -295,30 +294,34 @@ it('rejects a mapping whose entry belongs to another source root before publishi
   }
 })
 
-it('preserves the source page markers in selected entries', async () => {
-  const output = await mkdtemp(join(tmpdir(), 'lane-pages-'))
-  try {
-    execFileSync('python3', [importer, '--output', output])
-    const mercy = LaneEntrySchema.parse(
-      JSON.parse(await readFile(join(output, 'lane/n15091.json'), 'utf8')),
-    )
-    const praise = LaneEntrySchema.parse(
-      JSON.parse(await readFile(join(output, 'lane/n9032.json'), 'utf8')),
-    )
-    expect(mercy.blocks.flatMap((block) => block.runs)).toContainEqual({
+itWithReviewedLane(
+  'preserves the source page markers in selected entries',
+  async ({ output }) => {
+    const [mercy, praise] = await Promise.all([
+      readFile(join(output, 'lane/n15091.json'), 'utf8'),
+      readFile(join(output, 'lane/n9032.json'), 'utf8'),
+    ])
+
+    expect(
+      LaneEntrySchema.parse(JSON.parse(mercy)).blocks.flatMap(
+        (block) => block.runs,
+      ),
+    ).toContainEqual({
       text: ' [Source page 1057] ',
       lang: null,
       emphasis: false,
     })
-    expect(praise.blocks.flatMap((block) => block.runs)).toContainEqual({
+    expect(
+      LaneEntrySchema.parse(JSON.parse(praise)).blocks.flatMap(
+        (block) => block.runs,
+      ),
+    ).toContainEqual({
       text: ' [Source page 639] ',
       lang: null,
       emphasis: false,
     })
-  } finally {
-    await rm(output, { recursive: true, force: true })
-  }
-})
+  },
+)
 
 it('writes the same manifest for independent offline imports', async () => {
   const output = await mkdtemp(join(tmpdir(), 'lane-repro-'))
@@ -367,21 +370,31 @@ it('rejects a changed source archive before writing data', async () => {
   }
 })
 
-it('keeps reviewed root matches distinct and records lemma exceptions and pinned attribution', async () => {
-  const output = await mkdtemp(join(tmpdir(), 'lane-mappings-'))
-  try {
-    execFileSync('python3', [importer, '--output', output])
+itWithReviewedLane(
+  'indexes reviewed Lane roots and lemma exceptions',
+  async ({ output }) => {
     const index = LaneIndexSchema.parse(
       JSON.parse(await readFile(join(output, 'index.json'), 'utf8')),
     )
+
     expect(index.roots['رحم']).toEqual(['n15076', 'n15091', 'n15096'])
     expect(index.roots['حمد']).toEqual(['n9032', 'n9039'])
     expect(index.lemmas['ٱللَّه']).toEqual(['n1123'])
     expect(index.lemmas['ٱسْم']).not.toContain('n2572')
     expect(index.roots['بسم']).toBeUndefined()
-    const manifest: unknown = JSON.parse(
-      await readFile(join(output, 'manifest.json'), 'utf8'),
-    )
+  },
+)
+
+itWithReviewedLane(
+  'records the pinned Lane source, entry digest and licence',
+  async ({ output }) => {
+    const [manifestText, notice] = await Promise.all([
+      readFile(join(output, 'manifest.json'), 'utf8'),
+      readFile(join(output, 'NOTICE.txt'), 'utf8'),
+    ])
+
+    const manifest: unknown = JSON.parse(manifestText)
+
     expect(manifest).toMatchObject({
       commit: '7dd04e1182c13a4b0883978867d2a3b04616542a',
       archiveSha256:
@@ -391,13 +404,9 @@ it('keeps reviewed root matches distinct and records lemma exceptions and pinned
     expect(manifest).toMatchObject({
       files: { 'lane/n1123.json': expect.stringMatching(/^[a-f0-9]{64}$/) },
     })
-    expect(await readFile(join(output, 'NOTICE.txt'), 'utf8')).toContain(
-      'Perseus Digital Library',
-    )
-    expect(await readFile(join(output, 'NOTICE.txt'), 'utf8')).toContain(
+    expect(notice).toContain('Perseus Digital Library')
+    expect(notice).toContain(
       'http://creativecommons.org/licenses/by-sa/3.0/us/',
     )
-  } finally {
-    await rm(output, { recursive: true, force: true })
-  }
-})
+  },
+)

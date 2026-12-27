@@ -9,20 +9,28 @@ import { createBundledCoverageIndex } from 'edge-functions/quran-reader/bundled-
 import { createBundledMufradatReader } from 'edge-functions/quran-reader/bundled-mufradat'
 import { createCoverageLookup } from 'edge-functions/quran-reader/coverage'
 import { createReaderHandler } from 'edge-functions/quran-reader/reader-http'
+import { createReaderBundleTest } from './test-utils/reader-bundle'
 
-it('packages the private index, integrity manifest and verbatim Corpus and Tanzil notices', async () => {
-  const output = await mkdtemp(join(tmpdir(), 'quran-coverage-bundle-'))
-  try {
+const itWithCoverage = createReaderBundleTest(
+  'quran-coverage-bundle-',
+  (output) => {
     execFileSync('node', [
       '../../supabase/functions/quran-reader/assets/scripts/quran-data/coverage-index.mjs',
       output,
     ])
+  },
+)
+
+itWithCoverage(
+  'packages the private index, integrity manifest and verbatim Corpus and Tanzil notices',
+  async ({ output }) => {
     const [config, notice, index, manifest] = await Promise.all([
       readFile('../../supabase/config.toml', 'utf8'),
       readFile(join(output, 'NOTICE.txt'), 'utf8'),
       readFile(join(output, 'index.json.gz')),
       readFile(join(output, 'manifest.json'), 'utf8'),
     ])
+
     const archive = execFileSync(
       'unzip',
       [
@@ -31,20 +39,22 @@ it('packages the private index, integrity manifest and verbatim Corpus and Tanzi
       ],
       { maxBuffer: 10_000_000 },
     )
+
     const headerEnd = archive.indexOf('LOCATION\tFORM\tTAG\tFEATURES')
+
     expect(notice).toBe(archive.subarray(0, headerEnd).toString('utf8'))
     expect(JSON.parse(manifest)).toEqual({
       sha256: createHash('sha256').update(index).digest('hex'),
     })
+
     for (const file of ['index.json.gz', 'manifest.json', 'NOTICE.txt']) {
       expect(config).toContain(
         `"./functions/quran-reader/coverage-data/${file}"`,
       )
     }
-  } finally {
-    await rm(output, { recursive: true, force: true })
-  }
-}, 20_000)
+  },
+  20_000,
+)
 
 it('reproduces the display aggregate from the pinned importers', async () => {
   const output = await mkdtemp(join(tmpdir(), 'quran-coverage-'))
@@ -62,18 +72,16 @@ it('reproduces the display aggregate from the pinned importers', async () => {
   }
 }, 60_000)
 
-it('loads pinned root totals and finds original spellings with ordered analyses', async () => {
-  const output = await mkdtemp(join(tmpdir(), 'quran-lookup-'))
-  try {
-    execFileSync('node', [
-      '../../supabase/functions/quran-reader/assets/scripts/quran-data/coverage-index.mjs',
-      output,
-    ])
+itWithCoverage(
+  'loads pinned root totals and finds original spellings with ordered analyses',
+  async ({ output }) => {
     const read = createBundledCoverageIndex(
       readFile,
       pathToFileURL(`${output}/`),
     )
+
     const index = await read(new AbortController().signal)
+
     expect(index.roots['رحم']).toBe(339)
     expect(index.words['فَإِمَّا']).toBeUndefined()
     expect(index.words['فإما']).toEqual(
@@ -90,80 +98,89 @@ it('loads pinned root totals and finds original spellings with ordered analyses'
         }),
       ]),
     )
-  } finally {
-    await rm(output, { recursive: true, force: true })
-  }
-}, 20_000)
+  },
+  20_000,
+)
 
-it('serves metadata from the pinned corpus and dictionary while isolating a failed source', async () => {
-  const output = await mkdtemp(join(tmpdir(), 'quran-lookup-contract-'))
-  try {
-    const mufradatPath = join(output, 'mufradat')
-    execFileSync('node', [
-      '../../supabase/functions/quran-reader/assets/scripts/quran-data/coverage-index.mjs',
-      output,
-    ])
-    execFileSync('python3', [
-      '../../supabase/functions/quran-reader/assets/scripts/quran-data/import-mufradat.py',
-      '--expanded',
-      '--output',
-      mufradatPath,
-    ])
-    const mufradat = createBundledMufradatReader(
-      readFile,
-      pathToFileURL(`${mufradatPath}/`),
-    )
-    const lookupCoverage = createCoverageLookup(
-      createBundledCoverageIndex(readFile, pathToFileURL(`${output}/`)),
-      {
-        lane: async () => {
-          throw new Error('Read failed')
-        },
-        mufradat: mufradat.loadCoverageIndex,
-      },
-    )
-    const origin = 'https://usmaanalii.github.io'
-    const handle = createReaderHandler({
-      origins: [origin],
-      lookupCoverage,
-    })
-    const request = async (mode: string, query: string) => {
-      const params = new URLSearchParams({ mode, query })
-      return handle(
-        new Request(
-          `https://example.test/functions/v1/quran-reader/v3/coverage?${params}`,
-          { headers: { Origin: origin } },
-        ),
+itWithCoverage(
+  'serves metadata from the pinned corpus and dictionary while isolating a failed source',
+  async ({ output }) => {
+    const mufradatPath = await mkdtemp(join(tmpdir(), 'quran-lookup-contract-'))
+
+    try {
+      execFileSync('python3', [
+        '../../supabase/functions/quran-reader/assets/scripts/quran-data/import-mufradat.py',
+        '--expanded',
+        '--output',
+        mufradatPath,
+      ])
+
+      const mufradat = createBundledMufradatReader(
+        readFile,
+        pathToFileURL(`${mufradatPath}/`),
       )
-    }
-    const root = await request('root', 'اله')
-    expect(root.status).toBe(200)
-    expect(await root.json()).toEqual({
-      mode: 'root',
-      root: 'اله',
-      total: 2851,
-      lane: { status: 'temporarily_unavailable' },
-      mufradat: { status: 'missing' },
-    })
-    const word = await request('word', 'ٱللَّهِ')
-    expect(word.status).toBe(200)
-    const result = await word.json()
-    expect(result.items[0]).toEqual({
-      chapter: 1,
-      verse: 1,
-      position: 2,
-      spelling: 'ٱللَّهِ',
-      analyses: [
+
+      const lookupCoverage = createCoverageLookup(
+        createBundledCoverageIndex(readFile, pathToFileURL(`${output}/`)),
         {
-          segment: 1,
-          root: 'اله',
-          lemma: 'ٱللَّه',
-          lane: { status: 'temporarily_unavailable' },
-          mufradat: { status: 'indexed', count: 1, basis: 'lemma' },
+          lane: async () => {
+            throw new Error('Read failed')
+          },
+          mufradat: mufradat.loadCoverageIndex,
         },
-      ],
-    })
-  } finally {
-    await rm(output, { recursive: true, force: true })
-  }
-}, 20_000)
+      )
+
+      const origin = 'https://usmaanalii.github.io'
+      const handle = createReaderHandler({
+        origins: [origin],
+        lookupCoverage,
+      })
+
+      const request = async (mode: string, query: string) => {
+        const params = new URLSearchParams({ mode, query })
+
+        return handle(
+          new Request(
+            `https://example.test/functions/v1/quran-reader/v3/coverage?${params}`,
+            { headers: { Origin: origin } },
+          ),
+        )
+      }
+
+      const [root, word] = await Promise.all([
+        request('root', 'اله'),
+        request('word', 'ٱللَّهِ'),
+      ])
+
+      expect(root.status).toBe(200)
+      expect(await root.json()).toEqual({
+        mode: 'root',
+        root: 'اله',
+        total: 2851,
+        lane: { status: 'temporarily_unavailable' },
+        mufradat: { status: 'missing' },
+      })
+      expect(word.status).toBe(200)
+      const result = await word.json()
+
+      expect(result.items[0]).toEqual({
+        chapter: 1,
+        verse: 1,
+        position: 2,
+        spelling: 'ٱللَّهِ',
+        analyses: [
+          {
+            segment: 1,
+            root: 'اله',
+            lemma: 'ٱللَّه',
+            lane: { status: 'temporarily_unavailable' },
+            mufradat: { status: 'indexed', count: 1, basis: 'lemma' },
+          },
+        ],
+      })
+    } finally {
+      await rm(mufradatPath, { recursive: true, force: true })
+    }
+  },
+  20_000,
+)

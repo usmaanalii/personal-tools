@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { MufradatEntrySchema } from '@scratch-pages/api-contracts/quran'
 import { reviewedMufradatEntries } from '../../data/mufradat/reviewed-entries.test-data'
+import { createReaderBundleTest } from './test-utils/reader-bundle'
 
 const importer = fileURLToPath(
   new URL(
@@ -325,39 +326,39 @@ it('rejects an internal prose heading that overlaps its containing lexical entry
   }
 })
 
-it.each(reviewedMufradatEntries)(
-  'preserves the reviewed text and source references for $headword',
-  async (expected) => {
-    const output = await mkdtemp(join(tmpdir(), 'mufradat-'))
-    try {
-      execFileSync('python3', [importer, '--output', output])
-      const entry = MufradatEntrySchema.parse(
-        JSON.parse(
-          await readFile(join(output, `entries/${expected.id}.json`), 'utf8'),
-        ),
-      )
-      expect(entry).toEqual(MufradatEntrySchema.parse(expected))
-    } finally {
-      await rm(output, { recursive: true, force: true })
-    }
+const itWithReviewedMufradat = createReaderBundleTest(
+  'mufradat-reviewed-',
+  (output) => {
+    execFileSync('python3', [importer, '--output', output])
   },
 )
 
-it('preserves poetry wording while removing OpenITI verse separators from the reading text', async () => {
-  const output = await mkdtemp(join(tmpdir(), 'mufradat-poetry-'))
-  try {
-    execFileSync('python3', [importer, '--output', output])
+itWithReviewedMufradat.for(reviewedMufradatEntries)(
+  'preserves the reviewed text and source references for $headword',
+  async (expected, { output }) => {
+    const entry = MufradatEntrySchema.parse(
+      JSON.parse(
+        await readFile(join(output, `entries/${expected.id}.json`), 'utf8'),
+      ),
+    )
+
+    expect(entry).toEqual(MufradatEntrySchema.parse(expected))
+  },
+)
+
+itWithReviewedMufradat(
+  'preserves poetry wording while removing OpenITI verse separators from the reading text',
+  async ({ output }) => {
     const name = MufradatEntrySchema.parse(
       JSON.parse(await readFile(join(output, 'entries/jk-l7446.json'), 'utf8')),
     )
+
     expect(name.raw).toContain('سماؤه % % فريا')
     expect(name.paragraphs[1]).toBe(
       '( وأحمر كالديباج أما سماؤه فريا وأما أرضه فمحول )',
     )
-  } finally {
-    await rm(output, { recursive: true, force: true })
-  }
-})
+  },
+)
 
 it('removes entries that are no longer in the reviewed set', async () => {
   const output = await mkdtemp(join(tmpdir(), 'mufradat-rebuild-'))
@@ -434,18 +435,16 @@ it('rejects a mapping to an entry that was not imported', async () => {
   }
 })
 
-it('maps name and Allah spellings to their reviewed entries', async () => {
-  const output = await mkdtemp(join(tmpdir(), 'mufradat-matches-'))
-  try {
-    execFileSync('python3', [importer, '--output', output])
+itWithReviewedMufradat(
+  'indexes the reviewed Mufradat roots and lemma exceptions',
+  async ({ output }) => {
     const index: unknown = JSON.parse(
       await readFile(join(output, 'index.json'), 'utf8'),
     )
+
     expect(index).toEqual({
       roots: { رحم: ['jk-l5840'], حمد: ['jk-l3990'], سمو: ['jk-l7446'] },
       lemmas: { ٱسْم: ['jk-l7446'], ٱللَّه: ['jk-l575'] },
     })
-  } finally {
-    await rm(output, { recursive: true, force: true })
-  }
-})
+  },
+)
