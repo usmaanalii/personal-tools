@@ -18,6 +18,23 @@ const importer = fileURLToPath(
   ),
 )
 
+const itWithExpandedLane = it.extend<{ output: string }>({
+  output: [
+    // biome-ignore lint/correctness/noEmptyPattern: Vitest requires fixture dependencies to be destructured.
+    async ({}, use) => {
+      const output = await mkdtemp(join(tmpdir(), 'lane-expanded-'))
+
+      try {
+        execFileSync('python3', [importer, '--expanded', '--output', output])
+        await use(output)
+      } finally {
+        await rm(output, { recursive: true, force: true })
+      }
+    },
+    { scope: 'file' },
+  ],
+})
+
 async function readExpandedEntry(output: string, id: string) {
   const catalogue = LaneCatalogueSchema.parse(
     JSON.parse(await readFile(join(output, 'catalogue.json'), 'utf8')),
@@ -30,13 +47,15 @@ async function readExpandedEntry(output: string, id: string) {
   return LaneEntrySchema.parse(entries[id])
 }
 
-it('generates source-derived entries for the previously unsupported Quranic root نفق', async () => {
-  const output = await mkdtemp(join(tmpdir(), 'lane-expanded-'))
-  try {
-    execFileSync('python3', [importer, '--expanded', '--output', output])
+itWithExpandedLane(
+  'generates source-derived entries for the previously unsupported Quranic root نفق',
+  async ({ output }) => {
     const index = LaneIndexSchema.parse(
       JSON.parse(await readFile(join(output, 'catalogue.json'), 'utf8')),
     )
+
+    const entry = await readExpandedEntry(output, 'n44080')
+
     expect(index.roots['نفق']).toEqual([
       'n44080',
       'n44081',
@@ -46,33 +65,31 @@ it('generates source-derived entries for the previously unsupported Quranic root
       'n44085',
       'n44086',
     ])
-    const entry = await readExpandedEntry(output, 'n44080')
     expect(entry).toMatchObject({ id: 'n44080', root: 'نفق', file: 'un1.xml' })
     expect(entry.blocks.length).toBeGreaterThan(0)
-  } finally {
-    await rm(output, { recursive: true, force: true })
-  }
-}, 30_000)
+  },
+  30_000,
+)
 
-it('uses indexed headwords to keep a colliding source ID under its correct root', async () => {
-  const output = await mkdtemp(join(tmpdir(), 'lane-collision-'))
-  try {
-    execFileSync('python3', [importer, '--expanded', '--output', output])
+itWithExpandedLane(
+  'uses indexed headwords to keep a colliding source ID under its correct root',
+  async ({ output }) => {
     const index = LaneIndexSchema.parse(
       JSON.parse(await readFile(join(output, 'catalogue.json'), 'utf8')),
     )
+
+    const entry = await readExpandedEntry(output, 'n42477')
+
     expect(index.roots['يسر']).toContain('n42477')
     expect(index.roots['قبس']).not.toContain('n42477')
-    const entry = await readExpandedEntry(output, 'n42477')
     expect(entry).toMatchObject({
       root: 'يسر',
       headword: 'مَيْسِرَةٌ',
       file: 'u_Y0.xml',
     })
-  } finally {
-    await rm(output, { recursive: true, force: true })
-  }
-}, 30_000)
+  },
+  30_000,
+)
 
 it('imports the pinned Lane entry for name with its Arabic, senses and source references', async () => {
   const output = await mkdtemp(join(tmpdir(), 'lane-import-'))
@@ -137,13 +154,13 @@ it('imports the pinned Lane entry for name with its Arabic, senses and source re
   }
 })
 
-it('reports full-source and verified Al-Baqarah coverage separately from the original mapping baseline', async () => {
-  const output = await mkdtemp(join(tmpdir(), 'lane-coverage-'))
-  try {
-    execFileSync('python3', [importer, '--expanded', '--output', output])
+itWithExpandedLane(
+  'reports full-source and verified Al-Baqarah coverage separately from the original mapping baseline',
+  async ({ output }) => {
     const report: unknown = JSON.parse(
       await readFile(join(output, 'coverage.json'), 'utf8'),
     )
+
     expect(report).toMatchObject({
       inventory: {
         words: 77429,
@@ -174,25 +191,23 @@ it('reports full-source and verified Al-Baqarah coverage separately from the ori
         ]),
       },
     })
-  } finally {
-    await rm(output, { recursive: true, force: true })
-  }
-}, 30_000)
+  },
+  30_000,
+)
 
-it('includes exact source-headword matches for rootless Quranic lemmas', async () => {
-  const output = await mkdtemp(join(tmpdir(), 'lane-rootless-'))
-  try {
-    execFileSync('python3', [importer, '--expanded', '--output', output])
+itWithExpandedLane(
+  'includes exact source-headword matches for rootless Quranic lemmas',
+  async ({ output }) => {
     const index = LaneIndexSchema.parse(
       JSON.parse(await readFile(join(output, 'catalogue.json'), 'utf8')),
     )
+
     expect(index.lemmas['فِى']).toEqual(['n34892'])
     expect(index.lemmas['لَا']).toEqual(['n43185'])
     expect(index.lemmas['ٱسْم']).toEqual(['n20831'])
-  } finally {
-    await rm(output, { recursive: true, force: true })
-  }
-}, 30_000)
+  },
+  30_000,
+)
 
 it('rejects a lemma mapping absent from the pinned source index', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'lane-missing-id-'))
