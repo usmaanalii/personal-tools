@@ -1,3 +1,7 @@
 # Add an exact oasdiff message and HTTP method/path only for an owner-approved
 # contract retirement. Include the approval link and remove the entry once the
 # new contract is published and the previous baseline is no longer supported.
+
+# Owner-approved Mushaf Reader cutover
+# https://github.com/usmaanalii/personal-tools/commit/4ef9784c5a43d17825086055f01045d2067e6167
+GET /functions/v1/quran-com-mushaf/pages/{page} API path removed without deprecation
