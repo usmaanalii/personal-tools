@@ -132,6 +132,11 @@ for (const [scenario, paths, expected] of [
   ],
   ['database workflow', ['.github/workflows/database-tests.yml'], ['database']],
   [
+    'shared integration workflow',
+    ['.github/workflows/integration-tests.yml'],
+    ['prototype', 'functions'],
+  ],
+  [
     'backend ownership',
     ['supabase/ownership.yaml', 'scripts/ownership/catalog.sql'],
     ['database'],

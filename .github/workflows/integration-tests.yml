@@ -1,0 +1,56 @@
+name: Prototype and Edge Function integration tests (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      prototype:
+        type: boolean
+        required: true
+      functions:
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  prototype:
+    name: Prototype integration tests
+    if: inputs.prototype
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-release-node
+        with:
+          node-version: "24"
+          install-scope: prototype-functions
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Prototype integration tests
+        run: pnpm test
+
+  functions:
+    name: Edge Function contracts and Deno checks
+    if: inputs.functions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-release-node
+        with:
+          node-version: "24"
+          install-scope: functions
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Edge Function API contract tests
+        run: pnpm test:functions
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: "2.9.6"
+      - name: Frozen Deno entry point checks
+        run: pnpm --filter edge-functions check:deno

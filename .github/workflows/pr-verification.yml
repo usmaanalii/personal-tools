@@ -44,32 +44,10 @@ jobs:
     name: Shared integration and Deno checks
     needs: selection
     if: needs.selection.outputs.prototype == 'true' || needs.selection.outputs.functions == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - uses: ./.github/actions/setup-release-node
-        with:
-          node-version: "24"
-          install-scope: ${{ needs.selection.outputs.prototype == 'true' && 'prototype-functions' || 'functions' }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - name: Prototype integration tests
-        if: needs.selection.outputs.prototype == 'true'
-        run: pnpm test
-      - name: Edge Function API contract tests
-        if: needs.selection.outputs.functions == 'true'
-        run: pnpm test:functions
-      - uses: denoland/setup-deno@v2
-        if: needs.selection.outputs.functions == 'true'
-        with:
-          deno-version: "2.9.6"
-      - name: Frozen Deno entry point checks
-        if: needs.selection.outputs.functions == 'true'
-        run: pnpm --filter edge-functions check:deno
+    uses: ./.github/workflows/integration-tests.yml
+    with:
+      prototype: ${{ needs.selection.outputs.prototype == 'true' }}
+      functions: ${{ needs.selection.outputs.functions == 'true' }}
 
   browser:
     name: Prototype browser journeys
