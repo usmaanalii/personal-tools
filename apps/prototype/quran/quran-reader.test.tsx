@@ -49,7 +49,14 @@ it('marks the verses as busy while the chapter list loads', async ({
   expect(within(reading).queryByRole('button')).not.toBeInTheDocument()
 })
 
-it('shows text for Read and Chapters and no text for Search and Bookmarks', async () => {
+it('omits bookmark actions from the loaded reader', async () => {
+  await renderReader()
+
+  expect(screen.getByText('1:1')).toBeVisible()
+  expect(screen.queryAllByRole('button', { name: /bookmark/i })).toHaveLength(0)
+})
+
+it('shows labels for Read and Chapters and an icon for Search', async () => {
   await renderReader()
 
   const controls = within(
@@ -58,9 +65,6 @@ it('shows text for Read and Chapters and no text for Search and Bookmarks', asyn
 
   expect(
     controls.getByRole('button', { name: 'Search' }),
-  ).not.toHaveTextContent(/\S/)
-  expect(
-    controls.getByRole('button', { name: 'Bookmarks' }),
   ).not.toHaveTextContent(/\S/)
   expect(controls.getByRole('button', { name: 'Read' })).toHaveTextContent(
     'Read',
@@ -125,7 +129,7 @@ describe('Quran reader chapter search', () => {
     await user.click(
       within(
         screen.getByRole('navigation', { name: 'Reader controls' }),
-      ).getByRole('button', { name: /Bookmarks/ }),
+      ).getByRole('button', { name: 'Read' }),
     )
     await user.click(screen.getByRole('button', { name: 'Chapters' }))
     expect(

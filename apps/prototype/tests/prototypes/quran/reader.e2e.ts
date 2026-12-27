@@ -67,11 +67,7 @@ test('opens the Quran reader from the homepage by keyboard', async ({
   const accessibility = await new AxeBuilder({ page }).analyze()
   expect(accessibility.violations).toEqual([])
 
-  for (const destination of ['Chapters', 'Bookmarks']) {
-    await page.getByRole('button', { name: destination }).click()
-    await expect(
-      page.getByRole('heading', { name: new RegExp(`^${destination}`) }),
-    ).toBeFocused()
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-  }
+  await page.getByRole('button', { name: 'Chapters' }).click()
+  await expect(page.getByRole('heading', { name: /^Chapters/ })).toBeFocused()
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })

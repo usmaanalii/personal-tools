@@ -47,7 +47,7 @@ test('opens a confirmed range from the Reader and returns focus after an image f
   await waitFor(() => expect(trigger).toHaveFocus())
 })
 
-test('keeps bookmarks usable during a slow lookup and shows an empty result after retry', async () => {
+test('restores focus during a slow lookup and shows an empty result after retry', async () => {
   const pending = Promise.withResolvers<Response>()
   const endpoint = `${getSupabaseConfig()?.supabaseUrl}/rest/v1/prototype_study_questions`
   server.use(http.get(endpoint, () => pending.promise))
@@ -61,9 +61,8 @@ test('keeps bookmarks usable during a slow lookup and shows an empty result afte
 
   expect(await screen.findByText('Loading questions…')).toBeVisible()
   await user.keyboard('{Escape}')
-  const bookmark = screen.getByRole('button', { name: 'Bookmark verse 1' })
-  await user.click(bookmark)
-  expect(bookmark).toHaveAttribute('aria-pressed', 'true')
+
+  await waitFor(() => expect(trigger).toHaveFocus())
 
   pending.resolve(new HttpResponse(null, { status: 503 }))
   await user.click(trigger)

@@ -179,7 +179,7 @@ for (const composition of ['stacked', 'parallel-translation']) {
         wordBox.x,
       )
     const target = await page
-      .getByRole('button', { name: 'Bookmark verse 1', exact: true })
+      .getByRole('button', { name: 'More verse actions', exact: true })
       .boundingBox()
     expect(target?.width).toBeGreaterThanOrEqual(44)
     expect(target?.height).toBeGreaterThanOrEqual(44)

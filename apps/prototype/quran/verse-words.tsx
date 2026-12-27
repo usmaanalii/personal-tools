@@ -39,7 +39,7 @@ export function VerseWords({
               <span key={item.position}>
                 <button
                   type="button"
-                  className={`${quranWordClassName} pb-[10px]`}
+                  className={`${quranWordClassName} cursor-pointer pb-[10px]`}
                   id={`reader-word-${reference}`}
                   aria-label={`${item.arabic} · ${reference}`}
                   aria-describedby={descriptionId}

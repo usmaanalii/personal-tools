@@ -11,11 +11,11 @@
 
 ## Open a study question
 
-1. Sign in with the account you use for Study Library. In **Read**, tap the books icon beside the bookmark for an aayah.
+1. Sign in with the account you use for Study Library. In **Read**, tap the books icon for an aayah.
 2. Open a question to read the answer. The list includes confirmed ranges covering that aayah. If a picture fails to load, its description remains available.
 3. Tap **×** or press Escape to return to the same aayah. Choose **Open in Study Library** for the full entry and sources.
 
-![The books icon beside the bookmark for aayah 1:3](screenshots/study-toolbar.png)
+![The books icon in the toolbar for aayah 1:3](screenshots/study-toolbar.png)
 
 ![A question and its Arabic answer above the same reading position](screenshots/study-questions.png)
 
@@ -32,13 +32,5 @@
 3. Use the bottom arrows to move between words. Tap **×** to return to the verse.
 
 ![Grammar for the opening word with the prefix and noun shown separately](screenshots/grammar.png)
-
-## Return to a bookmark
-
-1. Tap the bookmark beside a chapter title or verse number.
-2. Tap the bookmark in the **top bar** to see your saved passages. Tap a verse to jump back to it.
-3. Tap its filled bookmark to remove it. Refreshing clears all bookmarks for this visit.
-
-![Bookmarks with the chapter and its first verse saved separately](screenshots/saved.png)
 
 Screenshots use sample reader data. Translation wording may differ.

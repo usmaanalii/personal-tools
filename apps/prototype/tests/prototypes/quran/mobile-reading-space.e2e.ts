@@ -69,7 +69,7 @@ test('scrolls the whole page to the final verse', async ({ page }) => {
   ).toBe(0)
 })
 
-test('restores the exact reading position after visiting Chapters and Bookmarks', async ({
+test('restores the exact reading position after visiting Chapters on mobile and desktop', async ({
   page,
 }) => {
   await mockQuranContent(page)
@@ -114,12 +114,17 @@ test('restores the exact reading position after visiting Chapters and Bookmarks'
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(position)
   const restoredVerse = page.locator('article:focus')
   await expect(restoredVerse).toHaveCount(1)
-  const bookmarkName = await restoredVerse
-    .getByRole('button', { name: /Bookmark verse/ })
-    .getAttribute('aria-label')
-  if (!bookmarkName) throw new Error('Expected a verse bookmark')
+  const reference = await restoredVerse.getByText(/1:\d+$/).textContent()
+
+  if (!reference) throw new Error('Expected a verse reference')
+
+  const verse = page.getByRole('article').filter({ hasText: reference })
+
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('button', { name: bookmarkName })).toBeFocused()
+
+  await expect(
+    verse.getByRole('button', { name: 'More verse actions' }),
+  ).toBeFocused()
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
 
   await page.setViewportSize({ width: 1440, height: 600 })
@@ -127,30 +132,14 @@ test('restores the exact reading position after visiting Chapters and Bookmarks'
   const desktopPosition = await page.evaluate(() => window.scrollY)
   expect(desktopPosition).toBeGreaterThan(0)
 
-  await clickVisibleDestination('Bookmarks')
-  await expect(page.getByRole('heading', { name: /^Bookmarks/ })).toBeFocused()
+  await clickVisibleDestination('Chapters')
+  await expect(page.getByRole('heading', { name: /^Chapters/ })).toBeFocused()
 
   await navigation.getByRole('button', { name: 'Read' }).click()
 
   await expect
     .poll(() => page.evaluate(() => window.scrollY))
     .toBe(desktopPosition)
-})
-
-test('returns to a saved verse through the bookmarks control', async ({
-  page,
-}) => {
-  await mockQuranContent(page)
-  await page.goto('./quran/')
-  const verse = page.getByRole('button', { name: 'Bookmark verse 5' })
-  await verse.click()
-  const navigation = page.getByRole('navigation', { name: 'Reader controls' })
-  await navigation.getByRole('button', { name: /bookmarks/i }).click()
-  const saved = page.getByRole('button', { name: 'Al-Fātiḥah 1:5' })
-  await expect(saved).toBeInViewport()
-  await saved.click()
-  await expect(verse).toBeFocused()
-  await expect(verse).toBeInViewport({ ratio: 1 })
 })
 
 test('shows the next word’s meaning after scrolling to the end of the previous analysis', async ({

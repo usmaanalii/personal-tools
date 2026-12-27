@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import {
@@ -88,20 +88,18 @@ it('clears the verse highlight when leaving and returning to Read', async () => 
   )
 })
 
-it('keeps the bookmark pressed and the verse highlighted after the jump expires', async () => {
+it('keeps the verse highlighted when More verse actions is pressed before the jump expires', async () => {
   await jumpToVerseWithControlledClock()
+  const verse = screen.getByText('1:3').closest('article')
 
-  const bookmark = screen.getByRole('button', {
-    name: 'Bookmark verse 3',
-  })
+  if (!verse) throw new Error('Expected verse 1:3')
 
-  expect(bookmark.closest('article')).toHaveClass('bg-ui-background')
-
-  fireEvent.click(bookmark)
+  fireEvent.click(
+    within(verse).getByRole('button', { name: 'More verse actions' }),
+  )
   await act(() => vi.advanceTimersByTimeAsync(2200))
 
-  expect(bookmark).toHaveAttribute('aria-pressed', 'true')
-  expect(bookmark.closest('article')).toHaveClass('bg-ui-background')
+  expect(verse).toHaveClass('bg-ui-background')
 })
 
 it('marks the search input invalid and shows an error beyond the last verse', async () => {

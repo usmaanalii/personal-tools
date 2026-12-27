@@ -1,20 +1,16 @@
 import { useId, type ReactNode, type Ref } from 'react'
 import { Button, IconButton, Input } from '@scratch-pages/ui'
 
-export type ChapterView = 'chapters' | 'bookmarks'
-
 export function ChapterBrowser({
   total,
   search,
   children,
   headingRef,
-  tab = 'chapters',
 }: {
   total: number
   search: ReactNode
   children: ReactNode
   readonly headingRef?: Ref<HTMLHeadingElement>
-  readonly tab?: ChapterView
 }) {
   return (
     <section aria-label="Chapter browsing" className="min-w-0">
@@ -23,7 +19,7 @@ export function ChapterBrowser({
         tabIndex={-1}
         className="mt-0 mb-2 font-ui-heading text-xl font-semibold"
       >
-        {tab === 'chapters' ? 'Chapters' : 'Bookmarks'}{' '}
+        Chapters{' '}
         <span className="ml-2 text-sm font-normal text-ui-muted">{total}</span>
       </h1>
 

@@ -2,6 +2,27 @@ import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { mockQuranContent } from './content-fixture'
 
+test('gives Read and Chapters equal space on a narrow phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await mockQuranContent(page)
+
+  await page.goto('quran/')
+
+  const read = await page
+    .getByRole('button', { name: 'Read', pressed: true })
+    .boundingBox()
+  const chapters = await page
+    .getByRole('button', { name: 'Chapters' })
+    .boundingBox()
+
+  if (!read || !chapters) throw new Error('Expected both reader destinations')
+
+  expect(read.width).toBeCloseTo(chapters.width, 0)
+  expect(read.y).toBe(chapters.y)
+})
+
 test('passes the contrast check halfway through the switch to Chapters', async ({
   page,
 }) => {

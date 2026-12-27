@@ -2,12 +2,10 @@ import { arabicFontClassName } from '../src/features/quran/arabic-presentation'
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { Button, IconButton } from '@scratch-pages/ui'
 import { VerseView } from './verse-view'
-import { BookmarkList } from './bookmark-list'
 import { ChapterList } from './chapter-list'
 import {
   ChapterBrowser,
   ChapterSearch,
-  type ChapterView,
 } from '@prototype/src/components/chapter-browser'
 import { ReaderLayout } from './reader-layout'
 import { ReadingNavigation } from './reading-navigation'
@@ -15,7 +13,6 @@ import { ReadingPanel } from './reading-panel'
 import type { Chapter } from '../src/features/quran/quran-api'
 import { useChapters } from '@prototype/src/features/quran/use-chapters'
 import { useReader } from './use-reader'
-import { useReaderBookmarks } from './use-reader-bookmarks'
 import { ReaderLoading, VerseSkeleton } from './reader-loading'
 import { WordAvailabilityLegend } from '../src/features/word-availability'
 import { SearchPanel } from '@prototype/src/features/quran/search/search-panel'
@@ -26,7 +23,6 @@ const destinations = [
   { id: 'read', label: 'Read' },
   { id: 'search', label: 'Search', icon: 'search' },
   { id: 'chapters', label: 'Chapters' },
-  { id: 'bookmarks', label: 'Bookmarks', icon: 'bookmark' },
 ] as const
 
 export default function QuranReader({
@@ -70,18 +66,8 @@ function Reader({
     key,
     activeVerse,
   } = reading
-  const bookmarks = useReaderBookmarks(chapters, selected)
-  const {
-    bookmarked,
-    savedChapters,
-    savedVerses,
-    isVerseSaved,
-    toggleSavedVerse,
-    toggleChapterBookmark,
-  } = bookmarks
   const {
     openChapter,
-    openSavedVerse,
     activateVerse,
     previousPage,
     nextPage,
@@ -100,14 +86,12 @@ function Reader({
   const [navigationError, setNavigationError] = useState('')
   const [highlightedVerse, setHighlightedVerse] = useState<number | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
-  const [view, setView] = useState<'read' | 'search' | ChapterView>('read')
+  const [view, setView] = useState<(typeof destinations)[number]['id']>('read')
   const viewChanged = useRef(false)
   const readingPositionPx = useRef(0)
   const searchPositionPx = useRef(0)
   const searchFocus = useRef<HTMLElement | null>(null)
   const searchContainer = useRef<HTMLDivElement>(null)
-  const savedVerseJump = useRef<number | null>(null)
-  const savedVerseButton = useRef<HTMLButtonElement>(null)
   const searchVerse = useRef<HTMLElement>(null)
   const pendingSearchVerse = useRef<number | null>(null)
   const visibleChapters = chapters.filter((item) =>
@@ -120,7 +104,6 @@ function Reader({
     if (view === 'read') {
       wordSelection.clear()
       readingPositionPx.current = window.scrollY
-      savedVerseJump.current = null
       pendingSearchVerse.current = null
       setHighlightedVerse(null)
     }
@@ -141,7 +124,6 @@ function Reader({
   useLayoutEffect(() => {
     if (!viewChanged.current) return
     viewChanged.current = false
-    const browse = { heading: browsingHeading.current, positionPx: 0 }
     const { heading, positionPx } = {
       read: {
         heading: readingHeading.current,
@@ -151,8 +133,7 @@ function Reader({
         heading: searchHeading.current,
         positionPx: searchPositionPx.current,
       },
-      chapters: browse,
-      bookmarks: browse,
+      chapters: { heading: browsingHeading.current, positionPx: 0 },
     }[view]
 
     if (view === 'search' && searchFocus.current?.isConnected)
@@ -168,21 +149,6 @@ function Reader({
       verse?.focus({ preventScroll: true })
     }
   }, [view])
-  useLayoutEffect(() => {
-    const button = savedVerseButton.current
-    if (
-      view !== 'read' ||
-      current.status !== 'ready' ||
-      savedVerseJump.current === null
-    )
-      return
-    savedVerseJump.current = null
-
-    if (document.activeElement !== readingHeading.current) return
-
-    button?.focus({ preventScroll: true })
-    button?.scrollIntoView({ block: 'center' })
-  }, [view, current])
   useLayoutEffect(() => {
     if (
       view !== 'read' ||
@@ -218,7 +184,6 @@ function Reader({
     }
   }, [view, current])
   const selectChapter = (id: number) => {
-    savedVerseJump.current = null
     pendingSearchVerse.current = null
     setNavigationError('')
     readingPositionPx.current = 0
@@ -227,7 +192,6 @@ function Reader({
   }
   const focusReading = () => {
     wordSelection.clear()
-    savedVerseJump.current = null
     pendingSearchVerse.current = null
     setHighlightedVerse(null)
     setNavigationError('')
@@ -297,7 +261,7 @@ function Reader({
                   key={destination.id}
                   variant="ghost"
                   size="compact"
-                  className="min-w-0 wrap-anywhere transition-none max-sm:px-1"
+                  className="min-w-0 max-w-36 grow basis-24 wrap-anywhere transition-none"
                   {...action}
                 >
                   {destination.label}
@@ -317,62 +281,42 @@ function Reader({
         />
       </div>
 
-      {(view === 'chapters' || view === 'bookmarks') && (
+      {view === 'chapters' && (
         <ChapterBrowser
-          total={view === 'chapters' ? chapters.length : bookmarks.count}
-          tab={view}
+          total={chapters.length}
           headingRef={browsingHeading}
           search={
-            view === 'chapters' && (
-              <>
-                <IconButton
-                  icon="search"
-                  label="Search chapters"
-                  ref={chapterSearchToggle}
-                  aria-expanded={searchOpen}
-                  onClick={() => {
-                    if (searchOpen) setQuery('')
-                    setSearchOpen(!searchOpen)
+            <>
+              <IconButton
+                icon="search"
+                label="Search chapters"
+                ref={chapterSearchToggle}
+                aria-expanded={searchOpen}
+                onClick={() => {
+                  if (searchOpen) setQuery('')
+                  setSearchOpen(!searchOpen)
+                }}
+              />
+
+              {searchOpen && (
+                <ChapterSearch
+                  query={query}
+                  onQueryChange={setQuery}
+                  onClose={() => {
+                    setSearchOpen(false)
+                    setQuery('')
+                    chapterSearchToggle.current?.focus()
                   }}
                 />
-
-                {searchOpen && (
-                  <ChapterSearch
-                    query={query}
-                    onQueryChange={setQuery}
-                    onClose={() => {
-                      setSearchOpen(false)
-                      setQuery('')
-                      chapterSearchToggle.current?.focus()
-                    }}
-                  />
-                )}
-              </>
-            )
+              )}
+            </>
           }
         >
-          {view === 'chapters' ? (
-            <ChapterList
-              chapters={visibleChapters}
-              selectedId={selected}
-              onSelect={selectChapter}
-            />
-          ) : (
-            <BookmarkList
-              chapters={chapters}
-              savedChapters={savedChapters}
-              savedVerses={savedVerses}
-              onOpenChapter={selectChapter}
-              onOpenVerse={(chapterId, verseNumber) => {
-                pendingSearchVerse.current = null
-                setNavigationError('')
-                readingPositionPx.current = 0
-                savedVerseJump.current = verseNumber
-                openSavedVerse(chapterId, verseNumber)
-                changeView('read')
-              }}
-            />
-          )}
+          <ChapterList
+            chapters={visibleChapters}
+            selectedId={selected}
+            onSelect={selectChapter}
+          />
         </ChapterBrowser>
       )}
 
@@ -389,29 +333,19 @@ function Reader({
           <ReadingPanel
             busy={current.status === 'loading'}
             header={
-              <>
-                <div className="min-w-0 wrap-anywhere">
-                  <h1
-                    ref={readingHeading}
-                    tabIndex={-1}
-                    className="m-0 font-ui-heading text-xl font-semibold"
-                  >
-                    {chapter.name}
-                  </h1>
+              <div className="min-w-0 wrap-anywhere">
+                <h1
+                  ref={readingHeading}
+                  tabIndex={-1}
+                  className="m-0 font-ui-heading text-xl font-semibold"
+                >
+                  {chapter.name}
+                </h1>
 
-                  <p className="mt-1 mb-0 text-sm leading-relaxed text-ui-muted">
-                    {chapter.meaning} · {chapter.place} · {chapter.verses}{' '}
-                    verses
-                  </p>
-                </div>
-
-                <IconButton
-                  icon="bookmark"
-                  label="Bookmark this chapter"
-                  aria-pressed={bookmarked}
-                  onClick={toggleChapterBookmark}
-                />
-              </>
+                <p className="mt-1 mb-0 text-sm leading-relaxed text-ui-muted">
+                  {chapter.meaning} · {chapter.place} · {chapter.verses} verses
+                </p>
+              </div>
             }
             ornament={
               selected !== 1 &&
@@ -479,14 +413,9 @@ function Reader({
                   activeVerse === verse.number ||
                   highlightedVerse === verse.number
                 }
-                saved={isVerseSaved(verse.number)}
                 verseRef={
                   highlightedVerse === verse.number ? searchVerse : undefined
                 }
-                bookmarkRef={
-                  activeVerse === verse.number ? savedVerseButton : undefined
-                }
-                onBookmark={() => toggleSavedVerse(verse)}
                 onActivate={() => activateVerse(verse.number)}
                 selectedWord={wordSelection.word}
                 onSelectWord={wordSelection.select}

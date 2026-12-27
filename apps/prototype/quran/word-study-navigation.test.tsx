@@ -222,7 +222,7 @@ it('discards a pending transition after Escape and a chapter change', async ({
   expect(signal.aborted).toBe(true)
   await user.click(screen.getByRole('button', { name: 'Chapters' }))
   await user.click(screen.getByRole('button', { name: /^1\s*Al-Fātiḥah/ }))
-  await screen.findByRole('button', { name: 'Bookmark verse 1' })
+  await screen.findByText('1:1')
   await act(async () => {
     pending.resolve(HttpResponse.json(buildNavigationPage(2)))
   })

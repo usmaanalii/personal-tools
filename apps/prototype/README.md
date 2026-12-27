@@ -6,7 +6,7 @@ Run the Quran reading and study tools locally or add a route to the static site.
 
 | Walkthrough                                    | Try it on your phone                                 | Developer reference                                         |
 | ---------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------- |
-| [Quran reader](quran/README.md)                | Find a verse, study a word and return to a bookmark. | [Reader](../../docs/prototype/reader.md)                    |
+| [Quran reader](quran/README.md)                | Find a verse, read its translation and study a word. | [Reader](../../docs/prototype/reader.md)                    |
 | [Page Reader](mushaf/README.md)                | Read a printed page and identify a word.             | [Page assets](../../docs/prototype/mushaf.md)               |
 | [Quran Vocabulary](quran-vocabulary/README.md) | Look up a word and review saved vocabulary.          | [Learning](../../docs/prototype/vocabulary.md)              |
 | [Recitation Book](quran-hifz/README.md)        | Schedule a passage and record a reading.             | [Scheduling](../../docs/prototype/recitation.md)            |

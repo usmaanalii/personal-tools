@@ -8,6 +8,6 @@ export async function renderReader(auth?: ReaderAuth) {
   window.history.pushState({}, '', '/quran/')
   render(<App {...(auth && { auth })} />)
   await screen.findByRole('heading', { name: 'Al-Fātiḥah' })
-  await screen.findByRole('button', { name: 'Bookmark verse 1' })
+  await screen.findByText('1:1')
   return { user }
 }

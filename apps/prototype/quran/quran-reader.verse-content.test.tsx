@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import App from '../src/app/app'
@@ -203,7 +203,7 @@ describe('Loading chapters and verses', () => {
     ).toBeVisible()
   })
 
-  it('restores the reading page after browsing and focuses a saved verse on its page', async () => {
+  it('restores the second page after browsing and returns to the first with Previous verses', async () => {
     const firstPageText = 'Al-Baqarah page 1 translation.'
     const secondPageText = 'Al-Baqarah page 2 translation.'
 
@@ -252,27 +252,9 @@ describe('Loading chapters and verses', () => {
     expect(screen.queryByText(firstPageText)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Next verses' })).toBeDisabled()
 
-    await user.click(screen.getByRole('button', { name: 'Bookmark verse 21' }))
     await user.click(screen.getByRole('button', { name: 'Previous verses' }))
-    await screen.findByText(firstPageText)
-    await user.click(
-      within(
-        screen.getByRole('navigation', { name: 'Reader controls' }),
-      ).getByRole('button', { name: /Bookmarks/ }),
-    )
-    await user.click(screen.getByRole('button', { name: 'Al-Baqarah 2:21' }))
 
-    expect(
-      await screen.findByRole('button', {
-        name: 'Bookmark verse 21',
-        pressed: true,
-      }),
-    ).toBeVisible()
-    expect(
-      screen.getByRole('button', { name: 'Bookmark verse 21' }),
-    ).toHaveFocus()
-    expect(screen.getByText('Page 2', { exact: true })).toBeVisible()
-    expect(screen.getByText(secondPageText)).toBeVisible()
+    expect(await screen.findByText(firstPageText)).toBeVisible()
   })
 
   it('replaces old verses with an error and focuses the retried chapter', async () => {

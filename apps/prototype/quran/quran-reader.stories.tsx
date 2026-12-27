@@ -13,7 +13,6 @@ import { readerDocumentClassName } from './reader-styles'
 function VerseReadingExample({
   layout = 'stacked',
 }: Pick<ComponentProps<typeof VerseView>, 'layout'>) {
-  const [saved, setSaved] = useState(false)
   const [active, setActive] = useState(false)
   const [verse] = useState(buildOpeningVerse)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -41,12 +40,10 @@ function VerseReadingExample({
         <VerseView
           verse={verse}
           chapter={chapters[0]}
-          saved={saved}
           active={active}
           layout={layout}
           selectedWord={selection.word}
           onSelectWord={selection.select}
-          onBookmark={() => setSaved((value) => !value)}
           onActivate={() => setActive(true)}
         />
 

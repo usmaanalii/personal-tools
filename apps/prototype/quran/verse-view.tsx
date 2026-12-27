@@ -9,9 +9,6 @@ type VerseViewProps = {
   readonly verse: Ayah
   readonly chapter: Pick<Chapter, 'id' | 'name'>
   readonly active: boolean
-  readonly saved: boolean
-  readonly onBookmark: () => void
-  readonly bookmarkRef?: Ref<HTMLButtonElement> | undefined
   readonly verseRef?: Ref<HTMLElement> | undefined
   readonly onActivate: () => void
   readonly selectedWord: QuranWord | undefined
@@ -23,9 +20,6 @@ export function VerseView({
   verse,
   chapter,
   active,
-  saved,
-  onBookmark,
-  bookmarkRef,
   verseRef,
   onActivate,
   selectedWord,
@@ -49,18 +43,6 @@ export function VerseView({
 
         <div className="flex gap-2">
           <IconButton icon="play" label="Audio coming soon" disabled />
-
-          <IconButton
-            icon="bookmark"
-            label={`Bookmark verse ${verse.number}`}
-            ref={bookmarkRef}
-            aria-pressed={saved}
-            onClick={(event) => {
-              event.stopPropagation()
-              onBookmark()
-              onActivate()
-            }}
-          />
 
           <StudyQuestions surah={chapter.id} aayah={verse.number} />
 

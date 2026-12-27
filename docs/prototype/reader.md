@@ -6,15 +6,15 @@
 
 **Chapters** searches chapter names and meanings. **Search** accepts a reference such as `1:3` or up to 100 trimmed characters of Arabic or English. Select a result to focus and highlight the verse in **Read**. Search marks verified whole Arabic words and phrases. A total appears only for Arabic searches with complete, consistent counts. Limited coverage can leave a page empty with **Next results** still available.
 
-Changing views preserves the reading position and search results for this visit. **Bookmarks** stores chapters and verses until refresh. Opening a saved verse focuses its bookmark control. Back and Forward revisit pages. A fresh load starts at the first available chapter.
+Changing views preserves the reading position and search results for this visit. Back and Forward revisit pages. A fresh load starts at the first available chapter.
 
-If you move focus to another control while a search result or saved verse loads, focus stays on that control. Leaving **Read** cancels the pending jump to the verse.
+If you move focus to another control while a search result loads, focus stays on that control. Leaving **Read** cancels the pending jump to the verse.
 
 ### Shared chapters and search
 
 Reader and Vocabulary share [chapter loading and retries](../../apps/prototype/src/features/quran/use-chapters.ts). Each route supplies its own controls and list to the [chapter browser](../../apps/prototype/src/components/chapter-browser.tsx). The [search panel](../../apps/prototype/src/features/quran/search/search-panel.tsx) retains the query and results for the visit and retries the exact failed request.
 
-In [the reader](../../apps/prototype/quran/), `use-reader.ts` handles verse loading, retries and pagination. `use-reader-bookmarks.ts` stores chapter IDs and saved verses with their translations. `quran-reader.tsx` manages view changes and focus. `reading-navigation.tsx` renders the controls and `reading-location.ts` calculates verse pages and word positions.
+In [the reader](../../apps/prototype/quran/), `use-reader.ts` handles verse loading, retries and pagination. `quran-reader.tsx` manages view changes and focus. `reading-navigation.tsx` renders the controls and `reading-location.ts` calculates verse pages and word positions.
 
 ## Inspect a word
 

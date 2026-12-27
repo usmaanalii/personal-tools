@@ -156,10 +156,6 @@ export function useReader(chapters: readonly [Chapter, ...Chapter[]]) {
         setActiveVerse(null)
       },
       openChapter,
-      openSavedVerse: (chapterId: number, verseNumber: number) => {
-        openChapter(chapterId, verseNumber)
-        setActiveVerse(verseNumber)
-      },
       activateVerse: (verseNumber: number) => setActiveVerse(verseNumber),
       previousPage: () => goToPage(selected, page - 1),
       nextPage: () => {
