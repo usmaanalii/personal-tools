@@ -8,7 +8,7 @@ Look for the magnifying glass with a gold rosette in the Prototype directory and
 
 1. Open **Mushaf Explorer** from the Prototype directory. For the examples below, use the guest edition, QUL 1405H.
 2. Enter `19` in **Page number** and tap **Go**. The first word at the top right is وَلَن. Use the arrows, swipe or open a page directly with `?page=19`.
-3. Go to the next page and use browser Back. Page 19 returns. The edition follows **Profile → Reading**.
+3. Tap the left arrow for page 20, then the right arrow to return to page 19. The edition follows **Profile → Reading**.
 
 ![Page 19 with page navigation above the printed lines](screenshots/page.png)
 

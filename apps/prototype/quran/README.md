@@ -9,6 +9,10 @@
 
 ![Al-Fātiḥah in Read with a translation beneath each verse](screenshots/read.png)
 
+At the bottom of **Read**, the left arrow opens the next page of verses or chapter. The right arrow goes back. On a chapter’s only page, both page arrows are disabled.
+
+![Next chapter on the left and Previous disabled on the right in Al-Fātiḥah](screenshots/chapters.png)
+
 ## Open a study question
 
 1. Sign in with the account you use for Study Library. In **Read**, tap the books icon for an aayah.
@@ -29,7 +33,7 @@
 
 1. Tap the first Arabic word in `1:1`. **Grammar** shows the meaning and breaks the word into a prefix and a stem. The Reader loads grammar and both dictionaries together.
 2. Tap **Dictionary** or **Mufradāt** to read available entries. A notice explains when several entries may match. Tap **Load more** for further matches. If the next page fails, earlier entries stay visible. Keyboard focus moves from **Load more** to **Retry dictionary** or **Retry Mufradāt** unless you’ve moved it elsewhere. Retrying loads only the affected source.
-3. Use the bottom arrows to move between words. Tap **×** to return to the verse.
+3. Tap the left arrow for the next word or the right arrow for the previous word. Tap **×** to return to the verse.
 
 ![Grammar for the opening word with the prefix and noun shown separately](screenshots/grammar.png)
 

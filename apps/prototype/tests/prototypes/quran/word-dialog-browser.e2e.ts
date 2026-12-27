@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { expectNextOnLeft } from '../../reading-navigation'
 import {
   mockQuranContent,
   versePagePattern,
@@ -7,6 +8,27 @@ import {
   fulfillVersePage,
 } from './content-fixture'
 import { buildWord } from '@prototype/src/features/quran/quran-fixtures.test-data'
+
+for (const reader of ['quran', 'quran-vocabulary-tracker']) {
+  test(`${reader} shows Next word to the left of Previous word`, async ({
+    page,
+  }) => {
+    if (reader === 'quran') {
+      await mockQuranContent(page)
+      await page.goto('./quran/')
+      await page.getByRole('button', { name: 'بِسْمِ · 1:1:1' }).click()
+    } else {
+      await page.goto(
+        './quran-vocabulary-tracker/?page=1&view=word&word=1%3A1%3A1',
+      )
+    }
+
+    await expectNextOnLeft(
+      page.getByRole('button', { name: 'Next word' }),
+      page.getByRole('button', { name: 'Previous word' }),
+    )
+  })
+}
 
 test('keeps keyboard focus in the word dialog and returns it to the last selected word', async ({
   page,

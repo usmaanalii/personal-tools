@@ -20,7 +20,7 @@ function delayVersePage() {
   return pending.resolve
 }
 
-it('keeps focus on the previous chapter button when a searched verse loads', async () => {
+it('keeps focus on the next chapter button when a searched verse loads', async () => {
   const { user } = await renderReader()
   const release = delayVersePage()
   await user.click(screen.getByRole('button', { name: 'Search' }))
@@ -31,10 +31,13 @@ it('keeps focus on the previous chapter button when a searched verse loads', asy
 
   await user.click(screen.getByRole('button', { name: 'Search Quran' }))
   await user.tab()
+
+  expect(screen.getByRole('button', { name: /^NEXT/ })).toHaveFocus()
+
   release()
 
   expect(await screen.findByText('2:1')).toBeVisible()
-  expect(screen.getByRole('button', { name: /^PREVIOUS/ })).toHaveFocus()
+  expect(screen.getByRole('button', { name: /^NEXT/ })).toHaveFocus()
 })
 
 it('cancels the earlier request and focuses the latest verse selection', async ({

@@ -25,39 +25,22 @@ export function ReadingNavigation({
       <div className="flex items-center justify-center gap-2 py-2 text-sm">
         <IconButton
           icon="previous"
-          label="Previous verses"
-          disabled={page === 1}
-          onClick={onPreviousPage}
+          label="Next verses"
+          disabled={!hasNextPage}
+          onClick={onNextPage}
         />
 
         <span>Page {page}</span>
 
         <IconButton
           icon="next"
-          label="Next verses"
-          disabled={!hasNextPage}
-          onClick={onNextPage}
+          label="Previous verses"
+          disabled={page === 1}
+          onClick={onPreviousPage}
         />
       </div>
 
       <div className="grid grid-cols-2 items-center gap-2 border-0 border-t border-solid border-ui-border pt-2">
-        <Button
-          variant="ghost"
-          className="min-w-0 flex-1 basis-40"
-          disabled={!previousChapter}
-          onClick={() => {
-            if (previousChapter) onOpenChapter(previousChapter.id)
-          }}
-        >
-          <Icon name="back" />
-
-          <span className="min-w-0 text-left wrap-anywhere">
-            <span className="block text-xs whitespace-nowrap">PREVIOUS</span>
-
-            {previousChapter?.name ?? 'Beginning'}
-          </span>
-        </Button>
-
         <Button
           variant="ghost"
           className="min-w-0 flex-1 basis-40"
@@ -66,10 +49,27 @@ export function ReadingNavigation({
             if (nextChapter) onOpenChapter(nextChapter.id)
           }}
         >
-          <span className="min-w-0 text-right wrap-anywhere">
+          <Icon name="back" />
+
+          <span className="min-w-0 text-left wrap-anywhere">
             <span className="block text-xs whitespace-nowrap">NEXT</span>
 
             {nextChapter?.name ?? 'End of Quran'}
+          </span>
+        </Button>
+
+        <Button
+          variant="ghost"
+          className="min-w-0 flex-1 basis-40"
+          disabled={!previousChapter}
+          onClick={() => {
+            if (previousChapter) onOpenChapter(previousChapter.id)
+          }}
+        >
+          <span className="min-w-0 text-right wrap-anywhere">
+            <span className="block text-xs whitespace-nowrap">PREVIOUS</span>
+
+            {previousChapter?.name ?? 'Beginning'}
           </span>
 
           <Icon name="forward" />

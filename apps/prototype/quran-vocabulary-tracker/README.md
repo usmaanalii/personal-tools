@@ -12,7 +12,7 @@
 ## Open a page or change the layout
 
 1. Dismiss the first-use hint and tap the page margin. The reading controls appear above and below the text.
-2. Tap the page number, enter `3` and tap **Go**. Use the bottom arrows to turn pages.
+2. Tap the page number, enter `3` and tap **Go**. Tap the bottom left arrow for page 4 or the bottom right arrow for page 2.
 3. For larger word buttons, tap the margin and open **Reading settings**. Choose **Aayah view**. Choose **Page view** to restore the printed layout.
 
 ![Reading controls with Aayah view at the top and page 3 of 604 at the bottom](screenshots/controls.png)
@@ -30,7 +30,7 @@
 ## Look up a word
 
 1. On page 3, tap the first word at the top right. **Word meaning** shows “Indeed” and identifies the first word of `2:6`.
-2. Tap the arrows in the panel to compare nearby words. Tap **×** to return to the page.
+2. Tap the left arrow for the next word or the right arrow for the previous word. Tap **×** to return to the page.
 
 If the next or previous word can’t load, the current word stays open. Tap the same arrow to try again. Reopening the word with **Forward** clears the previous error.
 

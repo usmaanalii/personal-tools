@@ -1,4 +1,38 @@
 import { expect, test } from '@playwright/test'
+import { expectNextOnLeft } from '../reading-navigation'
+
+for (const reader of [
+  'mushaf-reader',
+  'mushaf-explorer',
+  'quran-vocabulary-tracker',
+]) {
+  test(`${reader} shows Next page to the left of Previous page`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`./${reader}/?page=19`)
+
+    if (reader === 'quran-vocabulary-tracker') {
+      await page
+        .getByRole('button', { name: 'Dismiss word lookup hint' })
+        .click()
+      await page.getByRole('button', { name: 'Show controls' }).press('Enter')
+    }
+
+    if (reader === 'mushaf-reader') {
+      await page
+        .getByRole('button', { name: 'Show page controls' })
+        .press('Enter')
+    }
+
+    const next = page.getByRole('button', { name: 'Next page' })
+    const previous = page.getByRole('button', { name: 'Previous page' })
+
+    await expect(next).toBeInViewport()
+    await expect(previous).toBeInViewport()
+    await expectNextOnLeft(next, previous)
+  })
+}
 
 test.describe('touch navigation', () => {
   test.use({

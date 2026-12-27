@@ -199,9 +199,9 @@ export default function MushafReader() {
             >
               <IconButton
                 icon="previous"
-                label="Previous page"
-                disabled={number === 1}
-                onClick={() => changePage(number - 1)}
+                label="Next page"
+                disabled={number === lastPage}
+                onClick={() => changePage(number + 1)}
               />
 
               <form
@@ -236,9 +236,9 @@ export default function MushafReader() {
 
               <IconButton
                 icon="next"
-                label="Next page"
-                disabled={number === lastPage}
-                onClick={() => changePage(number + 1)}
+                label="Previous page"
+                disabled={number === 1}
+                onClick={() => changePage(number - 1)}
               />
             </nav>
           )}

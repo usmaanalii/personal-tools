@@ -1,6 +1,24 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { expectNextOnLeft } from '../../reading-navigation'
 import { mockQuranContent } from './content-fixture'
+
+test('shows Next to the left of Previous for verses and chapters', async ({
+  page,
+}) => {
+  await mockQuranContent(page)
+
+  await page.goto('quran/')
+
+  await expectNextOnLeft(
+    page.getByRole('button', { name: 'Next verses' }),
+    page.getByRole('button', { name: 'Previous verses' }),
+  )
+  await expectNextOnLeft(
+    page.getByRole('button', { name: /^NEXT/ }),
+    page.getByRole('button', { name: /^PREVIOUS/ }),
+  )
+})
 
 test('gives Read and Chapters equal space on a narrow phone', async ({
   page,

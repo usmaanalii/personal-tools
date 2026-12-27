@@ -261,20 +261,6 @@ export function WordDialog({
       >
         <IconButton
           icon="previous"
-          label="Previous word"
-          ref={previousButton}
-          disabled={!loadingWord && selected?.ref === '1:1:1'}
-          aria-disabled={loadingWord || undefined}
-          onClick={() => {
-            if (loadingWord || !selected) return
-            if (document.activeElement === previousButton.current)
-              pendingMove.current = { direction: -1, ref: selected.ref }
-            onPrevious()
-          }}
-        />
-
-        <IconButton
-          icon="next"
           label="Next word"
           ref={nextButton}
           disabled={!loadingWord && selected?.ref === '114:6:3'}
@@ -284,6 +270,20 @@ export function WordDialog({
             if (document.activeElement === nextButton.current)
               pendingMove.current = { direction: 1, ref: selected.ref }
             onNext()
+          }}
+        />
+
+        <IconButton
+          icon="next"
+          label="Previous word"
+          ref={previousButton}
+          disabled={!loadingWord && selected?.ref === '1:1:1'}
+          aria-disabled={loadingWord || undefined}
+          onClick={() => {
+            if (loadingWord || !selected) return
+            if (document.activeElement === previousButton.current)
+              pendingMove.current = { direction: -1, ref: selected.ref }
+            onPrevious()
           }}
         />
       </nav>

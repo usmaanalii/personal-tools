@@ -147,9 +147,9 @@ export default function MushafExplorer() {
           >
             <IconButton
               icon="previous"
-              label="Previous page"
-              disabled={page === 1}
-              onClick={() => navigate(page - 1)}
+              label="Next page"
+              disabled={page === source.pageCount}
+              onClick={() => navigate(page + 1)}
             />
 
             <form
@@ -175,9 +175,9 @@ export default function MushafExplorer() {
 
             <IconButton
               icon="next"
-              label="Next page"
-              disabled={page === source.pageCount}
-              onClick={() => navigate(page + 1)}
+              label="Previous page"
+              disabled={page === 1}
+              onClick={() => navigate(page - 1)}
             />
           </nav>
 

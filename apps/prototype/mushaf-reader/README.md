@@ -17,7 +17,7 @@ With the default setting, page 121 begins at 5:77. Tap **Study this page** to op
 ## Open a page
 
 1. Tap the blank margin to show the controls.
-2. Enter `19` in the field beside **of 604** and tap **Go**. Use the arrows to move one page at a time, or tap **×** to see the whole page.
+2. Enter `19` in the field beside **of 604** and tap **Go**. Tap the left arrow for page 20 or the right arrow for page 18. Tap **×** to see the whole page.
 3. Swipe right for page 20 or left for the previous page.
 
 With a keyboard, press **Enter** in **Page number** to change pages and keep typing in the field. Press **Escape** inside the controls to close them and return focus to **Show page controls**.

@@ -174,11 +174,11 @@ export function ReaderWordDetails({
         >
           <IconButton
             icon="previous"
-            label="Previous word"
-            ref={previous}
-            disabled={!selection.previous}
+            label="Next word"
+            ref={next}
+            disabled={!selection.next}
             aria-disabled={loading || undefined}
-            onClick={selection.movePrevious}
+            onClick={selection.moveNext}
           />
 
           <span>
@@ -187,11 +187,11 @@ export function ReaderWordDetails({
 
           <IconButton
             icon="next"
-            label="Next word"
-            ref={next}
-            disabled={!selection.next}
+            label="Previous word"
+            ref={previous}
+            disabled={!selection.previous}
             aria-disabled={loading || undefined}
-            onClick={selection.moveNext}
+            onClick={selection.movePrevious}
           />
         </nav>
       </div>

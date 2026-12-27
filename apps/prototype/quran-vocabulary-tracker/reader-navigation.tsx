@@ -46,18 +46,18 @@ export function ReaderNavigation({
         <div className="flex items-center @max-[23rem]:[&_button]:px-0 @max-[23rem]:[&_button]:text-xs">
           <IconButton
             icon="previous"
-            label="Previous page"
-            disabled={page === 1}
-            onClick={() => onPageChange(page - 1)}
+            label="Next page"
+            disabled={page === pageCount}
+            onClick={() => onPageChange(page + 1)}
           />
 
           <PageJump page={page} onJump={onPageChange} />
 
           <IconButton
             icon="next"
-            label="Next page"
-            disabled={page === pageCount}
-            onClick={() => onPageChange(page + 1)}
+            label="Previous page"
+            disabled={page === 1}
+            onClick={() => onPageChange(page - 1)}
           />
         </div>
 
