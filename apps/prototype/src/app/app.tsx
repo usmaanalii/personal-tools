@@ -52,6 +52,7 @@ const StudyLibraryPage = lazy(
   () => import('../../study-library/study-library-page'),
 )
 const MushafReader = lazy(() => import('../../mushaf/mushaf-reader'))
+const MushafExplorer = lazy(() => import('../../mushaf-explorer/explorer'))
 const QuranDataCoverage = lazy(
   () => import('../../quran-data-coverage/quran-data-coverage'),
 )
@@ -134,6 +135,7 @@ function ReadingRoute(props: Parameters<typeof PrototypeRoute>[0]) {
     !route ||
     ![
       'mushaf',
+      'mushaf-explorer',
       'study-library',
       'hifz-revision-planner',
       'quran-vocabulary',
@@ -376,6 +378,18 @@ function PrototypeRoute({
           key={accountId ?? 'guest'}
           getAccessToken={auth?.getAccountAccessToken}
         />
+      </Suspense>
+    )
+  }
+
+  if (route === 'mushaf-explorer') {
+    return (
+      <Suspense
+        fallback={
+          <RouteLoading title="Mushaf Explorer" message="Opening the Mushaf…" />
+        }
+      >
+        <MushafExplorer />
       </Suspense>
     )
   }

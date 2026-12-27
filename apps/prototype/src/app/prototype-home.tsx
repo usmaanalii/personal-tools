@@ -13,6 +13,12 @@ const destinations = [
       'Read the Quran page by page and select a word to see its reference.',
   },
   {
+    path: 'mushaf-explorer/',
+    title: 'Mushaf Explorer',
+    description:
+      'Explore Quran Foundation sources and APIs alongside the printed page.',
+  },
+  {
     path: 'quran/',
     logo: 'translation',
     title: 'Quran Translation & Grammar',

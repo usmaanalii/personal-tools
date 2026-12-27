@@ -34,11 +34,12 @@ corepack pnpm install --frozen-lockfile
 corepack pnpm hooks:install
 ```
 
-| To work on              | Start                                       | Setup and checks                                                                      |
-| ----------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Reading and study tools | `pnpm dev`                                  | [Prototype routes, public settings and tests](apps/prototype/README.md)               |
-| Connection lab          | `pnpm dev:next`                             | [Next.js server settings and authentication](apps/next-vercel-supabase-app/README.md) |
-| Shared controls         | `pnpm --filter @scratch-pages/ui storybook` | [Storybook and browser checks](packages/ui/README.md)                                 |
+| To work on              | Start                                       | Setup and checks                                                                                                       |
+| ----------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Reading and study tools | `pnpm dev`                                  | [Prototype routes, public settings and tests](apps/prototype/README.md)                                                |
+| Mushaf Explorer         | `pnpm --filter prototype build:preview`     | [Local Quran Foundation catalogue and preview setup](apps/prototype/mushaf-explorer/README.md#start-the-local-preview) |
+| Connection lab          | `pnpm dev:next`                             | [Next.js server settings and authentication](apps/next-vercel-supabase-app/README.md)                                  |
+| Shared controls         | `pnpm --filter @scratch-pages/ui storybook` | [Storybook and browser checks](packages/ui/README.md)                                                                  |
 
 ## Change the project
 

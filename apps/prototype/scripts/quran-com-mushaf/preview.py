@@ -3,6 +3,7 @@
 import base64
 import json
 import os
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -25,7 +26,7 @@ def read(url, headers=None, data=None):
         return response.read()
 
 
-def load_assets(client, secret):
+def get_headers(client, secret, scope):
     basic = base64.b64encode(f'{client}:{secret}'.encode()).decode()
     authorization = json.loads(
         read(
@@ -34,11 +35,75 @@ def load_assets(client, secret):
                 'Authorization': f'Basic {basic}',
                 'Content-Type': 'application/x-www-form-urlencoded',
             },
-            urlencode(
-                {'grant_type': 'client_credentials', 'scope': 'content.quran.read'}
-            ).encode(),
+            urlencode({'grant_type': 'client_credentials', 'scope': scope}).encode(),
         )
     )
+    return {'x-client-id': client, 'x-auth-token': authorization['access_token']}
+
+
+def load_explorer(client, secret):
+    headers = get_headers(client, secret, 'content')
+
+    def catalogue(path):
+        return json.loads(
+            read('https://apis.quran.foundation/content/api/v4/' + path, headers)
+        )
+
+    def works(group, collection):
+        for row in catalogue('resources/' + collection + '?language=ar')[collection]:
+            if row['language_name'] not in ('english', 'arabic'):
+                continue
+            title = row.get('translated_name', {})
+            name = (
+                title.get('name') if row['language_name'] == 'arabic' else row['name']
+            )
+            yield {
+                'id': row['id'],
+                'group': group,
+                'name': name or row['name'],
+                'language': row['language_name'].title(),
+            }
+
+    def arabic(group, row, detail):
+        return {
+            'group': group,
+            'id': row['id'],
+            'language': 'Arabic',
+            'name': row.get('reciter_name') or row['name'],
+            'detail': detail or '',
+        }
+
+    rows = [
+        *works('Translations and transliteration', 'translations'),
+        *works('Tafsir', 'tafsirs'),
+        *works('Word meanings', 'word_by_word_translations'),
+        *works('Chapter introductions', 'chapter_infos'),
+        *works('Verse media', 'verse_media'),
+        *(
+            arabic('Mushafs', row, row['font'])
+            for row in catalogue('mushafs')['mushafs']
+        ),
+        *(
+            arabic('Aayah recitations', row, row['style'])
+            for row in catalogue('resources/recitations')['recitations']
+        ),
+        *(
+            arabic('Chapter reciters', row, (row.get('style') or {}).get('name'))
+            for row in catalogue('resources/chapter_reciters')['reciters']
+        ),
+        *(
+            arabic('Qaris', row, row.get('arabic_name'))
+            for row in catalogue('audio/qaris')
+            if row.get('section_id') in (1, 2, 3)
+        ),
+    ]
+    return {
+        'mushaf-explorer/sources.json': ('application/json', json.dumps(rows).encode())
+    }
+
+
+def load_assets(client, secret):
+    headers = get_headers(client, secret, 'content.quran.read')
     query = urlencode(
         {
             'mushaf': 1,
@@ -53,7 +118,7 @@ def load_assets(client, secret):
         page = pool.submit(
             read,
             f'https://apis.quran.foundation/content/api/v4/verses/by_page/1?{query}',
-            {'x-client-id': client, 'x-auth-token': authorization['access_token']},
+            headers,
         )
         font = pool.submit(
             read, 'https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p1.woff2'
@@ -106,7 +171,8 @@ def main():
         )
 
     try:
-        assets = load_assets(client, secret)
+        loader = load_explorer if '--explorer' in sys.argv else load_assets
+        assets = loader(client, secret)
     except (URLError, ValueError, KeyError) as error:
         status = getattr(error, 'code', None)
         detail = f' (HTTP {status})' if status is not None else ''
@@ -117,8 +183,13 @@ def main():
     with ThreadingHTTPServer(
         ('127.0.0.1', 5186), partial(PreviewHandler, assets=assets)
     ) as server:
+        route = (
+            'mushaf-explorer/'
+            if '--explorer' in sys.argv
+            else 'mushaf/?source=quran-com'
+        )
         print(
-            f'Local preview: http://127.0.0.1:5186{PREFIX}mushaf/?source=quran-com',
+            f'Local preview: http://127.0.0.1:5186{PREFIX}{route}',
             flush=True,
         )
         try:

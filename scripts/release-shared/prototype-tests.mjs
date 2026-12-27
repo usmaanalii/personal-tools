@@ -7,6 +7,7 @@ const browserRoot = `${root}tests/prototypes/`
 const routes = [
   'hifz-revision-planner',
   'mushaf',
+  'mushaf-explorer',
   'quran',
   'quran-data-coverage',
   'quran-vocabulary',

@@ -16,6 +16,7 @@ const readerParams = new Map<string, readonly string[]>([
     ['page', 'view', 'word', 'origin', 'layout', 'ayah', 'start'],
   ],
   [`${base}mushaf/`, ['page']],
+  [`${base}mushaf-explorer/`, ['page']],
   [`${base}study-library/`, ['page', 'question', 'view']],
 ])
 const prototypePaths = new Set(

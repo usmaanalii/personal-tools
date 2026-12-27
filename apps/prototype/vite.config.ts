@@ -111,6 +111,7 @@ export default defineConfig({
         ),
         studyLibrary: resolve(appRoot, 'study-library/index.html'),
         mushaf: resolve(appRoot, 'mushaf/index.html'),
+        mushafExplorer: resolve(appRoot, 'mushaf-explorer/index.html'),
         quran: resolve(appRoot, 'quran/index.html'),
         signIn: resolve(appRoot, 'sign-in/index.html'),
         profile: resolve(appRoot, 'profile/index.html'),
@@ -143,6 +144,7 @@ export default defineConfig({
           include: [
             'src/**/*.test.{ts,tsx}',
             'mushaf/**/*.test.{ts,tsx}',
+            'mushaf-explorer/**/*.test.{ts,tsx}',
             'quran-data-coverage/**/*.test.{ts,tsx}',
             'quran/**/*.test.{ts,tsx}',
             'hifz-revision-planner/**/*.test.{ts,tsx}',

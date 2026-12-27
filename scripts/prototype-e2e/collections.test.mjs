@@ -161,6 +161,7 @@ test('shared Mushaf features include indirect Reader use through study and exclu
   assert.deepEqual(plan.collections, [
     'hifz-revision-planner',
     'mushaf',
+    'mushaf-explorer',
     'quran',
     'quran-vocabulary',
     'study-library',

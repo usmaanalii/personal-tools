@@ -155,7 +155,7 @@ describe('Prototype navigation', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
 
-  it('lists the five prototypes separately from developer tools', () => {
+  it('lists the six prototypes separately from developer tools', () => {
     renderAtPath(import.meta.env.BASE_URL)
 
     const destinations = (name: string) =>
@@ -166,6 +166,7 @@ describe('Prototype navigation', () => {
     expect(destinations('Prototypes')).toEqual(
       [
         'mushaf/',
+        'mushaf-explorer/',
         'quran/',
         'quran-vocabulary/',
         'hifz-revision-planner/',

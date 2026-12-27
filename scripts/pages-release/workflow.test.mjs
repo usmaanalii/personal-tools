@@ -650,6 +650,14 @@ function getPullRequestSelection(t, paths, options) {
   return getPullRequestReport(t, paths, options).output
 }
 
+test('selects the Explorer collection for an Explorer change', (t) => {
+  const output = getPullRequestSelection(t, [
+    'apps/prototype/mushaf-explorer/explorer.test.tsx',
+  ])
+
+  assert.match(output, /^test_collections=mushaf-explorer$/m)
+})
+
 test('the PR selects Study Library tests and keeps Prototype and Pages required', (t) => {
   const { output, report } = getPullRequestReport(
     t,

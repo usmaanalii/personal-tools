@@ -38,7 +38,7 @@ it('builds policy pages with escaped contact details and a linked Quran Foundati
   expect(privacy).toContain('mailto:test@example.org')
 })
 
-it('builds the default set of 12 HTML entry points without the policy pages', async () => {
+it('builds the default set of 13 HTML entry points without the policy pages', async () => {
   const outDir = await mkdtemp(join(tmpdir(), 'prototype-routes-'))
   onTestFinished(() => rm(outDir, { recursive: true, force: true }))
 
@@ -49,6 +49,7 @@ it('builds the default set of 12 HTML entry points without the policy pages', as
   expect(pages.toSorted()).toEqual([
     'hifz-revision-planner/index.html',
     'index.html',
+    'mushaf-explorer/index.html',
     'mushaf/index.html',
     'profile/index.html',
     'quran-data-coverage/index.html',
