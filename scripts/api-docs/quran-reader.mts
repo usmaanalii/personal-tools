@@ -1,3 +1,8 @@
+import {
+  ExplorerSourcesSchema,
+  TranslationQuerySchema,
+  TranslationSchema,
+} from '../../packages/api-contracts/src/quran-explorer.ts'
 import type {
   ZodOpenApiOperationObject,
   ZodOpenApiPathsObject,
@@ -38,6 +43,8 @@ import {
   mufradatCollectionPath,
   readerReadMethod,
   searchPagePath,
+  sourcesPath,
+  translationPath,
   versePagePath,
   wordOccurrencePath,
 } from '../../supabase/functions/quran-reader/routes.ts'
@@ -53,7 +60,7 @@ function describeOrigin(path: string) {
 
 const retryAfter = {
   description:
-    'Seconds to wait after the local, per-isolate budget is reached. Exposed to allowed browser origins. Omitted for upstream rate limits.',
+    'Seconds to wait after the local budget is reached. Explorer also returns a delay for upstream rate limits. Exposed to allowed browser origins.',
   schema: { type: 'integer', example: 60 },
 } as const
 
@@ -108,6 +115,32 @@ function readerV3Get({ responses, ...operation }: ZodOpenApiOperationObject) {
 }
 
 export const readerReferencePaths = {
+  [`/functions/v1/quran-reader/${sourcesPath}`]: readerV3Get({
+    operationId: 'listExplorerSources',
+    summary: 'List Arabic and English Quran Foundation sources',
+    description: `Returns resource IDs scoped to each group. No query parameters. ${describeOrigin(sourcesPath)}`,
+    responses: {
+      200: jsonResponse('Source listings', ExplorerSourcesSchema),
+      502: problemResponse(
+        'UPSTREAM_UNAVAILABLE. Resource metadata could not be verified.',
+      ),
+    },
+  }),
+  [`/functions/v1/quran-reader/${translationPath}`]: readerV3Get({
+    operationId: 'getExplorerTranslation',
+    summary: 'Read one Saheeh International translation',
+    description: `Pass an aayah key such as 2:120. Resource 20 returns plain text without notes. ${describeOrigin(translationPath)} ${queryRules}`,
+    requestParams: { query: TranslationQuerySchema },
+    responses: {
+      200: jsonResponse('Selected translation', TranslationSchema),
+      404: problemResponse(
+        'TRANSLATION_NOT_FOUND. No translation exists for this aayah.',
+      ),
+      502: problemResponse(
+        'INVALID_TRANSLATION for an unexpected record or UPSTREAM_UNAVAILABLE for a failed request.',
+      ),
+    },
+  }),
   [`/functions/v1/quran-reader/${chapterCataloguePath}`]: readerGet({
     operationId: 'listQuranChapterCatalogue',
     summary: 'List the Quran chapter catalogue',

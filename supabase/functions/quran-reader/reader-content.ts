@@ -1,3 +1,4 @@
+import type { createQuranFoundation } from './quran-foundation.ts'
 import type { z } from 'zod'
 import type {
   Chapter,
@@ -11,7 +12,19 @@ import type {
 import type { WordReference } from '../../../packages/api-contracts/src/quran-word-details.ts'
 
 export class ReaderContentNotFound extends Error {}
-export class ReaderRateLimited extends Error {}
+export class ReaderRateLimited extends Error {
+  readonly seconds: number
+
+  constructor(delay: string | null = null) {
+    super()
+    const seconds = Number(delay)
+
+    this.seconds =
+      Number.isSafeInteger(seconds) && seconds > 0 && seconds <= 86400
+        ? seconds
+        : 60
+  }
+}
 
 export type ReadWord = (
   reference: WordReference,
@@ -19,6 +32,10 @@ export type ReadWord = (
 ) => Promise<QuranWord>
 
 export type ReaderContent = {
+  readonly readSources?: ReturnType<typeof createQuranFoundation>['readSources']
+  readonly readTranslation?: ReturnType<
+    typeof createQuranFoundation
+  >['readTranslation']
   readonly readChapters?: (signal: AbortSignal) => Promise<readonly Chapter[]>
   readonly readVersePage?: (
     chapter: number,

@@ -1,3 +1,8 @@
+import {
+  ExplorerSourcesSchema,
+  TranslationSchema,
+  TranslationQuerySchema,
+} from '@scratch-pages/api-contracts/quran-explorer'
 import { ProblemDetailsSchema } from '@scratch-pages/api-contracts/error'
 import type { z } from 'zod'
 import {
@@ -328,6 +333,22 @@ export function bindReader(getConfig: () => SupabaseConfig) {
   }
 
   return {
+    async getExplorerTranslation(ayah: string, signal: AbortSignal) {
+      const params = new URLSearchParams(TranslationQuerySchema.parse({ ayah }))
+      const result = TranslationSchema.parse(
+        await getContent(`v3/explorer/translation?${params}`, signal),
+      )
+
+      if (result.translations[0]?.verse_key !== ayah)
+        throw new Error(formatError)
+
+      return result
+    },
+    async getExplorerSources(signal: AbortSignal) {
+      return ExplorerSourcesSchema.parse(
+        await getContent('v3/explorer/sources', signal),
+      )
+    },
     verses,
     getChapters,
     getWordOccurrence,

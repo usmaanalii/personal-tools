@@ -1,3 +1,5 @@
+import { ZodError } from 'zod'
+import { TranslationQuerySchema } from '../../../packages/api-contracts/src/quran-explorer.ts'
 import {
   WordOccurrencePathSchema,
   WordOccurrenceQuerySchema,
@@ -43,6 +45,8 @@ import {
   readerReadMethod,
   readerV3Paths,
   searchPagePath,
+  sourcesPath,
+  translationPath,
   versePageRoute,
   wordOccurrenceRoute,
 } from './routes.ts'
@@ -118,6 +122,7 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
   let windowStartMs = Date.now()
   let requestCount = 0
   let otherCount = 0
+  let explorerResume = 0
 
   return async (request: Request): Promise<Response> => {
     const getReadSignal = () =>
@@ -204,6 +209,16 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
     const dictionary = getDictionaryRoute(pathRoute)
     const coverage = pathRoute === coveragePath
     const search = pathRoute === searchPagePath
+    const translation = pathRoute === translationPath
+    const query = translation
+      ? TranslationQuerySchema.safeParse(Object.fromEntries(url.searchParams))
+      : undefined
+
+    if (translation && (!query?.success || url.searchParams.size !== 1))
+      return error('Invalid aayah.', 400)
+    if (translation && !config.readTranslation)
+      return error('Translation unavailable.', 503)
+
     const allowed: readonly string[] = search
       ? Object.keys(SearchPageQuerySchema.shape)
       : coverage
@@ -213,6 +228,7 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
           : (dictionary?.queryKeys ?? [])
     if (
       !versePage &&
+      !translation &&
       [...url.searchParams.keys()].some(
         (key) =>
           !allowed.includes(key) || url.searchParams.getAll(key).length !== 1,
@@ -236,6 +252,7 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
       return error('Invalid word request.', 400)
 
     if (
+      (pathRoute === sourcesPath && !config.readSources) ||
       (chapterCatalogue && !readChapters) ||
       (versePage && !readPage) ||
       (occurrence && !readWord)
@@ -248,13 +265,19 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
     }
 
     const reading = chapterCatalogue || versePage !== null
-
-    if (requestCount >= attemptLimit || (!reading && otherCount >= otherLimit))
-      return error('Too many requests. Please try again shortly.', 429, {
+    const explorer = translation || pathRoute === sourcesPath
+    const retryLater = (seconds: number) =>
+      error('Too many requests. Please try again shortly.', 429, {
         ...headers,
-        'Retry-After': '60',
+        'Retry-After': String(seconds),
         ...(origin && { 'Access-Control-Expose-Headers': 'Retry-After' }),
       })
+    const remaining = Math.ceil((explorerResume - Date.now()) / 1000)
+
+    if (explorer && remaining > 0) return retryLater(remaining)
+
+    if (requestCount >= attemptLimit || (!reading && otherCount >= otherLimit))
+      return retryLater(60)
 
     requestCount++
     if (!reading) otherCount++
@@ -328,6 +351,17 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
       )
 
     try {
+      if (pathRoute === sourcesPath && config.readSources)
+        return Response.json(await config.readSources(getReadSignal()), {
+          headers,
+        })
+
+      if (query?.success && config.readTranslation)
+        return Response.json(
+          await config.readTranslation(query.data.ayah, getReadSignal()),
+          { headers },
+        )
+
       if (occurrencePath?.success && occurrenceQuery?.success && readWord)
         return Response.json(
           await readWordOccurrence(
@@ -368,6 +402,29 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
           400,
           headers,
           'INVALID_CURSOR',
+        )
+      if (explorer && cause instanceof ReaderRateLimited) {
+        explorerResume = Math.max(
+          explorerResume,
+          Date.now() + cause.seconds * 1000,
+        )
+
+        return retryLater(cause.seconds)
+      }
+
+      if (translation && cause instanceof ZodError)
+        return error(
+          'The selected translation could not be verified.',
+          502,
+          headers,
+          'INVALID_TRANSLATION',
+        )
+      if (translation && cause instanceof ReaderContentNotFound)
+        return error(
+          'Translation not found.',
+          404,
+          headers,
+          'TRANSLATION_NOT_FOUND',
         )
       if (occurrence && cause instanceof ReaderContentNotFound)
         return error('Word occurrence not found.', 404)

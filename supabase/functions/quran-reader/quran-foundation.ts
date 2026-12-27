@@ -1,3 +1,9 @@
+import { readExplorerSources } from './explorer-sources.ts'
+import {
+  TranslationFieldsSchema,
+  TranslationSchema,
+} from '../../../packages/api-contracts/src/quran-explorer.ts'
+import { readTranslationText } from './translation-text.ts'
 import { VERSES_PER_PAGE } from '../../../packages/api-contracts/src/quran-reading.ts'
 import { readProviderToken } from '../_shared/quran-foundation/token.ts'
 import {
@@ -108,7 +114,8 @@ export function createQuranFoundation({
   ): Promise<unknown> {
     const response = await readProvider(scope, path, signal)
 
-    if (response.status === 429) throw new ReaderRateLimited()
+    if (response.status === 429)
+      throw new ReaderRateLimited(response.headers.get('Retry-After'))
     if (response.status === 404) throw new ReaderContentNotFound()
     if (!response.ok) throw new Error('Quran Foundation request failed.')
 
@@ -117,6 +124,26 @@ export function createQuranFoundation({
 
   function readContent(path: string, signal?: AbortSignal) {
     return readJson('content', `content/api/v4/${path}`, signal)
+  }
+
+  let catalogue:
+    | { expires: number; rows: ReturnType<typeof readExplorerSources> }
+    | undefined
+
+  function readSources(signal: AbortSignal) {
+    if (catalogue && catalogue.expires > Date.now())
+      return waitForSource(catalogue.rows, signal)
+
+    const deadline = AbortSignal.timeout(timeoutMs)
+    const rows = readExplorerSources((path) =>
+      readContent(path, deadline),
+    ).catch((error: unknown) => {
+      catalogue = undefined
+      throw error
+    })
+    catalogue = { expires: Date.now() + 300_000, rows }
+
+    return waitForSource(rows, signal)
   }
 
   async function readChapters(signal?: AbortSignal) {
@@ -153,6 +180,25 @@ export function createQuranFoundation({
         page,
         chapter,
       )
+    },
+    readSources,
+    async readTranslation(ayah: string, signal: AbortSignal) {
+      const result = TranslationFieldsSchema.refine(
+        ({ translations }) => translations[0]?.verse_key === ayah,
+      ).parse(
+        await readContent(
+          `translations/20/by_ayah/${ayah}?fields=verse_key,resource_id,resource_name`,
+          signal,
+        ),
+      )
+
+      return TranslationSchema.parse({
+        environment,
+        translations: result.translations.map((row) => ({
+          ...row,
+          text: readTranslationText(row.text),
+        })),
+      })
     },
     async readWord(
       input: Parameters<typeof mapWordDetails>[1],

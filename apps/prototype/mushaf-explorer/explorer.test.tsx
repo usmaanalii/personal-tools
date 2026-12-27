@@ -142,7 +142,7 @@ it('filters by operation, family and access and resets an empty result to the fu
 
 it('shows production sources by language and keeps the word selected across tabs', async () => {
   server.use(
-    http.get('*/mushaf-explorer/sources.json', () =>
+    http.get('*/functions/v1/quran-reader/v3/explorer/sources', () =>
       HttpResponse.json([
         {
           group: 'Tafsir',
@@ -210,6 +210,151 @@ it('opens the translation operation for the selected aayah and restores the word
   expect(screen.queryByText('1:1:1')).not.toBeInTheDocument()
 })
 
+const translationEndpoint =
+  '*/functions/v1/quran-reader/v3/explorer/translation'
+
+function buildTranslation(key = '1:1', text = 'Opening passage') {
+  return HttpResponse.json({
+    environment: 'production',
+    translations: [
+      {
+        id: 25,
+        verse_key: key,
+        resource_id: 20,
+        resource_name: 'Saheeh International',
+        text,
+        private: 'secret',
+      },
+    ],
+  })
+}
+
+it('shares one attributed translation and its safe JSON across Explore, Sources and API', async () => {
+  const read = vi.fn(() => buildTranslation())
+  server.use(
+    http.get(translationEndpoint, ({ request }) => {
+      expect(new URL(request.url).searchParams.get('ayah')).toBe('1:1')
+
+      return read()
+    }),
+    http.get('*/functions/v1/quran-reader/v3/explorer/sources', () =>
+      HttpResponse.json([
+        {
+          group: 'Translations',
+          language: 'English',
+          id: 20,
+          name: 'Saheeh International',
+        },
+      ]),
+    ),
+  )
+
+  const user = openExplorer()
+  await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+  await user.click(screen.getByRole('button', { name: 'Read translation' }))
+
+  expect(await screen.findByText('Opening passage')).toBeVisible()
+  expect(screen.getByText(/Saheeh International · ID 20/)).toBeVisible()
+
+  await user.click(screen.getByRole('tab', { name: 'Sources' }))
+
+  expect(await screen.findByText('English · ID 20')).toBeVisible()
+  expect(screen.getByText('Opening passage')).toBeVisible()
+
+  await user.click(screen.getByRole('tab', { name: 'API' }))
+
+  expect(screen.getByText(/GET .*translations\/20\/by_ayah\/1:1/)).toBeVisible()
+  expect(screen.getByText(/200 OK/)).toBeVisible()
+  expect(screen.getByText(/Quran Foundation · production/)).toBeVisible()
+
+  const json = screen.getByLabelText('Translation response')
+  expect(json).toHaveTextContent('"verse_key": "1:1"')
+  expect(json).toHaveTextContent('"text": "Opening passage"')
+  expect(json).not.toHaveTextContent('secret')
+  expect(read).toHaveBeenCalledTimes(1)
+})
+
+it('withholds a mismatched translation and retries the selected aayah', async () => {
+  server.use(
+    http.get(
+      translationEndpoint,
+      () => buildTranslation('1:2', 'Wrong passage'),
+      { once: true },
+    ),
+    http.get(translationEndpoint, () => buildTranslation()),
+  )
+
+  const user = openExplorer()
+  await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+  await user.click(screen.getByRole('button', { name: 'Read translation' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Translation unavailable for 1:1',
+  )
+  expect(screen.queryByText('Wrong passage')).not.toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Retry translation' }))
+
+  expect(await screen.findByText('Opening passage')).toBeVisible()
+})
+
+it('keeps keyboard focus on the response control and replaces the first passage when selecting the next aayah', async () => {
+  const sample = await buildQulPageResponse().json()
+  const user = openExplorer()
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), () =>
+      HttpResponse.json({
+        ...sample,
+        lines: [
+          ...sample.lines,
+          {
+            type: 'ayah',
+            centered: true,
+            tokens: [
+              { glyph: '', ref: '1:2:1', text: 'الحمد' },
+              { glyph: '', ref: null, text: '٢' },
+            ],
+          },
+        ],
+      }),
+    ),
+    http.get(translationEndpoint, ({ request }) =>
+      new URL(request.url).searchParams.get('ayah') === '1:2'
+        ? buildTranslation('1:2', 'Second passage')
+        : buildTranslation(),
+    ),
+  )
+
+  await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+  screen.getByRole('button', { name: 'Read translation' }).focus()
+  await user.keyboard('{Enter}')
+
+  expect(await screen.findByText('Opening passage')).toBeVisible()
+  expect(screen.getByText(/API response · 200 OK/)).toHaveFocus()
+
+  await user.click(screen.getByRole('button', { name: 'الحمد' }))
+
+  expect(await screen.findByText('Second passage')).toBeVisible()
+  expect(screen.queryByText('Opening passage')).not.toBeInTheDocument()
+})
+
+it('ends the live translation when the selected word is tapped again', async () => {
+  const read = vi.fn(() => buildTranslation())
+  server.use(http.get(translationEndpoint, read))
+
+  const user = openExplorer()
+  const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
+  await user.click(word)
+  await user.click(screen.getByRole('button', { name: 'Read translation' }))
+  await screen.findByText('Opening passage')
+
+  await user.click(word)
+  await user.click(word)
+
+  expect(screen.getByRole('button', { name: 'Read translation' })).toBeVisible()
+  expect(read).toHaveBeenCalledTimes(1)
+})
+
 it('explains why an invalid page link opens the first page', async () => {
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
@@ -241,7 +386,7 @@ it('distinguishes the verified Search grant from running a search request', asyn
 
 it('finds a production reciter by Arabic name and resets an empty source search', async () => {
   server.use(
-    http.get('*/mushaf-explorer/sources.json', () =>
+    http.get('*/functions/v1/quran-reader/v3/explorer/sources', () =>
       HttpResponse.json([
         {
           group: 'Qaris',
@@ -278,7 +423,7 @@ it('finds a production reciter by Arabic name and resets an empty source search'
 })
 
 it('keeps the printed page visible and retries a failed source list', async () => {
-  const endpoint = '*/mushaf-explorer/sources.json'
+  const endpoint = '*/functions/v1/quran-reader/v3/explorer/sources'
   server.use(
     http.get(endpoint, () => new HttpResponse(null, { status: 503 }), {
       once: true,

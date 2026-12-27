@@ -1,6 +1,6 @@
 # Mushaf Explorer
 
-Read a printed page, then trace a selected word to the Quran Foundation API. The catalogue describes requests. It never sends them. **Sources** reads resource names and IDs from a local preview.
+Read a printed page, then trace a selected word to Quran Foundation data. **Read translation** and **Sources** fetch data through the Quran Reader service. Browsing the catalogue sends no Foundation requests.
 
 ## Open a page
 
@@ -13,18 +13,30 @@ Read a printed page, then trace a selected word to the Quran Foundation API. The
 ## Inspect a word
 
 1. Tap the first word. The panel shows its Arabic text, the chapter name and `2:120:1` (chapter, aayah, position).
-2. Choose **Translation**. The API tab shows the request for `2:120`. The resource ID remains a placeholder until you choose a work in an actual integration.
+2. Choose **Translation** in the API list to see the documented request for `2:120`. The resource ID is a placeholder in the catalogue.
 3. Tap **Close details** or use Escape. Focus returns to the printed word. With a keyboard, Enter selects the word and moves focus to Close details.
 
 ![Selection on the first word and available API groups](screenshots/selection.png)
 
 ![The aayah translation operation with the selected reference](screenshots/operation.png)
 
+## Read a live translation
+
+1. Select the first word on [page 19](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=19). Under **Explore**, tap **Read translation**. The panel shows Saheeh International, resource 20, and the English text for `2:120`.
+2. Open **API response** or switch to **API**. Check the request path, status, environment, verse key and attribution. The JSON contains selected fields. The service removes markup and footnote markers. Switching tabs keeps the same translation.
+3. Select the first word after the ١٢٠ marker. The panel changes to `2:121` and clears the previous result. If the request fails, **Retry translation** repeats only the selected read. Closing details ends the preview.
+
+The screenshots use a labelled sample in place of the translated passage.
+
+![The selected aayah with Saheeh International attribution](screenshots/translation.png)
+
+![Expanded API response showing the request path and filtered JSON](screenshots/response.png)
+
 ## Find an Arabic or English source
 
-1. Start the local preview below. Select the same word and tap **Sources**. Choose **Arabic** to see Arabic commentary, layouts and recitation listings.
+1. Select the same word and tap **Sources**. Choose **Arabic** to see Arabic commentary, layouts and recitation listings.
 2. Choose **English** and search for `Saheeh`. The translation listing includes resource ID 20. Search also accepts a source ID or an Arabic name. **Reset** clears both filters.
-3. Switch back to **Explore**. The same reference remains selected. If the preview is unavailable, start it and choose **Retry sources**. The printed page and API catalogue work without these credentials.
+3. Switch back to **Explore**. The same reference remains selected. If the list is unavailable, choose **Retry sources**. The printed page and catalogue remain usable.
 
 ![Arabic tafsir names in the production source picker](screenshots/arabic.png)
 
@@ -40,7 +52,7 @@ Read a printed page, then trace a selected word to the Quran Foundation API. The
 
 ## Start the local preview
 
-Follow the [workspace setup](../../../README.md#run-locally). Use Node 24 and Python 3. From the repository root on a Mac with the production credentials in Keychain, run the following commands.
+The published client uses the [Reader configuration](../README.md#quran-api-setup) for both reads. For a metadata-only development preview without Supabase configuration, follow the [workspace setup](../../../README.md#run-locally). Use Node 24 and Python 3. From the repository root on a Mac with production credentials in Keychain, run the following commands.
 
 ```sh
 pnpm --filter prototype build:preview
@@ -55,6 +67,6 @@ The source list covers the production translation, tafsir, word translation, cha
 
 ## Check the integration
 
-Run `pnpm --filter prototype test mushaf-explorer` and `python3 -m unittest discover -s apps/prototype/scripts/quran-com-mushaf`. After building, run `pnpm --filter prototype exec playwright test --config playwright.pages.config.ts mushaf-explorer`. This uses the production build and bundled guest pages. Use the local preview to confirm actual Foundation access.
+Run `pnpm --filter prototype test mushaf-explorer`, `pnpm test:functions` and `pnpm test:api-docs`. Use the published page for live checks. The browser should send only the aayah key to the [translation endpoint](../../../docs/architecture/edge-function-contracts.md#mushaf-explorer). Foundation credentials stay on the server.
 
 The operation index records family, group, method, path, operation ID, access, parameters, response codes and a pre-live comparison. Refresh against the five production specs and the User pre-live spec. Compare by family, method and path. A repeated operation ID can refer to different paths. Compare User operation objects before marking differences. Review every access label again after grant changes. Keep all mutations and identity actions reference-only, including invitation and comment actions registered as GET.

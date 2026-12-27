@@ -19,6 +19,7 @@ import {
 } from '../src/features/mushaf/mushaf-page'
 import { editionLabels } from '../src/features/mushaf/mushaf-source'
 import { Catalogue } from './catalogue'
+import { Translation } from './translation'
 import { Sources } from './sources'
 
 const tools = [
@@ -47,6 +48,7 @@ export default function MushafExplorer() {
   const page = requested ?? 1
   const [input, setInput] = useState(String(page))
   const [tab, setTab] = useState('Explore')
+  const [reading, setReading] = useState(false)
   const [operation, setOperation] = useState('')
   const dismiss = useRef<HTMLButtonElement>(null)
   const apiTab = useRef<HTMLButtonElement>(null)
@@ -68,6 +70,7 @@ export default function MushafExplorer() {
 
   const showPage = useCallback((number: number | null) => {
     setPage(number)
+    setReading(false)
     setInput(String(number ?? 1))
     setWord(null)
   }, [])
@@ -90,6 +93,7 @@ export default function MushafExplorer() {
 
   function close() {
     word?.trigger.focus()
+    setReading(false)
     setWord(null)
     openTab('Explore')
   }
@@ -172,7 +176,7 @@ export default function MushafExplorer() {
               onPageSwipe={navigate}
               highlightedWords={word ? [word.ref] : undefined}
               onWordActivate={(next) =>
-                setWord(word?.ref === next.ref ? null : next)
+                word?.ref === next.ref ? close() : setWord(next)
               }
             />
           </div>
@@ -224,7 +228,21 @@ export default function MushafExplorer() {
               </TabsTrigger>
             </TabsList>
 
+            {reading && aayah && (
+              <Translation ayah={aayah} inspect={tab === 'API'} />
+            )}
+
             <TabsContent value="Explore">
+              {aayah && !reading && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm">Saheeh International</span>
+
+                  <Button onClick={() => setReading(true)}>
+                    Read translation
+                  </Button>
+                </div>
+              )}
+
               <p className="text-sm leading-relaxed text-ui-muted">
                 {word
                   ? `Explore APIs for aayah ${aayah}.`

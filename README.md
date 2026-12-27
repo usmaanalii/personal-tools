@@ -14,6 +14,7 @@ Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tool
 
 ### Developer tools
 
+- [Mushaf Explorer](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=19) — Select a word, read the English translation and inspect Quran Foundation sources and API responses.
 - [Quran data coverage](https://usmaanalii.github.io/personal-tools/quran-data-coverage/) — Explore Quranic data coverage.
 - [Next.js connection lab](https://next-vercel-supabase-app.vercel.app) — Test server-side API connectivity.
 
@@ -34,12 +35,12 @@ corepack pnpm install --frozen-lockfile
 corepack pnpm hooks:install
 ```
 
-| To work on              | Start                                       | Setup and checks                                                                                                       |
-| ----------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Reading and study tools | `pnpm dev`                                  | [Prototype routes, public settings and tests](apps/prototype/README.md)                                                |
-| Mushaf Explorer         | `pnpm --filter prototype build:preview`     | [Local Quran Foundation catalogue and preview setup](apps/prototype/mushaf-explorer/README.md#start-the-local-preview) |
-| Connection lab          | `pnpm dev:next`                             | [Next.js server settings and authentication](apps/next-vercel-supabase-app/README.md)                                  |
-| Shared controls         | `pnpm --filter @scratch-pages/ui storybook` | [Storybook and browser checks](packages/ui/README.md)                                                                  |
+| To work on              | Start                                       | Setup and checks                                                                      |
+| ----------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Reading and study tools | `pnpm dev`                                  | [Prototype routes, public settings and tests](apps/prototype/README.md)               |
+| Mushaf Explorer         | `pnpm --filter prototype dev`               | [Live translations and API catalogue](apps/prototype/mushaf-explorer/README.md)       |
+| Connection lab          | `pnpm dev:next`                             | [Next.js server settings and authentication](apps/next-vercel-supabase-app/README.md) |
+| Shared controls         | `pnpm --filter @scratch-pages/ui storybook` | [Storybook and browser checks](packages/ui/README.md)                                 |
 
 ## Change the project
 

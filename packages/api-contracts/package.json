@@ -8,6 +8,7 @@
   },
   "exports": {
     "./quran": "./src/quran.ts",
+    "./quran-explorer": "./src/quran-explorer.ts",
     "./quran-reading": "./src/quran-reading.ts",
     "./quran-word-details": "./src/quran-word-details.ts",
     "./quran-search": "./src/quran-search.ts",

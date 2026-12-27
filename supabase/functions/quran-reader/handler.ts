@@ -24,6 +24,8 @@ export function createQuranHandler({
     ...options,
     readChapters: async (signal) =>
       (await foundation.readChapters(signal)).chapters,
+    readSources: foundation.readSources,
+    readTranslation: foundation.readTranslation,
     readVersePage: foundation.readVersePage,
     readWord: foundation.readWord,
     search: foundation.search,

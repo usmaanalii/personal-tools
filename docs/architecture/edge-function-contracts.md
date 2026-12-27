@@ -25,9 +25,16 @@ Keep native Request/Response handlers and Zod with zod-openapi. Revisit routing 
 
 All operations use GET under `quran-reader/v3`. Integers in path or query use decimal digits without signs, leading zeroes or spaces. Common errors include 400 `INVALID_QUERY`, 403 `ORIGIN_NOT_ALLOWED`, 405 `METHOD_NOT_ALLOWED`, and 429 `RATE_LIMITED`.
 
-Reader admits up to 60 attempts per isolate per minute after origin, method and preliminary route validation. When chapter or verse reading is enabled, all other operations share a ceiling of 58 within those 60. An attempt can consume budget before the operation validates its parameters. A local 429 includes `Retry-After: 60`, exposed to allowed browser origins. An upstream 429 omits that header.
+Reader admits up to 60 attempts per isolate per minute after origin, method and preliminary route validation. When chapter or verse reading is enabled, all other operations share a ceiling of 58 within those 60. An attempt can consume budget before the operation validates its parameters. A local 429 includes `Retry-After: 60`, exposed to allowed browser origins. Only Explorer also returns a delay for an upstream 429.
 
 Service failures use 503 `CONTENT_UNAVAILABLE` when a required capability is unavailable, or 502 `UPSTREAM_UNAVAILABLE` when required provider content fails or violates the provider contract. The sections below specify when to return a successful partial result.
+
+### Mushaf Explorer
+
+Both reads require an allowed origin and return `Cache-Control: no-store`. The server chooses the provider host and paths. It pauses both reads on that isolate after an upstream 429 for the supplied delay in seconds (1–86400, otherwise 60).
+
+- `GET /explorer/sources` accepts no parameters. Each listing has a group, ID, language, name and optional detail. Use group and ID together. The server shares the nine collection reads and keeps the filtered Arabic and English listings in memory for five minutes.
+- `GET /explorer/translation?ayah=2:120` accepts one decimal chapter and verse pair. The result gives the environment and one translation with its ID, verse key, resource ID, attribution and plain text. The service requests Saheeh International only. A provider 404 returns `TRANSLATION_NOT_FOUND`. A mismatched key, work or malformed record returns 502 `INVALID_TRANSLATION`. Neither error includes the provider body.
 
 ### Chapters and verses
 

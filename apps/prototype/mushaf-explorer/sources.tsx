@@ -1,21 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
 import { Button, Input } from '@scratch-pages/ui'
 import { useRef, useState } from 'react'
-import { z } from 'zod'
+import { ExplorerSourcesSchema } from '@scratch-pages/api-contracts/quran-explorer'
+import { getSupabaseConfig } from '../src/app/supabase-config'
+import { createReaderClient } from '../src/features/quran/reader-client'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { readableArabic } from '../src/features/mushaf/mushaf-source'
 
-const records = z.array(
-  z.object({
-    group: z.string(),
-    language: z.enum(['Arabic', 'English']),
-    id: z.number().int().positive(),
-    name: z.string().trim().min(1),
-    detail: z.string().optional(),
-  }),
-)
-
 async function getSources(signal: AbortSignal) {
+  const config = getSupabaseConfig()
+
+  if (config) return createReaderClient(config).getExplorerSources(signal)
+
   const url = new URL(
     `${import.meta.env.BASE_URL}mushaf-explorer/sources.json`,
     location.origin,
@@ -24,7 +20,7 @@ async function getSources(signal: AbortSignal) {
 
   if (!response.ok) throw new Error('Resource catalogue unavailable')
 
-  return records.parse(await response.json())
+  return ExplorerSourcesSchema.parse(await response.json())
 }
 
 export function Sources() {
@@ -45,8 +41,8 @@ export function Sources() {
     return (
       <div>
         <p role="alert">
-          Could not load sources. Check that the local Foundation preview is
-          running.
+          Could not load sources. The page and API catalogue are still
+          available.
         </p>
 
         <Button onClick={() => void result.refetch()}>Retry sources</Button>
