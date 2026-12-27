@@ -12,7 +12,8 @@ const paths = changedPaths({ base, revision, pullRequest: true })
 const { tasks, reason } = verificationPlan(paths)
 
 for (const task of ['prototype', 'functions', 'pages', 'database']) {
-  const selected = tasks.has(task)
+  const selected =
+    tasks.has(task) || (task === 'database' && tasks.has('functions'))
   appendFileSync(env.GITHUB_OUTPUT, `${task}=${selected}\n`)
   reportComparison({
     task,

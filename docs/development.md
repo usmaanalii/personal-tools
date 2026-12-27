@@ -9,7 +9,7 @@
 | Prototype     | `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm test:e2e`                                                                       |
 | Next.js       | `pnpm check:next`, `pnpm --filter next-vercel-supabase-app test:e2e`                                                               |
 | Workspace     | `pnpm test:all`, `pnpm typecheck:all`, `pnpm build:all`, `pnpm test:e2e:all`                                                       |
-| Backend       | `pnpm test:functions`, [Deno and database checks](../supabase/functions/README.md#tests)                                           |
+| Backend       | `pnpm test:functions`, `pnpm test:functions:api`, [Deno and database checks](../supabase/functions/README.md#tests)                |
 | Combined site | [Install the API viewer](../supabase/functions/README.md#preview-the-api-reference), then `pnpm build:pages` and `pnpm test:pages` |
 | Release rules | `pnpm test:release` or either half, `pnpm test:release:pages` or `pnpm test:release:vercel`. These use fixtures and do not deploy. |
 

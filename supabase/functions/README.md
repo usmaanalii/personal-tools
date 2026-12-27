@@ -71,6 +71,8 @@ The Pages workflow builds the approved reference under `apps/prototype/dist/api-
 
 ## Tests
 
+Use [`pnpm test:functions:api`](../../docs/database/ownership.md#verify-locally) for real local HTTP tests. The independent Node configuration runs `*/tests/**/*.api.spec.ts` without MSW. It includes `pnpm test:ownership` checks, then installs test-only data and exercises Auth, cancellation and Data API policies. Keep the existing handler suite for detailed provider and error cases.
+
 ```sh
 pnpm test:functions
 pnpm --filter edge-functions test:coverage
@@ -98,6 +100,8 @@ Learning gives authentication, storage reads and translation lookup one eight-se
 Use a simple GET from an allowed browser origin for numbered Quran.com Mushaf pages. Extra request headers can trigger an OPTIONS preflight, which the handler rejects with `405` and `Allow: GET` on a valid page. The database read stops on disconnect or after eight seconds. Among Reader v3 operations, only the chapter catalogue accepts a server GET without an Origin header.
 
 ## Development and deployment
+
+Check the [ownership inventory](../ownership.yaml) and [adoption guide](../../docs/database/ownership.md) before registering an endpoint.
 
 Keep provider credentials out of frontend configuration and test fixtures. Apply required migrations first.
 

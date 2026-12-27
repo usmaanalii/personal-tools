@@ -1,5 +1,7 @@
 # Database guide
 
+Check [resource ownership](ownership.md) before adding or retiring tables, routines or APIs.
+
 The [generated schema reference](schema.md) describes the application database after applying the Supabase migrations. It includes columns, constraints, indexes, foreign keys, row level security (RLS) policies and direct grants.
 
 Before releasing QUL 1405H, apply the Recitation Book and Study Library migrations (`20261226151220` and `20261226151227`). The first uses 1421H bounds for the 568 pages that match and supplies separate ranges for the other 36. Recheck all 604 ranges against the [bundled pages](../prototype/mushaf.md#qul-1405h) when either edition changes. The second accepts 1405H for the original question and additional passage locations.

@@ -41,7 +41,7 @@ Chromium caches depend on Playwright, distribution and architecture. Install sys
 
 ## Database verification
 
-[Database tests](database-tests.yml) run on a disposable Docker database without production credentials. Supabase applies migrations, checks the [generated reference](../../docs/database/README.md) and runs pgTAP. Migration, schema, seed, configuration, generator, reference, workflow and database test changes can select this job. Both Prototype and Pages summaries require the selected result.
+[Database tests](database-tests.yml) run without production credentials. One runner replays migrations, checks the [generated reference](../../docs/database/README.md) and runs pgTAP. A second runner checks [ownership and real HTTP contracts](../../docs/database/ownership.md#verify-locally) on its own disposable stack. Database inputs include migrations, schemas, seeds, configuration, inventory, checker, generator, reference, workflow and tests. PRs that select function checks also select this workflow. Both Prototype and Pages summaries require the selected result.
 
 When a Pages feature depends on a database migration, verify its version in the
 migration history of the Supabase project that Pages actually uses and confirm

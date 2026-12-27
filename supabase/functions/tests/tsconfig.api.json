@@ -1,0 +1,12 @@
+{
+  "extends": "../../../tsconfig.strict.json",
+  "compilerOptions": {
+    "target": "ES2024",
+    "module": "NodeNext",
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["../*/tests/**/*.api.spec.ts", "vitest.api.ts"]
+}

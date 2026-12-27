@@ -783,3 +783,11 @@ test('Pages publication rejects failed database verification before calling the 
     assert.equal(run.status, status, run.stderr)
   }
 })
+
+test('function changes select the database job for real API verification', (t) => {
+  const output = getPullRequestSelection(t, [
+    'supabase/functions/account-deletion/index.ts',
+  ])
+
+  assert.match(output, /^database=true$/m)
+})

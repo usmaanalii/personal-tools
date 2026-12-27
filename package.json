@@ -25,6 +25,8 @@
     "format:check": "biome format .",
     "hooks:install": "git config --local core.hooksPath .githooks",
     "test:functions": "pnpm --filter @scratch-pages/api-contracts test && pnpm --filter edge-functions test",
+    "test:ownership": "node --test scripts/ownership/check.test.mjs && node scripts/ownership/local.mjs",
+    "test:functions:api": "pnpm --filter edge-functions exec tsc -p tests/tsconfig.api.json && node --test scripts/ownership/check.test.mjs && node scripts/ownership/local.mjs --api",
     "api:spec": "node --disable-warning=ExperimentalWarning scripts/api-docs/generate.mts",
     "api:build": "node scripts/api-docs/build-viewer.mjs",
     "api:preview": "node scripts/api-docs/preview.mjs",

@@ -29,9 +29,11 @@
     "check:deno": "deno check --frozen --config quran-reader/deno.json quran-reader/index.ts && deno check --frozen --config prototype-quran-vocabulary-learning/deno.json prototype-quran-vocabulary-learning/index.ts prototype-vocabulary-identities/preview.ts && deno check --frozen --config quran-com-mushaf/deno.json quran-com-mushaf/index.ts quran-com-mushaf/run.ts quran-com-mushaf/freshness.ts && deno check --frozen --config account-deletion/deno.json account-deletion/index.ts"
   },
   "devDependencies": {
-    "vitest": "5.1.0",
+    "@types/node": "26.6.6",
     "@vitest/coverage-v8": "5.1.0",
-    "msw": "3.0.10"
+    "msw": "3.0.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.0"
   },
   "dependencies": {
     "@scratch-pages/api-contracts": "workspace:*",

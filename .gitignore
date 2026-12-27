@@ -29,6 +29,7 @@ smoke-test-results/
 .vercel/
 coverage/
 release-evidence/
+supabase/.temp/cli-latest
 
 # Reproducible chapter assets are generated from pinned app-local source inputs.
 apps/prototype/public/quran-data/

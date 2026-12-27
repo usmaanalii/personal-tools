@@ -132,6 +132,11 @@ for (const [scenario, paths, expected] of [
   ],
   ['database workflow', ['.github/workflows/database-tests.yml'], ['database']],
   [
+    'backend ownership',
+    ['supabase/ownership.yaml', 'scripts/ownership/catalog.sql'],
+    ['database'],
+  ],
+  [
     'Prototype and Pages Chromium setup',
     ['.github/actions/setup-prototype-chromium/action.yml'],
     ['prototype', 'pages'],

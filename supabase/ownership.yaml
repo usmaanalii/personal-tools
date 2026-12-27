@@ -1,0 +1,124 @@
+version: 1
+owners:
+  account_deletion:
+    kind: shared
+    purpose: Verify deletion requests, bind intents to sessions and reconcile claims.
+    consumers: [Prototype, Next]
+    edge: account-deletion
+    release: pages
+    tables: [account_deletion.intents, account_deletion.audit]
+    routines:
+      - account_deletion.session_active(uuid, uuid)
+      - account_deletion.claim_intent(uuid, uuid, uuid)
+      - account_deletion.proof(text, uuid, uuid, uuid, text)
+      - account_deletion.record_claim()
+      - account_deletion.record_hard_delete()
+      - account_deletion.maintain()
+      - public.account_deletion_session_active(uuid, uuid)
+      - public.account_deletion_proof(text, uuid, uuid, uuid, text)
+    legacy:
+      reason: Privileged RPCs retain the deployed verb-first spelling.
+      transition: docs/operations/account-deletion.md
+      removeWhen: All deletion and recovery callers have migrated or retired.
+      routines:
+        - public.claim_account_deletion(uuid, uuid, uuid)
+        - public.reconcile_account_deletion(uuid, uuid, uuid, boolean)
+  hello_world:
+    kind: shared
+    purpose: Hello World connection demonstration, retired in favour of chapters.
+    consumers: []
+    canonical: hello-world
+    history: "hello retired by https://github.com/usmaanalii/personal-tools/issues/137 S9"
+  quran_reader:
+    kind: shared
+    purpose: Compose chapters, search and lexical content.
+    consumers: [Quran reader, Quran data coverage, Next connection demo]
+    edge: quran-reader
+    release: pages
+    history: "quran replaced by https://github.com/usmaanalii/personal-tools/issues/137 S7"
+  quran_com_mushaf:
+    kind: shared
+    purpose: Retain and publish Quran.com editions independently of the single reader UI.
+    consumers: [Mushaf Reader, Mushaf sync workflow]
+    edge: quran-com-mushaf
+    release: pages
+    history: "quran-mushaf replaced by https://github.com/usmaanalii/personal-tools/issues/137 S7"
+    legacy:
+      reason: S7 changed the service URL while preserving the published dataset and sync RPCs.
+      transition: docs/operations/mushaf.md
+      removeWhen: Publication, refresh and read adapters have all moved to a compatible successor.
+      tables:
+        [
+          public.quran_mushaf_page_one,
+          public.quran_mushaf_edition,
+          public.quran_mushaf_pages,
+        ]
+      routines:
+        - public.stamp_quran_mushaf_page_one_sync()
+        - public.quran_mushaf_publish_edition(integer, text, jsonb, jsonb)
+        - public.quran_mushaf_read_page(integer)
+  quran_vocabulary:
+    kind: active
+    source: apps/prototype/quran-vocabulary
+    purpose: Track learnt words and search the vocabulary library.
+    edge: prototype-quran-vocabulary-learning
+    release: pages
+    tables: [public.prototype_quran_vocabulary__known_words]
+    routines:
+      - public.prototype_quran_vocabulary__known_keys(text[])
+      - public.prototype_quran_vocabulary__learn_word(uuid, text, integer, text)
+      - public.prototype_quran_vocabulary__library_page(integer, text)
+      - public.prototype_quran_vocabulary__library_search(jsonb)
+      - public.prototype_quran_vocabulary__remove_word(uuid, text)
+      - public.prototype_quran_vocabulary__undo_remove_word(uuid, text, uuid)
+    legacy:
+      reason: Private catalogue names are used by the importer and library RPCs.
+      transition: apps/prototype/quran-vocabulary
+      removeWhen: Catalogue import and lookup have both migrated or retired.
+      tables:
+        - quran_vocabulary_private.library_catalogue
+        - quran_vocabulary_private.library_occurrences
+        - quran_vocabulary_private.library_revisions
+        - quran_vocabulary_private.library_qul_annotations
+      routines: [quran_vocabulary_private.advance_library_revision()]
+  design_history:
+    kind: active
+    source: apps/prototype/src/features/design-history
+    purpose: Record design review decisions.
+    legacy:
+      reason: The decision store uses an unprefixed table.
+      transition: apps/prototype/src/features/design-history/design-review-store.ts
+      removeWhen: The store has migrated or retired.
+      tables: [public.design_history__decisions]
+  hifz:
+    kind: active
+    source: apps/prototype/quran-hifz
+    purpose: Record memorisation and recitation practice.
+    legacy:
+      reason: Recitation Book uses single separators and private bounds helpers.
+      transition: apps/prototype/quran-hifz/README.md
+      removeWhen: Book clients and validation triggers have migrated or retired.
+      tables: [public.prototype_hifz_pages, public.prototype_hifz_completions]
+      routines:
+        - public.hifz_valid_aayah(integer[])
+        - hifz_private.check_passage()
+        - hifz_private.page_bounds(text, integer)
+        - hifz_private.original_page_bounds(text, integer)
+  study:
+    kind: active
+    source: apps/prototype/study-library
+    purpose: Save Study Library questions, answer history and linked words.
+    legacy:
+      reason: Existing Study Library clients and trigger functions use the original question names.
+      transition: apps/prototype/study-library
+      removeWhen: Study clients, Qaf import and revision triggers have migrated or retired.
+      tables:
+        [public.prototype_study_questions, public.prototype_study_word_links]
+      routines:
+        - public.archive_study_question_answer()
+        - public.refresh_study_question_answer_revision()
+        - public.require_existing_study_question_parent()
+        - public.reset_study_question_source_checks()
+        - public.validate_study_question_answer_history()
+        - public.append_qaf_images(uuid, jsonb)
+        - study_private.append_qaf_images(uuid, jsonb)

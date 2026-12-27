@@ -16,8 +16,10 @@ export async function readFunctionInventory(revision, io) {
       { input: toml, encoding: 'utf8' },
     ),
   )
-  const targets = Object.entries(functions)
-    .filter(([, config]) => config.enabled !== false)
+  const enabled = Object.entries(functions).filter(
+    ([, config]) => config.enabled !== false,
+  )
+  const targets = enabled
     .map(([slug, config]) => ({
       slug,
       config,
@@ -29,7 +31,13 @@ export async function readFunctionInventory(revision, io) {
     .filter(({ entrypoint }) => files.includes(entrypoint))
     .sort((a, b) => a.slug.localeCompare(b.slug))
 
-  return { targets, settings, files, configured: Object.keys(functions) }
+  return {
+    targets,
+    settings,
+    files,
+    configured: Object.keys(functions),
+    enabled: enabled.map(([slug]) => slug),
+  }
 }
 
 export function isFunctionInput(path, { slug, config, entrypoint }) {
