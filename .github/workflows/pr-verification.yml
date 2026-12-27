@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      test_collections: ${{ steps.select.outputs.test_collections }}
       database: ${{ steps.select.outputs.database }}
       prototype: ${{ steps.select.outputs.prototype }}
       functions: ${{ steps.select.outputs.functions }}
@@ -46,6 +47,7 @@ jobs:
     if: needs.selection.outputs.prototype == 'true' || needs.selection.outputs.functions == 'true'
     uses: ./.github/workflows/integration-tests.yml
     with:
+      test_collections: ${{ needs.selection.outputs.test_collections }}
       prototype: ${{ needs.selection.outputs.prototype == 'true' }}
       functions: ${{ needs.selection.outputs.functions == 'true' }}
 
@@ -75,7 +77,9 @@ jobs:
           deno-version: "2.9.6"
       - uses: ./.github/actions/setup-prototype-chromium
       - name: Production frontend journeys (fixture verses, local Deno dictionary)
-        run: pnpm --filter prototype run test:e2e --project ${{ matrix.project }}
+        env:
+          TEST_COLLECTIONS: ${{ needs.selection.outputs.test_collections }}
+        run: node scripts/prototype-e2e/run-collection.mjs playwright --project ${{ matrix.project }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

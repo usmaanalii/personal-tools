@@ -68,11 +68,23 @@ function isSharedTest(path) {
   )
 }
 
-function getFallback(paths, files, tests) {
+function getFallback(paths, files, tests, routesOnly) {
   if (tests.some((path) => !isSharedTest(path) && !getOwners(path)))
     return 'Unassigned test file.'
+
   if (!paths?.length) return 'No comparable changes.'
+
+  if (
+    routesOnly &&
+    paths.some(
+      (path) => path.startsWith(`${root}src/`) || path.endsWith('.css'),
+    )
+  ) {
+    return 'Shared source or styles changed.'
+  }
+
   if (paths.some((path) => !getOwners(path))) return 'Global or unmapped input.'
+
   if (paths.some((path) => !files.includes(path)))
     return 'Removed or unavailable input.'
 }
@@ -85,7 +97,7 @@ function getTrackedFiles() {
     .filter(Boolean)
 }
 
-export function getPrototypeTests(paths, files = getTrackedFiles()) {
+function getInventory(files) {
   const vitest = files.filter(
     (path) => path.startsWith(root) && /\.test\.tsx?$/.test(path),
   )
@@ -95,20 +107,46 @@ export function getPrototypeTests(paths, files = getTrackedFiles()) {
       path.endsWith('.e2e.ts') &&
       !path.endsWith('-deployment.e2e.ts'),
   )
+
+  return { vitest, browser }
+}
+
+export function getPrototypeTests(
+  paths,
+  files = getTrackedFiles(),
+  { routesOnly = false } = {},
+) {
+  const inventory = getInventory(files)
   const inputs = paths?.filter(
     (path) => verificationPlan([path]).tasks.size > 0,
   )
-  const reason = getFallback(inputs, files, [...vitest, ...browser])
+  const reason = getFallback(
+    inputs,
+    files,
+    [...inventory.vitest, ...inventory.browser],
+    routesOnly,
+  )
   const collections = reason
     ? routes
     : [...new Set(inputs.flatMap(getOwners))].sort()
+
+  return { reason, collections, ...getCollectionTests(collections, inventory) }
+}
+
+export function getSelectedTests(scope) {
+  const collections = scope?.split(',')
+
+  if (!collections?.every((name) => routes.includes(name))) return null
+
+  return getCollectionTests(collections, getInventory(getTrackedFiles()))
+}
+
+function getCollectionTests(collections, { vitest, browser }) {
   const selected = (path) =>
     isSharedTest(path) ||
     (getOwners(path)?.some((name) => collections.includes(name)) ?? true)
 
   return {
-    reason,
-    collections,
     vitest: vitest.filter(selected),
     browser: browser.filter(selected),
     skippedVitest: vitest.filter((path) => !selected(path)),
@@ -116,9 +154,7 @@ export function getPrototypeTests(paths, files = getTrackedFiles()) {
   }
 }
 
-export function reportPrototypeTests(paths, summary) {
-  if (!summary) return
-
+export function reportPrototypeTests(paths, summary, output) {
   const {
     collections,
     reason,
@@ -126,19 +162,26 @@ export function reportPrototypeTests(paths, summary) {
     browser,
     skippedVitest,
     skippedBrowser,
-  } = getPrototypeTests(paths)
+  } = getPrototypeTests(paths, getTrackedFiles(), { routesOnly: true })
+
+  if (!reason) {
+    appendFileSync(output, `test_collections=${collections.join(',')}\n`)
+  }
+
+  if (!summary) return
+
   const scope = reason ? `Full suites. ${reason}` : collections.join(', ')
   const skipped = [...skippedVitest, ...skippedBrowser]
   const lines = [
     '',
     '### Prototype test collections',
     '',
-    `Preview only. CI still runs the full selected suites. Proposed scope: ${scope}`,
+    `Selected collections: ${scope}`,
     '',
     `- Vitest: ${vitest.length} of ${vitest.length + skippedVitest.length} files`,
     `- Playwright: ${browser.length} of ${browser.length + skippedBrowser.length} files across desktop and mobile`,
     '',
-    `Would skip ${skipped.length} files`,
+    `Excluded ${skipped.length} files`,
     '',
     ...skipped.map((path) => `    ${JSON.stringify(path.slice(root.length))}`),
     '',

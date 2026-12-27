@@ -136,7 +136,10 @@ async function select() {
       summary: env.GITHUB_STEP_SUMMARY,
     })
   }
-  if (browser) reportPrototypeTests(paths, env.GITHUB_STEP_SUMMARY)
+
+  if (browser) {
+    reportPrototypeTests(paths, env.GITHUB_STEP_SUMMARY, env.GITHUB_OUTPUT)
+  }
 
   const selectedFunctions = result.functions.map(({ slug }) => slug).join(', ')
   const selectionSummary = `Edge Functions selected: ${selectedFunctions || 'none'}. Pages selected: ${result.pages}.`

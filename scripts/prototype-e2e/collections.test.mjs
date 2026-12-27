@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { getPrototypeTests } from '../release-shared/prototype-tests.mjs'
-import { getCollectionRun } from './run-collection.mjs'
+import { getCollectionRun, getProjectFilters } from './run-collection.mjs'
 
 const study = 'apps/prototype/study-library/questions/use-question-draft.ts'
 const studyTest = 'apps/prototype/study-library/study-related.test.tsx'
@@ -12,6 +12,21 @@ const infrastructure =
 const browser = 'apps/prototype/tests/prototypes/quran/'
 const mistakes = `${browser}study-mistakes.e2e.ts`
 const dictionary = `${browser}dictionary-browser.e2e.ts`
+
+test('routine Study Library jobs keep shared UI checks and the same selected journeys on both devices', () => {
+  const scope = 'study-library'
+
+  const ui = getProjectFilters('ui', scope)
+  const desktop = getProjectFilters('desktop', scope)
+  const mobile = getProjectFilters('mobile', scope)
+
+  assert.ok(ui.includes('study-library/study-related.test.tsx'))
+  assert.ok(ui.includes('src/app/app.test.tsx'))
+  assert.ok(!ui.includes('quran/linked-questions.test.tsx'))
+  assert.deepEqual(mobile, desktop)
+  assert.ok(desktop.some((filter) => new RegExp(filter).test(mistakes)))
+  assert.ok(!desktop.some((filter) => new RegExp(filter).test(dictionary)))
+})
 
 test('the manual check returns app-relative Vitest files and exact browser filters for a mixed change', () => {
   const run = getCollectionRun(
@@ -196,4 +211,14 @@ test('the manual check rejects a wrong collection and a fallback caused by a mis
     () => getCollectionRun(['quran/removed.tsx'], 'quran'),
     /Removed or unavailable input/,
   )
+})
+
+test('missing or invalid scope runs an unfiltered project and infrastructure always runs in full', () => {
+  for (const project of ['ui', 'desktop', 'mobile']) {
+    assert.deepEqual(getProjectFilters(project, ''), [])
+    assert.deepEqual(getProjectFilters(project, undefined), [])
+    assert.deepEqual(getProjectFilters(project, 'study-library,unknown'), [])
+  }
+
+  assert.deepEqual(getProjectFilters('infrastructure', 'quran'), [])
 })

@@ -479,7 +479,7 @@ function configureReleaseTarget({ cwd, git }) {
   return { slug, entrypoint }
 }
 
-test('the push preview uses the verified browser baseline and leaves the browser job selected', (t) => {
+test('the push selects Recitation Book tests since the verified baseline and requires browser verification', (t) => {
   const { cwd, git } = buildSelectionRepository(t)
   configureReleaseTarget({ cwd, git })
   const verifiedSha = git('rev-parse', 'HEAD')
@@ -499,7 +499,8 @@ test('the push preview uses the verified browser baseline and leaves the browser
 
   assert.equal(selection.get('browser'), 'true')
   assert.equal(selection.get('verify_prototype'), 'true')
-  assert.match(summary, /Preview only.*quran-hifz\n/)
+  assert.equal(selection.get('test_collections'), 'quran-hifz')
+  assert.match(summary, /Selected collections: quran-hifz\n/)
   assert.match(summary, /Vitest: 1 of 1 files/)
 })
 
@@ -649,7 +650,7 @@ function getPullRequestSelection(t, paths, options) {
   return getPullRequestReport(t, paths, options).output
 }
 
-test('the PR preview lists narrower suites while keeping Prototype and Pages selected', (t) => {
+test('the PR selects Study Library tests and keeps Prototype and Pages required', (t) => {
   const { output, report } = getPullRequestReport(
     t,
     [
@@ -666,15 +667,39 @@ test('the PR preview lists narrower suites while keeping Prototype and Pages sel
 
   assert.equal(
     output,
-    'prototype=true\nfunctions=false\npages=true\ndatabase=false\n',
+    'prototype=true\nfunctions=false\npages=true\ndatabase=false\ntest_collections=study-library\n',
   )
-  assert.match(report, /Preview only.*study-library/)
+  assert.match(report, /Selected collections: study-library/)
   assert.match(report, /Vitest: 1 of 2 files/)
   assert.match(report, /Playwright: 1 of 2 files/)
   assert.match(
     report,
-    /Would skip[\s\S]*linked-questions\.test\.tsx[\s\S]*dictionary-browser\.e2e\.ts/,
+    /Excluded 2 files[\s\S]*linked-questions\.test\.tsx[\s\S]*dictionary-browser\.e2e\.ts/,
   )
+})
+
+test('shared features and styles keep all suites even alongside a route change', (t) => {
+  for (const path of [
+    'apps/prototype/src/features/study/study-passages.ts',
+    'apps/prototype/src/features/mushaf/edition-source.ts',
+    'apps/prototype/quran-vocabulary/vocabulary-type.css',
+  ]) {
+    const { output, report } = getPullRequestReport(
+      t,
+      ['apps/prototype/study-library/study-related.test.tsx', path],
+      {
+        existing: [
+          'apps/prototype/mushaf/search.test.tsx',
+          'apps/prototype/tests/prototypes/quran/recitation-calendar.e2e.ts',
+        ],
+      },
+    )
+
+    assert.match(output, /^prototype=true$/m)
+    assert.doesNotMatch(output, /test_collections=/)
+    assert.match(report, /Full suites/)
+    assert.match(report, /Excluded 0 files/)
+  }
 })
 
 test('the PR selector reports a Next-only pull request as unaffected', (t) => {

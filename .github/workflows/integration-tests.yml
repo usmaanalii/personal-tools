@@ -3,6 +3,9 @@ name: Prototype and Edge Function integration tests (reusable)
 on:
   workflow_call:
     inputs:
+      test_collections:
+        type: string
+        default: ""
       prototype:
         type: boolean
         required: true
@@ -34,7 +37,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Prototype integration tests
-        run: pnpm --filter prototype run test --project ${{ matrix.project }}
+        env:
+          TEST_COLLECTIONS: ${{ inputs.test_collections }}
+        run: node scripts/prototype-e2e/run-collection.mjs vitest --project ${{ matrix.project }}
 
   functions:
     name: Edge Function contracts and Deno checks

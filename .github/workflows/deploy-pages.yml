@@ -28,6 +28,7 @@ jobs:
       deployments: read
       actions: read
     outputs:
+      test_collections: ${{ steps.select.outputs.test_collections }}
       verify_database: ${{ steps.select.outputs.verify_database }}
       quality: ${{ steps.select.outputs.quality }}
       quality_suites: ${{ steps.select.outputs.quality_suites }}
@@ -67,6 +68,7 @@ jobs:
     if: needs.selection.outputs.verify_prototype == 'true' || needs.selection.outputs.verify_functions == 'true'
     uses: ./.github/workflows/integration-tests.yml
     with:
+      test_collections: ${{ needs.selection.outputs.test_collections }}
       prototype: ${{ needs.selection.outputs.verify_prototype == 'true' }}
       functions: ${{ needs.selection.outputs.verify_functions == 'true' }}
 
@@ -96,7 +98,9 @@ jobs:
           deno-version: "2.9.6"
       - uses: ./.github/actions/setup-prototype-chromium
       - name: Production frontend journeys (fixture verses, local Deno dictionary)
-        run: pnpm --filter prototype run test:e2e --project ${{ matrix.project }}
+        env:
+          TEST_COLLECTIONS: ${{ needs.selection.outputs.test_collections }}
+        run: node scripts/prototype-e2e/run-collection.mjs playwright --project ${{ matrix.project }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

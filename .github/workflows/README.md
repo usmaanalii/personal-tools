@@ -29,17 +29,17 @@ A job-level `if` without a status function implicitly requires `success()`. A sk
 
 To verify a change to PR cancellation, open two draft PRs that exercise the changed workflow. Wait until both have selected jobs running, then push a new commit to one PR. Confirm that its older run is cancelled and that its newest run and the unrelated PR both pass their required checks.
 
-## Preview affected Prototype tests
+## Affected Prototype tests
 
-To exercise the proposed subsets, run [Verify test collections](prototype-collections.yml) manually on `main`. Ten jobs simulate changes to each of the six routes, shared Study and Mushaf code, a combined Mushaf and Recitation Book change and a global app change. Each job checks the proposed scope against its expected collections before running Vitest and both Playwright projects. The workflow never publishes. It tests the current checkout with representative paths, so a pass alone cannot establish that every dependency is mapped.
+PRs and pushes to `main` run the affected Vitest UI files and Playwright journeys when changes stay within known Prototype routes or their mapped browser specs. Changes spanning several routes run the union of their tests. Open **Prototype test collections** in the **selection** job summary to see the scope, counts and excluded files.
 
-When PR or main verification selects Prototype browser journeys, open the **selection** job summary. **Prototype test collections** shows the proposed scope, file counts and files that would be skipped. CI still runs the full selected suites. The preview uses the same comparison as verification and leaves release decisions alone.
+The [collection rules](../../scripts/release-shared/prototype-tests.mjs) always include shared UI tests, infrastructure tests and browser authentication. Shared features, styles, cross-route test helpers, global or unknown inputs, missing comparisons, deleted inputs and unassigned tests keep the full suites. Pages, catalogue and deployment checks remain separate.
 
-The [collection rules](../../scripts/release-shared/prototype-tests.mjs) group Vitest files by route and map Playwright specs to the routes they exercise. Shared Study and Mushaf changes include their consumers. Each subset keeps shared Vitest tests under `src`, infrastructure tests and browser authentication. Pages, catalogue and deployment checks remain separate.
+The [full verification workflow](e2e.yml) runs nightly at 03:17 UTC and on manual dispatch. It runs all Prototype tests, Edge Function and Deno checks, and database verification without publishing. Only manual runs with a deployment URL add live smoke checks.
 
-When a journey crosses routes, list every affected route in its entry. Check shared imports when moving code between routes. Update the manual workflow examples when their paths move. Global inputs, missing comparisons, deleted inputs and unassigned tests keep the full suites. Run `node --test scripts/prototype-e2e/collections.test.mjs` and `pnpm test:release:pages` after editing the rules.
+Run [Verify test collections](prototype-collections.yml) manually to exercise six individual routes, two shared features, a mixed change and a full fallback. This diagnostic workflow also tries narrower selections for shared Study and Mushaf changes. Routine CI keeps full coverage for both.
 
-Before enabling skips, compare proposed omissions against full-run failures and review changes to shared code and cross-route navigation. Check that the inventory still matches `vitest list --filesOnly` and `playwright test --list` in `apps/prototype`.
+When a journey crosses routes, list every affected route in its entry. Review shared imports when moving code and update any manual workflow examples that reference moved paths. Run `node --test scripts/prototype-e2e/collections.test.mjs` and `pnpm test:release:pages` after editing the rules. If a nightly test fails, compare it with the exclusion lists on recent pushes.
 
 ## Shared release setup
 

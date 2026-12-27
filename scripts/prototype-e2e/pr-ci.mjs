@@ -27,4 +27,6 @@ for (const task of ['prototype', 'functions', 'pages', 'database']) {
   })
 }
 
-if (tasks.has('prototype')) reportPrototypeTests(paths, env.GITHUB_STEP_SUMMARY)
+if (tasks.has('prototype')) {
+  reportPrototypeTests(paths, env.GITHUB_STEP_SUMMARY, env.GITHUB_OUTPUT)
+}

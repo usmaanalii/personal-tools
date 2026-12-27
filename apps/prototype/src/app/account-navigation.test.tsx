@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { http } from 'msw'
@@ -24,6 +24,7 @@ describe('Prototype navigation', () => {
     server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
 
     renderAtPath(`${path}&source=qul-1421h`)
+    await act(() => vi.dynamicImportSettled())
 
     const link = await screen.findByRole('link', {
       name: 'Sign in to save private questions',
