@@ -23,6 +23,63 @@ async function getLogoSource(container: Locator) {
   })
 }
 
+test('each Quran prototype uses its homepage favicon and a distinct 180px PNG for the iPhone Home Screen', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const destinations = await Promise.all(
+    tools.map(async (name) => {
+      const link = page.getByRole('link', { name })
+
+      return {
+        url: await link.evaluate((item: HTMLAnchorElement) => item.href),
+        logo: await getLogoSource(link),
+      }
+    }),
+  )
+
+  const icons = new Set<string>()
+
+  for (const { url, logo } of destinations) {
+    await page.goto(url, { waitUntil: 'domcontentloaded' })
+    const favicon = page.locator('head link[rel="icon"]')
+    const touch = page.locator('head link[rel="apple-touch-icon"]')
+
+    await expect(favicon).toHaveCount(1)
+    await expect(touch).toHaveAttribute('sizes', '180x180')
+
+    const [actual, expected] = await favicon.evaluate(
+      (icon: HTMLLinkElement, source) =>
+        Promise.all(
+          [icon.href, source].map(async (src) => (await fetch(src)).text()),
+        ),
+      logo,
+    )
+
+    const icon = await touch.evaluate(async (link: HTMLLinkElement) => {
+      const blob = await (await fetch(link.href)).blob()
+      const image = await createImageBitmap(blob)
+
+      return {
+        type: blob.type,
+        width: image.width,
+        height: image.height,
+        src: link.href,
+      }
+    })
+
+    expect(actual, url).toEqual(expected)
+    expect(icon, url).toMatchObject({
+      type: 'image/png',
+      width: 180,
+      height: 180,
+    })
+    icons.add(icon.src)
+  }
+
+  expect(icons.size).toBe(tools.length)
+})
+
 test('shows distinct Quran logos with single-line titles at 390px and leaves Storybook unbranded', async ({
   page,
 }) => {
