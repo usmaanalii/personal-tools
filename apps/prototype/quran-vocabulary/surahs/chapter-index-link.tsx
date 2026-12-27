@@ -20,7 +20,7 @@ export function ChapterIndexLink({
           lang="ar"
           dir="rtl"
           translate="no"
-          className={`${arabicFontClassName} wrap-anywhere text-start text-xl`}
+          className={`${arabicFontClassName} wrap-anywhere text-left text-xl`}
         >
           {chapter.arabic}
         </span>

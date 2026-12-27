@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
 
 test('keeps Find beside the page controls and returns focus when the toolbar closes', async ({
   page,
@@ -208,6 +209,35 @@ test('opens Find as a full-screen destination and returns to reading', async ({
 
   await expect(find).toBeHidden()
   await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
+})
+
+test('aligns the Arabic and English chapter names in Find on a phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/v3/chapters', (route) =>
+    route.fulfill({ json: { items: chapters } }),
+  )
+
+  await page.goto('quran-vocabulary/?page=19')
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
+  await page.getByRole('button', { name: 'Find', exact: true }).click()
+
+  const chapter = page.getByRole('link', { name: /Al-Fātiḥah/ })
+  const getTextLeft = (name: string) =>
+    chapter.getByText(name).evaluate((label) => {
+      const range = document.createRange()
+      range.selectNodeContents(label)
+
+      return range.getBoundingClientRect().left
+    })
+
+  const [arabic, english] = await Promise.all([
+    getTextLeft(chapters[0].arabic),
+    getTextLeft(chapters[0].name),
+  ])
+
+  expect(arabic).toBeCloseTo(english, 0)
 })
 
 test('opens Find from the Vocabulary navigation and closes it at the saved place', async ({
