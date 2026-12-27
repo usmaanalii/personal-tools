@@ -15,8 +15,12 @@ permissions:
 
 jobs:
   prototype:
-    name: Prototype integration tests
+    name: Prototype integration tests (${{ matrix.project }})
     if: inputs.prototype
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [ui, infrastructure]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -30,7 +34,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Prototype integration tests
-        run: pnpm test
+        run: pnpm --filter prototype run test --project ${{ matrix.project }}
 
   functions:
     name: Edge Function contracts and Deno checks
