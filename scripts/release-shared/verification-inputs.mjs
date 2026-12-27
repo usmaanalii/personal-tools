@@ -114,7 +114,7 @@ export function isApiDocsInput(path) {
   return (
     path.startsWith('scripts/api-docs/') ||
     path === 'supabase/config.toml' ||
-    (/^supabase\/functions\/(?:quran-reader|quran-com-mushaf|account-deletion|prototype-quran-vocabulary-learning|_shared)\//.test(
+    (/^supabase\/functions\/(?:quran-reader|quran-com-mushaf|account-deletion|prototype-quran-vocabulary-tracker|_shared)\//.test(
       path,
     ) &&
       isFunctionRuntimeInput(path))

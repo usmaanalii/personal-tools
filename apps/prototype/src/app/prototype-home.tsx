@@ -26,9 +26,9 @@ const destinations = [
       'Read English translations and explore the grammar of individual Arabic words.',
   },
   {
-    path: 'quran-vocabulary/',
+    path: 'quran-vocabulary-tracker/',
     logo: 'vocabulary',
-    title: 'Quran Vocabulary',
+    title: 'Quran Vocabulary Tracker',
     description: 'Look up words as you read and review your vocabulary.',
   },
   {

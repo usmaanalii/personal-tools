@@ -3,7 +3,7 @@ import {
   vocabularyLibrarySearchKeys,
   vocabularySearchPath,
   vocabularySurahsPath,
-} from '../../quran-vocabulary/paths'
+} from '../../quran-vocabulary-tracker/paths'
 
 const base = import.meta.env.BASE_URL
 const signInReturnKey = 'prototype-sign-in-return'
@@ -12,7 +12,7 @@ const readerParams = new Map<string, readonly string[]>([
   [vocabularyLibraryPath, vocabularyLibrarySearchKeys],
   [vocabularySearchPath, ['q', 'language', 'page']],
   [
-    `${base}quran-vocabulary/`,
+    `${base}quran-vocabulary-tracker/`,
     ['page', 'view', 'word', 'origin', 'layout', 'ayah', 'start'],
   ],
   [`${base}mushaf/`, ['page']],

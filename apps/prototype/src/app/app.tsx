@@ -2,8 +2,8 @@ import {
   vocabularyLibraryPath,
   vocabularyReaderPath,
   vocabularySearchPath,
-} from '../../quran-vocabulary/paths'
-import { VocabularySignIn } from '../../quran-vocabulary/vocabulary-sign-in'
+} from '../../quran-vocabulary-tracker/paths'
+import { VocabularySignIn } from '../../quran-vocabulary-tracker/vocabulary-sign-in'
 import { validPage } from '../features/mushaf/mushaf-pages'
 import { wordReferenceSchema } from '../features/mushaf/mushaf-source'
 import { lazy, Suspense, useEffect, useState } from 'react'
@@ -28,18 +28,20 @@ import { ReaderAccount, type ReaderAuth } from './reader-account'
 import { prototypeShellClassName } from './prototype-shell'
 
 const VocabularySignInContext = lazy(
-  () => import('../../quran-vocabulary/vocabulary-sign-in-context'),
+  () => import('../../quran-vocabulary-tracker/vocabulary-sign-in-context'),
 )
 const VocabularyLibrary = lazy(
-  () => import('../../quran-vocabulary/library/library'),
+  () => import('../../quran-vocabulary-tracker/library/library'),
 )
-const Surahs = lazy(() => import('../../quran-vocabulary/surahs/surahs'))
+const Surahs = lazy(
+  () => import('../../quran-vocabulary-tracker/surahs/surahs'),
+)
 const VocabularySearch = lazy(
-  () => import('../../quran-vocabulary/search/search'),
+  () => import('../../quran-vocabulary-tracker/search/search'),
 )
 const QuranReader = lazy(() => import('../../quran/quran-reader'))
 const VocabularyReader = lazy(
-  () => import('../../quran-vocabulary/vocabulary-reader'),
+  () => import('../../quran-vocabulary-tracker/vocabulary-reader'),
 )
 const RecitationBook = lazy(() =>
   import('../../hifz-revision-planner/recitation-book').then(
@@ -138,7 +140,7 @@ function ReadingRoute(props: Parameters<typeof PrototypeRoute>[0]) {
       'mushaf-explorer',
       'study-library',
       'hifz-revision-planner',
-      'quran-vocabulary',
+      'quran-vocabulary-tracker',
       'vocabulary-library',
       'vocabulary-search',
       'surahs',
@@ -364,12 +366,12 @@ function PrototypeRoute({
     )
   }
 
-  if (route === 'quran-vocabulary') {
+  if (route === 'quran-vocabulary-tracker') {
     return (
       <Suspense
         fallback={
           <RouteLoading
-            title="Quran vocabulary reader"
+            title="Quran Vocabulary Tracker"
             message="Loading reader…"
           />
         }

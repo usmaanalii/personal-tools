@@ -10,7 +10,7 @@ The owner chose floating trays for Quran Vocabulary. A tap in the margin toggles
 
 ## Implementation
 
-Try [closed](?path=/story/prototype-page-menu--closed), [guest](?path=/story/prototype-page-menu--guest), [profile](?path=/story/prototype-page-menu--profile), [session loading](?path=/story/prototype-page-menu--loading), [desktop](?path=/story/prototype-page-menu--desktop) and [reader controls](?path=/story/prototypes-quran-vocabulary-focused-reader--controls-open). The examples use synthetic sessions. The ledger keeps the sample calendar and the reader uses the existing page picker and search.
+Try [closed](?path=/story/prototype-page-menu--closed), [guest](?path=/story/prototype-page-menu--guest), [profile](?path=/story/prototype-page-menu--profile), [session loading](?path=/story/prototype-page-menu--loading), [desktop](?path=/story/prototype-page-menu--desktop) and [reader controls](?path=/story/prototypes-quran-vocabulary-tracker-focused-reader--controls-open). The examples use synthetic sessions. The ledger keeps the sample calendar and the reader uses the existing page picker and search.
 
 ## Verification
 

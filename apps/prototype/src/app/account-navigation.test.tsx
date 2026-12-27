@@ -51,7 +51,7 @@ describe('Prototype navigation', () => {
   })
 
   it('links from sign-in back to the Search Quran results', () => {
-    const results = `${import.meta.env.BASE_URL}quran-vocabulary/search/?q=peace&language=english&page=2`
+    const results = `${import.meta.env.BASE_URL}quran-vocabulary-tracker/search/?q=peace&language=english&page=2`
     const search = new URLSearchParams({ returnTo: results })
 
     renderAtPath(`${import.meta.env.BASE_URL}sign-in/?${search}`)
@@ -62,7 +62,7 @@ describe('Prototype navigation', () => {
   })
 
   it('links from sign-in back to the chapter browser', () => {
-    const chapters = `${import.meta.env.BASE_URL}quran-vocabulary/surahs/`
+    const chapters = `${import.meta.env.BASE_URL}quran-vocabulary-tracker/surahs/`
     const search = new URLSearchParams({ returnTo: chapters })
 
     renderAtPath(`${import.meta.env.BASE_URL}sign-in/?${search}`)
@@ -196,7 +196,7 @@ describe('Prototype navigation', () => {
   })
 
   it.each([
-    ['quran-vocabulary/?page=42', 'Return to reader'],
+    ['quran-vocabulary-tracker/?page=42', 'Return to reader'],
     ['mushaf-explorer/?page=19', 'Return to reader'],
     ['https://elsewhere.example/', 'Back to prototypes'],
   ])('links back from sign-in for %s using “%s”', (target, name) => {
@@ -215,7 +215,7 @@ describe('Prototype navigation', () => {
   it('offers Home without a second sign-in link in the vocabulary account menu', async () => {
     const base = import.meta.env.BASE_URL
     const params = new URLSearchParams({
-      returnTo: `${base}quran-vocabulary/library/`,
+      returnTo: `${base}quran-vocabulary-tracker/library/`,
     })
     renderAtPath(`${base}sign-in/?${params}`)
 
@@ -234,7 +234,7 @@ describe('Prototype navigation', () => {
     'shows the selected Arabic word and its return link during vocabulary sign-in for %s',
     async (device) => {
       const base = import.meta.env.BASE_URL
-      const returnTo = `${base}quran-vocabulary/?page=1&view=word&word=1%3A1%3A1`
+      const returnTo = `${base}quran-vocabulary-tracker/?page=1&view=word&word=1%3A1%3A1`
       if (device === 'previous device choice')
         localStorage.setItem('quran-vocabulary-edition', 'qul-1421h')
 
@@ -259,7 +259,7 @@ describe('Prototype navigation', () => {
   it('shows the submitted address and lets the reader change it after requesting a sign-in link', async () => {
     const user = userEvent.setup()
     const base = import.meta.env.BASE_URL
-    const returnTo = `${base}quran-vocabulary/?page=1&view=word&word=1%3A1%3A1`
+    const returnTo = `${base}quran-vocabulary-tracker/?page=1&view=word&word=1%3A1%3A1`
     const address = 'reader@example.test'
     const requestEmailLink = vi.fn(async () => 'accepted' as const)
     server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
@@ -309,7 +309,7 @@ describe('Prototype navigation', () => {
   it('keeps an invalid email address in place and explains what to fix', async () => {
     const user = userEvent.setup()
     const base = import.meta.env.BASE_URL
-    const returnTo = `${base}quran-vocabulary/library/`
+    const returnTo = `${base}quran-vocabulary-tracker/library/`
     const requestEmailLink = vi.fn(async () => 'accepted' as const)
     window.history.pushState(
       {},
@@ -344,7 +344,7 @@ describe('Prototype navigation', () => {
 
   it('links back to the selected vocabulary chapter start and page without unrelated parameters', () => {
     const base = import.meta.env.BASE_URL
-    const target = `${base}quran-vocabulary/?page=50&start=3:1:1&extra=ignored`
+    const target = `${base}quran-vocabulary-tracker/?page=50&start=3:1:1&extra=ignored`
     const params = new URLSearchParams({ returnTo: target })
 
     renderAtPath(`${base}sign-in/?${params}`)
@@ -353,7 +353,7 @@ describe('Prototype navigation', () => {
       screen.getByRole('link', { name: 'Return to reader' }),
     ).toHaveAttribute(
       'href',
-      `${base}quran-vocabulary/?page=50&start=3%3A1%3A1`,
+      `${base}quran-vocabulary-tracker/?page=50&start=3%3A1%3A1`,
     )
   })
 

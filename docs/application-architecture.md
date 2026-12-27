@@ -10,7 +10,7 @@ Decide whether a tool belongs in Prototype, needs a standalone app or should sta
 | Maintained prototype   | A defined audience needs a repeatable workflow and someone owns it. Add setup instructions, accessible states and risk-based tests.                 |
 | Standalone application | Independent security, hosting, server capabilities, release cadence or ownership justify the cost. Plan data migration, support and recovery first. |
 
-Prototype uses Vite and static HTML entries on GitHub Pages. Test each direct link and refresh. [Quran Vocabulary](../apps/prototype/quran-vocabulary/vocabulary-reader.tsx) already uses TanStack Router for client navigation. A router alone provides neither server capabilities nor a Pages fallback.
+Prototype uses Vite and static HTML entries on GitHub Pages. Test each direct link and refresh. [Quran Vocabulary](../apps/prototype/quran-vocabulary-tracker/vocabulary-reader.tsx) already uses TanStack Router for client navigation. A router alone provides neither server capabilities nor a Pages fallback.
 
 The Next.js connection lab uses App Router on Vercel. Keep server-rendered pages and layouts separate from interactive client controls. Evaluate server rendering, secrets, callback handling and host support before choosing Next.js or TanStack Start for a new app. The diagram's dashed choices concern a future standalone app.
 
@@ -20,7 +20,7 @@ Apps own routes, configuration and screen composition. Keep feature state, prese
 
 ### Prototype route structure
 
-Keep each directly addressable page beside its HTML entry in `apps/prototype/`. A directory such as `quran-vocabulary/library/` has its own URL and Vite input. A directory that groups related code within a page needs neither.
+Keep each directly addressable page beside its HTML entry in `apps/prototype/`. A directory such as `quran-vocabulary-tracker/library/` has its own URL and Vite input. A directory that groups related code within a page needs neither.
 
 The [Hifz Revision Planner](../apps/prototype/hifz-revision-planner/) illustrates how to divide a growing route.
 
@@ -43,11 +43,11 @@ The first splits kept the existing entry points. Hifz Revision Planner separates
 
 After the follow-up work, the largest files in the scan were two 494-line test suites. Counts use `wc -l` on tracked TypeScript, JavaScript and CSS under `apps/` and `packages/`. Use size to find files worth reading. Split when responsibilities or test journeys can change independently.
 
-| Component                                                                     | Before | After | Ownership                                                                                                                                                                                                                                                                          |
-| ----------------------------------------------------------------------------- | -----: | ----: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Study Library](../apps/prototype/study-library/study-library-page.tsx)       |  1,432 |   390 | [Questions](../apps/prototype/study-library/questions/) handles details, drafts, comparison and the account cache. The [study reader](../apps/prototype/study-library/mushaf/study-reader.tsx) handles location capture and mistake history.                                       |
-| [Vocabulary Reader](../apps/prototype/quran-vocabulary/vocabulary-reader.tsx) |    993 |   486 | [Word navigation](../apps/prototype/quran-vocabulary/use-word-navigation.ts) handles linked words, scrolling and focus. [Reading preferences](../apps/prototype/quran-vocabulary/use-reading-preferences.ts) preserves the saved page during searches and visits from the library. |
-| [Mushaf page](../apps/prototype/src/features/mushaf/mushaf-page.tsx)          |    548 |   435 | [Layout](../apps/prototype/src/features/mushaf/mushaf-layout.ts) handles typography and spacing. [Swipe detection](../apps/prototype/src/features/mushaf/use-page-swipe.ts) handles touch gestures. Glyph placement and concealed-word rendering stay together.                    |
+| Component                                                                             | Before | After | Ownership                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------- | -----: | ----: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Study Library](../apps/prototype/study-library/study-library-page.tsx)               |  1,432 |   390 | [Questions](../apps/prototype/study-library/questions/) handles details, drafts, comparison and the account cache. The [study reader](../apps/prototype/study-library/mushaf/study-reader.tsx) handles location capture and mistake history.                                                       |
+| [Vocabulary Reader](../apps/prototype/quran-vocabulary-tracker/vocabulary-reader.tsx) |    993 |   486 | [Word navigation](../apps/prototype/quran-vocabulary-tracker/use-word-navigation.ts) handles linked words, scrolling and focus. [Reading preferences](../apps/prototype/quran-vocabulary-tracker/use-reading-preferences.ts) preserves the saved page during searches and visits from the library. |
+| [Mushaf page](../apps/prototype/src/features/mushaf/mushaf-page.tsx)                  |    548 |   435 | [Layout](../apps/prototype/src/features/mushaf/mushaf-layout.ts) handles typography and spacing. [Swipe detection](../apps/prototype/src/features/mushaf/use-page-swipe.ts) handles touch gestures. Glyph placement and concealed-word rendering stay together.                                    |
 
 The import review found no prototype importing another prototype directly. The app shell composes routes and uses Vocabulary paths for sign-in returns. Keep this integration in `src/app/`. The shared [route render helper](../apps/prototype/src/app/test-utils/render-at-path.tsx) belongs there too.
 

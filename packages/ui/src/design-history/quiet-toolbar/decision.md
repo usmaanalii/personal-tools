@@ -14,7 +14,7 @@ The project owner approved the refined toolbar and Lucide React 1.96.0 for local
 
 {{evidence: baseline, reader390, reader320}}
 
-The [focused reader](?path=/story/prototypes-quran-vocabulary-focused-reader--controls-open) uses the same page 19 fixture before and after migration. At 390 × 844 the open top panel dropped from 187 to 143 CSS pixels, leaving another 44 pixels of the original page visible. At 320px the Vocabulary label stays and the decorative books drop away. The top panel still carries account links and layout options, which were outside the concept crop.
+The [focused reader](?path=/story/prototypes-quran-vocabulary-tracker-focused-reader--controls-open) uses the same page 19 fixture before and after migration. At 390 × 844 the open top panel dropped from 187 to 143 CSS pixels, leaving another 44 pixels of the original page visible. At 320px the Vocabulary label stays and the decorative books drop away. The top panel still carries account links and layout options, which were outside the concept crop.
 
 {{evidence: icons, question, slate, book}}
 

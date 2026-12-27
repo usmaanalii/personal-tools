@@ -74,7 +74,7 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
 }) => {
   await mockQuranContent(page)
   const reader = new URL('quran/', baseURL).href
-  const vocabulary = new URL('quran-vocabulary/?page=19', baseURL).href
+  const vocabulary = new URL('quran-vocabulary-tracker/?page=19', baseURL).href
 
   await mockGoogleSignIn(page, reader, 'vocabulary-fixture')
   await page.goto(vocabulary)

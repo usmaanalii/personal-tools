@@ -122,7 +122,7 @@ test('documents only numbered Mushaf pages with page identity and font digest', 
 
 test('includes only versioned signed-in operations in the full catalogue', () => {
   const accountPath = '/functions/v1/account-deletion'
-  const vocabularyPath = '/functions/v1/prototype-quran-vocabulary-learning'
+  const vocabularyPath = '/functions/v1/prototype-quran-vocabulary-tracker'
   const full = JSON.parse(generate('full'))
   const candidate = JSON.parse(generate('public-candidate'))
   const privatePaths = Object.keys(full.paths).filter(
@@ -165,7 +165,7 @@ test('exports the selected chapter read under Quran Translation & Grammar withou
 test('combines the selected verse and learning status operations with their own security requirements', async () => {
   const verses = '/functions/v1/quran-reader/v3/chapters/{chapter}/verses'
   const status =
-    '/functions/v1/prototype-quran-vocabulary-learning/v1/me/learned-words/status'
+    '/functions/v1/prototype-quran-vocabulary-tracker/v1/me/learned-words/status'
   const full = JSON.parse(generate('full'))
 
   const source = generate(
@@ -270,7 +270,7 @@ test('documents the active configured Edge Functions', async () => {
 
 test('documents each learned-word operation with private access and operation-specific wire shapes', () => {
   const path =
-    '/functions/v1/prototype-quran-vocabulary-learning/v1/me/learned-words'
+    '/functions/v1/prototype-quran-vocabulary-tracker/v1/me/learned-words'
   const full = JSON.parse(generate('full'))
   const publicCandidate = JSON.parse(generate('public-candidate'))
   const operations = [

@@ -4,7 +4,7 @@ import { mockQuranContent } from '../prototypes/quran/content-fixture'
 const tools = [
   'Page Reader',
   'Quran Translation & Grammar',
-  'Quran Vocabulary',
+  'Quran Vocabulary Tracker',
   'Hifz Revision Planner',
   'Study Library',
   'Qur’an data coverage',
@@ -99,14 +99,14 @@ test('keeps the homepage logo beside each tool title in the planner, library and
   }
 })
 
-test('Page Reader and Quran Vocabulary show their logo beside Close only while controls are open at 320px', async ({
+test('Page Reader and Quran Vocabulary Tracker show their logo beside Close only while controls are open at 320px', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 720 })
 
   for (const [name, open, close] of [
     ['Page Reader', 'Show page controls', 'Close page controls'],
-    ['Quran Vocabulary', 'Show controls', 'Close reading controls'],
+    ['Quran Vocabulary Tracker', 'Show controls', 'Close reading controls'],
   ] as const) {
     await page.goto('./')
     const link = page.getByRole('link', { name })

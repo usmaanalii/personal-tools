@@ -86,7 +86,7 @@ test('shared study code and another route combine consumers once and exclude dep
   assert.deepEqual(plan.collections, [
     'quran',
     'quran-data-coverage',
-    'quran-vocabulary',
+    'quran-vocabulary-tracker',
     'study-library',
   ])
   assert.deepEqual(plan.vitest, [readerTest, studyTest])
@@ -163,7 +163,7 @@ test('shared Mushaf features include indirect Reader use through study and exclu
     'mushaf',
     'mushaf-explorer',
     'quran',
-    'quran-vocabulary',
+    'quran-vocabulary-tracker',
     'study-library',
   ])
   assert.ok(plan.vitest.includes(readerTest))
@@ -172,9 +172,9 @@ test('shared Mushaf features include indirect Reader use through study and exclu
 
 test('route modules imported by the application shell keep the full suite', () => {
   for (const module of [
-    'quran-vocabulary/paths.ts',
-    'quran-vocabulary/vocabulary-sign-in.tsx',
-    'quran-vocabulary/vocabulary-sign-in-context.tsx',
+    'quran-vocabulary-tracker/paths.ts',
+    'quran-vocabulary-tracker/vocabulary-sign-in.tsx',
+    'quran-vocabulary-tracker/vocabulary-sign-in-context.tsx',
     'quran/reader-loading.tsx',
     'src/features/mushaf/mushaf-pages.ts',
     'src/features/mushaf/mushaf-source.ts',

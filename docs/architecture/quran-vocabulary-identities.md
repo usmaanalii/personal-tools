@@ -25,7 +25,7 @@ For a local lookup, run the standalone backend from the repo root:
 
 ```sh
 vocabulary_index=apps/prototype/data/quran/vocabulary-private/v1
-deno run --frozen --config supabase/functions/prototype-quran-vocabulary-learning/deno.json \
+deno run --frozen --config supabase/functions/prototype-quran-vocabulary-tracker/deno.json \
   --allow-read="$vocabulary_index" --allow-net=127.0.0.1:8787 \
   supabase/functions/prototype-vocabulary-identities/preview.ts
 
@@ -40,8 +40,8 @@ Use `@scratch-pages/api-contracts/quran-vocabulary` for the browser-safe schemas
 
 The vocabulary prototype uses the owner ID `quran_vocabulary` under
 [#139](https://github.com/usmaanalii/personal-tools/issues/139). Its source lives in
-`apps/prototype/quran-vocabulary`. It owns `public.prototype_quran_vocabulary__known_words`
-and the `prototype-quran-vocabulary-learning` Edge Function. The table stores an owner,
+`apps/prototype/quran-vocabulary-tracker`. It owns `public.prototype_quran_vocabulary__known_words`
+and the `prototype-quran-vocabulary-tracker` Edge Function. The table stores an owner,
 identity key and version, the original occurrence, and the server's learning
 time. Resolve the translation from the original occurrence when it is needed.
 The owner can read active records. The service role writes after the Edge
@@ -54,7 +54,7 @@ an undo receipt. Undo restores the original metadata only while that receipt
 still matches. Relearning saves a fresh occurrence and timestamp. Account
 deletion removes both active and removed records through the user foreign key.
 
-The Learning function owns its [Deno import map](../../supabase/functions/prototype-quran-vocabulary-learning/deno.json) and lockfile. Run `pnpm --filter edge-functions check:deno` to check the deployed entry point and local identity preview with those versions. Updating Reader’s import map or lockfile alone leaves Learning out of the deployment.
+The Learning function owns its [Deno import map](../../supabase/functions/prototype-quran-vocabulary-tracker/deno.json) and lockfile. Run `pnpm --filter edge-functions check:deno` to check the deployed entry point and local identity preview with those versions. Updating Reader’s import map or lockfile alone leaves Learning out of the deployment.
 
 Each warm Learning instance keeps one validated translation when Storage supplies a quoted, strong ETag. It sends that version with the next request. A matching `304` reuses the translation. A new `200` response replaces it after validation. Without a usable version the function reads the full file. A storage failure still fails the operation. The cache contains shared translations only.
 
@@ -67,7 +67,7 @@ to its name and `QURAN_VOCABULARY_ORIGINS` to the comma-separated browser
 origins in the Edge Function environment. Use the same local Supabase project
 in Prototype's `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 Set `VITE_QURAN_VOCABULARY_LEARNING=true` to enable the reader controls.
-Run `supabase functions serve prototype-quran-vocabulary-learning --env-file <local-env>`.
+Run `supabase functions serve prototype-quran-vocabulary-tracker --env-file <local-env>`.
 The Supabase service key stays in the Edge Function environment. The page status request returns known, unknown or unresolved for each occurrence.
 
 Use fixture data for local verification. Confirm the production rights and

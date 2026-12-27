@@ -10,13 +10,13 @@ import {
   VocabularyStatusResponseSchema,
   VocabularyUndoRemovalPathSchema,
 } from '../../packages/api-contracts/src/quran-vocabulary.ts'
-import { vocabularyLearningPaths } from '../../supabase/functions/prototype-quran-vocabulary-learning/routes.ts'
+import { vocabularyLearningPaths } from '../../supabase/functions/prototype-quran-vocabulary-tracker/routes.ts'
 import { jsonResponse, problemResponse } from './responses.mts'
 
 const prefix = `/functions/v1/${vocabularyLearningFunction}`
 const access = {
   security: [{ userBearer: [] }],
-  tags: ['Quran Vocabulary Learning'],
+  tags: ['Quran Vocabulary Tracker'],
   description:
     'Requires a verified, signed-in, non-anonymous user. The session determines the owner. Responses use Cache-Control: no-store. Browser requests require an approved origin.',
 }

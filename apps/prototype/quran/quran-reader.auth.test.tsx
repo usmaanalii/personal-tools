@@ -223,7 +223,7 @@ it('clears the current identity after signing out from Profile', async () => {
 
 it('restores the vocabulary sign-in heading and Google button after an email confirmation and session change', async () => {
   const params = new URLSearchParams({
-    returnTo: `${import.meta.env.BASE_URL}quran-vocabulary/library/`,
+    returnTo: `${import.meta.env.BASE_URL}quran-vocabulary-tracker/library/`,
   })
 
   const { user, publish } = renderWithSession(

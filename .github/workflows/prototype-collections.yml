@@ -27,18 +27,18 @@ jobs:
           - scenario: hifz-revision-planner
             changes: hifz-revision-planner/recitation-book.tsx
             expected: hifz-revision-planner
-          - scenario: quran-vocabulary
-            changes: quran-vocabulary/vocabulary-reader.tsx
-            expected: quran-vocabulary
+          - scenario: quran-vocabulary-tracker
+            changes: quran-vocabulary-tracker/vocabulary-reader.tsx
+            expected: quran-vocabulary-tracker
           - scenario: study-library
             changes: study-library/questions/use-question-draft.ts
             expected: study-library
           - scenario: shared-study
             changes: src/features/study/study-passages.ts
-            expected: quran,quran-vocabulary,study-library
+            expected: quran,quran-vocabulary-tracker,study-library
           - scenario: shared-mushaf
             changes: src/features/mushaf/edition-source.ts
-            expected: hifz-revision-planner,mushaf,quran,quran-vocabulary,study-library
+            expected: hifz-revision-planner,mushaf,quran,quran-vocabulary-tracker,study-library
           - scenario: mixed
             changes: mushaf/mushaf-reader.tsx hifz-revision-planner/recitation-book.tsx
             expected: hifz-revision-planner,mushaf

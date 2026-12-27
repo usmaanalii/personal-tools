@@ -5,7 +5,7 @@ test('keeps Find beside the page controls and returns focus when the toolbar clo
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('quran-vocabulary/?page=3')
+  await page.goto('quran-vocabulary-tracker/?page=3')
   await page.getByRole('button', { name: 'Dismiss word lookup hint' }).click()
   const controls = page.getByRole('region', { name: 'Reading controls' })
 
@@ -46,7 +46,7 @@ test('keeps the last word in place when a margin click toggles the controls', as
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 700 })
-  await page.goto('quran-vocabulary/?page=320')
+  await page.goto('quran-vocabulary-tracker/?page=320')
   await page.getByRole('button', { name: 'Dismiss word lookup hint' }).click()
   const sheet = page.getByRole('region', { name: 'Page 320' })
   const last = sheet.getByRole('button').last()
@@ -83,7 +83,7 @@ for (const viewport of [
     await page.route('**/qul/english-wbw-translation.json', (route) =>
       route.fulfill({ json: { '2:126:30': 'the destination' } }),
     )
-    await page.goto('quran-vocabulary/?page=19')
+    await page.goto('quran-vocabulary-tracker/?page=19')
     await page.getByRole('button', { name: 'Dismiss word lookup hint' }).click()
     const print = page.getByRole('region', { name: 'Page 19' })
     const word = print.getByRole('button', { name: 'ٱلۡمَصِيرُ', exact: true })
@@ -132,7 +132,7 @@ test('keeps the last line of 2:126 above the meaning when the phone viewport shr
     route.fulfill({ json: { '2:126:30': '(is) the destination' } }),
   )
 
-  await page.goto('quran-vocabulary/?page=19')
+  await page.goto('quran-vocabulary-tracker/?page=19')
   const word = page.getByRole('main').getByRole('button', {
     name: 'ٱلۡمَصِيرُ',
     exact: true,
@@ -152,7 +152,7 @@ test('keeps the last line of 2:126 above the meaning when the phone viewport shr
 test('loads Geist for the reader controls while keeping the page in its QUL font', async ({
   page,
 }) => {
-  await page.goto('quran-vocabulary/?page=19')
+  await page.goto('quran-vocabulary-tracker/?page=19')
   const controls = page.getByRole('button', { name: 'Show controls' })
   const print = page.getByRole('region', { name: 'Page 19' })
 
@@ -168,7 +168,7 @@ test('loads Geist for the reader controls while keeping the page in its QUL font
 test('returns focus to Find on the same page when its script fails to load', async ({
   page,
 }) => {
-  await page.goto('quran-vocabulary/?page=3')
+  await page.goto('quran-vocabulary-tracker/?page=3')
   const reading = page.getByRole('region', { name: 'Page 3' })
   await expect(reading).toBeVisible()
   await page.getByRole('button', { name: 'Show controls' }).press('Enter')
@@ -191,7 +191,7 @@ test('opens Find as a full-screen destination and returns to reading', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('quran-vocabulary/?page=19')
+  await page.goto('quran-vocabulary-tracker/?page=19')
 
   await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   await page.getByRole('button', { name: 'Find', exact: true }).click()
@@ -219,7 +219,7 @@ test('aligns the Arabic and English chapter names in Find on a phone', async ({
     route.fulfill({ json: { items: chapters } }),
   )
 
-  await page.goto('quran-vocabulary/?page=19')
+  await page.goto('quran-vocabulary-tracker/?page=19')
   await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   await page.getByRole('button', { name: 'Find', exact: true }).click()
 
@@ -246,7 +246,7 @@ test('opens Find from the Vocabulary navigation and closes it at the saved place
   await page.addInitScript(() =>
     localStorage.setItem('quran-vocabulary-page', '19'),
   )
-  await page.goto('quran-vocabulary/library/')
+  await page.goto('quran-vocabulary-tracker/library/')
 
   await expect(page.getByRole('banner')).toHaveCount(1, { timeout: 3000 })
   const destinations = page.getByRole('navigation', {
@@ -269,7 +269,7 @@ test('shows reading layout in Settings and opens Aayah view', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('quran-vocabulary/?page=19')
+  await page.goto('quran-vocabulary-tracker/?page=19')
 
   await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   await page.getByRole('button', { name: 'Reading settings' }).click()

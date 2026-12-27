@@ -160,7 +160,7 @@ function runBackend(
         new HttpResponse(null, { status: 503 })),
     );
     server.use(
-      http.post("https://${project}.supabase.co/functions/v1/prototype-quran-vocabulary-learning", () =>
+      http.post("https://${project}.supabase.co/functions/v1/prototype-quran-vocabulary-tracker", () =>
         HttpResponse.json({ code: "ROUTE_NOT_FOUND" }, {
           status: ${vocabularyStatus},
           headers: {
@@ -169,7 +169,7 @@ function runBackend(
             "Content-Type": "application/problem+json",
           },
         })),
-      http.all("https://${project}.supabase.co/functions/v1/prototype-quran-vocabulary-learning/v1/me/learned-words*", ({ request }) => {
+      http.all("https://${project}.supabase.co/functions/v1/prototype-quran-vocabulary-tracker/v1/me/learned-words*", ({ request }) => {
         const headers = {
           "Access-Control-Allow-Origin": "https://usmaanalii.github.io",
           "Cache-Control": "no-store",
@@ -235,7 +235,7 @@ test('deploys a new target and reports verification for each selected version', 
 })
 
 test('fails verification when the retired hosted vocabulary root still responds successfully', (t) => {
-  const slug = 'prototype-quran-vocabulary-learning'
+  const slug = 'prototype-quran-vocabulary-tracker'
   const { result, summary } = runBackend(t, {
     functions: [{ slug, verifyJwt: false }],
     vocabularyStatus: 200,
@@ -690,7 +690,7 @@ test('shared features and styles keep all suites even alongside a route change',
   for (const path of [
     'apps/prototype/src/features/study/study-passages.ts',
     'apps/prototype/src/features/mushaf/edition-source.ts',
-    'apps/prototype/quran-vocabulary/vocabulary-type.css',
+    'apps/prototype/quran-vocabulary-tracker/vocabulary-type.css',
   ]) {
     const { output, report } = getPullRequestReport(
       t,

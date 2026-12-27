@@ -52,12 +52,12 @@ if (page.nextPage !== null) {
 }
 ```
 
-For a signed-in account, the [Learning client](../../apps/prototype/quran-vocabulary/learning-client.ts)
+For a signed-in account, the [Learning client](../../apps/prototype/quran-vocabulary-tracker/learning-client.ts)
 works independently or alongside Reader. Bind the token callback to that account
 and cancel outstanding reads when the account changes.
 
 ```ts
-import { createLearningClient } from '@prototype/quran-vocabulary/learning-client'
+import { createLearningClient } from '@prototype/quran-vocabulary-tracker/learning-client'
 
 const learning = createLearningClient(config, () => getAccessToken(accountId))
 const statuses = await learning.getPageStatus(['2:1:1', '2:2:1'], signal)

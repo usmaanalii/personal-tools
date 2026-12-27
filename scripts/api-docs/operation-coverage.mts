@@ -3,7 +3,7 @@ import type { createDocument } from 'zod-openapi'
 import { vocabularyLearningFunction } from '../../packages/api-contracts/src/quran-vocabulary.ts'
 import { accountDeletionMethod } from '../../supabase/functions/account-deletion/handler.ts'
 import { accountDeletionOperationPaths } from '../../supabase/functions/account-deletion/http.ts'
-import { vocabularyLearningPaths } from '../../supabase/functions/prototype-quran-vocabulary-learning/routes.ts'
+import { vocabularyLearningPaths } from '../../supabase/functions/prototype-quran-vocabulary-tracker/routes.ts'
 import {
   mushafReadMethod,
   mushafReadPath,

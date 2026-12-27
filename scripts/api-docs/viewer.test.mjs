@@ -65,7 +65,7 @@ test('builds the public candidate without private operations or live client cont
   assert.ok(paths['/functions/v1/quran-reader/v3/chapters'].get)
   assert.equal(paths['/functions/v1/account-deletion'], undefined)
   assert.equal(
-    paths['/functions/v1/prototype-quran-vocabulary-learning'],
+    paths['/functions/v1/prototype-quran-vocabulary-tracker'],
     undefined,
   )
   assert.equal(config.url, './openapi.json')

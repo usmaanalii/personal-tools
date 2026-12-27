@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
 test('focuses Previous word after reaching the last word', async ({ page }) => {
-  await page.goto('quran-vocabulary/?page=604&view=word&word=114%3A6%3A2')
+  await page.goto(
+    'quran-vocabulary-tracker/?page=604&view=word&word=114%3A6%3A2',
+  )
   const next = page.getByRole('button', { name: 'Next word' })
   await next.focus()
 
@@ -17,7 +19,7 @@ test('focuses Previous word after reaching the last word', async ({ page }) => {
 test('focuses Next word after returning to the first word', async ({
   page,
 }) => {
-  await page.goto('quran-vocabulary/?page=1')
+  await page.goto('quran-vocabulary-tracker/?page=1')
   await page.getByRole('button', { name: 'بِسۡمِ' }).click()
   await page.getByRole('button', { name: 'Next word' }).click()
   const previous = page.getByRole('button', { name: 'Previous word' })
@@ -30,7 +32,7 @@ test('focuses Next word after returning to the first word', async ({
 })
 
 test('opens and refreshes a direct word link', async ({ page }) => {
-  await page.goto('quran-vocabulary/?page=1&view=word&word=1%3A1%3A1')
+  await page.goto('quran-vocabulary-tracker/?page=1&view=word&word=1%3A1%3A1')
   const dialog = page.getByRole('dialog', { name: 'Word meaning' })
   await expect(dialog).toContainText('In (the) name')
 
@@ -42,7 +44,7 @@ test('opens and refreshes a direct word link', async ({ page }) => {
 test('returns guests to the same page after reloading Sign in', async ({
   page,
 }) => {
-  await page.goto('quran-vocabulary/?page=19')
+  await page.goto('quran-vocabulary-tracker/?page=19')
   await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page.reload()
@@ -55,7 +57,7 @@ test('returns guests to the same page after reloading Sign in', async ({
 
 test('restores the position after closing the controls', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 })
-  await page.goto('quran-vocabulary/?page=19')
+  await page.goto('quran-vocabulary-tracker/?page=19')
   const mushaf = page.getByRole('region', { name: 'Page 19' })
   await expect(mushaf).toBeVisible()
   const before = await mushaf.boundingBox()
@@ -82,12 +84,12 @@ test('keeps the page in place when the reader heading receives focus', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 })
-  await page.goto('quran-vocabulary/?page=19')
+  await page.goto('quran-vocabulary-tracker/?page=19')
   const mushaf = page.getByRole('region', { name: 'Page 19' })
   await expect(mushaf).toBeVisible()
   const before = await mushaf.boundingBox()
 
-  await page.getByRole('heading', { name: 'Quran vocabulary reader' }).focus()
+  await page.getByRole('heading', { name: 'Quran Vocabulary Tracker' }).focus()
 
   expect(await mushaf.boundingBox()).toEqual(before)
 })
@@ -95,7 +97,7 @@ test('keeps the page in place when the reader heading receives focus', async ({
 test('restores selected words through history across pages', async ({
   page,
 }) => {
-  await page.goto('quran-vocabulary/?page=1')
+  await page.goto('quran-vocabulary-tracker/?page=1')
   const word = page.getByRole('button', { name: 'ٱلضَّآلِّينَ' })
   await word.click()
   await page.getByRole('button', { name: 'Next word' }).click()
@@ -117,7 +119,7 @@ test('restores selected words through history across pages', async ({
 test('returns focus to the selected word on Escape from Word details', async ({
   page,
 }) => {
-  await page.goto('quran-vocabulary/?page=1')
+  await page.goto('quran-vocabulary-tracker/?page=1')
   const word = page.getByRole('button', { name: 'بِسۡمِ' })
   await word.focus()
   await page.keyboard.press('Enter')
@@ -139,7 +141,7 @@ test('returns focus to the selected word on Escape from Word details', async ({
 test('returns focus to the first word on the next page when details close', async ({
   page,
 }) => {
-  await page.goto('quran-vocabulary/?page=1')
+  await page.goto('quran-vocabulary-tracker/?page=1')
   const firstPage = page.getByRole('region', { name: 'Page 1' })
   await firstPage.getByRole('button').last().click()
 
@@ -154,7 +156,7 @@ test('returns focus to the first word on the next page when details close', asyn
 test('highlights only the current word as lookup moves through the Mushaf', async ({
   page,
 }) => {
-  await page.goto('quran-vocabulary/?page=1')
+  await page.goto('quran-vocabulary-tracker/?page=1')
   const first = page.locator('button').filter({ hasText: /^بِسۡمِ$/ })
   const second = page.locator('button').filter({ hasText: /^ٱللَّهِ$/ })
   await first.click()
@@ -168,7 +170,7 @@ test('highlights only the current word as lookup moves through the Mushaf', asyn
 })
 
 test('opens and refreshes the vocabulary reader directly', async ({ page }) => {
-  await page.goto('quran-vocabulary/?page=1')
+  await page.goto('quran-vocabulary-tracker/?page=1')
 
   await expect(page.getByRole('region', { name: 'Page 1' })).toBeVisible()
 

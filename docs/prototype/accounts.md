@@ -4,7 +4,7 @@ Set up Google and email sign-in for [Prototype](../../apps/prototype/README.md),
 
 ## Account menu
 
-Open **Menu** or **Page menu** for **Home** and **Sign in** or **Profile**. Phones open a bottom sheet and wide screens open a popover. Choose **Close** or press Escape to return focus to the button. Account pages offer Home only. In Page Reader, use **Show page controls**. In Quran Vocabulary, use **Show controls**. Storybook runs separately.
+Open **Menu** or **Page menu** for **Home** and **Sign in** or **Profile**. Phones open a bottom sheet and wide screens open a popover. Choose **Close** or press Escape to return focus to the button. Account pages offer Home only. In Page Reader, use **Show page controls**. In Quran Vocabulary Tracker, use **Show controls**. Storybook runs separately.
 
 ## Reading preference
 

@@ -10,16 +10,16 @@ const routes = [
   'mushaf-explorer',
   'quran',
   'quran-data-coverage',
-  'quran-vocabulary',
+  'quran-vocabulary-tracker',
   'study-library',
 ]
-const studyConsumers = ['quran', 'quran-vocabulary', 'study-library']
+const studyConsumers = ['quran', 'quran-vocabulary-tracker', 'study-library']
 const mushafConsumers = routes.filter(
   (route) => route !== 'quran-data-coverage',
 )
 const journeys = new Map([
   ['quran/reader-auth.e2e.ts', routes],
-  ['quran/vocabulary-layout.e2e.ts', ['quran-vocabulary', 'mushaf']],
+  ['quran/vocabulary-layout.e2e.ts', ['quran-vocabulary-tracker', 'mushaf']],
   ['quran/study-mistakes.e2e.ts', ['study-library']],
   ['quran/dictionary-browser.e2e.ts', ['quran']],
   ['quran/expanded-dictionaries.e2e.ts', ['quran']],
@@ -31,19 +31,19 @@ const journeys = new Map([
   ['quran/search.e2e.ts', ['quran']],
   ['quran/word-availability-browser.e2e.ts', ['quran']],
   ['quran/word-dialog-browser.e2e.ts', ['quran']],
-  ['quran/surahs.e2e.ts', ['quran-vocabulary']],
-  ['quran/vocabulary-library.e2e.ts', ['quran-vocabulary']],
-  ['quran/vocabulary-search.e2e.ts', ['quran-vocabulary']],
-  ['quran/vocabulary-touch.e2e.ts', ['quran-vocabulary']],
+  ['quran/surahs.e2e.ts', ['quran-vocabulary-tracker']],
+  ['quran/vocabulary-library.e2e.ts', ['quran-vocabulary-tracker']],
+  ['quran/vocabulary-search.e2e.ts', ['quran-vocabulary-tracker']],
+  ['quran/vocabulary-touch.e2e.ts', ['quran-vocabulary-tracker']],
   ['quran/recitation-calendar.e2e.ts', ['hifz-revision-planner', 'mushaf']],
-  ['quran/vocabulary.e2e.ts', ['quran-vocabulary']],
+  ['quran/vocabulary.e2e.ts', ['quran-vocabulary-tracker']],
 ])
 
 const shellInputs = new Set(
   [
-    'quran-vocabulary/paths.ts',
-    'quran-vocabulary/vocabulary-sign-in.tsx',
-    'quran-vocabulary/vocabulary-sign-in-context.tsx',
+    'quran-vocabulary-tracker/paths.ts',
+    'quran-vocabulary-tracker/vocabulary-sign-in.tsx',
+    'quran-vocabulary-tracker/vocabulary-sign-in-context.tsx',
     'quran/reader-loading.tsx',
     'src/features/mushaf/mushaf-pages.ts',
     'src/features/mushaf/mushaf-source.ts',

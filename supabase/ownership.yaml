@@ -60,9 +60,9 @@ owners:
         - public.quran_mushaf_read_page(integer)
   quran_vocabulary:
     kind: active
-    source: apps/prototype/quran-vocabulary
+    source: apps/prototype/quran-vocabulary-tracker
     purpose: Track learnt words and search the vocabulary library.
-    edge: prototype-quran-vocabulary-learning
+    edge: prototype-quran-vocabulary-tracker
     release: pages
     tables: [public.prototype_quran_vocabulary__known_words]
     routines:
@@ -74,7 +74,7 @@ owners:
       - public.prototype_quran_vocabulary__undo_remove_word(uuid, text, uuid)
     legacy:
       reason: Private catalogue names are used by the importer and library RPCs.
-      transition: apps/prototype/quran-vocabulary
+      transition: apps/prototype/quran-vocabulary-tracker
       removeWhen: Catalogue import and lookup have both migrated or retired.
       tables:
         - quran_vocabulary_private.library_catalogue

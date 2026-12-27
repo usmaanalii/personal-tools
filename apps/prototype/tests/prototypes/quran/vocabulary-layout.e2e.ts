@@ -14,7 +14,7 @@ test('keeps the unsaved reading notice clear of the lookup hint on narrow screen
     }
   })
 
-  await page.goto('quran-vocabulary/')
+  await page.goto('quran-vocabulary-tracker/')
 
   const warning = page.getByText(/Reading preferences are unavailable/)
   const hint = page.getByText(/Tap a word for its meaning/)
@@ -36,7 +36,7 @@ test.describe('landscape reader', () => {
   test('brings the last word into view on a page wider than 500px', async ({
     page,
   }) => {
-    await page.goto('quran-vocabulary/?page=19')
+    await page.goto('quran-vocabulary-tracker/?page=19')
     const mushaf = page.getByRole('region', { name: 'Page 19' })
     await expect(mushaf.getByRole('button').first()).toBeVisible()
     const bounds = await mushaf.boundingBox()
@@ -47,7 +47,7 @@ test.describe('landscape reader', () => {
   })
 
   test('reveals the page controls on keyboard focus', async ({ page }) => {
-    await page.goto('quran-vocabulary/?page=19')
+    await page.goto('quran-vocabulary-tracker/?page=19')
     await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
 
     const controls = page.getByRole('button', { name: 'Show controls' })
@@ -58,7 +58,7 @@ test.describe('landscape reader', () => {
 
   test('opens page controls on a wide screen', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 })
-    await page.goto('quran-vocabulary/?page=19')
+    await page.goto('quran-vocabulary-tracker/?page=19')
     await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
 
     await page
@@ -85,7 +85,7 @@ test('preserves word positions within each page across viewport sizes', async ({
 }) => {
   for (const number of [1, 2, 19, 394, 604]) {
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto(`quran-vocabulary/?page=${number}`)
+    await page.goto(`quran-vocabulary-tracker/?page=${number}`)
     const mushaf = page.getByRole('region', { name: `Page ${number}` })
     await expect(mushaf.getByRole('button').first()).toBeVisible()
     const getPositions = () =>
@@ -131,7 +131,7 @@ test('shows an edge panel with controls inside the landscape safe area', async (
   const device = await page.context().newCDPSession(page)
   await device.send('Emulation.setSafeAreaInsetsOverride', { insets })
 
-  await page.goto('quran-vocabulary/?page=1&view=word&word=1%3A1%3A2')
+  await page.goto('quran-vocabulary-tracker/?page=1&view=word&word=1%3A1%3A2')
 
   const dialog = page.getByRole('dialog', { name: 'Word meaning' })
   await expect(dialog).toBeVisible()
@@ -169,7 +169,7 @@ test('scrolls Next word into view for a long meaning in landscape', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 640, height: 240 })
-  await page.goto('quran-vocabulary/?page=19')
+  await page.goto('quran-vocabulary-tracker/?page=19')
   await page.getByRole('button', { name: 'وَٱلۡعَٰكِفِينَ' }).click()
   await expect(
     page.getByText('and those who seclude themselves for devotion and prayer'),
@@ -184,7 +184,7 @@ test('shows the long meaning above word navigation in landscape', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 750, height: 342 })
-  await page.goto('quran-vocabulary/?page=19')
+  await page.goto('quran-vocabulary-tracker/?page=19')
   await page.getByRole('button', { name: 'وَٱلۡعَٰكِفِينَ' }).click()
   const meaning = page.getByText(
     'and those who seclude themselves for devotion and prayer',
@@ -205,7 +205,7 @@ test('shows the long meaning above word navigation in landscape', async ({
 test('gives the selected Arabic word more space than the reference', async ({
   page,
 }) => {
-  await page.goto('quran-vocabulary/?page=1')
+  await page.goto('quran-vocabulary-tracker/?page=1')
   await page.getByRole('button', { name: 'بِسۡمِ' }).click()
 
   const dialog = page.getByRole('dialog', { name: 'Word meaning' })
@@ -220,7 +220,7 @@ test('limits the word panel to the bottom half of the portrait screen', async ({
 }) => {
   const viewport = { width: 390, height: 844 }
   await page.setViewportSize(viewport)
-  await page.goto('quran-vocabulary/?page=19')
+  await page.goto('quran-vocabulary-tracker/?page=19')
 
   await page.getByRole('button', { name: 'وَٱلۡعَٰكِفِينَ' }).click()
 

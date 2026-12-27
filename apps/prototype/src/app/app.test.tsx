@@ -168,7 +168,7 @@ describe('Prototype navigation', () => {
         'mushaf/',
         'mushaf-explorer/',
         'quran/',
-        'quran-vocabulary/',
+        'quran-vocabulary-tracker/',
         'hifz-revision-planner/',
         'study-library/',
       ].map((path) => import.meta.env.BASE_URL + path),

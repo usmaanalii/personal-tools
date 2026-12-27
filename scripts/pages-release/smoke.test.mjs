@@ -326,7 +326,7 @@ test('blocks publication when the v3 verse route serves the v2 response', async 
 
 test('blocks a vocabulary release when the hosted learned-words route is absent', async () => {
   const fetchProbe = async (url) => {
-    if (!url.pathname.endsWith('/prototype-quran-vocabulary-learning')) {
+    if (!url.pathname.endsWith('/prototype-quran-vocabulary-tracker')) {
       return new Response(null, { status: 404 })
     }
 
@@ -342,7 +342,7 @@ test('blocks a vocabulary release when the hosted learned-words route is absent'
 
   await assert.rejects(
     verifyHostedFunction(
-      'prototype-quran-vocabulary-learning',
+      'prototype-quran-vocabulary-tracker',
       publicUrl,
       fetchProbe,
     ),

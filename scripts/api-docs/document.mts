@@ -46,7 +46,7 @@ export function buildOpenApiDocument(
               description: 'Shared account deletion',
             },
             {
-              name: 'Quran Vocabulary Learning',
+              name: 'Quran Vocabulary Tracker',
               description: 'Prototype-owned learned vocabulary',
             },
           ]

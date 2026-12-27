@@ -4,7 +4,7 @@ import { selectRelease } from '../../../../scripts/pages-release/policy.mjs'
 import { verificationPlan } from '../../../../scripts/release-shared/verification-inputs.mjs'
 
 for (const input of [
-  'apps/prototype/quran-vocabulary/design-history/word-targets/record.json',
+  'apps/prototype/quran-vocabulary-tracker/design-history/word-targets/record.json',
   'packages/ui/src/dialog/design-history/dialog-placement/evidence/baseline.png',
   'packages/ui/.storybook/design-history/records.mjs',
   'packages/ui/.storybook/main.ts',

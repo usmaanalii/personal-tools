@@ -6,7 +6,7 @@ import { expect, it, onTestFinished, vi } from 'vitest'
 import { server } from '../src/test-server'
 import { ReadingEdition } from '../src/app/reading-settings'
 import { renderAtPath } from '../src/app/test-utils/render-at-path'
-import { readerAuth } from '../quran-vocabulary/test-utils/vocabulary-learning'
+import { readerAuth } from '../quran-vocabulary-tracker/test-utils/vocabulary-learning'
 import {
   makePageOneResponse,
   makeRetainedPageOne,
@@ -450,10 +450,13 @@ it('shows a word on Vocabulary page 302 for a Foundation account', async () => {
     ),
   )
 
-  renderAtPath(`${import.meta.env.BASE_URL}quran-vocabulary/?page=${number}`, {
-    ...readerAuth,
-    reading: { load: async () => 'foundation-1441h', save: async () => {} },
-  })
+  renderAtPath(
+    `${import.meta.env.BASE_URL}quran-vocabulary-tracker/?page=${number}`,
+    {
+      ...readerAuth,
+      reading: { load: async () => 'foundation-1441h', save: async () => {} },
+    },
+  )
 
   expect(await screen.findByRole('button', { name: arabic })).toBeVisible()
 })

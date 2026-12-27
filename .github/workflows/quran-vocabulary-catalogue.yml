@@ -1,4 +1,4 @@
-name: Quran Vocabulary / Prepare private catalogue
+name: Quran Vocabulary Tracker / Prepare private catalogue
 
 on:
   workflow_dispatch:

@@ -29,7 +29,7 @@ test('anchors the wide menu under the Search Quran trigger', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 })
-  await page.goto('./quran-vocabulary/search/')
+  await page.goto('./quran-vocabulary-tracker/search/')
   const menu = page.getByRole('button', { name: 'Page menu' })
   const button = await menu.evaluate((el) => el.getBoundingClientRect())
 
@@ -87,11 +87,11 @@ test('fits the menu beside the first control or title on narrow pages', async ({
       page.getByRole('heading', { name: 'Hifz Revision Planner' }),
     ],
     [
-      'quran-vocabulary/search',
+      'quran-vocabulary-tracker/search',
       page.getByRole('link', { name: 'Back to reader' }),
     ],
     [
-      'quran-vocabulary/surahs',
+      'quran-vocabulary-tracker/surahs',
       page.getByRole('link', { name: 'Back to reader' }),
     ],
     ['study-library', page.getByRole('heading', { name: 'Study Library' })],

@@ -117,17 +117,20 @@ export default defineConfig({
         profile: resolve(appRoot, 'profile/index.html'),
         quranVocabularyLibrary: resolve(
           appRoot,
-          'quran-vocabulary/library/index.html',
+          'quran-vocabulary-tracker/library/index.html',
         ),
         quranVocabularySurahs: resolve(
           appRoot,
-          'quran-vocabulary/surahs/index.html',
+          'quran-vocabulary-tracker/surahs/index.html',
         ),
         quranVocabularySearch: resolve(
           appRoot,
-          'quran-vocabulary/search/index.html',
+          'quran-vocabulary-tracker/search/index.html',
         ),
-        quranVocabulary: resolve(appRoot, 'quran-vocabulary/index.html'),
+        quranVocabulary: resolve(
+          appRoot,
+          'quran-vocabulary-tracker/index.html',
+        ),
         quranDataCoverage: resolve(appRoot, 'quran-data-coverage/index.html'),
       },
     },
@@ -148,7 +151,7 @@ export default defineConfig({
             'quran-data-coverage/**/*.test.{ts,tsx}',
             'quran/**/*.test.{ts,tsx}',
             'hifz-revision-planner/**/*.test.{ts,tsx}',
-            'quran-vocabulary/**/*.test.{ts,tsx}',
+            'quran-vocabulary-tracker/**/*.test.{ts,tsx}',
             'study-library/**/*.test.{ts,tsx}',
           ],
           setupFiles: ['./src/test-setup.ts'],

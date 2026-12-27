@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { getLibraryOrigin } from '../../quran-vocabulary/library/library-origin'
+import { getLibraryOrigin } from '../../quran-vocabulary-tracker/library/library-origin'
 import {
   pageCount,
   qulPageSchema,

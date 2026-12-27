@@ -8,7 +8,7 @@ test('shows chapter links in Find while the reader stays on page 1', async ({
   await page.route('**/quran-reader/v3/chapters', (route) =>
     route.fulfill({ json: { items: chapters } }),
   )
-  await page.goto('quran-vocabulary/?page=1')
+  await page.goto('quran-vocabulary-tracker/?page=1')
   await page.getByRole('button', { name: 'Show controls' }).press('Enter')
 
   await page.getByRole('button', { name: 'Find', exact: true }).press('Enter')
@@ -17,7 +17,7 @@ test('shows chapter links in Find while the reader stays on page 1', async ({
   await expect(find.getByRole('link', { name: /Al-Baqarah/ })).toBeVisible({
     timeout: 3000,
   })
-  await expect(page).toHaveURL(/quran-vocabulary\/\?page=1/)
+  await expect(page).toHaveURL(/quran-vocabulary-tracker\/\?page=1/)
 })
 
 test('keeps the chapter query when switching between Browse and Search', async ({
@@ -26,7 +26,7 @@ test('keeps the chapter query when switching between Browse and Search', async (
   await page.route('**/quran-reader/v3/chapters', (route) =>
     route.fulfill({ json: { items: chapters } }),
   )
-  await page.goto('quran-vocabulary/?page=1')
+  await page.goto('quran-vocabulary-tracker/?page=1')
   await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   await page.getByRole('button', { name: 'Find', exact: true }).press('Enter')
   const find = page.getByRole('dialog', { name: 'Find' })
@@ -48,7 +48,7 @@ test('shows the chapter list on direct entry and reload', async ({ page }) => {
   await page.route('**/quran-reader/v3/chapters', (route) =>
     route.fulfill({ json: { items: chapters } }),
   )
-  await page.goto('quran-vocabulary/surahs/')
+  await page.goto('quran-vocabulary-tracker/surahs/')
   await expect(page.getByRole('link', { name: /Al-Fātiḥah/ })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('link', { name: /Al-Fātiḥah/ })).toBeVisible()
@@ -60,7 +60,7 @@ test('opens a chapter and returns to the list with browser Back', async ({
   await page.route('**/quran-reader/v3/chapters', (route) =>
     route.fulfill({ json: { items: chapters } }),
   )
-  await page.goto('quran-vocabulary/surahs/')
+  await page.goto('quran-vocabulary-tracker/surahs/')
   await page.getByRole('link', { name: /Al-Baqarah/ }).click()
   await expect(page.getByRole('region', { name: 'Page 2' })).toBeVisible()
   await page.goBack()
@@ -81,7 +81,7 @@ test('explains and marks a chapter beginning in the middle of a page', async ({
   await page.route('**/quran-reader/v3/chapters', (route) =>
     route.fulfill({ json: { items: [lastChapter] } }),
   )
-  await page.goto('quran-vocabulary/surahs/')
+  await page.goto('quran-vocabulary-tracker/surahs/')
 
   await page.getByRole('link', { name: /Al-Falaq/ }).click()
 
@@ -102,7 +102,7 @@ test('opens a chapter by keyboard at 320px with reduced motion', async ({
   await page.route('**/quran-reader/v3/chapters', (route) =>
     route.fulfill({ json: { items: chapters } }),
   )
-  await page.goto('quran-vocabulary/surahs/')
+  await page.goto('quran-vocabulary-tracker/surahs/')
   const search = page.getByRole('searchbox', { name: 'Search chapters' })
   await search.focus()
   await page.keyboard.type('baqarah')

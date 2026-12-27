@@ -1,6 +1,6 @@
-# Quran Vocabulary
+# Quran Vocabulary Tracker
 
-[Start Prototype](../../apps/prototype/README.md#development) and open `quran-vocabulary/` to read and look up words. The page is saved on this device. Learning and the [Vocabulary library](#review-saved-words) require sign-in and the [learning flag](#enable-learning).
+[Start Prototype](../../apps/prototype/README.md#development) and open `quran-vocabulary-tracker/` to read and look up words. The page is saved on this device. Learning and the [Vocabulary library](#review-saved-words) require sign-in and the [learning flag](#enable-learning).
 
 ## Read and find a passage
 
@@ -30,7 +30,7 @@ fails, choose **Back to reading** to stay on the same page. Refresh the page
 to try **Find** again.
 
 Open **Find**, then **Surahs**, to use the Arabic-first chapter list, or visit
-`/quran-vocabulary/surahs/`, to find a Surah by number, Arabic name or
+`/quran-vocabulary-tracker/surahs/`, to find a Surah by number, Arabic name or
 transliteration. Selecting a chapter opens its QUL page and highlights its
 first word. Browser Back returns to the chapter list. Chapter browsing uses the
 Quran reader's chapter service and retries if that request fails.
@@ -38,7 +38,7 @@ Quran reader's chapter service and retries if that request fails.
 Open **Search Quran** in Find or from the word panel to find Arabic or
 English text or enter a reference such as `1:3`. A result opens its QUL page and
 marks the aayah’s number. **Back to results** and browser Back restore the in-reader query and focus the chosen result.
-The direct `/quran-vocabulary/search/` route supports shareable search addresses.
+The direct `/quran-vocabulary-tracker/search/` route supports shareable search addresses.
 Both use the Quran reader service and show its coverage and retry states.
 
 ## Learn a word
@@ -61,7 +61,7 @@ when no words can be verified or the status request fails.
 ## Review saved words
 
 Open **Vocabulary** from the reading controls, or visit
-`/quran-vocabulary/library/` under the Prototype base path. The library counts
+`/quran-vocabulary-tracker/library/` under the Prototype base path. The library counts
 learned identities and shows each word with the English meaning at its original
 occurrence. Use **Load more words** to continue through the current view. Open
 the origin link to see that word in the QUL reader. This visit leaves your saved
@@ -108,4 +108,4 @@ Use [Profile → Reading](accounts.md#reading-preference) to change editions. Vo
 
 When regenerating assets, update the [1421H index](../../apps/prototype/src/features/mushaf/qul-page-starts.json) or [1405H index](../../apps/prototype/src/features/mushaf/qul-1405h-page-starts.json) with the first word reference on each page in order.
 
-Use **Prototypes / Quran vocabulary** in Storybook to check layouts, settings, navigation, sign-in and learning with sample data.
+Use **Prototypes / Quran Vocabulary Tracker** in Storybook to check layouts, settings, navigation, sign-in and learning with sample data.

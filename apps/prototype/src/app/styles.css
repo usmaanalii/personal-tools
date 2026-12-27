@@ -1,12 +1,12 @@
 @import "@scratch-pages/ui/styles.css";
 @import "../../hifz-revision-planner/recitation-book.css";
-@import "../../quran-vocabulary/vocabulary-type.css";
+@import "../../quran-vocabulary-tracker/vocabulary-type.css";
 @source "../";
 @source "../../mushaf";
 @source "../../mushaf-explorer";
 @source "../../quran-data-coverage";
 @source "../../quran";
-@source "../../quran-vocabulary";
+@source "../../quran-vocabulary-tracker";
 @source "../../study-library";
 @source "../../hifz-revision-planner";
 @source not "../../**/*.stories.*";

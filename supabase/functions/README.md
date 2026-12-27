@@ -2,12 +2,12 @@
 
 Use this workspace to change an API operation, test a handler or prepare a backend release. Run commands from the repository root with Node 24 and the [workspace dependencies](../../README.md#run-locally).
 
-| Function                              | Access                                                               | Setup                                                                                            |
-| ------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `quran-reader`                        | Public. Only the chapter catalogue allows server GET without Origin. | [Content, search, dictionaries and coverage](quran-reader/README.md)                             |
-| `quran-com-mushaf`                    | Public numbered pages from allowed origins                           | [Publish and refresh an edition](../../docs/operations/mushaf.md)                                |
-| `prototype-quran-vocabulary-learning` | Verified non-anonymous session                                       | [Learning records and private catalogue](../../docs/architecture/quran-vocabulary-identities.md) |
-| `account-deletion`                    | Gateway JWT check and active session                                 | [Callbacks, proof and recovery](../../docs/operations/account-deletion.md)                       |
+| Function                             | Access                                                               | Setup                                                                                            |
+| ------------------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `quran-reader`                       | Public. Only the chapter catalogue allows server GET without Origin. | [Content, search, dictionaries and coverage](quran-reader/README.md)                             |
+| `quran-com-mushaf`                   | Public numbered pages from allowed origins                           | [Publish and refresh an edition](../../docs/operations/mushaf.md)                                |
+| `prototype-quran-vocabulary-tracker` | Verified non-anonymous session                                       | [Learning records and private catalogue](../../docs/architecture/quran-vocabulary-identities.md) |
+| `account-deletion`                   | Gateway JWT check and active session                                 | [Callbacks, proof and recovery](../../docs/operations/account-deletion.md)                       |
 
 See [contracts](../../docs/architecture/edge-function-contracts.md) for route behaviour and [shared schemas](../../packages/api-contracts/README.md) for browser and Deno imports.
 
@@ -93,7 +93,7 @@ On the server, [createReaderHandler](quran-reader/reader-http.ts) takes an origi
 
 For a single word, [word composition](quran-reader/word-composition.ts) accepts a word reader and optional morphology and dictionary readers. Each dictionary supplies only its [page operation](quran-reader/dictionary-pages.ts). The HTTP handler wires the same sources into standalone reads. A word reader has no dependency on dictionary coverage indexes.
 
-For personal learning, the [endpoint](prototype-quran-vocabulary-learning/endpoint.ts) verifies the session before it binds the account to [storage](prototype-quran-vocabulary-learning/storage.ts). Reads use the caller’s credentials. Only learn, remove and undo use the service role for writes. The [learning operations](prototype-quran-vocabulary-learning/learning.ts) take occurrences and removal receipts. Keep bearer tokens and database column names in the adapters.
+For personal learning, the [endpoint](prototype-quran-vocabulary-tracker/endpoint.ts) verifies the session before it binds the account to [storage](prototype-quran-vocabulary-tracker/storage.ts). Reads use the caller’s credentials. Only learn, remove and undo use the service role for writes. The [learning operations](prototype-quran-vocabulary-tracker/learning.ts) take occurrences and removal receipts. Keep bearer tokens and database column names in the adapters.
 
 Learning gives authentication, storage reads and translation lookup one eight-second budget per request. A shared vocabulary index load has its own eight-second budget. A caller can stop waiting without cancelling another caller’s load. Cancellation before a write prevents dispatch. Once storage has received the request, wait for the receipt and reconcile an uncertain result before retrying.
 

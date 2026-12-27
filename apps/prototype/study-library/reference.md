@@ -179,7 +179,7 @@ Screenshots can expose private notes and account details. Keep future trials loc
 
 ## Reader and learned words
 
-The [Reader](../quran/README.md#open-a-study-question) opens questions from confirmed aayahs and inclusive ranges. The [Vocabulary list](../quran-vocabulary/README.md#link-a-question-to-a-learned-word) matches the original QUL occurrence, including additional captured locations. Neither spelling nor a matching position in another edition proves an exact match.
+The [Reader](../quran/README.md#open-a-study-question) opens questions from confirmed aayahs and inclusive ranges. The [Vocabulary list](../quran-vocabulary-tracker/README.md#link-a-question-to-a-learned-word) matches the original QUL occurrence, including additional captured locations. Neither spelling nor a matching position in another edition proves an exact match.
 
 Apply the [word link migration](../../../supabase/migrations/20261226113500_study_word_links.sql) before publishing the Vocabulary change. Its Data API table, `prototype_study_word_links`, accepts an owned question ID and the occurrence of an active learned word for that account. The Vocabulary dialog requests the links with the questions and deletes a link by its own ID. Neither action changes the saved passage or learning record. Removing a question cascades to its manual links. Restoring the question alone does not restore those links.
 

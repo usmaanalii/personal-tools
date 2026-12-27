@@ -14,7 +14,7 @@ test('restores vocabulary filters after reload and opens the saved word by keybo
     'library-fixture',
   )
   await page.route(
-    '**/functions/v1/prototype-quran-vocabulary-learning/v1/me/learned-words**',
+    '**/functions/v1/prototype-quran-vocabulary-tracker/v1/me/learned-words**',
     async (route) => {
       const request = route.request()
       const headers = { 'access-control-allow-origin': '*' }
@@ -74,7 +74,7 @@ test('restores vocabulary filters after reload and opens the saved word by keybo
     },
   )
 
-  await page.goto('quran-vocabulary/?page=19')
+  await page.goto('quran-vocabulary-tracker/?page=19')
   await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   await page.getByRole('link', { name: 'Vocabulary' }).press('Enter')
   await page.getByRole('link', { name: 'Sign in' }).click()

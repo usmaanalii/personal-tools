@@ -337,7 +337,7 @@ test('a Reader dependency update leaves personal Learning out of the release', a
   const config = readFileSync('supabase/config.toml', 'utf8')
   const files = [
     readerEntrypoint,
-    'supabase/functions/prototype-quran-vocabulary-learning/index.ts',
+    'supabase/functions/prototype-quran-vocabulary-tracker/index.ts',
   ]
 
   const plan = await selectFunctionChanges(

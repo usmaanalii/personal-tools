@@ -10,7 +10,7 @@ test.describe('touch navigation', () => {
   test('opens the reading controls beside a word at the left page edge', async ({
     page,
   }) => {
-    await page.goto('quran-vocabulary/?page=19')
+    await page.goto('quran-vocabulary-tracker/?page=19')
     await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
 
     await page.touchscreen.tap(3, 422)
@@ -24,7 +24,7 @@ test.describe('touch navigation', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 667, height: 375 })
-    await page.goto('quran-vocabulary/?page=19')
+    await page.goto('quran-vocabulary-tracker/?page=19')
     const mushaf = page.getByRole('region', { name: 'Page 19' })
     await expect(mushaf.getByRole('button').first()).toBeVisible()
     await page.getByRole('main').tap({ position: { x: 3, y: 190 } })
@@ -38,7 +38,7 @@ test.describe('touch navigation', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 844, height: 390 })
-    await page.goto('quran-vocabulary/?page=19')
+    await page.goto('quran-vocabulary-tracker/?page=19')
     const reading = page.getByRole('region', { name: 'Page 19' })
     await page.getByRole('button', { name: 'Dismiss word lookup hint' }).tap()
     await expect(reading.getByRole('button').first()).toBeVisible()
@@ -72,7 +72,7 @@ test.describe('touch navigation', () => {
   test('turns a page by touch and still opens a word by tapping', async ({
     page,
   }) => {
-    await page.goto('quran-vocabulary/?page=1')
+    await page.goto('quran-vocabulary-tracker/?page=1')
     const firstPage = page.getByRole('region', { name: 'Page 1' })
 
     await expect(firstPage).toBeVisible()

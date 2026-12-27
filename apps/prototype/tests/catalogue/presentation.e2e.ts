@@ -46,7 +46,7 @@ test('fits all six 44px reader controls on one row at 320px', async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto(
-    'iframe.html?id=prototypes-quran-vocabulary-focused-reader--controls-open&viewMode=story',
+    'iframe.html?id=prototypes-quran-vocabulary-tracker-focused-reader--controls-open&viewMode=story',
   )
   const navigation = page.getByRole('navigation', { name: 'Page navigation' })
   await expect(

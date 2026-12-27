@@ -64,7 +64,7 @@ export async function verifyHostedFunction(
     passedChecks.push(label)
   }
 
-  if (slug === 'prototype-quran-vocabulary-learning') {
+  if (slug === 'prototype-quran-vocabulary-tracker') {
     await check('Retired vocabulary root', '', {
       method: 'POST',
       status: 404,

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
 test('shows Search Quran on direct entry and reload', async ({ page }) => {
-  const response = await page.goto('quran-vocabulary/search/')
+  const response = await page.goto('quran-vocabulary-tracker/search/')
 
   expect(response?.status()).toBe(200)
   await expect(
@@ -15,7 +15,7 @@ test('shows Search Quran on direct entry and reload', async ({ page }) => {
 })
 
 test('returns from Find to the word panel on cancel', async ({ page }) => {
-  await page.goto('quran-vocabulary/?page=1')
+  await page.goto('quran-vocabulary-tracker/?page=1')
   const word = page.getByRole('button', { name: 'بِسۡمِ' })
   await word.click()
   const details = page.getByRole('dialog', { name: 'Word meaning' })
@@ -39,7 +39,7 @@ test('returns from Find to the word panel on cancel', async ({ page }) => {
 test('returns to the reader search button on cancelling Find', async ({
   page,
 }) => {
-  await page.goto('quran-vocabulary/?page=19')
+  await page.goto('quran-vocabulary-tracker/?page=19')
   await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   const search = page.getByRole('button', { name: 'Find', exact: true })
 
@@ -93,7 +93,7 @@ test('returns to the same Find results after opening an aayah', async ({
       },
     })
   })
-  await page.goto('quran-vocabulary/?page=1')
+  await page.goto('quran-vocabulary-tracker/?page=1')
   await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   await page.getByRole('button', { name: 'Find', exact: true }).click()
   const find = page.getByRole('dialog', { name: 'Find' })
@@ -123,7 +123,7 @@ test('keeps Find within the visible screen when the viewport shrinks', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('quran-vocabulary/?page=1')
+  await page.goto('quran-vocabulary-tracker/?page=1')
   const visibleHeight = 220
   await page.evaluate((height) => {
     const viewport = window.visualViewport
@@ -151,7 +151,7 @@ test('brings the start of a linked aayah into view in landscape', async ({
 }) => {
   await page.setViewportSize({ width: 844, height: 390 })
 
-  await page.goto('quran-vocabulary/?page=19&ayah=2%3A126')
+  await page.goto('quran-vocabulary-tracker/?page=19&ayah=2%3A126')
 
   const mushaf = page.getByRole('region', { name: 'Page 19' })
   await expect(
@@ -197,7 +197,7 @@ test('opens a search result on its page using the keyboard', async ({
       },
     }),
   )
-  await page.goto('quran-vocabulary/search/')
+  await page.goto('quran-vocabulary-tracker/search/')
   const input = page.getByRole('textbox', { name: 'Search the Quran' })
   await input.fill('رحمة')
   await expect(input).toHaveCSS('direction', 'rtl')
@@ -222,7 +222,7 @@ test('fits Search Quran within the viewport and passes axe with reduced motion',
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('quran-vocabulary/search/')
+  await page.goto('quran-vocabulary-tracker/search/')
   await expect(
     page.getByRole('textbox', { name: 'Search the Quran' }),
   ).toBeVisible()
@@ -260,7 +260,7 @@ test('focuses Search Quran after a keyboard retry loads the chapters', async ({
     (route) => route.fulfill({ status: 503 }),
     { times: 1 },
   )
-  await page.goto('quran-vocabulary/search/')
+  await page.goto('quran-vocabulary-tracker/search/')
   const retry = page.getByRole('button', { name: 'Retry chapters' })
   await retry.focus()
 
