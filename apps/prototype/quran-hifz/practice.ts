@@ -42,7 +42,7 @@ export function scoreMarks(marks: readonly CurrentMark[]) {
   const runs = starts.map((start, index) => {
     const words = sorted.slice(start, starts[index + 1])
 
-    return words.reduce(
+    const strongest = words.reduce(
       (best, { history }) => {
         if (!history || weights[history] <= best.weight) return best
 
@@ -50,15 +50,35 @@ export function scoreMarks(marks: readonly CurrentMark[]) {
       },
       { colour: 'New', weight: 1 },
     )
+
+    return { ...strongest, words }
   })
 
   return {
+    events: runs,
     mistakes: runs.length,
     score: runs.reduce((total, run) => total + run.weight, 0),
     reason: runs
       .map(({ colour, weight }) => `${colour} ×${weight}`)
       .join(' + '),
   }
+}
+
+export function getPracticeResult(
+  page: BookPage,
+  read: BookPage['completions'][number],
+) {
+  const { score, reason } = read.marks?.length
+    ? scoreMarks(read.marks)
+    : { score: read.mistakes, reason: 'Manual count' }
+  const count = read.repetitions ?? 0
+  const due = score >= 3
+  const superseded =
+    due &&
+    count < 3 &&
+    page.completions.some((other) => other.scheduled_date > read.scheduled_date)
+
+  return { score, reason, count, due, superseded }
 }
 
 export function getPracticeDeadline(

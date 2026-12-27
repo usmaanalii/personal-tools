@@ -5,7 +5,7 @@ import type { CurrentMark } from './practice'
 import { type BookPage, describePage, pageKey, entry } from './enrolment'
 import type { CompletionSave } from './recitations'
 import { detail, primaryButton, subheading } from './recitation-styles'
-import { scoreMarks, getPracticeDeadline } from './practice'
+import { getPracticeResult, getPracticeDeadline } from './practice'
 import { getToday } from './schedule'
 
 function PracticePassages({
@@ -70,17 +70,12 @@ export function ReadingResults({
       <h3 className={subheading}>Reading results</h3>
 
       {results.map(({ page, read }) => {
-        const { score, reason } = read.marks?.length
-          ? scoreMarks(read.marks)
-          : { score: read.mistakes, reason: 'Manual count' }
-        const due = score >= 3
-        const count = read.repetitions ?? 0
+        const { score, reason, due, count, superseded } = getPracticeResult(
+          page,
+          read,
+        )
         const deadline = getPracticeDeadline(page, read)
-        const incomplete =
-          getToday() > deadline ||
-          page.completions.some(
-            (other) => other.scheduled_date > read.scheduled_date,
-          )
+        const incomplete = getToday() > deadline || superseded
         const failed =
           save.isError &&
           save.variables.scheduled_date === read.scheduled_date &&

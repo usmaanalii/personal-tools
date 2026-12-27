@@ -190,6 +190,56 @@ test('shows the 22 December completion in both views after reloading in Tokyo', 
   expect(await ledger.evaluate((element) => element.scrollLeft)).toBe(position)
 })
 
+test('returns focus and scroll position to the passage after scrolling through mistake history', async ({
+  page,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 320, height: 480 })
+  await page.clock.setFixedTime(new Date('2026-12-26T12:00:00'))
+  await mockGoogleSignIn(
+    page,
+    new URL('quran/', baseURL).href,
+    'history-fixture',
+  )
+  const passage = buildBookPage({
+    completions: [21, 22, 23, 24, 25].map((day) => ({
+      scheduled_date: `2026-12-${day}`,
+      completed_date: `2026-12-${day}`,
+      mistakes: 1,
+      marks: [{ ref: '2:2:1', kind: 'Peek', history: 'Yellow' }],
+    })),
+  })
+
+  await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
+    route.fulfill({ headers: bookHeaders, json: [passage] }),
+  )
+
+  await openSignedInBook(page)
+  const trigger = page.getByRole('button', { name: 'Mistake history' })
+  await trigger.focus()
+  await page.evaluate(() => document.fonts.ready)
+  const position = await page.evaluate(() => window.scrollY)
+  expect(position).toBeGreaterThan(0)
+
+  await trigger.press('Enter')
+  const history = page.getByRole('dialog', { name: 'Mistake history' })
+  await history.getByText('Scheduled 2026-12-21').scrollIntoViewIfNeeded()
+
+  expect(await history.evaluate((node) => node.scrollTop)).toBeGreaterThan(0)
+  expect(
+    await history.evaluate((node) => node.scrollWidth - node.clientWidth),
+  ).toBe(0)
+  expect(
+    (await new AxeBuilder({ page }).include('[role="dialog"]').analyze())
+      .violations,
+  ).toEqual([])
+
+  await page.keyboard.press('Escape')
+
+  await expect(trigger).toBeFocused()
+  expect(await page.evaluate(() => window.scrollY)).toBe(position)
+})
+
 test('hides the manual count when the word editor opens in the built ledger', async ({
   page,
   baseURL,

@@ -41,9 +41,8 @@ export function openBook(
     http.get(getQulAssetUrl('p2.json'), () => HttpResponse.json(pageTwo)),
   )
 
-  return {
-    user: userEvent.setup(),
-    ...render(
+  function signedInBook(id: string, token: string) {
+    return (
       <App
         auth={{
           ...(edition && {
@@ -52,16 +51,25 @@ export function openBook(
           observeSession(listener) {
             listener({
               status: 'authenticated',
-              identity: { id: account, label: 'Learner' },
+              identity: { id, label: 'Learner' },
             })
 
             return () => {}
           },
-          getAccountAccessToken: async () => 'learner-token',
+          getAccountAccessToken: async () => token,
           signIn: async () => {},
           signOut: async () => {},
         }}
-      />,
-    ),
+      />
+    )
+  }
+
+  const book = render(signedInBook(account, 'learner-token'))
+
+  return {
+    user: userEvent.setup(),
+    ...book,
+    switchAccount: (id: string, token: string) =>
+      book.rerender(signedInBook(id, token)),
   }
 }

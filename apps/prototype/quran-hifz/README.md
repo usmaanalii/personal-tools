@@ -81,6 +81,14 @@ The image stays on your device. Confirming, cancelling, leaving Today or choosin
 
 ![Page 291 above the editable marks, with two events for 17:92](screenshots/screenshot-review.png)
 
+## Review mistakes by aayah
+
+1. Sign in and select a page number in **Today**. Check the passage and start date below the calendar, then tap **Mistake history**. An empty history means you haven’t confirmed a reading for that passage yet.
+2. Compare events with sessions. Two events in one session happened during one reading. Two sessions mean you marked the same aayah in separate readings, even if you finished both on the same day.
+3. Find the completion date, then check the scheduled date. Each numbered event lists its words and categories. Tarteel history can raise the score of a marked word. A background highlight alone adds no event. Manual counts appear under **Unassigned**.
+4. Check the score for the aayah and the whole session. **Superseded** means you completed a later scheduled reading before finishing all three repetitions. The history keeps the repetitions you finished.
+5. Tap **Close mistake history** or press Escape to return to the same place in **Today**.
+
 ## Log extra practice
 
 1. Under **Reading results**, check why practice is due. A score of 3 or more gives you three repetitions. If you entered only a count, practise the whole assignment.

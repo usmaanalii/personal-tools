@@ -87,7 +87,7 @@ it('withholds confirmation during decoding and restores manual word entry after 
   expect(form.getByRole('button', { name: /Complete/ })).toBeEnabled()
 })
 
-it('saves eight corrected events on page 291 and limits practice to the assigned 17:90–95', async () => {
+it('saves eight corrected events, shows two for 17:92 in history and limits practice to 17:90–95', async () => {
   const today = '2026-12-21'
   const page = buildBookPage({
     page: 291,
@@ -173,6 +173,18 @@ it('saves eight corrected events on page 291 and limits practice to the assigned
       ]),
     }),
   ])
+
+  await user.click(screen.getByRole('button', { name: 'Mistake history' }))
+
+  const history = within(screen.getByRole('dialog'))
+  const corrected = within(history.getByRole('region', { name: '17:92' }))
+  expect(corrected.getByText('2 events · 1 session')).toBeVisible()
+  expect(corrected.getByText('2 events · Score 3')).toBeVisible()
+  expect(
+    corrected.getByText('17:92:3 · Peek · Tarteel history: Red'),
+  ).toBeVisible()
+  expect(history.getAllByRole('listitem')).toHaveLength(8)
+  expect(history.queryByRole('img')).toBeNull()
 })
 
 it('shows unweighted manual scores and offers three same-day whole-passage repetitions only at three or more', async () => {

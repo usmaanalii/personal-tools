@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { PassageHistory } from '../passage-history'
 import {
   type BookPage,
   describePage,
@@ -228,6 +229,8 @@ export function WeeklyCalendar({
         </p>
 
         {due && <p className={meta}>Next due · {due.date}</p>}
+
+        <PassageHistory page={selected} />
       </section>
 
       <Recitations
