@@ -25,7 +25,7 @@
 - Build each directly addressable route as a separate Vite HTML entry point and list it in `vite.config.ts` under `build.rollupOptions.input`. GitHub Pages serves static files without SPA route fallback, so a client-side route alone is not enough for direct links or refreshes.
 - Verify each route by opening its URL directly and refreshing it in Playwright.
 - When verifying that server-only code stays out of Prototype, inspect the production Vite module graph and emitted chunks with the optional Pages routes enabled. Include lazy imports and check for Edge Function modules and server runtime externals.
-- Use one Mushaf Reader page with Tarteel / QUL and Quran.com source options. Preserve each source’s own data and font pairing.
+- Keep edition selection and naming exclusively in Profile → Reading. All prototypes must use the account’s saved preference, defaulting to QUL 1405H for guests and accounts without a saved choice. Preserve each edition’s data and font pairing and the original locations of saved records.
 
 ## Test allocation
 
