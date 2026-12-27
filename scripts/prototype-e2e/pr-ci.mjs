@@ -4,6 +4,7 @@ import {
   reportComparison,
 } from '../release-shared/comparison.mjs'
 import { verificationPlan } from '../release-shared/verification-inputs.mjs'
+import { reportPrototypeTests } from '../release-shared/prototype-tests.mjs'
 
 const env = process.env
 const base = env.PULL_REQUEST_BASE_SHA
@@ -25,3 +26,5 @@ for (const task of ['prototype', 'functions', 'pages', 'database']) {
     summary: env.GITHUB_STEP_SUMMARY,
   })
 }
+
+if (tasks.has('prototype')) reportPrototypeTests(paths, env.GITHUB_STEP_SUMMARY)

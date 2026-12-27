@@ -479,6 +479,30 @@ function configureReleaseTarget({ cwd, git }) {
   return { slug, entrypoint }
 }
 
+test('the push preview uses the verified browser baseline and leaves the browser job selected', (t) => {
+  const { cwd, git } = buildSelectionRepository(t)
+  configureReleaseTarget({ cwd, git })
+  const verifiedSha = git('rev-parse', 'HEAD')
+  const directory = join(cwd, 'apps/prototype/quran-hifz')
+  mkdirSync(directory, { recursive: true })
+  writeFileSync(join(directory, 'calendar.test.tsx'), 'Calendar test\n')
+  git('add', '.')
+  git('commit', '-m', 'Check calendar navigation')
+  const sha = git('rev-parse', 'HEAD')
+
+  const { selection, summary } = getProductionSelection({
+    cwd,
+    sha,
+    verifiedSha,
+    event: 'push',
+  })
+
+  assert.equal(selection.get('browser'), 'true')
+  assert.equal(selection.get('verify_prototype'), 'true')
+  assert.match(summary, /Preview only.*quran-hifz\n/)
+  assert.match(summary, /Vitest: 1 of 1 files/)
+})
+
 test('a superseded push selects verification and skips both releases', (t) => {
   const { cwd, git } = buildSelectionRepository(t)
   configureReleaseTarget({ cwd, git })
@@ -567,17 +591,26 @@ test('a revert and documentation push after a failed backend release select back
   assert.equal(selection.get('verify_pages'), 'false')
 })
 
-function getPullRequestSelection(t, paths, { baseOverride } = {}) {
+function writeSelectionFiles(cwd, paths, content) {
+  for (const path of paths) {
+    const file = join(cwd, path)
+
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, content)
+  }
+}
+
+function getPullRequestReport(t, paths, { baseOverride, existing = [] } = {}) {
   const { cwd, git } = buildSelectionRepository(t)
   const githubOutput = join(cwd, 'output')
+  const summary = join(cwd, 'summary')
+
+  writeSelectionFiles(cwd, existing, 'Existing test\n')
+  git('add', '.')
   git('commit', '--allow-empty', '-m', 'PR base')
   const base = git('rev-parse', 'HEAD')
   git('switch', '-c', 'feature')
-  for (const path of paths) {
-    const file = join(cwd, path)
-    mkdirSync(dirname(file), { recursive: true })
-    writeFileSync(file, 'Changed in the PR\n')
-  }
+  writeSelectionFiles(cwd, paths, 'Changed in the PR\n')
 
   git('add', '.')
   git('commit', '-m', 'PR changes')
@@ -598,6 +631,7 @@ function getPullRequestSelection(t, paths, { baseOverride } = {}) {
         GITHUB_REF: 'refs/pull/1/merge',
         GITHUB_SHA: sha,
         GITHUB_OUTPUT: githubOutput,
+        GITHUB_STEP_SUMMARY: summary,
         PULL_REQUEST_BASE_SHA: baseOverride ?? base,
       },
     },
@@ -605,8 +639,43 @@ function getPullRequestSelection(t, paths, { baseOverride } = {}) {
 
   assert.equal(result.status, 0, result.stderr)
 
-  return readFileSync(githubOutput, 'utf8')
+  return {
+    output: readFileSync(githubOutput, 'utf8'),
+    report: readFileSync(summary, 'utf8'),
+  }
 }
+
+function getPullRequestSelection(t, paths, options) {
+  return getPullRequestReport(t, paths, options).output
+}
+
+test('the PR preview lists narrower suites while keeping Prototype and Pages selected', (t) => {
+  const { output, report } = getPullRequestReport(
+    t,
+    [
+      'apps/prototype/study-library/study-related.test.tsx',
+      'apps/prototype/tests/prototypes/quran/study-mistakes.e2e.ts',
+    ],
+    {
+      existing: [
+        'apps/prototype/quran/linked-questions.test.tsx',
+        'apps/prototype/tests/prototypes/quran/dictionary-browser.e2e.ts',
+      ],
+    },
+  )
+
+  assert.equal(
+    output,
+    'prototype=true\nfunctions=false\npages=true\ndatabase=false\n',
+  )
+  assert.match(report, /Preview only.*study-library/)
+  assert.match(report, /Vitest: 1 of 2 files/)
+  assert.match(report, /Playwright: 1 of 2 files/)
+  assert.match(
+    report,
+    /Would skip[\s\S]*linked-questions\.test\.tsx[\s\S]*dictionary-browser\.e2e\.ts/,
+  )
+})
 
 test('the PR selector reports a Next-only pull request as unaffected', (t) => {
   const output = getPullRequestSelection(t, [

@@ -29,6 +29,16 @@ A job-level `if` without a status function implicitly requires `success()`. A sk
 
 To verify a change to PR cancellation, open two draft PRs that exercise the changed workflow. Wait until both have selected jobs running, then push a new commit to one PR. Confirm that its older run is cancelled and that its newest run and the unrelated PR both pass their required checks.
 
+## Preview affected Prototype tests
+
+When PR or main verification selects Prototype browser journeys, open the **selection** job summary. **Prototype test collections** shows the proposed scope, file counts and files that would be skipped. CI still runs the full selected suites. The preview uses the same comparison as verification and leaves release decisions alone.
+
+The [collection rules](../../scripts/release-shared/prototype-tests.mjs) group Vitest files by route and map Playwright specs to the routes they exercise. Shared Study and Mushaf changes include their consumers. Each subset keeps shared Vitest tests under `src`, infrastructure tests and browser authentication. Pages, catalogue and deployment checks remain separate.
+
+When a journey crosses routes, list every affected route in its entry. Check shared imports when moving code between routes. Global inputs, missing comparisons, deleted inputs and unassigned tests keep the full suites. Run `node --test scripts/prototype-e2e/collections.test.mjs` and `pnpm test:release:pages` after editing the rules.
+
+Before enabling skips, compare proposed omissions against full-run failures and review changes to shared code and cross-route navigation. Check that the inventory still matches `vitest list --filesOnly` and `playwright test --list` in `apps/prototype`.
+
 ## Shared release setup
 
 The [setup action](../actions/setup-release-node/action.yml) reads pnpm from the root manifest. Select the job's Node version and install scope. Function-only jobs include root OpenAPI tools, the function workspace and its dependencies. The pnpm store key includes OS, architecture, runtime, scope, configuration and lockfile. Frozen installation always runs. Advance the key prefix for a cold install.

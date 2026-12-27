@@ -1,0 +1,171 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { getPrototypeTests } from '../release-shared/prototype-tests.mjs'
+
+const study = 'apps/prototype/study-library/questions/use-question-draft.ts'
+const studyTest = 'apps/prototype/study-library/study-related.test.tsx'
+const readerTest = 'apps/prototype/quran/linked-questions.test.tsx'
+const shared = 'apps/prototype/src/app/app.test.tsx'
+const infrastructure =
+  'apps/prototype/tests/infrastructure/static-server.test.ts'
+const browser = 'apps/prototype/tests/prototypes/quran/'
+const mistakes = `${browser}study-mistakes.e2e.ts`
+const dictionary = `${browser}dictionary-browser.e2e.ts`
+
+test('a Study Library change keeps its own tests, shared checks and the study journey under Quran', () => {
+  const files = [
+    study,
+    studyTest,
+    readerTest,
+    shared,
+    infrastructure,
+    mistakes,
+    dictionary,
+  ]
+
+  const plan = getPrototypeTests([study], files)
+
+  assert.deepEqual(plan.collections, ['study-library'])
+  assert.deepEqual(plan.vitest, [studyTest, shared, infrastructure])
+  assert.deepEqual(plan.browser, [mistakes])
+})
+
+test('shared study code and another route combine consumers once and exclude deployment and Pages checks', () => {
+  const feature = 'apps/prototype/src/features/study/study-passages.ts'
+  const coverage = 'apps/prototype/quran-data-coverage/index.ts'
+  const vocabulary = `${browser}vocabulary.e2e.ts`
+  const files = [
+    feature,
+    study,
+    coverage,
+    readerTest,
+    studyTest,
+    mistakes,
+    dictionary,
+    vocabulary,
+    `${browser}recitation-calendar.e2e.ts`,
+    `${browser}reader-deployment.e2e.ts`,
+    'apps/prototype/tests/pages/catalogue.e2e.ts',
+    'apps/prototype/mushaf/search.test.ts',
+  ]
+
+  const plan = getPrototypeTests([feature, study, coverage], files)
+
+  assert.deepEqual(plan.collections, [
+    'quran',
+    'quran-data-coverage',
+    'quran-vocabulary',
+    'study-library',
+  ])
+  assert.deepEqual(plan.vitest, [readerTest, studyTest])
+  assert.deepEqual(plan.browser, [mistakes, dictionary, vocabulary])
+})
+
+test('unavailable comparisons, removed paths, shared helpers and unknown inputs keep both full suites', () => {
+  const helper = 'apps/prototype/study-library/test-utils/study-editions.ts'
+  const files = [study, helper, studyTest, readerTest, mistakes, dictionary]
+
+  for (const paths of [
+    null,
+    [],
+    [study, 'packages/ui/button.tsx'],
+    [study, helper],
+    ['apps/prototype/quran/removed.ts'],
+  ]) {
+    const plan = getPrototypeTests(paths, files)
+
+    assert.ok(plan.reason)
+    assert.deepEqual(plan.vitest, [studyTest, readerTest])
+    assert.deepEqual(plan.browser, [mistakes, dictionary])
+  }
+})
+
+test('an unassigned test anywhere in either suite prevents narrowing', () => {
+  for (const path of [
+    `${browser}new-route.e2e.ts`,
+    'apps/prototype/new-route/search.test.tsx',
+  ]) {
+    const files = [study, readerTest, dictionary, path]
+
+    const plan = getPrototypeTests([study], files)
+
+    assert.equal(plan.reason, 'Unassigned test file.')
+    assert.ok(plan.browser.includes(dictionary))
+    assert.ok(plan.vitest.includes(readerTest))
+    assert.ok([...plan.browser, ...plan.vitest].includes(path))
+  }
+})
+
+test('a Mushaf change keeps both cross-route journeys and authentication without Reader-only specs', () => {
+  const layout = 'apps/prototype/mushaf/mushaf-reader.tsx'
+  const auth = `${browser}reader-auth.e2e.ts`
+  const calendar = `${browser}recitation-calendar.e2e.ts`
+  const vocabulary = `${browser}vocabulary-layout.e2e.ts`
+  const files = [layout, auth, calendar, vocabulary, dictionary, mistakes]
+
+  const plan = getPrototypeTests([layout], files)
+
+  assert.deepEqual(plan.browser, [auth, calendar, vocabulary])
+})
+
+test('a study change keeps authentication and study journeys and excludes Reader tests', () => {
+  const auth = `${browser}reader-auth.e2e.ts`
+  const files = [study, studyTest, readerTest, auth, dictionary, mistakes]
+
+  const plan = getPrototypeTests([study], files)
+
+  assert.equal(plan.reason, undefined)
+  assert.deepEqual(plan.browser, [auth, mistakes])
+  assert.ok(plan.vitest.includes(studyTest))
+  assert.ok(!plan.vitest.includes(readerTest))
+})
+
+test('shared Mushaf features include indirect Reader use through study and exclude the coverage route', () => {
+  const edition = 'apps/prototype/src/features/mushaf/edition-source.ts'
+  const files = [edition, readerTest, mistakes]
+
+  const plan = getPrototypeTests([edition], files)
+
+  assert.deepEqual(plan.collections, [
+    'mushaf',
+    'quran',
+    'quran-hifz',
+    'quran-vocabulary',
+    'study-library',
+  ])
+  assert.ok(plan.vitest.includes(readerTest))
+  assert.ok(plan.browser.includes(mistakes))
+})
+
+test('route modules imported by the application shell keep the full suite', () => {
+  for (const module of [
+    'quran-vocabulary/paths.ts',
+    'quran-vocabulary/vocabulary-sign-in.tsx',
+    'quran-vocabulary/vocabulary-sign-in-context.tsx',
+    'quran/reader-loading.tsx',
+    'src/features/mushaf/mushaf-pages.ts',
+    'src/features/mushaf/mushaf-source.ts',
+  ]) {
+    const path = `apps/prototype/${module}`
+
+    const plan = getPrototypeTests(
+      [path],
+      [path, mistakes, dictionary, studyTest],
+    )
+
+    assert.equal(plan.reason, 'Global or unmapped input.')
+    assert.deepEqual(plan.browser, [mistakes, dictionary])
+  }
+})
+
+test('known documentation leaves the route scope intact but shared package changes select all tests', () => {
+  const files = [study, studyTest, readerTest, dictionary, mistakes]
+
+  const docs = getPrototypeTests([study, 'docs/development.md'], files)
+  const ui = getPrototypeTests([study, 'packages/ui/src/button.tsx'], files)
+
+  assert.deepEqual(docs.vitest, [studyTest])
+  assert.deepEqual(docs.browser, [mistakes])
+  assert.equal(ui.reason, 'Global or unmapped input.')
+  assert.deepEqual(ui.vitest, [studyTest, readerTest])
+})

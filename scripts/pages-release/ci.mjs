@@ -5,6 +5,7 @@ import {
   reportComparison,
 } from '../release-shared/comparison.mjs'
 import { githubRepository } from '../release-shared/github.mjs'
+import { reportPrototypeTests } from '../release-shared/prototype-tests.mjs'
 import { verifiedBase } from '../release-shared/verification-history.mjs'
 import { verificationPlan } from '../release-shared/verification-inputs.mjs'
 import { releaseBackend } from './backend.mjs'
@@ -135,6 +136,8 @@ async function select() {
       summary: env.GITHUB_STEP_SUMMARY,
     })
   }
+  if (browser) reportPrototypeTests(paths, env.GITHUB_STEP_SUMMARY)
+
   const selectedFunctions = result.functions.map(({ slug }) => slug).join(', ')
   const selectionSummary = `Edge Functions selected: ${selectedFunctions || 'none'}. Pages selected: ${result.pages}.`
   console.log(selectionSummary)
