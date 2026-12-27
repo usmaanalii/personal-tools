@@ -10,9 +10,9 @@
 
 ![The checker reads page 287 and suggests one mistake from a sample screenshot](screenshots/recognition.png)
 
-## Add a 1405H page
+## Add a page
 
-1. Tap **New page** and check that **Mushaf source** shows the default, **QUL 1405H**.
+1. Sign in and tap **New page**. For this example, use the default [reading preference](../mushaf/README.md#set-your-reading-preference).
 2. Enter `121` and check the suggested range of 5:77 to 5:82 before saving.
 
 ![Recitation Book showing the suggested aayahs for page 121](screenshots/1405h.png)
@@ -36,7 +36,7 @@
 ## Schedule your own passage
 
 1. Tap **Menu** → **Sign in**. Open **New page** in your account.
-2. Choose **QUL 1421H** and enter page `2`. Check the suggested range, `2:1` to `2:5`. Edit the first or last aayah if needed.
+2. Enter page `2`. Check the suggested range, `2:1` to `2:5`. Edit the first or last aayah if needed.
 3. Tap **Start today**. The calendar selects the new passage. Today is for memorisation. Daily readings begin tomorrow.
    - If the range is invalid, focus returns to **First aayah**. Edit either endpoint to clear the warning. If saving fails, use **Retry save** to keep the original start date.
 
@@ -72,7 +72,7 @@ If the book can’t open, tap **Retry**. The calendar stays hidden when the save
 
 ## Review a Tarteel screenshot
 
-1. Under **Recitations**, find a scheduled **QUL 1405H** passage. Tap **Mark words** and choose a full PNG or JPEG under **Screenshot**. Choosing another image clears the draft marks.
+1. Under **Recitations**, tap **Mark words** for a passage saved with the default reading preference. Choose a full PNG or JPEG under **Screenshot**. Choosing another image clears the draft marks.
 2. Check the page number. If it’s unclear, tap **Use page** only if the image matches. For a different page or an unreadable image, choose another file or enter words manually.
 3. Scroll the screenshot separately from the list. Check each suggested category, add missing words and set any history colours yourself. Only marks within the scheduled passage appear.
 4. Tap **Complete** to save the review to your private book. If saving fails, check the marks and tap **Retry save**. **Cancel review** discards the draft.

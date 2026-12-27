@@ -4,7 +4,7 @@ Use the weekly calendar to track a passage from its first reading through revisi
 
 ## Start a passage
 
-Sign in through **Page menu** and choose **New page**. Enter the page number in QUL 1405H (default), QUL 1421H or Quran Foundation 1441H. Existing entries keep their edition. Check the printed boundaries or edit the first and last aayah in `surah:aayah` form. A passage can cross a page or surah boundary and must include part of the selected page.
+Sign in through **Page menu** and choose **New page**. Enter a page number. New entries use your [reading preference](accounts.md#reading-preference). Existing entries keep their edition. Check the printed boundaries or edit the first and last aayah in `surah:aayah` form. A passage can cross a page or surah boundary and must include part of the selected page.
 
 **Start today** uses the local date when you press the button. If the reader cannot confirm the save, it locks the submitted range. **Retry save** sends the same passage and date, even after midnight. To change the range, go back to **Today** and start a new entry.
 

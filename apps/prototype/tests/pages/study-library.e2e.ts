@@ -9,7 +9,7 @@ test('opens and reloads the Study Library page and a private question link on Pa
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
   await page.getByRole('link', { name: 'Study this page' }).press('Enter')
 
-  const mushaf = page.getByRole('region', { name: 'Mushaf page 320' })
+  const mushaf = page.getByRole('region', { name: 'Page 320' })
   await expect(mushaf).toBeVisible()
   await page.reload()
   await expect(mushaf).toBeVisible()

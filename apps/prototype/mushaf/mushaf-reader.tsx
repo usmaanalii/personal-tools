@@ -3,58 +3,37 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   MushafPage,
   type MushafWordActivation,
-  pageCount,
   validPage,
 } from '../src/features/mushaf/mushaf-page'
-import { createQuranFoundationSource } from '../src/features/mushaf/quran-foundation-source'
-import { createQulSource } from '../src/features/mushaf/mushaf-pages'
-import {
-  getSourceChoice,
-  MushafSourceSelect,
-  type MushafSourceChoice as SourceName,
-} from '../src/features/mushaf/mushaf-source-select'
+import { createEditionSource } from '../src/features/mushaf/edition-source'
+import { useReadingEdition } from '../src/app/reading-settings'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { PrototypeToolbarSlot } from '../src/app/prototype-layout'
 
-function readLocation(foundationPageCount: number) {
+function readLocation(lastPage: number) {
   const url = new URL(window.location.href)
-  const requestedSource = url.searchParams.get('source')
-  const source = getSourceChoice(requestedSource)
-  const unknownSource = requestedSource !== null && requestedSource !== source
-  const notices = unknownSource
-    ? ['Unknown Mushaf source. Showing QUL 1405H.']
-    : []
-
-  if (unknownSource) url.searchParams.set('source', source)
-
+  url.searchParams.delete('source')
   const requestedPage = url.searchParams.get('page')
-  const lastPage = source === 'quran-com' ? foundationPageCount : pageCount
   const number = requestedPage === null ? 1 : Number(requestedPage)
 
   if (validPage(number) && number <= lastPage)
-    return { url, source, number, notices } as const
+    return { url, number, notices: [] } as const
 
   url.searchParams.set('page', '1')
   const notice =
     lastPage === 1
-      ? 'Quran.com only supports page 1 in this preview.'
+      ? 'Only page 1 is available in this preview.'
       : `Invalid page number. Showing page 1 of ${lastPage}.`
 
-  return { url, source, number: 1, notices: [...notices, notice] } as const
+  return { url, number: 1, notices: [notice] } as const
 }
 
 export default function MushafReader() {
-  const [sources] = useState(() => ({
-    'quran-com': createQuranFoundationSource(),
-    'qul-1405h': createQulSource(),
-    tarteel: createQulSource(undefined, 'qul-1421h'),
-  }))
-  const foundation = sources['quran-com']
-  const [location, setLocation] = useState(() =>
-    readLocation(foundation.pageCount),
-  )
-  const { source, number, notices } = location
-  const lastPage = source === 'quran-com' ? foundation.pageCount : pageCount
+  const edition = useReadingEdition()
+  const [source] = useState(() => createEditionSource(edition))
+  const lastPage = source.pageCount
+  const [location, setLocation] = useState(() => readLocation(lastPage))
+  const { number, notices } = location
   const [entered, setEntered] = useState(String(number))
   const [selection, setSelection] = useState<MushafWordActivation | null>(null)
   const [controlsOpen, setControlsOpen] = useState(false)
@@ -92,7 +71,7 @@ export default function MushafReader() {
 
   useEffect(() => {
     function restoreLocation() {
-      const restored = readLocation(foundation.pageCount)
+      const restored = readLocation(lastPage)
 
       focusBeforeNavigation.current = document.activeElement
       window.history.replaceState(window.history.state, '', restored.url)
@@ -104,7 +83,7 @@ export default function MushafReader() {
     window.addEventListener('popstate', restoreLocation)
 
     return () => window.removeEventListener('popstate', restoreLocation)
-  }, [foundation.pageCount])
+  }, [lastPage])
 
   useLayoutEffect(() => {
     const previous = focusBeforeNavigation.current
@@ -119,7 +98,7 @@ export default function MushafReader() {
   })
 
   useEffect(() => {
-    if (location.notices.length && window.location.href !== location.url.href) {
+    if (window.location.href !== location.url.href) {
       window.history.replaceState(window.history.state, '', location.url)
     }
   }, [location])
@@ -130,25 +109,19 @@ export default function MushafReader() {
     target?.focus({ preventScroll: true })
   }
 
-  function changePage(
-    page: number,
-    nextSource: SourceName = source,
-    nextNotices: string[] = [],
-  ) {
+  function changePage(page: number) {
     const url = new URL(window.location.href)
 
     url.searchParams.set('page', String(page))
-
-    if (nextSource !== source) url.searchParams.set('source', nextSource)
 
     if (url.href !== window.location.href)
       window.history.pushState(null, '', url)
 
     focusBeforeNavigation.current = document.activeElement
 
-    if (page !== number || nextSource !== source) setSelection(null)
+    if (page !== number) setSelection(null)
 
-    setLocation({ url, source: nextSource, number: page, notices: nextNotices })
+    setLocation({ url, number: page, notices: [] })
     setEntered(String(page))
   }
 
@@ -166,7 +139,7 @@ export default function MushafReader() {
     <main
       className={`${prototypeShellClassName} mx-auto flex h-dvh max-w-[44rem] items-center justify-center overflow-hidden font-ui-body text-ui-foreground landscape:items-start landscape:overflow-y-auto`}
     >
-      {!controlsOpen && <h1 className="sr-only">Mushaf Reader</h1>}
+      {!controlsOpen && <h1 className="sr-only">Page Reader</h1>}
 
       {notices.length > 0 && (
         <div
@@ -198,51 +171,8 @@ export default function MushafReader() {
                 tabIndex={-1}
                 className="mt-2 mb-1 font-ui-heading text-3xl font-bold"
               >
-                Mushaf Reader
+                Page Reader
               </h1>
-
-              <p className="mt-0 mb-3 text-sm text-ui-muted">
-                {
-                  {
-                    tarteel: 'QCF V2 (1421H print)',
-                    'qul-1405h': 'QCF V1 (1405H print)',
-                    'quran-com': 'QCF V2 (1441H print)',
-                  }[source]
-                }
-
-                {' · '}
-
-                {lastPage === 1 ? 'Page 1 only' : `${lastPage} pages`}
-              </p>
-
-              {source === 'quran-com' && (
-                <p className="mt-0 mb-3 text-sm text-ui-muted">
-                  Data and font provided by{' '}
-                  <a
-                    className="text-ui-primary underline focus-visible:outline-3 focus-visible:outline-ui-focus"
-                    href="https://quran.foundation/"
-                  >
-                    Quran Foundation
-                  </a>
-                  .
-                </p>
-              )}
-
-              <MushafSourceSelect
-                value={source}
-                onChange={(next) => {
-                  const fallback =
-                    next === 'quran-com' && number > foundation.pageCount
-
-                  changePage(
-                    fallback ? 1 : number,
-                    next,
-                    fallback
-                      ? ['Quran.com only supports page 1 in this preview.']
-                      : [],
-                  )
-                }}
-              />
             </div>
 
             <div className="grid justify-items-start gap-3 sm:justify-items-end">
@@ -307,14 +237,12 @@ export default function MushafReader() {
                 </div>
               )}
 
-              {source !== 'quran-com' && (
-                <a
-                  className="inline-flex min-h-11 items-center text-ui-primary underline focus-visible:outline-3 focus-visible:outline-ui-focus"
-                  href={`${import.meta.env.BASE_URL}study-library/?page=${number}&source=${source}`}
-                >
-                  Study this page
-                </a>
-              )}
+              <a
+                className="inline-flex min-h-11 items-center text-ui-primary underline focus-visible:outline-3 focus-visible:outline-ui-focus"
+                href={`${import.meta.env.BASE_URL}study-library/?page=${number}`}
+              >
+                Study this page
+              </a>
             </div>
           </div>
         </fieldset>
@@ -323,7 +251,7 @@ export default function MushafReader() {
       <div className="flex w-full justify-center [--mushaf-available-height:100dvh]">
         <MushafPage
           number={number}
-          source={sources[source]}
+          source={source}
           onPageSwipe={(page) => {
             const focused = document.activeElement
             if (

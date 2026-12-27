@@ -1,14 +1,10 @@
-import { defaultQulEdition } from '@prototype/src/features/mushaf/mushaf-source'
+import { useReadingEdition } from '@prototype/src/app/reading-settings'
 import { Icon } from '@scratch-pages/ui'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   pageCount,
   validPage,
 } from '@prototype/src/features/mushaf/mushaf-pages'
-import {
-  type MushafSourceChoice,
-  MushafSourceSelect,
-} from '@prototype/src/features/mushaf/mushaf-source-select'
 import { describePage, type Entry, getPassage, loadPage } from '../enrolment'
 import {
   backButton,
@@ -142,7 +138,7 @@ export function NewPage({
   readonly onSave: SavePage
   readonly onBack: () => void
 }) {
-  const [choice, setChoice] = useState<MushafSourceChoice>(defaultQulEdition)
+  const edition = useReadingEdition()
   const [page, setPage] = useState('')
   const [pending, setPending] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -156,7 +152,7 @@ export function NewPage({
   useEffect(() => {
     const controller = new AbortController()
     if (validPage(Number(page))) {
-      loadPage(choice, Number(page), controller.signal)
+      loadPage(edition, Number(page), controller.signal)
         .then((value) => {
           if (!controller.signal.aborted) setRecord(value)
         })
@@ -166,7 +162,7 @@ export function NewPage({
     }
 
     return () => controller.abort()
-  }, [choice, page])
+  }, [edition, page])
 
   return (
     <>
@@ -188,16 +184,6 @@ export function NewPage({
         disabled={pending}
         className="m-0 grid min-w-0 max-w-md gap-4 border-0 p-0 pt-4"
       >
-        <MushafSourceSelect
-          studyEditions
-          value={choice}
-          onChange={(value) => {
-            setChoice(value)
-            setFailed(false)
-            setRecord(undefined)
-          }}
-        />
-
         <label className={field}>
           Page
           <input

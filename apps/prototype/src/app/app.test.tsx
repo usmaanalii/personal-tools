@@ -173,10 +173,10 @@ describe('Prototype navigation', () => {
     expect(screen.queryByRole('main')).not.toBeInTheDocument()
   })
 
-  it('links to the Mushaf Reader', () => {
+  it('links to the Page Reader', () => {
     renderAtPath(import.meta.env.BASE_URL)
 
-    expect(screen.getByRole('link', { name: /Mushaf Reader/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Page Reader/ })).toHaveAttribute(
       'href',
       `${import.meta.env.BASE_URL}mushaf/`,
     )

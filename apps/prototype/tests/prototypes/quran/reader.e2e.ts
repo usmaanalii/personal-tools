@@ -39,7 +39,7 @@ test('opens the Quran reader from the homepage by keyboard', async ({
   await page.keyboard.press('Escape')
   await expect(pageMenu).toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('link', { name: /Mushaf Reader/i })).toBeFocused()
+  await expect(page.getByRole('link', { name: /Page Reader/i })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: /Quran reader/i })).toBeFocused()
   await page.keyboard.press('Enter')

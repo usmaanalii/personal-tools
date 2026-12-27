@@ -27,7 +27,7 @@ test('opens prototype documentation with working links to each app', async ({
   page,
 }) => {
   const destinations = [
-    ['Mushaf Reader', 'mushaf', 'prototypes-mushaf-reader'],
+    ['Page Reader', 'mushaf', 'prototypes-page-reader'],
     ['Quran reader', 'quran', 'prototypes-quran-reader'],
     [
       'Qur’an data coverage',
@@ -75,7 +75,7 @@ test('shows the Mushaf options and page preview on a direct link to the docs', a
     preview.getByRole('row', { name: /highlightedWords.*Controlled list/ }),
   ).toBeVisible()
   await expect(
-    preview.getByRole('region', { name: 'Mushaf page 3', exact: true }).first(),
+    preview.getByRole('region', { name: 'Page 3', exact: true }).first(),
   ).toBeVisible()
 })
 
@@ -117,14 +117,12 @@ test('keeps the shared QUL font loaded after one reader closes', async ({
   const wide = page.getByRole('region', { name: 'Reader', exact: true })
   const duplicate = page.getByRole('region', { name: 'Matching page' })
   const final = page.getByRole('region', { name: 'Final page' })
-  const reading = wide.getByRole('region', { name: 'Mushaf page 302' })
+  const reading = wide.getByRole('region', { name: 'Page 302' })
   await expect(reading).toBeVisible()
   await expect(
-    duplicate.getByRole('region', { name: 'Mushaf page 302' }),
+    duplicate.getByRole('region', { name: 'Page 302' }),
   ).toBeVisible()
-  await expect(
-    final.getByRole('region', { name: 'Mushaf page 604' }),
-  ).toBeVisible()
+  await expect(final.getByRole('region', { name: 'Page 604' })).toBeVisible()
 
   const fontIsLoaded = () =>
     reading.evaluate((element) => {
@@ -151,9 +149,9 @@ test('loads separate fonts for QUL and Foundation on page 1', async ({
   })
   const qul = page.getByRole('region', { name: 'QUL reader' })
   const foundationPage = foundation.getByRole('region', {
-    name: 'Mushaf page 1',
+    name: 'Page 1',
   })
-  const qulPage = qul.getByRole('region', { name: 'Mushaf page 1' })
+  const qulPage = qul.getByRole('region', { name: 'Page 1' })
 
   await expect(foundationPage).toBeVisible()
   await expect(qulPage).toBeVisible()
@@ -178,7 +176,7 @@ test('gives page 3 the same dimensions in both editions', async ({ page }) => {
     './storybook/iframe.html?id=themes-components-mushafpage--foundation-and-qul&args=number:3',
   )
 
-  const pages = page.getByRole('region', { name: 'Mushaf page 3', exact: true })
+  const pages = page.getByRole('region', { name: 'Page 3', exact: true })
   await expect(pages).toHaveCount(2)
   const [foundation, qul] = await Promise.all([
     pages.nth(0).boundingBox(),
@@ -199,7 +197,7 @@ test('preserves Foundation fixture word positions as the viewport changes', asyn
   )
   const reading = page
     .getByRole('region', { name: 'Foundation fixture reader' })
-    .getByRole('region', { name: 'Mushaf page 3' })
+    .getByRole('region', { name: 'Page 3' })
   await expect(reading.getByRole('button').first()).toBeVisible()
   const getPositions = () =>
     reading.evaluate((element) => {
@@ -259,7 +257,5 @@ test('shows the study question states and guest Mushaf in Storybook', async ({
     await expect(page.getByText(message, { exact: true })).toBeVisible()
   }
 
-  await expect(
-    page.getByRole('region', { name: 'Mushaf page 320' }),
-  ).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Page 320' })).toBeVisible()
 })

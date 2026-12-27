@@ -5,10 +5,12 @@
 ### Quran tools
 
 - [Quran reader](https://usmaanalii.github.io/personal-tools/quran/) — Search by reference or text and inspect individual words.
-- [Mushaf Reader](https://usmaanalii.github.io/personal-tools/mushaf/) — Switch between Tarteel and Quran.com Mushaf editions.
+- [Page Reader](https://usmaanalii.github.io/personal-tools/mushaf/) — Read a printed page and select a word to see its reference.
 - [Quran vocabulary](https://usmaanalii.github.io/personal-tools/quran-vocabulary/) — Learn and track Quranic vocabulary (QA preview).
 - [Recitation Book](https://usmaanalii.github.io/personal-tools/quran-hifz/) — Track memorisation and revision.
 - [Study Library](https://usmaanalii.github.io/personal-tools/study-library/) — Save questions beside a passage and practise recall.
+
+Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tools/profile/) under **Reading**.
 
 ### Developer tools
 

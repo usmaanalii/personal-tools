@@ -1,4 +1,5 @@
 import { Button, Input } from '@scratch-pages/ui'
+import { useReadingEdition } from '../src/app/reading-settings'
 import { useEffect, useRef, useState } from 'react'
 import { StudyAnswerSources, StudyQafEvidence } from './study-answer-sources'
 import {
@@ -64,6 +65,7 @@ export function StudyImportForm({
   const questionInput = useRef<HTMLInputElement>(null)
   const saveButton = useRef<HTMLButtonElement>(null)
   const preparation = useRef<AbortController>(null)
+  const edition = useReadingEdition()
   const [preview, setPreview] = useState<Preview>()
   const [preparing, setPreparing] = useState(false)
   const [errors, setErrors] = useState<readonly string[]>([])
@@ -129,7 +131,7 @@ export function StudyImportForm({
       const entry = parsed.data
       const [id, positions] = await Promise.all([
         getImportId(entry),
-        getImportPositions(entry, controller.signal),
+        getImportPositions(entry, controller.signal, edition),
       ])
       controller.signal.throwIfAborted()
       setPreview({
@@ -360,7 +362,7 @@ export function StudyImportForm({
           {imageError && <p role="alert">{imageError}</p>}
 
           {preview.positions.length > 0 && (
-            <ul aria-label="Mushaf positions" className="grid gap-2">
+            <ul aria-label="Positions" className="grid gap-2">
               {preview.positions.map((position, index) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: Preview positions follow the original reference order.
                 <li key={index}>

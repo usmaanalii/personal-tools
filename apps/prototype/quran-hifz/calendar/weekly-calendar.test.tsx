@@ -133,7 +133,7 @@ it('returns to the earlier calendar when selecting a previous enrolment of the s
   expect(week.getByRole('columnheader', { name: '08-03' })).toBeVisible()
 })
 
-it('reopens an earlier week and distinguishes passages by edition and start date', async () => {
+it('reopens an earlier week and distinguishes passages by range, date and entry number', async () => {
   const earlier = buildBookPage({ start_date: '2026-10-31' })
   const later = buildBookPage({ start_date: '2026-11-01' })
 
@@ -156,26 +156,26 @@ it('reopens an earlier week and distinguishes passages by edition and start date
   )
 
   expect(
-    screen.getByRole('button', { name: 'Page 2, QUL 1405H, 2:1–2:5' }),
-  ).toBeVisible()
-  expect(
     screen.getByRole('button', {
-      name: `Page 2, QUL 1421H, 2:1–2:5, started ${earlier.start_date}`,
+      name: `Page 2, 2:1–2:5, started ${later.start_date}, entry 2`,
     }),
   ).toBeVisible()
   expect(
     screen.getByRole('button', {
-      name: `Page 2, QUL 1421H, 2:1–2:5, started ${later.start_date}`,
+      name: `Page 2, 2:1–2:5, started ${earlier.start_date}`,
+    }),
+  ).toBeVisible()
+  expect(
+    screen.getByRole('button', {
+      name: `Page 2, 2:1–2:5, started ${later.start_date}, entry 1`,
       pressed: true,
     }),
   ).toBeVisible()
 
-  await user.click(
-    screen.getByRole('button', { name: 'Page 2, QUL 1421H, 1:7–2:5' }),
-  )
+  await user.click(screen.getByRole('button', { name: 'Page 2, 1:7–2:5' }))
 
   expect(
-    screen.getByRole('heading', { name: 'QUL 1421H · Page 2 · 1:7–2:5' }),
+    screen.getByRole('heading', { name: 'Page 2 · 1:7–2:5' }),
   ).toBeVisible()
   expect(screen.getByText('Day 1 · Memorisation · 2026-11-01')).toBeVisible()
 })

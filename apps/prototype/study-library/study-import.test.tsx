@@ -120,7 +120,7 @@ it('links only the verified references in an imported answer', async () => {
       'https://study.example.test/functions/v1/quran-reader/v3/chapters',
       catalogue,
     ),
-    http.get(getQulAssetUrl('p1.json'), () =>
+    http.get(getQulAssetUrl('p1.json', 'qul'), () =>
       HttpResponse.json({
         page: 1,
         fontIntegrity,
@@ -140,7 +140,10 @@ it('links only the verified references in an imported answer', async () => {
       }),
     ),
   )
-  const { user } = renderStudyLibraryPage('/study-library/?view=library')
+  const { user } = renderStudyLibraryPage(
+    '/study-library/?view=library',
+    'qul-1421h',
+  )
 
   await user.click(
     await screen.findByRole('button', { name: 'Paste a ChatGPT answer' }),
@@ -150,12 +153,10 @@ it('links only the verified references in an imported answer', async () => {
   await user.click(screen.getByRole('button', { name: 'Preview answer' }))
 
   const positions = await screen.findByRole('list', {
-    name: 'Mushaf positions',
+    name: 'Positions',
   })
   expect(catalogue).toHaveBeenCalledTimes(1)
-  expect(
-    within(positions).getByText(/QUL 1405H · Page 1 · Word 1/u),
-  ).toBeVisible()
+  expect(within(positions).getByText(/Page 1 · Word 1/u)).toBeVisible()
   expect(
     within(positions).getByText(/Word unavailable · Unlinked/u),
   ).toBeVisible()

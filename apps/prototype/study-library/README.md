@@ -2,16 +2,16 @@
 
 [Open Study Library](https://usmaanalii.github.io/personal-tools/study-library/) and sign in to save questions beside a passage. Questions and images sync across devices. Review dates, maps, transitions and mistake history stay in this browser.
 
-## Study the 1405H print
+## Study a page
 
-1. In Mushaf Reader, choose **QUL 1405H**, open page `121` and tap **Study this page**.
-2. Select a word to start a question. Saved questions keep their original edition when you change **Mushaf source**.
+1. In Page Reader, open page `121` and tap **Study this page**.
+2. Sign in and select a word to start a question. **Open original page** returns to its saved location even after a change in Profile.
 
-![Study Library showing QUL 1405H page 121](screenshots/1405h.png)
+![Study Library showing page 121](screenshots/1405h.png)
 
 ## Save a question beside a word
 
-1. In **Mushaf**, open QUL page 1. Tap the first word of `1:1`. Choose **Word** or **Aayah** to set the link.
+1. In **Reader**, open page 1. Tap the first word of `1:1`. Choose **Word** or **Aayah** to set the link.
 2. Enter “Which word opens Al-Fātiḥah?” and add the answer **بِسْمِ**. You can attach a private image with a description.
 3. Tap **Save question**. The question appears in **Page notes**. For a question without a passage, use **Library** → **New unlinked question**.
 
@@ -33,7 +33,7 @@ To delete an entry, open it and tap **Remove question**. Tap **Undo removal** be
 ## Import Qaf chats
 
 1. Ask the assistant with ChatGPT history access to “Collect my Qaf project for Study Library”. It should prepare a [private Qaf history file](reference.md#prepare-qaf-history-on-request) on request only. Keep it private. The file can contain all accessible conversations in that project.
-2. In **Library**, open **Import Qaf chats** and choose the file. Select conversations to preview. Check the original edition and the page matches in the current Mushaf.
+2. In **Library**, open **Import Qaf chats** and choose the file. Select conversations to preview. Check the page and passage matches.
 3. Expand each answer to check sources and visuals. Supplied screenshots appear at the end of the answer. Image search descriptions stay separate. A draft or rejected turn cannot be saved. Select the parent before saving a new follow-up or correction with it.
 4. Tick the turns to keep and tap **Save selected turns**. Check the totals and use **Retry failed turns** after a failure. **Clear preview** removes the file from the form. It leaves the file on your device and keeps saved questions.
 
@@ -63,7 +63,7 @@ To add missing screenshots, import the new file and select the same turns again.
 
 ## Compare passages
 
-1. While writing a question, tap **Add Mushaf location** and select a second passage. Save and reopen the question.
+1. While writing a question, tap **Add location** and select a second passage. Save and reopen the question.
 2. Tap **Compare passages**. Differences are underlined. Use **Hide differences** to test yourself and **Reveal differences** to check.
 3. Under **Similar passages**, enter `قال` and tap **Find similar passages**. With `20:118` and `20:119` open, the first five matches include `17:61`, `17:62` and `17:63`.
 4. Tap **Show more passages** for the next five. Tap **Search the whole Qur’an** to include earlier Surahs. The first match is now `2:11`.
@@ -84,7 +84,7 @@ The map and transition fields stay read-only while the app checks the reference.
 
 ## Track a recitation mistake
 
-1. In **Mushaf**, turn on **Log mistakes** and tap the word. Choose **Wrong wording**, **Forgotten word** or **Vowel error**.
+1. In **Reader**, turn on **Log mistakes** and tap the word. Choose **Wrong wording**, **Forgotten word** or **Vowel error**.
 2. Check the date and tap **Save mistake**. The daily count increases. Turn off **Log mistakes** to write questions again.
 3. Tap **Open word** beside a date. The reader scrolls to the original page and highlights the word. If the page is taller than the screen, the reader centres the word.
 4. Tap **Return to mistake history** above the page to go back to the same dated entry. **Resolve** keeps its history. Recording it again reopens it.

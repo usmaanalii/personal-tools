@@ -2,6 +2,14 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import { RecitationBook } from './recitation-book'
+import { RecognitionLab } from './recognition-lab'
+
+it('asks for a screenshot matching the reference page without naming the edition', () => {
+  render(<RecognitionLab />)
+
+  expect(screen.getByText(/match the reference page/i)).toBeVisible()
+  expect(screen.queryByText(/QUL|1405H|Mushaf/i)).not.toBeInTheDocument()
+})
 
 it('labels the return button Today on the review screen', () => {
   render(<RecitationBook initialView="Review marks" />)

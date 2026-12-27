@@ -26,7 +26,9 @@ export function setToday(date: string) {
   })
 }
 
-export function openBook() {
+export function openBook(
+  edition?: import('../../src/features/mushaf/mushaf-source').MushafSource['edition'],
+) {
   vi.stubEnv('VITE_SUPABASE_URL', backend)
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'public-key')
   window.history.replaceState({}, '', `${import.meta.env.BASE_URL}quran-hifz/`)
@@ -44,6 +46,9 @@ export function openBook() {
     ...render(
       <App
         auth={{
+          ...(edition && {
+            reading: { load: async () => edition, save: async () => {} },
+          }),
           observeSession(listener) {
             listener({
               status: 'authenticated',

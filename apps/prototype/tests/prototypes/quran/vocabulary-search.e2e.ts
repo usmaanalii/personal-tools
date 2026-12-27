@@ -48,9 +48,7 @@ test('returns to the reader search button on cancelling Find', async ({
     .getByRole('button', { name: 'Back to reading, close Find' })
     .click({ timeout: 3000 })
 
-  await expect(
-    page.getByRole('region', { name: 'Mushaf page 19' }),
-  ).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
   await expect(search).toBeFocused()
 })
 
@@ -155,13 +153,13 @@ test('brings the start of a linked aayah into view in landscape', async ({
 
   await page.goto('quran-vocabulary/?page=19&ayah=2%3A126')
 
-  const mushaf = page.getByRole('region', { name: 'Mushaf page 19' })
+  const mushaf = page.getByRole('region', { name: 'Page 19' })
   await expect(
     mushaf.getByRole('button', { name: 'وَإِذۡ', exact: true }).last(),
   ).toBeInViewport({ ratio: 1 })
 })
 
-test('opens a search result on its Mushaf page using the keyboard', async ({
+test('opens a search result on its page using the keyboard', async ({
   page,
 }) => {
   await page.route('**/v3/chapters', (route) =>
@@ -216,9 +214,7 @@ test('opens a search result on its Mushaf page using the keyboard', async ({
 
   await page.keyboard.press('Enter')
 
-  await expect(
-    page.getByRole('region', { name: 'Mushaf page 1' }),
-  ).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Page 1' })).toBeVisible()
   await expect(page.getByText('Search result: 1:1')).toBeVisible()
 })
 

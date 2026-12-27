@@ -90,10 +90,8 @@ it.each(['qul-1421h', 'qul-1405h'] as const)(
       await screen.findByRole('button', { name: 'Start recall' }),
     )
 
-    const passage = await screen.findByRole('region', { name: 'Mushaf page 1' })
-    expect(
-      screen.getByText(new RegExp(`QUL ${edition.slice(4, 8)}H · Page 1`)),
-    ).toBeVisible()
+    const passage = await screen.findByRole('region', { name: 'Page 1' })
+    expect(screen.getByText(/Page 1/)).toBeVisible()
     expect(within(passage).getByText('بِسۡمِ')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
@@ -125,7 +123,7 @@ it('keeps the word hidden after refresh until the reader presses Enter', async (
   )
   original.unmount()
   const refreshed = openRecall()
-  const passage = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const passage = await screen.findByRole('region', { name: 'Page 1' })
 
   expect(screen.queryByText(word)).not.toBeInTheDocument()
   expect(within(passage).getByText('Missing word')).toBeInTheDocument()
@@ -138,7 +136,7 @@ it('keeps the word hidden after refresh until the reader presses Enter', async (
   expect(within(passage).queryByText('Missing word')).not.toBeInTheDocument()
 })
 
-it('conceals a word from an imported answer with a confirmed Mushaf location', async () => {
+it('conceals a word from an imported answer with a confirmed location', async () => {
   const word = 'بِسۡمِ'
   const imported = buildQuestion({
     passages: [
@@ -161,7 +159,7 @@ it('conceals a word from an imported answer with a confirmed Mushaf location', a
     await screen.findByRole('button', { name: 'Start missing-word recall' }),
   )
 
-  const passage = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const passage = await screen.findByRole('region', { name: 'Page 1' })
   expect(within(passage).getByText('Missing word')).toBeInTheDocument()
   expect(within(passage).queryByText(word)).not.toBeInTheDocument()
 })

@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs'
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import {
   buildFontResponse,
@@ -153,7 +152,7 @@ it('lists a passage once on each page it spans', async () => {
     const { unmount } = renderStudyLibraryPage(
       `${import.meta.env.BASE_URL}study-library/?page=${number}`,
     )
-    await screen.findByRole('region', { name: `Mushaf page ${number}` })
+    await screen.findByRole('region', { name: `Page ${number}` })
     const notes = await screen.findByRole('region', { name: 'Page notes' })
     if (number === 4) {
       expect(
@@ -191,7 +190,7 @@ it('keeps the primary Mushaf anchor and the manually entered passages after reop
   const { user, unmount } = renderStudyLibraryPage(
     `${import.meta.env.BASE_URL}study-library/?page=3`,
   )
-  const print = await screen.findByRole('region', { name: 'Mushaf page 3' })
+  const print = await screen.findByRole('region', { name: 'Page 3' })
   await user.click(within(print).getByRole('button', { name: 'إِنَّ' }))
   await user.type(
     screen.getByRole('textbox', { name: 'Question' }),
@@ -228,12 +227,8 @@ it('keeps the primary Mushaf anchor and the manually entered passages after reop
   expect(screen.getByRole('button', { name: 'Open passage 1:7' })).toBeVisible()
 })
 
-it('reopens the original word after switching editions during a delayed page load', async () => {
+it('reopens the original word of a question spanning multiple pages', async () => {
   servePages()
-  const editionBase = 'https://issue-218-edition.example.test/pages'
-  vi.stubEnv('VITE_QURAN_COM_MUSHAF_HOSTED_URL', `${editionBase}/1`)
-  const foundationFont = new Uint8Array(readFileSync('public/qul/p1.woff2'))
-    .buffer
   const row = question({
     question: 'A study anchor with a page-spanning range',
     edition: 'qul-1405h',
@@ -245,95 +240,31 @@ it('reopens the original word after switching editions during a delayed page loa
   })
   const original = structuredClone(row)
   const methods: string[] = []
-  let finishStale = () => {}
-  let hasStarted = false
-  let hasFinished = false
-  let delayed = true
-  const stale = new Promise<void>((resolve) => {
-    finishStale = resolve
-  })
   server.use(
     http.all(questions, ({ request }) => {
       methods.push(request.method)
       return HttpResponse.json([row])
     }),
-    http.get(
-      'https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/:file',
-      () => HttpResponse.arrayBuffer(foundationFont),
-    ),
-    http.get(`${editionBase}/:number`, async ({ params }) => {
-      const number = Number(params['number'])
-      if (number !== 2 && number !== 3 && number !== 4)
-        return new HttpResponse(null, { status: 404 })
-      if (delayed) {
-        delayed = false
-        hasStarted = true
-        await stale
-        hasFinished = true
-      }
-      const ref = { 2: '2:3:1', 3: '2:4:1', 4: '2:6:1' }[number]
-      return HttpResponse.json({
-        number,
-        fontSha256: 'OXTiLz6xtzuffE4RjZqRvcPGtei7xMUBuytA1xf/XGo=',
-        lines: [
-          {
-            number: 3,
-            tokens: [
-              { kind: 'word', reference: ref, arabic: 'إِنَّ', glyph: 'ﱁ' },
-              { kind: 'end', verseNumber: 4, glyph: 'ﱂ' },
-            ],
-          },
-        ],
-      })
-    }),
   )
   const route = `${import.meta.env.BASE_URL}study-library/`
   const { user, unmount } = renderStudyLibraryPage(`${route}?page=2`)
-  const page2 = await screen.findByRole('region', { name: 'Mushaf page 2' })
+  const page2 = await screen.findByRole('region', { name: 'Page 2' })
   expect(within(page2).getAllByRole('button')).toHaveLength(2)
   const marker = within(page2).getByText('')
   expect(marker).toHaveAttribute('aria-hidden', 'true')
   await user.click(marker)
   expect(screen.queryByRole('button', { name: 'Save question' })).toBeNull()
   await user.click(await screen.findByRole('link', { name: row.question }))
-  const source = screen.getByRole('combobox', { name: 'Mushaf source' })
-  await user.selectOptions(source, 'quran-com')
-  await waitFor(() => expect(hasStarted).toBe(true))
-  await user.selectOptions(source, 'qul-1405h')
-  finishStale()
-  await waitFor(() => expect(hasFinished).toBe(true))
-  expect(
-    screen.getByRole('heading', { name: 'QUL 1405H · Page 2' }),
-  ).toBeVisible()
-
-  await user.selectOptions(source, 'quran-com')
-  expect(
-    await screen.findByRole('heading', {
-      name: 'Quran Foundation 1441H · Page 3',
-    }),
-  ).toBeVisible()
-  const switched = await screen.findByRole('region', { name: 'Mushaf page 3' })
-  expect(
-    within(switched).getByRole('button', { name: 'إِنَّ', pressed: false }),
-  ).toBeVisible()
-  expect(
-    within(screen.getByRole('region', { name: 'Page notes' })).getAllByRole(
-      'link',
-      { name: row.question },
-    ),
-  ).toHaveLength(1)
   unmount()
 
   const reopened = renderStudyLibraryPage(`${route}?question=${row.id}`)
   await reopened.user.click(
-    await screen.findByRole('button', { name: 'Open original Mushaf page' }),
+    await screen.findByRole('button', { name: 'Open original page' }),
   )
   const originalPage = await screen.findByRole('region', {
-    name: 'Mushaf page 3',
+    name: 'Page 3',
   })
-  expect(
-    screen.getByRole('heading', { name: 'QUL 1405H · Page 3' }),
-  ).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'Page 3' })).toBeVisible()
   expect(
     within(originalPage).getByRole('button', { name: 'إِنَّ', pressed: true }),
   ).toBeVisible()

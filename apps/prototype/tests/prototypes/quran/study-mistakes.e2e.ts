@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { mockGoogleSignIn } from './sign-in-fixture'
 
-test('shows the original Mushaf page and highlighted word, then restores the dated entry and reading position', async ({
+test('shows the original page and highlighted word, then restores the dated entry and reading position', async ({
   page,
   baseURL,
 }) => {
@@ -47,12 +47,12 @@ test('shows the original Mushaf page and highlighted word, then restores the dat
   await expect(word).toBeFocused()
   await expect(word).toHaveAttribute('aria-pressed', 'true')
   await expect(word).toBeInViewport({ ratio: 1 })
-  await expect(
-    page.getByRole('heading', { name: 'QUL 1405H · Page 1' }),
-  ).toBeInViewport({ ratio: 1 })
-  await expect(
-    page.getByRole('region', { name: 'Mushaf page 1' }),
-  ).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('heading', { name: 'Page 1' })).toBeInViewport({
+    ratio: 1,
+  })
+  await expect(page.getByRole('region', { name: 'Page 1' })).toBeInViewport({
+    ratio: 1,
+  })
 
   await page.getByRole('button', { name: 'Return to mistake history' }).click()
 

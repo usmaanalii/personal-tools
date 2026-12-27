@@ -1,10 +1,10 @@
-# Mushaf Reader
+# Page Reader
 
 [Run Prototype](../../apps/prototype/README.md#development) and open `mushaf/` to read a printed page. Use [QUL](#prepare-qul-pages) for bundled assets, [Quran.com](#qurancom-source) for the Foundation edition or [MushafPage](#compose-a-mushaf-page) to embed a page in another tool.
 
 ## Navigate and select words
 
-The reader starts on page 1 of QUL QCF V1 (1405H). Use `?source=tarteel` for QUL 1421H. Share the edition and page with `?source=quran-com&page=302`. Switching to a source without the current page returns to page 1 with a coverage notice.
+The reader starts on page 1 of QUL QCF V1 (1405H) until you [save a different edition in Profile](accounts.md#reading-preference). Share a page with `?page=302`. The recipient sees the page in their own edition. Legacy `source` parameters do not override the account.
 
 Tap the background or activate **Show page controls**. Swipe right for next and left for previous, use the buttons or enter a page number. Select a word for QPC Hafs Arabic and its one-based reference. Select it again to deselect or close details to restore focus.
 
@@ -57,7 +57,7 @@ under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ### QUL 1405H
 
-Open `mushaf/?source=qul-1405h&page=121` or use `createQulSource(undefined, 'qul-1405h')`. Page 121 starts with 5:77, which falls on page 120 in the 1421H edition.
+With the default setting, open `mushaf/?page=121` or use `createQulSource(undefined, 'qul-1405h')`. Page 121 starts with 5:77, which falls on page 120 in the 1421H edition.
 
 Pair the [V1 layout](https://qul.tarteel.ai/resources/mushaf-layout/kfgqpc-v1-layout-1405h-print) with [V1 glyphs](https://qul.tarteel.ai/resources/quran-script/qpc-v1-glyphs-word-by-word) and [V1 fonts](https://qul.tarteel.ai/resources/font/238). The supplied font archive is a ZIP despite its extension. Pass it directly to the script with the same readable Hafs text used for V2.
 
@@ -89,7 +89,7 @@ tracks printed-reference comparisons and device verification.
 
 ## Quran.com source
 
-The [published edition](https://usmaanalii.github.io/personal-tools/mushaf/?source=quran-com) uses numbered pages. The local QCF V2 Mushaf 1 preview (1441H) serves only the opening page and has no page picker.
+Save **Quran Foundation 1441H** in Profile and open [Page Reader](https://usmaanalii.github.io/personal-tools/mushaf/). The local QCF V2 preview serves only the opening page.
 
 Build a local preview using Node 24. With the existing macOS Keychain setup
 for the production Quran Foundation credentials, run these commands from the
@@ -102,7 +102,7 @@ QF_PRODUCTION_CLIENT_SECRET="$(security find-generic-password -s QF_PRODUCTION_C
 python3 apps/prototype/scripts/quran-com-mushaf/preview.py
 ```
 
-Open `http://127.0.0.1:5186/personal-tools/mushaf/?source=quran-com` to read the preview.
+On a local build with sign-in configured, save **Quran Foundation 1441H** in Profile and open `http://127.0.0.1:5186/personal-tools/mushaf/`.
 The Python server listens only on loopback. It uses the authorised
 `content.quran.read` scope, holds the page and WOFF2 in memory, and supplies
 them at `page-1.json` and `page-1.woff2` under `mushaf/`. Restart the
@@ -122,6 +122,8 @@ real provider data requires an authorised Content Sync delivery and refresh
 path under the [Quran Foundation developer terms](https://api-docs.quran.foundation/legal/developer-terms/).
 
 ## Enable the hosted edition
+
+Check the hosted service from an allowed origin. A successful request from the published reader can still fail on localhost. For a local browser check, use the page fixtures and verify the deployed reader separately. Check 5:77 in Vocabulary to catch links that keep the wrong page number after an account change.
 
 1. Verify the [public policies](accounts.md#privacy-policy-and-terms-of-use), [publication checkpoint](https://github.com/usmaanalii/personal-tools/issues/115#page-1-public-checkpoint-approved-2026-12-07) and [full backend edition](../../supabase/functions/README.md#qurancom-mushaf-full-edition) before enabling hosting.
 2. Set `VITE_QURAN_COM_MUSHAF_HOSTED_URL` locally or the `QURAN_COM_MUSHAF_HOSTED_URL` GitHub variable for Pages to the approved URL ending in `/functions/v1/quran-com-mushaf/pages/1`. Leave it unset for policy-only publication. The browser requests the selected page and verifies the CDN font's SHA-256 before displaying it.

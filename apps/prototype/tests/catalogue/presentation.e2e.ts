@@ -8,7 +8,7 @@ for (const story of ['controlled-highlights', 'foundation-and-qul']) {
       `iframe.html?id=themes-components-mushafpage--${story}&viewMode=story`,
     )
     const words = page
-      .getByRole('region', { name: 'Mushaf page 1', exact: true })
+      .getByRole('region', { name: 'Page 1', exact: true })
       .getByRole('button')
     await expect(words.first()).toBeVisible()
 
@@ -36,7 +36,7 @@ test('names the first Foundation comparison word after the printed Bismillah', a
     'iframe.html?id=themes-components-mushafpage--foundation-and-qul&viewMode=story',
   )
   const reader = page.getByRole('region', { name: 'Foundation fixture reader' })
-  const sheet = reader.getByRole('region', { name: 'Mushaf page 1' })
+  const sheet = reader.getByRole('region', { name: 'Page 1' })
 
   await expect(sheet.getByRole('button').first()).toHaveAccessibleName('بِسۡمِ')
 })
@@ -121,10 +121,8 @@ test('keeps Profile in view with the ledger’s font and colour at double text s
   await expect(profile).toBeInViewport({ ratio: 1 })
 })
 
-test('links from standalone Storybook to the Mushaf Reader', async ({
-  page,
-}) => {
-  await page.goto('?path=/docs/prototypes-mushaf-reader--docs')
+test('links from standalone Storybook to the Page Reader', async ({ page }) => {
+  await page.goto('?path=/docs/prototypes-page-reader--docs')
   const preview = page.frameLocator('iframe[title="storybook-preview-iframe"]')
   await expect(
     preview.getByRole('link', { name: 'Open prototype (new tab)' }).first(),

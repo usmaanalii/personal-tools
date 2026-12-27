@@ -96,7 +96,7 @@ test('restores the Find query and the selected result’s focus on browser Back'
   ).toHaveFocus()
 })
 
-test('previews the referenced aayah with Arabic and its Mushaf page', async () => {
+test('previews the referenced aayah with Arabic and its page', async () => {
   const user = userEvent.setup()
   mockNativeFindDialog()
   mockPageFontAndGetRegistry()
@@ -160,8 +160,6 @@ test('jumps to the requested page from the Page tab in Find', async () => {
   await user.clear(input)
   await user.type(input, '2{Enter}')
 
-  expect(
-    await screen.findByRole('region', { name: 'Mushaf page 2' }),
-  ).toBeVisible()
+  expect(await screen.findByRole('region', { name: 'Page 2' })).toBeVisible()
   expect(screen.queryByRole('dialog', { name: 'Find' })).not.toBeInTheDocument()
 })

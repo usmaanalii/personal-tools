@@ -122,7 +122,7 @@ it('restores the search and focuses the selected question on return', async () =
   await user.type(search, 'Maryam')
   await user.click(screen.getByRole('link', { name: 'Ṭā Hā wording' }))
   await user.click(screen.getByRole('button', { name: 'Open passage 1:1' }))
-  await screen.findByRole('region', { name: 'Mushaf page 1' })
+  await screen.findByRole('region', { name: 'Page 1' })
 
   const back = screen.getByRole('button', { name: 'Return to library results' })
 

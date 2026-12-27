@@ -34,6 +34,9 @@ const verificationErrors: Readonly<Record<VerificationFailure, string>> = {
 type ActionStatus = 'pending' | 'failed'
 
 export type ReaderAuth = Auth & {
+  readonly reading?: ReturnType<
+    typeof import('./supabase-auth').createSupabaseAuth
+  >['reading']
   readonly getAccountAccessToken?: (accountId: string) => Promise<string>
   readonly callback?: Promise<CallbackResult> | undefined
   readonly requestEmailLink?: EmailLinkAuth['requestEmailLink'] | undefined

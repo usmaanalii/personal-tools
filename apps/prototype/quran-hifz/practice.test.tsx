@@ -38,6 +38,20 @@ it('adds only the strongest overlapping highlight in each run to the score', () 
 
 const readings = `${backend}/rest/v1/prototype_hifz_completions`
 
+it('asks for a full page screenshot without naming the edition', async () => {
+  const page = buildBookPage({ edition: 'qul-1405h' })
+  setToday('2026-12-21')
+  server.use(http.get(endpoint, () => bookResponse([page])))
+
+  const { user } = openBook()
+  const form = within(await screen.findByRole('form', { name: /scheduled/ }))
+
+  await user.click(form.getByRole('button', { name: 'Mark words' }))
+
+  expect(form.getByText(/full page/i)).toBeVisible()
+  expect(form.queryByText(/QUL|1405H|Mushaf/i)).not.toBeInTheDocument()
+})
+
 it('withholds confirmation during decoding and restores manual word entry after a broken image', async () => {
   const pending = Promise.withResolvers<ImageBitmap>()
   vi.stubGlobal('createImageBitmap', () => pending.promise)

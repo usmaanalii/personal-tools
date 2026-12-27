@@ -53,7 +53,7 @@ export function MushafFallback({
         aria-disabled={status === 'pending'}
         onClick={() => void retryPrint()}
       >
-        {status === 'pending' ? 'Retrying Mushaf…' : 'Retry Mushaf'}
+        {status === 'pending' ? 'Retrying page…' : 'Retry page'}
       </Button>
     </section>
   )

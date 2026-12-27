@@ -4,11 +4,9 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { server } from '../src/test-server'
-import {
-  getQulAssetUrl,
-  fontIntegrity,
-  buildFontResponse,
-} from '../src/features/mushaf/mushaf.test-data'
+import { ReadingEdition } from '../src/app/reading-settings'
+import { renderAtPath } from '../src/app/test-utils/render-at-path'
+import { readerAuth } from '../quran-vocabulary/test-utils/vocabulary-learning'
 import {
   makePageOneResponse,
   makeRetainedPageOne,
@@ -52,13 +50,11 @@ function servePageOne(onTestFinished: (callback: () => void) => void) {
 }
 
 function renderQuranComReader() {
-  const original = window.location.href
-  const url = new URL(original)
-  url.searchParams.set('source', 'quran-com')
-  window.history.replaceState(null, '', url)
-  onTestFinished(() => window.history.replaceState(null, '', original))
-
-  render(<MushafReader />)
+  render(
+    <ReadingEdition value="foundation-1441h">
+      <MushafReader />
+    </ReadingEdition>,
+  )
 }
 
 const editionApi = 'https://edge.example/functions/v1/quran-com-mushaf/pages'
@@ -103,7 +99,7 @@ it('shows the selected word and restores focus when the reader closes its detail
   const first = response.verses[0]?.words[0]?.text_qpc_hafs ?? ''
   servePageOne(onTestFinished)
   renderQuranComReader()
-  const region = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const region = await screen.findByRole('region', { name: 'Page 1' })
   const words = within(region).getAllByRole('button')
 
   words[0]?.focus()
@@ -137,7 +133,7 @@ it('shows the selected word’s reference on Quran.com page 1', async ({
 
   renderQuranComReader()
 
-  const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const page = await screen.findByRole('region', { name: 'Page 1' })
   const [firstWord] = within(page).getAllByRole('button', { name: 'كَلِمَةٌ' })
   if (!firstWord) throw new Error('The hosted page has no selectable words')
 
@@ -172,7 +168,7 @@ it('shows a load error when the hosted opening page returns 404', async ({
   renderQuranComReader()
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Mushaf page 1 could not be loaded.',
+    'Page 1 could not be loaded.',
   )
 })
 
@@ -202,7 +198,7 @@ it('shows the selected word’s reference on the linked page', async ({
   renderQuranComReader()
 
   const page = await screen.findByRole('region', {
-    name: `Mushaf page ${number}`,
+    name: `Page ${number}`,
   })
   await user.click(within(page).getByRole('button', { name: arabic }))
 
@@ -227,20 +223,18 @@ it('restores page 1 and focuses the controls after retrying a font mismatch', as
   )
   renderQuranComReader()
 
-  expect(screen.getByRole('status')).toHaveTextContent('Loading Mushaf page 1')
+  expect(screen.getByRole('status')).toHaveTextContent('Loading page 1')
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Mushaf page 1 could not be loaded',
+    'Page 1 could not be loaded',
   )
   expect(
-    screen.queryByRole('region', { name: 'Mushaf page 1' }),
+    screen.queryByRole('region', { name: 'Page 1' }),
   ).not.toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Retry' }))
 
-  expect(
-    await screen.findByRole('region', { name: 'Mushaf page 1' }),
-  ).toBeVisible()
+  expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
   expect(
     screen.getByRole('button', { name: 'Show page controls' }),
   ).toHaveFocus()
@@ -260,10 +254,10 @@ it('hides the page when its font fails verification', async ({
   renderQuranComReader()
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    `Mushaf page ${page} could not be loaded`,
+    `Page ${page} could not be loaded`,
   )
   expect(
-    screen.queryByRole('region', { name: `Mushaf page ${page}` }),
+    screen.queryByRole('region', { name: `Page ${page}` }),
   ).not.toBeInTheDocument()
 })
 
@@ -276,7 +270,7 @@ it('updates the link when the reader reaches the last page', async ({
   const user = userEvent.setup()
   renderQuranComReader()
   const page = await screen.findByRole('region', {
-    name: `Mushaf page ${last - 1}`,
+    name: `Page ${last - 1}`,
   })
 
   const [first] = within(page).getAllByRole('button')
@@ -287,7 +281,7 @@ it('updates the link when the reader reaches the last page', async ({
   await user.click(screen.getByRole('button', { name: 'Next page' }))
 
   expect(
-    await screen.findByRole('region', { name: `Mushaf page ${last}` }),
+    await screen.findByRole('region', { name: `Page ${last}` }),
   ).toBeVisible()
   expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
   expect(
@@ -326,7 +320,7 @@ it('shows the surah heading and basmallah before the first selectable word', asy
   renderQuranComReader()
 
   const page = within(
-    await screen.findByRole('region', { name: `Mushaf page ${number}` }),
+    await screen.findByRole('region', { name: `Page ${number}` }),
   )
   const heading = page.getByRole('heading', { name: /البقرة/ })
   const basmallah = page.getByText(/^بِسْمِ/)
@@ -357,7 +351,7 @@ it('jumps directly to the page number entered by the reader', async ({
   await user.click(screen.getByRole('button', { name: 'Go' }))
 
   expect(
-    await screen.findByRole('region', { name: `Mushaf page ${target}` }),
+    await screen.findByRole('region', { name: `Page ${target}` }),
   ).toBeVisible()
   expect(new URL(window.location.href).searchParams.get('page')).toBe(
     String(target),
@@ -393,11 +387,11 @@ it('shows a retryable error when a word has no readable Arabic', async ({
   renderQuranComReader()
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Mushaf page 1 could not be loaded',
+    'Page 1 could not be loaded',
   )
   expect(screen.getByRole('button', { name: 'Retry' })).toBeVisible()
   expect(
-    screen.queryByRole('region', { name: 'Mushaf page 1' }),
+    screen.queryByRole('region', { name: 'Page 1' }),
   ).not.toBeInTheDocument()
 })
 
@@ -430,63 +424,36 @@ it('shows a page error when a word reference is invalid', async ({
   renderQuranComReader()
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Mushaf page 302 could not be loaded',
+    'Page 302 could not be loaded',
   )
   expect(screen.queryByRole('button', { name: 'كَلِمَةٌ' })).not.toBeInTheDocument()
 })
 
-it('keeps the Tarteel page visible when Quran.com replies late', async ({
-  onTestFinished,
-}) => {
-  const user = userEvent.setup()
-  const number = 2
-  const foundationWord = 'كَلِمَةٌ'
-  const tarteelWord = 'بِسۡمِ'
-  const pending = Promise.withResolvers<void>()
-  const requested = Promise.withResolvers<void>()
+it('shows a word on Vocabulary page 302 for a Foundation account', async () => {
+  const number = 302
+  const arabic = 'قَالَ'
   mockEditionAndSetLocation(onTestFinished, { initialPage: number })
   server.use(
-    http.get(getQulAssetUrl(`p${number}.json`), () =>
+    http.get(`${editionApi}/${number}`, () =>
       HttpResponse.json({
-        page: number,
-        fontIntegrity,
+        number,
+        fontSha256: fixtureFontDigest,
         lines: [
           {
-            type: 'ayah',
-            centered: true,
-            tokens: [{ glyph: '', ref: '2:1:1', text: tarteelWord }],
+            number: 1,
+            tokens: [
+              { kind: 'word', glyph: 'X', arabic, reference: '18:75:1' },
+            ],
           },
         ],
       }),
     ),
-    http.get(getQulAssetUrl(`p${number}.woff2`), buildFontResponse),
-    http.get(`${editionApi}/${number}`, async () => {
-      requested.resolve()
-      await pending.promise
-      return HttpResponse.json({
-        ...makeRetainedPageOne(foundationWord),
-        number,
-        fontSha256: fixtureFontDigest,
-      })
-    }),
   )
-  onTestFinished(() => pending.resolve())
-  render(<MushafReader />)
 
-  const firstWord = await screen.findByRole('button', { name: tarteelWord })
-  await user.click(firstWord)
-  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
-  const source = screen.getByRole('combobox', { name: 'Mushaf source' })
-  await user.selectOptions(source, 'quran-com')
-  expect(new URLSearchParams(window.location.search).get('page')).toBe(
-    String(number),
-  )
-  expect(screen.queryByRole('region', { name: 'Selected word' })).toBeNull()
-  await requested.promise
+  renderAtPath(`${import.meta.env.BASE_URL}quran-vocabulary/?page=${number}`, {
+    ...readerAuth,
+    reading: { load: async () => 'foundation-1441h', save: async () => {} },
+  })
 
-  await user.selectOptions(source, 'qul-1405h')
-  pending.resolve()
-  expect(await screen.findByRole('button', { name: tarteelWord })).toBeVisible()
-  expect(screen.queryByRole('button', { name: foundationWord })).toBeNull()
-  expect(screen.queryByRole('region', { name: 'Selected word' })).toBeNull()
+  expect(await screen.findByRole('button', { name: arabic })).toBeVisible()
 })

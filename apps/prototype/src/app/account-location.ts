@@ -15,8 +15,8 @@ const readerParams = new Map<string, readonly string[]>([
     `${base}quran-vocabulary/`,
     ['page', 'view', 'word', 'origin', 'layout', 'ayah', 'start'],
   ],
-  [`${base}mushaf/`, ['page', 'source']],
-  [`${base}study-library/`, ['page', 'question', 'view', 'source']],
+  [`${base}mushaf/`, ['page']],
+  [`${base}study-library/`, ['page', 'question', 'view']],
 ])
 const prototypePaths = new Set(
   ['privacy', 'quran-data-coverage', 'quran-hifz', 'terms'].map(
@@ -40,7 +40,11 @@ function getAccountHref(route: 'sign-in' | 'profile', location: URL) {
   const pathname = getPrototypePathname(location.pathname)
   if (pathname === base) return `${base}${route}/`
 
-  const params = new URLSearchParams({ returnTo: pathname + location.search })
+  const destination = new URL(location)
+  destination.searchParams.delete('source')
+  const params = new URLSearchParams({
+    returnTo: pathname + destination.search,
+  })
 
   return `${base}${route}/?${params}`
 }

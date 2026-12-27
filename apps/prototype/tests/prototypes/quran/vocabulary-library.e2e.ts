@@ -134,7 +134,5 @@ test('restores vocabulary filters after reload and opens the saved word by keybo
   ).toHaveValue('DISBELIEVE')
 
   await page.getByRole('link', { name: 'Read' }).press('Enter')
-  await expect(
-    page.getByRole('region', { name: 'Mushaf page 19' }),
-  ).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
 })

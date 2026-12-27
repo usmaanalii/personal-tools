@@ -93,13 +93,15 @@ async function previewHistory(history = buildHistory()) {
   return user
 }
 
-it('previews the selected chat with edition, sources, table, missing image and review states', async () => {
+it('previews the selected chat with page numbers, sources, table, missing image and review states', async () => {
   server.use(http.get(questions, () => HttpResponse.json([])))
 
   const user = await previewHistory()
 
-  expect(await screen.findAllByText('1:1 · QUL 1405H · Page 1')).toHaveLength(3)
-  expect(screen.getByText('Original edition · QUL 1421H')).toBeVisible()
+  expect(await screen.findAllByText('1:1 · Page 1')).toHaveLength(3)
+  expect(
+    screen.queryByText(/Original edition|QUL|1405H|1421H/i),
+  ).not.toBeInTheDocument()
   expect(screen.getByText('a book')).not.toBeVisible()
 
   await user.click(screen.getByText('Read answer and sources for turn 1'))
@@ -156,6 +158,7 @@ it('reopens a saved Qaf comparison with a heading and a single table in the answ
   renderStudyLibraryPage(`/study-library/?question=${saved.id}`)
 
   expect(await screen.findByRole('heading', { name: 'المقارنة' })).toBeVisible()
+  expect(screen.getByText('Qaf · Openings · Question')).toBeVisible()
   expect(screen.getByRole('cell', { name: 'أول' })).toBeVisible()
   expect(screen.queryByText(/\| كلمة \|/)).toBeNull()
 })
@@ -504,7 +507,9 @@ it('saves only confirmed turns with their source and parent, then skips them on 
       { surah: 1, start: 1, location: { page: 1, edition: 'qul-1405h' } },
     ],
   })
-  expect(first?.capture_details?.summary).toContain('QUL 1421H')
+  expect(first?.capture_details?.summary).not.toMatch(
+    /edition|QUL|1405H|1421H/i,
+  )
   expect(second).toMatchObject({
     question: 'What follows?',
     parent_id: first?.id,

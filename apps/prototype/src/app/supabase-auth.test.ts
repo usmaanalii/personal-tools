@@ -1,3 +1,6 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { renderAtPath } from './test-utils/render-at-path'
 import { afterEach, expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../test-server'
@@ -376,4 +379,119 @@ it('reports a guest session when the identity expires without a refresh', async 
 
   expect(sessions).toHaveBeenLastCalledWith({ status: 'guest' })
   unsubscribe()
+})
+
+it('rejects a reading preference save after switching to another account', async () => {
+  const write = vi.fn()
+  server.use(
+    http.post(`${config.supabaseUrl}/auth/v1/token`, tokenResponse),
+    http.put(`${config.supabaseUrl}/auth/v1/user`, () => {
+      write()
+
+      return HttpResponse.json({ id: accountId })
+    }),
+  )
+
+  const outbound = createSupabaseAuth({ ...config, navigate: () => {} })
+  await outbound.signIn()
+  window.history.replaceState({}, '', '/personal-tools/profile/?code=fixture')
+  const returning = createSupabaseAuth(config)
+  expect(await returning.callback).toBe('complete')
+
+  const save = returning.reading.save('another-account', 'qul-1421h')
+
+  await expect(save).rejects.toThrow('Account session changed.')
+  expect(write).not.toHaveBeenCalled()
+})
+
+it('keeps the draft and reports an error when the account response does not confirm the save', async () => {
+  const user = userEvent.setup()
+  const profile = `${import.meta.env.BASE_URL}profile/`
+  const endpoint = `${config.supabaseUrl}/auth/v1/user`
+  const pending = Promise.withResolvers<Response>()
+  server.use(
+    http.post(`${config.supabaseUrl}/auth/v1/token`, tokenResponse),
+    http.get(endpoint, () => HttpResponse.json({ id: accountId })),
+    http.put(endpoint, () => pending.promise),
+  )
+
+  const outbound = createSupabaseAuth({ ...config, navigate: () => {} })
+  await outbound.signIn()
+  window.history.replaceState({}, '', profile + '?code=fixture')
+  const auth = createSupabaseAuth(config)
+  expect(await auth.callback).toBe('complete')
+  renderAtPath(profile, auth)
+  const selector = await screen.findByRole('combobox', {
+    name: 'Mushaf edition',
+  })
+  expect(selector).toHaveValue('qul-1405h')
+
+  await user.selectOptions(selector, 'qul-1421h')
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+
+  expect(await screen.findByText('Saving…')).toBeVisible()
+  expect(selector).toBeDisabled()
+
+  pending.resolve(
+    HttpResponse.json({
+      id: accountId,
+      user_metadata: { reading_edition: 'qul-1405h' },
+    }),
+  )
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Could not save reading settings',
+  )
+  expect(selector).toHaveValue('qul-1421h')
+  expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+})
+
+it('shows the saved reading edition after reopening Profile', async () => {
+  const user = userEvent.setup()
+  const profile = `${import.meta.env.BASE_URL}profile/`
+  const account = {
+    id: accountId,
+    user_metadata: { reading_edition: 'qul-1421h' },
+  }
+  const endpoint = `${config.supabaseUrl}/auth/v1/user`
+  server.use(
+    http.post(`${config.supabaseUrl}/auth/v1/token`, tokenResponse),
+    http.get(endpoint, () => HttpResponse.json(account)),
+    http.put(endpoint, async ({ request }) => {
+      const data = { reading_edition: 'foundation-1441h' }
+
+      if (
+        request.headers.get('authorization') !== 'Bearer access-fixture' ||
+        JSON.stringify(await request.json()) !== JSON.stringify({ data })
+      )
+        return new HttpResponse(null, { status: 403 })
+
+      const saved = { ...account, user_metadata: data }
+      server.use(http.get(endpoint, () => HttpResponse.json(saved)))
+
+      return HttpResponse.json(saved)
+    }),
+  )
+
+  const outbound = createSupabaseAuth({ ...config, navigate: () => {} })
+  await outbound.signIn()
+  window.history.replaceState({}, '', profile + '?code=fixture')
+  const auth = createSupabaseAuth(config)
+  expect(await auth.callback).toBe('complete')
+  const view = renderAtPath(profile, auth)
+  const selector = { name: 'Mushaf edition' }
+  expect(await screen.findByRole('combobox', selector)).toHaveValue('qul-1421h')
+
+  await user.selectOptions(
+    screen.getByRole('combobox', selector),
+    'foundation-1441h',
+  )
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByText('Reading settings saved.')).toBeVisible()
+  view.unmount()
+  renderAtPath(profile, auth)
+
+  expect(await screen.findByRole('combobox', selector)).toHaveValue(
+    'foundation-1441h',
+  )
 })

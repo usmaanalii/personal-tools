@@ -33,10 +33,10 @@ it('defaults to QUL 1405H and reopens page 121 with its 5:77–5:82 range', asyn
   )
 
   const { user, unmount } = openBook()
-  const passage = 'QUL 1405H · Page 121 · 5:77–5:82'
+  const passage = 'Page 121 · 5:77–5:82'
 
   await user.click(await screen.findByRole('button', { name: 'New page' }))
-  expect(screen.getByLabelText('Mushaf source')).toHaveDisplayValue('QUL 1405H')
+  expect(screen.queryByLabelText('Mushaf source')).not.toBeInTheDocument()
   await user.click(screen.getByLabelText('Page'))
   await user.paste('121')
   await screen.findByText(passage)
@@ -180,7 +180,7 @@ it('keeps the local Day 1 date when a QUL page saved in Tokyo reopens in Los Ang
   await user.click(await screen.findByRole('button', { name: 'New page' }))
   await user.type(screen.getByRole('spinbutton', { name: 'Page' }), '2')
 
-  expect(await screen.findByText('QUL 1405H · Page 2 · 2:1–2:5')).toBeVisible()
+  expect(await screen.findByText('Page 2 · 2:1–2:5')).toBeVisible()
   expect(screen.getByLabelText('First aayah')).toHaveValue('2:1')
   expect(screen.getByLabelText('Last aayah')).toHaveValue('2:5')
 
@@ -203,7 +203,7 @@ it('keeps the local Day 1 date when a QUL page saved in Tokyo reopens in Los Ang
   openBook()
 
   expect(new Date().getDate()).toBe(24)
-  expect(await screen.findByText('QUL 1405H · Page 2 · 2:1–2:5')).toBeVisible()
+  expect(await screen.findByText('Page 2 · 2:1–2:5')).toBeVisible()
   expect(screen.getByText('Day 1 · Memorisation · 2026-12-25')).toBeVisible()
 })
 
@@ -253,14 +253,14 @@ it('retries the edited passage with its original Start today date after midnight
   expect(last).toHaveValue('17:97')
   expect(first).toBeDisabled()
   expect(last).toBeDisabled()
-  expect(screen.getByText('QUL 1405H · Page 291 · 17:87–17:96')).toBeVisible()
+  expect(screen.getByText('Page 291 · 17:87–17:96')).toBeVisible()
 
   vi.setSystemTime(new Date('2026-12-26T00:01:00'))
   await user.click(screen.getByRole('button', { name: 'Retry save' }))
 
   expect(
     await screen.findByRole('heading', {
-      name: 'QUL 1405H · Page 291 · 17:86–17:97',
+      name: 'Page 291 · 17:86–17:97',
     }),
   ).toBeVisible()
   expect(attempts).toEqual([
@@ -319,7 +319,7 @@ it('focuses the invalid range, blocks saving and clears feedback on edit', async
   expect(save).not.toHaveBeenCalled()
 })
 
-it('saves the Foundation page with its own aayah range after switching from QUL', async () => {
+it('saves the Foundation account’s page with its own aayah range', async () => {
   vi.stubEnv(
     'VITE_QURAN_COM_MUSHAF_HOSTED_URL',
     'https://edition.example.test/pages/1',
@@ -348,15 +348,11 @@ it('saves the Foundation page with its own aayah range after switching from QUL'
     ),
   )
 
-  const { user } = openBook()
+  const { user } = openBook('foundation-1441h')
   await user.click(await screen.findByRole('button', { name: 'New page' }))
   await user.type(screen.getByLabelText('Page'), '2')
-  await screen.findByText('QUL 1405H · Page 2 · 2:1–2:5')
-  await user.selectOptions(screen.getByLabelText('Mushaf source'), 'quran-com')
 
-  expect(
-    await screen.findByText('Quran Foundation 1441H · Page 2 · 2:4–2:6'),
-  ).toBeVisible()
+  expect(await screen.findByText('Page 2 · 2:4–2:6')).toBeVisible()
   expect(screen.getByLabelText('First aayah')).toHaveValue('2:4')
   expect(screen.getByLabelText('Last aayah')).toHaveValue('2:6')
 
@@ -396,7 +392,6 @@ it.each(['empty', 'populated'])(
     await user.click(await screen.findByRole('button', { name: 'Start today' }))
 
     expect(screen.getByLabelText('Page')).toBeDisabled()
-    expect(screen.getByLabelText('Mushaf source')).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Back to Today' })).toBeDisabled()
 
     pending.resolve(new HttpResponse(null, { status: 201 }))

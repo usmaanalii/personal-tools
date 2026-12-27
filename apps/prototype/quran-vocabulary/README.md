@@ -2,18 +2,18 @@
 
 [Open Quran Vocabulary](https://usmaanalii.github.io/personal-tools/quran-vocabulary/) to check a word while reading. Your phone remembers the page. Sign in to keep a vocabulary list when learning is enabled.
 
-## Choose the 1405H print
+## Read with your saved preference
 
-1. Open **Reading settings** and check **Mushaf edition**. It starts on **QUL 1405H** unless you’ve saved another choice.
-2. Return to the page and tap a word. This device remembers your edition.
+1. Open **Profile → Reading** to [save your choice](../mushaf/README.md#set-your-reading-preference) across readers.
+2. Return to Vocabulary and tap a word. Your reading position stays on this device.
 
-![Reading settings with QUL 1405H selected](screenshots/1405h.png)
+![Vocabulary controls on page 121](screenshots/1405h.png)
 
 ## Open a page or change the layout
 
 1. Dismiss the first-use hint and tap the page margin. The reading controls appear above and below the text.
 2. Tap the page number, enter `3` and tap **Go**. Use the bottom arrows to turn pages.
-3. For larger word buttons, tap the margin and choose **Aayah view**. Choose **Mushaf view** to restore the printed layout.
+3. For larger word buttons, tap the margin and open **Reading settings**. Choose **Aayah view**. Choose **Page view** to restore the printed layout.
 
 ![Reading controls with Aayah view at the top and page 3 of 604 at the bottom](screenshots/controls.png)
 

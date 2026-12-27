@@ -85,9 +85,7 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
 
   await expect(page).toHaveURL(readingLocation)
-  await expect(
-    page.getByRole('region', { name: 'Mushaf page 19' }),
-  ).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
@@ -107,7 +105,7 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
   await page.keyboard.press('Escape')
-  await page.getByRole('link', { name: /Mushaf Reader/ }).click()
+  await page.getByRole('link', { name: /Page Reader/ }).click()
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
 
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
@@ -231,7 +229,7 @@ test('returns to the reader from an email link opened in the same browser', asyn
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
 })
 
-test('stays on Sign in after cancellation and returns to the same Mushaf page after retry', async ({
+test('stays on Sign in after cancellation and returns to the same page after retry', async ({
   page,
   baseURL,
 }) => {
@@ -257,9 +255,7 @@ test('stays on Sign in after cancellation and returns to the same Mushaf page af
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
 
   await expect(page).toHaveURL(reading.href)
-  await expect(
-    page.getByRole('region', { name: 'Mushaf page 19' }),
-  ).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Profile' })).toHaveCount(0)
 })
 

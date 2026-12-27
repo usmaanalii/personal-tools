@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { getChapters } from '../src/features/quran/quran-api'
-import { createQulSource } from '../src/features/mushaf/mushaf-pages'
+import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
-import { getQulPassagePage } from '../src/features/mushaf/qul-passage-page'
+import { getPassagePages } from '../src/features/study/study-mushaf-location'
 import {
   confirmPassages,
   parseStudyPassage,
@@ -102,10 +102,11 @@ export type ImportPosition = {
 export async function getImportPositions(
   entry: ImportEntry,
   signal: AbortSignal,
+  edition: Parameters<typeof createEditionSource>[0],
 ) {
   if (!entry.references.length) return []
 
-  const source = createQulSource()
+  const source = createEditionSource(edition)
   const pages = new Map<number, ReturnType<typeof source.loadWords>>()
   const catalogue = getChapters(signal)
 
@@ -127,14 +128,9 @@ export async function getImportPositions(
           return { ...input, message: 'Reference unavailable · Unlinked' }
 
         const { surah, start, end } = passage
-        const firstPage = getQulPassagePage(`${surah}:${start}:1`)
-        const lastPage = getQulPassagePage(`${surah}:${end}:999`)
 
         try {
-          const pageNumbers = Array.from(
-            { length: lastPage - firstPage + 1 },
-            (_, offset) => firstPage + offset,
-          )
+          const pageNumbers = await getPassagePages(source, passage, signal)
           const matches = (
             await Promise.all(
               pageNumbers.map(async (page) => {
@@ -189,7 +185,7 @@ export async function getImportPositions(
           signal.throwIfAborted()
           return {
             ...input,
-            message: 'Could not load Mushaf position · Unlinked',
+            message: 'Could not load position · Unlinked',
           }
         }
       },

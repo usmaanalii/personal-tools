@@ -28,7 +28,10 @@ export function serveStudyEditions() {
           {
             type: 'ayah',
             centered: false,
-            tokens: [{ glyph: '', ref: '2:6:1', text: 'إِنَّ' }],
+            tokens: [
+              { glyph: '', ref: '2:6:1', text: 'إِنَّ' },
+              { glyph: '', ref: '2:6:2', text: 'ٱلَّذِينَ' },
+            ],
           },
         ],
       }),

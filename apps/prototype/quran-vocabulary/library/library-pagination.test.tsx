@@ -94,7 +94,7 @@ test('resets the results to the first page when Grammar matching changes', async
   })
   expect(grammarMatchingSelect).toHaveDisplayValue('Quran.com spelling')
 
-  await user.selectOptions(grammarMatchingSelect, 'QUL Mushaf spelling')
+  await user.selectOptions(grammarMatchingSelect, 'Printed spelling')
 
   expect(await screen.findByText(doubt.meaning ?? '')).toBeVisible()
   expect(screen.queryByText(book.meaning ?? '')).not.toBeInTheDocument()
@@ -161,7 +161,7 @@ test('hides earlier results when the reader switches back before the new words l
   const grammarMatchingSelect = screen.getByRole('combobox', {
     name: 'Grammar matching',
   })
-  await user.selectOptions(grammarMatchingSelect, 'QUL Mushaf spelling')
+  await user.selectOptions(grammarMatchingSelect, 'Printed spelling')
   expect(screen.queryByText(nextWord.meaning ?? '')).not.toBeInTheDocument()
   await user.selectOptions(grammarMatchingSelect, 'Quran.com spelling')
 

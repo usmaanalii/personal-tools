@@ -11,6 +11,7 @@ import {
   mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
 import MushafReader from './mushaf-reader'
+import { ReadingEdition } from '../src/app/reading-settings'
 
 import { goToPage, resetMushafReader } from './test-utils/mushaf-reading'
 
@@ -22,23 +23,21 @@ it('returns to page 1 and explains the Quran.com page limit', async () => {
   mockPageFontAndGetRegistry()
   server.use(
     http.get(
-      getQulAssetUrl('p2.json'),
-      () => new HttpResponse(null, { status: 503 }),
-    ),
-    http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
-    http.get(
       '*/mushaf/page-1.json',
       () => new HttpResponse(null, { status: 503 }),
     ),
     http.get('*/mushaf/page-1.woff2', buildFontResponse),
   )
-  render(<MushafReader />)
+  render(
+    <ReadingEdition value="foundation-1441h">
+      <MushafReader />
+    </ReadingEdition>,
+  )
 
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
-  await user.selectOptions(screen.getByLabelText('Mushaf source'), 'quran-com')
 
-  expect(window.location.search).toBe('?page=1&source=quran-com')
-  expect(screen.getByText(/Quran\.com only supports page 1/i)).toBeVisible()
+  expect(window.location.search).toBe('?page=1')
+  expect(screen.getByText(/Only page 1 is available/i)).toBeVisible()
   expect(screen.queryByRole('spinbutton', { name: 'Page number' })).toBeNull()
 })
 
@@ -50,12 +49,9 @@ it('replaces an invalid reader link with QUL 1405H page 1 in the same history en
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   render(<MushafReader />)
 
-  expect(
-    await screen.findByRole('region', { name: 'Mushaf page 1' }),
-  ).toBeVisible()
-  expect(screen.getByText(/unknown Mushaf source/i)).toBeVisible()
+  expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
   expect(screen.getByText(/invalid page number/i)).toBeVisible()
-  expect(window.location.search).toBe('?source=qul-1405h&page=1&keep=1')
+  expect(window.location.search).toBe('?page=1&keep=1')
   expect(window.history.length).toBe(historyLength)
 
   await user.click(screen.getByRole('button', { name: 'بِسۡمِ' }))
@@ -86,7 +82,7 @@ it.each(['115:1:1', '2:287:1', '1:1:1000'])(
     render(<MushafReader />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Mushaf page 1 could not be loaded',
+      'Page 1 could not be loaded',
     )
   },
 )
@@ -108,11 +104,9 @@ it.each([
     )
     render(<MushafReader />)
 
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Loading Mushaf page 1',
-    )
+    expect(screen.getByRole('status')).toHaveTextContent('Loading page 1')
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Mushaf page 1 could not be loaded',
+      'Page 1 could not be loaded',
     )
     expect(
       screen.queryByRole('button', { name: 'بِسۡمِ' }),
@@ -153,19 +147,17 @@ it('reuses page 302 when the reader returns to page 1 before it loads', async ({
     }),
   )
   render(<MushafReader />)
-  const firstPage = () => screen.getByRole('region', { name: 'Mushaf page 1' })
-  await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const firstPage = () => screen.getByRole('region', { name: 'Page 1' })
+  await screen.findByRole('region', { name: 'Page 1' })
   await user.click(within(firstPage()).getByRole('button', { name: 'بِسۡمِ' }))
 
   await goToPage(user, 302)
-  expect(screen.getByRole('status')).toHaveTextContent(
-    'Loading Mushaf page 302',
-  )
+  expect(screen.getByRole('status')).toHaveTextContent('Loading page 302')
   expect(
     screen.queryByRole('region', { name: 'Selected word' }),
   ).not.toBeInTheDocument()
   await goToPage(user, 1)
-  await screen.findByRole('region', { name: 'Mushaf page 1' })
+  await screen.findByRole('region', { name: 'Page 1' })
   dense.resolve()
   expect(firstPage()).toBeVisible()
 
@@ -179,7 +171,7 @@ it('releases the displayed page font when the reader unmounts', async () => {
   const fonts = mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   const { unmount } = render(<MushafReader />)
-  await screen.findByRole('region', { name: 'Mushaf page 1' })
+  await screen.findByRole('region', { name: 'Page 1' })
   expect(fonts.size).toBe(1)
 
   unmount()
@@ -202,16 +194,12 @@ it('starts the matched font request while page data is still loading', async () 
 
   try {
     await waitFor(() => expect(requestedFont).toHaveBeenCalledTimes(1))
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Loading Mushaf page 1',
-    )
+    expect(screen.getByRole('status')).toHaveTextContent('Loading page 1')
   } finally {
     data.resolve()
   }
 
-  expect(
-    await screen.findByRole('region', { name: 'Mushaf page 1' }),
-  ).toBeVisible()
+  expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
 })
 
 it('reloads page one after visiting five other pages', async () => {
@@ -238,18 +226,16 @@ it('reloads page one after visiting five other pages', async () => {
     ]),
   )
   render(<MushafReader />)
-  await screen.findByRole('region', { name: 'Mushaf page 1' })
+  await screen.findByRole('region', { name: 'Page 1' })
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
 
   for (const page of [2, 3, 4, 5, 6]) {
     await user.click(screen.getByRole('button', { name: 'Next page' }))
-    await screen.findByRole('region', { name: `Mushaf page ${page}` })
+    await screen.findByRole('region', { name: `Page ${page}` })
   }
 
   await goToPage(user, 1)
 
-  expect(
-    await screen.findByRole('region', { name: 'Mushaf page 1' }),
-  ).toBeVisible()
+  expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
   expect(firstPageRequest).toHaveBeenCalledTimes(2)
 })

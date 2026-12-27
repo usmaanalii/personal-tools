@@ -15,7 +15,8 @@ import { getSignInHref } from '../src/app/account-location'
 import { usePrototypeSession } from '../src/app/prototype-layout'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { MushafPage, validPage } from '../src/features/mushaf/mushaf-page'
-import { createQulSource } from '../src/features/mushaf/mushaf-pages'
+import { createEditionSource } from '../src/features/mushaf/edition-source'
+import { useReadingEdition } from '../src/app/reading-settings'
 import type { MushafSource } from '../src/features/mushaf/mushaf-source'
 import { studyPath } from '@prototype/src/features/study/study-question-client'
 import { UndoRemoval, useQuestionRemoval } from './questions/question-removal'
@@ -45,13 +46,8 @@ export default function StudyLibraryPage({
 }) {
   const session = usePrototypeSession()
   const page = getStudyPage()
-  const [initialSource] = useState(() => {
-    const source = new URLSearchParams(window.location.search).get('source')
-
-    if (source === 'tarteel') return createQulSource(undefined, 'qul-1421h')
-
-    return source === 'qul-1405h' ? createQulSource() : undefined
-  })
+  const edition = useReadingEdition()
+  const [initialSource] = useState(() => createEditionSource(edition))
   const accountStatus = session
     ? 'Study Library is unavailable.'
     : 'Loading account…'
@@ -84,11 +80,7 @@ export default function StudyLibraryPage({
         />
       ) : (
         <>
-          <MushafPage
-            number={page}
-            source={initialSource}
-            assetBaseUrl={assetBaseUrl}
-          />
+          <MushafPage number={page} assetBaseUrl={assetBaseUrl} />
 
           {accessNotice}
         </>
@@ -252,15 +244,11 @@ function AccountStudy({
   const navigation = (
     <nav aria-label="Study Library" className="flex flex-wrap gap-3">
       <a
-        href={
-          shownEdition === 'foundation-1441h'
-            ? `${studyPath}?page=${page}`
-            : `${studyPath}?page=${shownPage}&source=${mushaf.controls.shownChoice}`
-        }
+        href={`${studyPath}?page=${shownPage}`}
         aria-current={!recall && !library && !directView ? 'page' : undefined}
         className="min-h-11 py-2 text-ui-primary underline"
       >
-        Mushaf
+        Reader
       </a>
 
       <a

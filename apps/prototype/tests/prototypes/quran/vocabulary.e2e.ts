@@ -50,17 +50,13 @@ test('returns guests to the same page after reloading Sign in', async ({
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
   await page.getByRole('link', { name: 'Return to reader' }).click()
 
-  await expect(
-    page.getByRole('region', { name: 'Mushaf page 19' }),
-  ).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
 })
 
-test('restores the Mushaf position after closing the controls', async ({
-  page,
-}) => {
+test('restores the position after closing the controls', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 })
   await page.goto('quran-vocabulary/?page=19')
-  const mushaf = page.getByRole('region', { name: 'Mushaf page 19' })
+  const mushaf = page.getByRole('region', { name: 'Page 19' })
   await expect(mushaf).toBeVisible()
   const before = await mushaf.boundingBox()
 
@@ -82,12 +78,12 @@ test('restores the Mushaf position after closing the controls', async ({
   ).toBeFocused()
 })
 
-test('keeps the Mushaf page in place when the reader heading receives focus', async ({
+test('keeps the page in place when the reader heading receives focus', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('quran-vocabulary/?page=19')
-  const mushaf = page.getByRole('region', { name: 'Mushaf page 19' })
+  const mushaf = page.getByRole('region', { name: 'Page 19' })
   await expect(mushaf).toBeVisible()
   const before = await mushaf.boundingBox()
 
@@ -144,14 +140,14 @@ test('returns focus to the first word on the next page when details close', asyn
   page,
 }) => {
   await page.goto('quran-vocabulary/?page=1')
-  const firstPage = page.getByRole('region', { name: 'Mushaf page 1' })
+  const firstPage = page.getByRole('region', { name: 'Page 1' })
   await firstPage.getByRole('button').last().click()
 
   await page.getByRole('button', { name: 'Next word' }).click()
   await expect(page).toHaveURL(/page=2/)
   await page.getByRole('button', { name: 'Close word details' }).click()
 
-  const secondPage = page.getByRole('region', { name: 'Mushaf page 2' })
+  const secondPage = page.getByRole('region', { name: 'Page 2' })
   await expect(secondPage.getByRole('button').first()).toBeFocused()
 })
 
@@ -174,15 +170,11 @@ test('highlights only the current word as lookup moves through the Mushaf', asyn
 test('opens and refreshes the vocabulary reader directly', async ({ page }) => {
   await page.goto('quran-vocabulary/?page=1')
 
-  await expect(
-    page.getByRole('region', { name: 'Mushaf page 1' }),
-  ).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Page 1' })).toBeVisible()
 
   await page.reload()
 
-  await expect(
-    page.getByRole('region', { name: 'Mushaf page 1' }),
-  ).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Page 1' })).toBeVisible()
 
   await page.getByRole('button', { name: 'بِسۡمِ' }).click()
 

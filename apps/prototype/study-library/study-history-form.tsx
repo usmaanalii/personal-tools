@@ -3,10 +3,7 @@ import { Button } from '@scratch-pages/ui'
 import type { useStudyQuestions } from '@prototype/src/features/study/use-study-questions'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import { StudySessionExpiredError } from '@prototype/src/features/study/study-question-client'
-import {
-  editionLabels,
-  type MushafSource,
-} from '../src/features/mushaf/mushaf-source'
+import type { MushafSource } from '../src/features/mushaf/mushaf-source'
 import {
   describeStudyLocation,
   formatPassage,
@@ -52,11 +49,6 @@ function ConversationPreview({
 
   return (
     <div className="grid min-w-0 gap-3 wrap-anywhere">
-      <p>
-        Original edition ·{' '}
-        {chat.edition ? editionLabels[chat.edition] : 'Unknown'}
-      </p>
-
       {!rows && <p role="status">Checking passages…</p>}
 
       {rows?.map((row) => {

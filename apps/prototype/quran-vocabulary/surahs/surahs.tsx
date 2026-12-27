@@ -6,6 +6,7 @@ import {
 } from '@prototype/src/components/chapter-browser'
 import { ChapterIndexLink } from './chapter-index-link'
 import { getLibraryOrigin } from '../library/library-origin'
+import { useReadingEdition } from '../../src/app/reading-settings'
 import { vocabularyReaderPath } from '../paths'
 import { useChapters } from '@prototype/src/features/quran/use-chapters'
 import { prototypeShellClassName } from '../../src/app/prototype-shell'
@@ -37,6 +38,7 @@ export default function Surahs() {
 }
 
 export function ChapterIndex({ state, retry }: ReturnType<typeof useChapters>) {
+  const edition = useReadingEdition()
   const [query, setQuery] = useState('')
   const searchId = useId()
   const visibleChapters =
@@ -84,7 +86,7 @@ export function ChapterIndex({ state, retry }: ReturnType<typeof useChapters>) {
 
           {visibleChapters.map((chapter) => {
             const start = `${chapter.id}:1:1`
-            const { page } = getLibraryOrigin(start)
+            const { page } = getLibraryOrigin(start, edition)
             const search = new URLSearchParams({ page: String(page), start })
             return (
               <ChapterIndexLink

@@ -33,11 +33,11 @@ test('keeps the unsaved reading notice clear of the lookup hint on narrow screen
 test.describe('landscape reader', () => {
   test.use({ viewport: { width: 844, height: 390 } })
 
-  test('brings the last word into view on a Mushaf page wider than 500px', async ({
+  test('brings the last word into view on a page wider than 500px', async ({
     page,
   }) => {
     await page.goto('quran-vocabulary/?page=19')
-    const mushaf = page.getByRole('region', { name: 'Mushaf page 19' })
+    const mushaf = page.getByRole('region', { name: 'Page 19' })
     await expect(mushaf.getByRole('button').first()).toBeVisible()
     const bounds = await mushaf.boundingBox()
 
@@ -48,9 +48,7 @@ test.describe('landscape reader', () => {
 
   test('reveals the page controls on keyboard focus', async ({ page }) => {
     await page.goto('quran-vocabulary/?page=19')
-    await expect(
-      page.getByRole('region', { name: 'Mushaf page 19' }),
-    ).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
 
     const controls = page.getByRole('button', { name: 'Show controls' })
     await controls.focus()
@@ -61,9 +59,7 @@ test.describe('landscape reader', () => {
   test('opens page controls on a wide screen', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 })
     await page.goto('quran-vocabulary/?page=19')
-    await expect(
-      page.getByRole('region', { name: 'Mushaf page 19' }),
-    ).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
 
     await page
       .getByRole('button', { name: 'Show controls', exact: true })
@@ -74,11 +70,9 @@ test.describe('landscape reader', () => {
     ).toBeVisible()
   })
 
-  test('shows the opening Mushaf page at more than 500px wide', async ({
-    page,
-  }) => {
+  test('shows the opening page at more than 500px wide', async ({ page }) => {
     await page.goto('mushaf/')
-    const mushaf = page.getByRole('region', { name: 'Mushaf page 1' })
+    const mushaf = page.getByRole('region', { name: 'Page 1' })
     await expect(mushaf.getByRole('button').first()).toBeVisible()
     const bounds = await mushaf.boundingBox()
 
@@ -92,7 +86,7 @@ test('preserves word positions within each page across viewport sizes', async ({
   for (const number of [1, 2, 19, 394, 604]) {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto(`quran-vocabulary/?page=${number}`)
-    const mushaf = page.getByRole('region', { name: `Mushaf page ${number}` })
+    const mushaf = page.getByRole('region', { name: `Page ${number}` })
     await expect(mushaf.getByRole('button').first()).toBeVisible()
     const getPositions = () =>
       mushaf.evaluate((element) => {

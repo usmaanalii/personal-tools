@@ -1,14 +1,12 @@
 import { Button, Input } from '@scratch-pages/ui'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import {
   MushafPage,
   type MushafWordActivation,
 } from '@prototype/src/features/mushaf/mushaf-page'
 import { pageCount } from '@prototype/src/features/mushaf/mushaf-pages'
-import { editionLabels } from '@prototype/src/features/mushaf/mushaf-source'
 import type { useQuestionDraft } from '../questions/use-question-draft'
 import { StudyMistakes, type MistakeDraft } from '../study-mistakes'
-import { EditionControls } from './edition-controls'
 import type { useStudyMushaf } from './use-study-mushaf'
 
 export function StudyReader({
@@ -23,7 +21,7 @@ export function StudyReader({
   readonly editor: ReturnType<typeof useQuestionDraft>
 }) {
   const [logging, setLogging] = useState(false)
-  const pageHeading = useRef<HTMLHeadingElement>(null)
+  const { pageHeading } = mushaf
   const [mistake, setMistake] = useState<MistakeDraft>()
   const [mistakeReturn, setMistakeReturn] = useState<{
     readonly trigger: HTMLButtonElement
@@ -77,13 +75,30 @@ export function StudyReader({
 
   return (
     <div>
-      <EditionControls controls={mushaf.controls} />
+      {alternate && !alternate.original && (
+        <Button
+          icon="back"
+          size="compact"
+          variant="ghost"
+          onClick={mushaf.returnToOriginal}
+        >
+          Return to original study page
+        </Button>
+      )}
+
+      {alternate?.wordMismatch && (
+        <p role="status">
+          Showing aayah <bdi>{alternate.aayah}</bdi>. The exact word could not
+          be verified.
+        </p>
+      )}
 
       <h2
         ref={pageHeading}
+        tabIndex={-1}
         className="scroll-mt-4 font-ui-heading text-lg font-semibold"
       >
-        {editionLabels[shownEdition]} · Page {shownPage}
+        Page {shownPage}
       </h2>
 
       {addingLocation && (
@@ -97,11 +112,11 @@ export function StudyReader({
           }}
         >
           <p className="basis-full" role="status">
-            Select the word you want to link on this Mushaf page.
+            Select the word you want to link on this page.
           </p>
 
           <label htmlFor="study-capture-page" className="grid w-32 gap-1">
-            Mushaf page
+            Page
             <Input
               key={`${shownEdition}:${shownPage}`}
               ref={locationPageInput}

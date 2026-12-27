@@ -1,14 +1,16 @@
 import { vocabularyReaderPath } from '../paths'
 import { getQulPassagePage } from '../../src/features/mushaf/qul-passage-page'
 
-import type { QulEdition } from '../../src/features/mushaf/mushaf-source'
-import { getReadingPreferences } from '../use-reading-preferences'
+import type { MushafSource } from '../../src/features/mushaf/mushaf-source'
 
 export function getLibraryOrigin(
   occurrence: string,
-  edition: QulEdition | undefined = getReadingPreferences()?.edition,
+  edition?: MushafSource['edition'],
 ) {
-  const page = getQulPassagePage(occurrence, edition)
+  const page = getQulPassagePage(
+    occurrence,
+    edition === 'foundation-1441h' ? 'qul-1421h' : edition,
+  )
   const verse = occurrence.split(':').slice(0, 2).join(':')
   const params = new URLSearchParams({
     page: String(page),

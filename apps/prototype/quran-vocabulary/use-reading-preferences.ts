@@ -1,22 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { validPage } from '../src/features/mushaf/mushaf-pages'
 import type { ReaderSearch } from './reader-search'
-import {
-  defaultQulEdition,
-  qulEditionSchema,
-  type QulEdition,
-} from '../src/features/mushaf/mushaf-source'
 
 const pageKey = 'quran-vocabulary-page'
-const editionKey = 'quran-vocabulary-edition'
 const hintKey = 'quran-vocabulary-word-hint-dismissed'
 
 export function getReadingPreferences() {
   try {
     return {
-      edition:
-        qulEditionSchema.safeParse(localStorage.getItem(editionKey)).data ??
-        defaultQulEdition,
       page: Number(localStorage.getItem(pageKey)),
       hintDismissed: localStorage.getItem(hintKey) === 'true',
     }
@@ -30,9 +21,6 @@ export function useReadingPreferences(
   canReturnToResults: boolean,
 ) {
   const [preferences] = useState(getReadingPreferences)
-  const [edition, setEdition] = useState<QulEdition>(
-    preferences?.edition ?? defaultQulEdition,
-  )
   const [savedPlace, setSavedPlace] = useState(() => {
     const saved = preferences?.page
 
@@ -73,11 +61,6 @@ export function useReadingPreferences(
   }
 
   return {
-    edition,
-    changeEdition(next: QulEdition) {
-      setEdition(next)
-      savePreference(editionKey, next)
-    },
     savedPlace,
     clearSavedPlace: () => setSavedPlace(undefined),
     hintDismissed,

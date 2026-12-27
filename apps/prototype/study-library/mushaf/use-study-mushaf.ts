@@ -5,10 +5,6 @@ import type {
   MushafPageAssets,
   MushafSource,
 } from '../../src/features/mushaf/mushaf-source'
-import {
-  choiceEditions,
-  type MushafSourceChoice,
-} from '../../src/features/mushaf/mushaf-source-select'
 import { createEditionSource } from '../../src/features/mushaf/edition-source'
 import { pageCount } from '../../src/features/mushaf/mushaf-pages'
 import { getQulPassagePage } from '../../src/features/mushaf/qul-passage-page'
@@ -16,11 +12,10 @@ import type { StudyQuestion } from '@prototype/src/features/study/study-question
 import type { StudyPassage } from '@prototype/src/features/study/study-passages'
 import {
   getAayahReference,
-  getEditionWord,
+  getPassagePages,
   getReferencedWords,
   getStudyPassageWord,
   getVisibleStudyLocation,
-  locateStudyAayah,
   withVerifiedPage,
 } from '@prototype/src/features/study/study-mushaf-location'
 
@@ -37,12 +32,6 @@ export type StudySelection = {
   readonly previousWord: StudyQuestion['word']
   readonly previousAyah: string | undefined
   readonly previousAlternate?: AlternateMushaf | undefined
-}
-
-function getChoice(edition: MushafSource['edition']): MushafSourceChoice {
-  if (edition === 'foundation-1441h') return 'quran-com'
-
-  return edition === 'qul-1421h' ? 'tarteel' : edition
 }
 
 export function useStudyMushaf(
@@ -67,14 +56,9 @@ export function useStudyMushaf(
       },
   )
   const [alternate, setAlternate] = useState(originalSource)
-  const [requestedChoice, setRequestedChoice] =
-    useState<MushafSourceChoice>(defaultQulEdition)
-  const [editionStatus, setEditionStatus] = useState<
-    'idle' | 'loading' | 'failed'
-  >('idle')
   const editionRequest = useRef<AbortController>(null)
   const originQuestion = useRef<StudyQuestion['id'] | undefined>(undefined)
-  const sourceSelect = useRef<HTMLSelectElement>(null)
+  const pageHeading = useRef<HTMLHeadingElement>(null)
   const [originStatus, setOriginStatus] = useState<
     'idle' | 'loading' | 'failed'
   >('idle')
@@ -118,10 +102,6 @@ export function useStudyMushaf(
   const activeWord = alternate ? alternate.word : selected
   const alternateAyah = alternate?.word ? undefined : alternate?.aayah
   const shownEdition = alternate?.source.edition ?? defaultQulEdition
-  const shownChoice = getChoice(shownEdition)
-  const originalChoice = getChoice(
-    originalSource?.source.edition ?? defaultQulEdition,
-  )
   const visibleWords =
     visiblePage?.number === shownPage ? getReferencedWords(visiblePage) : []
 
@@ -137,69 +117,16 @@ export function useStudyMushaf(
     if (originQuestion.current === id) cancelPageRequest()
   }
 
-  async function changeEdition(choice: MushafSourceChoice) {
+  function returnToOriginal() {
     cancelPageRequest()
-
-    if (choice === shownChoice && choice !== originalChoice) {
-      setEditionStatus('idle')
-      return
-    }
-
-    setRequestedChoice(choice)
-
-    if (choice === originalChoice) {
-      setVisiblePage(undefined)
-      setAlternate(originalSource)
-      setEditionStatus('idle')
-      return
-    }
-
-    const originalWord = visibleWords.find(({ ref }) => ref === activeWord)
-    const startingReference = activeWord ?? visibleWords[0]?.ref
-    const aayah =
-      alternate?.aayah ??
-      selectedAyah ??
-      (startingReference && getAayahReference(startingReference))
-    if (!aayah) {
-      setEditionStatus('failed')
-      return
-    }
-
-    const controller = new AbortController()
-    editionRequest.current = controller
-    setEditionStatus('loading')
-
-    try {
-      const edition = choiceEditions[choice]
-      const source = createEditionSource(edition)
-      const verified = await locateStudyAayah(
-        source,
-        edition === 'foundation-1441h'
-          ? shownPage
-          : getQulPassagePage(activeWord ?? `${aayah}:1`, edition),
-        aayah,
-        controller.signal,
-        choice === 'quran-com' ? originalWord?.ref : undefined,
-      )
-      controller.signal.throwIfAborted()
-      const word = getEditionWord(verified, originalWord) ?? null
-      setVisiblePage(verified)
-      setAlternate({
-        source: withVerifiedPage(source, verified),
-        number: verified.number,
-        aayah,
-        word,
-        wordMismatch: Boolean(activeWord && !word),
-      })
-      setEditionStatus('idle')
-    } catch {
-      if (!controller.signal.aborted) setEditionStatus('failed')
-    }
+    setVisiblePage(undefined)
+    setAlternate(originalSource)
+    pageHeading.current?.focus()
   }
 
   async function openEditionPage(
     edition: MushafSource['edition'],
-    originalPage: number,
+    location: number | StudyPassage,
     reference: string,
     word: StudyQuestion['word'],
   ) {
@@ -210,6 +137,13 @@ export function useStudyMushaf(
 
     try {
       const source = createEditionSource(edition)
+      const originalPage =
+        typeof location === 'number'
+          ? location
+          : (await getPassagePages(source, location, controller.signal))[0]
+
+      if (!originalPage) throw new Error('Missing passage')
+
       const verified = await source.load(originalPage, controller.signal, false)
       controller.signal.throwIfAborted()
 
@@ -253,7 +187,6 @@ export function useStudyMushaf(
     if (originalPage === null || surah === null || aayah === null) return
 
     cancelPageRequest()
-    setEditionStatus('idle')
     const reference = `${surah}:${aayah}`
     if (
       edition &&
@@ -277,7 +210,7 @@ export function useStudyMushaf(
     leaveLibrary()
   }
 
-  function openPassage(passage: StudyPassage) {
+  async function openPassage(passage: StudyPassage) {
     if (passage.location) {
       void openOriginalPage({
         page: passage.location.page,
@@ -290,14 +223,25 @@ export function useStudyMushaf(
     }
 
     const aayah = `${passage.surah}:${passage.start}`
+    cancelPageRequest()
+
+    const edition = initialSource?.edition ?? defaultQulEdition
+
+    if (
+      edition !== defaultQulEdition &&
+      !(await openEditionPage(edition, passage, aayah, null))
+    )
+      return
+
+    if (edition === defaultQulEdition) {
+      setPage(getQulPassagePage(`${passage.surah}:${passage.start}:1`))
+      setAlternate(undefined)
+      setOriginalSource(undefined)
+    }
+
     pendingPassageFocus.current = aayah
-    setPage(getQulPassagePage(`${passage.surah}:${passage.start}:1`))
     setSelected(null)
     setSelectedAyah(aayah)
-    cancelPageRequest()
-    setAlternate(undefined)
-    setOriginalSource(undefined)
-    setEditionStatus('idle')
     leaveLibrary()
   }
 
@@ -310,7 +254,6 @@ export function useStudyMushaf(
       return
 
     cancelPageRequest()
-    setEditionStatus('idle')
     setVisiblePage(undefined)
     if (alternate) {
       setAlternate({
@@ -419,14 +362,7 @@ export function useStudyMushaf(
     highlightQuestion,
     restoreSelection,
     onPageReady: setVisiblePage,
-    controls: {
-      sourceSelect,
-      changeEdition,
-      editionStatus,
-      alternate,
-      shownChoice,
-      originalChoice,
-      requestedChoice,
-    } as const,
+    pageHeading,
+    returnToOriginal,
   }
 }

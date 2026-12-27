@@ -1,7 +1,12 @@
+import { serveStudyEditions } from '../../study-library/test-utils/study-editions'
+import { onTestFinished, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import App from '../../src/app/app'
-import { mockVocabularyPage } from '../test-utils/vocabulary-learning'
+import {
+  mockVocabularyPage,
+  readerAuth,
+} from '../test-utils/vocabulary-learning'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import {
@@ -222,4 +227,141 @@ test('focuses the Search Quran heading when retrying chapter data', async () => 
   )
 
   expect(screen.getByRole('heading', { name: 'Search Quran' })).toHaveFocus()
+})
+
+test('links a 1421H account’s search for 5:77 to page 120', async () => {
+  const user = userEvent.setup()
+  window.history.replaceState(
+    {},
+    '',
+    `${import.meta.env.BASE_URL}quran-vocabulary/search/`,
+  )
+  render(
+    <App
+      auth={{
+        ...readerAuth,
+        reading: { load: async () => 'qul-1421h', save: async () => {} },
+      }}
+    />,
+  )
+
+  await user.type(
+    await screen.findByRole('textbox', { name: 'Search the Quran' }),
+    '5:77',
+  )
+  await user.click(screen.getByRole('button', { name: 'Search Quran' }))
+
+  expect(
+    await screen.findByRole('link', { name: 'Open 5:77 in the reader' }),
+  ).toHaveAttribute(
+    'href',
+    `${import.meta.env.BASE_URL}quran-vocabulary/?page=120&ayah=5%3A77`,
+  )
+})
+
+test('keeps keyboard focus on Next word when moving through a Foundation page', async () => {
+  const user = userEvent.setup()
+  serveStudyEditions()
+  onTestFinished(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    Reflect.deleteProperty(document, 'fonts')
+  })
+
+  window.history.replaceState(
+    {},
+    '',
+    `${import.meta.env.BASE_URL}quran-vocabulary/?page=4&view=word&word=2%3A6%3A1`,
+  )
+  render(
+    <App
+      auth={{
+        ...readerAuth,
+        reading: { load: async () => 'foundation-1441h', save: async () => {} },
+      }}
+    />,
+  )
+
+  const next = { name: 'Next word' }
+  await user.click(await screen.findByRole('button', next))
+
+  expect(
+    await screen.findByRole('button', { name: 'ٱلَّذِينَ', pressed: true }),
+  ).toBeVisible()
+  expect(screen.getByRole('button', next)).toHaveFocus()
+})
+
+test('opens a linked aayah on its verified Foundation page after the account preference changes', async () => {
+  serveStudyEditions()
+  onTestFinished(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    Reflect.deleteProperty(document, 'fonts')
+  })
+
+  window.history.replaceState(
+    {},
+    '',
+    `${import.meta.env.BASE_URL}quran-vocabulary/?page=3&ayah=2%3A6`,
+  )
+
+  render(
+    <App
+      auth={{
+        ...readerAuth,
+        reading: { load: async () => 'foundation-1441h', save: async () => {} },
+      }}
+    />,
+  )
+
+  expect(await screen.findByRole('region', { name: 'Page 4' })).toBeVisible()
+  expect(screen.getByText('Search result: 2:6')).toBeVisible()
+})
+
+test('opens a previously shared 5:77 link on page 120 for a 1421H account', async () => {
+  const {
+    mockPageFontAndGetRegistry,
+    getQulAssetUrl,
+    buildFontResponse,
+    fontIntegrity,
+  } = await import('../../src/features/mushaf/mushaf.test-data')
+  mockPageFontAndGetRegistry()
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+    Reflect.deleteProperty(document, 'fonts')
+  })
+
+  server.use(
+    http.get(getQulAssetUrl('p120.json', 'qul'), () =>
+      HttpResponse.json({
+        page: 120,
+        fontIntegrity,
+        lines: [
+          {
+            type: 'ayah',
+            centered: false,
+            tokens: [{ glyph: '', ref: '5:77:1', text: 'قُلۡ' }],
+          },
+        ],
+      }),
+    ),
+    http.get(getQulAssetUrl('p120.woff2', 'qul'), buildFontResponse),
+  )
+
+  window.history.replaceState(
+    {},
+    '',
+    `${import.meta.env.BASE_URL}quran-vocabulary/?page=121&ayah=5%3A77`,
+  )
+
+  render(
+    <App
+      auth={{
+        ...readerAuth,
+        reading: { load: async () => 'qul-1421h', save: async () => {} },
+      }}
+    />,
+  )
+
+  expect(await screen.findByRole('region', { name: 'Page 120' })).toBeVisible()
 })

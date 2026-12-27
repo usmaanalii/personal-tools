@@ -145,8 +145,8 @@ export function RecognitionLab() {
       <h1 className={bookTitle}>Check recitation marks</h1>
 
       <p className={paragraph}>
-        Paste or choose a full QUL 1405H screenshot with the page number
-        visible. The image stays on this device.
+        Paste or choose a full screenshot with the page number visible. The
+        lines should match the reference page. The image stays on this device.
       </p>
 
       <label className={field}>
@@ -232,7 +232,7 @@ export function RecognitionLab() {
         </div>
 
         {validPage(pageNumber) && (
-          <section aria-label={`QUL page ${pageNumber}`} ref={sheet}>
+          <section aria-label={`Reference page ${pageNumber}`} ref={sheet}>
             <MushafPage
               number={pageNumber}
               onPageReady={analyse}

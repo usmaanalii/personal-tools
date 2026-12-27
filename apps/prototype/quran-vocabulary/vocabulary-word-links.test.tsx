@@ -162,9 +162,7 @@ describe('Vocabulary reader', () => {
       '/personal-tools/quran-vocabulary/?page=1&view=invalid&word=1%3A1%3A1',
     )
 
-    expect(
-      await screen.findByRole('region', { name: 'Mushaf page 1' }),
-    ).toBeVisible()
+    expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -181,9 +179,7 @@ describe('Vocabulary reader', () => {
       '/personal-tools/quran-vocabulary/?page=1&view=word&word=invalid',
     )
 
-    expect(
-      await screen.findByRole('region', { name: 'Mushaf page 1' }),
-    ).toBeVisible()
+    expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -237,9 +233,7 @@ it('returns from a shared word to the saved reading position', async () => {
     screen.getByRole('button', { name: 'Return to saved place' }),
   )
 
-  expect(
-    await screen.findByRole('region', { name: 'Mushaf page 2' }),
-  ).toBeVisible()
+  expect(await screen.findByRole('region', { name: 'Page 2' })).toBeVisible()
   expect(
     screen.queryByRole('dialog', { name: 'Word meaning' }),
   ).not.toBeInTheDocument()

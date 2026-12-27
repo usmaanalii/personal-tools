@@ -21,6 +21,7 @@ import {
   PrototypeTitleRow,
 } from './prototype-layout'
 import { PrototypeHome } from './prototype-home'
+import { AccountReading, ReadingSettings } from './reading-settings'
 import { RouteLoading } from './route-loading'
 import { ReaderLoading } from '../../quran/reader-loading'
 import { ReaderAccount, type ReaderAuth } from './reader-account'
@@ -117,9 +118,46 @@ export default function App({
           <a href={profileSignInHref}>Continue to sign in</a>
         </main>
       ) : (
-        <PrototypeRoute route={route} auth={auth} session={session} />
+        <ReadingRoute route={route} auth={auth} session={session} />
       )}
     </PrototypeLayout>
+  )
+}
+
+function ReadingRoute(props: Parameters<typeof PrototypeRoute>[0]) {
+  const { auth, session, route } = props
+  const content = <PrototypeRoute {...props} />
+
+  if (
+    !route ||
+    ![
+      'mushaf',
+      'study-library',
+      'quran-hifz',
+      'quran-vocabulary',
+      'vocabulary-library',
+      'vocabulary-search',
+      'surahs',
+    ].includes(route)
+  )
+    return content
+
+  if (!session)
+    return (
+      <main>
+        <p role="status">Loading account…</p>
+      </main>
+    )
+  if (session.status === 'guest' || !auth?.reading) return content
+
+  return (
+    <AccountReading
+      key={session.identity.id}
+      accountId={session.identity.id}
+      reading={auth.reading}
+    >
+      {content}
+    </AccountReading>
   )
 }
 
@@ -190,6 +228,14 @@ function AccountPage({
         <p className="mt-2 mb-6 wrap-anywhere text-ui-muted">
           {accountSession.identity.label}
         </p>
+      )}
+
+      {route === 'profile' && signedIn && auth?.reading && (
+        <ReadingSettings
+          key={accountSession.identity.id}
+          accountId={accountSession.identity.id}
+          reading={auth.reading}
+        />
       )}
 
       {session?.status === 'guest' && (
@@ -336,10 +382,7 @@ function PrototypeRoute({
     return (
       <Suspense
         fallback={
-          <RouteLoading
-            title="Mushaf Reader"
-            message="Loading Mushaf Reader…"
-          />
+          <RouteLoading title="Page Reader" message="Loading Page Reader…" />
         }
       >
         <MushafReader />

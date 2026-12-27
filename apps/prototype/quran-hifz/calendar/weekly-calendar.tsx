@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { editionLabels } from '@prototype/src/features/mushaf/mushaf-source'
 import {
   type BookPage,
   describePage,
@@ -78,13 +77,19 @@ export function WeeklyCalendar({
     if (visible.filter((item) => item.record.page === record.page).length === 1)
       return label
 
-    const edition = editionLabels[record.edition]
-
     const passage = [
       label,
-      edition,
       `${record.first_aayah.join(':')}–${record.last_aayah.join(':')}`,
     ].join(', ')
+
+    const sameDay = pages.filter(
+      (page) =>
+        page.start_date === record.start_date &&
+        describePage(page) === describePage(record),
+    )
+
+    if (sameDay.length > 1)
+      return `${passage}, started ${record.start_date}, entry ${sameDay.indexOf(record) + 1}`
 
     return hasRepeatedPassage(pages, record)
       ? `${passage}, started ${record.start_date}`

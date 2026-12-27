@@ -8,6 +8,11 @@ import {
 } from '@scratch-pages/api-contracts/account-deletion'
 import { AuthClient } from '@supabase/auth-js'
 import {
+  defaultQulEdition,
+  editionSchema,
+  type MushafSource,
+} from '../features/mushaf/mushaf-source'
+import {
   type Auth,
   createAuthenticatedSession,
   type EmailLinkAuth,
@@ -199,17 +204,55 @@ export function createSupabaseAuth({
 
   const { callback, deletionCallback } = resolveCallback()
 
+  async function getAccountAccessToken(accountId: string) {
+    const { data, error } = await client.getSession()
+
+    if (error || data.session?.user.id !== accountId) {
+      throw new Error('Account session changed.')
+    }
+
+    return data.session.access_token
+  }
+
+  const reading = {
+    async load(accountId: string) {
+      const token = await getAccountAccessToken(accountId)
+      const { data, error } = await client.getUser(token)
+
+      if (error || data.user.id !== accountId)
+        throw new Error('Could not load reading settings.')
+
+      return editionSchema
+        .default(defaultQulEdition)
+        .parse(data.user.user_metadata?.['reading_edition'])
+    },
+    async save(accountId: string, edition: MushafSource['edition']) {
+      const token = await getAccountAccessToken(accountId)
+      const response = await fetch(new URL('user', endpoint), {
+        method: 'PUT',
+        headers: {
+          apikey: supabasePublishableKey,
+          authorization: `Bearer ${token}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          data: { reading_edition: editionSchema.parse(edition) },
+        }),
+      })
+
+      if (!response.ok) throw new Error('Could not save reading settings.')
+
+      z.object({
+        id: z.literal(accountId),
+        user_metadata: z.object({ reading_edition: z.literal(edition) }),
+      }).parse(await response.json())
+    },
+  }
+
   return {
     callback,
-    async getAccountAccessToken(accountId: string) {
-      const { data, error } = await client.getSession()
-
-      if (error || data.session?.user.id !== accountId) {
-        throw new Error('Account session changed.')
-      }
-
-      return data.session.access_token
-    },
+    reading,
+    getAccountAccessToken,
     deletionCallback,
     deletion: accountDeletionEnabled
       ? {
@@ -273,6 +316,7 @@ export function createSupabaseAuth({
     },
   } satisfies Auth &
     EmailLinkAuth & {
+      readonly reading: typeof reading
       readonly callback: Promise<CallbackResult> | undefined
       readonly deletionCallback: Promise<DeletionCallbackResult> | undefined
       readonly deletion: AccountDeletion | undefined

@@ -3,11 +3,10 @@ import { getImportId } from './study-import'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
 import {
   editionSchema,
-  editionLabels,
   type MushafSource,
 } from '../src/features/mushaf/mushaf-source'
 import { getQulPassagePage } from '../src/features/mushaf/qul-passage-page'
-import { locateStudyAayah } from '@prototype/src/features/study/study-mushaf-location'
+import { locateAayahPage } from '@prototype/src/features/study/study-mushaf-location'
 import {
   parseStudyPassage,
   formatPassage,
@@ -131,7 +130,7 @@ export async function previewConversation(
 ) {
   const source = createEditionSource(edition)
   const turns = chat.turns.map((value) => turnSchema.safeParse(value).data)
-  const pages = new Map<string, ReturnType<typeof locateStudyAayah>>()
+  const pages = new Map<string, ReturnType<typeof locateAayahPage>>()
 
   async function locate(reference: string) {
     const passage = parseStudyPassage(reference)
@@ -145,10 +144,10 @@ export async function previewConversation(
       edition === 'foundation-1441h' ? undefined : edition,
     )
     const page =
-      pages.get(aayah) ?? locateStudyAayah(source, hint, aayah, signal)
+      pages.get(aayah) ?? locateAayahPage(source, hint, aayah, signal)
     pages.set(aayah, page)
 
-    return { ...passage, location: { edition, page: (await page).number } }
+    return { ...passage, location: { edition, page: await page } }
   }
 
   return Promise.all(
@@ -186,7 +185,6 @@ export async function previewConversation(
           getImportId(['Qaf', chat.id, turn.id]),
           turn.parentId ? getImportId(['Qaf', chat.id, turn.parentId]) : null,
         ])
-        const original = chat.edition ? editionLabels[chat.edition] : 'Unknown'
         const question = questionSchema.parse({
           id,
           parent_id: parentId,
@@ -201,15 +199,9 @@ export async function previewConversation(
           word: null,
           passages,
           capture_details: {
-            summary: [
-              'Qaf',
-              chat.title,
-              relation,
-              `Original edition · ${original}`,
-              `Imported · ${editionLabels[edition]}`,
-              chat.id,
-              turn.id,
-            ].join(' · '),
+            summary: ['Qaf', chat.title, relation, chat.id, turn.id].join(
+              ' · ',
+            ),
             qaf_works: answer.works,
             blocks: answer.blocks,
           },

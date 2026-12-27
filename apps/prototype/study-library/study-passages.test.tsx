@@ -4,6 +4,7 @@ import { beforeEach, expect, it } from 'vitest'
 import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import {
   buildQulPageResponse,
+  buildFontResponse,
   fontIntegrity,
   getQulAssetUrl,
 } from '../src/features/mushaf/mushaf.test-data'
@@ -170,10 +171,11 @@ it('shows the same question once under either linked Surah', async () => {
   expect(screen.getAllByRole('link', { name: question })).toHaveLength(1)
 })
 
-it('opens the verified Mushaf page for a confirmed link with no saved edition', async () => {
+it('focuses the opening word in the account edition for a passage without a saved location', async () => {
   const question = 'Was this aayah from Al-Baqarah?'
   server.use(
-    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(getQulAssetUrl('p1.json', 'qul'), buildQulPageResponse),
+    http.get(getQulAssetUrl('p1.woff2', 'qul'), buildFontResponse),
     http.get(questions, () =>
       HttpResponse.json([
         {
@@ -192,12 +194,13 @@ it('opens the verified Mushaf page for a confirmed link with no saved edition', 
   )
   const { user } = renderStudyLibraryPage(
     `${import.meta.env.BASE_URL}study-library/?view=library`,
+    'qul-1421h',
   )
   await user.click(await screen.findByRole('link', { name: question }))
 
   await user.click(screen.getByRole('button', { name: 'Open passage 1:1' }))
 
-  const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const page = await screen.findByRole('region', { name: 'Page 1' })
   expect(within(page).getByRole('button', { name: /بِسۡمِ/ })).toHaveFocus()
 })
 

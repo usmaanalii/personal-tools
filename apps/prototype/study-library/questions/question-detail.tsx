@@ -9,6 +9,7 @@ import { StudyQuestionEditor } from '../study-question-editor'
 import { QuestionAnswer } from './question-answer'
 import { QuestionLinks } from './question-links'
 import { QuestionPassages } from './question-passages'
+import { isQafHistory } from '../qaf-answer'
 import { RemoveQuestion, type useQuestionRemoval } from './question-removal'
 import type { useStudyQuestions } from '@prototype/src/features/study/use-study-questions'
 
@@ -106,7 +107,12 @@ export function QuestionDetail({
           className="whitespace-pre-wrap wrap-anywhere font-semibold"
           dir="auto"
         >
-          {detail.capture_details.summary}
+          {isQafHistory(detail)
+            ? detail.capture_details.summary.replace(
+                / · Original edition · (?:Unknown|QUL 1405H|QUL 1421H|Quran Foundation 1441H)(?: · Imported · (?:QUL 1405H|QUL 1421H|Quran Foundation 1441H))?/u,
+                '',
+              )
+            : detail.capture_details.summary}
         </p>
       )}
 
@@ -200,15 +206,13 @@ export function QuestionDetail({
           onClick={() => void openOriginalPage(detail)}
         >
           {originStatus === 'loading'
-            ? 'Opening original Mushaf page…'
-            : 'Open original Mushaf page'}
+            ? 'Opening original page…'
+            : 'Open original page'}
         </Button>
       )}
 
       {originStatus === 'failed' && (
-        <p role="alert">
-          Could not verify the original Mushaf page. Try again.
-        </p>
+        <p role="alert">Could not verify the original page. Try again.</p>
       )}
 
       {onClose && (

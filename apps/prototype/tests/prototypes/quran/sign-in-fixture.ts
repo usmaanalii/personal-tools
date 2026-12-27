@@ -12,6 +12,15 @@ export async function mockGoogleSignIn(
   await page.route('**/auth/v1/authorize?**', (route) =>
     route.fulfill({ status: 302, headers: { location: location.href } }),
   )
+  await page.route('**/auth/v1/user', (route) =>
+    route.fulfill({
+      json: {
+        id: 'cde32903-8a24-4ade-9c2c-9c31cdee3a91',
+        email,
+        user_metadata: {},
+      },
+    }),
+  )
   await page.route('**/auth/v1/token?grant_type=pkce', (route) =>
     route.fulfill({
       headers: { 'access-control-allow-origin': '*' },

@@ -133,7 +133,7 @@ export function AayahPage({
   readonly onWords: (words: readonly Word[] | undefined) => void
   readonly getWords: (
     page: number,
-    options: RequestInit,
+    options: RequestInit & { signal: AbortSignal },
   ) => Promise<readonly Word[]>
 }) {
   const [state, setState] = useState<

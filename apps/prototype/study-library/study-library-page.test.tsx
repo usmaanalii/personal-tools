@@ -15,7 +15,7 @@ import {
   renderStudyLibraryPage,
 } from './test-utils/study-library-testing'
 
-it('reopens an unanswered question from its Mushaf page and restores focus when closed', async () => {
+it('reopens an unanswered question from its page and restores focus when closed', async () => {
   const saved: unknown[] = []
   const question = 'What does this opening refer to?'
   mockPageFontAndGetRegistry()
@@ -33,7 +33,7 @@ it('reopens an unanswered question from its Mushaf page and restores focus when 
     `${import.meta.env.BASE_URL}study-library/?page=1`,
   )
 
-  const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const page = await screen.findByRole('region', { name: 'Page 1' })
   const word = within(page).getByRole('button', { name: /بِسۡمِ/ })
   await user.click(word)
   await user.type(screen.getByRole('textbox', { name: 'Question' }), question)
@@ -80,11 +80,9 @@ it('opens a saved answer directly and focuses its selected word on the original 
   expect(await screen.findByRole('heading', { name: question })).toBeVisible()
   expect(screen.getByText(answer)).toBeVisible()
 
-  await user.click(
-    screen.getByRole('button', { name: 'Open original Mushaf page' }),
-  )
+  await user.click(screen.getByRole('button', { name: 'Open original page' }))
 
-  const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const page = await screen.findByRole('region', { name: 'Page 1' })
   const word = within(page).getByRole('button', { name: /بِسۡمِ/ })
   expect(word).toHaveAttribute('aria-pressed', 'true')
   expect(word).toHaveFocus()
@@ -137,7 +135,7 @@ it('shows an unlinked question, answer and described image in the library', asyn
   expect(screen.getByText(answer)).toBeVisible()
   expect(screen.getByRole('img', { name: description })).toBeVisible()
   expect(
-    screen.queryByRole('button', { name: 'Open original Mushaf page' }),
+    screen.queryByRole('button', { name: 'Open original page' }),
   ).not.toBeInTheDocument()
 })
 
@@ -223,7 +221,7 @@ it('shows one saved question after retrying a save whose response was lost', asy
     `${import.meta.env.BASE_URL}study-library/?page=1`,
   )
 
-  const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const page = await screen.findByRole('region', { name: 'Page 1' })
   await user.click(within(page).getByRole('button', { name: /بِسۡمِ/ }))
   await user.type(screen.getByRole('textbox', { name: 'Question' }), question)
   await user.click(screen.getByRole('button', { name: 'Save question' }))
@@ -254,7 +252,7 @@ it('saves an aayah question without a word occurrence', async () => {
     `${import.meta.env.BASE_URL}study-library/?page=1`,
   )
 
-  const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const page = await screen.findByRole('region', { name: 'Page 1' })
   await user.click(within(page).getByRole('button', { name: /بِسۡمِ/ }))
   await user.click(screen.getByRole('radio', { name: 'Aayah' }))
   await user.type(screen.getByRole('textbox', { name: 'Question' }), question)
@@ -313,7 +311,7 @@ it('restores the previous word selection after closing a note about a different 
     `${import.meta.env.BASE_URL}study-library/?page=1`,
   )
 
-  const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const page = await screen.findByRole('region', { name: 'Page 1' })
   const word = within(page).getByRole('button', { name: previousWord })
   await user.click(word)
   await user.click(screen.getByRole('button', { name: 'Cancel' }))

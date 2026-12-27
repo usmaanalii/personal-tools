@@ -38,7 +38,7 @@ it('returns focus to the selected word after showing its Arabic text and referen
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   render(<MushafReader />)
 
-  const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const page = await screen.findByRole('region', { name: 'Page 1' })
   const word = within(page).getByRole('button', { name: 'بِسۡمِ' })
   expect(within(page).getAllByRole('button')).toEqual([word])
   expect(word).toHaveAttribute('aria-pressed', 'false')
@@ -108,7 +108,7 @@ it('keeps headings and basmallah outside the selectable words on the last page',
   await goToPage(user, 604)
   expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
 
-  const page = await screen.findByRole('region', { name: 'Mushaf page 604' })
+  const page = await screen.findByRole('region', { name: 'Page 604' })
   expect(within(page).getByRole('heading', { level: 2 })).toHaveTextContent(
     'الإخلاص',
   )
@@ -143,7 +143,7 @@ it('opens page 187 directly at At-Tawbah', async () => {
   window.history.replaceState(null, '', '?page=187')
   render(<MushafReader />)
 
-  const page = await screen.findByRole('region', { name: 'Mushaf page 187' })
+  const page = await screen.findByRole('region', { name: 'Page 187' })
   expect(within(page).getByRole('heading', { level: 2 })).toHaveTextContent(
     'التوبة',
   )

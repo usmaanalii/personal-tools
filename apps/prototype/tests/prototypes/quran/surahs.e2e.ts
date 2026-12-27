@@ -62,14 +62,12 @@ test('opens a chapter and returns to the list with browser Back', async ({
   )
   await page.goto('quran-vocabulary/surahs/')
   await page.getByRole('link', { name: /Al-Baqarah/ }).click()
-  await expect(
-    page.getByRole('region', { name: 'Mushaf page 2' }),
-  ).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Page 2' })).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('link', { name: /Al-Baqarah/ })).toBeVisible()
 })
 
-test('explains and marks a chapter beginning in the middle of a Mushaf page', async ({
+test('explains and marks a chapter beginning in the middle of a page', async ({
   page,
 }) => {
   const lastChapter = {
@@ -87,7 +85,7 @@ test('explains and marks a chapter beginning in the middle of a Mushaf page', as
 
   await page.getByRole('link', { name: /Al-Falaq/ }).click()
 
-  const mushaf = page.getByRole('region', { name: 'Mushaf page 604' })
+  const mushaf = page.getByRole('region', { name: 'Page 604' })
   await expect(
     page.getByText('The highlighted word marks the start of the chapter.'),
   ).toBeVisible()
@@ -119,7 +117,5 @@ test('opens a chapter by keyboard at 320px with reduced motion', async ({
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: /Al-Baqarah/ })).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(
-    page.getByRole('region', { name: 'Mushaf page 2' }),
-  ).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Page 2' })).toBeVisible()
 })

@@ -210,3 +210,21 @@ test('keeps confirmed entries visible when refreshing the library fails', async 
   expect(screen.getByText('the Book')).toBeVisible()
   expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible()
 })
+
+test('links a learned word at 5:77 to page 120 for a 1421H account', async () => {
+  const entry = buildEntry({ occurrence: '5:77:1' })
+  mockLibrary(() => libraryResponse([entry]))
+
+  renderLibrary({
+    auth: {
+      ...readerAuth,
+      reading: { load: async () => 'qul-1421h', save: async () => {} },
+    },
+  })
+
+  const origin = await screen.findByRole('link', {
+    name: 'Original word at 5:77, page 120',
+  })
+
+  expect(origin).toHaveAttribute('href', expect.stringContaining('page=120&'))
+})

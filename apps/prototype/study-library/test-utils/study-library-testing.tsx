@@ -25,7 +25,10 @@ export function deferChapterRequest() {
   return pending
 }
 
-export function renderStudyLibraryPage(url: string) {
+export function renderStudyLibraryPage(
+  url: string,
+  edition?: import('../../src/features/mushaf/mushaf-source').MushafSource['edition'],
+) {
   vi.stubEnv('VITE_SUPABASE_URL', backend)
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'public-key')
   window.history.replaceState({}, '', url)
@@ -40,6 +43,9 @@ export function renderStudyLibraryPage(url: string) {
     ...render(
       <App
         auth={{
+          ...(edition && {
+            reading: { load: async () => edition, save: async () => {} },
+          }),
           observeSession(listener) {
             listener({
               status: 'authenticated',

@@ -1,5 +1,6 @@
 import { vocabularyTypeClassName } from '../vocabulary-type'
 import { getLibraryOrigin } from '../library/library-origin'
+import { useReadingEdition } from '../../src/app/reading-settings'
 import { Button, IconButton } from '@scratch-pages/ui'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { SearchPanel } from '@prototype/src/features/quran/search/search-panel'
@@ -10,7 +11,7 @@ import { getAayahRangeError } from './aayah-reference'
 import { ReaderAlert } from '../reader-alert'
 import { PageNumberForm } from '../page-jump'
 import { StudyHeader, StudyNavigation } from '../study-navigation'
-import type { createQulSource } from '../../src/features/mushaf/mushaf-pages'
+import type { createEditionSource } from '../../src/features/mushaf/edition-source'
 
 export type FindView = 'browse' | 'search' | 'page' | 'results' | 'closed'
 const findTabClass =
@@ -24,7 +25,7 @@ type ReaderFindProps = {
   readonly onSelect: (chapter: number, verse: number) => void
   readonly onViewChange: (view: 'browse' | 'search' | 'page') => void
   readonly showVocabulary: boolean
-  readonly loadWords: ReturnType<typeof createQulSource>['loadWords']
+  readonly loadWords: ReturnType<typeof createEditionSource>['loadWords']
 }
 
 export function ConnectedReaderFind(props: ReaderFindProps) {
@@ -46,6 +47,7 @@ export function ReaderFind({
 }: ReaderFindProps & {
   readonly chapters: ReturnType<typeof useChapters>
 }) {
+  const edition = useReadingEdition()
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const close = useRef<HTMLButtonElement>(null)
@@ -224,7 +226,7 @@ export function ReaderFind({
             queryDirection="auto"
             ErrorMessage={ReaderAlert}
             getResultPage={(chapter, verse) =>
-              getLibraryOrigin(`${chapter}:${verse}:1`).page
+              getLibraryOrigin(`${chapter}:${verse}:1`, edition).page
             }
             queryRef={input}
             onOpenVerse={(chapter, verse) => setReference({ chapter, verse })}
@@ -280,11 +282,12 @@ function ReferenceResult({
 }: {
   readonly reference: string
   readonly chapterName: string | undefined
-  readonly loadWords: ReturnType<typeof createQulSource>['loadWords']
+  readonly loadWords: ReturnType<typeof createEditionSource>['loadWords']
   readonly onOpen: (trigger: HTMLButtonElement) => void
 }) {
   const [arabic, setArabic] = useState<string>()
-  const { page } = getLibraryOrigin(`${reference}:1`)
+  const edition = useReadingEdition()
+  const { page } = getLibraryOrigin(`${reference}:1`, edition)
 
   useEffect(() => {
     const request = new AbortController()

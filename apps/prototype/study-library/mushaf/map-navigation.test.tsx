@@ -43,9 +43,7 @@ it('re-enables the passage link after a map section interrupts navigation', asyn
   await user.click(screen.getByRole('button', { name: 'Save section' }))
   const map = screen.getByRole('list', { name: 'Map sections' })
   const section = await within(map).findByRole('button', { name: '2:6' })
-  await user.click(
-    screen.getByRole('button', { name: 'Open original Mushaf page' }),
-  )
+  await user.click(screen.getByRole('button', { name: 'Open original page' }))
   const confirmed = screen.getByRole('button', { name: 'Open passage 2:6' })
   expect(confirmed).toBeDisabled()
 
@@ -61,7 +59,7 @@ it('re-enables the passage link after a map section interrupts navigation', asyn
   ).toBeEnabled()
 })
 
-it('opens a map section in its original edition after switching to Foundation', async () => {
+it('focuses the first word of a saved map section', async () => {
   onTestFinished(() => localStorage.clear())
   serveStudyEditions()
   server.use(
@@ -83,16 +81,9 @@ it('opens a map section in its original edition after switching to Foundation', 
   await user.type(screen.getByLabelText('Aayah range'), '2:6–7')
   await user.click(screen.getByRole('button', { name: 'Save section' }))
   await screen.findByText('Opening')
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Mushaf source' }),
-    'quran-com',
-  )
-  await screen.findByRole('region', { name: 'Mushaf page 4' })
 
-  await user.click(
-    screen.getByRole('button', { name: '2:6–7 · QUL 1405H · Page 3' }),
-  )
+  await user.click(screen.getByRole('button', { name: '2:6–7 · Page 3' }))
 
-  const page = await screen.findByRole('region', { name: 'Mushaf page 3' })
+  const page = await screen.findByRole('region', { name: 'Page 3' })
   expect(within(page).getByRole('button', { name: 'إِنَّ' })).toHaveFocus()
 })

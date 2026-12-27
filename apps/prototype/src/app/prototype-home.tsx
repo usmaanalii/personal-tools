@@ -6,9 +6,9 @@ const basePath = import.meta.env.BASE_URL
 const destinations = [
   {
     path: 'mushaf/',
-    title: 'Mushaf Reader',
+    title: 'Page Reader',
     description:
-      'Read the QCF V2 Madani Mushaf and switch between Tarteel / QUL and Quran.com.',
+      'Read the Quran page by page and select a word to see its reference.',
   },
   {
     path: 'quran/',
@@ -19,7 +19,7 @@ const destinations = [
   {
     path: 'quran-vocabulary/',
     title: 'Quran Vocabulary',
-    description: 'Look up words in the Mushaf and review your vocabulary.',
+    description: 'Look up words as you read and review your vocabulary.',
   },
   {
     path: 'quran-hifz/',
@@ -31,7 +31,7 @@ const destinations = [
     path: 'study-library/',
     title: 'Study Library',
     description:
-      'Save private questions and revisit them on the QUL Mushaf page.',
+      'Save private questions and revisit them on the original page.',
   },
 ] as const
 

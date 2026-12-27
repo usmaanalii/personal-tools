@@ -1,6 +1,6 @@
 # Quran Vocabulary
 
-[Start Prototype](../../apps/prototype/README.md#development) and open `quran-vocabulary/` to read the QUL Mushaf and look up words. The page is saved on this device. Learning and the [Vocabulary library](#review-saved-words) require sign-in and the [learning flag](#enable-learning).
+[Start Prototype](../../apps/prototype/README.md#development) and open `quran-vocabulary/` to read and look up words. The page is saved on this device. Learning and the [Vocabulary library](#review-saved-words) require sign-in and the [learning flag](#enable-learning).
 
 ## Read and find a passage
 
@@ -17,7 +17,7 @@ Tap the page margin to show or hide the floating controls. Keyboard users can
 Tab to the sliders icon and activate **Show controls**. Use the chevrons to
 turn pages or select the page number to jump. The bottom tray includes **Find**
 for browsing and search, and **Vocabulary** when learning is enabled.
-The top tray lets you switch between the Mushaf and **Aayah view**. Aayah view uses
+The top tray lets you switch between **Page view** and **Aayah view**. Aayah view uses
 larger word buttons and supports Up and Down within an aayah. Switching layouts
 retains the selected passage and word. **Reading settings** contains the layout
 and highlighting controls and page coverage.
@@ -71,7 +71,7 @@ to another word. Search in Arabic or English and switch between
 **Recent**, **By surah** and **By root**. Open **Sort and filter** to change
 the order or narrow the list by original Surah, grammatical type or exact
 Arabic root. In **Sort and filter**, use **Grammar matching** to switch from the
-default **Quran.com spelling** to **QUL Mushaf spelling**. The selection
+default **Quran.com spelling** to **Printed spelling**. The selection
 changes grammatical filters and root groups. Switching restarts the results
 at the first page. These settings are kept in the URL. If the library fails
 to load from a QUL link, choose **Use Quran.com spelling** to keep the other
@@ -104,7 +104,7 @@ separate root group. The endpoint serves private results with `Cache-Control: no
 
 Follow [Learning setup](../architecture/quran-vocabulary-identities.md#local-and-hosted-setup) and [publish the private catalogue](../architecture/quran-vocabulary-identities.md#publish-the-private-library-catalogue) before deploying the function. Verify signed-in search before publishing the client. Use the [Learning client](reader.md#call-the-api) to read statuses or a library page. It supplies the default sort. Older clients that send only a limit or cursor receive ordinal pages.
 
-Choose **Reading settings** → **Mushaf edition** to switch between QUL 1405H (default) and QUL 1421H. The device remembers this choice and uses it to locate words.
+Use [Profile → Reading](accounts.md#reading-preference) to change editions. Vocabulary uses the page indexes for QUL and verifies word references against the numbered page service for Quran Foundation.
 
 When regenerating assets, update the [1421H index](../../apps/prototype/src/features/mushaf/qul-page-starts.json) or [1405H index](../../apps/prototype/src/features/mushaf/qul-1405h-page-starts.json) with the first word reference on each page in order.
 

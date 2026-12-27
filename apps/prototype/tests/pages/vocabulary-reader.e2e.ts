@@ -47,7 +47,7 @@ test('keeps the last word in place when a margin click toggles the controls', as
   await page.setViewportSize({ width: 390, height: 700 })
   await page.goto('quran-vocabulary/?page=320')
   await page.getByRole('button', { name: 'Dismiss word lookup hint' }).click()
-  const sheet = page.getByRole('region', { name: 'Mushaf page 320' })
+  const sheet = page.getByRole('region', { name: 'Page 320' })
   const last = sheet.getByRole('button').last()
   await expect(last).toBeInViewport({ ratio: 1 })
   const before = await last.boundingBox()
@@ -84,7 +84,7 @@ for (const viewport of [
     )
     await page.goto('quran-vocabulary/?page=19')
     await page.getByRole('button', { name: 'Dismiss word lookup hint' }).click()
-    const print = page.getByRole('region', { name: 'Mushaf page 19' })
+    const print = page.getByRole('region', { name: 'Page 19' })
     const word = print.getByRole('button', { name: 'ٱلۡمَصِيرُ', exact: true })
     const reading = page.getByRole('main')
     await word.scrollIntoViewIfNeeded()
@@ -128,7 +128,7 @@ test('loads Geist for the reader controls while keeping the page in its QUL font
 }) => {
   await page.goto('quran-vocabulary/?page=19')
   const controls = page.getByRole('button', { name: 'Show controls' })
-  const print = page.getByRole('region', { name: 'Mushaf page 19' })
+  const print = page.getByRole('region', { name: 'Page 19' })
 
   await expect(controls).toHaveCSS('font-family', /^Geist,/)
   expect(
@@ -143,7 +143,7 @@ test('returns focus to Find on the same page when its script fails to load', asy
   page,
 }) => {
   await page.goto('quran-vocabulary/?page=3')
-  const reading = page.getByRole('region', { name: 'Mushaf page 3' })
+  const reading = page.getByRole('region', { name: 'Page 3' })
   await expect(reading).toBeVisible()
   await page.getByRole('button', { name: 'Show controls' }).press('Enter')
   const find = page.getByRole('button', { name: 'Find', exact: true })
@@ -182,9 +182,7 @@ test('opens Find as a full-screen destination and returns to reading', async ({
   await destinations.getByRole('button', { name: 'Read' }).click()
 
   await expect(find).toBeHidden()
-  await expect(
-    page.getByRole('region', { name: 'Mushaf page 19' }),
-  ).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
 })
 
 test('opens Find from the Vocabulary navigation and closes it at the saved place', async ({
@@ -207,9 +205,7 @@ test('opens Find from the Vocabulary navigation and closes it at the saved place
   await expect(find).toBeVisible()
   await find.getByRole('button', { name: 'Read', exact: true }).click()
   await expect(find).toBeHidden()
-  await expect(
-    page.getByRole('region', { name: 'Mushaf page 19' }),
-  ).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
   await page.reload()
   await expect(find).toBeHidden()
 })

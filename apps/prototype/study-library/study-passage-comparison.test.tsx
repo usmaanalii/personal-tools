@@ -48,6 +48,7 @@ beforeEach(() => {
 
 function renderLinkedQuestion(
   passages: NonNullable<StudyQuestion['passages']>,
+  edition?: Parameters<typeof renderStudyLibraryPage>[1],
 ) {
   const question: StudyQuestion = {
     id: crypto.randomUUID(),
@@ -64,14 +65,28 @@ function renderLinkedQuestion(
 
   return renderStudyLibraryPage(
     `${import.meta.env.BASE_URL}study-library/?question=${question.id}`,
+    edition,
   )
 }
 
 it('opens two labelled passages with their original Arabic wording', async () => {
-  const { user } = renderLinkedQuestion([
-    { surah: 20, start: 118, end: 118 },
-    { surah: 20, start: 119, end: 119 },
-  ])
+  server.use(
+    http.get(
+      getQulAssetUrl('p320.json'),
+      () => new HttpResponse(null, { status: 404 }),
+    ),
+    http.get(getQulAssetUrl('p320.json', 'qul'), () =>
+      HttpResponse.json(qulPage),
+    ),
+  )
+
+  const { user } = renderLinkedQuestion(
+    [
+      { surah: 20, start: 118, end: 118 },
+      { surah: 20, start: 119, end: 119 },
+    ],
+    'qul-1421h',
+  )
 
   await user.click(
     await screen.findByRole('button', { name: 'Compare passages' }),
@@ -442,7 +457,7 @@ it('keeps the comparison visible and explains the invalid reference', async () =
   ).toBeVisible()
 })
 
-it('keeps aayahs in source order when a passage crosses a Mushaf page boundary', async () => {
+it('keeps aayahs in source order when a passage crosses a page boundary', async () => {
   server.use(
     http.get(getQulAssetUrl('p321.json'), () => HttpResponse.json(nextQulPage)),
   )

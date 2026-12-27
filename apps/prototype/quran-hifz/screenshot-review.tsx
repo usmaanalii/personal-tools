@@ -158,8 +158,8 @@ export function ScreenshotReview({
         </label>
 
         <p className="m-0 text-sm text-book-muted">
-          Full QUL 1405H page · Stays on this device. Choosing an image replaces
-          draft marks.
+          Choose a full page matching this passage. The image stays on this
+          device and replaces draft marks.
         </p>
 
         <p role="status" className="m-0 text-book-mark">

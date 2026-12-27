@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { createQulSource } from '../src/features/mushaf/mushaf-pages'
 import type { WordReference } from '../src/features/mushaf/mushaf-source'
 import { getChapters } from '../src/features/quran/quran-api'
-import { getReadingPreferences } from './use-reading-preferences'
 
 export default function VocabularySignInContext({
   page,
@@ -14,10 +13,7 @@ export default function VocabularySignInContext({
   const [chapter, aayah] = word.split(':')
   const [name, setName] = useState<string>()
   const [arabic, setArabic] = useState<string>()
-  const source = useMemo(
-    () => createQulSource(undefined, getReadingPreferences()?.edition),
-    [],
-  )
+  const source = useMemo(() => createQulSource(), [])
 
   useEffect(() => {
     const controller = new AbortController()

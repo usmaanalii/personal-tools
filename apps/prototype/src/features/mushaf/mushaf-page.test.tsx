@@ -25,12 +25,12 @@ afterEach(() => {
   Reflect.deleteProperty(document, 'fonts')
 })
 
-it('displays Arabic right to left on a read-only Mushaf page', async () => {
+it('displays Arabic right to left on a read-only page', async () => {
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   render(<MushafPage number={1} />)
 
-  const reading = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const reading = await screen.findByRole('region', { name: 'Page 1' })
   expect(reading).toHaveAttribute('lang', 'ar')
   expect(reading).toHaveAttribute('dir', 'rtl')
   expect(within(reading).getByText('بِسۡمِ')).toBeInTheDocument()
@@ -113,14 +113,14 @@ it('shares concurrent page requests and keeps the font until both readers leave'
   const first = render(<MushafPage number={1} />)
   const second = render(<MushafPage number={1} />)
 
-  await within(first.container).findByRole('region', { name: 'Mushaf page 1' })
-  await within(second.container).findByRole('region', { name: 'Mushaf page 1' })
+  await within(first.container).findByRole('region', { name: 'Page 1' })
+  await within(second.container).findByRole('region', { name: 'Page 1' })
   expect(requested).toHaveBeenCalledTimes(1)
   expect(fonts.size).toBe(1)
 
   first.unmount()
 
-  expect(screen.getByRole('region', { name: 'Mushaf page 1' })).toBeVisible()
+  expect(screen.getByRole('region', { name: 'Page 1' })).toBeVisible()
   expect(fonts.size).toBe(1)
 
   second.unmount()
@@ -141,9 +141,7 @@ it('shows the first page from a custom asset directory', async () => {
   )
   render(<MushafPage number={1} assetBaseUrl={directory.href} />)
 
-  expect(
-    await screen.findByRole('region', { name: 'Mushaf page 1' }),
-  ).toBeVisible()
+  expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
 })
 
 it('highlights the selected Foundation words and reports the activated word', async () => {
@@ -165,7 +163,7 @@ it('highlights the selected Foundation words and reports the activated word', as
   const reader = render(
     <MushafPage number={1} source={source} onWordActivate={activate} />,
   )
-  const region = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const region = await screen.findByRole('region', { name: 'Page 1' })
   const words = within(region).getAllByRole('button', { name: 'كَلِمَةٌ' })
 
   const [first] = words

@@ -3,19 +3,25 @@ import { parseReaderSearch } from './reader-search'
 import { useWordNavigation } from './use-word-navigation'
 import { vocabularyTypeClassName } from './vocabulary-type'
 import { Button, IconButton } from '@scratch-pages/ui'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useAccountQueryClient } from '../src/app/use-account-query-client'
+import {
+  locateAayahPage,
+  getAayahReference,
+} from '../src/features/study/study-mushaf-location'
 import {
   createRootRouteWithContext,
   createRouter,
   retainSearchParams,
   RouterProvider,
 } from '@tanstack/react-router'
-import { MushafPage } from '../src/features/mushaf/mushaf-page'
-import { createQulSource } from '../src/features/mushaf/mushaf-pages'
 import {
-  editionLabels,
-  qulEditionSchema,
-} from '../src/features/mushaf/mushaf-source'
+  MushafPage,
+  type WordReference,
+} from '../src/features/mushaf/mushaf-page'
+import { createEditionSource } from '../src/features/mushaf/edition-source'
+import { useReadingEdition } from '../src/app/reading-settings'
 import { acquirePage } from '../src/features/mushaf/mushaf-resources'
 import { WordDialog } from './word-dialog'
 import { usePrototypeSession } from '../src/app/prototype-layout'
@@ -63,6 +69,77 @@ export default function VocabularyReader({ getAccessToken }: Context) {
 }
 
 function Reader() {
+  const search = rootRoute.useSearch()
+  const navigate = rootRoute.useNavigate()
+  const edition = useReadingEdition()
+  const source = useMemo(() => createEditionSource(edition), [edition])
+  const client = useAccountQueryClient()
+  const occurrence = search.word ?? search.start
+  const aayah = occurrence ? getAayahReference(occurrence) : search.ayah
+  const verify = edition === 'foundation-1441h' && Boolean(aayah)
+  const result = useQuery(
+    {
+      queryKey: ['passage', edition, aayah, occurrence],
+      enabled: verify,
+      staleTime: Infinity,
+      queryFn: ({ signal }) => {
+        if (!aayah) throw new Error('Missing reference')
+
+        return locateAayahPage(source, search.page, aayah, signal, occurrence)
+      },
+    },
+    client,
+  )
+  const target = occurrence ?? (aayah && `${aayah}:1`)
+  const indexedPage = target
+    ? getLibraryOrigin(target, edition).page
+    : search.page
+  const destination = verify ? result.data : indexedPage
+
+  useEffect(() => {
+    if (!destination || destination === search.page) return
+
+    void navigate({ replace: true, search: { ...search, page: destination } })
+  }, [destination, navigate, search])
+
+  if (verify && result.isError)
+    return (
+      <main>
+        <p role="alert">Could not find this passage.</p>
+
+        <Button onClick={() => void result.refetch()}>Retry</Button>
+      </main>
+    )
+
+  if (destination !== search.page)
+    return (
+      <main>
+        <p role="status">Finding passage…</p>
+      </main>
+    )
+
+  return (
+    <ReaderContent
+      source={source}
+      rememberWord={(word, page) => {
+        if (edition !== 'foundation-1441h') return
+
+        client.setQueryData(
+          ['passage', edition, getAayahReference(word), word],
+          page,
+        )
+      }}
+    />
+  )
+}
+
+function ReaderContent({
+  source,
+  rememberWord,
+}: {
+  readonly source: ReturnType<typeof createEditionSource>
+  readonly rememberWord: (word: WordReference, page: number) => void
+}) {
   const learningEnabled =
     import.meta.env.VITE_QURAN_VOCABULARY_LEARNING === 'true'
   const session = usePrototypeSession()
@@ -91,8 +168,6 @@ function Reader() {
     rememberResult,
   } = useFindHistory(Boolean(find), ayah, view)
   const {
-    edition,
-    changeEdition,
     savedPlace,
     clearSavedPlace,
     hintDismissed,
@@ -113,7 +188,7 @@ function Reader() {
   const [showKnownHighlights, setShowKnownHighlights] = useState(true)
   const [pageAttempt, setPageAttempt] = useState(0)
   const [fallbackPage, setFallbackPage] = useState<number>()
-  const source = useMemo(() => createQulSource(undefined, edition), [edition])
+  const edition = source.edition
   const navigate = rootRoute.useNavigate()
   const {
     heading,
@@ -133,7 +208,13 @@ function Reader() {
     registerWord,
     dismissWord,
   } = useWordNavigation({
-    navigate,
+    navigate: (options) => {
+      const { word, page } = options.search
+
+      if (word) rememberWord(word, page)
+
+      return navigate(options)
+    },
     search,
     source,
     pageAttempt,
@@ -168,7 +249,7 @@ function Reader() {
 
   function openFindResult(chapter: number, verse: number) {
     const ayah = `${chapter}:${verse}`
-    const { page: resultPage } = getLibraryOrigin(`${ayah}:1`)
+    const { page: resultPage } = getLibraryOrigin(`${ayah}:1`, edition)
     rememberResult(ayah)
 
     clearSelection()
@@ -189,36 +270,6 @@ function Reader() {
 
   const readerTools = controlsOpen && !findOpen && (
     <ReaderTools
-      editionControl={
-        <label className="grid gap-1 text-sm">
-          Mushaf edition
-          <select
-            className="ui-field min-h-11"
-            value={edition}
-            onChange={(event) => {
-              const next = qulEditionSchema.parse(event.currentTarget.value)
-              changeEdition(next)
-              clearSelection()
-              setFallbackPage(undefined)
-              const target = word ?? start ?? (ayah && `${ayah}:1`)
-
-              if (target)
-                void navigate({
-                  search: {
-                    ...search,
-                    page: getLibraryOrigin(target, next).page,
-                  },
-                })
-            }}
-          >
-            {qulEditionSchema.options.map((value) => (
-              <option key={value} value={value}>
-                {editionLabels[value]}
-              </option>
-            ))}
-          </select>
-        </label>
-      }
       panelRef={controls}
       onClose={closeControls}
       readButton={controlsReadButton}

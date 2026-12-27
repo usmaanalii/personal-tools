@@ -3,16 +3,9 @@ import { getToday } from './schedule'
 import { currentMark } from './practice'
 import { getChapters } from '../src/features/quran/quran-api'
 import { getSupabaseConfig } from '../src/app/supabase-config'
-import { createQulSource, validPage } from '../src/features/mushaf/mushaf-pages'
-import { createQuranFoundationSource } from '../src/features/mushaf/quran-foundation-source'
-import {
-  choiceEditions,
-  type MushafSourceChoice,
-} from '../src/features/mushaf/mushaf-source-select'
-import {
-  editionLabels,
-  editionSchema,
-} from '../src/features/mushaf/mushaf-source'
+import { validPage } from '../src/features/mushaf/mushaf-pages'
+import { createEditionSource } from '../src/features/mushaf/edition-source'
+import { editionSchema } from '../src/features/mushaf/mushaf-source'
 
 export type BookAccount = {
   readonly accountId: string
@@ -172,13 +165,11 @@ export async function completeRecitation(
 }
 
 export function describePage(record: Entry) {
-  const edition = editionLabels[record.edition]
-
-  return `${edition} · Page ${record.page} · ${record.first_aayah.join(':')}–${record.last_aayah.join(':')}`
+  return `Page ${record.page} · ${record.first_aayah.join(':')}–${record.last_aayah.join(':')}`
 }
 
 export function pageKey(record: Entry) {
-  return describePage(record) + record.start_date
+  return record.edition + describePage(record) + record.start_date
 }
 
 export function hasRepeatedPassage(
@@ -200,14 +191,11 @@ export function getCompletion(record: BookPage, date: string) {
 }
 
 export async function loadPage(
-  choice: MushafSourceChoice,
+  edition: Entry['edition'],
   page: number,
   signal: AbortSignal,
 ): Promise<Entry> {
-  const source =
-    choice === 'quran-com'
-      ? createQuranFoundationSource()
-      : createQulSource(undefined, choiceEditions[choice])
+  const source = createEditionSource(edition)
   const words = await source.loadWords(page, { signal })
   const references = words.map(({ ref }) =>
     ref?.split(':').slice(0, 2).map(Number),

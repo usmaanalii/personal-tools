@@ -209,7 +209,7 @@ function PageContent({
     <>
       {state.status === 'loading' && (
         <div className={linesClassName} role="status">
-          <span className="sr-only">Loading Mushaf page {number}…</span>
+          <span className="sr-only">Loading page {number}…</span>
 
           {Array.from({ length: number <= 2 ? 8 : 15 }, (_, index) => (
             <div
@@ -226,7 +226,7 @@ function PageContent({
 
       {state.status === 'failed' && (
         <div className="relative p-4">
-          <p role="alert">Mushaf page {number} could not be loaded.</p>
+          <p role="alert">Page {number} could not be loaded.</p>
 
           <Button
             icon="retry"
@@ -248,7 +248,7 @@ function PageContent({
       {state.status === 'ready' && (
         <section
           className={`${linesClassName} relative`}
-          aria-label={`Mushaf page ${number}`}
+          aria-label={`Page ${number}`}
           onKeyDown={
             arrowKeyNavigation
               ? (event) => {

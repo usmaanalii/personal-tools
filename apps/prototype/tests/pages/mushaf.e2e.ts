@@ -30,7 +30,7 @@ test.describe('touch navigation', () => {
     }
 
     await page.goto('./mushaf/?page=394')
-    const firstPage = page.getByRole('region', { name: 'Mushaf page 394' })
+    const firstPage = page.getByRole('region', { name: 'Page 394' })
     const firstWord = firstPage.getByRole('button').first()
     await expect(firstWord).toBeVisible()
     await page.getByText('Show page controls', { exact: true }).tap()
@@ -38,9 +38,7 @@ test.describe('touch navigation', () => {
     const bounds = await firstPage.getByRole('button').last().boundingBox()
     if (!bounds) throw new Error('The last word has no bounds')
     await swipe(50, 300, bounds.y + bounds.height / 2)
-    await expect(
-      page.getByRole('region', { name: 'Mushaf page 395' }),
-    ).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Page 395' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
     await expect(
       page.getByRole('region', { name: 'Selected word' }),
@@ -54,14 +52,10 @@ test.describe('touch navigation', () => {
     ).toBeVisible()
 
     await page.goto('./mushaf/?page=604')
-    await expect(
-      page.getByRole('region', { name: 'Mushaf page 604' }),
-    ).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Page 604' })).toBeVisible()
     await page.getByText('Show page controls', { exact: true }).tap()
     await swipe(50, 300, 650)
-    await expect(
-      page.getByRole('region', { name: 'Mushaf page 604' }),
-    ).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Page 604' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
     await expect(
       page.getByRole('region', { name: 'Selected word' }),
@@ -78,7 +72,7 @@ test('keeps the revealed toolbar inside the device safe area without moving the 
   const insets = { top: 48, left: 32, right: 32, bottom: 24 }
   await device.send('Emulation.setSafeAreaInsetsOverride', { insets })
   await page.goto('./mushaf/?page=19')
-  const reading = page.getByRole('region', { name: 'Mushaf page 19' })
+  const reading = page.getByRole('region', { name: 'Page 19' })
   await expect(reading.getByRole('button').first()).toBeVisible()
   const before = await reading.boundingBox()
 
@@ -103,22 +97,19 @@ test('keeps the revealed toolbar inside the device safe area without moving the 
     .toBeLessThanOrEqual(621)
 })
 
-test('shows 16px text in 44px Mushaf fields on narrow screens', async ({
+test('shows 16px text in a 44px page field on narrow screens', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 })
   await page.goto('./mushaf/?page=19')
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
 
-  for (const field of [
-    page.getByRole('combobox', { name: 'Mushaf source' }),
-    page.getByRole('spinbutton', { name: 'Page number' }),
-  ]) {
-    expect.soft((await field.boundingBox())?.height).toBe(44)
-    expect
-      .soft(await field.evaluate((input) => getComputedStyle(input).fontSize))
-      .toBe('16px')
-  }
+  const field = page.getByRole('spinbutton', { name: 'Page number' })
+
+  expect.soft((await field.boundingBox())?.height).toBe(44)
+  expect
+    .soft(await field.evaluate((input) => getComputedStyle(input).fontSize))
+    .toBe('16px')
 })
 
 test('gives each Mushaf account and page control a touch target of at least 44 by 44 pixels', async ({
@@ -132,7 +123,6 @@ test('gives each Mushaf account and page control a touch target of at least 44 b
     page.getByRole('button', { name: 'Go', exact: true }),
     page.getByRole('link', { name: 'Home', exact: true }),
     page.getByRole('link', { name: 'Sign in', exact: true }),
-    page.getByRole('combobox', { name: 'Mushaf source' }),
     page.getByRole('spinbutton', { name: 'Page number' }),
     page.getByRole('button', { name: 'Previous page' }),
     page.getByRole('button', { name: 'Next page' }),
@@ -149,9 +139,7 @@ test.describe('landscape Mushaf', () => {
 
   test('shows the controls hint before scrolling', async ({ page }) => {
     await page.goto('./mushaf/?page=19')
-    await expect(
-      page.getByRole('region', { name: 'Mushaf page 19' }),
-    ).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
 
     await expect(
       page.getByText('Show page controls', { exact: true }),
@@ -161,9 +149,7 @@ test.describe('landscape Mushaf', () => {
   test('opens controls from the hint on a wide screen', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 })
     await page.goto('./mushaf/?page=19')
-    await expect(
-      page.getByRole('region', { name: 'Mushaf page 19' }),
-    ).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
 
     await page
       .getByText('Show page controls', { exact: true })
@@ -176,7 +162,7 @@ test.describe('landscape Mushaf', () => {
     page,
   }) => {
     await page.goto('./mushaf/?page=19')
-    const reading = page.getByRole('region', { name: 'Mushaf page 19' })
+    const reading = page.getByRole('region', { name: 'Page 19' })
     await expect(reading.getByRole('button').first()).toBeVisible()
     const bounds = await reading.boundingBox()
 
@@ -195,7 +181,7 @@ test('keeps the whole reading page stationary in portrait', async ({
     for (const number of [1, 2, 9, 394, 604]) {
       await page.goto(`./mushaf/?page=${number}`)
       const reading = page.getByRole('region', {
-        name: `Mushaf page ${number}`,
+        name: `Page ${number}`,
       })
       await expect(reading.getByRole('button').first()).toBeVisible()
       const before = await reading.boundingBox()
@@ -228,7 +214,7 @@ test('keeps the whole reading page stationary in portrait', async ({
     await number.press('Enter')
     await page.getByRole('button', { name: 'Close page controls' }).click()
     await page
-      .getByRole('region', { name: 'Mushaf page 394' })
+      .getByRole('region', { name: 'Page 394' })
       .getByRole('button')
       .first()
       .click()
@@ -243,11 +229,11 @@ test('returns focus after closing word details and keeps page 303 open on reload
   page,
 }) => {
   await page.goto('./')
-  await page.getByRole('link', { name: /Mushaf Reader/ }).click()
+  await page.getByRole('link', { name: /Page Reader/ }).click()
   await expect(page).toHaveURL(/\/personal-tools\/mushaf\/$/)
 
   const opening = page.getByRole('region', {
-    name: 'Mushaf page 1',
+    name: 'Page 1',
     exact: true,
   })
   const word = opening.getByRole('button', { name: 'بِسۡمِ', exact: true })
@@ -264,14 +250,14 @@ test('returns focus after closing word details and keeps page 303 open on reload
   await number.fill('302')
   await number.press('Enter')
   const dense = page.getByRole('region', {
-    name: 'Mushaf page 302',
+    name: 'Page 302',
     exact: true,
   })
   await expect(dense.getByRole('button').first()).toBeVisible()
 
   await page.getByRole('button', { name: 'Next page' }).click()
   const next = page.getByRole('region', {
-    name: 'Mushaf page 303',
+    name: 'Page 303',
     exact: true,
   })
   await expect(next.getByRole('button').first()).toBeVisible()

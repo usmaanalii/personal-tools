@@ -10,6 +10,7 @@ import { surahNames } from '../../src/features/mushaf/surah-names'
 import { StudyQuestions } from '../../src/features/study/study-questions'
 import { LibraryLoading } from './library-feedback'
 import { getLibraryOrigin } from './library-origin'
+import { useReadingEdition } from '../../src/app/reading-settings'
 import {
   getGrammarMatchingSource,
   getGrammarType,
@@ -259,7 +260,7 @@ export function LibraryResults({
                   >
                     <option value="quran-com">Quran.com spelling</option>
 
-                    <option value="qul">QUL Mushaf spelling</option>
+                    <option value="qul">Printed spelling</option>
                   </select>
                 </label>
               </div>
@@ -397,6 +398,8 @@ function EntryList({
     button: HTMLButtonElement,
   ) => void
 }) {
+  const edition = useReadingEdition()
+
   return (
     <ul
       // biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics when list-style is none.
@@ -405,7 +408,7 @@ function EntryList({
       className="m-0 list-none divide-y divide-ui-border border-y border-ui-border p-0"
     >
       {entries.map((entry) => {
-        const origin = getLibraryOrigin(entry.occurrence)
+        const origin = getLibraryOrigin(entry.occurrence, edition)
 
         return (
           <li

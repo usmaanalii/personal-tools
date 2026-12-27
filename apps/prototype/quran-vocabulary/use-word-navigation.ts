@@ -7,7 +7,7 @@ import {
 } from 'react'
 import type { ReaderSearch } from './reader-search'
 import type { Word } from './aayah-view'
-import type { createQulSource } from '../src/features/mushaf/mushaf-pages'
+import type { createEditionSource } from '../src/features/mushaf/edition-source'
 import {
   type MushafWordActivation,
   type WordReference,
@@ -31,7 +31,7 @@ export function useWordNavigation({
       Partial<Pick<ReaderSearch, 'ayah'>>
   }) => Promise<void>
   readonly search: ReaderSearch
-  readonly source: ReturnType<typeof createQulSource>
+  readonly source: ReturnType<typeof createEditionSource>
   readonly pageAttempt: number
   readonly controlsOpen: boolean
   readonly findOpen: boolean
@@ -86,12 +86,16 @@ export function useWordNavigation({
     pendingAyahReveal.current = undefined
 
     if (view === 'word' || !reference.success) return
-    if (getLibraryOrigin(reference.data).page !== page) return
+    if (
+      source.edition !== 'foundation-1441h' &&
+      getLibraryOrigin(reference.data, source.edition).page !== page
+    )
+      return
 
     const element = wordElements.current.get(reference.data)
     if (element) element.scrollIntoView?.({ block: 'nearest' })
     else pendingAyahReveal.current = reference.data
-  }, [ayah, page, view])
+  }, [ayah, page, view, source.edition])
 
   useEffect(
     () => () => {
@@ -102,7 +106,10 @@ export function useWordNavigation({
 
   const getPageWords = useCallback(
     async (number: number) => {
-      if (layout === 'aayah') return source.loadWords(number, {})
+      if (layout === 'aayah')
+        return source.loadWords(number, {
+          signal: new AbortController().signal,
+        })
 
       const pageResource = acquirePage(number, source, false)
       try {

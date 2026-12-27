@@ -3,7 +3,8 @@ import type {
   MushafSource,
   WordReference,
 } from '../mushaf/mushaf-source'
-import { normalizeArabic } from '../quran/normalize-arabic'
+import type { createEditionSource } from '../mushaf/edition-source'
+import { getQulPassagePage } from '../mushaf/qul-passage-page'
 import { formatPassage, type StudyPassage } from './study-passages'
 import type { StudyQuestion } from './study-question-client'
 
@@ -93,8 +94,38 @@ export function getVisibleStudyLocation(
   return undefined
 }
 
-export async function locateStudyAayah(
-  source: MushafSource,
+export async function getPassagePages(
+  source: ReturnType<typeof createEditionSource>,
+  { surah, start, end }: StudyPassage,
+  signal: AbortSignal,
+) {
+  const { edition } = source
+  const index = edition === 'foundation-1441h' ? 'qul-1421h' : edition
+  const first = getQulPassagePage(`${surah}:${start}:1`, index)
+  const last = getQulPassagePage(`${surah}:${end}:999`, index)
+
+  if (edition !== 'foundation-1441h')
+    return Array.from(
+      { length: last - first + 1 },
+      (_, offset) => first + offset,
+    )
+
+  const [from, to] = await Promise.all([
+    locateAayahPage(
+      source,
+      first,
+      `${surah}:${start}`,
+      signal,
+      `${surah}:${start}:1`,
+    ),
+    locateAayahPage(source, last, `${surah}:${end}`, signal),
+  ])
+
+  return Array.from({ length: to - from + 1 }, (_, offset) => from + offset)
+}
+
+export async function locateAayahPage(
+  source: ReturnType<typeof createEditionSource>,
   hint: number,
   aayah: string,
   signal: AbortSignal,
@@ -103,9 +134,9 @@ export async function locateStudyAayah(
   let first = 1
   let last = source.pageCount
   const check = async (number: number) => {
-    const page = await source.load(number, signal, false)
+    const tokens = await source.loadWords(number, { signal })
     signal.throwIfAborted()
-    const words = getReferencedWords(page)
+    const words = tokens.flatMap(({ ref }) => (ref ? [{ ref }] : []))
     const low = words[0]
     const high = words.at(-1)
     if (!low || !high) throw new Error('Missing passage references')
@@ -123,7 +154,8 @@ export async function locateStudyAayah(
     if (!words.some(({ ref }) => getAayahReference(ref) === aayah))
       throw new Error('Passage absent from the destination page')
 
-    if (!occurrence || words.some(({ ref }) => ref === occurrence)) return page
+    if (!occurrence || words.some(({ ref }) => ref === occurrence))
+      return number
 
     const position = Number(occurrence.split(':')[2])
     const previous =
@@ -133,20 +165,18 @@ export async function locateStudyAayah(
       getAayahReference(high.ref) === aayah &&
       position > Number(high.ref.split(':')[2])
 
-    if (!previous && !next) return page
+    if (!previous && !next) return number
 
     const adjacent = previous ? number - 1 : number + 1
 
-    if (adjacent < 1 || adjacent > source.pageCount) return page
+    if (adjacent < 1 || adjacent > source.pageCount) return number
 
-    const continuation = await source.load(adjacent, signal, false)
+    const continuation = await source.loadWords(adjacent, { signal })
     signal.throwIfAborted()
 
-    return getReferencedWords(continuation).some(
-      ({ ref }) => ref === occurrence,
-    )
-      ? continuation
-      : page
+    return continuation.some(({ ref }) => ref === occurrence)
+      ? adjacent
+      : number
   }
 
   const origin = Math.min(hint, last)
@@ -165,19 +195,6 @@ export async function locateStudyAayah(
   }
 
   throw new Error('Passage unavailable in this edition')
-}
-
-export function getEditionWord(
-  page: MushafPageAssets,
-  original: { readonly ref: WordReference; readonly text: string } | undefined,
-) {
-  if (!original) return undefined
-
-  return getReferencedWords(page).find(
-    ({ ref, text }) =>
-      ref === original.ref &&
-      normalizeArabic(text) === normalizeArabic(original.text),
-  )?.ref
 }
 
 export function withVerifiedPage(

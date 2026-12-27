@@ -3,10 +3,7 @@ import { getChapters } from '../quran/quran-api'
 import { pageCount } from '../mushaf/mushaf-pages'
 import { normalizeReferenceDigits } from './study-search-text'
 
-import {
-  editionLabels,
-  editionSchema as studyEditionSchema,
-} from '../mushaf/mushaf-source'
+import { editionSchema as studyEditionSchema } from '../mushaf/mushaf-source'
 
 export { studyEditionSchema }
 
@@ -32,11 +29,10 @@ export type CapturedStudyPassage = StudyPassage & {
 }
 
 export function describeStudyLocation({
-  edition,
   page,
   occurrence,
 }: z.infer<typeof studyLocationSchema>) {
-  const context = `${editionLabels[edition]} · Page ${page}`
+  const context = `Page ${page}`
   return occurrence ? `${context} · Word ${occurrence}` : context
 }
 

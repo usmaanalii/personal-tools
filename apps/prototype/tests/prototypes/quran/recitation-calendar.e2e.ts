@@ -16,7 +16,7 @@ async function openSignedInBook(page: Page) {
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
 }
 
-test('matches the width of the source and page fields when enrolling a page', async ({
+test('opens the page field directly after signing in to enrol a page', async ({
   page,
   baseURL,
 }) => {
@@ -27,16 +27,8 @@ test('matches the width of the source and page fields when enrolling a page', as
 
   await openSignedInBook(page)
   await page.getByRole('button', { name: 'New page' }).click()
-  const source = page.getByRole('combobox', { name: 'Mushaf source' })
-  const pageNumber = page.getByRole('spinbutton', { name: 'Page' })
-
-  const width = await pageNumber.evaluate(
-    (field) => field.getBoundingClientRect().width,
-  )
-
-  expect(
-    await source.evaluate((field) => field.getBoundingClientRect().width),
-  ).toBe(width)
+  await expect(page.getByRole('spinbutton', { name: 'Page' })).toBeVisible()
+  await expect(page.getByLabel('Mushaf source')).toHaveCount(0)
 })
 
 test('places stage 1–1 under 1 November for a 25 October start', async ({
@@ -240,7 +232,7 @@ test('keeps a local screenshot visible at the last mark and clears it on cancel 
   const viewport = page.viewportSize()
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('./mushaf/?page=291')
-  const sheet = page.getByRole('region', { name: 'Mushaf page 291' })
+  const sheet = page.getByRole('region', { name: 'Page 291' })
   const words = sheet.getByRole('button')
   const refs = page291.lines.flatMap((line) =>
     line.tokens.map((token) => token.ref).filter(Boolean),

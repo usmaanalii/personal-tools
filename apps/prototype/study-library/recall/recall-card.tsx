@@ -2,10 +2,7 @@ import { Button } from '@scratch-pages/ui'
 import { useState } from 'react'
 import { MushafPage } from '../../src/features/mushaf/mushaf-page'
 import { createEditionSource } from '../../src/features/mushaf/edition-source'
-import {
-  defaultQulEdition,
-  editionLabels,
-} from '../../src/features/mushaf/mushaf-source'
+import { defaultQulEdition } from '../../src/features/mushaf/mushaf-source'
 import { focusHeading } from '../focus-heading'
 import { isQafHistory, SavedAnswerText } from '../qaf-answer'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
@@ -31,7 +28,7 @@ function RecallPassage({
   return (
     <div>
       <p className="font-semibold">
-        {editionLabels[source.edition]} · Page {page}
+        Page {page}
         {reference && (
           <>
             {' '}

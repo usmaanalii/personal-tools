@@ -2,6 +2,7 @@ import { vocabularyTypeClassName } from '../vocabulary-type'
 import { PrototypePageMenu } from '../../src/app/prototype-layout'
 import { SearchPanel } from '@prototype/src/features/quran/search/search-panel'
 import { getLibraryOrigin } from '../library/library-origin'
+import { useReadingEdition } from '../../src/app/reading-settings'
 import { vocabularyReaderPath } from '../paths'
 import { type ReactNode, type Ref, useEffect, useRef, useState } from 'react'
 import { useChapters } from '@prototype/src/features/quran/use-chapters'
@@ -11,12 +12,6 @@ import { AccountLink } from '@scratch-pages/ui'
 import { prototypeShellClassName } from '../../src/app/prototype-shell'
 import { getAayahRangeError } from './aayah-reference'
 import { ReaderAlert } from '../reader-alert'
-
-function getVerseHref(chapter: number, verse: number) {
-  const ayah = `${chapter}:${verse}`
-  const { page } = getLibraryOrigin(`${ayah}:1`)
-  return `${vocabularyReaderPath}?${new URLSearchParams({ page: String(page), ayah })}`
-}
 
 export function SearchPage({
   heading,
@@ -51,6 +46,15 @@ export function SearchPage({
 }
 
 export default function VocabularySearch() {
+  const edition = useReadingEdition()
+
+  function getVerseHref(chapter: number, verse: number) {
+    const ayah = `${chapter}:${verse}`
+    const { page } = getLibraryOrigin(`${ayah}:1`, edition)
+
+    return `${vocabularyReaderPath}?${new URLSearchParams({ page: String(page), ayah })}`
+  }
+
   const heading = useRef<HTMLHeadingElement>(null)
   const [locationSearch, setLocationSearch] = useState(window.location.search)
   const [historyRevision, setHistoryRevision] = useState(0)
@@ -115,7 +119,7 @@ export default function VocabularySearch() {
         queryDirection="auto"
         ErrorMessage={ReaderAlert}
         getResultPage={(chapter, verse) =>
-          getLibraryOrigin(`${chapter}:${verse}:1`).page
+          getLibraryOrigin(`${chapter}:${verse}:1`, edition).page
         }
         referenceError={referenceError}
         onOpenVerse={(chapter, verse) => setReference({ chapter, verse })}

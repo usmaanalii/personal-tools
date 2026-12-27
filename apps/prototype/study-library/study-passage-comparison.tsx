@@ -1,3 +1,4 @@
+import { useReadingEdition } from '../src/app/reading-settings'
 import { Button, IconButton } from '@scratch-pages/ui'
 import {
   Fragment,
@@ -107,7 +108,7 @@ function ComparedPassages({ texts }: { readonly texts: ComparedTexts }) {
 
   return (
     <>
-      <p className="m-0 text-sm">QUL 1405H wording</p>
+      <p className="m-0 text-sm">Passage wording</p>
 
       <p className="m-0 text-sm">
         {concealed
@@ -189,6 +190,7 @@ export function StudyPassageComparison({
 }: {
   readonly passages: readonly StudyPassage[]
 }) {
+  const edition = useReadingEdition()
   const [first, second] = passages
   const [state, setState] = useState<ComparisonState>()
   const request = useRef<AbortController>(null)
@@ -216,6 +218,7 @@ export function StudyPassageComparison({
         pair[0],
         pair[1],
         controller.signal,
+        edition,
       )
       if (!controller.signal.aborted) setState({ status: 'ready', pair, texts })
     } catch {

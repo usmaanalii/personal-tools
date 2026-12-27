@@ -18,13 +18,13 @@ If another device changes the answer, copy your draft, choose **Cancel edit** an
 
 Page notes use the references on the visible Mushaf page. The same saved question can appear on any page covered by its confirmed passages. Word notes include the occurrence number. Use the library's Surah filter or search by a reference or a fragment of the title, original question, answer, personal note or image description.
 
-Enter confirmed references such as `20:112, 20:118–119` when saving a question. The Study Library checks range endpoints against the Quran chapter catalogue. Search accepts Arabic and Western digits and preserves the stored spelling in the results. Opening a confirmed passage with no saved edition uses the QUL page index. The library keeps the current search and restores focus to the result on return.
+Enter confirmed references such as `20:112, 20:118–119` when saving a question. The Study Library checks range endpoints against the Quran chapter catalogue. Search accepts Arabic and Western digits and preserves the stored spelling in the results. Passages without a saved location open in the account edition. The library keeps the current search and restores focus to the result on return.
 
 Search also matches imported table titles, headings and cells, and imported image captions and descriptions.
 
-When writing a question from the Mushaf, choose **Add Mushaf location** to link another word or its whole aayah to the same draft. Switch editions or go to another page, then select the word. Each captured location remembers its own edition and page, including the occurrence for word links. Open it from the question's **Confirmed passages**. Typed references keep their aayah or range without recording an edition or page.
+When writing a question in **Reader**, choose **Add location** to link another word or its whole aayah to the same draft. Navigate to the relevant page and select the word. Each captured location remembers its own edition and page, including the occurrence for word links. Open it from the question's **Confirmed passages**. Typed references keep their aayah or range without recording an edition or page.
 
-Study starts in QUL 1405H. The Mushaf source control can locate the passage in QUL 1421H or Quran Foundation 1441H using each edition’s own page assets. A matching canonical word reference and spelling keep the exact highlight. If only the aayah can be verified, the Study Library identifies it and explains why the word is unmarked. A failed switch leaves the current page visible and offers a retry. The configured Foundation preview determines which pages are available.
+Change your [reading preference](../../../docs/prototype/accounts.md#reading-preference) in Profile. **Open original page** uses the saved page and font. The configured Foundation preview determines which pages are available.
 
 ### Edit or import a question
 
@@ -122,7 +122,7 @@ The list shows up to five matches at a time and skips the passages you’re comp
 
 ## Recitation mistakes
 
-Sign in, open **Mushaf** and turn on **Log mistakes**. Select the word, check the reference and edition, then choose red × **Wrong wording**, brown □ **Forgotten word** or orange △ **Vowel error**. Check the local date, add an optional explanation and choose **Save mistake**. Select the word again for a new occurrence, even on the same day. Retrying a failed save keeps the same observation. Turn off **Log mistakes** to resume question capture.
+Sign in, open **Reader** and turn on **Log mistakes**. Select the word, check the reference, then choose red × **Wrong wording**, brown □ **Forgotten word** or orange △ **Vowel error**. Check the local date, add an optional explanation and choose **Save mistake**. Select the word again for a new occurrence, even on the same day. Retrying a failed save keeps the same observation. Turn off **Log mistakes** to resume question capture.
 
 Below the page, the bars and table show total observations per day. History groups each mistake type by Surah, aayah and word position. **Resolve** and **Reopen** keep all dates and counts. Recording another occurrence reopens a resolved difficulty. Choose **Open word** beside a date to scroll to the highlighted word in the recorded edition. **Return to mistake history** restores focus and the original scroll position of that entry.
 

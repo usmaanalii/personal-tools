@@ -4,14 +4,14 @@ Run the Quran reading and study tools locally or add a route to the static site.
 
 ## Mobile guides
 
-| Walkthrough                                    | Try it on your phone                                   | Developer reference                                         |
-| ---------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------- |
-| [Quran reader](quran/README.md)                | Find a verse, study a word and return to a bookmark.   | [Reader](../../docs/prototype/reader.md)                    |
-| [Mushaf Reader](mushaf/README.md)              | Switch editions and identify a word on a printed page. | [Page assets](../../docs/prototype/mushaf.md)               |
-| [Quran Vocabulary](quran-vocabulary/README.md) | Look up a word and review saved vocabulary.            | [Learning](../../docs/prototype/vocabulary.md)              |
-| [Recitation Book](quran-hifz/README.md)        | Schedule a passage and record a reading.               | [Scheduling](../../docs/prototype/recitation.md)            |
-| [Study Library](study-library/README.md)       | Save questions, practise recall and track mistakes.    | [Storage and behaviour](study-library/reference.md)         |
-| [Data coverage](quran-data-coverage/README.md) | Check an Arabic word or root across sources.           | [Source data](../../docs/prototype/reader.md#data-coverage) |
+| Walkthrough                                    | Try it on your phone                                 | Developer reference                                         |
+| ---------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------- |
+| [Quran reader](quran/README.md)                | Find a verse, study a word and return to a bookmark. | [Reader](../../docs/prototype/reader.md)                    |
+| [Page Reader](mushaf/README.md)                | Read a printed page and identify a word.             | [Page assets](../../docs/prototype/mushaf.md)               |
+| [Quran Vocabulary](quran-vocabulary/README.md) | Look up a word and review saved vocabulary.          | [Learning](../../docs/prototype/vocabulary.md)              |
+| [Recitation Book](quran-hifz/README.md)        | Schedule a passage and record a reading.             | [Scheduling](../../docs/prototype/recitation.md)            |
+| [Study Library](study-library/README.md)       | Save questions, practise recall and track mistakes.  | [Storage and behaviour](study-library/reference.md)         |
+| [Data coverage](quran-data-coverage/README.md) | Check an Arabic word or root across sources.         | [Source data](../../docs/prototype/reader.md#data-coverage) |
 
 ## Development
 
@@ -43,9 +43,9 @@ The shared page menu opens `sign-in/` or `profile/`. Google and email return thr
 
 [Enable and verify deletion](../../docs/prototype/accounts.md#account-deletion) on an isolated test project. Only final confirmation can delete an account.
 
-## Mushaf Reader
+## Page Reader
 
-QUL 1405H is the default for reading, study, vocabulary and new Recitation Book pages. QUL 1421H remains available. Both use bundled page and font pairs. [Regenerate QUL assets](../../docs/prototype/mushaf.md#prepare-qul-pages) when the edition changes.
+[Profile → Reading](../../docs/prototype/accounts.md#reading-preference) sets one preference for Page Reader, Study Library, Vocabulary and new Recitation Book pages. QUL 1405H is the default. Both QUL editions use bundled page and font pairs. [Regenerate QUL assets](../../docs/prototype/mushaf.md#prepare-qul-pages) when the edition changes.
 
 ### Quran.com source
 

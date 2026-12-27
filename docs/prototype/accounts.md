@@ -2,9 +2,19 @@
 
 Set up Google and email sign-in for [Prototype](../../apps/prototype/README.md), test account deletion or configure the public policy pages. Reading works without an account.
 
-## Sign-in and callbacks
+## Account menu
 
-Open **Menu** beside the page title or controls for **Home** and **Sign in** or **Profile**. Narrow screens show a hamburger button named **Page menu**. Phones open a bottom sheet and wide screens open a popover. Choose **Close** or press Escape to return focus to the button. Account pages offer Home only. In the Mushaf Reader, use **Show page controls**. In Quran Vocabulary, use **Show controls**. Storybook runs separately. [Mushaf design references](../../docs/design/mushaf-controls/README.md)
+Open **Menu** or **Page menu** for **Home** and **Sign in** or **Profile**. Phones open a bottom sheet and wide screens open a popover. Choose **Close** or press Escape to return focus to the button. Account pages offer Home only. In Page Reader, use **Show page controls**. In Quran Vocabulary, use **Show controls**. Storybook runs separately.
+
+## Reading preference
+
+Sign in and open **Profile → Reading**. Choose QUL 1405H, QUL 1421H or Quran Foundation 1441H and press **Save**. Wait for **Reading settings saved.** before returning to a reader. Guests and accounts without a saved value use QUL 1405H. A previous choice on the device is ignored.
+
+The Supabase Auth user holds this display preference in `user_metadata.reading_edition`. The client checks the active account and the three supported values. This user-editable field has no role in authorisation. It follows the account across devices and is removed with the Auth user. No additional table or migration is required. A failed fetch offers **Retry**. A failed save keeps the selection available to retry.
+
+Page Reader, Vocabulary, Study Library and new Recitation Book entries use this preference. Existing saved locations retain their original references. [Configure full page coverage](mushaf.md#enable-the-hosted-edition) before publishing.
+
+## Sign-in and callbacks
 
 Profile shows the current identity, sign-out and account deletion when enabled. A guest who opens Profile can sign in and return there. The return link on Profile opens the page that led there.
 

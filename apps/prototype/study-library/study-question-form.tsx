@@ -209,7 +209,7 @@ export function StudyQuestionForm({
       {locationPicker && (
         <div className="grid gap-2">
           {locationPicker.locations.length > 0 && (
-            <ul aria-label="Additional Mushaf locations" className="grid gap-2">
+            <ul aria-label="Additional locations" className="grid gap-2">
               {locationPicker.locations.map((passage) => {
                 const key = studyPassageKey(passage)
                 const label = `${formatPassage(passage)} · ${describeStudyLocation(passage.location)}`
@@ -243,7 +243,7 @@ export function StudyQuestionForm({
           >
             {locationPicker.active
               ? 'Cancel location selection'
-              : 'Add Mushaf location'}
+              : 'Add location'}
           </Button>
         </div>
       )}

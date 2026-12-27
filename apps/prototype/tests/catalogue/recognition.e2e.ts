@@ -13,7 +13,7 @@ async function colourPage(
   backgrounds = ['#c2efcd', '#ffe4af', '#ffacac'],
 ) {
   await page.getByRole('spinbutton', { name: 'Page number' }).fill('291')
-  const sheet = page.getByRole('region', { name: 'QUL page 291' })
+  const sheet = page.getByRole('region', { name: 'Reference page 291' })
   const words = sheet.getByRole('button')
   await expect(words).toHaveCount(references.length)
 
@@ -49,10 +49,10 @@ async function captureFullPage(
 
   return sheet.screenshot({
     style: `
-      section[aria-label="QUL page 291"]::before {
+      section[aria-label="Reference page 291"]::before {
         display: block; content: "Al-Isra · Juz 15"; height: 110px;
       }
-      section[aria-label="QUL page 291"]::after {
+      section[aria-label="Reference page 291"]::after {
         display: block; content: "291"; height: 60px; text-align: right;
       }
     `,
@@ -64,7 +64,7 @@ test('reads 287 from the footer and rechecks both end words after a page correct
 }) => {
   await page.goto(story)
   await page.getByRole('spinbutton', { name: 'Page number' }).fill('287')
-  const sheet = page.getByRole('region', { name: 'QUL page 287' })
+  const sheet = page.getByRole('region', { name: 'Reference page 287' })
   const words = sheet.getByRole('button')
 
   await words
@@ -77,10 +77,10 @@ test('reads 287 from the footer and rechecks both end words after a page correct
 
   const buffer = await sheet.screenshot({
     style: `
-      section[aria-label="QUL page 287"]::before {
+      section[aria-label="Reference page 287"]::before {
         display: block; content: "Al-Isra"; height: 100px;
       }
-      section[aria-label="QUL page 287"]::after {
+      section[aria-label="Reference page 287"]::after {
         display: block; content: "287"; font: 18px Arial; text-align: right;
         padding: 48px 32px 80px;
       }
@@ -145,9 +145,7 @@ test('opens page 604 from a pasted image and clears the detected number on disca
   })
 
   await expect(number).toHaveValue('604')
-  await expect(
-    page.getByRole('region', { name: 'Mushaf page 604' }),
-  ).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Page 604' })).toBeVisible()
   await page.getByRole('button', { name: 'Discard image' }).click()
 
   await expect(number).toHaveValue('')
@@ -357,7 +355,7 @@ test('finds an orange tashkeel mark on a reduced page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(story)
   await page.getByRole('spinbutton', { name: 'Page number' }).fill('291')
-  const sheet = page.getByRole('region', { name: 'QUL page 291' })
+  const sheet = page.getByRole('region', { name: 'Reference page 291' })
   const word = sheet.getByRole('button').nth(references.indexOf('17:94:7'))
 
   await word.evaluate((element) =>

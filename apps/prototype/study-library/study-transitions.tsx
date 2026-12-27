@@ -1,4 +1,5 @@
 import { Button, Input } from '@scratch-pages/ui'
+import { useReadingEdition } from '../src/app/reading-settings'
 import { canRestoreFormFocus } from '../src/components/form-focus'
 import { useState, useRef, type FormEvent } from 'react'
 import { getChapters } from '../src/features/quran/quran-api'
@@ -36,6 +37,7 @@ export function StudyTransitions({
   readonly questionId: string
 }) {
   const key = `study-transitions:${accountId}:${questionId}`
+  const edition = useReadingEdition()
   const [items, setItems] = useState(() => {
     try {
       return readTransitions(key)
@@ -147,6 +149,7 @@ export function StudyTransitions({
       { surah, start, end: start },
       { surah, start: end, end },
       new AbortController().signal,
+      edition,
     ).catch(() => undefined)
     setBusy(false)
     const cue = texts?.[0].aayahs[0]?.words.map((word) => word.text).join(' ')

@@ -1,6 +1,6 @@
-import { createQulSource } from '../src/features/mushaf/mushaf-pages'
+import { createEditionSource } from '../src/features/mushaf/edition-source'
 import type { WordReference } from '../src/features/mushaf/mushaf-source'
-import { getQulPassagePage } from '../src/features/mushaf/qul-passage-page'
+import { getPassagePages } from '../src/features/study/study-mushaf-location'
 import { getAayahReference } from '@prototype/src/features/study/study-mushaf-location'
 import {
   formatPassage,
@@ -83,22 +83,17 @@ export function getComparisonMatches([first, second]: readonly [
   ] as const
 }
 
-function getPassagePages({ surah, start, end }: StudyPassage) {
-  const first = getQulPassagePage(`${surah}:${start}:1`)
-  const last = getQulPassagePage(`${surah}:${end}:999`)
-
-  return Array.from({ length: last - first + 1 }, (_, index) => first + index)
-}
-
 export async function loadComparisonText(
   first: StudyPassage,
   second: StudyPassage,
   signal: AbortSignal,
+  edition: Parameters<typeof createEditionSource>[0],
 ) {
-  const source = createQulSource()
-  const pages = [
-    ...new Set([...getPassagePages(first), ...getPassagePages(second)]),
-  ].sort((a, b) => a - b)
+  const source = createEditionSource(edition)
+  const ranges = await Promise.all(
+    [first, second].map((passage) => getPassagePages(source, passage, signal)),
+  )
+  const pages = [...new Set(ranges.flat())].sort((a, b) => a - b)
   const content = await Promise.all(
     pages.map((page) => source.loadWords(page, { signal })),
   )

@@ -46,9 +46,7 @@ describe('Vocabulary reader', () => {
     await user.clear(input)
     await user.type(input, '2{Enter}')
 
-    expect(
-      await screen.findByRole('region', { name: 'Mushaf page 2' }),
-    ).toBeVisible()
+    expect(await screen.findByRole('region', { name: 'Page 2' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'Page 2 / 604' })).toHaveFocus()
   })
 
@@ -106,7 +104,7 @@ describe('Vocabulary reader', () => {
     )
 
     renderAtPath('/personal-tools/quran-vocabulary/?page=1')
-    const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
+    const page = await screen.findByRole('region', { name: 'Page 1' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Show controls' }))
     expect(
@@ -118,15 +116,13 @@ describe('Vocabulary reader', () => {
       changedTouches: [{ clientX: 200, clientY: 105 }],
     })
 
-    expect(
-      await screen.findByRole('region', { name: 'Mushaf page 2' }),
-    ).toBeVisible()
+    expect(await screen.findByRole('region', { name: 'Page 2' })).toBeVisible()
     expect(
       screen.queryByRole('region', { name: 'Reading controls' }),
     ).not.toBeInTheDocument()
   })
 
-  it('opens the first Mushaf page with the reader heading in the main landmark', async () => {
+  it('opens the first page with the reader heading in the main landmark', async () => {
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
       vi.unstubAllGlobals()
@@ -137,9 +133,7 @@ describe('Vocabulary reader', () => {
 
     renderAtPath('/personal-tools/quran-vocabulary/')
 
-    expect(
-      await screen.findByRole('region', { name: 'Mushaf page 1' }),
-    ).toBeVisible()
+    expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
     const main = screen.getByRole('main')
 
     expect(
@@ -175,7 +169,7 @@ describe('Vocabulary reader', () => {
 
     renderAtPath('/personal-tools/quran-vocabulary/')
 
-    expect(await screen.findByLabelText('Mushaf page 2')).toBeVisible()
+    expect(await screen.findByLabelText('Page 2')).toBeVisible()
   })
 
   it('disables Previous page on the first page', async () => {
@@ -199,7 +193,7 @@ describe('Vocabulary reader', () => {
     ).toBeDisabled()
   })
 
-  it('turns to the previous Mushaf page', async () => {
+  it('turns to the previous page', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -214,12 +208,12 @@ describe('Vocabulary reader', () => {
     )
 
     renderAtPath('/personal-tools/quran-vocabulary/?page=2')
-    await screen.findByLabelText('Mushaf page 2')
+    await screen.findByLabelText('Page 2')
 
     await user.click(screen.getByRole('button', { name: 'Show controls' }))
     await user.click(screen.getByRole('button', { name: 'Previous page' }))
 
-    expect(await screen.findByLabelText('Mushaf page 1')).toBeVisible()
+    expect(await screen.findByLabelText('Page 1')).toBeVisible()
     expect(window.location.search).toContain('page=1')
   })
 
@@ -259,7 +253,7 @@ describe('Vocabulary reader', () => {
     ).toBeDisabled()
   })
 
-  it('opens the next Mushaf page and saves the new reading position', async () => {
+  it('opens the next page and saves the new reading position', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -274,17 +268,17 @@ describe('Vocabulary reader', () => {
     )
 
     renderAtPath('/personal-tools/quran-vocabulary/')
-    await screen.findByLabelText('Mushaf page 1')
+    await screen.findByLabelText('Page 1')
 
     await user.click(screen.getByRole('button', { name: 'Show controls' }))
     await user.click(screen.getByRole('button', { name: 'Next page' }))
 
-    expect(await screen.findByLabelText('Mushaf page 2')).toBeVisible()
+    expect(await screen.findByLabelText('Page 2')).toBeVisible()
     expect(window.location.search).toContain('page=2')
     expect(localStorage.getItem('quran-vocabulary-page')).toBe('2')
   })
 
-  it('opens the Mushaf page in the link', async () => {
+  it('opens the page in the link', async () => {
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
       vi.unstubAllGlobals()
@@ -298,7 +292,7 @@ describe('Vocabulary reader', () => {
 
     renderAtPath('/personal-tools/quran-vocabulary/?page=2')
 
-    expect(await screen.findByLabelText('Mushaf page 2')).toBeVisible()
+    expect(await screen.findByLabelText('Page 2')).toBeVisible()
   })
 
   it('opens page 1 when the URL page is out of range', async () => {
@@ -312,6 +306,6 @@ describe('Vocabulary reader', () => {
 
     renderAtPath('/personal-tools/quran-vocabulary/?page=605')
 
-    expect(await screen.findByLabelText('Mushaf page 1')).toBeVisible()
+    expect(await screen.findByLabelText('Page 1')).toBeVisible()
   })
 })

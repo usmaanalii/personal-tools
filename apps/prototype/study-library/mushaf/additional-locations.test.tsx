@@ -18,23 +18,19 @@ import {
   renderStudyLibraryPage,
 } from '../test-utils/study-library-testing'
 
-it('returns focus to Add Mushaf location after removing the last extra location', async () => {
+it('returns focus to Add location after removing the last extra location', async () => {
   serveStudyEditions()
   server.use(http.get(questions, () => HttpResponse.json([])))
   const { user } = renderStudyLibraryPage('/study-library/?page=3')
   await user.click(await screen.findByRole('button', { name: 'إِنَّ' }))
-  const add = screen.getByRole('button', { name: 'Add Mushaf location' })
+  const add = screen.getByRole('button', { name: 'Add location' })
   await user.click(add)
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Mushaf source' }),
-    'quran-com',
-  )
   await user.click(await screen.findByRole('button', { name: 'ٱلَّذِينَ' }))
 
   await user.click(screen.getByRole('button', { name: /Remove location/ }))
 
   expect(
-    screen.queryByRole('list', { name: 'Additional Mushaf locations' }),
+    screen.queryByRole('list', { name: 'Additional locations' }),
   ).not.toBeInTheDocument()
   expect(add).toHaveFocus()
 })
@@ -42,7 +38,7 @@ it('returns focus to Add Mushaf location after removing the last extra location'
 it('reopens each added location in its saved edition', async () => {
   serveStudyEditions()
   const rows: StudyQuestion[] = []
-  const title = 'A comparison in three Mushaf locations'
+  const title = 'A comparison in three locations'
   server.use(
     http.get(
       'https://study.example.test/functions/v1/quran-reader/v3/chapters',
@@ -74,53 +70,36 @@ it('reopens each added location in its saved edition', async () => {
 
   const route = `${import.meta.env.BASE_URL}study-library/`
   const { user, unmount } = renderStudyLibraryPage(`${route}?page=3`)
-  const qul = await screen.findByRole('region', { name: 'Mushaf page 3' })
+  const qul = await screen.findByRole('region', { name: 'Page 3' })
   await user.click(within(qul).getByRole('button', { name: 'إِنَّ' }))
   const question = screen.getByRole('textbox', { name: 'Question' })
   await user.type(question, title)
-  const add = screen.getByRole('button', { name: 'Add Mushaf location' })
+  const add = screen.getByRole('button', { name: 'Add location' })
 
   expect(add.querySelector('svg')).toBeVisible()
-  expect(add).toHaveTextContent('Add Mushaf location')
+  expect(add).toHaveTextContent('Add location')
 
   await user.click(add)
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Mushaf source' }),
-    'quran-com',
-  )
-  const foundation = await screen.findByRole('region', {
-    name: 'Mushaf page 4',
-  })
-  await user.click(within(foundation).getByRole('button', { name: 'ٱلَّذِينَ' }))
+  await user.click(within(qul).getByRole('button', { name: 'ٱلَّذِينَ' }))
   const additions = screen.getByRole('list', {
-    name: 'Additional Mushaf locations',
+    name: 'Additional locations',
   })
-  expect(
-    within(additions).getByText(
-      '2:6 · Quran Foundation 1441H · Page 4 · Word 2',
-    ),
-  ).toBeVisible()
+  expect(within(additions).getByText('2:6 · Page 3 · Word 2')).toBeVisible()
   expect(question).toHaveValue(title)
 
-  await user.click(screen.getByRole('button', { name: 'Add Mushaf location' }))
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Mushaf source' }),
-    'qul-1405h',
-  )
-  const pageInput = screen.getByRole('spinbutton', { name: 'Mushaf page' })
+  await user.click(screen.getByRole('button', { name: 'Add location' }))
+  const pageInput = screen.getByRole('spinbutton', { name: 'Page' })
   await user.clear(pageInput)
   await user.type(pageInput, '2')
   await user.click(screen.getByRole('button', { name: 'Go to page' }))
-  const secondQul = await screen.findByRole('region', { name: 'Mushaf page 2' })
+  const secondQul = await screen.findByRole('region', { name: 'Page 2' })
   await user.click(
     screen.getByRole('checkbox', { name: 'Link the whole aayah' }),
   )
   await user.click(within(secondQul).getByRole('button', { name: 'أُو۟لَـٰٓئِكَ' }))
-  expect(within(additions).getByText('2:5 · QUL 1405H · Page 2')).toBeVisible()
+  expect(within(additions).getByText('2:5 · Page 2')).toBeVisible()
   await waitFor(() => {
-    expect(
-      screen.getByRole('button', { name: 'Add Mushaf location' }),
-    ).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Add location' })).toHaveFocus()
   })
 
   const references = screen.getByRole('textbox', { name: 'Confirmed passages' })
@@ -155,7 +134,7 @@ it('reopens each added location in its saved edition', async () => {
           surah: 2,
           start: 6,
           end: 6,
-          location: { edition: 'foundation-1441h', page: 4, occurrence: 2 },
+          location: { edition: 'qul-1405h', page: 3, occurrence: 2 },
         },
         {
           surah: 2,
@@ -173,28 +152,26 @@ it('reopens each added location in its saved edition', async () => {
   const direct = renderStudyLibraryPage(detailRoute)
   await direct.user.click(
     await screen.findByRole('button', {
-      name: 'Open passage 2:6 · Quran Foundation 1441H · Page 4 · Word 2',
+      name: 'Open passage 2:6 · Page 3 · Word 2',
     }),
   )
-  const reopenedFoundation = await screen.findByRole('region', {
-    name: 'Mushaf page 4',
+  const reopenedPage = await screen.findByRole('region', {
+    name: 'Page 3',
   })
   expect(
-    within(reopenedFoundation).getByRole('button', {
+    within(reopenedPage).getByRole('button', {
       name: 'ٱلَّذِينَ',
       pressed: true,
     }),
   ).toBeVisible()
-  const foundationNotes = screen.getByRole('region', { name: 'Page notes' })
-  expect(
-    within(foundationNotes).getAllByRole('link', { name: title }),
-  ).toHaveLength(1)
-  await direct.user.click(
-    within(foundationNotes).getByRole('link', { name: title }),
+  const pageNotes = screen.getByRole('region', { name: 'Page notes' })
+  expect(within(pageNotes).getAllByRole('link', { name: title })).toHaveLength(
+    1,
   )
+  await direct.user.click(within(pageNotes).getByRole('link', { name: title }))
   expect(
-    within(reopenedFoundation).getByRole('button', {
-      name: 'ٱلَّذِينَ',
+    within(reopenedPage).getByRole('button', {
+      name: 'إِنَّ',
       pressed: true,
     }),
   ).toBeVisible()
@@ -203,11 +180,11 @@ it('reopens each added location in its saved edition', async () => {
   const additionalQul = renderStudyLibraryPage(detailRoute)
   await additionalQul.user.click(
     await screen.findByRole('button', {
-      name: 'Open passage 2:5 · QUL 1405H · Page 2',
+      name: 'Open passage 2:5 · Page 2',
     }),
   )
   const reopenedAdditionalQul = await screen.findByRole('region', {
-    name: 'Mushaf page 2',
+    name: 'Page 2',
   })
   expect(
     within(reopenedAdditionalQul).getByRole('img', {
@@ -218,10 +195,10 @@ it('reopens each added location in its saved edition', async () => {
 
   const primary = renderStudyLibraryPage(detailRoute)
   await primary.user.click(
-    await screen.findByRole('button', { name: 'Open original Mushaf page' }),
+    await screen.findByRole('button', { name: 'Open original page' }),
   )
   const reopenedQul = await screen.findByRole('region', {
-    name: 'Mushaf page 3',
+    name: 'Page 3',
   })
   expect(
     within(reopenedQul).getByRole('button', { name: 'إِنَّ', pressed: true }),

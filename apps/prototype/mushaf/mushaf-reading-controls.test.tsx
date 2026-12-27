@@ -13,12 +13,13 @@ import {
   mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
 import MushafReader from './mushaf-reader'
+import { renderAtPath } from '../src/app/test-utils/render-at-path'
 
 import { resetMushafReader } from './test-utils/mushaf-reading'
 
 afterEach(resetMushafReader)
 
-it('defaults to 1405H and keeps the edition in its study link', async () => {
+it('opens the default page from a legacy source link with edition-free controls and study link', async () => {
   mockPageFontAndGetRegistry()
   const directory = `${import.meta.env.BASE_URL}qul-1405h/`
   server.use(
@@ -26,31 +27,29 @@ it('defaults to 1405H and keeps the edition in its study link', async () => {
     http.get(`${directory}p1.woff2`, buildFontResponse),
   )
 
-  window.history.replaceState(null, '', '?page=1')
+  window.history.replaceState(null, '', '?page=1&source=tarteel')
   const user = userEvent.setup()
 
   render(<MushafReader />)
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
 
-  expect(screen.getByLabelText('Mushaf source')).toHaveDisplayValue('QUL 1405H')
-  expect(
-    await screen.findByRole('region', { name: 'Mushaf page 1' }),
-  ).toBeVisible()
-  expect(screen.getByText(/QCF V1 \(1405H print\)/)).toBeVisible()
+  expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
+  expect(screen.queryByText(/QCF|Mushaf|QUL/i)).not.toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Study this page' })).toHaveAttribute(
     'href',
-    `${import.meta.env.BASE_URL}study-library/?page=1&source=qul-1405h`,
+    `${import.meta.env.BASE_URL}study-library/?page=1`,
   )
 })
 
-it('exposes one Mushaf Reader heading with the page controls closed or open', async () => {
+it('exposes one Page Reader heading with the page controls closed or open', async () => {
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   const user = userEvent.setup()
-  const title = { level: 1, name: 'Mushaf Reader' }
+  const title = { level: 1, name: 'Page Reader' }
 
   render(<MushafReader />)
-  await screen.findByRole('region', { name: 'Mushaf page 1' })
+  await screen.findByRole('region', { name: 'Page 1' })
 
   expect(screen.getByRole('heading', title)).toBeInTheDocument()
 
@@ -83,7 +82,7 @@ function serveOpeningPages() {
 it('hides the controls on a swipe even at the edge of the Mushaf', async () => {
   serveOpeningPages()
   render(<MushafReader />)
-  const first = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const first = await screen.findByRole('region', { name: 'Page 1' })
 
   fireEvent.click(screen.getByRole('button', { name: 'Show page controls' }))
   expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
@@ -103,7 +102,7 @@ it('hides the controls on a swipe even at the edge of the Mushaf', async () => {
     touches: [],
     changedTouches: [{ clientX: 200, clientY: 105 }],
   })
-  const second = await screen.findByRole('region', { name: 'Mushaf page 2' })
+  const second = await screen.findByRole('region', { name: 'Page 2' })
   expect(
     screen.queryByRole('link', { name: 'Sign in' }),
   ).not.toBeInTheDocument()
@@ -114,9 +113,7 @@ it('hides the controls on a swipe even at the edge of the Mushaf', async () => {
     touches: [],
     changedTouches: [{ clientX: 50, clientY: 100 }],
   })
-  expect(
-    await screen.findByRole('region', { name: 'Mushaf page 1' }),
-  ).toBeVisible()
+  expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
   expect(window.location.search).toBe('?page=1')
 })
 
@@ -124,7 +121,7 @@ it('keeps the current page for vertical and multi-touch gestures', async () => {
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   render(<MushafReader />)
-  const first = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const first = await screen.findByRole('region', { name: 'Page 1' })
 
   fireEvent.touchStart(first, { touches: [{ clientX: 200, clientY: 50 }] })
   fireEvent.touchEnd(first, {
@@ -153,7 +150,7 @@ it('leaves the current page and text selection in place during a touch selection
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   render(<MushafReader />)
 
-  const page = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const page = await screen.findByRole('region', { name: 'Page 1' })
   const title = within(page).getByRole('heading')
   const selected = window.getSelection()
   const range = document.createRange()
@@ -170,7 +167,7 @@ it('leaves the current page and text selection in place during a touch selection
 
   expect(window.location.search).toBe('')
   expect(selected?.toString()).toBe(title.textContent)
-  expect(screen.getByRole('region', { name: 'Mushaf page 1' })).toBe(page)
+  expect(screen.getByRole('region', { name: 'Page 1' })).toBe(page)
 })
 
 it('keeps the controls closed after a swipe until the next tap', async () => {
@@ -179,7 +176,7 @@ it('keeps the controls closed after a swipe until the next tap', async () => {
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   render(<MushafReader />)
 
-  await screen.findByRole('region', { name: 'Mushaf page 1' })
+  await screen.findByRole('region', { name: 'Page 1' })
   const toggle = screen.getByRole('button', { name: 'Show page controls' })
   fireEvent.touchStart(toggle, { touches: [{ clientX: 150, clientY: 100 }] })
   fireEvent.touchEnd(toggle, {
@@ -203,7 +200,7 @@ it('keeps focus in the page field during a swipe and returns it on close', async
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   render(<MushafReader />)
 
-  const first = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const first = await screen.findByRole('region', { name: 'Page 1' })
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
   const input = screen.getByRole('spinbutton', { name: 'Page number' })
   await user.click(input)
@@ -272,9 +269,7 @@ it('focuses Show page controls when Back closes the selected word details', asyn
 
   window.history.back()
 
-  expect(
-    await screen.findByRole('region', { name: 'Mushaf page 1' }),
-  ).toBeVisible()
+  expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
   expect(
     screen.queryByRole('region', { name: 'Selected word' }),
   ).not.toBeInTheDocument()
@@ -289,18 +284,16 @@ it('focuses the reader heading when Back disables the focused Previous page butt
   window.history.pushState(null, '', '?page=1')
   window.history.pushState(null, '', '?page=2')
   render(<MushafReader />)
-  await screen.findByRole('region', { name: 'Mushaf page 2' })
+  await screen.findByRole('region', { name: 'Page 2' })
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
   const previous = screen.getByRole('button', { name: 'Previous page' })
   previous.focus()
 
   window.history.back()
 
-  expect(
-    await screen.findByRole('region', { name: 'Mushaf page 1' }),
-  ).toBeVisible()
+  expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
   expect(previous).toBeDisabled()
-  expect(screen.getByRole('heading', { name: 'Mushaf Reader' })).toHaveFocus()
+  expect(screen.getByRole('heading', { name: 'Page Reader' })).toHaveFocus()
 })
 
 it('keeps focus in Page number after submitting the first page', async () => {
@@ -308,16 +301,14 @@ it('keeps focus in Page number after submitting the first page', async () => {
   serveOpeningPages()
   window.history.replaceState(null, '', '?page=2')
   render(<MushafReader />)
-  await screen.findByRole('region', { name: 'Mushaf page 2' })
+  await screen.findByRole('region', { name: 'Page 2' })
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
   const input = screen.getByRole('spinbutton', { name: 'Page number' })
 
   await user.clear(input)
   await user.type(input, '1{Enter}')
 
-  expect(
-    await screen.findByRole('region', { name: 'Mushaf page 1' }),
-  ).toBeVisible()
+  expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
   expect(input).toHaveFocus()
 })
 
@@ -336,10 +327,8 @@ it('focuses the reader heading when Previous page reaches the first QUL page', a
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
   await user.click(screen.getByRole('button', { name: 'Previous page' }))
 
-  expect(
-    await screen.findByRole('region', { name: 'Mushaf page 1' }),
-  ).toBeVisible()
-  expect(screen.getByRole('heading', { name: 'Mushaf Reader' })).toHaveFocus()
+  expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'Page Reader' })).toHaveFocus()
 })
 
 it('moves keyboard focus to Home when the reader reveals page controls', async () => {
@@ -382,7 +371,7 @@ it('hides the toolbar when browser history restores the page', async () => {
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   render(<MushafReader />)
 
-  const reading = await screen.findByRole('region', { name: 'Mushaf page 1' })
+  const reading = await screen.findByRole('region', { name: 'Page 1' })
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
   expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }))
@@ -390,7 +379,7 @@ it('hides the toolbar when browser history restores the page', async () => {
   expect(
     screen.queryByRole('link', { name: 'Sign in' }),
   ).not.toBeInTheDocument()
-  expect(screen.getByRole('region', { name: 'Mushaf page 1' })).toBe(reading)
+  expect(screen.getByRole('region', { name: 'Page 1' })).toBe(reading)
 })
 
 it('updates the account link as the session starts and expires', async () => {
@@ -440,22 +429,60 @@ it('updates the account link as the session starts and expires', async () => {
   expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
 })
 
-it('keeps the 1421H edition when opening Study from a Tarteel link', async () => {
-  window.history.replaceState(null, '', '?source=tarteel&page=1')
+it('shows a retry after a failed settings refresh on browser Back and reopens the saved page', async () => {
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  let available = true
+  renderAtPath(`${import.meta.env.BASE_URL}mushaf/`, {
+    observeSession(listener) {
+      listener(createAuthenticatedSession({ id: 'reader' }))
+
+      return () => {}
+    },
+    signIn: async () => {},
+    signOut: async () => {},
+    reading: {
+      async load() {
+        if (!available) throw new Error('Offline')
+
+        return 'qul-1405h'
+      },
+      save: async () => {},
+    },
+  })
+
+  const page = { name: 'Page 1' }
+  await screen.findByRole('region', page)
+
+  available = false
+  fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Could not load reading settings',
+  )
+
+  available = true
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+  expect(await screen.findByRole('region', page)).toBeVisible()
+})
+
+it('opens the account’s 1421H page from a link to another edition', async () => {
   mockPageFontAndGetRegistry()
   server.use(
     http.get(getQulAssetUrl('p1.json', 'qul'), buildQulPageResponse),
     http.get(getQulAssetUrl('p1.woff2', 'qul'), buildFontResponse),
   )
-  render(<MushafReader />)
-  const user = userEvent.setup()
+  renderAtPath(`${import.meta.env.BASE_URL}mushaf/?source=qul-1405h`, {
+    observeSession(listener) {
+      listener(createAuthenticatedSession({ id: 'reader' }))
 
-  await user.click(
-    await screen.findByRole('button', { name: 'Show page controls' }),
-  )
+      return () => {}
+    },
+    signIn: async () => {},
+    signOut: async () => {},
+    reading: { load: async () => 'qul-1421h', save: async () => {} },
+  })
 
-  expect(screen.getByRole('link', { name: 'Study this page' })).toHaveAttribute(
-    'href',
-    `${import.meta.env.BASE_URL}study-library/?page=1&source=tarteel`,
-  )
+  expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
 })

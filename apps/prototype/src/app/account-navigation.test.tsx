@@ -6,6 +6,7 @@ import { server } from '../test-server'
 import {
   buildQulPageResponse,
   getQulAssetUrl,
+  mockPageFontAndGetRegistry,
 } from '../features/mushaf/mushaf.test-data'
 import App from './app'
 import { renderAtPath } from './test-utils/render-at-path'
@@ -13,7 +14,28 @@ import { renderAtPath } from './test-utils/render-at-path'
 afterEach(() => window.history.pushState({}, '', '/'))
 
 describe('Prototype navigation', () => {
-  it('links from sign-in back to the selected 1405H study page', () => {
+  it('keeps the page and omits the legacy source in the Study Library sign-in link', async () => {
+    const base = import.meta.env.BASE_URL
+    const path = `${base}study-library/?page=1`
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+    })
+    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+
+    renderAtPath(`${path}&source=qul-1421h`)
+
+    const link = await screen.findByRole('link', {
+      name: 'Sign in to save private questions',
+    })
+
+    expect(link).toHaveAttribute(
+      'href',
+      `${base}sign-in/?${new URLSearchParams({ returnTo: path })}`,
+    )
+  })
+
+  it('links from sign-in back to the page number in a legacy study link', () => {
     const returnTo = `${import.meta.env.BASE_URL}study-library/?page=121&source=qul-1405h`
     const search = new URLSearchParams({ returnTo })
 
@@ -21,7 +43,10 @@ describe('Prototype navigation', () => {
 
     expect(
       screen.getByRole('link', { name: 'Return to reader' }),
-    ).toHaveAttribute('href', returnTo)
+    ).toHaveAttribute(
+      'href',
+      `${import.meta.env.BASE_URL}study-library/?page=121`,
+    )
   })
 
   it('links from sign-in back to the Search Quran results', () => {
@@ -203,16 +228,16 @@ describe('Prototype navigation', () => {
     ).not.toBeInTheDocument()
   })
 
-  it.each(['qul', 'qul-1405h'])(
+  it.each(['previous device choice', 'new device'])(
     'shows the selected Arabic word and its return link during vocabulary sign-in for %s',
-    async (directory) => {
+    async (device) => {
       const base = import.meta.env.BASE_URL
       const returnTo = `${base}quran-vocabulary/?page=1&view=word&word=1%3A1%3A1`
-      if (directory === 'qul')
+      if (device === 'previous device choice')
         localStorage.setItem('quran-vocabulary-edition', 'qul-1421h')
 
       onTestFinished(() => localStorage.removeItem('quran-vocabulary-edition'))
-      server.use(http.get(`${base}${directory}/p1.json`, buildQulPageResponse))
+      server.use(http.get(`${base}qul-1405h/p1.json`, buildQulPageResponse))
 
       renderAtPath(`${base}sign-in/?${new URLSearchParams({ returnTo })}`)
 

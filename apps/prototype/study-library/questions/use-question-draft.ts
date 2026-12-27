@@ -43,11 +43,10 @@ export function useQuestionDraft({
   readonly onExpired: () => void
   readonly mushaf: Pick<
     ReturnType<typeof useStudyMushaf>,
-    'shownEdition' | 'shownPage' | 'highlightAayah' | 'controls'
+    'shownEdition' | 'shownPage' | 'highlightAayah' | 'pageHeading'
   >
 }) {
   const { shownEdition, shownPage } = mushaf
-  const { sourceSelect } = mushaf.controls
   const [draft, setDraft] = useState<{
     readonly id: string
     readonly parentId?: string
@@ -113,7 +112,7 @@ export function useQuestionDraft({
 
       const target = draft.trigger.isConnected
         ? draft.trigger
-        : sourceSelect.current
+        : mushaf.pageHeading.current
       target?.focus()
     })
   }
