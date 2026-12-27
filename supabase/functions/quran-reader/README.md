@@ -2,7 +2,7 @@
 
 The `quran-reader` function also serves Mushaf Explorer, the data coverage tool and the Next connection demo. Keep its route stable for all four clients.
 
-[Mushaf Explorer](../../../docs/architecture/edge-function-contracts.md#mushaf-explorer) uses the existing Content credentials for source metadata and Saheeh International (resource 20). The Reader continues to use translation 85. Deploy the function before publishing the Explorer client. Both tools follow the same environment switch.
+[Mushaf Explorer](../../../docs/architecture/edge-function-contracts.md#mushaf-explorer) uses the existing Content credentials for source metadata, Saheeh International (resource 20), verse scripts, words, layouts and chapter introductions. The Reader continues to use translation 85. Deploy the function before publishing the Explorer client. Both tools follow the same environment switch.
 
 Serve public chapters, verses, word details and search through `/functions/v1/quran-reader/v3`. Quran Foundation supplies live content. [Corpus, Lane and Mufradāt](assets/data/) supply local enrichment. Standalone dictionary and coverage reads work without provider credentials. No database, service role or reader session is required.
 

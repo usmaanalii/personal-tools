@@ -31,7 +31,9 @@ Service failures use 503 `CONTENT_UNAVAILABLE` when a required capability is una
 
 ### Mushaf Explorer
 
-Both reads require an allowed origin and return `Cache-Control: no-store`. The server chooses the provider host and paths. It pauses both reads on that isolate after an upstream 429 for the supplied delay in seconds (1–86400, otherwise 60).
+All three reads require an allowed origin and return `Cache-Control: no-store`. The server chooses the provider host and paths. It pauses Explorer reads on that isolate after an upstream 429 for the supplied delay in seconds (1–86400, otherwise 60).
+
+- `GET /explorer/details?ayah=2:120&view=verse` returns the environment, aayah key, provider path and filtered data. The `verse` view includes five scripts, structural references and words with English meanings and transliterations. The `layouts` view lists Mushaf metadata. The `intro-en` and `intro-ar` views return the selected chapter’s plain-text introduction from resources 1030 and 1028 respectively. The server rejects a mismatched verse, chapter or introduction resource. It filters end markers and malformed word records independently of the verse text.
 
 - `GET /explorer/sources` accepts no parameters. Each listing has a group, ID, language, name and optional detail. Use group and ID together. The server shares the nine collection reads and keeps the filtered Arabic and English listings in memory for five minutes.
 - `GET /explorer/translation?ayah=2:120` accepts one decimal chapter and verse pair. The result gives the environment and one translation with its ID, verse key, resource ID, attribution and plain text. The service requests Saheeh International only. A provider 404 returns `TRANSLATION_NOT_FOUND`. A mismatched key, work or malformed record returns 502 `INVALID_TRANSLATION`. Neither error includes the provider body.

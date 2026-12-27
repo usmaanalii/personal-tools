@@ -197,6 +197,138 @@ it('reports an absent upstream aayah as not found without exposing provider deta
   expect(await response.text()).not.toContain('secret')
 })
 
+it.each([
+  ['en', 1030],
+  ['ar', 1028],
+] as const)(
+  'returns the %s chapter introduction as plain text with its source',
+  async (language, id) => {
+    mockUpstreamChapters()
+    const info = {
+      chapter_id: 2,
+      resource_id: id,
+      source: 'Ibn Ashur',
+      text: '<p>Text</p><script>secret</script>',
+    }
+
+    server.use(
+      http.get(`${base}/chapters/2/info`, ({ request }) => {
+        expect(new URL(request.url).searchParams.get('language')).toBe(language)
+
+        return HttpResponse.json({ chapter_info: info })
+      }),
+    )
+    const request = buildQuranRequest(
+      `v3/explorer/details?ayah=2:120&view=intro-${language}`,
+    )
+
+    const response = await buildQuranHandler()(request)
+    const body: unknown = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body).toEqual({
+      environment: 'prelive',
+      ayah: '2:120',
+      path: `chapters/2/info?language=${language}`,
+      data: { chapter_info: { ...info, text: 'Text' } },
+    })
+    assertDocumentedResponse(request, response, body)
+  },
+)
+
+it('returns layout identifiers, fonts and page geometry from the Mushaf list', async () => {
+  mockUpstreamChapters()
+  const layout = {
+    id: 7,
+    name: 'Indopak',
+    font: 'indopak-nastaleeq',
+    pages_count: 548,
+    lines_per_page: 16,
+    mushaf_type: 'indopak',
+    qirat: { id: 1, name: 'Hafs' },
+  }
+
+  server.use(
+    http.get(`${base}/mushafs`, () =>
+      HttpResponse.json({ mushafs: [{ ...layout, private: 'hidden' }] }),
+    ),
+  )
+  const request = buildQuranRequest(
+    'v3/explorer/details?ayah=5:77&view=layouts',
+  )
+
+  const response = await buildQuranHandler()(request)
+  const body: unknown = await response.json()
+
+  expect(response.status).toBe(200)
+  expect(body).toEqual({
+    environment: 'prelive',
+    ayah: '5:77',
+    path: 'mushafs',
+    data: { mushafs: [layout] },
+  })
+  assertDocumentedResponse(request, response, body)
+})
+
+it('returns the requested verse scripts, structure and word data without provider extras or end markers', async () => {
+  mockUpstreamChapters()
+  const word = {
+    position: 1,
+    char_type_name: 'word',
+    text_uthmani: 'قُلْ',
+    text_qpc_hafs: 'قُلۡ',
+    line_number: 1,
+    page_number: 120,
+    translation: { language_name: 'english', text: 'Say' },
+    transliteration: { language_name: 'english', text: 'qul' },
+  }
+  const verse = {
+    verse_key: '5:77',
+    text_uthmani: 'قُلْ',
+    text_uthmani_simple: 'قل',
+    text_imlaei: 'قُلْ',
+    text_imlaei_simple: 'قل',
+    text_indopak: 'قُلْ',
+    page_number: 120,
+    juz_number: 6,
+    hizb_number: 12,
+    rub_el_hizb_number: 48,
+    ruku_number: 95,
+    manzil_number: 2,
+    sajdah_number: null,
+  }
+
+  server.use(
+    http.get(`${base}/verses/by_key/5\\:77`, ({ request }) => {
+      const params = new URL(request.url).searchParams
+      expect(params.get('language')).toBe('en')
+      expect(params.get('words')).toBe('true')
+      expect(params.get('fields')).toContain('text_indopak')
+
+      return HttpResponse.json({
+        verse: {
+          ...verse,
+          private: 'hidden',
+          words: [{ ...word, private: 'hidden' }, { char_type_name: 'end' }],
+        },
+      })
+    }),
+  )
+  const request = buildQuranRequest('v3/explorer/details?ayah=5:77&view=verse')
+
+  const response = await buildQuranHandler()(request)
+  const body: unknown = await response.json()
+
+  expect(response.status).toBe(200)
+  expect(body).toEqual({
+    environment: 'prelive',
+    ayah: '5:77',
+    path: expect.stringContaining('verses/by_key/5:77?'),
+    data: { verse: { ...verse, words: [word] } },
+  })
+  assertDocumentedResponse(request, response, body)
+})
+
 it('pauses subsequent Explorer reads when the provider asks for a retry delay', async () => {
   mockUpstreamChapters()
   const handler = buildQuranHandler()

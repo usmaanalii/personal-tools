@@ -1,4 +1,8 @@
 import {
+  introductionIds,
+  DetailSchema,
+  DetailQuerySchema,
+  type DetailQuery,
   ExplorerSourcesSchema,
   TranslationSchema,
   TranslationQuerySchema,
@@ -333,6 +337,39 @@ export function bindReader(getConfig: () => SupabaseConfig) {
   }
 
   return {
+    async getExplorerDetails(input: DetailQuery, signal: AbortSignal) {
+      const params = new URLSearchParams(DetailQuerySchema.parse(input))
+      const result = DetailSchema.parse(
+        await getContent(`v3/explorer/details?${params}`, signal),
+      )
+
+      if (result.ayah !== input.ayah) throw new Error(formatError)
+      const { data } = result
+
+      if (input.view === 'layouts' && 'mushafs' in data) return result
+      if (
+        input.view === 'verse' &&
+        'verse' in data &&
+        data.verse.verse_key === input.ayah
+      )
+        return result
+      if (
+        input.view === 'layouts' ||
+        input.view === 'verse' ||
+        !('chapter_info' in data)
+      )
+        throw new Error(formatError)
+
+      const info = data.chapter_info
+
+      if (
+        info.chapter_id !== Number(input.ayah.split(':')[0]) ||
+        info.resource_id !== introductionIds[input.view]
+      )
+        throw new Error(formatError)
+
+      return result
+    },
     async getExplorerTranslation(ayah: string, signal: AbortSignal) {
       const params = new URLSearchParams(TranslationQuerySchema.parse({ ayah }))
       const result = TranslationSchema.parse(

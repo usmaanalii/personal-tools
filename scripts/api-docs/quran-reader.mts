@@ -1,4 +1,6 @@
 import {
+  DetailQuerySchema,
+  DetailSchema,
   ExplorerSourcesSchema,
   TranslationQuerySchema,
   TranslationSchema,
@@ -43,6 +45,7 @@ import {
   mufradatCollectionPath,
   readerReadMethod,
   searchPagePath,
+  detailsPath,
   sourcesPath,
   translationPath,
   versePagePath,
@@ -115,6 +118,18 @@ function readerV3Get({ responses, ...operation }: ZodOpenApiOperationObject) {
 }
 
 export const readerReferencePaths = {
+  [`/functions/v1/quran-reader/${detailsPath}`]: readerV3Get({
+    operationId: 'getExplorerDetails',
+    summary: 'Inspect Quran text, structure and word meanings',
+    description: `Select an aayah and view. Returns the provider request path and selected response fields. ${describeOrigin(detailsPath)} ${queryRules}`,
+    requestParams: { query: DetailQuerySchema },
+    responses: {
+      200: jsonResponse('Selected details', DetailSchema),
+      502: problemResponse(
+        'UPSTREAM_UNAVAILABLE. Details could not be verified.',
+      ),
+    },
+  }),
   [`/functions/v1/quran-reader/${sourcesPath}`]: readerV3Get({
     operationId: 'listExplorerSources',
     summary: 'List Arabic and English Quran Foundation sources',

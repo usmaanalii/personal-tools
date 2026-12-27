@@ -1,6 +1,6 @@
 # Mushaf Explorer
 
-Read a printed page, then trace a selected word to Quran Foundation data. **Read translation** and **Sources** fetch data through the Quran Reader service. Browsing the catalogue sends no Foundation requests.
+Tap a printed word or numbered aayah marker to inspect Quran Foundation data. The Quran Reader service fetches the selected detail and keeps credentials on the server. The operation catalogue is read-only.
 
 ## Open a page
 
@@ -21,6 +21,28 @@ Look for the magnifying glass with a gold rosette in the Prototype directory and
 ![Selection on the first word and available API groups](screenshots/selection.png)
 
 ![The aayah translation operation with the selected reference](screenshots/operation.png)
+
+## Inspect a whole aayah
+
+1. Open [page 19](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=19) in the guest edition and tap the ١٢٠ marker on the third line. **Aayah 2:120** opens with **Quran text** selected. With a keyboard, focus **Aayah 2:120** and press Enter. Escape returns focus to the marker.
+2. Choose **Uthmani**, **Imla’i**, **IndoPak** or a simplified script. The panel changes while the printed page stays in place. Scroll past the text for the Foundation page number, juz, hizb, rubʿ, ruku and manzil.
+3. Open **API response** or the **API** tab to see the request and selected JSON fields. **Quran text** and **Word by word** share one response. **Explore** returns to the selected tool.
+
+The screenshots below use shortened examples for the guide.
+
+![Aayah 2:120 selected from its numbered marker](screenshots/marker.png)
+
+## Explore words, layouts and introductions
+
+1. Tap the first word on page 19 and choose **Word by word**. Check the selected word, English meaning and transliteration above the list. A word needs a unique position and matching spelling. If the printed and provider words differ, the panel flags the mismatch and keeps the Foundation list separate.
+2. Choose **Mushaf layouts**. Compare page counts, lines per page, font identifiers and readings. To change the printed edition use **Profile → Reading**. In the guest edition, select the first word on [page 121](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=121) and open **Quran text**. For 5:77 the Foundation response reports page 120.
+3. Choose **Introduction**. Switch between **English** and **Arabic**. Check the source and resource ID above the text. Open **API** to see the request for that chapter and language.
+
+![The selected word above the word list](screenshots/words.png)
+
+![A sample Mushaf layout with its line and page counts](screenshots/layouts.png)
+
+![Arabic introduction with the source and language selector](screenshots/intro.png)
 
 ## Read a live translation
 
@@ -54,7 +76,7 @@ The screenshots use a labelled sample in place of the translated passage.
 
 ## Start the local preview
 
-The published client uses the [Reader configuration](../README.md#quran-api-setup) for both reads. For a metadata-only development preview without Supabase configuration, follow the [workspace setup](../../../README.md#run-locally). Use Node 24 and Python 3. From the repository root on a Mac with production credentials in Keychain, run the following commands.
+The published client uses the [Reader configuration](../README.md#quran-api-setup) for all live reads. For a metadata-only development preview without Supabase configuration, follow the [workspace setup](../../../README.md#run-locally). Use Node 24 and Python 3. From the repository root on a Mac with production credentials in Keychain, run the following commands.
 
 ```sh
 pnpm --filter prototype build:preview

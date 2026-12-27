@@ -1,5 +1,8 @@
 import { ZodError } from 'zod'
-import { TranslationQuerySchema } from '../../../packages/api-contracts/src/quran-explorer.ts'
+import {
+  DetailQuerySchema,
+  TranslationQuerySchema,
+} from '../../../packages/api-contracts/src/quran-explorer.ts'
 import {
   WordOccurrencePathSchema,
   WordOccurrenceQuerySchema,
@@ -45,6 +48,7 @@ import {
   readerReadMethod,
   readerV3Paths,
   searchPagePath,
+  detailsPath,
   sourcesPath,
   translationPath,
   versePageRoute,
@@ -209,6 +213,16 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
     const dictionary = getDictionaryRoute(pathRoute)
     const coverage = pathRoute === coveragePath
     const search = pathRoute === searchPagePath
+    const details = pathRoute === detailsPath
+    const detailQuery = details
+      ? DetailQuerySchema.safeParse(Object.fromEntries(url.searchParams))
+      : undefined
+
+    if (details && (!detailQuery?.success || url.searchParams.size !== 2))
+      return error('Invalid details request.', 400)
+    if (details && !config.readDetails)
+      return error('Details unavailable.', 503)
+
     const translation = pathRoute === translationPath
     const query = translation
       ? TranslationQuerySchema.safeParse(Object.fromEntries(url.searchParams))
@@ -229,6 +243,7 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
     if (
       !versePage &&
       !translation &&
+      !details &&
       [...url.searchParams.keys()].some(
         (key) =>
           !allowed.includes(key) || url.searchParams.getAll(key).length !== 1,
@@ -265,7 +280,7 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
     }
 
     const reading = chapterCatalogue || versePage !== null
-    const explorer = translation || pathRoute === sourcesPath
+    const explorer = details || translation || pathRoute === sourcesPath
     const retryLater = (seconds: number) =>
       error('Too many requests. Please try again shortly.', 429, {
         ...headers,
@@ -351,6 +366,12 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
       )
 
     try {
+      if (detailQuery?.success && config.readDetails)
+        return Response.json(
+          await config.readDetails(detailQuery.data, getReadSignal()),
+          { headers },
+        )
+
       if (pathRoute === sourcesPath && config.readSources)
         return Response.json(await config.readSources(getReadSignal()), {
           headers,

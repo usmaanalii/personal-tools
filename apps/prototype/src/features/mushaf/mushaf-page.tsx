@@ -24,7 +24,14 @@ export type MushafWordActivation = {
   readonly keyboard: boolean
 }
 
+export type MushafAyahActivation = Omit<MushafWordActivation, 'ref'> & {
+  readonly ayah: string
+}
+
 export type MushafPageProps = {
+  readonly onAyahActivate?:
+    | ((selection: MushafAyahActivation) => void)
+    | undefined
   /** One-based page number supported by the selected source. */
   readonly number: number
   /** Verified page source. Defaults to the QUL 1405H edition. */
@@ -77,6 +84,7 @@ export function MushafPage({
   concealedWord,
   knownWords,
   showKnownHighlights,
+  onAyahActivate,
   onWordActivate,
   onWordElement,
   onPageSwipe,
@@ -120,6 +128,7 @@ export function MushafPage({
         knownDescriptionId={knownDescriptionId}
         showKnownHighlights={showKnownHighlights}
         arrowKeyNavigation={arrowKeyNavigation}
+        onAyahActivate={onAyahActivate}
         onWordActivate={onWordActivate}
         onWordElement={onWordElement}
       />
@@ -149,6 +158,7 @@ function PageContent({
   knownDescriptionId,
   showKnownHighlights,
   arrowKeyNavigation,
+  onAyahActivate,
   onWordActivate,
   onWordElement,
 }: Pick<
@@ -160,6 +170,7 @@ function PageContent({
   | 'knownWords'
   | 'showKnownHighlights'
   | 'arrowKeyNavigation'
+  | 'onAyahActivate'
   | 'onWordActivate'
   | 'onWordElement'
   | 'onRetry'
@@ -301,6 +312,7 @@ function PageContent({
                 showKnownHighlights={showKnownHighlights}
                 tabStop={arrowKeyNavigation ? tabStop : undefined}
                 onWordFocus={arrowKeyNavigation ? setFocusedWord : undefined}
+                onAyahActivate={onAyahActivate}
                 onWordActivate={onWordActivate}
                 onWordElement={onWordElement}
               />
@@ -323,6 +335,7 @@ function MushafLineContent({
   showKnownHighlights,
   tabStop,
   onWordFocus,
+  onAyahActivate,
   onWordActivate,
   onWordElement,
 }: {
@@ -336,6 +349,7 @@ function MushafLineContent({
   readonly showKnownHighlights: MushafPageProps['showKnownHighlights']
   readonly tabStop: WordReference | undefined
   readonly onWordFocus: ((ref: WordReference) => void) | undefined
+  readonly onAyahActivate: MushafPageProps['onAyahActivate']
   readonly onWordActivate: MushafPageProps['onWordActivate']
   readonly onWordElement: MushafPageProps['onWordElement']
 }) {
@@ -364,6 +378,33 @@ function MushafLineContent({
           .find((token) => token.ref !== null)?.ref ?? previousWord
       const selected =
         highlightedAyah && previous?.startsWith(`${highlightedAyah}:`)
+      const ayah = previous?.split(':').slice(0, 2).join(':')
+      const number = text.replace(/[٠-٩]/gu, (digit) =>
+        String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)),
+      )
+
+      if (onAyahActivate && ayah && ayah.split(':')[1] === number)
+        return (
+          <button
+            key={ayah}
+            type="button"
+            lang="en"
+            aria-label={`Aayah ${ayah}`}
+            aria-pressed={Boolean(selected)}
+            className={`${glyphClassName} pointer-events-auto cursor-pointer select-none rounded-full border-0 bg-transparent p-0 text-inherit hover:bg-ui-border aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus`}
+            onClick={(event) =>
+              onAyahActivate({
+                ayah,
+                text,
+                trigger: event.currentTarget,
+                keyboard: event.detail === 0,
+              })
+            }
+          >
+            {glyph}
+          </button>
+        )
+
       return (
         <span
           // biome-ignore lint/suspicious/noArrayIndexKey: A marker's ordinal within its source line is fixed.

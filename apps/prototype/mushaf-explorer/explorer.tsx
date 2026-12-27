@@ -15,11 +15,13 @@ import { useReadingEdition } from '../src/app/reading-settings'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
 import {
   MushafPage,
+  type MushafAyahActivation,
   type MushafWordActivation,
   validPage,
 } from '../src/features/mushaf/mushaf-page'
 import { editionLabels } from '../src/features/mushaf/mushaf-source'
 import { Catalogue } from './catalogue'
+import { Details, type DetailTool } from './details'
 import { Translation } from './translation'
 import { Sources } from './sources'
 
@@ -44,17 +46,21 @@ function getPage(last: number) {
 export default function MushafExplorer() {
   const edition = useReadingEdition()
   const [source] = useState(() => createEditionSource(edition))
-  const [word, setWord] = useState<MushafWordActivation | null>(null)
+  const [word, setWord] = useState<
+    MushafWordActivation | MushafAyahActivation | null
+  >(null)
   const [requested, setPage] = useState(() => getPage(source.pageCount))
   const page = requested ?? 1
   const [input, setInput] = useState(String(page))
   const [tab, setTab] = useState('Explore')
-  const [reading, setReading] = useState(false)
+  const [tool, setTool] = useState<DetailTool>()
   const [operation, setOperation] = useState('')
   const dismiss = useRef<HTMLButtonElement>(null)
   const apiTab = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLElement>(null)
-  const aayah = word?.ref.split(':').slice(0, 2).join(':')
+  const ref = word && 'ref' in word ? word.ref : undefined
+  const marker = word && 'ayah' in word ? word.ayah : undefined
+  const aayah = marker ?? ref?.split(':').slice(0, 2).join(':')
 
   useEffect(() => {
     if (panel.current) panel.current.scrollTop = 0
@@ -71,7 +77,7 @@ export default function MushafExplorer() {
 
   const showPage = useCallback((number: number | null) => {
     setPage(number)
-    setReading(false)
+    setTool(undefined)
     setInput(String(number ?? 1))
     setWord(null)
   }, [])
@@ -94,7 +100,7 @@ export default function MushafExplorer() {
 
   function close() {
     word?.trigger.focus()
-    setReading(false)
+    setTool(undefined)
     setWord(null)
     openTab('Explore')
   }
@@ -180,9 +186,17 @@ export default function MushafExplorer() {
               number={page}
               source={source}
               onPageSwipe={navigate}
-              highlightedWords={word ? [word.ref] : undefined}
+              highlightedWords={ref ? [ref] : undefined}
+              highlightedAyah={marker}
+              onAyahActivate={(next) => {
+                if (marker === next.ayah) return close()
+
+                setWord(next)
+                setTool(tool ?? 'verse')
+                openTab('Explore')
+              }}
               onWordActivate={(next) =>
-                word?.ref === next.ref ? close() : setWord(next)
+                ref === next.ref ? close() : setWord(next)
               }
             />
           </div>
@@ -197,10 +211,12 @@ export default function MushafExplorer() {
             <div className="flex items-center justify-between">
               <div>
                 <span lang="ar" dir="rtl" className="block text-xl">
-                  {surahNames[Number(word.ref.split(':')[0]) - 1]}
+                  {surahNames[Number(aayah?.split(':')[0]) - 1]}
                 </span>
 
-                <span className="text-sm text-ui-muted">{word.ref}</span>
+                <span className="text-sm text-ui-muted">
+                  {ref ?? `Aayah ${marker}`}
+                </span>
               </div>
 
               <span lang="ar" dir="rtl" className="text-3xl">
@@ -218,7 +234,9 @@ export default function MushafExplorer() {
             <h2 className="my-1 text-xl">Page {page}</h2>
           )}
 
-          <p className="my-2 text-sm text-ui-muted">{editionLabels[edition]}</p>
+          <p className="my-2 text-sm text-ui-muted">
+            {editionLabels[edition]} · page {page}
+          </p>
 
           <TabsRoot value={tab} onValueChange={openTab}>
             <TabsList
@@ -234,25 +252,25 @@ export default function MushafExplorer() {
               </TabsTrigger>
             </TabsList>
 
-            {reading && aayah && (
+            {aayah && (
+              <Details
+                ayah={aayah}
+                selected={word && 'ref' in word ? word : undefined}
+                tab={tab}
+                tool={tool}
+                setView={setTool}
+              />
+            )}
+
+            {tool === 'translation' && aayah && (
               <Translation ayah={aayah} inspect={tab === 'API'} />
             )}
 
             <TabsContent value="Explore">
-              {aayah && !reading && (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm">Saheeh International</span>
-
-                  <Button onClick={() => setReading(true)}>
-                    Read translation
-                  </Button>
-                </div>
-              )}
-
               <p className="text-sm leading-relaxed text-ui-muted">
                 {word
                   ? `Explore APIs for aayah ${aayah}.`
-                  : 'Select a word on the page to explore its aayah.'}
+                  : 'Select a word or an aayah marker on the page.'}
               </p>
 
               {tools.map(([label, id]) => (

@@ -1,3 +1,4 @@
+import { readExplorerDetails } from './explorer-details.ts'
 import { readExplorerSources } from './explorer-sources.ts'
 import {
   TranslationFieldsSchema,
@@ -181,6 +182,13 @@ export function createQuranFoundation({
         chapter,
       )
     },
+    readDetails: (
+      query: Parameters<typeof readExplorerDetails>[0],
+      signal: AbortSignal,
+    ) =>
+      readExplorerDetails(query, environment, (path) =>
+        readContent(path, signal),
+      ),
     readSources,
     async readTranslation(ayah: string, signal: AbortSignal) {
       const result = TranslationFieldsSchema.refine(

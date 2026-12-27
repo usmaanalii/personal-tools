@@ -1,7 +1,8 @@
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import { openExplorer } from './explorer.test-data'
 import { renderAtPath } from '../src/app/test-utils/render-at-path'
 import {
   buildFontResponse,
@@ -10,21 +11,6 @@ import {
   mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
 import { server } from '../src/test-server'
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-  Reflect.deleteProperty(document, 'fonts')
-  window.history.replaceState(null, '', '/')
-})
-
-function openExplorer() {
-  const user = userEvent.setup()
-  mockPageFontAndGetRegistry()
-  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
-  renderAtPath(`${import.meta.env.BASE_URL}mushaf-explorer/`)
-
-  return user
-}
 
 it('shows the selected word reference and returns focus on closing details', async () => {
   const user = openExplorer()
@@ -353,6 +339,31 @@ it('ends the live translation when the selected word is tapped again', async () 
 
   expect(screen.getByRole('button', { name: 'Read translation' })).toBeVisible()
   expect(read).toHaveBeenCalledTimes(1)
+})
+
+it('selects the whole aayah from its marker and returns keyboard focus to it', async () => {
+  server.use(
+    http.get(
+      '*/functions/v1/quran-reader/v3/explorer/details',
+      () => new HttpResponse(null, { status: 503 }),
+    ),
+  )
+
+  const user = openExplorer()
+  const marker = await screen.findByRole('button', { name: 'Aayah 1:1' })
+
+  marker.focus()
+  await user.keyboard('{Enter}')
+
+  expect(marker).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByText('Aayah 1:1')).toBeVisible()
+  expect(screen.queryByText('1:1:1')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Close details' })).toHaveFocus()
+
+  await user.keyboard('{Escape}')
+
+  expect(marker).toHaveFocus()
+  expect(marker).toHaveAttribute('aria-pressed', 'false')
 })
 
 it('explains why an invalid page link opens the first page', async () => {
