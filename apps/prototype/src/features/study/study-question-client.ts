@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { qafLayoutSchema } from './qaf-layout'
 import { wordReferenceSchema } from '../mushaf/mushaf-source'
 import { getSupabaseConfig } from '../../app/supabase-config'
 import { passageSchema, studyEditionSchema } from './study-passages'
@@ -57,6 +58,7 @@ const contentSchema = z.object({
       summary: z.string().max(answerLimit),
       qaf_works: z.string().min(1).max(citationLength).array(),
       blocks: visualBlockSchema.array().optional(),
+      qaf_layout: qafLayoutSchema.optional(),
       unlinked_references: z
         .object({
           reference: z.string().max(citationLength),

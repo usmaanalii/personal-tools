@@ -5,13 +5,14 @@ const numbers = new Intl.NumberFormat('ar-EG')
 
 export function QafQuiz({
   questions,
-  labels,
+  kind = 'excerpt',
 }: {
   readonly questions: readonly {
-    readonly word: string
+    readonly prompt: string
+    readonly choices: readonly string[]
     readonly answer: string
   }[]
-  readonly labels: readonly string[]
+  readonly kind?: 'excerpt' | 'original' | 'generated' | 'reconstructed'
 }) {
   const [answers, setAnswers] = useState<readonly string[]>([])
   const [index, setIndex] = useState(0)
@@ -25,11 +26,18 @@ export function QafQuiz({
   const score = answers.filter(
     (answer, i) => answer === questions[i]?.answer,
   ).length
+  const title = {
+    excerpt: 'اختبار مولّد من نص الآيتين',
+    original: 'الاختبار الأصلي',
+    generated: 'تمرين بديل مولّد',
+    reconstructed: 'اختبار مستعاد',
+  }[kind]
+  const correction =
+    kind === 'excerpt' ? 'الصواب في المقطع المعروض' : 'الإجابة الصحيحة'
   const feedback =
     choice === current.answer
       ? 'إجابة صحيحة'
-      : `الصواب في المقطع المعروض: ${current.answer}`
-  const title = 'اختبار مولّد من نص الآيتين'
+      : `${correction}: ${current.answer}`
 
   function advance() {
     if (complete) setAnswers([])
@@ -61,11 +69,19 @@ export function QafQuiz({
       />
 
       <p ref={prompt} tabIndex={-1} className="text-center">
-        في أيّ المقطعين وردت كلمة
-        <strong className="block text-2xl leading-loose">{current.word}</strong>
+        {kind === 'excerpt' ? (
+          <>
+            في أيّ المقطعين وردت كلمة
+            <strong className="block text-2xl leading-loose">
+              {current.prompt}
+            </strong>
+          </>
+        ) : (
+          current.prompt
+        )}
       </p>
 
-      {labels.map((label) => (
+      {current.choices.map((label) => (
         <Button
           key={label}
           variant={label === choice ? 'primary' : 'outline'}

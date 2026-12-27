@@ -1,0 +1,90 @@
+{
+  "version": 2,
+  "project": "Qaf",
+  "conversations": [
+    {
+      "id": "session-a",
+      "title": "ترتيب القراءة",
+      "turns": [
+        {
+          "id": "answer-a",
+          "kind": "Question",
+          "references": ["1:1"],
+          "question": "كيف أراجع البداية؟",
+          "answer": "## لنتأمّل\nأقرأ ثم أتذكّر\n## لنتأمّل\n|اللفظ|الموضع|\n|---|---|\n|بِسْمِ|الأول|",
+          "blocks": [
+            { "kind": "heading", "text": "لنتأمّل", "origin": "original" },
+            {
+              "kind": "timeline",
+              "label": "خطوات القارئ",
+              "steps": ["أقرأ", "أتذكّر"],
+              "origin": "reconstructed"
+            },
+            { "kind": "heading", "text": "لنتأمّل", "origin": "original" },
+            {
+              "kind": "table",
+              "label": "مقارنة",
+              "columns": ["اللفظ", "الموضع"],
+              "rows": [["بِسْمِ", "الأول"]],
+              "origin": "original"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "session-b",
+      "title": "خريطة البطاقات",
+      "turns": [
+        {
+          "id": "answer-a",
+          "kind": "Question",
+          "references": ["1:1"],
+          "question": "ما صلة البطاقة بالمثال؟",
+          "answer": "|بطاقة|مثال|\n|---|---|\n|أ|ب|\n## مسار آخر\nالبطاقة أ تشير إلى المثال ب\n## مسار آخر\n«اِقْرَأْ» — دليل تجريبي [1]",
+          "blocks": [
+            {
+              "kind": "table",
+              "label": "البطاقات",
+              "columns": ["بطاقة", "مثال"],
+              "rows": [["أ", "ب"]],
+              "origin": "original"
+            },
+            { "kind": "heading", "text": "مسار آخر", "origin": "original" },
+            {
+              "kind": "graph",
+              "label": "العلاقة",
+              "nodes": [
+                { "id": "card", "label": "البطاقة أ" },
+                { "id": "example", "label": "المثال ب" }
+              ],
+              "edges": [
+                { "from": "card", "to": "example", "label": "تشير إلى" }
+              ],
+              "origin": "reconstructed"
+            },
+            { "kind": "heading", "text": "مسار آخر", "origin": "original" },
+            {
+              "kind": "quote",
+              "text": "اِقْرَأْ",
+              "attribution": "دليل تجريبي",
+              "url": "https://example.org/guide#one",
+              "origin": "original"
+            },
+            {
+              "kind": "quiz",
+              "origin": "generated",
+              "questions": [
+                {
+                  "prompt": "ما الأول؟",
+                  "choices": ["واحد", "اثنان"],
+                  "answer": "واحد"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

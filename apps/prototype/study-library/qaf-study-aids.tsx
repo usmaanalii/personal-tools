@@ -299,7 +299,14 @@ function getQuizzes(
         end: match.index + match[0].length,
         content:
           questions.length && new Set(labels).size === 2 ? (
-            <QafQuiz key={text} questions={questions} labels={labels} />
+            <QafQuiz
+              key={text}
+              questions={questions.map(({ word, answer }) => ({
+                prompt: word,
+                answer,
+                choices: labels,
+              }))}
+            />
           ) : (
             <p lang="ar" dir="rtl">
               تعذّر استعادة أسئلة الاختبار الأصلي.

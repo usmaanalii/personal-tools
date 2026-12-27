@@ -96,6 +96,7 @@ export async function collectQaf(
             ...row,
             kind: proposal?.kind ?? 'Review',
             references: proposal?.references ?? [],
+            ...(Array.isArray(proposal?.blocks) && { blocks: proposal.blocks }),
             ...(proposal?.parentId && { parentId: proposal.parentId }),
           }
         }),
@@ -103,7 +104,11 @@ export async function collectQaf(
     }),
   )
 
-  return { version: 1, project: 'Qaf', conversations }
+  const ordered = conversations.some((chat) =>
+    chat.turns.some((turn) => 'blocks' in turn),
+  )
+
+  return { version: ordered ? 2 : 1, project: 'Qaf', conversations }
 }
 
 export function collectQafFromAssistant(tools, classify) {

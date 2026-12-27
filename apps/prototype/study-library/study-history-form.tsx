@@ -8,7 +8,7 @@ import {
   describeStudyLocation,
   formatPassage,
 } from '@prototype/src/features/study/study-passages'
-import { QafAnswer } from './qaf-answer'
+import { SavedAnswerText } from './qaf-answer'
 import {
   historySchema,
   previewConversation,
@@ -99,11 +99,7 @@ function ConversationPreview({
                 Read answer and sources for turn {row.number}
               </summary>
 
-              <QafAnswer
-                text={row.answer.text}
-                blocks={row.answer.blocks}
-                urls={row.answer.urls}
-              />
+              <SavedAnswerText question={row.question} />
 
               <ol className="list-decimal ps-6">
                 {row.answer.urls.map((url) => (
@@ -252,7 +248,7 @@ export function StudyHistoryForm({
       </label>
 
       {error && (
-        <p role="alert">Choose a valid Qaf history file (version 1).</p>
+        <p role="alert">Choose a valid Qaf history file (version 1 or 2).</p>
       )}
 
       {chats.length > 0 && (

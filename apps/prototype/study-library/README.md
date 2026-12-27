@@ -32,7 +32,7 @@ To delete an entry, open it and tap **Remove question**. Tap **Undo removal** be
 
 ## Import Qaf chats
 
-1. Ask the assistant with ChatGPT history access to “Collect my Qaf project for Study Library”. It should prepare a [private Qaf history file](reference.md#prepare-qaf-history-on-request) on request only. Keep it private. The file can contain all accessible conversations in that project.
+1. Ask an assistant with ChatGPT history access to “Prepare my Qaf project for Study Library as version 2. Keep the original answers and put the blocks in reading order.” Keep the [history file](reference.md#prepare-qaf-history-on-request) private. It can contain all accessible conversations in that project. You can still open version 1 files and saved answers.
 2. In **Library**, open **Import Qaf chats** and choose the file. Select conversations to preview. Check the page and passage matches.
 3. Expand each answer to check sources and visuals. Supplied screenshots appear at the end of the answer. Image search descriptions stay separate. A draft or rejected turn cannot be saved. Select the parent before saving a new follow-up or correction with it.
 4. Tick the turns to keep and tap **Save selected turns**. Check the totals and use **Retry failed turns** after a failure. **Clear preview** removes the file from the form. It leaves the file on your device and keeps saved questions.
@@ -43,7 +43,18 @@ To add missing screenshots, import the new file and select the same turns again.
 
 ![Mobile import result with one updated turn and one skipped turn](screenshots/qaf-updated.png)
 
-### Review an Arabic comparison
+### Check the order of an Arabic answer
+
+1. Try the [two synthetic chats](test-utils/qaf-v2.json) with **Import Qaf chats**. Select **ترتيب القراءة** and expand turn 1. The reading steps sit between two headings that both say **لنتأمّل**. One table follows. Open **عرض النص الأصلي** to compare the source.
+2. Select **خريطة البطاقات**. This answer starts with a table. Read the connection from right to left. The label says which card points to which example. The quotation links to a synthetic source. Check the attribution yourself.
+3. **أصلي** marks original material and **مستعاد** marks a reconstruction. **تمرين بديل مولّد** is a replacement exercise. Choose **اثنان** to see the correction, tap **إعادة الاختبار**, then choose **واحد** for a full score. A warning beside plain text means part of the answer needs review.
+4. Save the turns, clear the preview and reopen each question. In **Recall**, tap **Start recall** then **Reveal answer**. Check that the table and diagram appear in the same places as in the preview.
+
+![Repeated Arabic headings around reading steps, followed by one comparison table](screenshots/qaf-timeline.png)
+
+![A table followed by a labelled relationship, quotation and replacement exercise](screenshots/qaf-relationship.png)
+
+### Review an Arabic comparison from version 1
 
 1. Expand the answer. Tap a numbered citation to open the supplied source. Check later corrections before relying on the explanation.
 2. Look for **مقارنة آلية من نص الإجابة**. Bold green and blue words show differences between the two excerpts, including changes in word order. The library reconstructs diagrams and timelines when it recognises the labels and relationships in the answer.

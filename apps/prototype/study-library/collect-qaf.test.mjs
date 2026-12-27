@@ -176,3 +176,27 @@ test('reads the Qaf batch through the assistant history tools and returns the pr
   )
   assert.deepEqual(batch.conversations[0].turns[0].references, ['1:1'])
 })
+
+test('prepares version 2 from ordered proposals without replacing source identifiers or the original answer', async () => {
+  const blocks = [{ kind: 'heading', text: 'عنوان', origin: 'original' }]
+
+  const batch = await collectQaf(buildHost(), () => ({
+    id: 'changed',
+    answer: 'changed',
+    kind: 'Question',
+    references: ['1:1'],
+    blocks,
+  }))
+
+  assert.equal(batch.version, 2)
+  assert.equal(batch.project, 'Qaf')
+  assert.equal(batch.conversations[0].id, 'first')
+  assert.deepEqual(batch.conversations[0].turns[0], {
+    id: 'older',
+    question: 'سؤال',
+    answer: 'جواب',
+    kind: 'Question',
+    references: ['1:1'],
+    blocks,
+  })
+})

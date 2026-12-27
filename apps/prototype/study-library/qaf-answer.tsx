@@ -1,4 +1,5 @@
 import Markdown from 'react-markdown'
+import { OrderedAnswer } from './ordered-answer'
 import { renderStudyAids } from './qaf-study-aids'
 import remarkGfm from 'remark-gfm'
 import { StudyVisualAnswer } from '@prototype/src/features/study/study-visual-answer'
@@ -15,6 +16,16 @@ export function SavedAnswerText({
   readonly question: StudyQuestion
 }) {
   const text = question.answer ?? 'Unanswered'
+  const layout = question.capture_details?.qaf_layout
+
+  if (layout)
+    return (
+      <>
+        <OrderedAnswer key={question.id} layout={layout} answer={text} />
+
+        <StudyVisualAnswer blocks={question.capture_details?.blocks ?? []} />
+      </>
+    )
 
   if (isQafHistory(question))
     return (

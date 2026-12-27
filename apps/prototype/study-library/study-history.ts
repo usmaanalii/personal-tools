@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { prepareLayoutBlocks } from '@prototype/src/features/study/qaf-layout'
 import { getImportId } from './study-import'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
 import {
@@ -30,19 +31,28 @@ const conversationSchema = z.object({
   edition: editionSchema.optional(),
   turns: z.unknown().array().min(1),
 })
-export const historySchema = z.object({
-  version: z.literal(1),
-  project: z.literal('Qaf'),
-  conversations: conversationSchema
-    .array()
-    .min(1)
-    .refine((rows) => new Set(rows.map((row) => row.id)).size === rows.length),
-})
-export type Conversation = z.infer<typeof conversationSchema>
+export const historySchema = z
+  .object({
+    version: z.literal([1, 2]),
+    project: z.literal('Qaf'),
+    conversations: conversationSchema
+      .array()
+      .min(1)
+      .refine(
+        (rows) => new Set(rows.map((row) => row.id)).size === rows.length,
+      ),
+  })
+  .transform(({ version, conversations }) => ({
+    conversations: conversations.map((chat) => ({ ...chat, version })),
+  }))
+export type Conversation = z.infer<
+  typeof historySchema
+>['conversations'][number]
 const turnSchema = z.object({
   id: identifier,
   question: z.string().trim().min(1).max(answerLimit),
-  answer: z.string().trim().max(answerLimit),
+  answer: z.string().max(answerLimit),
+  blocks: z.unknown().array().optional(),
   references: z.string().array(),
   kind: z.enum(['Question', 'Follow-up', 'Correction', 'Review']),
   parentId: identifier.optional(),
@@ -123,6 +133,33 @@ function getAnswer({ answer, images }: z.infer<typeof turnSchema>) {
   }
 }
 
+function getOrderedAnswer(
+  chat: Conversation,
+  turn: z.infer<typeof turnSchema>,
+) {
+  const blocks = prepareLayoutBlocks(
+    turn.blocks,
+    turn.answer,
+    turn.kind === 'Correction',
+  )
+  const citations = blocks.flatMap((block) =>
+    block.kind === 'quote' && block.url ? [block.url] : [],
+  )
+
+  return {
+    text: turn.answer,
+    urls: [...new Set(citations)],
+    works: [],
+    blocks: turn.images,
+    layout: {
+      conversationId: chat.id,
+      answerId: turn.id,
+      original: turn.answer,
+      blocks,
+    },
+  }
+}
+
 export async function previewConversation(
   chat: Conversation,
   edition: MushafSource['edition'],
@@ -165,11 +202,12 @@ export async function previewConversation(
         ? parent < 0 || parent >= index
         : Boolean(turn.parentId)
 
-      if (!turn.answer || turn.kind === 'Review' || ambiguous)
+      if (!turn.answer.trim() || turn.kind === 'Review' || ambiguous)
         return { number, message: `Manual review · ${turn.question}` }
 
       try {
-        const answer = getAnswer(turn)
+        const answer =
+          chat.version === 2 ? getOrderedAnswer(chat, turn) : getAnswer(turn)
         const passages = await Promise.all(
           [...new Set(turn.references)].map(locate),
         )
@@ -204,6 +242,7 @@ export async function previewConversation(
             ),
             qaf_works: answer.works,
             blocks: answer.blocks,
+            qaf_layout: 'layout' in answer ? answer.layout : undefined,
           },
           answer_support: {
             quotation: '',
