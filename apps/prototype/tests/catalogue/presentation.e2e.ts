@@ -109,7 +109,7 @@ test('keeps Profile in view with the ledger’s font and colour at double text s
   await expect(profile).toBeVisible()
 
   const ledger = await page
-    .getByText('Recitation Book', { exact: true })
+    .getByText('Hifz Revision Planner', { exact: true })
     .evaluate((el) => {
       const style = getComputedStyle(el)
 

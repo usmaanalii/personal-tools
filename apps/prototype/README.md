@@ -4,14 +4,14 @@ Run the Quran reading and study tools locally or add a route to the static site.
 
 ## Mobile guides
 
-| Walkthrough                                    | Try it on your phone                                 | Developer reference                                         |
-| ---------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------- |
-| [Quran Translation & Grammar](quran/README.md) | Find a verse, read its translation and study a word. | [Reader](../../docs/prototype/reader.md)                    |
-| [Page Reader](mushaf/README.md)                | Read a printed page and identify a word.             | [Page assets](../../docs/prototype/mushaf.md)               |
-| [Quran Vocabulary](quran-vocabulary/README.md) | Look up a word and review saved vocabulary.          | [Learning](../../docs/prototype/vocabulary.md)              |
-| [Recitation Book](quran-hifz/README.md)        | Schedule a passage and record a reading.             | [Scheduling](../../docs/prototype/recitation.md)            |
-| [Study Library](study-library/README.md)       | Save questions, practise recall and track mistakes.  | [Storage and behaviour](study-library/reference.md)         |
-| [Data coverage](quran-data-coverage/README.md) | Check an Arabic word or root across sources.         | [Source data](../../docs/prototype/reader.md#data-coverage) |
+| Walkthrough                                              | Try it on your phone                                 | Developer reference                                         |
+| -------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------- |
+| [Quran Translation & Grammar](quran/README.md)           | Find a verse, read its translation and study a word. | [Reader](../../docs/prototype/reader.md)                    |
+| [Page Reader](mushaf/README.md)                          | Read a printed page and identify a word.             | [Page assets](../../docs/prototype/mushaf.md)               |
+| [Quran Vocabulary](quran-vocabulary/README.md)           | Look up a word and review saved vocabulary.          | [Learning](../../docs/prototype/vocabulary.md)              |
+| [Hifz Revision Planner](hifz-revision-planner/README.md) | Schedule a passage and record a reading.             | [Scheduling](../../docs/prototype/recitation.md)            |
+| [Study Library](study-library/README.md)                 | Save questions, practise recall and track mistakes.  | [Storage and behaviour](study-library/reference.md)         |
+| [Data coverage](quran-data-coverage/README.md)           | Check an Arabic word or root across sources.         | [Source data](../../docs/prototype/reader.md#data-coverage) |
 
 ## Development
 
@@ -45,7 +45,7 @@ The shared page menu opens `sign-in/` or `profile/`. Google and email return thr
 
 ## Page Reader
 
-[Profile → Reading](../../docs/prototype/accounts.md#reading-preference) sets one preference for Page Reader, Study Library, Vocabulary and new Recitation Book pages. QUL 1405H is the default. Both QUL editions use bundled page and font pairs. [Regenerate QUL assets](../../docs/prototype/mushaf.md#prepare-qul-pages) when the edition changes.
+[Profile → Reading](../../docs/prototype/accounts.md#reading-preference) sets one preference for Page Reader, Study Library, Vocabulary and new Hifz Revision Planner pages. QUL 1405H is the default. Both QUL editions use bundled page and font pairs. [Regenerate QUL assets](../../docs/prototype/mushaf.md#prepare-qul-pages) when the edition changes.
 
 ### Quran.com source
 
@@ -68,7 +68,7 @@ Use the [route structure guide](../../docs/application-architecture.md#prototype
 
 | Command                                 | What it checks                                                                                                                                                                                                                                     |
 | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm test`                             | Vitest page behaviour with MSW, client contracts and [static server checks](tests/infrastructure/). Filter by route with `pnpm --filter prototype test quran-hifz`, for example.                                                                   |
+| `pnpm test`                             | Vitest page behaviour with MSW, client contracts and [static server checks](tests/infrastructure/). Filter by route with `pnpm --filter prototype test hifz-revision-planner`, for example.                                                        |
 | `pnpm typecheck`                        | Browser code, scripts and Playwright. Use `pnpm typecheck:all` for shared stories and Next.js too.                                                                                                                                                 |
 | `pnpm --filter prototype build:preview` | Local assets and notices. Use `pnpm build` for the standalone build with [publication checks](../../supabase/functions/quran-reader/assets/data/quran/README.md#publication-status).                                                               |
 | `pnpm test:e2e`                         | [Desktop and mobile journeys](tests/prototypes/quran/) through a preview build on port 5173. Deno 2.9.6 runs the [local dictionary service](tests/infrastructure/serve-reader.mjs) on port 8000 with pinned data. Provider responses are fixtures. |

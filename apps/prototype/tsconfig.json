@@ -22,7 +22,7 @@
     "quran-data-coverage",
     "quran-vocabulary",
     "study-library",
-    "quran-hifz",
+    "hifz-revision-planner",
     "quran",
     "vite.config.ts"
   ]

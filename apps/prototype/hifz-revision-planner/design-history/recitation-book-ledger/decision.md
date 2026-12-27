@@ -30,10 +30,10 @@ The visual preference was expressed in conversation. The design record remains p
 
 The week and stage tables keep the page column pinned while the dates or stages scroll. Compared with the board, navigation and a labelled key use some space above and below the calendar. That space keeps the actions discoverable and lets the tables preserve their columns on a phone. The review uses editable numeric controls and text feedback. The practice circles carry a textual count, and the return actions restore focus without reopening or scrolling the whole ledger.
 
-- [Today](./?path=/story/recitation-book--today) keeps overdue obligations separate from today’s read. [Progression](./?path=/story/recitation-book--progression) places the consolidation column before stages 1–1 through 1–9.
-- [New page](./?path=/story/recitation-book--new-page) previews the verified QUL page 291 boundaries. [Review marks](./?path=/story/recitation-book--review-marks) lists every aayah on the page, with sample mistake counts on six rows.
-- [Practice](./?path=/story/recitation-book--practice) shows the sample range and repetition count. [Mistake history](./?path=/story/recitation-book--mistake-history) shows dated mistake counts by aayah.
-- [Empty](./?path=/story/recitation-book--empty), [saving](./?path=/story/recitation-book--saving), [failed save](./?path=/story/recitation-book--failed-save) and [completed](./?path=/story/recitation-book--completed) show the transitions around the same sample. Retry in the failed example records the retained counts.
+- [Today](./?path=/story/hifz-revision-planner--today) keeps overdue obligations separate from today’s read. [Progression](./?path=/story/hifz-revision-planner--progression) places the consolidation column before stages 1–1 through 1–9.
+- [New page](./?path=/story/hifz-revision-planner--new-page) previews the verified QUL page 291 boundaries. [Review marks](./?path=/story/hifz-revision-planner--review-marks) lists every aayah on the page, with sample mistake counts on six rows.
+- [Practice](./?path=/story/hifz-revision-planner--practice) shows the sample range and repetition count. [Mistake history](./?path=/story/hifz-revision-planner--mistake-history) shows dated mistake counts by aayah.
+- [Empty](./?path=/story/hifz-revision-planner--empty), [saving](./?path=/story/hifz-revision-planner--saving), [failed save](./?path=/story/hifz-revision-planner--failed-save) and [completed](./?path=/story/hifz-revision-planner--completed) show the transitions around the same sample. Retry in the failed example records the retained counts.
 
 {{evidence: rendered-today, rendered-progression, rendered-progression-landscape}}
 {{evidence: rendered-new-page, rendered-review-marks, rendered-practice, rendered-mistake-history}}

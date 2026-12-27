@@ -1,6 +1,6 @@
-# Recitation Book
+# Hifz Revision Planner
 
-Use the weekly calendar to track a passage from its first reading through revision. [Run Prototype](../../apps/prototype/README.md#development) and open `quran-hifz/`. Guests and Storybook use a sample ledger that resets on reload.
+Use the weekly calendar to track a passage from its first reading through revision. [Run Prototype](../../apps/prototype/README.md#development) and open `hifz-revision-planner/`. Guests and Storybook use a sample ledger that resets on reload.
 
 ## Start a passage
 
@@ -36,19 +36,19 @@ Apply `20261226195600_hifz_practice.sql` before releasing the updated client. Th
 
 Apply the Supabase migrations before deploying. The app uses the existing Prototype account configuration. Each learner can read and add only their own passages in `prototype_hifz_pages` and readings in `prototype_hifz_completions`. QUL reads bundled word references. Set `VITE_QURAN_COM_MUSHAF_HOSTED_URL` for Foundation pages beyond page 1. Edited passages use the Quran Reader chapter catalogue to check the aayah numbers.
 
-The database checks each new passage against the selected edition. Foundation saves require the corresponding page in the [published database edition](../../docs/database/README.md#recitation-book). A local page-one preview alone cannot verify a save.
+The database checks each new passage against the selected edition. Foundation saves require the corresponding page in the [published database edition](../../docs/database/README.md#hifz-revision-planner). A local page-one preview alone cannot verify a save.
 
-The calendar calls `listPages(account, signal)` for the signed-in learner. The [enrolment client](../../apps/prototype/quran-hifz/enrolment.ts) reads up to 100 passages at a time in a stable order. It checks each `Content-Range` against the first total before showing the book. A missing count, repeated range or changed total prompts a reload. The browser must be able to read that response header. Use `startPage(account, record)` to save a passage.
+The calendar calls `listPages(account, signal)` for the signed-in learner. The [enrolment client](../../apps/prototype/hifz-revision-planner/enrolment.ts) reads up to 100 passages at a time in a stable order. It checks each `Content-Range` against the first total before showing the book. A missing count, repeated range or changed total prompts a reload. The browser must be able to read that response header. Use `startPage(account, record)` to save a passage.
 
 The client also rejects duplicate enrolments across the full book and duplicate scheduled dates within one enrolment’s completions. The same passage can start on different dates. Several readings can be completed on the same day.
 
-Run `pnpm --filter @scratch-pages/ui storybook` and open **Prototypes → Recitation Book** for the screen examples and the empty, saving, failed save and completed states. Run `pnpm --filter prototype test quran-hifz` for interaction tests. The built Pages artifact can be checked with `pnpm test:pages quran-hifz.e2e.ts`.
+Run `pnpm --filter @scratch-pages/ui storybook` and open **Prototypes → Hifz Revision Planner** for the screen examples and the empty, saving, failed save and completed states. Run `pnpm --filter prototype test hifz-revision-planner` for interaction tests. The built Pages artifact can be checked with `pnpm test:pages hifz-revision-planner.e2e.ts`.
 
-[Design decisions and rendered examples](../../apps/prototype/quran-hifz/design-history/recitation-book-ledger/decision.md)
+[Design decisions and rendered examples](../../apps/prototype/hifz-revision-planner/design-history/recitation-book-ledger/decision.md)
 
 ## Check screenshot recognition in Storybook
 
-Open **Prototypes → Recitation Book → Recognition**. Leave **Page number** blank and paste or choose an upright QUL 1405H screenshot with the whole sheet visible. If the browser does not offer image paste, use **Choose File**.
+Open **Prototypes → Hifz Revision Planner → Recognition**. Leave **Page number** blank and paste or choose an upright QUL 1405H screenshot with the whole sheet visible. If the browser does not offer image paste, use **Choose File**.
 
 Check the suggested number against the footer. The checker compares the bottom row of digits (0–9) with samples drawn on the device. Small, cropped or unfamiliar digits can produce a blank or incorrect number. Enter or correct any page from 1 to 604 to recheck the current image. A number entered before choosing a file overrides detection until you clear the field.
 

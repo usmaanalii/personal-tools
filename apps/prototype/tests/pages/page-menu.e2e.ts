@@ -47,7 +47,7 @@ test('opens a full-width bottom sheet over the active ledger tab', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 720 })
-  await page.goto('./quran-hifz/')
+  await page.goto('./hifz-revision-planner/')
   const tab = page.getByRole('button', { name: 'Progression' })
   await tab.click()
   await page.evaluate(() => document.fonts.ready)
@@ -82,7 +82,10 @@ test('fits the menu beside the first control or title on narrow pages', async ({
   await page.setViewportSize({ width: 320, height: 720 })
 
   for (const [route, first] of [
-    ['quran-hifz', page.getByRole('heading', { name: 'Recitation Book' })],
+    [
+      'hifz-revision-planner',
+      page.getByRole('heading', { name: 'Hifz Revision Planner' }),
+    ],
     [
       'quran-vocabulary/search',
       page.getByRole('link', { name: 'Back to reader' }),

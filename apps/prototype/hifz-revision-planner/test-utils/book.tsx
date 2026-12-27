@@ -31,7 +31,11 @@ export function openBook(
 ) {
   vi.stubEnv('VITE_SUPABASE_URL', backend)
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'public-key')
-  window.history.replaceState({}, '', `${import.meta.env.BASE_URL}quran-hifz/`)
+  window.history.replaceState(
+    {},
+    '',
+    `${import.meta.env.BASE_URL}hifz-revision-planner/`,
+  )
   onTestFinished(() => {
     vi.unstubAllEnvs()
     window.history.replaceState({}, '', '/')

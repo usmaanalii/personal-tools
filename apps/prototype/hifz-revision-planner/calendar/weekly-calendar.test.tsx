@@ -27,7 +27,11 @@ it('keeps the selected passage across views and shows each page’s own stage da
   const { user } = openBook()
   await user.click(await screen.findByRole('button', { name: 'Page 2' }))
 
-  await user.click(screen.getByRole('button', { name: 'Progression' }))
+  const planner = screen.getByRole('navigation', {
+    name: 'Hifz Revision Planner',
+  })
+
+  await user.click(within(planner).getByRole('button', { name: 'Progression' }))
 
   const ledger = within(screen.getByRole('table', { name: 'Page progression' }))
   expect(

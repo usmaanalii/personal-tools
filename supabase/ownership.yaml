@@ -93,12 +93,12 @@ owners:
       tables: [public.design_history__decisions]
   hifz:
     kind: active
-    source: apps/prototype/quran-hifz
-    purpose: Record memorisation and recitation practice.
+    source: apps/prototype/hifz-revision-planner
+    purpose: Schedule revision and record recitation practice for Hifz Revision Planner.
     legacy:
-      reason: Recitation Book uses single separators and private bounds helpers.
-      transition: apps/prototype/quran-hifz/README.md
-      removeWhen: Book clients and validation triggers have migrated or retired.
+      reason: Hifz Revision Planner uses single separators and private bounds helpers.
+      transition: apps/prototype/hifz-revision-planner/README.md
+      removeWhen: Planner clients and validation triggers have migrated or retired.
       tables: [public.prototype_hifz_pages, public.prototype_hifz_completions]
       routines:
         - public.hifz_valid_aayah(integer[])

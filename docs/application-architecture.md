@@ -22,7 +22,7 @@ Apps own routes, configuration and screen composition. Keep feature state, prese
 
 Keep each directly addressable page beside its HTML entry in `apps/prototype/`. A directory such as `quran-vocabulary/library/` has its own URL and Vite input. A directory that groups related code within a page needs neither.
 
-The [Recitation Book](../apps/prototype/quran-hifz/) illustrates how to divide a growing route.
+The [Hifz Revision Planner](../apps/prototype/hifz-revision-planner/) illustrates how to divide a growing route.
 
 | Location                            | Responsibility                                                                       |
 | ----------------------------------- | ------------------------------------------------------------------------------------ |
@@ -39,7 +39,7 @@ For reuse across prototypes, put application routing and session integration in 
 
 ### Prototype audit, 26 December 2026
 
-The first splits kept the existing entry points. Recitation Book separates enrolment from the weekly calendar. Reader and Vocabulary share chapter loading and search. Vocabulary Library separates filtering, pagination and removal tests. Study Library groups question details, recall and Mushaf scenarios by task.
+The first splits kept the existing entry points. Hifz Revision Planner separates enrolment from the weekly calendar. Reader and Vocabulary share chapter loading and search. Vocabulary Library separates filtering, pagination and removal tests. Study Library groups question details, recall and Mushaf scenarios by task.
 
 After the follow-up work, the largest files in the scan were two 494-line test suites. Counts use `wc -l` on tracked TypeScript, JavaScript and CSS under `apps/` and `packages/`. Use size to find files worth reading. Split when responsibilities or test journeys can change independently.
 
@@ -61,7 +61,7 @@ Put shareable, reloadable navigation state in the URL, such as a selected view o
 
 Keep temporary interaction state, such as an open menu or an unfinished form, close to its owner. Persist only when a user needs recovery, and handle stale or invalid stored values. Server state is a snapshot: define cache keys from all inputs, freshness, invalidation after mutations, loading and error behaviour. A cache library is optional, not a requirement.
 
-Prototype uses TanStack Query for account data in Vocabulary, Study Library and the Recitation Book. Each screen owns a query client inside a component keyed by account. Include the account and the inputs that select the data in each query key. Pass the query signal to the request. Keep retry and refresh decisions with the feature. Inactive queries expire immediately and the cache stays in memory.
+Prototype uses TanStack Query for account data in Vocabulary, Study Library and the Hifz Revision Planner. Each screen owns a query client inside a component keyed by account. Include the account and the inputs that select the data in each query key. Pass the query signal to the request. Keep retry and refresh decisions with the feature. Inactive queries expire immediately and the cache stays in memory.
 
 Private data must be isolated by authenticated identity and relevant tenant or scope in cache keys. Clear or replace private caches on sign-out, account or tenant changes; prevent in-flight responses from a prior identity repopulating the new session. On a server, use request-scoped private caches and never place personalised responses in a public shared cache. Backend authentication and authorisation remain mandatory even with client-side isolation.
 

@@ -72,8 +72,8 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', chapters)
   })
 
-  it('links from sign-in back to the Recitation Book', () => {
-    const book = `${import.meta.env.BASE_URL}quran-hifz/`
+  it('links from sign-in back to Hifz Revision Planner', () => {
+    const book = `${import.meta.env.BASE_URL}hifz-revision-planner/`
     const search = new URLSearchParams({ returnTo: book })
 
     renderAtPath(`${import.meta.env.BASE_URL}sign-in/?${search}`)

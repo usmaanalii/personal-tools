@@ -479,11 +479,11 @@ function configureReleaseTarget({ cwd, git }) {
   return { slug, entrypoint }
 }
 
-test('the push selects Recitation Book tests since the verified baseline and requires browser verification', (t) => {
+test('the push selects Hifz Revision Planner tests since the verified baseline and requires browser verification', (t) => {
   const { cwd, git } = buildSelectionRepository(t)
   configureReleaseTarget({ cwd, git })
   const verifiedSha = git('rev-parse', 'HEAD')
-  const directory = join(cwd, 'apps/prototype/quran-hifz')
+  const directory = join(cwd, 'apps/prototype/hifz-revision-planner')
   mkdirSync(directory, { recursive: true })
   writeFileSync(join(directory, 'calendar.test.tsx'), 'Calendar test\n')
   git('add', '.')
@@ -499,8 +499,8 @@ test('the push selects Recitation Book tests since the verified baseline and req
 
   assert.equal(selection.get('browser'), 'true')
   assert.equal(selection.get('verify_prototype'), 'true')
-  assert.equal(selection.get('test_collections'), 'quran-hifz')
-  assert.match(summary, /Selected collections: quran-hifz\n/)
+  assert.equal(selection.get('test_collections'), 'hifz-revision-planner')
+  assert.match(summary, /Selected collections: hifz-revision-planner\n/)
   assert.match(summary, /Vitest: 1 of 1 files/)
 })
 

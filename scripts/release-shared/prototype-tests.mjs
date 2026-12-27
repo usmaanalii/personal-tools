@@ -5,10 +5,10 @@ import { verificationPlan } from './verification-inputs.mjs'
 const root = 'apps/prototype/'
 const browserRoot = `${root}tests/prototypes/`
 const routes = [
+  'hifz-revision-planner',
   'mushaf',
   'quran',
   'quran-data-coverage',
-  'quran-hifz',
   'quran-vocabulary',
   'study-library',
 ]
@@ -34,7 +34,7 @@ const journeys = new Map([
   ['quran/vocabulary-library.e2e.ts', ['quran-vocabulary']],
   ['quran/vocabulary-search.e2e.ts', ['quran-vocabulary']],
   ['quran/vocabulary-touch.e2e.ts', ['quran-vocabulary']],
-  ['quran/recitation-calendar.e2e.ts', ['quran-hifz', 'mushaf']],
+  ['quran/recitation-calendar.e2e.ts', ['hifz-revision-planner', 'mushaf']],
   ['quran/vocabulary.e2e.ts', ['quran-vocabulary']],
 ])
 

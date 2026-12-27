@@ -17,7 +17,7 @@
 
 - For a Reader data change, follow [Module and spec placement](../../docs/development.md#module-and-spec-placement). Prototype runs the offline importer specs under `tests/infrastructure/`. The Edge Function owns the source data, import commands and runtime readers.
 - Give every prototype a README covering its mobile user journeys with concise numbered steps, expected results and screenshots. When adding, changing or removing a journey, update the guide in the same change. Recapture affected screenshots whenever the visible interface changes, even if the steps remain the same. Follow the [mobile guide instructions](README.md#development). Before handover, report which journeys and screenshots you verified or explain why no update was needed.
-- Keep the page and route integration tests beside `index.html`. Keep small routes flat. As a route grows, group the code and tests for each distinct capability in a named directory. See [Recitation Book](../../docs/application-architecture.md#prototype-route-structure).
+- Keep the page and route integration tests beside `index.html`. Keep small routes flat. As a route grows, group the code and tests for each distinct capability in a named directory. See [Hifz Revision Planner](../../docs/application-architecture.md#prototype-route-structure).
 - Keep route-specific code private to its prototype. When another route needs the same capability, move the shared part to its common owner and import it directly.
 - For story moves, apply the `storybook` discovery check against `packages/ui/.storybook/main.ts`.
 
