@@ -65,9 +65,21 @@ If the book can’t open, tap **Retry**. The calendar stays hidden when the save
 
 1. In a scheduled reading, tap **Mark words**. Enter the surah, aayah and word number, for example `2:2:1`.
 2. Choose **Mistake**, **Peek** or **Tashkeel**. If that word also has a historical highlight, choose its colour under **History**. Tap **Add mark**.
-3. Repeat for each marked word. Check the count and score before you tap **Complete**. Use **Remove** to correct a mark. **Manual count** clears the marks.
+3. Check each aayah. **Automatic** counts consecutive marked words once. A correct word starts a gap. Choose **Join previous** to count across a gap or **Start event** to split consecutive marks.
+4. Change the category or history beside a word, or tap **Remove**. Each event uses its strongest history colour. Check the count and score before tapping **Complete**. **Manual count** clears the marks.
 
 ![Two yellow marks separated by a correct word give a count of 2 and a score of 3](screenshots/marks.png)
+
+## Review a Tarteel screenshot
+
+1. Under **Recitations**, find a scheduled **QUL 1405H** passage. Tap **Mark words** and choose a full PNG or JPEG under **Screenshot**. Choosing another image clears the draft marks.
+2. Check the page number. If it’s unclear, tap **Use page** only if the image matches. For a different page or an unreadable image, choose another file or enter words manually.
+3. Scroll the screenshot separately from the list. Check each suggested category, add missing words and set any history colours yourself. Only marks within the scheduled passage appear.
+4. Tap **Complete** to save the review to your private book. If saving fails, check the marks and tap **Retry save**. **Cancel review** discards the draft.
+
+The image stays on your device. Confirming, cancelling, leaving Today or choosing another image clears the preview.
+
+![Page 291 above the editable marks, with two events for 17:92](screenshots/screenshot-review.png)
 
 ## Log extra practice
 

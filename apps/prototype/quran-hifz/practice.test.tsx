@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { expect, it } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import { server } from '../src/test-server'
 import { completion } from './enrolment'
 import {
@@ -37,6 +37,122 @@ it('adds only the strongest overlapping highlight in each run to the score', () 
 })
 
 const readings = `${backend}/rest/v1/prototype_hifz_completions`
+
+it('withholds confirmation during decoding and restores manual word entry after a broken image', async () => {
+  const pending = Promise.withResolvers<ImageBitmap>()
+  vi.stubGlobal('createImageBitmap', () => pending.promise)
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const page = buildBookPage({ edition: 'qul-1405h' })
+  setToday('2026-12-21')
+  server.use(http.get(endpoint, () => bookResponse([page])))
+
+  const { user } = openBook()
+  const form = within(await screen.findByRole('form', { name: /scheduled/ }))
+  const file = new File(['broken'], 'page.png', { type: 'image/png' })
+
+  await user.click(form.getByRole('button', { name: 'Mark words' }))
+  await user.upload(form.getByLabelText('Screenshot'), file)
+
+  expect(form.getByText('Checking screenshot…')).toBeVisible()
+  expect(form.queryByRole('button', { name: /Complete/ })).toBeNull()
+  expect(form.getByRole('button', { name: 'Manual count' })).toBeEnabled()
+
+  pending.reject(new Error('Unsupported image'))
+
+  expect(await form.findByText(/Cannot read this image/)).toBeVisible()
+  await user.type(form.getByLabelText('Word reference'), '2:2:1')
+  await user.click(form.getByRole('button', { name: 'Add mark' }))
+
+  expect(form.getByText('Count 1 · Score 1')).toBeVisible()
+  expect(form.getByRole('button', { name: /Complete/ })).toBeEnabled()
+})
+
+it('shows eight events by aayah on page 291 and saves the corrected grouping, category and history', async () => {
+  const today = '2026-12-21'
+  const page = buildBookPage({
+    page: 291,
+    edition: 'qul-1405h',
+    first_aayah: [17, 90],
+    last_aayah: [17, 95],
+  })
+
+  const saved: unknown[] = []
+  setToday(today)
+  server.use(
+    http.get(endpoint, () => bookResponse([{ ...page, completions: saved }])),
+    http.post(readings, async ({ request }) => {
+      saved.push(await request.json())
+
+      return new HttpResponse(null, { status: 201 })
+    }),
+  )
+
+  const { user } = openBook()
+  const form = within(await screen.findByRole('form', { name: /scheduled/ }))
+  await user.click(form.getByRole('button', { name: 'Mark words' }))
+
+  for (const word of [
+    '90:1',
+    '91:4',
+    '92:2',
+    '92:3',
+    '92:8',
+    '93:2',
+    '93:16',
+    '94:7',
+    '95:5',
+  ]) {
+    await user.type(form.getByLabelText('Word reference'), `17:${word}`)
+    await user.click(form.getByRole('button', { name: 'Add mark' }))
+  }
+
+  expect(form.getAllByRole('heading').map((item) => item.textContent)).toEqual([
+    '17:90 · 1 event',
+    '17:91 · 1 event',
+    '17:92 · 2 events',
+    '17:93 · 2 events',
+    '17:94 · 1 event',
+    '17:95 · 1 event',
+  ])
+  expect(form.getByText('Count 8 · Score 8')).toBeVisible()
+
+  await user.selectOptions(form.getByLabelText('Mark 17:92:3'), 'Peek')
+  await user.selectOptions(form.getByLabelText('History 17:92:3'), 'Red')
+  await user.selectOptions(
+    form.getByLabelText('Grouping 17:92:3'),
+    'Start event',
+  )
+
+  expect(form.getByText('17:92 · 3 events')).toBeVisible()
+  expect(form.getByText('Count 9 · Score 10')).toBeVisible()
+  expect(saved).toEqual([])
+
+  await user.selectOptions(
+    form.getByLabelText('Grouping 17:92:8'),
+    'Join previous',
+  )
+  await user.click(form.getByRole('button', { name: /Complete/ }))
+
+  expect(await screen.findByText(/Red ×2.*Score reached 3/)).toBeVisible()
+  expect(screen.getByText('Count 8 · Score 9')).toBeVisible()
+  expect(saved).toEqual([
+    expect.objectContaining({
+      mistakes: 8,
+      marks: expect.arrayContaining([
+        {
+          ref: '17:92:3',
+          kind: 'Peek',
+          history: 'Red',
+          grouping: 'Start event',
+        },
+        { ref: '17:92:8', kind: 'Mistake', grouping: 'Join previous' },
+      ]),
+    }),
+  ])
+})
 
 it('shows unweighted manual scores and offers three same-day repetitions only at three or more', async () => {
   const today = '2026-12-21'
