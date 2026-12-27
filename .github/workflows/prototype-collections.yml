@@ -1,0 +1,82 @@
+name: Prototype / Verify test collections
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Collection (${{ matrix.scenario }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scenario: mushaf
+            changes: mushaf/mushaf-reader.tsx
+            expected: mushaf
+          - scenario: quran
+            changes: quran/quran-reader.tsx
+            expected: quran
+          - scenario: quran-data-coverage
+            changes: quran-data-coverage/quran-data-coverage.tsx
+            expected: quran-data-coverage
+          - scenario: quran-hifz
+            changes: quran-hifz/recitation-book.tsx
+            expected: quran-hifz
+          - scenario: quran-vocabulary
+            changes: quran-vocabulary/vocabulary-reader.tsx
+            expected: quran-vocabulary
+          - scenario: study-library
+            changes: study-library/questions/use-question-draft.ts
+            expected: study-library
+          - scenario: shared-study
+            changes: src/features/study/study-passages.ts
+            expected: quran,quran-vocabulary,study-library
+          - scenario: shared-mushaf
+            changes: src/features/mushaf/edition-source.ts
+            expected: mushaf,quran,quran-hifz,quran-vocabulary,study-library
+          - scenario: mixed
+            changes: mushaf/mushaf-reader.tsx quran-hifz/recitation-book.tsx
+            expected: mushaf,quran-hifz
+          - scenario: full-fallback
+            changes: src/app/app.tsx
+            expected: Global or unmapped input.
+    env:
+      CHANGES: ${{ matrix.changes }}
+      EXPECTED: ${{ matrix.expected }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-release-node
+        with:
+          node-version: "24"
+          install-scope: prototype-functions
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Run selected Vitest files
+        run: |
+          read -ra paths <<< "$CHANGES"
+          node scripts/prototype-e2e/run-collection.mjs vitest "$EXPECTED" "${paths[@]}"
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: "2.9.6"
+      - uses: ./.github/actions/setup-prototype-chromium
+      - name: Run selected desktop and mobile journeys
+        run: |
+          read -ra paths <<< "$CHANGES"
+          node scripts/prototype-e2e/run-collection.mjs playwright "$EXPECTED" "${paths[@]}"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-${{ matrix.scenario }}
+          path: |
+            apps/prototype/playwright-report/
+            apps/prototype/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

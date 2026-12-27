@@ -132,6 +132,11 @@ for (const [scenario, paths, expected] of [
   ],
   ['database workflow', ['.github/workflows/database-tests.yml'], ['database']],
   [
+    'manual collection verification',
+    ['.github/workflows/prototype-collections.yml'],
+    ['prototype'],
+  ],
+  [
     'shared integration workflow',
     ['.github/workflows/integration-tests.yml'],
     ['prototype', 'functions'],

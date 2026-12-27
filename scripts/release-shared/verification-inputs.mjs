@@ -40,6 +40,7 @@ const rootInputs = new Map([
   ['.github/actions/setup-prototype-chromium/action.yml', frontend],
   ['.github/actions/setup-release-node/action.yml', applicationTasks],
   ['.github/workflows/database-tests.yml', ['database']],
+  ['.github/workflows/prototype-collections.yml', ['prototype']],
   ['.github/workflows/integration-tests.yml', ['prototype', 'functions']],
   ['docs/database/schema.md', ['database']],
   ['docs/database/relationships.png', ['database']],

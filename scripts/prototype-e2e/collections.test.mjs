@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { getPrototypeTests } from '../release-shared/prototype-tests.mjs'
+import { getCollectionRun } from './run-collection.mjs'
 
 const study = 'apps/prototype/study-library/questions/use-question-draft.ts'
 const studyTest = 'apps/prototype/study-library/study-related.test.tsx'
@@ -11,6 +12,22 @@ const infrastructure =
 const browser = 'apps/prototype/tests/prototypes/quran/'
 const mistakes = `${browser}study-mistakes.e2e.ts`
 const dictionary = `${browser}dictionary-browser.e2e.ts`
+
+test('the manual check returns app-relative Vitest files and exact browser filters for a mixed change', () => {
+  const run = getCollectionRun(
+    ['study-library/questions/use-question-draft.ts', 'quran/quran-reader.tsx'],
+    'quran,study-library',
+  )
+
+  assert.ok(run.vitest.includes('study-library/study-related.test.tsx'))
+  assert.ok(run.vitest.includes('quran/linked-questions.test.tsx'))
+  assert.ok(!run.vitest.some((file) => file.startsWith('mushaf/')))
+  assert.ok(run.browser.some((filter) => new RegExp(filter).test(mistakes)))
+  assert.ok(run.browser.some((filter) => new RegExp(filter).test(dictionary)))
+  assert.ok(
+    !run.browser.some((filter) => new RegExp(filter).test(`${mistakes}.extra`)),
+  )
+})
 
 test('a Study Library change keeps its own tests, shared checks and the study journey under Quran', () => {
   const files = [
@@ -168,4 +185,15 @@ test('known documentation leaves the route scope intact but shared package chang
   assert.deepEqual(docs.browser, [mistakes])
   assert.equal(ui.reason, 'Global or unmapped input.')
   assert.deepEqual(ui.vitest, [studyTest, readerTest])
+})
+
+test('the manual check rejects a wrong collection and a fallback caused by a missing route file', () => {
+  assert.throws(
+    () => getCollectionRun(['quran/quran-reader.tsx'], 'mushaf'),
+    /Expected mushaf, selected quran/,
+  )
+  assert.throws(
+    () => getCollectionRun(['quran/removed.tsx'], 'quran'),
+    /Removed or unavailable input/,
+  )
 })
