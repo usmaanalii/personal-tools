@@ -40,17 +40,32 @@ describe('Prototype navigation', () => {
     )
   })
 
-  it('links from the prototype home to the Recitation Book', () => {
+  it('links from the prototype home to Hifz Revision Planner', () => {
     renderAtPath(import.meta.env.BASE_URL)
 
     expect(
-      screen.getByRole('link', { name: /Recitation Book/ }),
-    ).toHaveAttribute('href', `${import.meta.env.BASE_URL}quran-hifz/`)
+      screen.getByRole('link', { name: /^Hifz Revision Planner/ }),
+    ).toHaveAttribute(
+      'href',
+      `${import.meta.env.BASE_URL}hifz-revision-planner/`,
+    )
   })
 
-  it('reveals Home and Sign in from the Recitation Book menu and returns focus on Escape', async () => {
+  it('opens Hifz Revision Planner, reveals Home and Sign in and returns focus on Escape', async () => {
     const user = userEvent.setup()
-    renderAtPath(`${import.meta.env.BASE_URL}quran-hifz/`)
+
+    renderAtPath(`${import.meta.env.BASE_URL}hifz-revision-planner/`)
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Loading Hifz Revision Planner…',
+    )
+    expect(
+      await screen.findByRole('navigation', { name: 'Hifz Revision Planner' }),
+    ).toBeVisible()
+    expect(
+      screen.getByRole('heading', { name: 'Hifz Revision Planner' }),
+    ).toBeVisible()
+
     const menu = await screen.findByRole('button', { name: 'Page menu' })
     expect(menu).toHaveAttribute('aria-expanded', 'false')
     expect(
@@ -153,7 +168,7 @@ describe('Prototype navigation', () => {
         'mushaf/',
         'quran/',
         'quran-vocabulary/',
-        'quran-hifz/',
+        'hifz-revision-planner/',
         'study-library/',
       ].map((path) => import.meta.env.BASE_URL + path),
     )

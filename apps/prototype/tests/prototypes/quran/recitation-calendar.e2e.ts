@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
-import { buildBookPage } from '@prototype/quran-hifz/test-utils/book-page'
+import { buildBookPage } from '@prototype/hifz-revision-planner/test-utils/book-page'
 import { mockGoogleSignIn } from './sign-in-fixture'
 import page291 from '../../../public/qul-1405h/p291.json'
 
@@ -10,7 +10,7 @@ const bookHeaders = {
 }
 
 async function openSignedInBook(page: Page) {
-  await page.goto('./quran-hifz/')
+  await page.goto('./hifz-revision-planner/')
   await page.getByRole('button', { name: 'Page menu' }).click()
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).click()

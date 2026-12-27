@@ -11,7 +11,7 @@ test('reloads the calendar with blocked fonts and returns keyboard focus to the 
     return route.abort()
   })
 
-  await page.goto('./quran-hifz/')
+  await page.goto('./hifz-revision-planner/')
   await page.reload()
 
   const cell = page.getByRole('button', {
@@ -38,7 +38,7 @@ test('keeps page labels visible while panning stage columns in zoomed landscape'
   page,
 }) => {
   await page.setViewportSize({ width: 667, height: 375 })
-  await page.goto('./quran-hifz/')
+  await page.goto('./hifz-revision-planner/')
   await page.getByRole('button', { name: 'Progression' }).press('Enter')
   // Double the CSS scale to exercise reflow and the nested scroll region.
   await page.evaluate(() => {
@@ -75,7 +75,7 @@ test('shows the simulated rest date beside a pinned page number on a narrow scre
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 720 })
-  await page.goto('./quran-hifz/')
+  await page.goto('./hifz-revision-planner/')
 
   const calendar = page.getByRole('region', { name: 'Weekly calendar' })
   const row = calendar.getByRole('row').filter({
@@ -106,7 +106,7 @@ test('shows the simulated rest date beside a pinned page number on a narrow scre
   ).toBeVisible()
 })
 
-test('shows the Recitation Book examples and recovers a failed save on retry', async ({
+test('shows the Hifz Revision Planner examples and recovers a failed save on retry', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -121,9 +121,11 @@ test('shows the Recitation Book examples and recovers a failed save on retry', a
 
   for (const [id, title] of stories) {
     await page.goto(
-      `./storybook/iframe.html?id=recitation-book--${id}&viewMode=story`,
+      `./storybook/iframe.html?id=hifz-revision-planner--${id}&viewMode=story`,
     )
-    await expect(page.getByRole('heading', { name: title })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: title, exact: true }),
+    ).toBeVisible()
     await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
     expect(
       (await new AxeBuilder({ page }).include('main').analyze()).violations,
@@ -131,17 +133,17 @@ test('shows the Recitation Book examples and recovers a failed save on retry', a
   }
 
   await page.goto(
-    './storybook/iframe.html?id=recitation-book--saving&viewMode=story',
+    './storybook/iframe.html?id=hifz-revision-planner--saving&viewMode=story',
   )
   await expect(page.getByRole('status')).toHaveText('Saving review…')
   await page.goto(
-    './storybook/iframe.html?id=recitation-book--failed-save&viewMode=story',
+    './storybook/iframe.html?id=hifz-revision-planner--failed-save&viewMode=story',
   )
   await expect(page.getByRole('alert')).toContainText('Could not save')
   await page.getByRole('button', { name: 'Retry save' }).press('Enter')
   await expect(page.getByRole('status')).toHaveText('Recitation recorded.')
   await page.goto(
-    './storybook/iframe.html?id=recitation-book--completed&viewMode=story',
+    './storybook/iframe.html?id=hifz-revision-planner--completed&viewMode=story',
   )
   await expect(page.getByRole('status')).toHaveText('Recitation recorded.')
 })
@@ -149,7 +151,7 @@ test('shows the Recitation Book examples and recovers a failed save on retry', a
 test('replaces an existing mistake count when typing after a click', async ({
   page,
 }) => {
-  await page.goto('./quran-hifz/')
+  await page.goto('./hifz-revision-planner/')
   await page
     .getByRole('button', { name: 'Page 291, 24 December: Due today' })
     .click()
@@ -169,7 +171,7 @@ test('replaces an existing mistake count when typing after a click', async ({
 test('fills the window with the ledger on a wide screen', async ({ page }) => {
   const viewport = { width: 1440, height: 900 }
   await page.setViewportSize(viewport)
-  await page.goto('./quran-hifz/')
+  await page.goto('./hifz-revision-planner/')
 
   await expect(
     page.getByRole('table', { name: 'Weekly recitations' }),

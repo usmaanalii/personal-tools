@@ -5,7 +5,7 @@ const tools = [
   'Page Reader',
   'Quran Translation & Grammar',
   'Quran Vocabulary',
-  'Recitation Book',
+  'Hifz Revision Planner',
   'Study Library',
   'Qur’an data coverage',
 ]
@@ -80,11 +80,11 @@ async function expectOnLogoRow(container: Locator | Page, button: string) {
   expect(logo.y + logo.height / 2).toBeCloseTo(action.y + action.height / 2, 0)
 }
 
-test('keeps the homepage logo beside each tool title in the book, library and coverage report', async ({
+test('keeps the homepage logo beside each tool title in the planner, library and coverage report', async ({
   page,
 }) => {
   for (const name of [
-    'Recitation Book',
+    'Hifz Revision Planner',
     'Study Library',
     'Qur’an data coverage',
   ]) {

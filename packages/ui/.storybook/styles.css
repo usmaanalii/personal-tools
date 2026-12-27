@@ -1,6 +1,6 @@
 @import "../src/theme.css";
 @import "tailwindcss/utilities.css" source(none);
-@import "../../../apps/prototype/quran-hifz/recitation-book.css";
+@import "../../../apps/prototype/hifz-revision-planner/recitation-book.css";
 @import "../../../apps/prototype/quran-vocabulary/vocabulary-type.css";
 @source "../../../apps/prototype/study-library/";
 @source not "../../../apps/prototype/study-library/**/*.test.*";
@@ -11,11 +11,11 @@
 @source "../../../apps/prototype/src/";
 @source "../../../apps/prototype/quran/";
 @source "../../../apps/prototype/quran-vocabulary/";
-@source "../../../apps/prototype/quran-hifz/";
+@source "../../../apps/prototype/hifz-revision-planner/";
 @source not "../src/**/*.test.*";
 @source not "../../../apps/prototype/src/**/*.test.*";
 @source not "../../../apps/prototype/quran/**/*.test.*";
 @source not "../../../apps/prototype/quran-vocabulary/**/*.test.*";
-@source not "../../../apps/prototype/quran-hifz/**/*.test.*";
-@source not "../../../apps/prototype/quran-hifz/**/*.stories.*";
+@source not "../../../apps/prototype/hifz-revision-planner/**/*.test.*";
+@source not "../../../apps/prototype/hifz-revision-planner/**/*.stories.*";
 @source not "../../../apps/prototype/quran-vocabulary/**/*.stories.*";

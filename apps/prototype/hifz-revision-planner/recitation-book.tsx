@@ -87,7 +87,7 @@ export function RecitationBook({
       <div className="flex items-start justify-between gap-2 font-book-slab">
         <h1 className={`${bookTitle} flex items-center gap-2`}>
           <PrototypeLogo name="recitation" className="size-9 shrink-0" />
-          Recitation Book
+          Hifz Revision Planner
         </h1>
 
         <PrototypePageMenu />
@@ -197,7 +197,7 @@ function SampleBook({
       <div ref={primary} hidden={Boolean(flow)}>
         <nav
           className="mt-[0.65rem] flex flex-wrap gap-x-[0.7rem] border-0 border-b border-solid border-book-rule"
-          aria-label="Recitation Book"
+          aria-label="Hifz Revision Planner"
         >
           {destinations.map((name) => (
             <button

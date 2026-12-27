@@ -126,7 +126,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
     <>
       {pages.length > 0 && (
         <nav
-          aria-label="Recitation Book"
+          aria-label="Hifz Revision Planner"
           className="flex gap-3 border-0 border-b border-solid border-book-rule"
         >
           {['Today', 'Progression'].map((name) => (

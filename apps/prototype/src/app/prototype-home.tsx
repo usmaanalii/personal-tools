@@ -26,11 +26,11 @@ const destinations = [
     description: 'Look up words as you read and review your vocabulary.',
   },
   {
-    path: 'quran-hifz/',
+    path: 'hifz-revision-planner/',
     logo: 'recitation',
-    title: 'Recitation Book',
+    title: 'Hifz Revision Planner',
     description:
-      'Try a weekly ledger for newly memorised pages and recitation practice.',
+      'Schedule revision, record recitation mistakes and practise difficult passages.',
   },
   {
     path: 'study-library/',

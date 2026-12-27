@@ -42,9 +42,11 @@ const VocabularyReader = lazy(
   () => import('../../quran-vocabulary/vocabulary-reader'),
 )
 const RecitationBook = lazy(() =>
-  import('../../quran-hifz/recitation-book').then(({ RecitationBook }) => ({
-    default: RecitationBook,
-  })),
+  import('../../hifz-revision-planner/recitation-book').then(
+    ({ RecitationBook }) => ({
+      default: RecitationBook,
+    }),
+  ),
 )
 const StudyLibraryPage = lazy(
   () => import('../../study-library/study-library-page'),
@@ -133,7 +135,7 @@ function ReadingRoute(props: Parameters<typeof PrototypeRoute>[0]) {
     ![
       'mushaf',
       'study-library',
-      'quran-hifz',
+      'hifz-revision-planner',
       'quran-vocabulary',
       'vocabulary-library',
       'vocabulary-search',
@@ -290,13 +292,13 @@ function PrototypeRoute({
   const accountId =
     session?.status === 'authenticated' ? session.identity.id : undefined
 
-  if (route === 'quran-hifz') {
+  if (route === 'hifz-revision-planner') {
     return (
       <Suspense
         fallback={
           <RouteLoading
-            title="Recitation Book"
-            message="Loading Recitation Book…"
+            title="Hifz Revision Planner"
+            message="Loading Hifz Revision Planner…"
           />
         }
       >

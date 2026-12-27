@@ -6,7 +6,7 @@
 
 1. Sign in. Tap the margin, open **Profile** and find **Reading**.
 2. Choose **QUL 1405H**, **QUL 1421H** or **Quran Foundation 1441H**. Tap **Save** and wait for **Reading settings saved.**
-3. Return to the reader. The choice applies to Vocabulary, Study Library and new Recitation Book entries too. Guests and accounts without a saved choice use QUL 1405H.
+3. Return to the reader. The choice applies to Vocabulary, Study Library and new Hifz Revision Planner entries too. Guests and accounts without a saved choice use QUL 1405H.
 
 ![Profile after saving a reading preference on a sample account](screenshots/profile.png)
 

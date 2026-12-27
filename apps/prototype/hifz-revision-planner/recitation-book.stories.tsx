@@ -4,8 +4,8 @@ import { RecitationBook } from './recitation-book'
 import { RecognitionLab } from './recognition-lab'
 
 const meta = {
-  title: 'Prototypes/Recitation Book',
-  id: 'recitation-book',
+  title: 'Prototypes/Hifz Revision Planner',
+  id: 'hifz-revision-planner',
   component: RecitationBook,
   tags: ['autodocs'],
   parameters: { layout: 'fullscreen' },

@@ -18,7 +18,7 @@ The [focused reader](?path=/story/prototypes-quran-vocabulary-focused-reader--co
 
 {{evidence: icons, question, slate, book}}
 
-Compare the [catalogue](?path=/story/foundations-iconography--catalogue), [study actions](?path=/story/controls-icon-button--quiet-toolbar) and [review screen](?path=/story/recitation-book--review-marks). The study sample starts unselected. The review screen keeps its ledger theme and the existing confirmation step. It does not introduce a second navigation bar.
+Compare the [catalogue](?path=/story/foundations-iconography--catalogue), [study actions](?path=/story/controls-icon-button--quiet-toolbar) and [review screen](?path=/story/hifz-revision-planner--review-marks). The study sample starts unselected. The review screen keeps its ledger theme and the existing confirmation step. It does not introduce a second navigation bar.
 
 The captures use Playwright Chromium at the stated viewport sizes with local fixtures after `pnpm --filter @scratch-pages/ui build:storybook`. They are browser emulations. The baseline includes the shared icon package before the reader adopted it. The recorded revision identifies the base for uncommitted work.
 

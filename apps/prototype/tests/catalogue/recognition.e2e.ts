@@ -5,7 +5,8 @@ const references = page291.lines.flatMap((line) =>
   line.tokens.map((token) => token.ref).filter(Boolean),
 )
 
-const story = './iframe.html?id=recitation-book--recognition&viewMode=story'
+const story =
+  './iframe.html?id=hifz-revision-planner--recognition&viewMode=story'
 
 async function colourPage(
   page: Page,

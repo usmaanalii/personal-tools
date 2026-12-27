@@ -47,11 +47,11 @@ it('builds the default set of 12 HTML entry points without the policy pages', as
   const pages = await Array.fromAsync(glob('**/index.html', { cwd: outDir }))
 
   expect(pages.toSorted()).toEqual([
+    'hifz-revision-planner/index.html',
     'index.html',
     'mushaf/index.html',
     'profile/index.html',
     'quran-data-coverage/index.html',
-    'quran-hifz/index.html',
     'quran-vocabulary/index.html',
     'quran-vocabulary/library/index.html',
     'quran-vocabulary/search/index.html',

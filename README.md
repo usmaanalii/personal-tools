@@ -7,7 +7,7 @@
 - [Quran Translation & Grammar](https://usmaanalii.github.io/personal-tools/quran/) — Read English translations and explore Arabic grammar.
 - [Page Reader](https://usmaanalii.github.io/personal-tools/mushaf/) — Read a printed page and select a word to see its reference.
 - [Quran vocabulary](https://usmaanalii.github.io/personal-tools/quran-vocabulary/) — Learn and track Quranic vocabulary (QA preview).
-- [Recitation Book](https://usmaanalii.github.io/personal-tools/quran-hifz/) — Track memorisation and revision.
+- [Hifz Revision Planner](https://usmaanalii.github.io/personal-tools/hifz-revision-planner/) — Track memorisation and revision.
 - [Study Library](https://usmaanalii.github.io/personal-tools/study-library/) — Save questions beside a passage and practise recall.
 
 Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tools/profile/) under **Reading**.

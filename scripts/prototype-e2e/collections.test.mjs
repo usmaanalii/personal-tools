@@ -159,9 +159,9 @@ test('shared Mushaf features include indirect Reader use through study and exclu
   const plan = getPrototypeTests([edition], files)
 
   assert.deepEqual(plan.collections, [
+    'hifz-revision-planner',
     'mushaf',
     'quran',
-    'quran-hifz',
     'quran-vocabulary',
     'study-library',
   ])

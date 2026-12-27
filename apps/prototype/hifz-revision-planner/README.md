@@ -1,10 +1,10 @@
-# Recitation Book
+# Hifz Revision Planner
 
-[Open Recitation Book](https://usmaanalii.github.io/personal-tools/quran-hifz/) to schedule revision and record mistakes. Try the sample book first. It uses a simulated date and resets on reload.
+[Open Hifz Revision Planner](https://usmaanalii.github.io/personal-tools/hifz-revision-planner/) to schedule revision and record mistakes. Try the sample book first. It uses a simulated date and resets on reload.
 
 ## Check a screenshot in Storybook
 
-1. Open **Prototypes → Recitation Book → Recognition**. Leave **Page number** blank and paste or choose a full QUL 1405H screenshot.
+1. Open **Prototypes → Hifz Revision Planner → Recognition**. Leave **Page number** blank and paste or choose a full QUL 1405H screenshot.
 2. Compare the number with the printed footer. Enter or correct it if needed. The checker uses the same image again.
 3. Check each suggestion against the screenshot. Tap **Discard image** to clear the preview and results. This experiment does not save to your book.
 
@@ -15,7 +15,7 @@
 1. Sign in and tap **New page**. For this example, use the default [reading preference](../mushaf/README.md#set-your-reading-preference).
 2. Enter `121` and check the suggested range of 5:77 to 5:82 before saving.
 
-![Recitation Book showing the suggested aayahs for page 121](screenshots/1405h.png)
+![Hifz Revision Planner showing the suggested aayahs for page 121](screenshots/1405h.png)
 
 ## Try a review without signing in
 

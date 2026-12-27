@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { RecitationBook } from '../../quran-hifz/recitation-book'
+import { RecitationBook } from '../../hifz-revision-planner/recitation-book'
 import { SearchPage } from '../../quran-vocabulary/search/search'
 import { SearchPanel } from '@prototype/src/features/quran/search/search-panel'
 import { guestSession, PrototypeLayout } from './prototype-layout'

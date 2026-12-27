@@ -19,7 +19,7 @@ const readerParams = new Map<string, readonly string[]>([
   [`${base}study-library/`, ['page', 'question', 'view']],
 ])
 const prototypePaths = new Set(
-  ['privacy', 'quran-data-coverage', 'quran-hifz', 'terms'].map(
+  ['privacy', 'quran-data-coverage', 'hifz-revision-planner', 'terms'].map(
     (route) => `${base}${route}/`,
   ),
 )
