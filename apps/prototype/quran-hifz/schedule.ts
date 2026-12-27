@@ -45,6 +45,12 @@ const plan = [
   ),
 ]
 
+const finalReading = plan.map((day) => day.activity).lastIndexOf('Recite')
+
+export function getFinalReadingDate(startDate: string) {
+  return getCalendarDate(startDate, finalReading)
+}
+
 export function getPlannedDay(startDate: string, date: string) {
   const offset = (Date.parse(date) - Date.parse(startDate)) / 86_400_000
 

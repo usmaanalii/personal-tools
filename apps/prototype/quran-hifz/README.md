@@ -61,6 +61,14 @@ If the book can’t open, tap **Retry**. The calendar stays hidden when the save
 
 ![Page 2 showing the reading due on 21 December completed on 23 December and the next reading due on 28 December](screenshots/readings.png)
 
+## Find a graduated passage
+
+1. In **Today**, complete the last reading in **1–9**. Once the book confirms the save, the passage leaves the weekly calendar, even if you made mistakes.
+2. Open **Progression** and find the passage under **Graduated**. Check the start date and the day you finished the final reading. Tap **Mistake history** to review your confirmed readings.
+3. Return to **Today**. Finish any missed readings under **Recitations** and log any remaining practice under **Reading results**.
+
+![Page 2 under Graduated, started on 1 January 2026 and finished on 13 March, with a link to mistake history](screenshots/graduated.png)
+
 ## Record marked words
 
 1. In a scheduled reading, tap **Mark words**. Enter the surah, aayah and word number, for example `2:2:1`.

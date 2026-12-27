@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { getToday } from './schedule'
+import { getFinalReadingDate, getToday } from './schedule'
 import { currentMark } from './practice'
 import { getChapters } from '../src/features/quran/quran-api'
 import { getSupabaseConfig } from '../src/app/supabase-config'
@@ -188,6 +188,10 @@ export function hasRepeatedPassage(
 
 export function getCompletion(record: BookPage, date: string) {
   return record.completions.find((read) => read.scheduled_date === date)
+}
+
+export function getGraduation(page: BookPage) {
+  return getCompletion(page, getFinalReadingDate(page.start_date))
 }
 
 export async function loadPage(

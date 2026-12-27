@@ -2,7 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { loadPracticePassages, getAssignedPassage } from './practice-passages'
 import type { CurrentMark } from './practice'
-import { type BookPage, describePage, pageKey, entry } from './enrolment'
+import {
+  type BookPage,
+  describePage,
+  pageKey,
+  entry,
+  getGraduation,
+} from './enrolment'
 import type { CompletionSave } from './recitations'
 import { detail, primaryButton, subheading } from './recitation-styles'
 import { getPracticeResult, getPracticeDeadline } from './practice'
@@ -59,9 +65,15 @@ export function ReadingResults({
   readonly pages: readonly BookPage[]
   readonly save: CompletionSave
 }) {
-  const results = pages.flatMap((page) =>
-    page.completions.map((read) => ({ page, read })),
-  )
+  const results = pages.flatMap((page) => {
+    const final = getGraduation(page)
+
+    return page.completions.map((read) => ({
+      page,
+      read,
+      graduated: read === final,
+    }))
+  })
 
   if (!results.length) return null
 
@@ -69,7 +81,7 @@ export function ReadingResults({
     <section className={detail} aria-label="Reading results">
       <h3 className={subheading}>Reading results</h3>
 
-      {results.map(({ page, read }) => {
+      {results.map(({ page, read, graduated }) => {
         const { score, reason, due, count, superseded } = getPracticeResult(
           page,
           read,
@@ -92,6 +104,8 @@ export function ReadingResults({
             <span>
               {describePage(page)} · {read.scheduled_date}
             </span>
+
+            {graduated && <strong>Graduated · {read.completed_date}</strong>}
 
             <strong>
               Count {read.mistakes} · Score {score}

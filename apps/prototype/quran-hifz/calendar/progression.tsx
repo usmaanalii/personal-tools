@@ -7,14 +7,18 @@ import {
 } from '@scratch-pages/ui'
 import { useRef, useState } from 'react'
 import { getNextDue, getRecitationStatus } from '../recitations'
+import { PassageHistory } from '../passage-history'
 import {
   type BookPage,
   describePage,
   getCompletion,
+  getGraduation,
   pageKey,
 } from '../enrolment'
 import {
   gridButton,
+  detail,
+  subheading,
   ledgerTable,
   scrollTable,
   tableScroller,
@@ -22,6 +26,38 @@ import {
 import { buildSchedule, getToday, stages } from '../schedule'
 
 const columns = ['', ...stages.map(({ name }) => name)]
+
+export function Graduated({ pages }: { readonly pages: readonly BookPage[] }) {
+  const records = pages.flatMap((page) => {
+    const final = getGraduation(page)
+
+    return final ? [{ page, date: final.completed_date }] : []
+  })
+
+  if (!records.length) return null
+
+  return (
+    <section className={detail} aria-label="Graduated">
+      <h3 className={subheading}>Graduated</h3>
+
+      {records.map(({ page, date }) => (
+        <article
+          key={pageKey(page)}
+          aria-label={`${describePage(page)}, started ${page.start_date}`}
+          className="grid justify-items-start gap-1 border-0 border-b border-solid border-book-rule py-3"
+        >
+          <strong>{describePage(page)}</strong>
+
+          <span>Started · {page.start_date}</span>
+
+          <span>Graduated · {date}</span>
+
+          <PassageHistory page={page} />
+        </article>
+      ))}
+    </section>
+  )
+}
 
 function getStageStatus(
   record: BookPage,

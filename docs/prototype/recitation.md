@@ -12,7 +12,9 @@ The calendar selects the saved entry. When the same passage appears twice, its s
 
 ## Complete a reading
 
-Use **Next week** and **Previous week** to follow a passage. Recite daily on days 2–7. Day 8 starts 1–1 with a rest day. The calendar shows each reading and rest day through 1–9, ending on day 76. **Next due** includes today if the reading is still outstanding.
+Use **Next week** and **Previous week** to follow a passage. Recite daily on days 2–7. Day 8 starts 1–1 with a rest day. The calendar covers 76 days through 1–9. **Next due** includes today if the reading is still outstanding.
+
+The confirmed 1–9 reading supplies the graduation date. A passage stays active until you complete that reading, even after day 76. Once you finish it, find the passage and its history under **Progression → Graduated**. Earlier missed readings and outstanding practice stay in **Today**. Graduation uses the existing private completion record and starts no further schedule.
 
 **Recitations** lists every reading due today or overdue, even on a rest day. If you miss Monday, Tuesday shows both readings for the same passage. Completing either one leaves Wednesday’s schedule unchanged.
 

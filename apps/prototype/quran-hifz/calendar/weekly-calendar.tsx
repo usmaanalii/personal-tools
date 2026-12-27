@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { PassageHistory } from '../passage-history'
 import {
   type BookPage,
@@ -19,7 +19,6 @@ import {
   type CompletionSave,
   getNextDue,
   getRecitationStatus,
-  Recitations,
 } from '../recitations'
 import {
   buildSchedule,
@@ -33,12 +32,16 @@ function getMonday(date: string) {
 }
 
 export function WeeklyCalendar({
+  anchor,
+  setAnchor,
   pages,
   selected,
   onSelect,
   focusRow,
   save,
 }: {
+  readonly anchor: string | undefined
+  readonly setAnchor: (date: string) => void
   readonly pages: readonly BookPage[]
   readonly selected: BookPage
   readonly onSelect: (record: BookPage) => void
@@ -51,9 +54,8 @@ export function WeeklyCalendar({
   const openingDate = schedule.some((day) => day.date === today)
     ? today
     : selected.start_date
-  const [anchor, setAnchor] = useState(openingDate)
   const due = getNextDue(selected, schedule, today)
-  const weekStart = getMonday(anchor)
+  const weekStart = getMonday(anchor ?? openingDate)
   const weekEnd = getCalendarDate(weekStart, 6)
   const monday = schedule.some(
     (day) => day.date >= weekStart && day.date <= weekEnd,
@@ -232,16 +234,6 @@ export function WeeklyCalendar({
 
         <PassageHistory page={selected} />
       </section>
-
-      <Recitations
-        pages={pages}
-        today={today}
-        save={save}
-        onSaved={(record, date) => {
-          onSelect(record)
-          setAnchor(date)
-        }}
-      />
     </>
   )
 }

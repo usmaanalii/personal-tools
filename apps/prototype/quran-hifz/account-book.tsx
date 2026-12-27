@@ -3,17 +3,20 @@ import { queryOptions, useMutation, useQuery } from '@tanstack/react-query'
 import { Activity, useLayoutEffect, useRef, useState } from 'react'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { WeeklyCalendar } from './calendar/weekly-calendar'
-import { Progression } from './calendar/progression'
+import { Graduated, Progression } from './calendar/progression'
 import {
   type BookAccount,
   type CompletedEntry,
   completeRecitation,
   getCompletion,
+  getGraduation,
   listPages,
   pageKey,
   startPage,
 } from './enrolment'
 import { NewPage } from './enrolment/new-page'
+import { Recitations } from './recitations'
+import { getToday } from './schedule'
 import { primaryButton, tabButton, viewHeading } from './recitation-styles'
 
 export function AccountBook({ accountId, getToken }: BookAccount) {
@@ -46,8 +49,10 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
   }, [adding])
 
   const [selection, setSelection] = useState<string>()
+  const [anchor, setAnchor] = useState<string>()
+  const active = pages?.filter((page) => !getGraduation(page)) ?? []
   const selected =
-    pages?.find((record) => pageKey(record) === selection) ?? pages?.[0]
+    active.find((record) => pageKey(record) === selection) ?? active[0]
   const save = useMutation(
     {
       mutationFn: async (record: CompletedEntry) => {
@@ -70,6 +75,11 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
     },
     queryClient,
   )
+
+  useLayoutEffect(() => {
+    if (save.isSuccess && !selected && document.activeElement === document.body)
+      heading.current?.focus()
+  }, [save.isSuccess, selected])
 
   if (failed)
     return (
@@ -114,7 +124,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
 
   return (
     <>
-      {selected && (
+      {pages.length > 0 && (
         <nav
           aria-label="Recitation Book"
           className="flex gap-3 border-0 border-b border-solid border-book-rule"
@@ -141,20 +151,36 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
 
       {selected && view === 'Progression' && (
         <Progression
-          pages={pages}
+          pages={active}
           selected={selected}
           onSelect={(record) => setSelection(pageKey(record))}
         />
       )}
 
+      {view === 'Progression' && <Graduated pages={pages} />}
+
       <Activity mode={view === 'Today' ? 'visible' : 'hidden'}>
         {selected && (
           <WeeklyCalendar
-            pages={pages}
+            pages={active}
+            anchor={anchor}
+            setAnchor={setAnchor}
             selected={selected}
             onSelect={(record) => setSelection(pageKey(record))}
             save={save}
             focusRow={Boolean(selection)}
+          />
+        )}
+
+        {pages.length > 0 && (
+          <Recitations
+            pages={pages}
+            today={getToday()}
+            save={save}
+            onSaved={(record, date) => {
+              setSelection(pageKey(record))
+              setAnchor(date)
+            }}
           />
         )}
 
