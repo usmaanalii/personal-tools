@@ -79,6 +79,22 @@ function serveOpeningPages() {
   )
 }
 
+it('shows the page number and total together in Page navigation', async () => {
+  serveOpeningPages()
+  const user = userEvent.setup()
+  render(<MushafReader />)
+
+  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+
+  const navigation = within(
+    screen.getByRole('navigation', { name: 'Page navigation' }),
+  )
+  expect(
+    navigation.getByRole('spinbutton', { name: 'Page number' }),
+  ).toHaveValue(1)
+  expect(navigation.getByText('of 604')).toBeVisible()
+})
+
 it('hides the controls on a swipe even at the edge of the Mushaf', async () => {
   serveOpeningPages()
   render(<MushafReader />)

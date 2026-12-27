@@ -112,20 +112,25 @@ test('shows 16px text in a 44px page field on narrow screens', async ({
     .toBe('16px')
 })
 
-test('gives each Mushaf account and page control a touch target of at least 44 by 44 pixels', async ({
+test('keeps page arrows on one row and account and page targets at least 44 by 44 pixels at 320px', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 })
   await page.goto('./mushaf/?page=19')
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
 
+  const previous = page.getByRole('button', { name: 'Previous page' })
+  const next = page.getByRole('button', { name: 'Next page' })
+
+  expect((await previous.boundingBox())?.y).toBe((await next.boundingBox())?.y)
+
   for (const control of [
     page.getByRole('button', { name: 'Go', exact: true }),
     page.getByRole('link', { name: 'Home', exact: true }),
     page.getByRole('link', { name: 'Sign in', exact: true }),
     page.getByRole('spinbutton', { name: 'Page number' }),
-    page.getByRole('button', { name: 'Previous page' }),
-    page.getByRole('button', { name: 'Next page' }),
+    previous,
+    next,
     page.getByRole('button', { name: 'Close page controls' }),
   ]) {
     const bounds = await control.boundingBox()

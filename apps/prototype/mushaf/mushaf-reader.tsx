@@ -1,4 +1,4 @@
-import { Button, IconButton } from '@scratch-pages/ui'
+import { Button, Icon, IconButton } from '@scratch-pages/ui'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   MushafPage,
@@ -160,91 +160,84 @@ export default function MushafReader() {
             if (event.key === 'Escape' && !event.defaultPrevented)
               closeControls()
           }}
-          className="fixed top-[env(safe-area-inset-top)] right-[env(safe-area-inset-right)] left-[env(safe-area-inset-left)] z-20 mx-auto max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-w-0 max-w-[44rem] overflow-y-auto rounded-ui-card border border-ui-border bg-ui-surface p-4 shadow-ui-card"
+          className="fixed top-[env(safe-area-inset-top)] right-[env(safe-area-inset-right)] left-[env(safe-area-inset-left)] z-20 mx-auto max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-w-0 max-w-xl overflow-y-auto rounded-b-ui-card border border-ui-border bg-ui-surface p-0 shadow-ui-card"
         >
           <PrototypeToolbarSlot location={location.url} />
 
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-            <div>
-              <h1
-                ref={heading}
-                tabIndex={-1}
-                className="mt-2 mb-1 font-ui-heading text-3xl font-bold"
-              >
-                Page Reader
-              </h1>
-            </div>
+          <div className="flex flex-wrap items-center gap-1 ps-4 pe-1 pt-1">
+            <h1
+              ref={heading}
+              tabIndex={-1}
+              className="me-auto font-ui-heading text-base font-bold min-[23rem]:text-lg"
+            >
+              Page Reader
+            </h1>
 
-            <div className="grid justify-items-start gap-3 sm:justify-items-end">
+            <a
+              className="inline-flex min-h-11 items-center gap-1 rounded-ui-control px-1 text-sm font-bold text-ui-primary no-underline hover:bg-ui-background focus-visible:outline-3 focus-visible:outline-ui-focus"
+              href={`${import.meta.env.BASE_URL}study-library/?page=${number}`}
+            >
+              <Icon name="library" />
+              Study this page
+            </a>
+
+            <IconButton
+              icon="close"
+              label="Close page controls"
+              onClick={closeControls}
+            />
+          </div>
+
+          {lastPage > 1 && (
+            <nav
+              aria-label="Page navigation"
+              className="flex flex-wrap items-center justify-center gap-1 px-2 pt-1 pb-3 sm:gap-3"
+            >
               <IconButton
-                icon="close"
-                label="Close page controls"
-                onClick={closeControls}
+                icon="previous"
+                label="Previous page"
+                disabled={number === 1}
+                onClick={() => changePage(number - 1)}
               />
 
-              {lastPage > 1 && (
-                <div className="flex flex-wrap items-end gap-2">
-                  <form
-                    className="flex items-end gap-2"
-                    onSubmit={(event) => {
-                      event.preventDefault()
+              <form
+                className="flex items-center gap-2 tabular-nums"
+                onSubmit={(event) => {
+                  event.preventDefault()
 
-                      const page = Number(entered)
+                  const page = Number(entered)
 
-                      if (validPage(page) && page <= lastPage) changePage(page)
-                    }}
-                  >
-                    <label className="grid gap-1 text-sm">
-                      Page number
-                      <input
-                        className="ui-field w-24"
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        max={lastPage}
-                        step={1}
-                        required
-                        value={entered}
-                        onChange={(event) =>
-                          setEntered(event.currentTarget.value)
-                        }
-                      />
-                    </label>
-
-                    <Button
-                      type="submit"
-                      variant="outline"
-                      size="compact"
-                      className="min-w-11"
-                    >
-                      Go
-                    </Button>
-                  </form>
-
-                  <IconButton
-                    icon="previous"
-                    label="Previous page"
-                    disabled={number === 1}
-                    onClick={() => changePage(number - 1)}
-                  />
-
-                  <IconButton
-                    icon="next"
-                    label="Next page"
-                    disabled={number === lastPage}
-                    onClick={() => changePage(number + 1)}
-                  />
-                </div>
-              )}
-
-              <a
-                className="inline-flex min-h-11 items-center text-ui-primary underline focus-visible:outline-3 focus-visible:outline-ui-focus"
-                href={`${import.meta.env.BASE_URL}study-library/?page=${number}`}
+                  if (validPage(page) && page <= lastPage) changePage(page)
+                }}
               >
-                Study this page
-              </a>
-            </div>
-          </div>
+                <input
+                  aria-label="Page number"
+                  className="ui-field w-20 text-center font-bold"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={lastPage}
+                  step={1}
+                  required
+                  value={entered}
+                  onChange={(event) => setEntered(event.currentTarget.value)}
+                />
+
+                <span className="text-sm text-ui-muted">of {lastPage}</span>
+
+                <Button type="submit" size="compact" className="min-w-11">
+                  Go
+                </Button>
+              </form>
+
+              <IconButton
+                icon="next"
+                label="Next page"
+                disabled={number === lastPage}
+                onClick={() => changePage(number + 1)}
+              />
+            </nav>
+          )}
         </fieldset>
       )}
 
