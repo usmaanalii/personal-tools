@@ -1,8 +1,56 @@
+import { useQuery } from '@tanstack/react-query'
+import { useAccountQueryClient } from '../src/app/use-account-query-client'
+import { loadPracticePassages, getAssignedPassage } from './practice-passages'
+import type { CurrentMark } from './practice'
 import { type BookPage, describePage, pageKey, entry } from './enrolment'
 import type { CompletionSave } from './recitations'
 import { detail, primaryButton, subheading } from './recitation-styles'
 import { scoreMarks, getPracticeDeadline } from './practice'
 import { getToday } from './schedule'
+
+function PracticePassages({
+  page,
+  marks = [],
+}: {
+  readonly page: BookPage
+  readonly marks: readonly CurrentMark[] | undefined
+}) {
+  const client = useAccountQueryClient()
+  const { data, isError } = useQuery(
+    {
+      enabled: marks.length > 0,
+      queryKey: ['practice-layout', pageKey(page), marks],
+      queryFn: ({ signal }) => loadPracticePassages(page, marks, signal),
+    },
+    client,
+  )
+
+  if (!marks.length || isError) {
+    return (
+      <>
+        <strong>Practise the whole passage · {getAssignedPassage(page)}</strong>
+
+        {isError && (
+          <span>Couldn’t locate all marks. Context unavailable.</span>
+        )}
+      </>
+    )
+  }
+
+  if (!data) return null
+
+  return data.map((suggestion) => (
+    <div className="grid gap-1" key={suggestion.reason}>
+      <strong>Practise {suggestion.range}</strong>
+
+      <span>{suggestion.reason}</span>
+
+      {suggestion.missingPrevious && <span>Previous aayah unavailable.</span>}
+
+      {suggestion.missingNext && <span>Following aayah unavailable.</span>}
+    </div>
+  ))
+}
 
 export function ReadingResults({
   pages,
@@ -70,6 +118,8 @@ export function ReadingResults({
 
             {due && count < 3 && !incomplete && (
               <>
+                <PracticePassages page={page} marks={read.marks} />
+
                 <span role="status">
                   {count} of 3 repetitions · By {deadline}
                 </span>

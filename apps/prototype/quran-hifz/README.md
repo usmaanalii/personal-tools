@@ -83,8 +83,13 @@ The image stays on your device. Confirming, cancelling, leaving Today or choosin
 
 ## Log extra practice
 
-1. Under **Reading results**, check why practice is due. A score of 3 or more gives you three repetitions.
-2. Tap **Log repetition** after each reading. You can do all three today or spread them over the time shown. If saving fails, tap **Retry repetition**.
-3. Reopen the book to check your total. The next scheduled reading stays on time. Any repetitions left when you complete it or pass the deadline appear as incomplete.
+1. Under **Reading results**, check why practice is due. A score of 3 or more gives you three repetitions. If you entered only a count, practise the whole assignment.
+2. For marked words, check the quarters and aayaat listed under **Practise**. For example, marks at `17:90:1`, `17:92:8` and `17:95:5` on page 291 suggest **17:89–96** when the assignment covers the full page.
+3. Read each suggested range once, then tap **Log repetition**. You can do all three today or spread them over the time shown. If saving fails, tap **Retry repetition**.
+4. Reopen the book to check your total. The next scheduled reading stays on time. Any repetitions left when you complete it or pass the deadline appear as incomplete.
 
-![Reading results showing one of three repetitions saved and the practice deadline](screenshots/repetitions.png)
+![Reading results for page 291 showing 17:89–96, the three marked aayaat, one saved repetition and the deadline](screenshots/repetitions.png)
+
+The book divides the printed lines of Quran text in the saved edition into quarters, using each line’s midpoint. It skips headings and opening decorations. Two neighbouring quarters form a half. Three show the actual span. All four cover the full assignment.
+
+Each range includes the aayah before and after a mistake where the assignment allows it, even across pages. Overlapping ranges merge. The book flags missing context and suggests the whole assignment if it can’t locate every mark. History can raise a current mark’s score. A historical highlight alone adds no practice.

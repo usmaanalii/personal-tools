@@ -125,6 +125,9 @@ export function createQulSource(
     reuse: 'static',
     load: (number, signal, reload) =>
       loadPage(number, directory, reload, signal),
+    async loadLines(number, signal) {
+      return (await loadPageData(number, directory, { signal })).lines
+    },
     async loadWords(number, options) {
       const page = await loadPageData(number, directory, options)
 
@@ -135,6 +138,10 @@ export function createQulSource(
       )
     },
   } satisfies MushafSource & {
+    loadLines: (
+      number: number,
+      signal: AbortSignal,
+    ) => Promise<z.infer<typeof qulPageSchema>['lines']>
     loadWords: (
       number: number,
       options: RequestInit,

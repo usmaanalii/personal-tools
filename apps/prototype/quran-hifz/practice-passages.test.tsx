@@ -1,0 +1,168 @@
+import { screen } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+import { expect, it } from 'vitest'
+import page42 from '../public/qul-1405h/p42.json'
+import page291 from '../public/qul-1405h/p291.json'
+import page292 from '../public/qul-1405h/p292.json'
+import { getQulAssetUrl } from '../src/features/mushaf/mushaf.test-data'
+import { makePageOneResponse } from '../src/features/mushaf/quran-foundation.test-data'
+import { server } from '../src/test-server'
+import type { Entry } from './enrolment'
+import { scoreMarks, type CurrentMark } from './practice'
+import { bookResponse, endpoint, openBook, setToday } from './test-utils/book'
+import { buildBookPage } from './test-utils/book-page'
+
+function openResult(
+  refs: CurrentMark['ref'][],
+  overrides: Partial<Entry> = {},
+) {
+  const today = '2026-12-21'
+  const marks = refs.map((ref): CurrentMark => ({ ref, kind: 'Mistake' }))
+  const page = buildBookPage({
+    page: 291,
+    edition: 'qul-1405h',
+    first_aayah: [17, 87],
+    last_aayah: [17, 96],
+    ...overrides,
+    completions: [
+      {
+        scheduled_date: today,
+        completed_date: today,
+        mistakes: scoreMarks(marks).mistakes,
+        marks,
+      },
+    ],
+  })
+
+  setToday(today)
+  server.use(
+    http.get(endpoint, () => bookResponse([page])),
+    http.get(getQulAssetUrl('p291.json'), () => HttpResponse.json(page291)),
+    http.get(getQulAssetUrl('p292.json'), () => HttpResponse.json(page292)),
+  )
+
+  openBook()
+}
+
+it('suggests 17:89–96 for marks across the last three quarters of page 291', async () => {
+  openResult(['17:90:1', '17:92:8', '17:95:5'])
+
+  expect(await screen.findByText('Practise 17:89–96')).toBeVisible()
+  expect(
+    screen.getByText('Quarters 2–4 · Marks on 17:90, 17:92, 17:95'),
+  ).toBeVisible()
+  expect(screen.getByText('0 of 3 repetitions · By 2026-12-21')).toBeVisible()
+})
+
+it('keeps the first and last quarters separate and flags both missing neighbours', async () => {
+  openResult(['17:87:1', '17:87:4', '17:96:11'])
+
+  expect(await screen.findByText('Practise 17:87–89')).toBeVisible()
+  expect(screen.getByText('Quarter 1 · Marks on 17:87')).toBeVisible()
+  expect(screen.getByText('Previous aayah unavailable.')).toBeVisible()
+  expect(screen.getByText('Practise 17:94–96')).toBeVisible()
+  expect(screen.getByText('Quarter 4 · Marks on 17:96')).toBeVisible()
+  expect(screen.getByText('Following aayah unavailable.')).toBeVisible()
+})
+
+it('merges overlapping context for long aayaat without labelling the intervening quarter as marked', async () => {
+  server.use(
+    http.get(getQulAssetUrl('p42.json'), () => HttpResponse.json(page42)),
+  )
+
+  openResult(['2:253:1', '2:253:20', '2:255:6'], {
+    page: 42,
+    first_aayah: [2, 253],
+    last_aayah: [2, 256],
+  })
+
+  expect(await screen.findByText('Practise 2:253–256')).toBeVisible()
+  expect(
+    screen.getByText('Quarters 1 and 3 · Marks on 2:253, 2:255'),
+  ).toBeVisible()
+  expect(screen.getAllByText(/^Practise /)).toHaveLength(1)
+})
+
+it('offers a half for adjacent middle quarters and includes the preceding aayah', async () => {
+  openResult(['17:89:13', '17:91:4', '17:93:2'])
+
+  expect(await screen.findByText('Practise 17:88–94')).toBeVisible()
+  expect(
+    screen.getByText('Half page (quarters 2–3) · Marks on 17:89, 17:91, 17:93'),
+  ).toBeVisible()
+})
+
+it('offers the full assignment for all four quarters, including its crossover', async () => {
+  openResult(['17:88:3', '17:90:1', '17:93:2', '17:95:5'], {
+    first_aayah: [17, 88],
+    last_aayah: [17, 97],
+  })
+
+  expect(await screen.findByText('Practise 17:88–97')).toBeVisible()
+  expect(
+    screen.getByText(
+      'Full assignment (quarters 1–4) · Marks on 17:88, 17:90, 17:93, 17:95',
+    ),
+  ).toBeVisible()
+  expect(screen.getByText('Previous aayah unavailable.')).toBeVisible()
+})
+
+it('joins practice across pages and stops at the final assigned aayah', async () => {
+  openResult(['17:96:4', '17:97:1', '17:97:12'], { last_aayah: [17, 97] })
+
+  expect(await screen.findByText('Practise 17:94–97')).toBeVisible()
+  expect(
+    screen.getByText(
+      'Page 291 quarter 4, page 292 quarter 1 · Marks on 17:96, 17:97',
+    ),
+  ).toBeVisible()
+  expect(screen.getByText('Following aayah unavailable.')).toBeVisible()
+  expect(screen.queryByText('Previous aayah unavailable.')).toBeNull()
+})
+
+it('offers the assignment with a warning when one marked word cannot be located', async () => {
+  openResult(['17:90:1', '17:92:8', '17:95:99'])
+
+  expect(
+    await screen.findByText('Couldn’t locate all marks. Context unavailable.'),
+  ).toBeVisible()
+  expect(
+    screen.getByText('Practise the whole passage · 17:87–96'),
+  ).toBeVisible()
+  expect(screen.getByRole('button', { name: /Log repetition/ })).toBeEnabled()
+})
+
+it('uses the saved Foundation layout for a long aayah crossing two quarters', async () => {
+  server.use(
+    http.get('*/mushaf/page-1.json', () =>
+      HttpResponse.json(makePageOneResponse()),
+    ),
+  )
+
+  openResult(['1:7:1', '1:7:4', '1:7:8'], {
+    page: 1,
+    edition: 'foundation-1441h',
+    first_aayah: [1, 1],
+    last_aayah: [1, 7],
+  })
+
+  expect(await screen.findByText('Practise 1:5–7')).toBeVisible()
+  expect(
+    screen.getByText('Half page (quarters 3–4) · Marks on 1:7'),
+  ).toBeVisible()
+  expect(screen.getByText('Following aayah unavailable.')).toBeVisible()
+})
+
+it('includes crossover marks once when all four assigned page quarters already require the full passage', async () => {
+  openResult(['17:88:3', '17:90:1', '17:93:2', '17:95:5', '17:103:6'], {
+    last_aayah: [17, 104],
+  })
+
+  expect(await screen.findByText('Practise 17:87–104')).toBeVisible()
+  expect(screen.getAllByText(/^Practise /)).toHaveLength(1)
+  expect(
+    screen.getByText(
+      'Full assignment (quarters 1–4, page 292 quarter 4) · Marks on 17:88, 17:90, 17:93, 17:95, 17:103',
+    ),
+  ).toBeVisible()
+})

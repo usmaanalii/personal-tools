@@ -121,6 +121,10 @@ export function createQuranFoundationSource(
   hostedUrl = import.meta.env.VITE_QURAN_COM_MUSHAF_HOSTED_URL,
   request: typeof fetch = globalThis.fetch,
 ): MushafSource & {
+  loadLines: (
+    number: number,
+    signal: AbortSignal,
+  ) => Promise<readonly MushafLine[]>
   loadWords: (
     number: number,
     options: { signal: AbortSignal },
@@ -158,6 +162,9 @@ export function createQuranFoundationSource(
     edition: 'foundation-1441h',
     pageCount,
     reuse: 'in-flight',
+    async loadLines(number, signal) {
+      return (await loadData(number, signal)).lines
+    },
     async loadWords(number, { signal }) {
       const { lines } = await loadData(number, signal)
 

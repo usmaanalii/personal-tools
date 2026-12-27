@@ -2,6 +2,9 @@ import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { server } from '../src/test-server'
+import page291 from '../public/qul-1405h/p291.json'
+import pageTwo from '../public/qul/p2.json'
+import { getQulAssetUrl } from '../src/features/mushaf/mushaf.test-data'
 import { completion } from './enrolment'
 import {
   account,
@@ -84,7 +87,7 @@ it('withholds confirmation during decoding and restores manual word entry after 
   expect(form.getByRole('button', { name: /Complete/ })).toBeEnabled()
 })
 
-it('shows eight events by aayah on page 291 and saves the corrected grouping, category and history', async () => {
+it('saves eight corrected events on page 291 and limits practice to the assigned 17:90–95', async () => {
   const today = '2026-12-21'
   const page = buildBookPage({
     page: 291,
@@ -96,6 +99,7 @@ it('shows eight events by aayah on page 291 and saves the corrected grouping, ca
   const saved: unknown[] = []
   setToday(today)
   server.use(
+    http.get(getQulAssetUrl('p291.json'), () => HttpResponse.json(page291)),
     http.get(endpoint, () => bookResponse([{ ...page, completions: saved }])),
     http.post(readings, async ({ request }) => {
       saved.push(await request.json())
@@ -152,6 +156,9 @@ it('shows eight events by aayah on page 291 and saves the corrected grouping, ca
 
   expect(await screen.findByText(/Red ×2.*Score reached 3/)).toBeVisible()
   expect(screen.getByText('Count 8 · Score 9')).toBeVisible()
+  expect(await screen.findByText('Practise 17:90–95')).toBeVisible()
+  expect(screen.getByText('Previous aayah unavailable.')).toBeVisible()
+  expect(screen.getByText('Following aayah unavailable.')).toBeVisible()
   expect(saved).toEqual([
     expect.objectContaining({
       mistakes: 8,
@@ -168,7 +175,7 @@ it('shows eight events by aayah on page 291 and saves the corrected grouping, ca
   ])
 })
 
-it('shows unweighted manual scores and offers three same-day repetitions only at three or more', async () => {
+it('shows unweighted manual scores and offers three same-day whole-passage repetitions only at three or more', async () => {
   const today = '2026-12-21'
   const pages = [0, 2, 3, 4].map((mistakes) =>
     buildBookPage({
@@ -194,6 +201,9 @@ it('shows unweighted manual scores and offers three same-day repetitions only at
   expect(results.getByText('Count 3 · Score 3')).toBeVisible()
   expect(results.getByText('Count 4 · Score 4')).toBeVisible()
   expect(results.getAllByText('Manual count · Score reached 3')).toHaveLength(2)
+  expect(results.getByText('Practise the whole passage · 2:1–4')).toBeVisible()
+  expect(results.getByText('Practise the whole passage · 2:1–5')).toBeVisible()
+  expect(results.getAllByText(/Practise the whole passage/)).toHaveLength(2)
   expect(
     results.getAllByText('0 of 3 repetitions · By 2026-12-21'),
   ).toHaveLength(2)
@@ -202,12 +212,15 @@ it('shows unweighted manual scores and offers three same-day repetitions only at
   ).toHaveLength(2)
 })
 
-it('saves two recurring runs as two mistakes and explains why their score of three triggers practice', async () => {
+it('saves two recurring runs as two mistakes and suggests quarter 1 with the following aayah at score three', async () => {
   const today = '2026-12-21'
   const page = buildBookPage()
   const saved: unknown[] = []
   setToday(today)
   server.use(
+    http.get(getQulAssetUrl('p2.json', 'qul'), () =>
+      HttpResponse.json(pageTwo),
+    ),
     http.get(endpoint, ({ request }) => {
       const selection = new URL(request.url).searchParams.get('select')
 
@@ -237,6 +250,8 @@ it('saves two recurring runs as two mistakes and explains why their score of thr
   await user.click(form.getByRole('button', { name: /Complete/ }))
 
   expect(await screen.findByText('Count 2 · Score 3')).toBeVisible()
+  expect(await screen.findByText('Practise 2:1–3')).toBeVisible()
+  expect(screen.getByText('Quarter 1 · Marks on 2:2')).toBeVisible()
   expect(
     screen.getByText('Yellow ×1.5 + Yellow ×1.5 · Score reached 3'),
   ).toBeVisible()
