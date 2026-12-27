@@ -3,7 +3,11 @@ import { wordReferenceSchema } from '../mushaf/mushaf-source'
 import { getSupabaseConfig } from '../../app/supabase-config'
 import { passageSchema, studyEditionSchema } from './study-passages'
 import { citationUrlSchema } from './study-source-url'
-import { imageDataSchema, visualBlockSchema } from './study-visual-blocks'
+import {
+  imageDataSchema,
+  type VisualBlock,
+  visualBlockSchema,
+} from './study-visual-blocks'
 
 export const studyPath = `${import.meta.env.BASE_URL}study-library/`
 
@@ -132,6 +136,10 @@ export type QuestionUpdate = Partial<
 type QuestionPage = 'summaries' | 'full' | 'vocabulary'
 
 type QuestionRequest =
+  | {
+      readonly method: 'POST'
+      readonly append: { turn_id: string; images: readonly VisualBlock[] }
+    }
   | { readonly method: 'DELETE'; readonly linkId: string }
   | {
       readonly method: 'POST'
@@ -162,7 +170,16 @@ type QuestionRequest =
 export class StudySessionExpiredError extends Error {}
 export class StudyAnswerChangedError extends Error {}
 
+function getRequestPath(operation: QuestionRequest) {
+  if ('append' in operation) return '/rest/v1/rpc/append_qaf_images'
+
+  return 'link' in operation || 'linkId' in operation
+    ? '/rest/v1/prototype_study_word_links'
+    : '/rest/v1/prototype_study_questions'
+}
+
 function buildQuestionBody(operation: QuestionRequest, accountId: string) {
+  if ('append' in operation) return operation.append
   if (operation.method === 'PATCH') return operation.changes
   if (operation.method !== 'POST') return undefined
 
@@ -187,12 +204,7 @@ export function createStudyQuestionClient(
       )
     })
     signal.throwIfAborted()
-    const url = new URL(
-      'link' in operation || 'linkId' in operation
-        ? '/rest/v1/prototype_study_word_links'
-        : '/rest/v1/prototype_study_questions',
-      config.supabaseUrl,
-    )
+    const url = new URL(getRequestPath(operation), config.supabaseUrl)
 
     if (operation.method !== 'POST')
       url.searchParams.set('user_id', `eq.${accountId}`)
@@ -236,15 +248,16 @@ export function createStudyQuestionClient(
         authorization: `Bearer ${token}`,
         apikey: config.supabasePublishableKey,
         ...(body && { 'content-type': 'application/json' }),
-        ...(operation.method !== 'GET' && {
-          prefer: [
-            operation.method === 'POST' && 'resolution=ignore-duplicates',
-            (operation.method !== 'POST' || 'reportInsert' in operation) &&
-              'return=representation',
-          ]
-            .filter(Boolean)
-            .join(','),
-        }),
+        ...(operation.method !== 'GET' &&
+          !('append' in operation) && {
+            prefer: [
+              operation.method === 'POST' && 'resolution=ignore-duplicates',
+              (operation.method !== 'POST' || 'reportInsert' in operation) &&
+                'return=representation',
+            ]
+              .filter(Boolean)
+              .join(','),
+          }),
       },
       body: body ? JSON.stringify(body) : null,
       cache: 'no-store',
@@ -393,7 +406,7 @@ export function createStudyQuestionClient(
     async importQuestion(
       question: StudyQuestion,
       signal: AbortSignal,
-    ): Promise<'saved' | 'skipped'> {
+    ): Promise<'saved' | 'updated' | 'skipped'> {
       const response = await request(signal, {
         method: 'POST',
         question,
@@ -407,7 +420,22 @@ export function createStudyQuestionClient(
         .max(1)
         .parse(await response.json())
 
-      return rows.length ? 'saved' : 'skipped'
+      if (rows.length) return 'saved'
+
+      const images = question.capture_details?.blocks?.filter(
+        (block) => block.kind === 'image' && block.attachment,
+      )
+
+      if (!images?.length) return 'skipped'
+
+      const update = await request(signal, {
+        method: 'POST',
+        append: { turn_id: question.id, images },
+      })
+
+      if (!update.ok) throw new Error('Could not add screenshots.')
+
+      return z.boolean().parse(await update.json()) ? 'updated' : 'skipped'
     },
     async save(question: StudyQuestion, signal: AbortSignal) {
       const response = await request(signal, { method: 'POST', question })

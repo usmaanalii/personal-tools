@@ -584,6 +584,7 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Routine</code> | <code>account_deletion.session_active(account uuid, session uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.account_deletion_proof(operation text, intent uuid, account uuid, session uuid, verifier text)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.account_deletion_session_active(account uuid, session uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.append_qaf_images(turn_id uuid, images jsonb)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.archive_study_question_answer()</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.claim_account_deletion(intent uuid, account uuid, session uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.hifz_valid_aayah(reference integer[])</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |

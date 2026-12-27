@@ -37,9 +37,11 @@ To delete an entry, open it and tap **Remove question**. Tap **Undo removal** be
 3. Expand each answer to check sources and visuals. Supplied screenshots appear at the end of the answer. Image search descriptions stay separate. A draft or rejected turn cannot be saved. Select the parent before saving a new follow-up or correction with it.
 4. Tick the turns to keep and tap **Save selected turns**. Check the totals and use **Retry failed turns** after a failure. **Clear preview** removes the file from the form. It leaves the file on your device and keeps saved questions.
 
-Repeated imports skip saved turns, even when the new file contains more images.
-
 ![Mobile preview with one synthetic Arabic question selected and its follow-up unchecked](screenshots/qaf-history.png)
+
+To add missing screenshots, import the new file and select the same turns again. **Updated** counts saved turns that gained screenshots. **Skipped** counts turns with no new screenshots. Your edits, notes and review history stay in place.
+
+![Mobile import result with one updated turn and one skipped turn](screenshots/qaf-updated.png)
 
 ### Review an Arabic comparison
 

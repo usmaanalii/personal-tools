@@ -410,6 +410,53 @@ it('previews a supplied screenshot and saves it with the confirmed turn', async 
   expect(saved[0]?.capture_details?.blocks).toContainEqual(image)
 })
 
+it('reports a saved turn as updated only when it gains a screenshot, then skips it on repeat', async () => {
+  const image: z.infer<typeof attachedImageSchema> = {
+    kind: 'image',
+    label: 'لقطة',
+    description: 'المقارنة',
+    attachment: 'data:image/png;base64,AAAA',
+  }
+
+  const append = new URL('rpc/append_qaf_images', questions).href
+  const requests: unknown[] = []
+  const turns: string[] = []
+  server.use(
+    http.get(questions, () => HttpResponse.json([])),
+    http.post(questions, async ({ request }) => {
+      turns.push(questionSchema.parse(await request.json()).id)
+
+      return HttpResponse.json([])
+    }),
+    http.post(append, async ({ request }) => {
+      requests.push(await request.json())
+
+      return HttpResponse.json(requests.length === 1)
+    }),
+  )
+
+  const user = await previewHistory(buildHistory(undefined, [image]))
+  await user.click(
+    await screen.findByRole('checkbox', { name: 'Include turn 1' }),
+  )
+  await user.click(screen.getByRole('checkbox', { name: 'Include turn 2' }))
+  const save = screen.getByRole('button', { name: 'Save selected turns' })
+
+  await user.click(save)
+
+  expect(
+    await screen.findByText('0 saved · 1 updated · 1 skipped · 0 failed'),
+  ).toBeVisible()
+
+  await user.click(save)
+
+  expect(
+    await screen.findByText('0 saved · 2 skipped · 0 failed'),
+  ).toBeVisible()
+  const update = { turn_id: turns[0], images: [image] }
+  expect(requests).toEqual([update, update])
+})
+
 it('saves only confirmed turns with their source and parent, then skips them on repeat', async () => {
   const saved = new Map<string, StudyQuestion>()
   server.use(

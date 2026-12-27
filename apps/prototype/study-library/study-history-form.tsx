@@ -185,17 +185,19 @@ export function StudyHistoryForm({
       },
       Promise.resolve<{
         saved: number
+        updated: number
         skipped: number
         failed: readonly Selection[]
         expired: boolean
-      }>({ saved: 0, skipped: 0, failed: [], expired: false }),
+      }>({ saved: 0, updated: 0, skipped: 0, failed: [], expired: false }),
     )
 
     if (signal.aborted) return
     if (results.expired) operations.onExpired()
 
-    const { saved, skipped, failed } = results
-    const message = `${saved} saved · ${skipped} skipped · ${failed.length} failed`
+    const { saved, updated, skipped, failed } = results
+    const updates = updated ? ` · ${updated} updated` : ''
+    const message = `${saved} saved${updates} · ${skipped} skipped · ${failed.length} failed`
     setReport({ message, failed })
     setLoading(false)
     await reload().catch(() =>

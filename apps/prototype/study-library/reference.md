@@ -52,7 +52,7 @@ For [#224](https://github.com/usmaanalii/personal-tools/issues/224), use the [co
 4. If the learner supplies screenshots for import, add an optional `images` array to each matching turn in the version 1 file. For each screenshot, set `kind` to `image`, provide a short `label` and an accessible `description`, and set `attachment` to a base64 data URL (PNG, JPEG or WebP, up to 256 KiB per file). Preserve the original answer and its search descriptions. Report any unmatched files. Screenshots are static.
 5. Deliver the returned object as one private JSON file outside the repository. Never print raw content, include it in URLs or put it in shared storage. Report gaps and counts. The learner selects the file and confirms the subset in Study Library. No credentials or chat connection are embedded in the file. A project label in a file is a format check, not proof of origin.
 
-The [preview](study-history.ts) checks the current edition against the reader's page data. It recognises simple pipe tables, Qaf passage links and image search descriptions. The source labels come from the answer. Only the learner can mark a citation checked. Long questions use the chat title and keep the original prompt in the personal note. A correction is a linked entry. It never replaces the parent. Repeated saves use the same thread and answer identifiers and skip existing rows. Clear the preview before switching accounts or handing over a device.
+The [preview](study-history.ts) checks the current edition against the reader's page data. It recognises simple pipe tables, Qaf passage links and image search descriptions. The source labels come from the answer. Only the learner can mark a citation checked. Long questions use the chat title and keep the original prompt in the personal note. A correction is a linked entry. It never replaces the parent. Repeated saves use the same thread and answer identifiers. They only add missing screenshots to existing turns. Clear the preview before switching accounts or handing over a device.
 
 #### Direct access options assessed on 26 December 2026
 
@@ -146,6 +146,8 @@ Apply the [word link migration](../../../supabase/migrations/20261226113500_stud
 Run `pnpm --filter prototype test linked-questions` to check both entry points. Study Library itself reads questions independently of the links table.
 
 ## Data API
+
+Apply the [Qaf image migration](../../../supabase/migrations/20261227003737_append_qaf_images.sql) before publishing the importer. When an insert skips an existing turn with incoming screenshots, the client calls `rpc/append_qaf_images` with `turn_id` and `images`. The database locks the signed-in learner’s Qaf turn and appends each new attachment data URL once, in file order. The result is true when the turn gained images and false when all were present. A failed call leaves the turn available for retry.
 
 Apply the [database migrations](../../../docs/database/README.md) before deploying. Use the [Prototype project settings](../README.md#development). Run `pnpm --filter prototype test study-library` and `supabase test db supabase/tests/database/study-library` from the repository root with a local test database.
 
