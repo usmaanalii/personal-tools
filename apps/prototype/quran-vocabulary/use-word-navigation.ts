@@ -82,6 +82,23 @@ export function useWordNavigation({
   }, [controlsOpen, layout, lookupReference, page, selected])
 
   useLayoutEffect(() => {
+    const area = readingArea.current
+
+    if (!area || !lookupReference || typeof ResizeObserver === 'undefined')
+      return
+
+    const observer = new ResizeObserver(() => {
+      wordElements.current
+        .get(lookupReference)
+        ?.scrollIntoView({ block: 'nearest' })
+    })
+
+    observer.observe(area)
+
+    return () => observer.disconnect()
+  }, [lookupReference])
+
+  useLayoutEffect(() => {
     const reference = wordReferenceSchema.safeParse(`${ayah}:1`)
     pendingAyahReveal.current = undefined
 

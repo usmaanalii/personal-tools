@@ -123,6 +123,31 @@ for (const viewport of [
   })
 }
 
+test('keeps the last line of 2:126 above the meaning when the phone viewport shrinks', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 430, height: 932 })
+  await page.route('**/qul/english-wbw-translation.json', (route) =>
+    route.fulfill({ json: { '2:126:30': '(is) the destination' } }),
+  )
+
+  await page.goto('quran-vocabulary/?page=19')
+  const word = page.getByRole('main').getByRole('button', {
+    name: 'ٱلۡمَصِيرُ',
+    exact: true,
+  })
+
+  const lastLine = word.locator('..')
+  await word.click()
+  const gloss = page.getByText('(is) the destination', { exact: true })
+  await expect(gloss).toBeVisible()
+
+  await page.setViewportSize({ width: 430, height: 760 })
+
+  await expect(lastLine).toBeInViewport({ ratio: 1 })
+  await expect(gloss).toBeInViewport({ ratio: 1 })
+})
+
 test('loads Geist for the reader controls while keeping the page in its QUL font', async ({
   page,
 }) => {
