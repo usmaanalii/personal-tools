@@ -15,7 +15,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'node tests/infrastructure/serve-catalogue.mjs',
+    command: 'pnpm serve:catalogue',
     url: 'http://127.0.0.1:5174/personal-tools/iframe.html',
     reuseExistingServer: false,
   },

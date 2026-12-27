@@ -1,6 +1,4 @@
 import { readFile, writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { occurrenceKey } from '@scratch-pages/api-contracts/quran-reading'
 import {
   VocabularyOccurrenceSchema,
@@ -201,9 +199,6 @@ async function writeCatalogue(args: readonly string[]) {
   )
 }
 
-if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (import.meta.main) {
   await writeCatalogue(process.argv.slice(2))
 }

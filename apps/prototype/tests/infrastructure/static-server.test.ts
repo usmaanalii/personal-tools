@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { once } from 'node:events'
 import { expect, it, onTestFinished } from 'vitest'
-import { createStaticServer } from './static-server.mjs'
+import { createStaticServer } from '../../../../scripts/pages-preview/static-server.mjs'
 
 it.each([false, true])(
   'serves HTML under the deployment prefix and returns 404 for missing pages (gzip %s)',

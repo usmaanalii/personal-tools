@@ -26,7 +26,10 @@ async function withMufradatData(run: (directory: string) => Promise<void>) {
   try {
     execFileSync('python3', [
       fileURLToPath(
-        new URL('../assets/scripts/mufradat-data/import.py', import.meta.url),
+        new URL(
+          '../assets/scripts/quran-data/import-mufradat.py',
+          import.meta.url,
+        ),
       ),
       '--output',
       directory,

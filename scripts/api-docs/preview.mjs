@@ -1,5 +1,5 @@
 import { dirname } from 'node:path'
-import { createStaticServer } from '../../apps/prototype/tests/infrastructure/static-server.mjs'
+import { createStaticServer } from '../pages-preview/static-server.mjs'
 import { buildViewer } from './build-viewer.mjs'
 
 const output = await buildViewer(process.argv.slice(2))

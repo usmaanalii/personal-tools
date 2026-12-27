@@ -4,13 +4,11 @@ import argparse
 import gzip
 import hashlib
 import json
-import sys
 import tarfile
 from itertools import groupby
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'quran-data'))
 from lexicon import coverage, load_inventory
 
 ASSETS = Path(__file__).resolve().parents[2]

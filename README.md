@@ -41,6 +41,7 @@ corepack pnpm hooks:install
 ## Change the project
 
 - Choose [development checks](docs/development.md) for your change, including the commit hook, Biome, Ruff and workspace commands.
+- Find [script owners, callers and local checks](docs/scripts.md) before changing a command or moving a generator.
 - [Application architecture](docs/application-architecture.md) explains where a new tool belongs. For UI work, see the [style guide](docs/style-guide/README.md) and [component workflow](docs/component-development.md).
 - For a data change, start with [Edge Functions](supabase/functions/README.md), [shared API schemas](packages/api-contracts/README.md) or the [database guide](docs/database/README.md). For Quran content, check [source selection and permissions](docs/architecture/quran-resource-sources.md).
 - For deployment, follow the [Pages and Supabase](.github/workflows/README.md) or [Vercel](.github/workflows/VERCEL_RELEASES.md) instructions.

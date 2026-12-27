@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 
 from lexicon import compare_reports
 
-SCRIPTS = Path(__file__).resolve().parents[1]
+SCRIPTS = Path(__file__).resolve().parent
 
 
 def read(path):
@@ -21,7 +21,7 @@ def summary(directory):
         subprocess.run(
             [
                 sys.executable,
-                SCRIPTS / f'{source}-data/import.py',
+                SCRIPTS / f'import-{source}.py',
                 '--expanded',
                 '--output',
                 directory / source,
@@ -29,7 +29,7 @@ def summary(directory):
             check=True,
         )
     subprocess.run(
-        ['node', SCRIPTS / 'quran-data/import.mjs', '--output', directory / 'corpus'],
+        ['node', SCRIPTS / 'import.mjs', '--output', directory / 'corpus'],
         check=True,
         stdout=subprocess.DEVNULL,
     )

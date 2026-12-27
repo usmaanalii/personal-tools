@@ -129,6 +129,7 @@ export async function selectRelease({ manual, forceBackend, revision }, io) {
             path === '.github/workflows/pages-artifact.yml' ||
             [
               'apps/prototype/',
+              'scripts/pages-preview/',
               'packages/api-contracts/',
               'packages/auth/',
               'packages/design-tokens/',

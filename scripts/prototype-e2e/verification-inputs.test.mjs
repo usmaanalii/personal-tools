@@ -22,6 +22,14 @@ test('the shared Pages accessibility fixture selects Pages and Biome', () => {
   assert.deepEqual(tasks, new Set(['pages', 'biome']))
 })
 
+test('shared preview server changes select Prototype, Pages and Biome', () => {
+  const { tasks } = verificationPlan([
+    'scripts/pages-preview/static-server.mjs',
+  ])
+
+  assert.deepEqual(tasks, new Set(['prototype', 'pages', 'biome']))
+})
+
 const all = [
   'next',
   'prototype',
@@ -74,7 +82,9 @@ for (const [scenario, paths, expected] of [
   ],
   [
     'Python dictionary generator',
-    ['supabase/functions/quran-reader/assets/scripts/lane-data/import.py'],
+    [
+      'supabase/functions/quran-reader/assets/scripts/quran-data/import-lane.py',
+    ],
     ['prototype', 'pages', 'functions', 'ruff'],
   ],
   [

@@ -6,7 +6,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { chromium } from '@playwright/test'
-import { createStaticServer } from '../../tests/infrastructure/static-server.mjs'
+import { createStaticServer } from '../../../../scripts/pages-preview/static-server.mjs'
 
 const samples = [1, 2, 3, 302, 604]
 const runs = 5

@@ -4,10 +4,8 @@ import argparse
 import hashlib
 import json
 import re
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'quran-data'))
 from lexicon import coverage, load_inventory
 
 ASSETS = Path(__file__).resolve().parents[2]

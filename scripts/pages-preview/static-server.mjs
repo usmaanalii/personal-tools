@@ -3,7 +3,15 @@ import { readFile } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
-// HTTP harness contract, independent of browser rendering or viewport.
+export function servePlaywrightBuild(directory, port) {
+  const server = createStaticServer(directory)
+  server.listen(port, '127.0.0.1')
+
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.on(signal, () => server.close())
+  }
+}
+
 export function createStaticServer(dist, { gzip = false } = {}) {
   const prefix = '/personal-tools/'
   const types = {

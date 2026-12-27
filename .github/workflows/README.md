@@ -13,6 +13,8 @@ Use this guide to find a check, understand a skipped job or recover a release. A
 
 ## Keep required checks visible on every PR
 
+Check the [script inventory](../../docs/scripts.md) for the commands, step outputs and local checks each workflow uses.
+
 Start PR workflows without workflow-level path filters. Require **playwright**, **Pages quality and routing**, **Next.js quality and E2E** and **Biome lint** to report. A summary accepts a skip only after successful selection explicitly excludes that work. Failed selection, cancellation or missing selected results must fail the check.
 
 PR selectors compare the tested merge commit against its first parent and verify that parent matches the event base. Include deleted paths and both sides of a rename. A missing comparison or unknown path selects full verification. Unexpected Git errors fail selection. Check the job summary for the actual baseline and tested revision.

@@ -19,7 +19,7 @@ export default defineConfig({
     ? {}
     : {
         webServer: {
-          command: 'node tests/infrastructure/serve-dist.mjs',
+          command: 'pnpm serve:dist',
           url: 'http://127.0.0.1:5173/personal-tools/',
           reuseExistingServer: false,
         },

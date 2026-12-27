@@ -206,7 +206,7 @@ test('an Edge Functions manifest change selects only the Reader function', async
   assert.deepEqual(plan.functions, [reader])
 })
 
-test('retains release coverage for the existing shipped backend inputs', async () => {
+test('selects the Reader function for backend, asset and release tooling changes', async () => {
   for (const path of [
     'supabase/functions/quran-reader/deno.lock',
     'supabase/functions/_shared/quran-foundation/token.ts',
@@ -215,8 +215,8 @@ test('retains release coverage for the existing shipped backend inputs', async (
     'supabase/functions/quran-reader/assets/data/lane/source/lane-7dd04e1.tar.gz',
     'supabase/functions/quran-reader/assets/data/mufradat/expanded-mappings.json',
     'supabase/functions/quran-reader/assets/scripts/quran-data/coverage-index.mjs',
-    'supabase/functions/quran-reader/assets/scripts/lane-data/import.py',
-    'supabase/functions/quran-reader/assets/scripts/mufradat-data/import.py',
+    'supabase/functions/quran-reader/assets/scripts/quran-data/import-lane.py',
+    'supabase/functions/quran-reader/assets/scripts/quran-data/import-mufradat.py',
     '.github/workflows/deploy-pages.yml',
     '.github/actions/setup-release-node/action.yml',
     'scripts/release-shared/github.mjs',
@@ -368,6 +368,14 @@ test('selects consumers of an import map or bundled asset owned by another targe
       path,
     )
   }
+})
+
+test('selects only Pages for shared preview server changes', async () => {
+  const result = await selectFunctionChanges([
+    'scripts/pages-preview/static-server.mjs',
+  ])
+
+  assert.deepEqual(result, { functions: [], pages: true })
 })
 
 test('publishes Prototype tooling changes without redeploying Reader', async () => {

@@ -72,6 +72,7 @@ const prefixes = [
   ['supabase/templates/', ['functions']],
   ['supabase/tests/', ['database']],
   ['scripts/prototype-e2e/', generators],
+  ['scripts/pages-preview/', frontend],
   ['scripts/pages-release/', ['pages', 'functions']],
   ['scripts/releases/', ['next']],
   ['scripts/release-shared/', all],

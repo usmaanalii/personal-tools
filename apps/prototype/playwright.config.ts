@@ -46,7 +46,7 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: 'pnpm build:preview && node tests/infrastructure/serve-dist.mjs',
+      command: 'pnpm build:preview && pnpm serve:dist',
       env: {
         VITE_BASE_PATH: '/personal-tools/',
         VITE_SUPABASE_URL: 'http://127.0.0.1:8000',

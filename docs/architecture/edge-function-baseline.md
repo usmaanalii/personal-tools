@@ -67,11 +67,11 @@ Run the [existing Quran reader benchmark commands](../../scripts/quran/README.md
 | Synthetic 128-word v2 verse    | 14,377 |   0.91 / 0.41 / 0.69 | 41 requests, 1 token + 41 content calls           |
 | Lane compatibility read of سمو | 37,016 |  11.73 / 0.32 / 0.60 | 41 requests, four asset reads, zero network calls |
 
-For a local memory observation, run the same harness from the baseline checkout with:
+For a local memory observation, run these commands from the historical `172d52d` checkout. For current paths, use the [benchmark guide](../../scripts/quran/README.md).
 
 ```sh
 fixture_dir=$(mktemp -d)/lane
-python3 supabase/functions/quran-reader/assets/scripts/lane-data/import.py --output "$fixture_dir"
+python3 apps/prototype/scripts/lane-data/import.py --output "$fixture_dir"
 /usr/bin/time -l deno run --frozen --no-prompt --allow-read="$PWD,$fixture_dir" \
   --config supabase/functions/quran-reader/deno.json \
   scripts/quran/measure-baseline.mts "$PWD" "$fixture_dir" 40

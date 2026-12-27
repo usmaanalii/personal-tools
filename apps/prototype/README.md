@@ -73,6 +73,8 @@ Use the [route structure guide](../../docs/application-architecture.md#prototype
 | `pnpm --filter prototype build:preview` | Local assets and notices. Use `pnpm build` for the standalone build with [publication checks](../../supabase/functions/quran-reader/assets/data/quran/README.md#publication-status).                                                               |
 | `pnpm test:e2e`                         | [Desktop and mobile journeys](tests/prototypes/quran/) through a preview build on port 5173. Deno 2.9.6 runs the [local dictionary service](tests/infrastructure/serve-reader.mjs) on port 8000 with pinned data. Provider responses are fixtures. |
 
+To inspect an existing build, run `pnpm --filter prototype serve:dist` on port 5173 or `pnpm --filter prototype serve:catalogue` on port 5174. Both use the [shared Pages preview server](../../docs/scripts.md#local-builds-and-checks) under `/personal-tools/`.
+
 Install Chromium with `pnpm --filter prototype exec playwright install --with-deps chromium`. Stop any server on the test ports. Run the [combined Pages checks](../../.github/workflows/README.md#combined-pages-artifact-and-storybook) separately because they share port 5173 and the app build directory. For fixture checks, build with `VITE_SUPABASE_URL=https://prototype.example` and `VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_fixture`. Never publish a fixture build.
 
 ## Deployment

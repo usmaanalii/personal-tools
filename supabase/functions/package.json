@@ -21,8 +21,8 @@
   "scripts": {
     "reader:assets": "pnpm quran:backend && pnpm lane:data && pnpm mufradat:data && pnpm coverage:data",
     "quran:backend": "node quran-reader/assets/scripts/quran-data/package.mjs",
-    "lane:data": "python3 quran-reader/assets/scripts/lane-data/import.py --expanded",
-    "mufradat:data": "python3 quran-reader/assets/scripts/mufradat-data/import.py --expanded",
+    "lane:data": "python3 quran-reader/assets/scripts/quran-data/import-lane.py --expanded",
+    "mufradat:data": "python3 quran-reader/assets/scripts/quran-data/import-mufradat.py --expanded",
     "coverage:data": "node quran-reader/assets/scripts/quran-data/coverage-index.mjs quran-reader/coverage-data",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

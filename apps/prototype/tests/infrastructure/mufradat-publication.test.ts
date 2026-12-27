@@ -9,7 +9,7 @@ import { reviewedMufradatEntries } from '../../data/mufradat/reviewed-entries.te
 
 const importer = fileURLToPath(
   new URL(
-    '../../../../supabase/functions/quran-reader/assets/scripts/mufradat-data/import.py',
+    '../../../../supabase/functions/quran-reader/assets/scripts/quran-data/import-mufradat.py',
     import.meta.url,
   ),
 )

@@ -70,7 +70,7 @@ From an installed checkout, use Node 24 and absolute paths. Generate the small
 pinned Lane fixture and run the same harness for each revision:
 
 ```sh
-python3 supabase/functions/quran-reader/assets/scripts/lane-data/import.py --output "$PWD/lane-benchmark-data"
+python3 supabase/functions/quran-reader/assets/scripts/quran-data/import-lane.py --output "$PWD/lane-benchmark-data"
 node --experimental-transform-types scripts/quran/measure-baseline.mts "$PWD" "$PWD/lane-benchmark-data" 40
 node --experimental-transform-types scripts/quran/measure-baseline.mts /absolute/path/to/baseline-checkout "$PWD/lane-benchmark-data" 40
 ```
@@ -118,8 +118,8 @@ To measure a word with all three optional sources, generate the expanded pinned
 assets and pass their absolute directories:
 
 ```sh
-python3 supabase/functions/quran-reader/assets/scripts/lane-data/import.py --expanded --output "$PWD/lane-benchmark-data"
-python3 supabase/functions/quran-reader/assets/scripts/mufradat-data/import.py --expanded --output "$PWD/mufradat-benchmark-data"
+python3 supabase/functions/quran-reader/assets/scripts/quran-data/import-lane.py --expanded --output "$PWD/lane-benchmark-data"
+python3 supabase/functions/quran-reader/assets/scripts/quran-data/import-mufradat.py --expanded --output "$PWD/mufradat-benchmark-data"
 node --experimental-transform-types scripts/quran/measure-enriched-word.mts "$PWD/lane-benchmark-data" "$PWD/mufradat-benchmark-data"
 ```
 

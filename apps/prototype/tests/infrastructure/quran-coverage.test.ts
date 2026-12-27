@@ -104,7 +104,7 @@ it('serves metadata from the pinned corpus and dictionary while isolating a fail
       output,
     ])
     execFileSync('python3', [
-      '../../supabase/functions/quran-reader/assets/scripts/mufradat-data/import.py',
+      '../../supabase/functions/quran-reader/assets/scripts/quran-data/import-mufradat.py',
       '--expanded',
       '--output',
       mufradatPath,

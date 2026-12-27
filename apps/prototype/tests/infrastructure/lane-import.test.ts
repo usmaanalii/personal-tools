@@ -13,7 +13,7 @@ import {
 
 const importer = fileURLToPath(
   new URL(
-    '../../../../supabase/functions/quran-reader/assets/scripts/lane-data/import.py',
+    '../../../../supabase/functions/quran-reader/assets/scripts/quran-data/import-lane.py',
     import.meta.url,
   ),
 )
