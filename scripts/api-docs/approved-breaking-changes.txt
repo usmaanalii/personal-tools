@@ -1,7 +1,3 @@
 # Add an exact oasdiff message and HTTP method/path only for an owner-approved
 # contract retirement. Include the approval link and remove the entry once the
 # new contract is published and the previous baseline is no longer supported.
-
-# Owner-approved Quran Word & Root Coverage retirement
-# https://github.com/usmaanalii/personal-tools/commit/072c0baeccb03c4bc5510e7f0438bf659f90d968
-GET /functions/v1/quran-reader/v3/coverage API path removed without deprecation
