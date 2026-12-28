@@ -59,11 +59,19 @@ If the book can’t open, tap **Retry**. The calendar stays hidden when the save
 2. Recite the passage. Tap **Add screenshot** to review your marks. If you can’t use a screenshot, tap **Can’t use a screenshot?**. For other editions, the manual controls appear directly. Enter the count or leave it blank for zero, then tap **Complete**.
 3. Check the count under the scheduled date. Use **Previous week** or **Next week** to review the calendar. If saving fails, the count stays in the form. Focus moves to **Retry save** unless you moved elsewhere.
 
-![Today showing one of two readings complete and the screenshot action for page 291](screenshots/today.png)
+![Today shows page 291 due. Tomorrow lists pages 282 and 291 under Surah 17.](screenshots/today.png)
+
+## Prepare for tomorrow
+
+1. Sign in and scroll past **To recite** to **Tomorrow**. Check the date and the pages grouped by surah. Tomorrow’s readings stay separate from today’s count.
+2. Tap an underlined page number under **Today**, **Tomorrow** or **This week**. The Mushaf opens with the assigned passage highlighted in your reading edition.
+3. Tap **Close preview** or press Escape to return to the page number. Previewing a passage leaves the reading unmarked.
+
+![The preview shows Al-Isra, aayaat 87–96, on page 291 in QUL 1405H.](screenshots/day-preview.png)
 
 ## Check a page’s progress
 
-1. Expand **This week** to see the pages left each day and the next cycle boundary when it falls in that week. Below the summary, the calendar lists pages in numerical order under the surah where each passage begins.
+1. Expand **This week** to see each day’s remaining pages grouped by surah and the next cycle boundary when it falls in that week. Below the summary, the calendar lists pages in numerical order under the surah where each passage begins.
 2. Select a page and open **All pages**. Check its stage and next reading. **Enters** gives the date a qualifying page will enter the next cycle. Open **All stages** and swipe from **Consolidation** to **1–9**. Each date marks the start of a stage.
 3. Tap a page in the summary or a stage cell such as **Current** under **1–9**. The details show the next due date and all scheduled readings. A late reading shows its actual completion date beside the original due date.
 4. Tap **Close page details** or press Escape to return to the same cell. Choose **Today** to see the selected page in the calendar.

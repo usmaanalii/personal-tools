@@ -343,7 +343,9 @@ test('places stage 1–1 under 1 November for a 25 October start', async ({
     await header.evaluate((cell: HTMLTableCellElement) => cell.cellIndex),
   )
   await expect(stage).toBeInViewport()
-  await expect(page.getByRole('button', { name: 'Page 2' })).toBeInViewport()
+  await expect(
+    page.getByRole('button', { name: 'Page 2', exact: true }),
+  ).toBeInViewport()
 })
 
 test('shows the 22 December completion in both views after reloading in Tokyo', async ({

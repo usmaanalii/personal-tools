@@ -2,6 +2,12 @@ import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
 import { server } from '../src/test-server'
+import pageTwo from '../public/qul-1405h/p2.json'
+import {
+  buildFontResponse,
+  fontIntegrity,
+  getQulAssetUrl,
+} from '../src/features/mushaf/mushaf.test-data'
 import { completion, entry, type BookPage } from './enrolment'
 import {
   account,
@@ -10,10 +16,68 @@ import {
   endpoint,
   openBook,
   setToday,
+  setupPreviewFonts,
 } from './test-utils/book'
 import { buildBookPage } from './test-utils/book-page'
 
 const completionsUrl = `${backend}/rest/v1/prototype_hifz_completions`
+
+it('opens today’s page without submitting and returns focus to its number on Escape', async () => {
+  setupPreviewFonts()
+  setToday('2026-12-21')
+  server.use(http.get(endpoint, () => bookResponse([buildBookPage()])))
+  const { user } = openBook()
+
+  const today = within(
+    await screen.findByRole('region', { name: 'Recitations' }),
+  )
+  const preview = today.getByRole('button', { name: /Preview page 2,/ })
+  await user.click(preview)
+
+  expect(await screen.findByRole('dialog', { name: '2:1–5' })).toBeVisible()
+
+  await user.keyboard('{Escape}')
+
+  expect(preview).toHaveFocus()
+  expect(today.getByText('0 of 1 read')).toBeVisible()
+})
+
+it('previews only tomorrow’s scheduled reading by surah across a week boundary without a completion action', async () => {
+  setupPreviewFonts()
+  setToday('2026-12-27')
+  const pages = [
+    buildBookPage(),
+    buildBookPage({
+      page: 3,
+      start_date: '2026-12-21',
+      first_aayah: [2, 6],
+      last_aayah: [2, 16],
+    }),
+  ]
+
+  server.use(http.get(endpoint, () => bookResponse(pages)))
+  const { user } = openBook('qul-1405h')
+
+  server.use(
+    http.get(getQulAssetUrl('p2.json'), () =>
+      HttpResponse.json({ ...pageTwo, fontIntegrity }),
+    ),
+    http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
+  )
+
+  const tomorrow = within(
+    await screen.findByRole('region', { name: 'Tomorrow' }),
+  )
+  expect(tomorrow.getByText('Monday 28 December 2026')).toBeVisible()
+  expect(tomorrow.getByText('البقرة')).toBeVisible()
+  expect(tomorrow.queryByText('Page 3')).toBeNull()
+  expect(tomorrow.queryByRole('button', { name: /Complete/ })).toBeNull()
+
+  await user.click(tomorrow.getByRole('button', { name: /Preview page 2,/ }))
+
+  const dialog = within(await screen.findByRole('dialog', { name: '2:1–5' }))
+  expect(await dialog.findByRole('region', { name: 'Page 2' })).toBeVisible()
+})
 
 it('keeps unrecorded counts distinct from confirmed zero in the calendar, results and history', async () => {
   const today = '2026-12-22'
