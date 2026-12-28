@@ -1,4 +1,5 @@
 import type { WordReference } from '../src/features/mushaf/mushaf-source'
+import type { PositionEvent } from '@tilawa/core'
 import { SessionReview } from './review'
 import { Delay } from './delay'
 import { Practice } from './practice'
@@ -10,8 +11,14 @@ import {
   getObservation,
   getProgress,
   initialProgress,
+  type Plan,
+  type Progress,
 } from '../src/features/recitation/recall'
-import { MushafPage } from '../src/features/mushaf/mushaf-page'
+import {
+  MushafPage,
+  type MushafPageProps,
+} from '../src/features/mushaf/mushaf-page'
+import { ReadingPage } from '../src/features/mushaf/reading-page'
 import { Icon } from '@scratch-pages/ui'
 import { useSelection } from '../src/features/recitation/selection'
 import {
@@ -21,12 +28,48 @@ import {
 import { PrototypeLogo } from '../src/app/prototype-logo'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 
+const speechThresholdDb = -48
+const minimumConfidence = 0.7
+
+type ReadingPosition = Progress & { readonly tentative?: number }
+
+function getReadingPosition(
+  plan: Plan,
+  previous: ReadingPosition,
+  event: PositionEvent,
+): ReadingPosition {
+  const next = getProgress(plan, initialProgress, getObservation(event))
+  const { tentative, ...confirmed } = previous
+  const match = event.observed[0]
+
+  if (!next.current || !match || event.hold) return confirmed
+  if (tentative !== undefined && next.through === tentative + 1) return next
+
+  const { start } = match.span
+  const startsHere =
+    plan.words[previous.through + 1] ===
+    `${start.surah}:${start.ayah}:${start.word}`
+  const withinAayah =
+    start.surah === match.word.surah && start.ayah === match.word.ayah
+
+  if (startsHere && withinAayah && match.confidence >= minimumConfidence)
+    return next
+  if (next.through > previous.through + 1) return confirmed
+  if (next.through > previous.through && match.confidence < minimumConfidence)
+    return { ...confirmed, tentative: next.through }
+
+  return next
+}
+
 export default function Companion() {
   const { engine, busy, error, setError, prepare } = useEngine()
   const [phase, setPhase] = useState<
     'ready' | 'starting' | 'listening' | 'review'
   >('ready')
   const active = phase !== 'ready'
+  const [controlsOpen, setControlsOpen] = useState(false)
+  const reading = phase === 'listening' && !error
+  const hideBars = reading && !controlsOpen
   const {
     choosing,
     setChoosing,
@@ -39,7 +82,7 @@ export default function Companion() {
     valid,
   } = useSelection(active || !!busy)
   const [{ progress, hints }, setSession] = useState<{
-    readonly progress: typeof initialProgress
+    readonly progress: ReadingPosition
     readonly hints: readonly WordReference[]
   }>({ progress: initialProgress, hints: [] })
   const [loaded, setLoaded] = useState<number>()
@@ -51,6 +94,7 @@ export default function Companion() {
       : `Page ${number}`
   const pages = usePreparedPages(source, engine && !choosing ? plan : null)
   const stop = useRef(() => {})
+  const lastSpeech = useRef(0)
   const microphone = useRef<MediaStream | null>(null)
   const [practising, setPractising] = useState(false)
   const latest = hints.at(-1)
@@ -87,6 +131,7 @@ export default function Companion() {
     if (!engine) return
 
     setPhase('starting')
+    setControlsOpen(false)
     setError('')
 
     try {
@@ -103,11 +148,10 @@ export default function Companion() {
         )
           return
 
-        const word = getObservation(event)
-
+        lastSpeech.current = Date.now()
         setSession((previous) => ({
           ...previous,
-          progress: getProgress(plan, previous.progress, word),
+          progress: getReadingPosition(plan, previous.progress, event),
         }))
       })
 
@@ -121,6 +165,9 @@ export default function Companion() {
 
       await engine.listen(session, {
         prepared,
+        onLevel: (db) => {
+          if (db > speechThresholdDb) lastSpeech.current = Date.now()
+        },
         onError: () => {
           if (session.state === 'disposed') return
 
@@ -154,11 +201,14 @@ export default function Companion() {
       )
         return previous
 
-      const next = getProgress(plan, previous.progress, 'hint')
+      const { tentative, ...confirmed } = previous.progress
+      const next = getProgress(plan, confirmed, 'hint')
 
-      return next.hint
-        ? { progress: next, hints: [...previous.hints, next.hint] }
-        : previous
+      if (!next.hint) return previous
+
+      const otherHints = previous.hints.filter((ref) => ref !== next.hint)
+
+      return { progress: next, hints: [...otherHints, next.hint] }
     })
   }, [progress.through, progress.hint, plan])
 
@@ -172,17 +222,45 @@ export default function Companion() {
   useEffect(() => {
     if (hidden || !enabled || editing || !canHint) return
 
-    const timer = window.setTimeout(reveal, seconds * 1000)
+    const delay = seconds * 1000
+    let timer = window.setTimeout(checkSilence, delay)
+
+    function checkSilence() {
+      const remaining = lastSpeech.current + delay - Date.now()
+
+      if (remaining <= 0) return reveal()
+
+      timer = window.setTimeout(checkSilence, remaining)
+    }
 
     return () => window.clearTimeout(timer)
   }, [hidden, enabled, editing, seconds, canHint, reveal])
 
+  const pageProps: MushafPageProps = {
+    number,
+    source,
+    onPageReady: (page) => setLoaded(page.number),
+    recall: {
+      ...progress,
+      visible: new Set(plan.words.slice(0, progress.through + 1)),
+    },
+  }
+
   return (
     <main
-      className={`${prototypeShellClassName} min-h-dvh bg-ui-surface px-3 font-ui-body text-ui-foreground **:focus-visible:outline-3 **:focus-visible:outline-offset-2 **:focus-visible:outline-ui-focus [&_button]:min-h-11 [&_button]:cursor-pointer [&_button]:rounded-lg [&_button]:font-semibold [&_button]:disabled:opacity-60`}
+      className={`${prototypeShellClassName} min-h-dvh bg-ui-surface font-ui-body text-ui-foreground **:focus-visible:outline-3 **:focus-visible:outline-offset-2 **:focus-visible:outline-ui-focus [&_button]:min-h-11 [&_button]:cursor-pointer [&_button]:rounded-lg [&_button]:font-semibold [&_button]:disabled:opacity-60`}
     >
-      <div className="mx-auto flex h-dvh max-w-xl flex-col pb-[max(12px,env(safe-area-inset-bottom))]">
-        <header className="border-b border-ui-border py-2">
+      <div
+        className={
+          reading
+            ? 'flex min-h-dvh flex-col portrait:h-dvh [@media(min-height:36rem)]:h-dvh'
+            : 'mx-auto flex h-dvh max-w-xl flex-col px-3 pb-[max(12px,env(safe-area-inset-bottom))]'
+        }
+      >
+        <header
+          hidden={hideBars}
+          className={`border-b border-ui-border py-2 ${reading ? 'fixed inset-x-0 top-0 z-10 mx-auto max-w-2xl bg-ui-surface px-3 pt-[max(8px,env(safe-area-inset-top))]' : ''}`}
+        >
           <PrototypeTitleRow links={<PrototypeToolbarSlot />}>
             <h1 className="m-0 flex items-center gap-2 font-ui-heading text-base leading-tight text-green-900">
               <PrototypeLogo name="companion" className="size-9" />
@@ -234,22 +312,25 @@ export default function Companion() {
 
         {phase === 'review' && <SessionReview hints={hints} />}
 
-        {engine && !choosing && phase !== 'review' && (
+        {reading && (
+          <ReadingPage
+            {...pageProps}
+            controlsOpen={controlsOpen}
+            setControlsOpen={setControlsOpen}
+          />
+        )}
+
+        {engine && !choosing && !reading && phase !== 'review' && (
           <div className="flex flex-1 items-center justify-center [container-type:size] [--mushaf-available-height:100cqh] [&>.mushaf-sheet]:max-w-(--mushaf-width-limit)">
-            <MushafPage
-              number={number}
-              source={source}
-              onPageReady={(page) => setLoaded(page.number)}
-              recall={{
-                ...progress,
-                visible: new Set(plan.words.slice(0, progress.through + 1)),
-              }}
-            />
+            <MushafPage {...pageProps} />
           </div>
         )}
 
         {!choosing && (
-          <div className="mt-auto grid gap-3 border-t border-ui-border py-3">
+          <div
+            hidden={hideBars}
+            className={`mt-auto gap-3 border-t border-ui-border py-3 not-[[hidden]]:grid ${reading ? 'fixed inset-x-0 bottom-0 z-10 mx-auto max-w-2xl bg-ui-surface px-3 pb-[max(12px,env(safe-area-inset-bottom))]' : ''}`}
+          >
             {phase === 'review' && (
               <>
                 <button
