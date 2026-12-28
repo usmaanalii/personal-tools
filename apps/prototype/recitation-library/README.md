@@ -36,9 +36,11 @@ The [approved L2 sheet](design-history/recitation-library/decision.md#l2-approva
 
 ### Storage decision
 
-Free cloud capacity remains unverified. This version uses device storage and sends no recordings or replay traffic to Supabase. It checks estimated space when available before writing and keeps the draft if saving fails.
+Use device-only storage. The production Supabase project has insufficient free storage for private sync. Before reconsidering sync, verify the active plan, existing storage usage, projected originals and cleaned copies, replay traffic and per-file limits. Keep originals independently recoverable.
 
-For a reproducible sizing example, `wc -c *.mp3` in this directory measures three synthetic originals totalling 481,438 bytes. The largest is 240,449 bytes. One equal-size cleaned copy per file would add 481,438 bytes. Ten complete replays of the originals would transfer 4,814,380 bytes if streamed. These figures cover only the samples. Before personal imports, repeat with actual file sizes and expected replays, then check current storage, transfer and per-file headroom.
+The library sends no recordings or replay traffic to Supabase. It checks estimated space when available before writing and keeps the draft if saving fails.
+
+For a reproducible sizing example, `wc -c *.mp3` in this directory measures three synthetic originals totalling 481,438 bytes. The largest is 240,449 bytes. One equal-size cleaned copy per file would add 481,438 bytes. Ten complete replays of the originals would transfer 4,814,380 bytes if streamed. These figures cover only the samples.
 
 ## Listen and jump
 
