@@ -31,10 +31,18 @@ At the bottom of **Read**, the left arrow opens the next page of verses or chapt
 
 ## Look up a word
 
-1. Tap the first Arabic word in `1:1`. **Grammar** shows the meaning and breaks the word into a prefix and a stem. The Reader loads grammar and both dictionaries together.
+1. Tap the first Arabic word in `1:1`. **Grammar** shows the meaning and breaks the word into a prefix and a stem. The reader loads grammar, Lane and Mufradāt together.
 2. Tap **Dictionary** or **Mufradāt** to read available entries. A notice explains when several entries may match. Tap **Load more** for further matches. If the next page fails, earlier entries stay visible. Keyboard focus moves from **Load more** to **Retry dictionary** or **Retry Mufradāt** unless you’ve moved it elsewhere. Retrying loads only the affected source.
 3. Tap the left arrow for the next word or the right arrow for the previous word. Tap **×** to return to the verse.
 
 ![Grammar for the opening word with the prefix and noun shown separately](screenshots/grammar.png)
+
+## Look up a root in Hans Wehr
+
+1. Tap بِسْمِ in `1:1`, then **Hans Wehr**. The word meaning stays above the lookup. The root is سمو.
+2. With an internet connection, tap **Show سمو here** to load Arabic Almanac in the dialog. If the scan is hard to read or fails to load, tap **Open سمو in a new tab**. Look under **Hans Wehr 4th ed.** and check the neighbouring pages.
+3. Tap the left arrow to move to the next word. The previous scan closes. The reader offers a lookup for each distinct verified root and explains when no root is available.
+
+![Hans Wehr lookup for سمو with options to show the dictionary here or open it in a new tab](screenshots/hans-wehr.png)
 
 Screenshots use sample reader data. Translation wording may differ.

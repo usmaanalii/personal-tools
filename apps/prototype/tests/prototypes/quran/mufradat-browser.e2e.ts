@@ -4,7 +4,7 @@ import { mockQuranContent } from './content-fixture'
 
 // Production frontend under /personal-tools/ and actual local Deno route with
 // pinned reference assets. Verse content is a fixture; hosted Supabase is unverified.
-test('keeps the word summary in view while reading Mufradāt in portrait and landscape', async ({
+test('fits the word tabs in one row at 320px and keeps the summary visible while reading Mufradāt', async ({
   page,
 }, testInfo) => {
   await mockQuranContent(page)
@@ -31,9 +31,16 @@ test('keeps the word summary in view while reading Mufradāt in portrait and lan
   ).toBeVisible()
   expect(requests).toHaveLength(1)
   await page.setViewportSize({ width: 320, height: 568 })
-  for (const name of ['Grammar', 'Dictionary', 'Mufradāt']) {
+  const grammar = await dialog
+    .getByRole('tab', { name: 'Grammar' })
+    .boundingBox()
+
+  for (const name of ['Grammar', 'Dictionary', 'Mufradāt', 'Hans Wehr']) {
+    const tab = dialog.getByRole('tab', { name })
+
+    expect((await tab.boundingBox())?.y).toBe(grammar?.y)
     expect(
-      await dialog.getByRole('tab', { name }).evaluate((element) => {
+      await tab.evaluate((element) => {
         const range = document.createRange()
         range.selectNodeContents(element)
         return range.getClientRects().length

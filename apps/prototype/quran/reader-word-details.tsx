@@ -23,6 +23,7 @@ import { WordDialog } from './word-dialog'
 import { WordGrammar } from './word-grammar'
 import { WordDictionary } from './word-dictionary'
 import { WordMufradat } from './word-mufradat'
+import { WordHansWehr } from './word-hans-wehr'
 import { createOccurrenceDictionaries } from './occurrence-dictionaries'
 import type { RetryGrammar } from './use-reader'
 
@@ -93,13 +94,15 @@ export function ReaderWordDetails({
       >
         <TabsList
           aria-label="Word details"
-          className="flex border-b border-ui-border [&>button]:flex-1 [&>button]:whitespace-nowrap [&>button]:px-2"
+          className="flex flex-wrap border-b border-ui-border [&>button]:flex-1 [&>button]:whitespace-nowrap [&>button]:px-0.5 max-sm:[&>button]:text-sm"
         >
           <TabsTrigger value="grammar">Grammar</TabsTrigger>
 
           <TabsTrigger value="dictionary">Dictionary</TabsTrigger>
 
           <TabsTrigger value="mufradat">Mufradāt</TabsTrigger>
+
+          <TabsTrigger value="hans-wehr">Hans Wehr</TabsTrigger>
         </TabsList>
 
         <WordStudyTab
@@ -124,6 +127,14 @@ export function ReaderWordDetails({
           meaning={word.meaning}
         >
           <WordDictionary word={word} reader={dictionaries.lane} />
+        </WordStudyTab>
+
+        <WordStudyTab
+          key={`hans-wehr:${selectedOccurrence}`}
+          value="hans-wehr"
+          meaning={word.meaning}
+        >
+          <WordHansWehr grammar={analysisWord.grammar} />
         </WordStudyTab>
       </TabsRoot>
 
@@ -204,7 +215,7 @@ function WordStudyTab({
   meaning,
   children,
 }: {
-  readonly value: 'grammar' | 'dictionary' | 'mufradat'
+  readonly value: 'grammar' | 'dictionary' | 'mufradat' | 'hans-wehr'
   readonly meaning: QuranWord['meaning']
   readonly children: ReactNode
 }) {

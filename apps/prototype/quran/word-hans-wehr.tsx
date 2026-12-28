@@ -1,0 +1,132 @@
+import { useState } from 'react'
+import { Button } from '@scratch-pages/ui'
+import { dictionaryLookups } from '@scratch-pages/api-contracts/dictionary-lookups'
+import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
+
+// Arabic Almanac reads raw Buckwalter letters from the fragment, including $ and *.
+const buckwalter: Readonly<Record<string, string>> = {
+  ا: 'A',
+  ب: 'b',
+  ت: 't',
+  ث: 'v',
+  ج: 'j',
+  ح: 'H',
+  خ: 'x',
+  د: 'd',
+  ذ: '*',
+  ر: 'r',
+  ز: 'z',
+  س: 's',
+  ش: '$',
+  ص: 'S',
+  ض: 'D',
+  ط: 'T',
+  ظ: 'Z',
+  ع: 'E',
+  غ: 'g',
+  ف: 'f',
+  ق: 'q',
+  ك: 'k',
+  ل: 'l',
+  م: 'm',
+  ن: 'n',
+  ه: 'h',
+  و: 'w',
+  ي: 'y',
+}
+
+export function WordHansWehr({
+  grammar,
+}: {
+  readonly grammar: QuranWord['grammar']
+}) {
+  if (grammar?.status === 'temporarily_unavailable')
+    return (
+      <p role="status">
+        Analysis temporarily unavailable. Open Grammar to retry.
+      </p>
+    )
+
+  if (grammar?.status !== 'available')
+    return (
+      <p role="status">Verified morphology is unavailable for this word.</p>
+    )
+
+  const roots = new Set(
+    dictionaryLookups(grammar).flatMap(({ root }) => root ?? []),
+  )
+
+  if (!roots.size) return <p role="status">No root assigned by the corpus.</p>
+
+  return (
+    <section
+      aria-label="Hans Wehr dictionary"
+      className="my-5 text-base leading-relaxed wrap-anywhere"
+    >
+      <h3 className="text-base font-semibold">
+        A Dictionary of Modern Written Arabic
+      </h3>
+
+      <p className="text-sm text-ui-muted">
+        Hans Wehr · 4th edition · Arabic Almanac
+      </p>
+
+      <p>
+        Arabic Almanac opens near the root. Check the pages on either side.
+        Modern usage can differ from the meaning in this aayah.
+      </p>
+
+      {[...roots].map((root) => (
+        <RootLookup key={root} root={root} />
+      ))}
+    </section>
+  )
+}
+
+function RootLookup({ root }: { readonly root: string }) {
+  const [expanded, setExpanded] = useState(false)
+  const letters = [...root].map((letter) => buckwalter[letter])
+
+  if (letters.includes(undefined))
+    return <p role="status">Arabic Almanac cannot search this root.</p>
+
+  const url = `https://ejtaal.net/aa/#bwq=${letters.join('')}`
+  const label = (
+    <bdi lang="ar" dir="rtl" translate="no" className="text-xl">
+      {root}
+    </bdi>
+  )
+
+  return (
+    <div className="my-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          variant="outline"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? 'Hide' : 'Show'} {label} here
+        </Button>
+
+        <a
+          className="inline-flex min-h-11 items-center gap-1 text-ui-primary underline focus-visible:outline-3 focus-visible:outline-ui-focus"
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Open {label} in a new tab
+        </a>
+      </div>
+
+      {expanded && (
+        <iframe
+          className="mt-3 h-[60dvh] w-full border-0"
+          title={`Hans Wehr on Arabic Almanac · ${root}`}
+          referrerPolicy="no-referrer"
+          sandbox="allow-scripts allow-same-origin"
+          src={url}
+        />
+      )}
+    </div>
+  )
+}
