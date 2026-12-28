@@ -253,12 +253,15 @@ it('saves the review once when the reader confirms twice', async () => {
   expect(await screen.findByText('Recitation recorded.')).toHaveFocus()
 })
 
-it('opens the practice example on page 291 and returns to its dated mistake history', async () => {
+it('offers a preview for the recommended range and returns to the dated mistake history', async () => {
   const user = userEvent.setup()
   render(<RecitationBook initialView="Practice" />)
 
   expect(screen.getByRole('heading', { name: 'Practice' })).toBeVisible()
   expect(screen.getByText('17:89–96')).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'Preview passage 17:89–96' }),
+  ).toBeEnabled()
 
   await user.click(
     screen.getByRole('button', { name: 'Back to Mistake history' }),
@@ -275,7 +278,7 @@ it('opens the practice example on page 291 and returns to its dated mistake hist
   ).toHaveFocus()
 })
 
-it('returns focus to the add button after previewing the next page', async () => {
+it('offers a preview of page 292 and returns focus to the add button on Back', async () => {
   const user = userEvent.setup()
   render(<RecitationBook />)
   const nextPage = screen.getByRole('button', { name: 'New page 292' })
@@ -283,6 +286,9 @@ it('returns focus to the add button after previewing the next page', async () =>
   await user.click(nextPage)
 
   expect(screen.getByText('17:97–104')).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'Preview passage 17:97–104' }),
+  ).toBeEnabled()
 
   await user.click(screen.getByRole('button', { name: 'Back to Today' }))
 

@@ -3,6 +3,8 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { AccountBook } from './account-book'
 import type { BookAccount } from './enrolment'
 import { MistakeHistory, Practice } from './mistake-history'
+import { PassagePreview } from './passage-preview'
+import { getAssignedPassage } from './practice-passages'
 import { ReviewMarks, type SavedReview } from './review-marks'
 import { LedgerProgression } from './ledger-progression'
 import { LedgerCalendar } from './ledger-calendar'
@@ -12,7 +14,7 @@ import {
   buildPage,
   formatDate,
   marks,
-  pageAayahRanges,
+  getSampleRange,
   type RecitationPageNumber,
   samplePages,
   today,
@@ -136,7 +138,7 @@ function SampleBook({
   const adding = flow?.kind === 'new' ? flow : undefined
   const nextPage = enrolled.length === 0 ? 291 : 292
   const canAddPage = !enrolled.some(({ page }) => page === nextPage)
-  const nextPassage = adding && `17:${pageAayahRanges[adding.page].join('–')}`
+  const nextPassage = adding && getSampleRange(adding.page)
   const practiceCount = repetitions[selected] ?? 0
   const origin = useRef<HTMLButtonElement>(null)
   const practiceTrigger = useRef<HTMLButtonElement>(null)
@@ -291,7 +293,7 @@ function SampleBook({
         )}
       </div>
 
-      {adding && (
+      {adding && nextPassage && (
         <>
           <button
             type="button"
@@ -316,7 +318,7 @@ function SampleBook({
             <div>
               <dt>Passage</dt>
 
-              <dd>{nextPassage}</dd>
+              <dd>{getAssignedPassage(nextPassage)}</dd>
             </div>
 
             <div>
@@ -325,6 +327,8 @@ function SampleBook({
               <dd>{formatDate(today)}</dd>
             </div>
           </dl>
+
+          <PassagePreview range={nextPassage} />
 
           <h3 className={subheading}>Day 1 of 7</h3>
 
@@ -350,7 +354,7 @@ function SampleBook({
         </>
       )}
 
-      {flow?.kind === 'practice' && (
+      {flow?.kind === 'practice' && entry && (
         <>
           <button
             type="button"
@@ -366,9 +370,9 @@ function SampleBook({
           </h2>
 
           <Practice
-            page={selected}
+            page={entry.page}
             repetitions={practiceCount}
-            passage={matchesPracticeExample ? '17:89–96' : undefined}
+            recommended={matchesPracticeExample}
             log={() =>
               setRepetitions((current) => ({
                 ...current,

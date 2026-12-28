@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { buildBookPage } from '@prototype/hifz-revision-planner/test-utils/book-page'
 import { mockGoogleSignIn } from './sign-in-fixture'
+import { expectNextOnLeft } from '../../reading-navigation'
 import page291 from '../../../public/qul-1405h/p291.json'
 
 const bookHeaders = {
@@ -29,6 +30,57 @@ test('opens the page field directly after signing in to enrol a page', async ({
   await page.getByRole('button', { name: 'New page' }).click()
   await expect(page.getByRole('spinbutton', { name: 'Page' })).toBeVisible()
   await expect(page.getByLabel('Mushaf source')).toHaveCount(0)
+})
+
+test('fits the printed passage in both orientations and restores the scrolled form on Escape', async ({
+  page,
+  baseURL,
+}) => {
+  const portrait = { width: 390, height: 600 }
+  await page.setViewportSize(portrait)
+  await mockGoogleSignIn(
+    page,
+    new URL('quran/', baseURL).href,
+    'preview-fixture',
+  )
+  await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
+    route.fulfill({ headers: bookHeaders, json: [buildBookPage()] }),
+  )
+
+  await openSignedInBook(page)
+  await page.getByRole('button', { name: 'New page' }).click()
+  await page.getByLabel('Page', { exact: true }).fill('291')
+  await page.getByLabel('Last aayah').fill('17:97')
+  const trigger = page.getByRole('button', { name: /Preview passage/ })
+  await page
+    .getByRole('button', { name: 'Start today' })
+    .scrollIntoViewIfNeeded()
+  await trigger.focus()
+  await page.evaluate(() => document.fonts.ready)
+  const position = await page.evaluate(() => window.scrollY)
+  expect(position).toBeGreaterThan(0)
+
+  await trigger.press('Enter')
+  const preview = page.getByRole('dialog')
+  await expect(
+    preview.getByRole('region', { name: 'Page 291' }),
+  ).toBeInViewport({ ratio: 1 })
+
+  await page.setViewportSize({ width: 600, height: 390 })
+  const next = preview.getByRole('button', { name: 'Next page' })
+  await expectNextOnLeft(
+    next,
+    preview.getByRole('button', { name: 'Previous page' }),
+  )
+  await next.click()
+  await expect(
+    preview.getByRole('region', { name: 'Page 292' }),
+  ).toBeInViewport({ ratio: 1 })
+  await page.setViewportSize(portrait)
+  await page.keyboard.press('Escape')
+
+  await expect(trigger).toBeFocused()
+  expect(await page.evaluate(() => window.scrollY)).toBe(position)
 })
 
 test('places stage 1–1 under 1 November for a 25 October start', async ({

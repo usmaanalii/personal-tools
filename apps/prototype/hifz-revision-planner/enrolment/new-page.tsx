@@ -5,7 +5,14 @@ import {
   pageCount,
   validPage,
 } from '@prototype/src/features/mushaf/mushaf-pages'
-import { describePage, type Entry, getPassage, loadPage } from '../enrolment'
+import {
+  describePage,
+  type Entry,
+  getPageRange,
+  getPassage,
+  loadPage,
+} from '../enrolment'
+import { PassagePreview } from '../passage-preview'
 import {
   backButton,
   field,
@@ -33,6 +40,7 @@ function Passage({
     'editing' | 'saving' | 'failed' | 'invalid'
   >('editing')
   const invalid = status === 'invalid'
+  const range = getPageRange(record, first, last)
   const firstInput = useRef<HTMLInputElement>(null)
   const saveButton = useRef<HTMLButtonElement>(null)
   const locked = status === 'saving' || Boolean(submitted)
@@ -109,6 +117,8 @@ function Passage({
           {record.page}.
         </p>
       )}
+
+      {range && <PassagePreview range={range} />}
 
       <p>Memorise today · {submitted?.start_date ?? getToday()}</p>
 

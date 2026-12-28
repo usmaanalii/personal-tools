@@ -13,6 +13,7 @@ import type { CompletionSave } from './recitations'
 import { detail, primaryButton, subheading } from './recitation-styles'
 import { getPracticeResult, getPracticeDeadline } from './practice'
 import { getToday } from './schedule'
+import { PassagePreview } from './passage-preview'
 
 function PracticePassages({
   page,
@@ -39,6 +40,8 @@ function PracticePassages({
         {isError && (
           <span>Couldn’t locate all marks. Context unavailable.</span>
         )}
+
+        <PassagePreview range={page} />
       </>
     )
   }
@@ -47,13 +50,15 @@ function PracticePassages({
 
   return data.map((suggestion) => (
     <div className="grid gap-1" key={suggestion.reason}>
-      <strong>Practise {suggestion.range}</strong>
+      <strong>Practise {getAssignedPassage(suggestion.range)}</strong>
 
       <span>{suggestion.reason}</span>
 
       {suggestion.missingPrevious && <span>Previous aayah unavailable.</span>}
 
       {suggestion.missingNext && <span>Following aayah unavailable.</span>}
+
+      <PassagePreview range={suggestion.range} />
     </div>
   ))
 }

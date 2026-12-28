@@ -94,15 +94,25 @@ export function getVisibleStudyLocation(
   return undefined
 }
 
-export async function getPassagePages(
+export function getPassagePages(
   source: ReturnType<typeof createEditionSource>,
   { surah, start, end }: StudyPassage,
   signal: AbortSignal,
 ) {
+  return getRangePages(source, [surah, start], [surah, end], signal)
+}
+
+export async function getRangePages(
+  source: ReturnType<typeof createEditionSource>,
+  [firstSurah, start]: readonly [number, number],
+  [lastSurah, end]: readonly [number, number],
+  signal: AbortSignal,
+) {
   const { edition } = source
   const index = edition === 'foundation-1441h' ? 'qul-1421h' : edition
-  const first = getQulPassagePage(`${surah}:${start}:1`, index)
-  const last = getQulPassagePage(`${surah}:${end}:999`, index)
+  const firstWord: WordReference = `${firstSurah}:${start}:1`
+  const first = getQulPassagePage(firstWord, index)
+  const last = getQulPassagePage(`${lastSurah}:${end}:999`, index)
 
   if (edition !== 'foundation-1441h')
     return Array.from(
@@ -111,14 +121,8 @@ export async function getPassagePages(
     )
 
   const [from, to] = await Promise.all([
-    locateAayahPage(
-      source,
-      first,
-      `${surah}:${start}`,
-      signal,
-      `${surah}:${start}:1`,
-    ),
-    locateAayahPage(source, last, `${surah}:${end}`, signal),
+    locateAayahPage(source, first, `${firstSurah}:${start}`, signal, firstWord),
+    locateAayahPage(source, last, `${lastSurah}:${end}`, signal),
   ])
 
   return Array.from({ length: to - from + 1 }, (_, offset) => from + offset)

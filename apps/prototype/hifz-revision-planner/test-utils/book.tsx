@@ -4,12 +4,23 @@ import { http, HttpResponse } from 'msw'
 import { onTestFinished, vi } from 'vitest'
 import App from '@prototype/src/app/app'
 import { server } from '@prototype/src/test-server'
-import { getQulAssetUrl } from '@prototype/src/features/mushaf/mushaf.test-data'
+import {
+  getQulAssetUrl,
+  mockPageFontAndGetRegistry,
+} from '@prototype/src/features/mushaf/mushaf.test-data'
 import pageTwo from '@prototype/public/qul-1405h/p2.json'
 
 export const backend = 'https://book.example.test'
 export const endpoint = `${backend}/rest/v1/prototype_hifz_pages`
 export const account = '22600000-0000-4000-8000-000000000001'
+
+export function setupPreviewFonts() {
+  mockPageFontAndGetRegistry()
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+    Reflect.deleteProperty(document, 'fonts')
+  })
+}
 
 export function bookResponse(records: readonly unknown[]) {
   const count = records.length

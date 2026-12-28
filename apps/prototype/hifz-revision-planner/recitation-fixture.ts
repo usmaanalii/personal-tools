@@ -1,4 +1,5 @@
 import { buildSchedule } from './schedule'
+import type { AayahRange } from './enrolment'
 
 const dayMilliseconds = 86_400_000
 export const weekStart = Date.UTC(2026, 11, 21)
@@ -28,6 +29,15 @@ export const pageAayahRanges = {
 } as const
 
 export type RecitationPageNumber = keyof typeof pageAayahRanges
+
+export function getSampleRange(
+  page: RecitationPageNumber,
+  recommended = false,
+): AayahRange {
+  const [first, last] = pageAayahRanges[page]
+
+  return { first_aayah: [17, recommended ? 89 : first], last_aayah: [17, last] }
+}
 
 export function buildPage(
   page: RecitationPageNumber,

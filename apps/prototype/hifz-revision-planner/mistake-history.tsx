@@ -1,5 +1,12 @@
 import { Icon } from '@scratch-pages/ui'
-import { formatDate, today } from './recitation-fixture'
+import {
+  formatDate,
+  today,
+  getSampleRange,
+  type RecitationPageNumber,
+} from './recitation-fixture'
+import { PassagePreview } from './passage-preview'
+import { getAssignedPassage } from './practice-passages'
 import { getEventTotal, type SavedReview } from './review-marks'
 
 import {
@@ -94,13 +101,15 @@ export function Practice({
   page,
   repetitions,
   log,
-  passage,
+  recommended,
 }: {
-  readonly page: number
+  readonly page: RecitationPageNumber
   readonly repetitions: number
-  readonly passage: string | undefined
+  readonly recommended: boolean
   readonly log: () => void
 }) {
+  const range = getSampleRange(page, recommended)
+
   return (
     <>
       <p className={meta}>
@@ -109,8 +118,12 @@ export function Practice({
 
       <section className={detail} aria-label="Assigned passage practice">
         <h3 className={subheading}>
-          {passage ?? 'Repeat the assigned passage'}
+          {recommended
+            ? getAssignedPassage(range)
+            : 'Repeat the assigned passage'}
         </h3>
+
+        <PassagePreview range={range} />
 
         <p className={paragraph}>Finish before the next scheduled read.</p>
 

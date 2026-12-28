@@ -216,7 +216,7 @@ export async function loadPage(
 
 type Reference = Entry['first_aayah']
 
-function parseReference(value: string) {
+export function parseReference(value: string) {
   if (!/^[1-9]\d{0,2}:[1-9]\d{0,2}$/.test(value.trim())) return undefined
 
   return aayah.safeParse(value.trim().split(':').map(Number)).data
@@ -231,7 +231,9 @@ function precedes(
   )
 }
 
-export function containsWord(record: Entry, ref: string) {
+export type AayahRange = Pick<Entry, 'first_aayah' | 'last_aayah'>
+
+export function containsWord(record: AayahRange, ref: string) {
   const verse = parseReference(ref.split(':').slice(0, 2).join(':'))
 
   return (
@@ -241,7 +243,7 @@ export function containsWord(record: Entry, ref: string) {
   )
 }
 
-export async function getPassage(record: Entry, first: string, last: string) {
+export function getPageRange(record: Entry, first: string, last: string) {
   const start = parseReference(first)
   const end = parseReference(last)
 
@@ -254,6 +256,14 @@ export async function getPassage(record: Entry, first: string, last: string) {
   )
     return undefined
 
+  return { ...record, first_aayah: start, last_aayah: end }
+}
+
+export async function getPassage(record: Entry, first: string, last: string) {
+  const range = getPageRange(record, first, last)
+
+  if (!range) return undefined
+
   if (
     first === record.first_aayah.join(':') &&
     last === record.last_aayah.join(':')
@@ -261,11 +271,12 @@ export async function getPassage(record: Entry, first: string, last: string) {
     return record
 
   const chapters = await getChapters(new AbortController().signal)
-  const valid = [start, end].every(([chapter, verse]) =>
-    chapters.some(({ id, verses }) => chapter === id && verse <= verses),
+  const valid = [range.first_aayah, range.last_aayah].every(
+    ([chapter, verse]) =>
+      chapters.some(({ id, verses }) => chapter === id && verse <= verses),
   )
 
   if (!valid) return undefined
 
-  return { ...record, first_aayah: start, last_aayah: end }
+  return range
 }

@@ -28,7 +28,7 @@
 ## Practise a difficult page
 
 1. In the sample book, select **291** and tap **Mistake history**. Three or more mistakes in today’s review trigger **Practice due**.
-2. Tap **Practice page 291**. Recite the passage and tap **Log repetition** each time.
+2. Tap **Practice page 291**. Use **Preview passage** to check the aayaat. Close the preview, recite the passage and tap **Log repetition** each time.
 3. After three repetitions, return to **Mistake history** to see **Practice complete**.
 
 ![Mistake history showing three mistakes on aayah 17:87 and the practice button](screenshots/practice.png)
@@ -41,6 +41,15 @@
    - If the range is invalid, focus returns to **First aayah**. Edit either endpoint to clear the warning. If saving fails, use **Retry save** to keep the original start date.
 
 ![Signed-in New page form with the first and last aayah filled in for page 2](screenshots/newpage.png)
+
+## Preview a passage
+
+1. In **New page**, enter page `291` and change **Last aayah** to `17:97`. Tap **Preview passage**. The Mushaf highlights the selected words on their printed lines.
+2. With the default reading preference, tap **Next page** to follow the passage onto page 292. Tap **Previous page** to go back. If the page fails to load, use the reference above it or tap **Retry**.
+3. Tap **Close preview** or press Escape. You return to the preview button with your edits intact. The preview doesn’t start the page or log a repetition.
+4. In **Reading results**, tap **Preview passage** beside a recommendation to see just that range highlighted. The preview uses your current reading preference. If the edition can’t show the passage, the original reference stays visible.
+
+![The Mushaf highlights 17:89–96 on page 291 and leaves the preceding aayaat unmarked](screenshots/preview.png)
 
 ## Complete a scheduled reading
 

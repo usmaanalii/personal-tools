@@ -1,18 +1,19 @@
 import { formatPassage } from '../src/features/study/study-passages'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { getAayahReference } from '../src/features/study/study-mushaf-location'
-import { containsWord, type Entry } from './enrolment'
+import {
+  containsWord,
+  parseReference,
+  type AayahRange,
+  type Entry,
+} from './enrolment'
 import type { CurrentMark } from './practice'
 
-export function getAssignedPassage({ first_aayah, last_aayah }: Entry) {
-  return getRange(first_aayah.join(':'), last_aayah.join(':'))
-}
+export function getAssignedPassage({ first_aayah, last_aayah }: AayahRange) {
+  const [surah, start] = first_aayah
+  const [lastSurah, end] = last_aayah
 
-function getRange(first: string, last: string) {
-  const [surah, start] = first.split(':').map(Number)
-  const [lastSurah, end] = last.split(':').map(Number)
-
-  if (!surah || !start || !end || surah !== lastSurah) return `${first}–${last}`
+  if (surah !== lastSurah) return `${surah}:${start}–${lastSurah}:${end}`
 
   return formatPassage({ surah, start, end })
 }
@@ -130,13 +131,13 @@ function getPassages(entry: Entry, assigned: Layout, marked: Layout) {
     const events = marked.filter((word) => quarters.includes(word.quarter))
     const refs = [...new Set(events.map((word) => word.aayah))]
     const label = getQuarterLabel(entry.page, quarters, full)
-    const from = aayahs[Math.max(0, start)]
-    const to = aayahs[Math.min(aayahs.length - 1, end)]
+    const from = parseReference(aayahs[Math.max(0, start)] ?? '')
+    const to = parseReference(aayahs[Math.min(aayahs.length - 1, end)] ?? '')
 
     if (!from || !to) throw new Error('Invalid practice range')
 
     return {
-      range: full ? getAssignedPassage(entry) : getRange(from, to),
+      range: full ? entry : { first_aayah: from, last_aayah: to },
       reason: `${label} · Marks on ${refs.join(', ')}`,
       missingPrevious: start < 0,
       missingNext: end >= aayahs.length,

@@ -9,7 +9,13 @@ import { makePageOneResponse } from '../src/features/mushaf/quran-foundation.tes
 import { server } from '../src/test-server'
 import type { Entry } from './enrolment'
 import { scoreMarks, type CurrentMark } from './practice'
-import { bookResponse, endpoint, openBook, setToday } from './test-utils/book'
+import {
+  bookResponse,
+  endpoint,
+  openBook,
+  setToday,
+  setupPreviewFonts,
+} from './test-utils/book'
 import { buildBookPage } from './test-utils/book-page'
 
 function openResult(
@@ -41,8 +47,26 @@ function openResult(
     http.get(getQulAssetUrl('p292.json'), () => HttpResponse.json(page292)),
   )
 
-  openBook()
+  return openBook()
 }
+
+it('opens the recommended range in the preview without changing the repetition count', async () => {
+  setupPreviewFonts()
+  const { user } = openResult(['17:90:1', '17:92:8', '17:95:5'])
+  server.use(http.get(getQulAssetUrl('p291.woff2'), () => HttpResponse.error()))
+
+  const preview = await screen.findByRole('button', {
+    name: 'Preview passage 17:89–96',
+  })
+  await user.click(preview)
+
+  expect(await screen.findByRole('dialog', { name: '17:89–96' })).toBeVisible()
+
+  await user.keyboard('{Escape}')
+
+  expect(screen.getByText('0 of 3 repetitions · By 2026-12-21')).toBeVisible()
+  expect(preview).toHaveFocus()
+})
 
 it('suggests 17:89–96 for marks across the last three quarters of page 291', async () => {
   openResult(['17:90:1', '17:92:8', '17:95:5'])
