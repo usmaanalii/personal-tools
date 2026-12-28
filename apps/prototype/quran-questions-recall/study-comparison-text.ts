@@ -15,8 +15,7 @@ type ComparisonAayah = {
   }[]
 }
 
-type ComparisonWord = ComparisonAayah['words'][number]
-type WordMatch = readonly [WordReference, WordReference]
+type ComparisonWord<T> = { readonly ref: T; readonly text: string }
 
 export type ComparisonText = {
   readonly label: string
@@ -24,8 +23,8 @@ export type ComparisonText = {
 }
 
 function* getAlignmentRows(
-  first: readonly ComparisonWord[],
-  second: readonly ComparisonWord[],
+  first: readonly ComparisonWord<unknown>[],
+  second: readonly ComparisonWord<unknown>[],
 ) {
   let previous = Array.from({ length: second.length + 1 }, () => 0)
   yield previous
@@ -46,13 +45,13 @@ function* getAlignmentRows(
   }
 }
 
-function getMatchingWords(
-  first: readonly ComparisonWord[],
-  second: readonly ComparisonWord[],
+export function getMatchingWords<T>(
+  first: readonly ComparisonWord<T>[],
+  second: readonly ComparisonWord<T>[],
 ) {
   const lengths = [...getAlignmentRows(first, second)]
 
-  function traceback(i: number, j: number): readonly WordMatch[] {
+  function traceback(i: number, j: number): readonly (readonly [T, T])[] {
     const left = first[i - 1]
     const right = second[j - 1]
     if (!left || !right) return []

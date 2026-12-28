@@ -1,5 +1,8 @@
 import { Button, Input } from '@scratch-pages/ui'
 import { useState } from 'react'
+import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
+import { getAayahReference } from '@prototype/src/features/study/study-mushaf-location'
+import { ReadingComparison } from './reading-comparison'
 import {
   MushafPage,
   type MushafWordActivation,
@@ -10,12 +13,14 @@ import { StudyMistakes, type MistakeDraft } from '../study-mistakes'
 import type { useStudyMushaf } from './use-study-mushaf'
 
 export function StudyReader({
+  questions,
   accountId,
   visible,
   mushaf,
   editor,
 }: {
   readonly accountId: string
+  readonly questions: readonly StudyQuestion[] | undefined
   readonly visible: boolean
   readonly mushaf: ReturnType<typeof useStudyMushaf>
   readonly editor: ReturnType<typeof useQuestionDraft>
@@ -51,6 +56,10 @@ export function StudyReader({
     setCaptureAayah,
     locationPageInput,
   } = editor
+
+  const visibleAayahs = new Set(
+    mushaf.visibleWords.map(({ ref }) => getAayahReference(ref)),
+  )
 
   function captureWord(word: MushafWordActivation) {
     if (saving || mistake || (draft && saveFailed)) return
@@ -165,14 +174,37 @@ export function StudyReader({
         </Button>
       )}
 
-      <Button
-        variant="outline"
-        aria-pressed={logging}
-        disabled={Boolean(draft || mistake)}
-        onClick={() => setLogging(!logging)}
-      >
-        Log mistakes
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="outline"
+          aria-pressed={logging}
+          disabled={Boolean(draft || mistake)}
+          onClick={() => setLogging(!logging)}
+        >
+          Log mistakes
+        </Button>
+
+        {questions?.map((question) => {
+          const comparison = question.capture_details?.comparison
+
+          if (!comparison) return null
+
+          const { left, right } = comparison.entry.data
+
+          return [left, right]
+            .filter((reference) => visibleAayahs.has(reference))
+            .map((origin) => (
+              <ReadingComparison
+                key={`${question.id}:${origin}`}
+                question={question}
+                comparison={comparison}
+                origin={origin}
+                page={shownPage}
+                source={alternate?.source}
+              />
+            ))
+        })}
+      </div>
 
       {logging && !mistake && (
         <p role="status">Select a word to record a mistake.</p>

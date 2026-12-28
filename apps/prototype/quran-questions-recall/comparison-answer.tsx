@@ -1,6 +1,7 @@
 import type { SavedComparison } from '../src/features/study/qaf-comparison'
+import type { StudyQuestion } from '../src/features/study/study-question-client'
 import { Button } from '@scratch-pages/ui'
-import { type ComponentProps, type Ref, useState } from 'react'
+import { type ComponentProps, type ReactNode, type Ref, useState } from 'react'
 import {
   type StudyAnswerSources,
   StudyQafEvidence,
@@ -8,6 +9,28 @@ import {
 import { describeStudyLocation } from '../src/features/study/study-passages'
 
 const disclosure = 'min-h-11 cursor-pointer py-2 font-semibold'
+
+type Detail = SavedComparison['entry']['details'][number]
+
+function isQualification({ title }: Detail) {
+  return /^(corrections?|qualifications?|scope|uncertainty|caveat|تصحيح|استدراك|تنبيه|تقييد|قيد|نطاق|تحفظ)(?:\s|[:：]|$)/iu.test(
+    title.trim(),
+  )
+}
+
+function DetailText({ detail }: { readonly detail: Detail }) {
+  return (
+    <>
+      <p dir="auto" className="whitespace-pre-wrap">
+        {detail.text}
+      </p>
+
+      {detail.sourceNumbers.map((number) => (
+        <p key={number}>Source {number}</p>
+      ))}
+    </>
+  )
+}
 
 export function ComparisonPreview({
   comparison,
@@ -31,16 +54,25 @@ export function ComparisonPreview({
 
 export function ComparisonAnswer({
   comparison,
+  reader,
   support,
   onUpdate,
 }: {
   readonly comparison: SavedComparison
   readonly support?: ComponentProps<typeof StudyAnswerSources>['support']
+  readonly reader?: {
+    readonly answer: StudyQuestion['answer']
+    readonly renderExcerpts: (
+      pair: SavedComparison['matches'][number],
+    ) => ReactNode
+  }
   readonly onUpdate?: ComponentProps<typeof StudyAnswerSources>['onUpdate']
 }) {
   const { entry, matches, original } = comparison
   const [status, setStatus] = useState<'idle' | 'saving' | 'failed'>('idle')
   const checked = support?.checked_comparison_sources ?? []
+  const memoryCue = reader && support?.memory_cue
+  const showRecall = !reader || reader.answer === entry.answer
 
   async function toggleSource(number: number) {
     if (!onUpdate || status === 'saving') return
@@ -63,36 +95,38 @@ export function ComparisonAnswer({
   const [first, ...remaining] = matches.map((pair, index) => (
     <div
       key={JSON.stringify(entry.data.differences[index])}
-      className="border-s-2 border-ui-border ps-3"
+      className={reader ? 'space-y-1' : 'border-s-2 border-ui-border ps-3'}
     >
-      <h3 dir="auto" className="font-semibold">
+      <h3 dir="auto" className={reader ? 'm-0 font-semibold' : 'font-semibold'}>
         {entry.data.differences[index]?.label}
       </h3>
 
-      {(['left', 'right'] as const).map((side) => (
-        <div key={side} className="py-1">
-          <div className="flex flex-wrap gap-x-2 text-sm">
-            <bdi dir="ltr">{entry.data[side]}</bdi>
+      {reader
+        ? reader.renderExcerpts(pair)
+        : (['left', 'right'] as const).map((side) => (
+            <div key={side} className="py-1">
+              <div className="flex flex-wrap gap-x-2 text-sm">
+                <bdi dir="ltr">{entry.data[side]}</bdi>
 
-            {pair[side] && (
-              <span>
-                {describeStudyLocation({
-                  page: pair[side].page,
-                  occurrence: Number(pair[side].start.split(':')[2]),
-                })}
-              </span>
-            )}
-          </div>
+                {pair[side] && (
+                  <span>
+                    {describeStudyLocation({
+                      page: pair[side].page,
+                      occurrence: Number(pair[side].start.split(':')[2]),
+                    })}
+                  </span>
+                )}
+              </div>
 
-          {pair[side] ? (
-            <p lang="ar" dir="rtl" className="text-xl leading-loose">
-              {pair[side].text}
-            </p>
-          ) : (
-            <p>Absent</p>
-          )}
-        </div>
-      ))}
+              {pair[side] ? (
+                <p lang="ar" dir="rtl" className="text-xl leading-loose">
+                  {pair[side].text}
+                </p>
+              ) : (
+                <p>Absent</p>
+              )}
+            </div>
+          ))}
     </div>
   ))
 
@@ -101,6 +135,19 @@ export function ComparisonAnswer({
       aria-label="Comparison"
       className="min-w-0 space-y-2 wrap-anywhere"
     >
+      {entry.details.filter(isQualification).map((detail) => (
+        <div
+          key={JSON.stringify(detail)}
+          className="border-s-2 border-ui-primary ps-3"
+        >
+          <h3 dir="auto" className="font-semibold">
+            {detail.title}
+          </h3>
+
+          <DetailText detail={detail} />
+        </div>
+      ))}
+
       {first}
 
       {remaining.length > 0 && (
@@ -111,29 +158,31 @@ export function ComparisonAnswer({
         </details>
       )}
 
-      <details>
-        <summary className={disclosure}>Recall prompt and answer</summary>
-
-        <p dir="auto">{entry.recall.prompt}</p>
-
-        <p dir="auto">{entry.recall.reveal}</p>
-      </details>
-
-      {entry.details.map((detail) => (
-        <details key={JSON.stringify(detail)}>
-          <summary dir="auto" className={disclosure}>
-            {detail.title}
+      {(memoryCue || showRecall) && (
+        <details>
+          <summary className={disclosure}>
+            {reader ? 'Memory aid' : 'Recall prompt and answer'}
           </summary>
 
-          <p className="whitespace-pre-wrap" dir="auto">
-            {detail.text}
-          </p>
+          {memoryCue && <p dir="auto">{memoryCue}</p>}
 
-          {detail.sourceNumbers.map((number) => (
-            <p key={number}>Source {number}</p>
-          ))}
+          {showRecall && <p dir="auto">{entry.recall.prompt}</p>}
+
+          {showRecall && <p dir="auto">{entry.recall.reveal}</p>}
         </details>
-      ))}
+      )}
+
+      {entry.details
+        .filter((detail) => !isQualification(detail))
+        .map((detail) => (
+          <details key={JSON.stringify(detail)}>
+            <summary dir="auto" className={disclosure}>
+              {detail.title}
+            </summary>
+
+            <DetailText detail={detail} />
+          </details>
+        ))}
 
       <details>
         <summary className={disclosure}>Sources and works</summary>

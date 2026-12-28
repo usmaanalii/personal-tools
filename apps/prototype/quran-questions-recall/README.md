@@ -39,6 +39,15 @@ To delete an entry, open it and tap **Remove question**. Tap **Undo removal** be
 
 ![Comparison preview with the two Arabic excerpts and their matched word positions](screenshots/comparison-preview.png)
 
+## Read a comparison beside the Mushaf
+
+1. Save the sample above. In QUL 1405H, open page 9 or 171 in **Reader**. Tap **Compare 2:58** or **Compare 7:161** above the printed page. If your questions fail to load, tap **Retry questions**.
+2. Read the short answer and the two excerpts. The underline and green text show which words differ. Tap either reference to see its passage. The printed lines keep their spacing.
+3. Scroll the bottom sheet on a phone or the side panel on a wide screen. Open **Memory aid**, **Reading order** or **Sources and works** separately. You can read the answer without opening a source.
+4. Tap **Close comparison** or press Escape. Focus returns to the same comparison button on the page you started from.
+
+![Al-Baqarah 58 highlighted above a comparison with Al-Aʿrāf 161](screenshots/reading-comparison.png)
+
 ## Import Qaf chats
 
 1. Ask an assistant with ChatGPT history access to “Prepare my Qaf project for Quran Questions & Recall as version 2. Keep the original answers and put the blocks in reading order.” Keep the [history file](reference.md#prepare-qaf-history-on-request) private. It can contain all accessible conversations in that project. You can still open version 1 files and saved answers.

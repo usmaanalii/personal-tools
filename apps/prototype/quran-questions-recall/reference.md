@@ -48,6 +48,8 @@ Use two distinct aayah references and at least one labelled difference. Each exc
 
 The private question stores the original JSON, parsed answer and matched spans in `capture_details.comparison`. The passage buttons open the first verified match on each side. Learner checks use one-based numbers in `answer_support.checked_comparison_sources`. Editing the answer or quotation clears them. Library recall shows the prompt alone until reveal. An edited answer replaces the original cue and reveal in practice with the standard explanation exercise.
 
+Keep any qualification that changes the meaning in the short answer. For a separate note that must stay visible, start its title with **Correction**, **Qualification**, **Scope**, **Uncertainty**, **Caveat**, **تصحيح**, **استدراك**, **تنبيه**, **تقييد**, **قيد**, **نطاق** or **تحفظ**. The reader recognises these headings and leaves other details collapsed. It cannot infer a correction from the body of a note. After you edit the answer, the reader shows your saved wording and omits the imported recall prompt and reveal from **Memory aid**.
+
 #### Prepare Qaf history on request
 
 For [#224](https://github.com/usmaanalii/personal-tools/issues/224), use the [collector](collect-qaf.mjs) only when the owner asks. No schedule runs. The assistant host needs the tools to list ChatGPT projects, list threads by project and read an individual thread. The browser app cannot call these tools. The host used for the December 2026 check exposed active history. Archived coverage and availability in a cloud-only session remain unverified.

@@ -2,6 +2,12 @@
 
 **Accepted on 24 December 2026.** Usmaan chose Recall in Place as the primary Mushaf study flow, with Page Notes and Study Spread available alongside it. [Round 2 owner decision](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-study-library-experience--docs&viewMode=docs#decision-33069d9e-e991-4f23-af93-9e3ef33c79a2).
 
+## Reading a comparison · 28 December 2026
+
+The **Reading Comparison** story under **Prototypes → Quran Questions & Recall** combines the Page Notes entry point with the two excerpts from Study Spread. The cue sits outside the printed lines. Phones keep the selected line above a scrollable sheet. Wide screens give the answer its own column. The first reference appears on the right in the controls and its excerpt comes first in the text.
+
+For [#259](https://github.com/usmaanalii/personal-tools/issues/259), a local Chromium check used a synthetic Arabic question and the verified QUL 1405H excerpts on pages 9 and 171. At 320 × 568, 390 × 844 and 1440 × 900 CSS pixels, each glyph kept its position relative to the page as the comparison opened and closed. Switching passages and expanding the evidence kept the highlighted line visible. Touch close and Escape returned focus to the starting cue. These checks used an emulated phone viewport and a desktop viewport.
+
 ## Round 2 · Recall in Place
 
 Start practice from the Mushaf page. The missing phrase keeps its place on the printed line while it is hidden. Reveal it in place, then return to reading or compare the openings of Ṭā Hā 118 and 119. Page Notes is a secondary way to reach saved questions. Study Spread pairs the openings with the phrases that follow and keeps the source one tap away.

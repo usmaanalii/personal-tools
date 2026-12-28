@@ -107,6 +107,7 @@ function AccountStudy({
   const {
     questions,
     loadFailed,
+    retry,
     sessionExpired,
     updateQuestion,
     removeFromCache,
@@ -319,7 +320,14 @@ function AccountStudy({
         </Button>
       )}
 
+      {loadFailed && !directView && !library && (
+        <Button variant="outline" onClick={() => void retry()}>
+          Retry questions
+        </Button>
+      )}
+
       <StudyReader
+        questions={questions}
         accountId={accountId}
         visible={!directView && !library}
         mushaf={mushaf}

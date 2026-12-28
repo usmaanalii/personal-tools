@@ -2,11 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import QuranQuestionsRecallPage from './quran-questions-recall-page'
 import { StudyQuestionList } from './study-question-list'
 import { ComparisonAnswer, ComparisonPreview } from './comparison-answer'
-import {
-  comparisonSchema,
-  type SavedComparison,
-} from '../src/features/study/qaf-comparison'
-import sample from './test-utils/comparison.json'
+import { buildReadingExample, comparison } from './test-utils/saved-comparison'
+import { ReadingComparison as ComparisonCue } from './mushaf/reading-comparison'
+import { createQulSource } from '../src/features/mushaf/mushaf-pages'
+import { MushafPage } from '../src/features/mushaf/mushaf-page'
 
 const meta = {
   title: 'Prototypes/Quran Questions & Recall',
@@ -29,31 +28,6 @@ export const Loading: Story = {}
 export const Empty: Story = { args: { questions: [] } }
 export const Failure: Story = { args: { failed: true } }
 
-const comparison: SavedComparison = {
-  entry: comparisonSchema.parse(sample),
-  original: JSON.stringify(sample, null, 2),
-  matches: [
-    {
-      left: {
-        text: 'وَٱدۡخُلُواْ ٱلۡبَابَ سُجَّدٗا',
-        start: '2:58:11',
-        end: '2:58:13',
-        page: 9,
-      },
-      right: {
-        text: 'وَقُولُواْ حِطَّةٞ وَٱدۡخُلُواْ',
-        start: '7:161:11',
-        end: '7:161:13',
-        page: 171,
-      },
-    },
-    {
-      left: { text: 'رَغَدٗا', start: '2:58:10', end: '2:58:10', page: 9 },
-      right: null,
-    },
-  ],
-}
-
 export const ComparisonImport: Story = {
   parameters: { layout: 'padded' },
   render: () => (
@@ -70,6 +44,28 @@ export const ComparisonEvidence: Story = {
       <ComparisonAnswer comparison={comparison} />
     </div>
   ),
+}
+
+export const ReadingComparison: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => {
+    const source = createQulSource(import.meta.env.STORYBOOK_QUL_ASSETS)
+    const question = buildReadingExample()
+
+    return (
+      <div className="mx-auto box-border max-w-xl p-4 **:box-border">
+        <ComparisonCue
+          question={question}
+          comparison={question.capture_details.comparison}
+          origin="2:58"
+          page={9}
+          source={source}
+        />
+
+        <MushafPage number={9} source={source} />
+      </div>
+    )
+  },
 }
 
 export const SignedOut: Story = {
