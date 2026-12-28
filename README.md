@@ -31,6 +31,8 @@ The local [Tilawa Lab investigation](apps/prototype/tilawa-lab/README.md) compar
 
 This pnpm workspace contains two apps. Prototype serves the reading and study tools on GitHub Pages. The Next.js lab calls the same chapter service from a Vercel server.
 
+The [Recitation Library sample](apps/prototype/recitation-library/README.md) uses synthetic tones to demonstrate aayah lookup and full-recording playback. Open the local Storybook examples to try it without a chapter service.
+
 From the repository root, use Node 24 for Prototype and Pages. For Next.js, use the version in [`.nvmrc`](.nvmrc). Corepack selects the pnpm version in [package.json](package.json).
 
 ```sh

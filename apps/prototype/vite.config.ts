@@ -144,6 +144,7 @@ export default defineConfig({
           appRoot,
           'hifz-revision-planner/index.html',
         ),
+        recitationLibrary: resolve(appRoot, 'recitation-library/index.html'),
         quranQuestionsRecall: resolve(
           appRoot,
           'quran-questions-recall/index.html',
@@ -202,6 +203,7 @@ export default defineConfig({
             'quran-word-root-coverage/**/*.test.{ts,tsx}',
             'quran/**/*.test.{ts,tsx}',
             'hifz-revision-planner/**/*.test.{ts,tsx}',
+            'recitation-library/**/*.test.{ts,tsx}',
             'quran-vocabulary-tracker/**/*.test.{ts,tsx}',
             'quran-questions-recall/**/*.test.{ts,tsx}',
           ],

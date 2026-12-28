@@ -1,0 +1,235 @@
+import { fireEvent, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { chapterCatalogueEndpoint, server } from '@prototype/src/test-server'
+import { afterEach, assert, expect, it, onTestFinished, vi } from 'vitest'
+import { renderAtPath } from '@prototype/src/app/test-utils/render-at-path'
+
+const path = `${import.meta.env.BASE_URL}recitation-library/`
+
+afterEach(() => window.history.replaceState(null, '', '/'))
+
+it('shows three results and nearby coverage at the shareable reference after choosing Al-Baqarah', async () => {
+  const user = userEvent.setup()
+  renderAtPath(path)
+  const surah = await screen.findByRole('button', {
+    name: /Al-Baqarah.*3 saved/,
+  })
+
+  await user.click(surah)
+  await user.type(
+    screen.getByRole('textbox', { name: 'Jump to aayah' }),
+    '255{Enter}',
+  )
+
+  expect(location.search).toBe('?ref=2:255')
+  expect(screen.getByRole('heading', { name: '3 recordings' })).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: '255, 3 recordings', pressed: true }),
+  ).toBeVisible()
+  expect(screen.getByRole('button', { name: '254, 1 recording' })).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: '256, 2 recordings' }),
+  ).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: '258, 0 recordings' }),
+  ).toBeVisible()
+  expect(screen.getByText('2:253–257')).toBeVisible()
+  expect(screen.getByText('Sample C')).toBeVisible()
+})
+
+it('opens a typed reference and restores it after loading the same link', async () => {
+  const user = userEvent.setup()
+  const view = renderAtPath(path)
+  const input = await screen.findByRole('textbox', {
+    name: 'Search by reference',
+  })
+
+  await user.type(input, '2:255{Enter}')
+
+  expect(location.search).toBe('?ref=2:255')
+  expect(screen.getByRole('heading', { name: '3 recordings' })).toBeVisible()
+
+  view.unmount()
+  renderAtPath(location.href)
+
+  expect(
+    await screen.findByRole('heading', { name: 'Al-Baqarah' }),
+  ).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: '255, 3 recordings', pressed: true }),
+  ).toBeVisible()
+})
+
+it('keeps the selection on an invalid jump, offers Add at 258 and returns to the surah list', async () => {
+  const user = userEvent.setup()
+  renderAtPath(`${path}?ref=2:255`)
+  const input = await screen.findByRole('textbox', { name: 'Jump to aayah' })
+
+  await user.type(input, '287{Enter}')
+
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Enter an aayah from 1 to 286',
+  )
+  expect(location.search).toBe('?ref=2:255')
+
+  await user.click(screen.getByRole('button', { name: '258, 0 recordings' }))
+  await user.click(screen.getByRole('button', { name: 'Add a recording' }))
+
+  expect(screen.getByRole('status')).toHaveTextContent('2:258')
+  expect(screen.queryByRole('alert')).toBeNull()
+
+  await user.click(screen.getByRole('button', { name: 'Back to surahs' }))
+
+  expect(screen.getByRole('heading', { name: 'Surahs' })).toBeVisible()
+  expect(location.search).toBe('')
+})
+
+it('pauses, resumes, seeks, jumps and switches recordings without losing 2:255', async () => {
+  const user = userEvent.setup()
+  const play = vi
+    .spyOn(HTMLMediaElement.prototype, 'play')
+    .mockImplementation(async function (this: HTMLMediaElement) {
+      this.dispatchEvent(new Event('play'))
+    })
+
+  const pause = vi
+    .spyOn(HTMLMediaElement.prototype, 'pause')
+    .mockImplementation(function (this: HTMLMediaElement) {
+      this.dispatchEvent(new Event('pause'))
+    })
+
+  onTestFinished(() => {
+    play.mockRestore()
+    pause.mockRestore()
+  })
+
+  renderAtPath(`${path}?ref=2:255`)
+  const start = await screen.findByRole('button', { name: 'Play Sample A' })
+  await user.click(start)
+  const audio = screen.getByLabelText('Sample audio')
+
+  assert.instanceOf(audio, HTMLAudioElement)
+  Object.defineProperty(audio, 'duration', { value: 60 })
+  fireEvent.durationChange(audio)
+
+  await user.click(screen.getByRole('button', { name: 'Pause' }))
+  await user.click(screen.getByRole('button', { name: 'Resume' }))
+  await user.click(screen.getByRole('button', { name: /Open player/ }))
+  fireEvent.change(screen.getByRole('slider', { name: 'Seek' }), {
+    target: { value: '9' },
+  })
+
+  expect(audio.currentTime).toBe(9)
+
+  await user.click(screen.getByRole('button', { name: 'Forward 15 seconds' }))
+
+  expect(audio.currentTime).toBe(24)
+
+  await user.click(screen.getByRole('button', { name: 'Back 15 seconds' }))
+
+  expect(audio.currentTime).toBe(9)
+
+  await user.click(screen.getByRole('button', { name: /Jump to 2:255/ }))
+
+  expect(audio.currentTime).toBe(24)
+  expect(pause).toHaveBeenCalledOnce()
+  expect(play).toHaveBeenCalledTimes(3)
+
+  await user.click(screen.getByRole('button', { name: 'Collapse player' }))
+  await user.click(screen.getByRole('button', { name: 'Play Sample B' }))
+
+  expect(audio.src).toMatch(/255-257\.mp3$/)
+  expect(audio.currentTime).toBe(0)
+  expect(
+    screen.getByRole('button', { name: '255, 3 recordings', pressed: true }),
+  ).toBeVisible()
+})
+
+it('retries a missing recording in place and keeps the other results available', async () => {
+  const user = userEvent.setup()
+  const play = vi
+    .spyOn(HTMLMediaElement.prototype, 'play')
+    .mockRejectedValueOnce(new DOMException('Missing', 'NotSupportedError'))
+    .mockResolvedValue()
+
+  onTestFinished(() => play.mockRestore())
+  renderAtPath(`${path}?ref=2:255`)
+
+  await user.click(await screen.findByRole('button', { name: 'Play Sample A' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Recording unavailable',
+  )
+  expect(screen.getByRole('button', { name: 'Play Sample B' })).toBeEnabled()
+
+  await user.click(screen.getByRole('button', { name: 'Retry' }))
+
+  expect(play).toHaveBeenCalledTimes(2)
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(location.search).toBe('?ref=2:255')
+})
+
+it('expands and collapses the sheet while keeping the sample reference visible', async () => {
+  const user = userEvent.setup()
+  renderAtPath(`${path}?ref=2:255`)
+  const expand = await screen.findByRole('button', { name: 'Expand results' })
+
+  await user.click(expand)
+
+  expect(
+    screen.getByRole('button', { name: 'Collapse results', expanded: true }),
+  ).toBeVisible()
+  expect(screen.getByText('2:255 · Synthetic tones')).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Collapse results' }))
+
+  expect(
+    screen.getByRole('button', { name: 'Expand results', expanded: false }),
+  ).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: '255, 3 recordings', pressed: true }),
+  ).toBeVisible()
+})
+
+it('shows the duration of each full sample before playback', async () => {
+  renderAtPath(`${path}?ref=2:255`)
+
+  expect(await screen.findByText('1:00')).toBeVisible()
+  expect(screen.getByText('0:36')).toBeVisible()
+  expect(screen.getByText('0:24')).toBeVisible()
+})
+
+it('moves focus to the aayah input when a surah opens and restores the chosen row on return', async () => {
+  const user = userEvent.setup()
+  renderAtPath(path)
+  const surah = await screen.findByRole('button', { name: /Al-Baqarah/ })
+
+  await user.click(surah)
+
+  expect(screen.getByRole('textbox', { name: 'Jump to aayah' })).toHaveFocus()
+
+  await user.click(screen.getByRole('button', { name: 'Back to surahs' }))
+
+  expect(screen.getByRole('button', { name: /Al-Baqarah/ })).toHaveFocus()
+})
+
+it('keeps the page menu available on a catalogue failure and restores the reference on retry', async () => {
+  const user = userEvent.setup()
+  server.use(
+    http.get(chapterCatalogueEndpoint, () => HttpResponse.error(), {
+      once: true,
+    }),
+  )
+
+  renderAtPath(`${path}?ref=2:255`)
+
+  expect(await screen.findByRole('alert')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Page menu' })).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+  expect(
+    await screen.findByRole('heading', { name: '3 recordings' }),
+  ).toBeVisible()
+})

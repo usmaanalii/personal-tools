@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 460" preserveAspectRatio="none">
+  <title>Mosque skyline at dusk</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#24162e"/><stop offset=".53" stop-color="#533262"/><stop offset=".77" stop-color="#bc637e"/><stop offset=".9" stop-color="#ffad80"/><stop offset="1" stop-color="#ffc18c"/>
+    </linearGradient>
+    <radialGradient id="light"><stop stop-color="#ffe1ac"/><stop offset="1" stop-color="#ff9366" stop-opacity="0"/></radialGradient>
+    <path id="dome" d="M-64 0v-64q0-32 32-48Q0-128 0-144q0 16 32 32 32 16 32 48V0" />
+    <g id="tower"><path d="M-10 0v-136l-6-10v-5h7v-36l9-23 9 23v36h7v5l-6 10V0"/><path stroke="#ffd299" stroke-width="3" d="M-4-174v15m8-15v15M-12-147h24"/></g>
+    <pattern id="windows" width="25" height="48" patternUnits="userSpaceOnUse"><path d="M5 43V24q0-7 7-11 7 4 7 11v19" fill="#ffbd83"/></pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h600v460H0z"/>
+  <ellipse fill="url(#light)" cx="328" cy="423" rx="240" ry="102"/>
+  <path fill="#ffe1cc" opacity=".17" d="M10 324l206 13-135 4zm590-3-140 12 82-3zM172 370l170-16 54 4z"/>
+  <g fill="#583052"><use href="#dome" transform="translate(295 460) scale(.62)"/><use href="#tower" transform="translate(364 460) scale(.58)"/><use href="#dome" transform="translate(224 460) scale(.5)"/></g>
+  <g fill="#301832"><use href="#dome" transform="translate(477 464) scale(1.12)"/><use href="#tower" transform="translate(171 460) scale(.87)"/><use href="#dome" transform="translate(83 470) scale(.97)"/><path d="M0 409h220v18h168v-23h212v56H0z"/></g>
+  <path fill="url(#windows)" d="M0 410h140v36H0zm408-5h192v34H408z"/>
+  <path fill="#29132b" stroke="#ac6869" stroke-width="6" fill-rule="evenodd" d="M-8-8H608V468H-8ZM60 460V327Q-22 132 224 37L300 4l76 33q246 95 164 290v133Z"/>
+  <path fill="#764053" d="M0 326h77l-15 19v115H32V344H0zm600 0h-77l15 19v115h30V344h32z"/>
+  <path stroke="#d08971" stroke-width="4" d="M30 343h34m472 0h34M56 350v110m488-110v110"/>
+</svg>

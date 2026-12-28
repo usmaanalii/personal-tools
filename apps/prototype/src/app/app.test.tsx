@@ -179,6 +179,7 @@ describe('Prototype navigation', () => {
         'quran-translation-grammar/',
         'quran-vocabulary-tracker/',
         'hifz-revision-planner/',
+        'recitation-library/',
         'quran-questions-recall/',
       ].map((path) => import.meta.env.BASE_URL + path),
     )

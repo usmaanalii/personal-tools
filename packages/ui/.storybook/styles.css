@@ -16,6 +16,9 @@
 @source not "../../../apps/prototype/qul-resource-browser/**/*.test.*";
 @source "../../../apps/prototype/quran/";
 @source "../../../apps/prototype/quran-vocabulary-tracker/";
+@source "../../../apps/prototype/recitation-library/";
+@source not "../../../apps/prototype/recitation-library/**/*.test.*";
+@source not "../../../apps/prototype/recitation-library/**/*.stories.*";
 @source "../../../apps/prototype/hifz-revision-planner/";
 @source not "../src/**/*.test.*";
 @source not "../../../apps/prototype/src/**/*.test.*";

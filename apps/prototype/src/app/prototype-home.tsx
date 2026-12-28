@@ -46,6 +46,12 @@ const destinations = [
       'Schedule revision, record recitation mistakes and practise difficult passages.',
   },
   {
+    path: 'recitation-library/',
+    logo: 'listening',
+    title: 'Recitation Library',
+    description: 'Find recordings by aayah and listen to the full sample.',
+  },
+  {
     path: 'quran-questions-recall/',
     logo: 'library',
     title: 'Quran Questions & Recall',

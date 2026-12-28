@@ -5,6 +5,7 @@ import { verificationPlan } from './verification-inputs.mjs'
 const root = 'apps/prototype/'
 const browserRoot = `${root}tests/prototypes/`
 const routes = [
+  'recitation-library',
   'hifz-revision-planner',
   'mushaf-reader',
   'quran-com-content-explorer',
@@ -21,10 +22,14 @@ const studyConsumers = [
   'quran-questions-recall',
 ]
 const mushafConsumers = routes.filter(
-  (route) => route !== 'quran-word-root-coverage' && route !== 'tilawa-lab',
+  (route) =>
+    route !== 'quran-word-root-coverage' &&
+    route !== 'tilawa-lab' &&
+    route !== 'recitation-library',
 )
 const journeys = new Map([
   ['tilawa-lab.e2e.ts', ['tilawa-lab']],
+  ['quran/recitation-library.e2e.ts', ['recitation-library']],
   ['qul-resource-browser.e2e.ts', ['qul-resource-browser']],
   ['quran/reader-auth.e2e.ts', routes],
   [

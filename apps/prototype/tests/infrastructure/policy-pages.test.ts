@@ -60,6 +60,7 @@ it('builds the default HTML entry points including Tilawa Lab without the policy
     'quran-vocabulary-tracker/search/index.html',
     'quran-vocabulary-tracker/surahs/index.html',
     'quran-word-root-coverage/index.html',
+    'recitation-library/index.html',
     'sign-in/index.html',
     'tilawa-lab/index.html',
   ])

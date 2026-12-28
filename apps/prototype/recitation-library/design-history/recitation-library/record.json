@@ -5,7 +5,8 @@
   "owner": "Recitation Library",
   "target": "iPhone web · Library, playback, import and optional recognition",
   "date": "2026-12-28",
-  "status": "proposed",
+  "status": "accepted",
+  "approval": "https://github.com/usmaanalii/personal-tools/issues/249#issuecomment-8146238286",
   "issue": "https://github.com/usmaanalii/personal-tools/issues/249",
   "publication": "approved",
   "evidence": [

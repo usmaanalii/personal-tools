@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="180" height="180">
+  <title>Recitation Library</title>
+  <rect width="64" height="64" rx="14" fill="#451d50"/>
+  <path fill="none" stroke="#ffd399" stroke-width="4" d="M10 51V32Q10 22 22 16L32 8L42 16Q54 22 54 32V51"/>
+  <path fill="none" stroke="#ffebda" stroke-width="4" stroke-linecap="round" d="M18 36v6m7-13v20m7-27v34m7-27v20m7-13v6"/>
+</svg>

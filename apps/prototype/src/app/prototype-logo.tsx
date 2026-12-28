@@ -2,6 +2,7 @@ import tilawa from './logos/tilawa.svg'
 import coverage from './logos/coverage.svg'
 import explorer from './logos/explorer.svg'
 import library from './logos/library.svg'
+import listening from './logos/listening.svg'
 import page from './logos/page.svg'
 import qul from './logos/qul.svg'
 import recitation from './logos/recitation.svg'
@@ -13,6 +14,7 @@ const logos = {
   coverage,
   explorer,
   library,
+  listening,
   page,
   qul,
   recitation,

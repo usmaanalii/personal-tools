@@ -26,6 +26,7 @@
     "quran-vocabulary-tracker",
     "quran-questions-recall",
     "hifz-revision-planner",
+    "recitation-library",
     "quran",
     "vite.config.ts"
   ]

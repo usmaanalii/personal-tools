@@ -6,8 +6,10 @@ import {
 } from '../../quran-vocabulary-tracker/paths'
 
 const base = import.meta.env.BASE_URL
+const recitations = `${base}recitation-library/`
 const signInReturnKey = 'prototype-sign-in-return'
 const readerParams = new Map<string, readonly string[]>([
+  [recitations, ['ref']],
   [`${base}quran-translation-grammar/`, []],
   [vocabularyLibraryPath, vocabularyLibrarySearchKeys],
   [vocabularySearchPath, ['q', 'language', 'page']],
@@ -76,6 +78,7 @@ function getPublicDestination(target: string | null) {
 
   const href = params.size > 0 ? `${path}?${params}` : path
 
+  if (path === recitations) return { href, label: 'Return to recitations' }
   if (path === vocabularySearchPath) return { href, label: 'Return to search' }
   if (path === vocabularyLibraryPath)
     return { href, label: 'Return to learned vocabulary' }

@@ -1,4 +1,8 @@
 import { z } from 'zod'
+import {
+  aayah,
+  parseReference,
+} from '@prototype/src/features/quran/aayah-reference'
 import { getToday } from './schedule'
 import { currentMark } from './practice'
 import { getChapters } from '../src/features/quran/quran-api'
@@ -12,7 +16,6 @@ export type BookAccount = {
   readonly getToken: (accountId: string) => Promise<string>
 }
 
-const aayah = z.tuple([z.int().positive(), z.int().positive()])
 export const entry = z.object({
   edition: editionSchema,
   page: z.number().refine(validPage),
@@ -243,12 +246,6 @@ export async function loadPage(
 }
 
 type Reference = Entry['first_aayah']
-
-export function parseReference(value: string) {
-  if (!/^[1-9]\d{0,2}:[1-9]\d{0,2}$/.test(value.trim())) return undefined
-
-  return aayah.safeParse(value.trim().split(':').map(Number)).data
-}
 
 function precedes(
   [chapter, verse]: Reference,

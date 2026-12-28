@@ -43,6 +43,9 @@ const QuranReader = lazy(() => import('../../quran/quran-reader'))
 const VocabularyReader = lazy(
   () => import('../../quran-vocabulary-tracker/vocabulary-reader'),
 )
+const RecitationLibrary = lazy(
+  () => import('../../recitation-library/listening'),
+)
 const RecitationBook = lazy(() =>
   import('../../hifz-revision-planner/recitation-book').then(
     ({ RecitationBook }) => ({
@@ -301,6 +304,21 @@ function PrototypeRoute({
 
   const accountId =
     session?.status === 'authenticated' ? session.identity.id : undefined
+
+  if (route === 'recitation-library') {
+    return (
+      <Suspense
+        fallback={
+          <RouteLoading
+            title="Recitation Library"
+            message="Loading Recitation Library…"
+          />
+        }
+      >
+        <RecitationLibrary />
+      </Suspense>
+    )
+  }
 
   if (route === 'hifz-revision-planner') {
     return (

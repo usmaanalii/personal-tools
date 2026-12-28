@@ -12,6 +12,31 @@ export function servePlaywrightBuild(directory, port) {
   }
 }
 
+function sendAudio(response, body, range) {
+  const headers = { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes' }
+  const match = /^bytes=(\d+)-(\d*)$/.exec(range ?? '')
+
+  if (!match)
+    return response
+      .writeHead(200, { ...headers, 'Content-Length': body.length })
+      .end(body)
+
+  const start = Number(match[1])
+  const end = Math.min(Number(match[2] || body.length - 1), body.length - 1)
+
+  if (start > end)
+    return response
+      .writeHead(416, { 'Content-Range': `bytes */${body.length}` })
+      .end()
+
+  response.writeHead(206, {
+    ...headers,
+    'Content-Range': `bytes ${start}-${end}/${body.length}`,
+    'Content-Length': end - start + 1,
+  })
+  response.end(body.subarray(start, end + 1))
+}
+
 export function createStaticServer(dist, { gzip = false } = {}) {
   const prefix = '/personal-tools/'
   const types = {
@@ -45,6 +70,10 @@ export function createStaticServer(dist, { gzip = false } = {}) {
       }
       const body = await readFile(file)
       const extension = extname(file)
+
+      if (extension === '.mp3')
+        return sendAudio(response, body, request.headers.range)
+
       const compressed =
         gzip &&
         extension !== '.woff2' &&

@@ -1,12 +1,8 @@
 import { formatPassage } from '../src/features/study/study-passages'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { getAayahReference } from '../src/features/study/study-mushaf-location'
-import {
-  containsWord,
-  parseReference,
-  type AayahRange,
-  type Entry,
-} from './enrolment'
+import { parseReference } from '@prototype/src/features/quran/aayah-reference'
+import { containsWord, type AayahRange, type Entry } from './enrolment'
 import type { CurrentMark } from './practice'
 
 export function getAssignedPassage({ first_aayah, last_aayah }: AayahRange) {

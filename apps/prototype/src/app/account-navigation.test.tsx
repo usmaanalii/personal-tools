@@ -14,6 +14,18 @@ import { renderAtPath } from './test-utils/render-at-path'
 afterEach(() => window.history.pushState({}, '', '/'))
 
 describe('Prototype navigation', () => {
+  it('returns from sign in to the selected recitation without unrelated parameters', () => {
+    const base = import.meta.env.BASE_URL
+    const target = `${base}recitation-library/?ref=2%3A255`
+    const search = new URLSearchParams({ returnTo: `${target}&other=1` })
+
+    renderAtPath(`${base}sign-in/?${search}`)
+
+    expect(
+      screen.getByRole('link', { name: 'Return to recitations' }),
+    ).toHaveAttribute('href', target)
+  })
+
   it('keeps the page and omits the legacy source in the Quran Questions & Recall sign-in link', async () => {
     const base = import.meta.env.BASE_URL
     const path = `${base}quran-questions-recall/?page=1`

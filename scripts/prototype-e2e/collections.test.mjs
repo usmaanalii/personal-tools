@@ -14,6 +14,15 @@ const browser = 'apps/prototype/tests/prototypes/quran/'
 const mistakes = `${browser}study-mistakes.e2e.ts`
 const dictionary = `${browser}dictionary-browser.e2e.ts`
 
+test('recitation library changes select its browser journey without the dictionary', () => {
+  const library = 'apps/prototype/recitation-library/listening.tsx'
+  const listening = `${browser}recitation-library.e2e.ts`
+
+  const plan = getPrototypeTests([library], [library, listening, dictionary])
+
+  assert.deepEqual(plan.browser, [listening])
+})
+
 test('routine Quran Questions & Recall jobs keep shared UI checks and the same selected journeys on both devices', () => {
   const scope = 'quran-questions-recall'
 
