@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '@scratch-pages/ui'
+import { WordMarks } from './word-marks'
 import { getAayahs, getPassageLabel, reference } from './reference'
 import { getDuration, type SavedTake, type ReviewEdit } from './takes'
 
@@ -12,24 +13,44 @@ export function Review({
   readonly name: string
   readonly save: (edit: ReviewEdit) => void
 }) {
-  const [marking, setMarking] = useState(false)
-  const markButton = useRef<HTMLButtonElement>(null)
-  const missedAt = useRef<HTMLSelectElement>(null)
-  const restoreFocus = useRef(false)
-
-  useEffect(() => {
-    if (marking) {
-      restoreFocus.current = true
-      missedAt.current?.focus()
-      return
-    }
-
-    if (restoreFocus.current) markButton.current?.focus()
-  }, [marking])
-  const [verse, setVerse] = useState('')
+  const [selected, setSelected] = useState<{
+    readonly verse: string
+    readonly word: number
+    readonly text: string
+  }>()
+  const trigger = useRef<HTMLButtonElement>(null)
   const player = useRef<HTMLAudioElement>(null)
   const [playbackError, setPlaybackError] = useState(false)
   const [src, setSrc] = useState('')
+
+  function closeMarks() {
+    setSelected(undefined)
+    trigger.current?.focus()
+  }
+
+  function mark(verse: string, word?: number, detail?: string) {
+    const audio = player.current
+    audio?.pause()
+    const time = Math.round((audio?.currentTime ?? 0) * 1000)
+    const mistake = {
+      id: crypto.randomUUID(),
+      verse: verse || getDuration(time / 1000),
+      time,
+      ...(word && detail ? { word, detail } : {}),
+    }
+
+    save((current) => {
+      const previous = current.missed.find(
+        (item) =>
+          item.verse === verse && item.word === word && item.detail === detail,
+      )
+      const missed = previous
+        ? current.missed.filter((item) => item.id !== previous.id)
+        : [...current.missed, mistake]
+
+      return { ...current, missed }
+    })
+  }
 
   useEffect(() => {
     const url = URL.createObjectURL(take.audio)
@@ -59,14 +80,29 @@ export function Review({
         {name} · {getDuration(take.duration)}
       </p>
 
+      {take.verses.length > 0 && (
+        <p className="text-sm">
+          Tap a number to mark an aayah, or a word to mark a vowel. Repeat to
+          undo.
+        </p>
+      )}
+
       {take.verses.map(({ surah, ayah }) => (
         <div
-          className="flex items-center gap-4 border-b border-stone-200 py-2"
+          className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 border-b border-stone-200 py-2"
           key={`${surah}:${ayah}`}
         >
-          <small>
+          <button
+            type="button"
+            className="min-w-14 border border-green-900/30 bg-transparent text-green-950 aria-pressed:bg-amber-200 aria-pressed:underline"
+            aria-label={`Mark aayah ${surah}:${ayah}`}
+            aria-pressed={take.missed.some(
+              (item) => item.verse === `${surah}:${ayah}` && !item.word,
+            )}
+            onClick={() => mark(`${surah}:${ayah}`)}
+          >
             {surah}:{ayah}
-          </small>
+          </button>
 
           <div
             dir="rtl"
@@ -75,6 +111,14 @@ export function Review({
           >
             {getAayahs(surah)[ayah - 1]?.[2].map((id, i) => {
               const word = i + 1
+              const verse = `${surah}:${ayah}`
+              const text = reference.dict[id]?.[0]
+
+              if (!text) throw new Error('Missing Tilawa reference word')
+
+              const marked = take.missed.some(
+                (item) => item.verse === verse && item.word === word,
+              )
               const flagged = take.flags.some(
                 ({ location }) =>
                   location.surah === surah &&
@@ -83,19 +127,40 @@ export function Review({
               )
 
               return (
-                <span
+                <button
+                  type="button"
                   key={`${surah}:${ayah}:${word}`}
-                  className={
-                    flagged
-                      ? 'underline decoration-amber-600 decoration-2 underline-offset-8'
-                      : ''
+                  aria-expanded={
+                    selected?.verse === verse && selected.word === word
                   }
+                  className={`min-w-11 border-0 px-1 font-serif text-3xl leading-loose text-green-950 hover:bg-green-100 aria-expanded:bg-green-100 ${marked ? 'bg-amber-200' : 'bg-transparent'} ${flagged ? 'underline decoration-amber-600 decoration-2 underline-offset-8' : ''}`}
+                  onClick={(event) => {
+                    player.current?.pause()
+                    trigger.current = event.currentTarget
+                    setSelected({ verse, word, text })
+                  }}
                 >
-                  {reference.dict[id]?.[0]}{' '}
-                </span>
+                  {text}
+                </button>
               )
             })}
           </div>
+
+          {selected?.verse === `${surah}:${ayah}` && (
+            <WordMarks
+              key={selected.word}
+              text={selected.text}
+              cancel={closeMarks}
+              choose={(label) => {
+                mark(
+                  selected.verse,
+                  selected.word,
+                  `${selected.text} · ${label}`,
+                )
+                closeMarks()
+              }}
+            />
+          )}
         </div>
       ))}
 
@@ -147,9 +212,12 @@ export function Review({
         </div>
       ))}
 
-      {take.missed.map(({ verse, time, id }) => (
+      {take.missed.map(({ verse, time, id, detail }) => (
         <div key={id} className="my-2 flex flex-wrap items-center gap-2">
-          <strong>Missed mistake · {verse}</strong>
+          <strong>
+            Missed mistake · {verse}
+            {detail && ` · ${detail}`}
+          </strong>
 
           <button type="button" onClick={() => replay(time)}>
             Replay {getDuration(time / 1000)}
@@ -169,63 +237,9 @@ export function Review({
         </div>
       ))}
 
-      {marking ? (
-        <div className="grid gap-2">
-          <label>
-            Missed at
-            <select
-              ref={missedAt}
-              className="ml-3 rounded-lg bg-white p-3"
-              value={verse}
-              onChange={(e) => setVerse(e.target.value)}
-            >
-              <option value="">Playback position</option>
-
-              {take.verses.map(({ surah, ayah }) => (
-                <option key={`${surah}:${ayah}`}>
-                  {surah}:{ayah}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <button
-            type="button"
-            onClick={() => {
-              const time = Math.round((player.current?.currentTime ?? 0) * 1000)
-
-              save((current) => ({
-                ...current,
-                missed: [
-                  ...current.missed,
-                  {
-                    id: crypto.randomUUID(),
-                    verse: verse || getDuration(time / 1000),
-                    time,
-                  },
-                ],
-              }))
-              setMarking(false)
-            }}
-          >
-            Save missed mistake
-          </button>
-
-          <button type="button" onClick={() => setMarking(false)}>
-            Cancel
-          </button>
-        </div>
-      ) : (
-        <button
-          ref={markButton}
-          className="w-full border border-green-900 bg-transparent text-green-950"
-          type="button"
-          onClick={() => {
-            player.current?.pause()
-            setMarking(true)
-          }}
-        >
-          Mark missed mistake
+      {take.verses.length === 0 && (
+        <button type="button" onClick={() => mark('')}>
+          Mark at playback position
         </button>
       )}
 

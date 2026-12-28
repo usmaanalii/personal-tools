@@ -1,9 +1,13 @@
+import type { PositionEvent } from '@tilawa/core'
+import type { ReviewEdit } from './takes'
+import { Follow } from './follow'
 import { Review } from './review'
 import { Compare } from './compare'
 import { buildTake } from './take.test-data'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { it, expect, vi, onTestFinished } from 'vitest'
+import { useState } from 'react'
 import TilawaLab from './lab'
 
 it('limits the last aayah to the selected range', async () => {
@@ -73,21 +77,108 @@ it('shows the remaining free take when the filtered passage is removed', async (
   expect(screen.getByLabelText('Passage')).toHaveValue('')
 })
 
-it('focuses the missed aayah selector and returns to Mark missed mistake on cancellation', async () => {
-  const user = userEvent.setup()
+function ReviewTake() {
+  const [take, save] = useState(() => buildTake())
+
+  return <Review take={take} name="Take 01" save={save} />
+}
+
+function renderTake(view = <ReviewTake />) {
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
   onTestFinished(() => {
     vi.restoreAllMocks()
   })
-  render(<Review take={buildTake()} name="Take 01" save={() => {}} />)
 
-  await user.click(screen.getByRole('button', { name: 'Mark missed mistake' }))
+  render(view)
 
-  expect(screen.getByLabelText('Missed at')).toHaveFocus()
+  return userEvent.setup()
+}
 
-  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+it('marks a missed mistake directly on aayah 112:3 and clears it on a second tap', async () => {
+  const user = renderTake()
+  const aayah = screen.getByRole('button', { name: 'Mark aayah 112:3' })
+
+  await user.click(aayah)
+
+  expect(aayah).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByText('Missed mistake · 112:3')).toBeVisible()
+  expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+
+  await user.click(aayah)
+
+  expect(aayah).toHaveAttribute('aria-pressed', 'false')
+  expect(screen.queryByText('Missed mistake · 112:3')).not.toBeInTheDocument()
+})
+
+it('leaves no missed mistake after two taps before the first save completes', async () => {
+  const take = buildTake()
+  const save = vi.fn<(edit: ReviewEdit) => void>()
+  const user = renderTake(<Review take={take} name="Take 01" save={save} />)
+  const aayah = screen.getByRole('button', { name: 'Mark aayah 112:3' })
+
+  await user.dblClick(aayah)
+  const result = save.mock.calls.reduce(
+    (current, [edit]) => edit(current),
+    take,
+  )
+
+  expect(save).toHaveBeenCalledTimes(2)
+  expect(result.missed).toEqual([])
+})
+
+it('marks the dammah on the first letter of قُلْ and returns focus to that word', async () => {
+  const user = renderTake()
+  const word = screen.getByRole('button', { name: /قُلْ/ })
+
+  await user.click(word)
+  await user.click(screen.getByRole('button', { name: 'قُ Dammah · letter 1' }))
 
   expect(
-    screen.getByRole('button', { name: 'Mark missed mistake' }),
-  ).toHaveFocus()
+    screen.getByText(/Missed mistake · 112:1 · قُلْ · Dammah · letter 1/),
+  ).toBeVisible()
+  expect(word).toHaveFocus()
+  expect(
+    screen.queryByRole('button', { name: 'قُ Dammah · letter 1' }),
+  ).not.toBeInTheDocument()
+})
+
+it('highlights the observed word in the selected range and clears it when the position becomes ambiguous', () => {
+  const passage = { surah: 112, fromAyah: 2, toAyah: 3 }
+  const word = { surah: 112, ayah: 3, word: 2 }
+  const event: PositionEvent = {
+    type: 'position',
+    v: 1,
+    timeMs: 4100,
+    referenceVersion: 'ref-v6-45',
+    expected: { ...word, word: 1 },
+    state: 'locked',
+    observed: [
+      {
+        word,
+        span: { start: word, end: word },
+        confidence: 1,
+        cost: 0,
+        per: 0,
+      },
+    ],
+  }
+
+  const { rerender } = render(<Follow event={event} passage={passage} />)
+
+  expect(screen.getByRole('region', { name: 'Live passage' })).toHaveAttribute(
+    'tabindex',
+    '0',
+  )
+  expect(screen.queryByText('قُلْ')).not.toBeInTheDocument()
+  expect(screen.getByText('يَلِدْ')).toHaveAttribute('aria-current', 'true')
+  expect(screen.getByRole('status')).toHaveTextContent('Following 112:3')
+
+  rerender(
+    <Follow passage={passage} event={{ ...event, state: 'ambiguous' }} />,
+  )
+
+  expect(screen.getByText('يَلِدْ')).not.toHaveAttribute('aria-current')
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'Finding your place again',
+  )
 })

@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { getDuration } from './takes'
+import { prepareMicrophone } from '@tilawa/core/web'
+import type { MemorizationPassage, PositionEvent, Tilawa } from '@tilawa/core'
+import { Follow } from './follow'
+import { startRecitation } from './recognition'
 
 function release(stream: MediaStream) {
   stream.getTracks().forEach((track) => {
@@ -46,8 +50,8 @@ function Waveform({ stream }: { readonly stream: MediaStream }) {
   }, [stream])
 
   return (
-    <div className="grid justify-items-center gap-4">
-      <strong className="font-serif text-5xl tabular-nums">
+    <div className="flex items-center justify-center gap-4">
+      <strong className="flex items-center font-serif text-2xl tabular-nums">
         <span aria-hidden="true" className="mr-2 text-lg text-red-700">
           ●
         </span>
@@ -55,15 +59,19 @@ function Waveform({ stream }: { readonly stream: MediaStream }) {
         {getDuration(elapsed)}
       </strong>
 
-      <canvas ref={canvas} width="640" height="128" className="w-full" />
+      <canvas ref={canvas} width="640" height="128" className="w-1/2" />
     </div>
   )
 }
 
 export function Recorder({
+  engine,
+  passage,
   finish,
   active,
 }: {
+  readonly engine: Tilawa
+  readonly passage: MemorizationPassage | null
   readonly finish: (audio: Blob) => void
   readonly active: (value: boolean) => void
 }) {
@@ -71,12 +79,15 @@ export function Recorder({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const mounted = useRef(false)
+  const [position, setPosition] = useState<PositionEvent>()
+  const endTracking = useRef<() => void>(() => {})
 
   useEffect(() => {
     mounted.current = true
 
     return () => {
       mounted.current = false
+      endTracking.current()
     }
   }, [])
 
@@ -97,6 +108,7 @@ export function Recorder({
       recording.onerror = () =>
         setError('Recording failed. Check your microphone and try again.')
       recording.onstop = () => {
+        endTracking.current()
         release(stream)
 
         if (!mounted.current) return
@@ -113,14 +125,52 @@ export function Recorder({
     }
   }
 
+  async function startFollowing(selected: MemorizationPassage) {
+    const session = startRecitation(engine, selected)
+    const prepared = prepareMicrophone()
+    const unsubscribe = session.subscribe((event) => {
+      if (event.type === 'position') setPosition(event)
+    })
+
+    endTracking.current = () => {
+      endTracking.current = () => {}
+      unsubscribe()
+      session.dispose()
+      prepared.release()
+    }
+
+    const stream = await prepared.stream
+
+    if (!mounted.current) return
+
+    await engine.listen(session, {
+      prepared,
+      onError: () => {
+        if (!mounted.current || session.state === 'disposed') return
+
+        setPosition(undefined)
+        setError(
+          'Live tracking stopped. Finish recording to check the full take.',
+        )
+      },
+    })
+
+    // Tilawa stops its tracks if inference fails. Keep the recording alive.
+    capture(stream.clone())
+  }
+
   async function start() {
     setPending(true)
     active(true)
     setError('')
+    setPosition(undefined)
 
     try {
+      if (passage) return await startFollowing(passage)
+
       capture(await navigator.mediaDevices.getUserMedia({ audio: true }))
     } catch {
+      endTracking.current()
       active(false)
       setError(
         'Microphone unavailable. Allow microphone access or import an audio file.',
@@ -133,6 +183,10 @@ export function Recorder({
   return (
     <>
       {error && <p role="alert">{error}</p>}
+
+      {recorder && passage && !error && (
+        <Follow passage={passage} event={position} />
+      )}
 
       {recorder && <Waveform stream={recorder.stream} />}
 

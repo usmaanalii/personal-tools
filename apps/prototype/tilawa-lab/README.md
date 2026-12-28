@@ -1,6 +1,6 @@
 # Tilawa Lab
 
-Compare [Tilawa](https://tilawa.dev/) with what you hear in your own recordings. The lab runs independently of Tarteel, the Hifz Revision Planner and your account. It checks Hafs memorisation after you stop recording. It does not grade tajweed.
+Compare [Tilawa](https://tilawa.dev/) with what you hear in your own recordings. The lab runs independently of Tarteel, the Hifz Revision Planner and your account. Pronunciation checks are on for new recordings and imports in both modes. Review can flag possible vowel, shaddah, madd and other pronunciation mistakes alongside Hafs memorisation mistakes. Existing takes keep their original results.
 
 ## Prepare the browser
 
@@ -11,19 +11,22 @@ From the repository root with Node 24 and dependencies installed, run `pnpm --fi
 
 ## Record or import
 
-1. Choose **Set passage** and leave Al-Ikhlas at 1–4. Choose **Start recording**, allow microphone access and recite. Check that the waveform moves.
-2. Choose **Stop recording**. Review opens after processing. Alternatively, use **Import audio** with a short WAV file.
-3. Try **Free recitation** with the same clip. Check that the identified references match what you recited.
+1. Choose **Set passage** and leave Al-Ikhlas at 1–4. Choose **Start recording**, allow microphone access and recite. The setup controls give way to the Arabic passage. A green highlight follows the most recent word Tilawa recognises. The highlight clears when the tracker loses your place.
+2. Try Al-Fatihah 1–7 to see the passage scroll. The highlight shows position only. Choose **Stop recording** for a separate check of the complete audio.
+3. **Free recitation** and **Import audio** still identify the passage after recording or import. Neither requires you to follow a live highlight.
 
-<img src="screenshots/mic.png" width="300" alt="Recording Al-Ikhlas with a waveform and Stop recording button">
+<img src="screenshots/mic.png" width="300" alt="Following the highlighted word in Al-Ikhlas 112:3 while recording">
 
 ## Review a possible mistake
 
 1. Try another take, skipping the second aayah. Look for an amber underline and a possible omission. Results depend on the audio.
 2. Choose **Replay context** to hear the five seconds leading up to the detection and the audio that follows. Choose **Agree** or **False alarm**. The detection time can be later than the mistake.
-3. For an overlooked error, pause at that point, choose **Mark missed mistake**, select the aayah and save. Remove an accidental mark with **Remove**.
+3. To mark a mistake Tilawa missed, play the recording to that point and tap the aayah number. This pauses playback and saves the mark at the player’s current time.
+4. For a more precise mark, tap a word. Choose **Whole word** or tap an enlarged letter with its vowel. For example, tap قُلْ and choose قُ to record a missed dammah. Repeat the same selection to undo it, or choose **Remove** beside the saved mark.
+5. Reload and open **Review**. The manual marks should remain separate from Tilawa’s flags. If free recitation finds no passage, use **Mark at playback position** instead.
 
 <img src="screenshots/review.png" width="300" alt="A possible omission at 112:2 with replay and judgement controls">
+<img src="screenshots/vowels.png" width="300" alt="Choosing a dammah or sukun on an enlarged letter from the selected word">
 
 ## Compare and clean up
 
@@ -35,6 +38,8 @@ From the repository root with Node 24 and dependencies installed, run `pnpm --fi
 
 ## Evidence and limits
 
-Chromium at 390 × 844 used [Alafasy clips from EveryAyah](https://everyayah.com/data/Alafasy_128kbps/) for 112:1–4 and a second file omitting 112:2. The clean file had no flags. The edited file produced one omitted-word flag at 112:2, word 1. Tilawa still included 112:2 in the tracked passage. Coverage alone cannot establish accuracy. The waveform check used a simulated stream. Repeat with a real microphone and several known errors before relying on the results.
+Chromium at 390 × 844 used [Alafasy clips from EveryAyah](https://everyayah.com/data/Alafasy_128kbps/) for 112:1–4 and a second file omitting 112:2. The edited file triggered one omission flag with pronunciation off. With it on, Tilawa added shaddah and madd flags on the omitted word. Several flags can describe a single mistake. The live check used a simulated stream. Repeat with a real microphone and several known errors before relying on the results.
 
 The lab uses @tilawa/core 3.0.0, ONNX Runtime Web, the bundled [Tanzil](https://tanzil.net/) Uthmani text and IndexedDB. The SDK fetches model weights from Tilawa on first setup. Telemetry is disabled. The scoped service worker caches the lab shell and runtime. The SDK caches model bytes separately. See [notices](../public/tilawa-notices.txt).
+
+Live tracking and recording share a microphone stream. The lab follows the first observed candidate while Tilawa reports a lock inside the chosen range. Review checks the full recorded audio after you stop. Manual marks reflect your own assessment and do not train the model.

@@ -201,11 +201,17 @@ export default function TilawaLab() {
 
         {tab === 'Record' && (
           <section>
-            <h1 className="my-6 font-serif text-4xl">New take</h1>
+            {(!recording || free) && (
+              <h1 className="my-6 font-serif text-4xl">New take</h1>
+            )}
 
             <fieldset
               disabled={!!busy || recording}
-              className="m-0 grid min-w-0 gap-5 border-0 p-0"
+              className={
+                recording && !free
+                  ? 'hidden'
+                  : 'm-0 grid min-w-0 gap-5 border-0 p-0'
+              }
             >
               <div className="grid grid-cols-2 rounded-lg border border-stone-300">
                 {['Set passage', 'Free recitation'].map((label, i) => (
@@ -294,7 +300,14 @@ export default function TilawaLab() {
               disabled={!!busy}
               className="mx-0 mt-6 grid min-w-0 gap-4 border-0 border-t border-solid border-stone-300 px-0 pt-6"
             >
-              {engine && <Recorder finish={review} active={setRecording} />}
+              {engine && (
+                <Recorder
+                  engine={engine}
+                  passage={free ? null : passage}
+                  finish={review}
+                  active={setRecording}
+                />
+              )}
 
               {engine && !recording && (
                 <label className="relative cursor-pointer rounded-lg border border-green-900 py-3 text-center font-semibold focus-within:outline-2">

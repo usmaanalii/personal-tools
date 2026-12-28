@@ -70,6 +70,17 @@ export async function restoreEngine(report: (message: string) => void) {
   return prepareEngine(report)
 }
 
+export function startRecitation(
+  engine: Tilawa,
+  passage: MemorizationPassage | null,
+) {
+  const policy = { pronunciation: true }
+
+  return passage
+    ? engine.startMemorization(passage, policy)
+    : engine.startFreeRecitation(policy)
+}
+
 export async function analyse(
   engine: Tilawa,
   audio: Blob,
@@ -78,9 +89,7 @@ export async function analyse(
   const context = new OfflineAudioContext(1, 1, 16000)
   const decoded = await context.decodeAudioData(await audio.arrayBuffer())
   const samples = decoded.getChannelData(0)
-  const session = passage
-    ? engine.startMemorization(passage)
-    : engine.startFreeRecitation()
+  const session = startRecitation(engine, passage)
   const chunkSize = 4800
   const chunks = Array.from(
     { length: Math.ceil(samples.length / chunkSize) },

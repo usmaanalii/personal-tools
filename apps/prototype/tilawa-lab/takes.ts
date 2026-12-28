@@ -7,6 +7,8 @@ export type SavedTake = Take & {
   readonly missed: readonly {
     readonly id: string
     readonly verse: string
+    readonly word?: number
+    readonly detail?: string
     readonly time: number
   }[]
 }
