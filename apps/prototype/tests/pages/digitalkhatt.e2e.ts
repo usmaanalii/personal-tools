@@ -80,25 +80,27 @@ test('selecting the second word leaves the overlapping edge of the third word un
   expect(await page.screenshot({ clip })).toEqual(before)
 })
 
-test('switching between short and long references keeps the next word stationary at 320px', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 844 })
-  await page.goto('./digitalkhatt/?page=22')
-  await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
-  await page.getByRole('slider').press('Home')
-  const pane = page.getByRole('region', { name: 'Adaptive' })
-  const next = pane.getByRole('button', { name: 'نَرَىٰ', exact: true })
-  await pane.getByRole('button', { name: 'رَّحِيمٞ', exact: true }).click()
-  await expect(page.getByText('2:143:45')).toBeVisible()
-  await next.evaluate((word) => word.scrollIntoView({ block: 'center' }))
-  const before = await next.boundingBox()
+for (const width of [290, 320, 390]) {
+  test(`switching between short and long references keeps the next word stationary at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('./digitalkhatt/?page=22')
+    await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
+    await page.getByRole('slider').press('Home')
+    const pane = page.getByRole('region', { name: 'Adaptive' })
+    const next = pane.getByRole('button', { name: 'نَرَىٰ', exact: true })
+    await pane.getByRole('button', { name: 'رَّحِيمٞ', exact: true }).click()
+    await expect(page.getByText('2:143:45')).toBeVisible()
+    await next.evaluate((word) => word.scrollIntoView({ block: 'center' }))
+    const before = await next.boundingBox()
 
-  await pane.getByRole('button', { name: 'قَدۡ', exact: true }).click()
+    await pane.getByRole('button', { name: 'قَدۡ', exact: true }).click()
 
-  await expect(page.getByText('2:144:1')).toBeVisible()
-  expect(await next.boundingBox()).toEqual(before)
-})
+    await expect(page.getByText('2:144:1')).toBeVisible()
+    expect(await next.boundingBox()).toEqual(before)
+  })
+}
 
 test('Adaptive keeps aayah 6 in the accessible reading order between its last word and the next aayah', async ({
   page,

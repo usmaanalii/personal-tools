@@ -74,17 +74,22 @@ export function DigitalKhattReader({
       className={`${prototypeShellClassName} mx-auto flex h-dvh min-h-96 max-w-xl flex-col gap-2 bg-ui-surface px-3 py-2 font-ui-body text-ui-foreground sm:px-5 sm:[@media(max-height:32rem)]:max-w-4xl`}
     >
       <PrototypeTitleRow>
-        <h1 className="m-0 flex items-center gap-2 font-ui-heading text-2xl font-bold text-ui-primary max-[24rem]:text-xl">
+        <div className="flex h-11 flex-1 items-center gap-2 text-ui-primary">
           <PrototypeLogo name="digitalkhatt" className="size-9" />
-          DigitalKhatt
-        </h1>
 
-        <span
-          role="status"
-          className="text-sm font-bold whitespace-nowrap tabular-nums text-ui-primary max-[24rem]:text-xs"
-        >
-          {selection}
-        </span>
+          <div className="flex flex-1 flex-col justify-center min-[27rem]:flex-row min-[27rem]:items-center min-[27rem]:justify-between">
+            <h1 className="m-0 font-ui-heading text-2xl leading-none font-bold max-[24rem]:text-xl max-[24rem]:leading-none">
+              DigitalKhatt
+            </h1>
+
+            <span
+              role="status"
+              className="text-xs font-bold whitespace-nowrap tabular-nums min-[27rem]:text-sm"
+            >
+              {selection}
+            </span>
+          </div>
+        </div>
       </PrototypeTitleRow>
 
       <div className="flex rounded-full border border-solid border-ui-primary">
