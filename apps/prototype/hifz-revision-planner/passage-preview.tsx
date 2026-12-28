@@ -216,12 +216,11 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
       {!unavailable && page && (
         <div
           ref={sheet}
-          data-practice={Boolean(children)}
           key={page}
           className={
             adaptive
               ? 'book-preview min-h-0 overflow-x-hidden overflow-y-auto'
-              : 'book-preview flex justify-center [--mushaf-available-height:calc(90dvh-5rem)] data-[practice=true]:[--mushaf-available-height:max(19rem,calc(90dvh-12rem))] [&>.mushaf-sheet]:max-w-(--mushaf-width-limit)'
+              : 'book-preview flex h-[90dvh] min-h-0 items-center justify-center [container-type:size] [--mushaf-available-height:100cqh] [&>.mushaf-sheet]:max-w-(--mushaf-width-limit)'
           }
         >
           <MushafPage

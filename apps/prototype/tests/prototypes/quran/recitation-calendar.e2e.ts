@@ -271,8 +271,9 @@ test('opens the page field directly after signing in to enrol a page', async ({
 test('fits the printed passage in both orientations and restores the scrolled form on Escape', async ({
   page,
   baseURL,
+  isMobile,
 }) => {
-  const portrait = { width: 390, height: 600 }
+  const portrait = { width: isMobile ? 350 : 390, height: 600 }
   await page.setViewportSize(portrait)
   await mockGoogleSignIn(
     page,
