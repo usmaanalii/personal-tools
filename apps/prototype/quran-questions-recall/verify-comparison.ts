@@ -90,7 +90,7 @@ export function matchExcerpt(
   return describeSpan(span)
 }
 
-function describeSpan(span: Passage['words']) {
+export function describeSpan(span: Passage['words']) {
   const first = span[0]
   const last = span.at(-1)
 

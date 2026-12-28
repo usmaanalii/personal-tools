@@ -1,6 +1,9 @@
 import type { ComponentProps } from 'react'
 import { ComparisonAnswer } from '../comparison-answer'
-import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
+import {
+  getSavedAnswer,
+  type StudyQuestion,
+} from '@prototype/src/features/study/study-question-client'
 import { StudyAnswerSources, StudyQafEvidence } from '../study-answer-sources'
 import { StudyVisualAnswer } from '@prototype/src/features/study/study-visual-answer'
 import { isQafHistory, SavedAnswerText } from '../qaf-answer'
@@ -12,15 +15,18 @@ const revisionDateFormat = new Intl.DateTimeFormat('en-GB', {
 
 export function QuestionAnswer({
   detail,
+  renderLocation,
   onUpdate,
 }: {
   readonly detail: StudyQuestion
+  readonly renderLocation: ComponentProps<
+    typeof ComparisonAnswer
+  >['renderLocation']
   readonly onUpdate: NonNullable<
     ComponentProps<typeof StudyAnswerSources>['onUpdate']
   >
 }) {
-  const imported =
-    detail.capture_details?.comparison ?? detail.capture_details?.explanation
+  const imported = getSavedAnswer(detail)
 
   return (
     <>
@@ -61,6 +67,7 @@ export function QuestionAnswer({
         <ComparisonAnswer
           key={detail.id}
           comparison={imported}
+          renderLocation={renderLocation}
           support={detail.answer_support}
           onUpdate={onUpdate}
         />

@@ -20,23 +20,37 @@ import {
   getReferencedWords,
   getAayahReference,
 } from '@prototype/src/features/study/study-mushaf-location'
-import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
+import {
+  getSavedAnswer,
+  type StudyQuestion,
+} from '@prototype/src/features/study/study-question-client'
 import { ComparisonAnswer, isDisputed } from '../comparison-answer'
 import {
   getRecallTargets,
   getExplanationTargets,
+  getOccurrenceTargets,
   exposesAnswer,
 } from './recall-targets'
 
 type Questions = readonly StudyQuestion[] | undefined
 type Rate = (questionId: string, sessionId: string) => void
 
-export function getPageExplanations(
+export function getProtectedReferences(
   questions: Questions,
   edition: MushafSource['edition'],
   number: number,
 ) {
   const references = questions?.flatMap((question) => {
+    const occurrences = question.capture_details?.occurrences
+
+    if (
+      occurrences &&
+      question.passages?.some((p) => p.location?.edition === edition)
+    )
+      return occurrences.hits
+        .filter((hit) => hit.page === number)
+        .map((hit) => getAayahReference(hit.start))
+
     const saved = question.capture_details?.explanation
 
     if (
@@ -59,7 +73,7 @@ async function verifyPage(
   number: number,
   reload: boolean,
 ) {
-  const references = getPageExplanations(questions, source.edition, number)
+  const references = getProtectedReferences(questions, source.edition, number)
   const lease = acquirePage(number, source, reload)
 
   try {
@@ -75,12 +89,15 @@ async function verifyPage(
           .map((word) => ({ ...word, page: number }))
         const items =
           questions?.flatMap((question) => {
-            const saved =
-              question.capture_details?.comparison ??
-              question.capture_details?.explanation
+            const saved = getSavedAnswer(question)
             if (!saved) return []
 
             const data = saved.entry.data
+            if ('matches' in data)
+              return data.matches.some((match) => match.ref === reference)
+                ? [{ question, saved }]
+                : []
+
             const refs = 'ref' in data ? [data.ref] : [data.left, data.right]
 
             if (!refs.includes(reference)) return []
@@ -95,6 +112,14 @@ async function verifyPage(
               entry.answer === question.answer &&
               !entry.details.some(isDisputed) &&
               !question.capture_details?.unlinked_references?.length
+
+            if ('hits' in saved)
+              return {
+                question,
+                saved,
+                eligible,
+                ...getOccurrenceTargets(saved, words, reference),
+              }
 
             if ('matches' in saved) {
               const { refs } = await getRecallTargets(
@@ -151,8 +176,11 @@ export function ProtectedPage({
 }) {
   const { number, source } = page
   const needed =
-    getPageExplanations(questions, source?.edition ?? defaultQulEdition, number)
-      .length > 0
+    getProtectedReferences(
+      questions,
+      source?.edition ?? defaultQulEdition,
+      number,
+    ).length > 0
   const [result, setResult] = useState<{
     questions: Questions
     groups: Groups | null
@@ -205,7 +233,20 @@ export function ProtectedPage({
       {groups.map(({ reference, prompts }) => (
         <DialogRoot key={reference}>
           <DialogTrigger asChild>
-            <Button variant="outline">Recall {reference}</Button>
+            <Button
+              variant="outline"
+              ref={(element) => {
+                const target = page.highlightedWords?.find(
+                  (word) =>
+                    getAayahReference(word) === reference &&
+                    covered.includes(word),
+                )
+
+                if (target) page.onWordElement?.(target, element)
+              }}
+            >
+              Recall {reference}
+            </Button>
           </DialogTrigger>
 
           <DialogContent className="grid h-dvh! max-h-dvh! w-full! max-w-5xl grid-rows-[minmax(0,1fr)_auto] overflow-hidden! rounded-none! border-0! **:box-border lg:grid-cols-[36rem_1fr] lg:grid-rows-1">
@@ -260,7 +301,8 @@ function Practice({
 
   const concealed = groups.flatMap((group) =>
     group.prompts.flatMap((prompt) => {
-      if (prompt !== selected || mode === 'covered') return prompt.refs
+      if (prompt.question.id !== selected.question.id || mode === 'covered')
+        return prompt.refs
 
       if (mode === 'reading')
         return prompt.refs.filter((ref) => !prompt.phrase.includes(ref))
@@ -278,7 +320,9 @@ function Practice({
     ? `${positions[0]}–${positions.at(-1)}`
     : positions.join(', ')
   const targets = groups.flatMap((group) => group.prompts)
-  const pending = targets.filter((prompt) => prompt !== selected)
+  const pending = targets.filter(
+    (prompt) => prompt.question.id !== selected.question.id,
+  )
   const words = groups.flatMap((group) => group.words)
 
   function wouldReveal(text: string, protectedPrompts: typeof targets) {

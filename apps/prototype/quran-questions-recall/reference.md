@@ -40,7 +40,11 @@ If you move to search while the library checks your draft, focus stays in search
 
 ### Can ChatGPT save or retrieve a study answer directly?
 
-**Paste a ChatGPT answer** also accepts one [version 2 comparison](test-utils/comparison.json) or [version 2 explanation](test-utils/explanation.json). Use **Import Qaf chats** for a private version 1 or 2 conversation file. Quran Questions & Recall has no live ChatGPT connection. See the [iPhone assessment](#sending-one-answer-from-an-iphone).
+**Paste a ChatGPT answer** also accepts a version 2 [comparison](test-utils/comparison.json), [explanation](test-utils/explanation.json) or [occurrences answer](test-utils/occurrences.json). Use **Import Qaf chats** for a private version 1 or 2 conversation file. Quran Questions & Recall has no live ChatGPT connection. See the [iPhone assessment](#sending-one-answer-from-an-iphone).
+
+For `type: "occurrences"`, supply an Arabic `query`, inclusive `from` and `to` references, `coverage` and a list of `matches` in `data`. Each match needs a `ref` and a consecutive `context` that identifies one occurrence. The reader checks whole words in the selected edition and counts each span once, even when several contexts identify it.
+
+Use `examples` for one or more selected matches. With `complete`, the reader checks every aayah and asks for any missing contexts. An empty list is valid only when the complete search finds nothing. The original JSON, parsed entry and verified contexts stay together in `capture_details.occurrences`. Each passage points to the first word of its match. All links share the question’s review history.
 
 For an explanation set `type` to `explanation`. In `data`, give one aayah in `ref`, consecutive whole words in `phrase` and a `basis` of `wording`, `commentary` or `mnemonic`. Commentary needs a source and a detail citing its number. Keep both recall prompts free of answers. The reader checks quoted wording but cannot recognise every paraphrase.
 

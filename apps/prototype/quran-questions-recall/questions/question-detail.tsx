@@ -8,7 +8,8 @@ import {
 import { StudyQuestionEditor } from '../study-question-editor'
 import { QuestionAnswer } from './question-answer'
 import { QuestionLinks } from './question-links'
-import { QuestionPassages } from './question-passages'
+import { PassageLink, QuestionPassages } from './question-passages'
+import { getStudyPassageWord } from '@prototype/src/features/study/study-mushaf-location'
 import { isQafHistory } from '../qaf-answer'
 import { RemoveQuestion, type useQuestionRemoval } from './question-removal'
 import type { useStudyQuestions } from '@prototype/src/features/study/use-study-questions'
@@ -125,6 +126,21 @@ export function QuestionDetail({
 
       <QuestionAnswer
         detail={detail}
+        renderLocation={(start) => {
+          const passage = detail.passages?.find(
+            (item) => getStudyPassageWord(item) === start,
+          )
+
+          if (!passage) return null
+
+          return (
+            <PassageLink
+              passage={passage}
+              opening={originStatus === 'loading'}
+              openPassage={openPassage}
+            />
+          )
+        }}
         onUpdate={(support) =>
           updateQuestion(detail, { answer_support: support })
         }

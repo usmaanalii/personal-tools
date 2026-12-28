@@ -2,6 +2,8 @@ import { z } from 'zod'
 import {
   comparisonSchema,
   explanationSchema,
+  occurrencesSchema,
+  type Occurrences,
   type Explanation,
   type Comparison,
 } from '../src/features/study/qaf-comparison'
@@ -66,6 +68,9 @@ export function parseCapture(value: unknown) {
   if (value.version === 2 && 'type' in value && value.type === 'explanation')
     return explanationSchema.safeParse(value)
 
+  if (value.version === 2 && 'type' in value && value.type === 'occurrences')
+    return occurrencesSchema.safeParse(value)
+
   if (value.version === 2) return comparisonSchema.safeParse(value)
 
   if ('type' in value) throw new Error('type · Use version 2 for a comparison.')
@@ -107,6 +112,7 @@ export async function getImportId(
     | ImportEntry
     | Comparison
     | Explanation
+    | Occurrences
     | readonly ['Qaf', string, string],
 ) {
   const digest = await crypto.subtle.digest(
