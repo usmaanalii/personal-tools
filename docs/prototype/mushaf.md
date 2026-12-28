@@ -234,6 +234,10 @@ Aayah numbers open the surah name and reference by default. Supply
 It receives the `surah:ayah` reference in `ayah`, the marker text in `text`,
 the `trigger` button and the `keyboard` flag.
 
+Use `onAyahTap` for a short touch or mouse click, as QUL Resource Browser
+does to hide both menus. A touch hold or keyboard activation still opens
+details or calls `onAyahActivate`.
+
 The optional `children` slot layers a background control beneath the lines.
 Set `onRetry` to move focus to a stable surrounding control when requested,
 as in the Mushaf Reader. Page navigation, viewport constraints and word

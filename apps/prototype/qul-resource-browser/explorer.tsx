@@ -129,6 +129,7 @@ function Reader() {
           source={source}
           highlightedAyah={word ? undefined : destination}
           onPageSwipe={goTo}
+          onAyahTap={() => setControlsOpen(false)}
           highlightedWords={word ? [playing ?? word.ref] : undefined}
           onWordActivate={(next) => {
             if (controlsOpen && next.ref === word?.ref) return closeSelection()

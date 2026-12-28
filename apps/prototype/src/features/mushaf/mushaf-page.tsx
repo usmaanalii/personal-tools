@@ -47,6 +47,7 @@ export type MushafAyahActivation = Omit<MushafWordActivation, 'ref'> & {
 }
 
 export type MushafPageProps = {
+  readonly onAyahTap?: (() => void) | undefined
   readonly onAyahActivate?:
     | ((selection: MushafAyahActivation) => void)
     | undefined
@@ -102,6 +103,7 @@ export function MushafPage({
   concealedWord,
   knownWords,
   showKnownHighlights,
+  onAyahTap,
   onAyahActivate,
   onWordActivate,
   onWordElement,
@@ -146,6 +148,7 @@ export function MushafPage({
         knownDescriptionId={knownDescriptionId}
         showKnownHighlights={showKnownHighlights}
         arrowKeyNavigation={arrowKeyNavigation}
+        onAyahTap={onAyahTap}
         onAyahActivate={onAyahActivate}
         onWordActivate={onWordActivate}
         onWordElement={onWordElement}
@@ -176,6 +179,7 @@ function PageContent({
   knownDescriptionId,
   showKnownHighlights,
   arrowKeyNavigation,
+  onAyahTap,
   onAyahActivate,
   onWordActivate,
   onWordElement,
@@ -188,6 +192,7 @@ function PageContent({
   | 'knownWords'
   | 'showKnownHighlights'
   | 'arrowKeyNavigation'
+  | 'onAyahTap'
   | 'onAyahActivate'
   | 'onWordActivate'
   | 'onWordElement'
@@ -332,6 +337,7 @@ function PageContent({
                 showKnownHighlights={showKnownHighlights}
                 tabStop={arrowKeyNavigation ? tabStop : undefined}
                 onWordFocus={arrowKeyNavigation ? setFocusedWord : undefined}
+                onAyahTap={onAyahTap}
                 onAyahActivate={onAyahActivate ?? setSelection}
                 onWordActivate={onWordActivate}
                 onWordElement={onWordElement}
@@ -376,6 +382,7 @@ function PageContent({
 const wordClassName = `${glyphClassName} group-data-[layout=opening]/qul:min-w-[8.5cqi] group-data-[layout=opening]/qul:leading-[8.5cqi] group-data-[layout=opening]/foundation:min-w-[8.5cqi] group-data-[layout=opening]/foundation:min-h-[8.5cqi] text-center`
 
 function AayahMarker({
+  onAyahTap,
   arrowKeyNavigation,
   ayah,
   text,
@@ -388,6 +395,7 @@ function AayahMarker({
   readonly text: string
   readonly glyph: string
   readonly selected: boolean
+  readonly onAyahTap: MushafPageProps['onAyahTap']
   readonly activate: NonNullable<MushafPageProps['onAyahActivate']>
 }) {
   const touch = useRef<{ x: number; y: number } | null>(null)
@@ -395,6 +403,7 @@ function AayahMarker({
 
   const cancelHold = useCallback(() => {
     window.clearTimeout(timer.current)
+    timer.current = undefined
   }, [])
 
   useEffect(() => cancelHold, [cancelHold])
@@ -418,10 +427,15 @@ function AayahMarker({
 
         const trigger = event.currentTarget
         timer.current = window.setTimeout(() => {
+          timer.current = undefined
           activate({ ayah, text, trigger, keyboard: false })
         }, 500)
       }}
-      onPointerUp={cancelHold}
+      onPointerUp={() => {
+        if (timer.current !== undefined) onAyahTap?.()
+
+        cancelHold()
+      }}
       onPointerCancel={cancelHold}
       onPointerLeave={cancelHold}
       onPointerMove={(event) => {
@@ -440,6 +454,7 @@ function AayahMarker({
         const keyboard = event.detail === 0
 
         if (touch.current && !keyboard) return
+        if (!keyboard && onAyahTap) return onAyahTap()
 
         activate({ ayah, text, trigger: event.currentTarget, keyboard })
       }}
@@ -461,6 +476,7 @@ function MushafLineContent({
   showKnownHighlights,
   tabStop,
   onWordFocus,
+  onAyahTap,
   onAyahActivate,
   onWordActivate,
   onWordElement,
@@ -476,6 +492,7 @@ function MushafLineContent({
   readonly showKnownHighlights: MushafPageProps['showKnownHighlights']
   readonly tabStop: WordReference | undefined
   readonly onWordFocus: ((ref: WordReference) => void) | undefined
+  readonly onAyahTap: MushafPageProps['onAyahTap']
   readonly onAyahActivate: NonNullable<MushafPageProps['onAyahActivate']>
   readonly onWordActivate: MushafPageProps['onWordActivate']
   readonly onWordElement: MushafPageProps['onWordElement']
@@ -515,6 +532,7 @@ function MushafLineContent({
             text={text}
             glyph={glyph}
             selected={Boolean(selected)}
+            onAyahTap={onAyahTap}
             activate={onAyahActivate}
           />
         )

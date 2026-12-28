@@ -41,6 +41,47 @@ function openExplorer() {
   return userEvent.setup()
 }
 
+it('hides both bars without opening details on an aayah click', async () => {
+  const user = openExplorer()
+  const marker = await screen.findByRole('button', { name: 'Aayah 1:1' })
+
+  await user.click(marker)
+
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Page menu' })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Resources' })).toBeNull()
+})
+
+it('hides both bars on a short touch of an aayah number without opening details', async () => {
+  const user = openExplorer()
+  const marker = await screen.findByRole('button', { name: 'Aayah 1:1' })
+
+  await user.pointer({ keys: '[TouchA]', target: marker })
+
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Page menu' })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Resources' })).toBeNull()
+})
+
+it('keeps both bars visible after holding an aayah number and closing details', async () => {
+  const user = openExplorer()
+  const marker = await screen.findByRole('button', { name: 'Aayah 1:1' })
+
+  const touch = { pointerType: 'touch', pointerId: 1 }
+
+  fireEvent.pointerDown(marker, touch)
+  const details = await screen.findByRole('dialog', { name: 'Aayah 1:1' })
+  fireEvent.pointerUp(marker, touch)
+  fireEvent.click(marker, { detail: 1 })
+
+  expect(details).toBeVisible()
+
+  await user.keyboard('{Escape}')
+
+  expect(screen.getByRole('button', { name: 'Page menu' })).toBeVisible()
+  expect(screen.getByRole('region', { name: 'Resources' })).toBeVisible()
+})
+
 it('hides both bars on a background click and restores them with Enter', async () => {
   const user = openExplorer()
   const hide = await screen.findByRole('button', { name: 'Hide page controls' })
