@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   DialogRoot,
@@ -25,8 +25,15 @@ import {
 import { containsWord, type AayahRange } from './enrolment'
 import { getAssignedPassage } from './practice-passages'
 import { backButton } from './recitation-styles'
+import type { CurrentMark } from './practice'
 
-export function PassagePreview({ range }: { readonly range: AayahRange }) {
+type PreviewProps = {
+  readonly children?: React.ReactNode
+  readonly range: AayahRange
+  readonly marks?: readonly CurrentMark[]
+}
+
+export function PassagePreview({ range, marks = [], children }: PreviewProps) {
   return (
     <DialogRoot>
       <DialogTrigger
@@ -36,14 +43,50 @@ export function PassagePreview({ range }: { readonly range: AayahRange }) {
         <Icon name="read" /> Preview passage
       </DialogTrigger>
 
-      <DialogContent className="flex h-fit flex-col">
-        <PreviewPages range={range} />
+      <DialogContent className="flex h-fit flex-col bg-book-paper! text-book-ink!">
+        <PreviewPages range={range} marks={marks}>
+          {children}
+        </PreviewPages>
       </DialogContent>
     </DialogRoot>
   )
 }
 
-function PreviewPages({ range }: { readonly range: AayahRange }) {
+function paintPassage(
+  sheet: HTMLElement,
+  words: ReturnType<typeof getReferencedWords>,
+  marks: readonly CurrentMark[],
+) {
+  const highlighted = '[data-highlighted="true"]'
+  const lines = sheet.querySelectorAll<HTMLElement>('[data-centered]')
+
+  for (const line of lines) {
+    const selected = line.querySelectorAll<HTMLElement>(highlighted)
+    const first = selected[0]
+    const last = selected[selected.length - 1]
+
+    if (!first || !last) {
+      line.style.removeProperty('background-image')
+      continue
+    }
+
+    const edge = last.nextElementSibling
+    const end = edge && !edge.hasAttribute('data-highlighted') ? edge : last
+    const bounds = line.getBoundingClientRect()
+    const left = end.getBoundingClientRect().left - bounds.left
+    const right = first.getBoundingClientRect().right - bounds.left
+    line.style.backgroundImage = `linear-gradient(to right,transparent ${left}px,var(--color-book-wash) ${left}px ${right}px,transparent ${right}px)`
+  }
+
+  sheet
+    .querySelectorAll<HTMLElement>('[data-highlighted]')
+    .forEach((element, index) => {
+      const mark = marks.find((item) => item.ref === words[index]?.ref)
+      element.setAttribute('data-mistake', mark?.kind ?? '')
+    })
+}
+
+function PreviewPages({ range, marks = [], children }: PreviewProps) {
   const edition = useReadingEdition()
   const source = useMemo(() => createEditionSource(edition), [edition])
   const client = useAccountQueryClient()
@@ -73,6 +116,24 @@ function PreviewPages({ range }: { readonly range: AayahRange }) {
       (page === pages?.at(-1) &&
         !refs.some((ref) => getAayahReference(ref) === last)))
   const unavailable = isError || unsupported
+  const sheet = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const element = sheet.current
+
+    if (!element || !ready || unavailable) return
+
+    const words = getReferencedWords(loaded)
+    const paint = () => paintPassage(element, words, marks)
+    paint()
+
+    if (typeof ResizeObserver === 'undefined') return
+
+    const observer = new ResizeObserver(paint)
+    observer.observe(element)
+
+    return () => observer.disconnect()
+  }, [loaded, ready, unavailable, marks])
 
   return (
     <>
@@ -120,7 +181,11 @@ function PreviewPages({ range }: { readonly range: AayahRange }) {
       )}
 
       {!unavailable && page && (
-        <div className="flex justify-center [--mushaf-available-height:calc(90dvh-5rem)] [&>.mushaf-sheet]:max-w-(--mushaf-width-limit)">
+        <div
+          ref={sheet}
+          data-practice={Boolean(children)}
+          className="book-preview flex justify-center [--mushaf-available-height:calc(90dvh-5rem)] data-[practice=true]:[--mushaf-available-height:max(19rem,calc(90dvh-12rem))] [&>.mushaf-sheet]:max-w-(--mushaf-width-limit)"
+        >
           <MushafPage
             number={page}
             source={source}
@@ -130,6 +195,8 @@ function PreviewPages({ range }: { readonly range: AayahRange }) {
           />
         </div>
       )}
+
+      {children && <div className="grid gap-2 p-3">{children}</div>}
     </>
   )
 }

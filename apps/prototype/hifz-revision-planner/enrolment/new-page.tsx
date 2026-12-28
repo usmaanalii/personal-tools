@@ -1,4 +1,5 @@
 import { useReadingEdition } from '@prototype/src/app/reading-settings'
+import { formatBookDate } from '../book-date'
 import { Icon } from '@scratch-pages/ui'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
@@ -120,7 +121,10 @@ function Passage({
 
       {range && <PassagePreview range={range} />}
 
-      <p>Memorise today · {submitted?.start_date ?? getToday()}</p>
+      <p>
+        Memorise today ·{' '}
+        {formatBookDate(submitted?.start_date ?? getToday(), 'full')}
+      </p>
 
       {status === 'failed' && (
         <p role="alert">Couldn’t confirm the save. Retry to check your page.</p>

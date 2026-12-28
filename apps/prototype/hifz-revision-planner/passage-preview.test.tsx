@@ -58,7 +58,7 @@ it('retains the whole assignment and one repetition when the preferred edition l
 
   await user.keyboard('{Escape}')
 
-  expect(screen.getByText('1 of 3 repetitions · By 2026-12-21')).toBeVisible()
+  expect(screen.getByText('1 of 3 repetitions · By 21 Dec')).toBeVisible()
 })
 
 it('keeps the edited range when the next page font fails and returns to New page', async () => {

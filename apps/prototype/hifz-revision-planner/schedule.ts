@@ -55,7 +55,7 @@ function getDayOffset(start: string, date: string) {
   return (Date.parse(date) - Date.parse(start)) / 86_400_000
 }
 
-function getNextCycle(start: string, completed: string) {
+export function getNextCycle(start: string, completed: string) {
   const days = getDayOffset(start, completed)
   const cycle = Math.max(0, Math.floor(days / cycleDays) + 1)
 
@@ -82,7 +82,7 @@ function getQualifyingReading(page: BookPage) {
     }, undefined)
 }
 
-function getPlannedGraduation(page: BookPage) {
+export function getPlannedGraduation(page: BookPage) {
   const read = getQualifyingReading(page)
 
   if (!read) return undefined

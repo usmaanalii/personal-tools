@@ -44,6 +44,7 @@ it('defaults to QUL 1405H and reopens page 121 with its 5:77–5:82 range', asyn
   await screen.findByText(/Day 1 · Memorisation/)
   unmount()
   openBook()
+  await user.click(await screen.findByText('This week'))
 
   expect(await screen.findByText(passage)).toBeVisible()
 })
@@ -93,7 +94,8 @@ it('shows both enrolments when the book loads one at a time', async () => {
     }),
   )
 
-  openBook()
+  const { user } = openBook()
+  await user.click(await screen.findByText('This week'))
 
   expect(await screen.findByRole('button', { name: 'Page 2' })).toBeVisible()
   expect(screen.getByRole('button', { name: 'Page 3' })).toBeVisible()
@@ -181,6 +183,9 @@ it('keeps the local Day 1 date when a QUL page saved in Tokyo reopens in Los Ang
   await user.type(screen.getByRole('spinbutton', { name: 'Page' }), '2')
 
   expect(await screen.findByText('Page 2 · 2:1–2:5')).toBeVisible()
+  expect(
+    screen.getByText('Memorise today · Friday 25 December 2026'),
+  ).toBeVisible()
   expect(screen.getByLabelText('First aayah')).toHaveValue('2:1')
   expect(screen.getByLabelText('Last aayah')).toHaveValue('2:5')
 
@@ -201,10 +206,13 @@ it('keeps the local Day 1 date when a QUL page saved in Tokyo reopens in Los Ang
   unmount()
   vi.stubEnv('TZ', 'America/Los_Angeles')
   openBook()
+  await user.click(await screen.findByText('This week'))
 
   expect(new Date().getDate()).toBe(24)
   expect(await screen.findByText('Page 2 · 2:1–2:5')).toBeVisible()
-  expect(screen.getByText('Day 1 · Memorisation · 2026-12-25')).toBeVisible()
+  expect(
+    screen.getByText('Day 1 · Memorisation · Friday 25 December 2026'),
+  ).toBeVisible()
 })
 
 it('retries the edited passage with its original Start today date after midnight', async () => {

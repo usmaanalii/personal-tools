@@ -56,7 +56,7 @@ it('restores both dated completions with their counts and shows Wednesday as nex
   expect(
     screen.getByRole('button', { name: 'Page 2', pressed: true }),
   ).toHaveFocus()
-  expect(screen.getByText(`Next due · ${today}`)).toBeVisible()
+  expect(screen.getByText('Next due · 22 Dec')).toBeVisible()
 
   const due = within(
     screen.getByRole('form', { name: new RegExp(`scheduled ${today}`) }),
@@ -72,8 +72,9 @@ it('restores both dated completions with their counts and shows Wednesday as nex
 
   unmount()
   openBook()
+  await user.click(await screen.findByText('This week'))
 
-  expect(await screen.findByText('Next due · 2026-12-23')).toBeVisible()
+  expect(await screen.findByText('Next due · 23 Dec')).toBeVisible()
 
   const days = screen.getAllByRole('cell')
 
@@ -110,15 +111,16 @@ it('distinguishes the same passage started twice by its memorisation date in the
   const earlier = buildBookPage()
   server.use(http.get(endpoint, () => bookResponse([recent, earlier])))
 
-  openBook()
+  const { user } = openBook()
+  await user.click(await screen.findByText('This week'))
 
   const today = await screen.findAllByRole('form', {
     name: /scheduled 2026-12-22/,
   })
 
   expect(today).toHaveLength(2)
-  expect(today[0]).toHaveTextContent(`Started ${recent.start_date}`)
-  expect(today[1]).toHaveTextContent(`Started ${earlier.start_date}`)
+  expect(today[0]).toHaveTextContent('Started Monday 21 December 2026')
+  expect(today[1]).toHaveTextContent('Started Sunday 20 December 2026')
   expect(
     screen.getByRole('button', {
       name: /Page 2, .*started 2026-12-21/,
@@ -191,11 +193,13 @@ it('restores the ledger and focuses Today after retrying the history load', asyn
 
   await user.click(screen.getByRole('button', { name: 'Retry' }))
 
+  await screen.findByText('This week')
+  expect(screen.getByRole('heading', { name: 'Today' })).toHaveFocus()
+  await user.click(screen.getByText('This week'))
   expect(await screen.findByText('Completed · 1 mistake')).toBeVisible()
   expect(
     screen.getByRole('form', { name: /scheduled 2026-12-22/ }),
   ).toBeVisible()
-  expect(screen.getByRole('heading', { name: 'Today' })).toHaveFocus()
 })
 
 it('keeps focus on the page menu when the book loads after a retry', async () => {

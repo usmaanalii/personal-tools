@@ -9,6 +9,7 @@ import {
   mockPageFontAndGetRegistry,
 } from '@prototype/src/features/mushaf/mushaf.test-data'
 import pageTwo from '@prototype/public/qul-1405h/p2.json'
+import secondEditionPage from '@prototype/public/qul/p2.json'
 
 export const backend = 'https://book.example.test'
 export const endpoint = `${backend}/rest/v1/prototype_hifz_pages`
@@ -55,6 +56,9 @@ export function openBook(
 
   server.use(
     http.get(getQulAssetUrl('p2.json'), () => HttpResponse.json(pageTwo)),
+    http.get(getQulAssetUrl('p2.json', 'qul'), () =>
+      HttpResponse.json(secondEditionPage),
+    ),
   )
 
   function signedInBook(id: string, token: string) {

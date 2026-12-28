@@ -1,5 +1,6 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { ScreenshotReview } from './screenshot-review'
+import { MarkedAayah } from './marked-aayah'
 import { containsWord, type Entry, type CompletedEntry } from './enrolment'
 import {
   currentMark,
@@ -10,7 +11,7 @@ import {
   weights,
 } from './practice'
 import { categories } from './recognition'
-import { backButton, field } from './recitation-styles'
+import { backButton, field, primaryButton } from './recitation-styles'
 
 function getAayah(mark: CurrentMark) {
   return mark.ref.slice(0, mark.ref.lastIndexOf(':'))
@@ -33,10 +34,12 @@ function HistoryOptions() {
 }
 
 function MarkList({
+  edition,
   marks,
   onChange,
 }: {
   readonly marks: CurrentMark[]
+  readonly edition: Entry['edition']
   readonly onChange: (marks: CurrentMark[]) => void
 }) {
   const sorted = sortMarks(marks)
@@ -55,74 +58,79 @@ function MarkList({
         key={aayah}
         className="w-full border-0 border-t border-solid border-book-rule pt-2"
       >
-        <h4 className="m-0 font-book-slab">
+        <h4 className="sr-only">
           {aayah} · {mistakes} {mistakes === 1 ? 'event' : 'events'}
         </h4>
 
         {words.map((mark, index) => (
-          <div
-            key={mark.ref}
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 [&_select]:min-h-11"
-          >
-            <span className="font-book-mono">{mark.ref}</span>
+          <div key={mark.ref}>
+            <MarkedAayah edition={edition} mark={mark} />
 
-            <select
-              aria-label={`Mark ${mark.ref}`}
-              value={mark.kind}
-              onChange={(event) =>
-                replace(mark, {
-                  ...mark,
-                  kind: currentMark.shape.kind.parse(event.target.value),
-                })
-              }
-            >
-              <MarkOptions />
-            </select>
+            <details>
+              <summary className="cursor-pointer py-3 text-sm text-book-mark">
+                Edit mark {mark.ref}
+              </summary>
 
-            <select
-              aria-label={`History ${mark.ref}`}
-              value={mark.history ?? ''}
-              onChange={(event) =>
-                replace(mark, {
-                  ...mark,
-                  history: currentMark.shape.history.parse(
-                    event.target.value || undefined,
-                  ),
-                })
-              }
-            >
-              <HistoryOptions />
-            </select>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 [&_select]:min-h-11">
+                <select
+                  aria-label={`Mark ${mark.ref}`}
+                  value={mark.kind}
+                  onChange={(event) =>
+                    replace(mark, {
+                      ...mark,
+                      kind: currentMark.shape.kind.parse(event.target.value),
+                    })
+                  }
+                >
+                  <MarkOptions />
+                </select>
 
-            {index > 0 && (
-              <select
-                aria-label={`Grouping ${mark.ref}`}
-                value={mark.grouping ?? ''}
-                onChange={(event) =>
-                  replace(mark, {
-                    ...mark,
-                    grouping: currentMark.shape.grouping.parse(
-                      event.target.value || undefined,
-                    ),
-                  })
-                }
-              >
-                <option value="">Automatic</option>
+                <select
+                  aria-label={`History ${mark.ref}`}
+                  value={mark.history ?? ''}
+                  onChange={(event) =>
+                    replace(mark, {
+                      ...mark,
+                      history: currentMark.shape.history.parse(
+                        event.target.value || undefined,
+                      ),
+                    })
+                  }
+                >
+                  <HistoryOptions />
+                </select>
 
-                {grouping.options.map((choice) => (
-                  <option key={choice}>{choice}</option>
-                ))}
-              </select>
-            )}
+                {index > 0 && (
+                  <select
+                    aria-label={`Grouping ${mark.ref}`}
+                    value={mark.grouping ?? ''}
+                    onChange={(event) =>
+                      replace(mark, {
+                        ...mark,
+                        grouping: currentMark.shape.grouping.parse(
+                          event.target.value || undefined,
+                        ),
+                      })
+                    }
+                  >
+                    <option value="">Automatic</option>
 
-            <button
-              className={backButton}
-              aria-label={`Remove ${mark.ref}`}
-              type="button"
-              onClick={() => replace(mark)}
-            >
-              Remove
-            </button>
+                    {grouping.options.map((choice) => (
+                      <option key={choice}>{choice}</option>
+                    ))}
+                  </select>
+                )}
+
+                <button
+                  className={backButton}
+                  aria-label={`Remove ${mark.ref}`}
+                  type="button"
+                  onClick={() => replace(mark)}
+                >
+                  Remove
+                </button>
+              </div>
+            </details>
           </div>
         ))}
       </section>
@@ -149,6 +157,12 @@ export function ReadingForm({
   ) => void
 }) {
   const [marks, setMarks] = useState<CurrentMark[]>()
+  const [mode, setMode] = useState(
+    record.edition === 'qul-1405h' ? 'start' : 'manual',
+  )
+  const [reviewed, setReviewed] = useState(false)
+  const start = useRef<HTMLButtonElement>(null)
+  const picker = useRef<HTMLInputElement>(null)
   const [reviewId, setReviewId] = useState(0)
   const [checking, setChecking] = useState(false)
   const [word, setWord] = useState('')
@@ -158,7 +172,9 @@ export function ReadingForm({
   const result = scoreMarks(marks ?? [])
   const switching = useRef(false)
 
-  function cancel() {
+  function cancel(next = 'manual') {
+    setMode(next)
+    setReviewed(false)
     setChecking(false)
     setMarks(undefined)
     setWord('')
@@ -170,9 +186,14 @@ export function ReadingForm({
     if (!switching.current) return
 
     switching.current = false
+    if (mode === 'start') return start.current?.focus()
+    if (mode === 'upload') return picker.current?.focus()
+
     const input = marks ? reference : manual
     input.current?.focus()
-  }, [marks])
+  }, [marks, mode])
+
+  const ready = mode === 'manual' || reviewed
 
   return (
     <form
@@ -181,7 +202,7 @@ export function ReadingForm({
       onSubmit={(event) => {
         event.preventDefault()
 
-        if (checking || disabled) return
+        if (checking || disabled || !ready) return
 
         const form = event.currentTarget
         const fields = new FormData(form)
@@ -216,7 +237,23 @@ export function ReadingForm({
     >
       {children}
 
-      {!marks && (
+      {mode === 'start' && (
+        <button
+          ref={start}
+          type="button"
+          className={`${primaryButton} w-full`}
+          disabled={disabled}
+          onClick={() => {
+            switching.current = true
+            setMode('upload')
+            setMarks([])
+          }}
+        >
+          Add screenshot
+        </button>
+      )}
+
+      {!marks && mode === 'manual' && (
         <div className="flex items-end gap-3">
           <label className={field}>
             Mistakes
@@ -236,7 +273,7 @@ export function ReadingForm({
         </div>
       )}
 
-      {!marks && (
+      {!marks && mode === 'manual' && (
         <button
           className={backButton}
           disabled={disabled}
@@ -250,82 +287,104 @@ export function ReadingForm({
         </button>
       )}
 
+      {mode === 'manual' && record.edition === 'qul-1405h' && !marks && (
+        <button
+          type="button"
+          className={backButton}
+          disabled={disabled}
+          onClick={() => cancel('start')}
+        >
+          Back to screenshot
+        </button>
+      )}
+
       {marks && (
         <fieldset
           className="m-0 flex min-w-0 w-full flex-wrap items-end gap-3 border-0 p-0 [&_:is(input,button,select)]:scroll-mt-[34dvh]"
           disabled={disabled}
         >
-          <legend>Enter each marked word as surah:aayah:word.</legend>
+          <legend className="font-book-slab font-bold">
+            {mode === 'upload'
+              ? 'Review reading'
+              : 'Enter each marked word as surah:aayah:word.'}
+          </legend>
 
-          {record.edition === 'qul-1405h' && (
+          {mode === 'upload' && (
             <ScreenshotReview
+              picker={picker}
               key={reviewId}
               record={record}
               onChecking={setChecking}
-              onMarks={setMarks}
-              onCancel={cancel}
-            />
-          )}
-
-          {checking && (
-            <button
-              className={backButton}
-              type="button"
-              onClick={() => {
-                setReviewId((id) => id + 1)
-                setChecking(false)
-                reference.current?.focus()
+              onMarks={(detected) => {
+                setReviewed(true)
+                setMarks(detected)
               }}
-            >
-              Skip check and enter words
-            </button>
-          )}
-
-          <label className={field}>
-            Word reference
-            <input
-              ref={reference}
-              aria-invalid={invalid}
-              className="w-32"
-              value={word}
-              onChange={(event) => {
-                setWord(event.target.value)
+              onReset={() => {
+                setReviewed(false)
+                setMarks([])
+                setWord('')
                 setInvalid(false)
               }}
-              placeholder="2:2:1"
+              onCancel={() => cancel('start')}
             />
-          </label>
+          )}
 
-          <label className={field}>
-            Mark
-            <select className="ui-field-size" name="kind">
-              <MarkOptions />
-            </select>
-          </label>
+          {ready && (
+            <details open={mode === 'manual'} className="w-full">
+              <summary className="cursor-pointer py-3">
+                Add a word manually
+              </summary>
 
-          <label className={field}>
-            History
-            <select className="ui-field-size" name="history">
-              <HistoryOptions />
-            </select>
-          </label>
+              <div className="flex flex-wrap items-end gap-3">
+                <label className={field}>
+                  Word reference
+                  <input
+                    ref={reference}
+                    aria-invalid={invalid}
+                    className="w-32"
+                    value={word}
+                    onChange={(event) => {
+                      setWord(event.target.value)
+                      setInvalid(false)
+                    }}
+                    placeholder="2:2:1"
+                  />
+                </label>
 
-          <button
-            className={backButton}
-            type="submit"
-            disabled={!word || checking}
-          >
-            Add mark
-          </button>
+                <label className={field}>
+                  Mark
+                  <select className="ui-field-size" name="kind">
+                    <MarkOptions />
+                  </select>
+                </label>
 
-          {invalid && (
-            <p role="alert" className="m-0 w-full text-book-mark">
-              Enter a word in {record.first_aayah.join(':')}–
-              {record.last_aayah.join(':')} using surah:aayah:word.
-            </p>
+                <label className={field}>
+                  History
+                  <select className="ui-field-size" name="history">
+                    <HistoryOptions />
+                  </select>
+                </label>
+
+                <button
+                  className={backButton}
+                  type="submit"
+                  disabled={!word || checking}
+                >
+                  Add mark
+                </button>
+
+                {invalid && (
+                  <p role="alert" className="m-0 w-full text-book-mark">
+                    Enter a word in {record.first_aayah.join(':')}–
+                    {record.last_aayah.join(':')} using surah:aayah:word.
+                  </p>
+                )}
+              </div>
+            </details>
           )}
 
           <MarkList
+            edition={record.edition}
             marks={marks}
             onChange={(next) => {
               setMarks(next)
@@ -334,15 +393,17 @@ export function ReadingForm({
             }}
           />
 
-          <strong className="w-full" aria-live="polite">
-            Count {result.mistakes} · Score {result.score}
-          </strong>
+          {ready && (
+            <strong className="w-full" aria-live="polite">
+              Count {result.mistakes} · Score {result.score}
+            </strong>
+          )}
 
-          <button className={backButton} type="button" onClick={cancel}>
-            Manual count
+          <button className={backButton} type="button" onClick={() => cancel()}>
+            {mode === 'upload' ? 'Can’t use a screenshot?' : 'Manual count'}
           </button>
 
-          {!word && !checking && submit}
+          {ready && !word && !checking && submit}
         </fieldset>
       )}
     </form>

@@ -3,6 +3,7 @@ import { PassageHistory } from '../passage-history'
 import {
   type BookPage,
   describePage,
+  getCompletion,
   hasRepeatedPassage,
   pageKey,
 } from '../enrolment'
@@ -20,7 +21,14 @@ import {
   getNextDue,
   getRecitationStatus,
 } from '../recitations'
-import { buildPageSchedule, getCalendarDate, getToday } from '../schedule'
+import {
+  buildPageSchedule,
+  getCalendarDate,
+  getToday,
+  getNextCycle,
+} from '../schedule'
+import { SurahRows } from './surah-rows'
+import { formatBookDate } from '../book-date'
 
 function getMonday(date: string) {
   return getCalendarDate(date, -((new Date(date).getUTCDay() + 6) % 7))
@@ -72,6 +80,9 @@ export function WeeklyCalendar({
     })
     .filter(({ days }) => days.some(Boolean))
   const dates = [...new Set(pages.map((record) => record.start_date))]
+  const cycle =
+    selected.cycleStart &&
+    getNextCycle(selected.cycleStart, getCalendarDate(monday, -1))
 
   function rowLabel(record: BookPage) {
     const label = `Page ${record.page}`
@@ -109,7 +120,51 @@ export function WeeklyCalendar({
   }, [save.isSuccess])
 
   return (
-    <>
+    <details
+      open={focusRow}
+      className="my-3 border-0 border-t border-solid border-book-rule"
+    >
+      <summary className="cursor-pointer py-4 font-book-slab font-bold">
+        <span>This week</span>
+
+        <span className="float-end font-sans text-sm text-book-muted">
+          {formatBookDate(monday)} –{' '}
+          {formatBookDate(getCalendarDate(monday, 6))}
+        </span>
+      </summary>
+
+      <dl className="m-0">
+        {week.map((date, index) => {
+          const scheduled = visible.filter(
+            ({ days }) => days[index]?.activity === 'Recite',
+          )
+          const remaining = scheduled
+            .filter(({ record }) => !getCompletion(record, date))
+            .map(({ record }) => record.page)
+            .sort((a, b) => a - b)
+          const label = remaining.length === 1 ? 'Page' : 'Pages'
+          const status = scheduled.length ? 'All read' : 'Rest'
+
+          return (
+            <div
+              key={date}
+              className="flex items-baseline justify-between gap-3 border-0 border-t border-solid border-book-rule py-3 aria-[current=date]:text-book-mark"
+              aria-current={date === today ? 'date' : undefined}
+            >
+              <dt className="shrink-0 font-bold">
+                {formatBookDate(date, 'weekday')}
+              </dt>
+
+              <dd className="m-0 text-end">
+                {date === cycle && 'New cycle · '}
+
+                {remaining.length ? `${label} ${remaining.join(', ')}` : status}
+              </dd>
+            </div>
+          )
+        })}
+      </dl>
+
       {dates.length > 1 && (
         <label className="mt-3 grid w-fit gap-1">
           Memorisation date
@@ -127,7 +182,9 @@ export function WeeklyCalendar({
             }}
           >
             {dates.map((day) => (
-              <option key={day}>{day}</option>
+              <option key={day} value={day}>
+                {formatBookDate(day, 'full')}
+              </option>
             ))}
           </select>
         </label>
@@ -171,14 +228,14 @@ export function WeeklyCalendar({
                   className="aria-[current=date]:bg-book-wash"
                   aria-current={day === today ? 'date' : undefined}
                 >
-                  <time dateTime={day}>{day.slice(5)}</time>
+                  <time dateTime={day}>{formatBookDate(day)}</time>
                 </th>
               ))}
             </tr>
           </thead>
 
-          <tbody>
-            {visible.map(({ record, days }) => (
+          <SurahRows rows={visible} columns={week.length + 1}>
+            {({ record, days }) => (
               <tr key={pageKey(record)}>
                 <th scope="row">
                   <button
@@ -217,8 +274,8 @@ export function WeeklyCalendar({
                   )
                 })}
               </tr>
-            ))}
-          </tbody>
+            )}
+          </SurahRows>
         </table>
       </section>
 
@@ -226,13 +283,13 @@ export function WeeklyCalendar({
         <h3 className={subheading}>{describePage(selected)}</h3>
 
         <p className={`${meta} text-balance`}>
-          Day 1 · Memorisation · {selected.start_date}
+          Day 1 · Memorisation · {formatBookDate(selected.start_date, 'full')}
         </p>
 
-        {due && <p className={meta}>Next due · {due.date}</p>}
+        {due && <p className={meta}>Next due · {formatBookDate(due.date)}</p>}
 
         <PassageHistory page={selected} />
       </section>
-    </>
+    </details>
   )
 }

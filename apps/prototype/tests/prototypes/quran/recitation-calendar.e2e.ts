@@ -70,6 +70,16 @@ test('fits the printed passage in both orientations and restores the scrolled fo
     preview.getByRole('region', { name: 'Page 291' }),
   ).toBeInViewport({ ratio: 1 })
 
+  const highlighted = preview.locator('[data-highlighted=true]').first()
+  await expect(highlighted).toHaveCSS('color', 'rgb(18, 38, 69)')
+  await expect(highlighted).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(
+    preview
+      .locator('[data-centered]')
+      .filter({ has: page.locator('[data-highlighted=true]') })
+      .first(),
+  ).toHaveCSS('background-image', /linear-gradient/)
+
   await page.setViewportSize({ width: 600, height: 390 })
   const next = preview.getByRole('button', { name: 'Next page' })
   await expectNextOnLeft(
@@ -105,9 +115,10 @@ test('places stage 1–1 under 1 November for a 25 October start', async ({
   )
 
   await openSignedInBook(page)
+  await page.getByText('This week', { exact: true }).click()
   await page.getByRole('button', { name: 'Next week' }).click()
 
-  const header = page.getByRole('columnheader', { name: '11-01' })
+  const header = page.getByRole('columnheader', { name: '1 Nov' })
   const stage = page.getByRole('cell', { name: '1–1 begins · Rest' })
   await stage.scrollIntoViewIfNeeded()
 
@@ -160,9 +171,10 @@ test('shows the 22 December completion in both views after reloading in Tokyo', 
     page.viewportSize()?.width,
   )
 
+  await page.getByText('This week', { exact: true }).click()
   const calendar = page.getByRole('region', { name: 'Weekly calendar' })
   const row = calendar.getByRole('button', { name: 'Page 2', pressed: true })
-  const header = calendar.getByRole('columnheader', { name: '12-21' })
+  const header = calendar.getByRole('columnheader', { name: '21 Dec' })
   const column = await header.evaluate(
     (cell: HTMLTableCellElement) => cell.cellIndex,
   )
@@ -171,7 +183,7 @@ test('shows the 22 December completion in both views after reloading in Tokyo', 
     calendar.getByRole('cell', { name: 'Overdue' }),
   ).toHaveJSProperty('cellIndex', column)
   await expect(
-    calendar.getByRole('columnheader', { name: '12-22' }),
+    calendar.getByRole('columnheader', { name: '22 Dec' }),
   ).toHaveAttribute('aria-current', 'date')
   await expect(
     calendar.getByRole('cell', { name: 'Due today' }),
@@ -196,14 +208,18 @@ test('shows the 22 December completion in both views after reloading in Tokyo', 
   })
 
   await page.reload()
+  await page.getByText('This week', { exact: true }).click()
 
   await expect(
-    calendar.getByRole('columnheader', { name: '12-23' }),
+    calendar.getByRole('columnheader', { name: '23 Dec' }),
   ).toHaveAttribute('aria-current', 'date')
   await expect(completed).toHaveJSProperty('cellIndex', column)
-  await expect(completed).toHaveText(/2026-12-22/)
+  await expect(completed).toHaveText(/22 Dec/)
 
-  await page.getByRole('button', { name: 'Progression' }).press('Enter')
+  await page
+    .getByRole('button', { name: /All pages.*Progression/ })
+    .press('Enter')
+  await page.getByText('All stages').press('Enter')
 
   if (!isMobile) await page.setViewportSize({ width: 667, height: 375 })
 
@@ -232,7 +248,7 @@ test('shows the 22 December completion in both views after reloading in Tokyo', 
   const details = page.getByRole('dialog')
 
   await expect(
-    details.getByRole('row', { name: /2026-12-21.*Completed.*2026-12-22/ }),
+    details.getByRole('row', { name: /21 Dec.*Completed.*22 Dec/ }),
   ).toBeVisible()
 
   await page.keyboard.press('Tab')
@@ -275,6 +291,7 @@ test('returns focus and scroll position to the passage after scrolling through m
   )
 
   await openSignedInBook(page)
+  await page.getByText('This week', { exact: true }).click()
   const trigger = page.getByRole('button', { name: 'Mistake history' })
   await trigger.focus()
   await page.evaluate(() => document.fonts.ready)
@@ -283,7 +300,9 @@ test('returns focus and scroll position to the passage after scrolling through m
 
   await trigger.press('Enter')
   const history = page.getByRole('dialog', { name: 'Mistake history' })
-  await history.getByText('Scheduled 2026-12-21').scrollIntoViewIfNeeded()
+  await history
+    .getByText('Scheduled Monday 21 December 2026')
+    .scrollIntoViewIfNeeded()
 
   expect(await history.evaluate((node) => node.scrollTop)).toBeGreaterThan(0)
   expect(
@@ -385,7 +404,7 @@ test('keeps a local screenshot visible at the last mark and clears it on cancel 
   if (viewport) await page.setViewportSize(viewport)
 
   await openSignedInBook(page)
-  await page.getByRole('button', { name: 'Mark words' }).click()
+  await page.getByRole('button', { name: 'Add screenshot' }).click()
   const file = { name: 'synthetic.png', mimeType: 'image/png', buffer }
   const picker = page.getByLabel('Screenshot', { exact: true })
   await picker.setInputFiles(file)
@@ -393,10 +412,16 @@ test('keeps a local screenshot visible at the last mark and clears it on cancel 
   await expect(page.getByText(/Page number unclear/)).toBeVisible()
   await page.getByRole('button', { name: 'Use page 291' }).click()
   await expect(page.getByText('Count 8 · Score 8')).toBeVisible()
-  await expect(page.getByLabel('Mark 17:92:8')).toHaveValue('Peek')
-  await expect(page.getByText('17:92 · 2 events')).toBeVisible()
+  await page.getByText('Edit mark 17:92:8').click()
+  await expect(page.getByLabel('Mark 17:92:8', { exact: true })).toHaveValue(
+    'Peek',
+  )
+  await expect(
+    page.getByRole('button', { name: /Full aayah 92.*Peek/ }),
+  ).toBeVisible()
   const preview = page.getByRole('img', { name: 'Screenshot preview' })
-  const last = page.getByLabel('Mark 17:95:5')
+  await page.getByText('Edit mark 17:95:5').click()
+  const last = page.getByLabel('Mark 17:95:5', { exact: true })
   await last.focus()
 
   await expect(last).toBeInViewport()
@@ -415,9 +440,11 @@ test('keeps a local screenshot visible at the last mark and clears it on cancel 
   await page.getByRole('button', { name: 'Cancel review' }).click()
 
   await expect(preview).toHaveCount(0)
-  await expect(page.getByLabel(/Mistakes for/)).toBeFocused()
+  await expect(
+    page.getByRole('button', { name: 'Add screenshot' }),
+  ).toBeFocused()
 
-  await page.getByRole('button', { name: 'Mark words' }).click()
+  await page.getByRole('button', { name: 'Add screenshot' }).click()
   await picker.setInputFiles(file)
   await expect(preview).toBeVisible()
   await picker.setInputFiles({
@@ -431,7 +458,7 @@ test('keeps a local screenshot visible at the last mark and clears it on cancel 
 
   await picker.setInputFiles(file)
   await expect(preview).toBeVisible()
-  await page.getByRole('button', { name: 'Progression' }).click()
+  await page.getByRole('button', { name: /All pages.*Progression/ }).click()
   await page.getByRole('button', { name: 'Today', exact: true }).click()
 
   await expect(preview).toHaveCount(0)
@@ -460,7 +487,7 @@ test('rejects a mismatched screenshot, sends only the manual reading and clears 
   })
 
   await openSignedInBook(page)
-  await page.getByRole('button', { name: 'Mark words' }).click()
+  await page.getByRole('button', { name: 'Add screenshot' }).click()
   const screenshot = page.getByLabel('Screenshot', { exact: true })
   const encoded = await page.evaluate(() => {
     const canvas = document.createElement('canvas')
@@ -491,6 +518,8 @@ test('rejects a mismatched screenshot, sends only the manual reading and clears 
   const preview = page.getByRole('img', { name: 'Screenshot preview' })
   await expect(preview).toBeVisible()
 
+  await page.getByText('Can’t use a screenshot?').click()
+  await page.getByText('Mark words').click()
   await page.getByLabel('Word reference').fill('2:2:1')
   await page.getByRole('button', { name: 'Add mark' }).click()
 

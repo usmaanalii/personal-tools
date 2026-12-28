@@ -12,6 +12,8 @@ const unclear =
   'Page number unclear. Check the image before using the scheduled page.'
 
 export function ScreenshotReview({
+  picker,
+  onReset,
   record,
   onChecking,
   onMarks,
@@ -20,6 +22,8 @@ export function ScreenshotReview({
   readonly record: Entry
   readonly onChecking: (checking: boolean) => void
   readonly onMarks: (marks: Mark[]) => void
+  readonly picker: React.RefObject<HTMLInputElement | null>
+  readonly onReset: () => void
   readonly onCancel: () => void
 }) {
   const preview = useRef<HTMLCanvasElement>(null)
@@ -90,7 +94,7 @@ export function ScreenshotReview({
     setAligning(false)
     onChecking(true)
     setMessage('Checking screenshot…')
-    onMarks([])
+    onReset()
 
     try {
       checkPage(canvas, await createImageBitmap(file), id)
@@ -145,6 +149,7 @@ export function ScreenshotReview({
         <label className="block font-book-slab font-bold">
           Screenshot
           <input
+            ref={picker}
             type="file"
             accept="image/png,image/jpeg"
             className="block w-full min-h-11 file:min-h-11"

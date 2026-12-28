@@ -16,15 +16,19 @@ Use **Next week** and **Previous week** to follow a passage. Recite daily on day
 
 With a ten-day revision cycle, the first reading you complete in 1–9 qualifies the passage for the next cycle. Every qualifying passage graduates together on the next cycle start. For example, if a cycle starts on 20 December, a reading completed on 29 December qualifies for 30 December. A reading completed on 30 December qualifies for 9 January. The actual completion date determines eligibility, even for a late reading.
 
-Until graduation, the ten days of 1–9 repeat as needed. Without a cycle, the original 1–9 reading still graduates the passage immediately. Find the passage and its history under **Progression → Graduated**. Missed readings and outstanding practice stay in **Today**.
+Until graduation, the ten days of 1–9 repeat as needed. Without a cycle, the original 1–9 reading still graduates the passage immediately. Find the passage and its history under **All pages → Graduated**. Missed readings and outstanding practice stay in **Today**.
 
-**Recitations** lists every reading due today or overdue, even on a rest day. If you miss Monday, Tuesday shows both readings for the same passage. Completing either one leaves Wednesday’s schedule unchanged.
+**To recite** lists every reading due today or overdue, even on a rest day. If you miss Monday, Tuesday shows both readings for the same passage. Completing either one leaves Wednesday’s schedule unchanged. Expand **This week** for daily page lists and the calendar. **All pages** groups passages by their opening surah and sorts them by page. Open **All stages** for the progression grid.
+
+For QUL 1405H, choose **Add screenshot** and review the suggested marks on your device. Tap an Arabic excerpt to see the full aayah from the saved edition. When the text cannot be matched, the reference remains visible. For manual entry, choose **Can’t use a screenshot?**. Other editions open with manual entry.
 
 Enter a mistake count or leave it blank for zero, then choose **Complete**. The calendar shows the count and local completion date under the original scheduled date. It returns to the saved passage unless you’ve moved to another control. If you select a different page while saving, that page stays selected.
 
 If the save fails, **Retry save** keeps the count you entered. If the first request already succeeded, the ledger shows the count saved by that request. If you move focus to the page menu while the book reloads or saves an entry, focus stays there.
 
 ## Score a reading and log practice
+
+**Reading results** prioritises outstanding practice. Expand **Marked words** for the excerpts or **Score breakdown** for the calculation. **Earlier readings** keeps past sessions out of the daily list. The practice preview shades the assigned aayaat and lets you log a repetition without leaving the Mushaf.
 
 A manual count has the same score. To record details, choose **Mark words** and add each current mistake, peek or tashkeel mark by word reference. Select a history colour only if a highlight covers that word. Adding the same reference again replaces its mark.
 

@@ -11,6 +11,8 @@ import { getAayahReference } from '../src/features/study/study-mushaf-location'
 import { type BookPage, describePage } from './enrolment'
 import { getPracticeResult, scoreMarks, sortMarks } from './practice'
 import { backButton, meta, subheading } from './recitation-styles'
+import { formatBookDate } from './book-date'
+import { MarkedAayah } from './marked-aayah'
 
 function formatEvents(count: number) {
   return `${count} ${count === 1 ? 'event' : 'events'}`
@@ -27,10 +29,12 @@ function getSessions(page: BookPage) {
 }
 
 function SessionDetails({
+  edition,
   session,
   result,
 }: {
   readonly session: ReturnType<typeof getSessions>[number]
+  readonly edition: BookPage['edition']
   readonly result: ReturnType<typeof scoreMarks> | null
 }) {
   const { scheduled_date, score, count, due, superseded } = session
@@ -40,7 +44,9 @@ function SessionDetails({
       aria-label={`Scheduled ${scheduled_date}`}
       className="grid gap-1 border-0 border-t border-solid border-book-rule py-2"
     >
-      <span className="text-book-muted">Scheduled {scheduled_date}</span>
+      <span className="text-book-muted">
+        Scheduled {formatBookDate(scheduled_date, 'full')}
+      </span>
 
       {result && (
         <strong>
@@ -52,11 +58,15 @@ function SessionDetails({
         <ol className="my-1 ps-6">
           {result.events.map(({ words }) => (
             <li key={words[0]?.ref}>
-              {words.map(({ ref, kind, history }) => (
-                <span key={ref} className="block">
-                  {ref} · {kind}
-                  {history && ` · Tarteel history: ${history}`}
-                </span>
+              {words.map((mark) => (
+                <div key={mark.ref}>
+                  <MarkedAayah edition={edition} mark={mark} />
+
+                  <span className="text-xs text-book-muted">
+                    {mark.ref} · {mark.kind}
+                    {mark.history && ` · Tarteel history: ${mark.history}`}
+                  </span>
+                </div>
               ))}
             </li>
           ))}
@@ -127,13 +137,14 @@ function HistoryRows({ page }: { readonly page: BookPage }) {
         {dates.map((date) => (
           <div key={date}>
             <h4 className="mt-3 mb-1 font-book-mono">
-              <time dateTime={date}>{date}</time>
+              <time dateTime={date}>{formatBookDate(date, 'full')}</time>
             </h4>
 
             {readings
               .filter(({ session }) => session.completed_date === date)
               .map(({ session, result }) => (
                 <SessionDetails
+                  edition={page.edition}
                   key={session.scheduled_date}
                   session={session}
                   result={result}
@@ -167,7 +178,8 @@ export function PassageHistory({ page }: { readonly page: BookPage }) {
         </header>
 
         <p className={meta}>
-          {describePage(page)} · Started {page.start_date}
+          {describePage(page)} · Started{' '}
+          {formatBookDate(page.start_date, 'full')}
         </p>
 
         <HistoryRows page={page} />

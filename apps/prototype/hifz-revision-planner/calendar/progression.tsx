@@ -22,7 +22,14 @@ import {
   scrollTable,
   tableScroller,
 } from '../recitation-styles'
-import { buildPageSchedule, getGraduation, getToday, stages } from '../schedule'
+import {
+  buildPageSchedule,
+  getGraduation,
+  getPlannedGraduation,
+  getToday,
+  stages,
+} from '../schedule'
+import { SurahRows } from './surah-rows'
 
 const columns = ['', ...stages.map(({ name }) => name)]
 
@@ -47,9 +54,9 @@ export function Graduated({ pages }: { readonly pages: readonly BookPage[] }) {
         >
           <strong>{describePage(page)}</strong>
 
-          <span>Started · {page.start_date}</span>
+          <span>Started · {formatBookDate(page.start_date, 'full')}</span>
 
-          <span>Graduated · {date}</span>
+          <span>Graduated · {formatBookDate(date, 'full')}</span>
 
           <PassageHistory page={page} />
         </article>
@@ -86,101 +93,161 @@ export function Progression({
   const origin = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
 
+  function showReadings(record: BookPage, button: HTMLButtonElement) {
+    origin.current = button
+    onSelect(record)
+    setOpen(true)
+  }
+
+  const rows = pages.map((record) => ({
+    record,
+    schedule: buildPageSchedule(record),
+  }))
+
   return (
-    <section
-      className={`${tableScroller} scroll-ps-16 scroll-pe-1`}
-      aria-label="Stage columns"
-    >
-      <table className={scrollTable}>
-        <caption className="sr-only">Page progression</caption>
-
-        <thead>
-          <tr>
-            <th scope="col">Page</th>
-
-            {columns.map((stage) => (
-              <th scope="col" key={stage}>
-                {stage || 'Consolidation'}
-              </th>
-            ))}
-          </tr>
-        </thead>
-
-        <tbody>
-          {pages.map((record) => {
-            const schedule = buildPageSchedule(record)
-            const label = pages.some(
-              (other) => other !== record && other.page === record.page,
-            )
-              ? `${describePage(record)}, started ${record.start_date}`
-              : `Page ${record.page}`
+    <>
+      <table
+        className="w-full border-collapse text-start"
+        aria-label="Active pages"
+      >
+        <SurahRows rows={rows} columns={1}>
+          {({ record, schedule }) => {
+            const stage =
+              schedule.find((day) => day.date === today)?.stage ||
+              'Consolidation'
+            const joins = getPlannedGraduation(record)
+            const due = getNextDue(record, schedule, today)
+            const next = due
+              ? formatBookDate(due.date, 'weekday')
+              : 'No upcoming readings'
 
             return (
-              <tr
-                key={pageKey(record)}
-                data-selected={record === selected}
-                className="data-[selected=true]:[--book-row:var(--color-book-wash)]"
-              >
-                <th scope="row">
+              <tr key={pageKey(record)}>
+                <td className="border-0 border-b border-solid border-book-rule">
                   <button
                     type="button"
-                    className={gridButton}
-                    aria-label={label}
-                    aria-pressed={record === selected}
-                    onClick={() => onSelect(record)}
+                    aria-haspopup="dialog"
+                    onClick={(event) =>
+                      showReadings(record, event.currentTarget)
+                    }
+                    className="flex w-full cursor-pointer flex-wrap items-baseline justify-between gap-2 border-0 bg-transparent px-2 py-4 text-book-ink hover:bg-book-wash"
                   >
-                    {record.page}
+                    <strong className="font-book-slab text-base">
+                      Page {record.page}
+                    </strong>
+
+                    <span className="text-sm text-book-muted">
+                      {stage} ·{' '}
+                      {joins
+                        ? `Joins ${formatBookDate(joins.date, 'weekday')}`
+                        : next}
+                    </span>
                   </button>
-                </th>
-
-                {columns.map((stage) => {
-                  const days = schedule.filter((day) => day.stage === stage)
-                  const status = getStageStatus(record, days, today)
-                  const start = days[0]?.date
-
-                  if (!start) throw new Error('Missing stage start')
-
-                  const cellLabel = `${label}, ${stage || 'Consolidation'}, ${status}, ${start}`
-
-                  return (
-                    <td
-                      key={stage}
-                      aria-label={cellLabel}
-                      data-status={status}
-                      className="whitespace-nowrap data-[status=Current]:bg-book-wash data-[status=Current]:font-bold data-[status=Overdue]:text-book-mark data-[status=Future]:text-book-muted"
-                    >
-                      <button
-                        type="button"
-                        className={`${gridButton} font-normal! in-data-[status=Current]:font-bold!`}
-                        aria-haspopup="dialog"
-                        onFocus={(event) =>
-                          event.currentTarget.scrollIntoView({
-                            block: 'nearest',
-                            inline: 'nearest',
-                          })
-                        }
-                        onClick={(event) => {
-                          origin.current = event.currentTarget
-                          onSelect(record)
-                          setOpen(true)
-                        }}
-                      >
-                        <span className="sr-only">
-                          {label}, {stage || 'Consolidation'},
-                        </span>{' '}
-                        {status}{' '}
-                        <time className="block text-sm" dateTime={start}>
-                          {start}
-                        </time>
-                      </button>
-                    </td>
-                  )
-                })}
+                </td>
               </tr>
             )
-          })}
-        </tbody>
+          }}
+        </SurahRows>
       </table>
+
+      <details>
+        <summary className="cursor-pointer py-4 font-book-slab font-bold">
+          All stages
+        </summary>
+
+        <section
+          className={`${tableScroller} scroll-ps-16 scroll-pe-1`}
+          aria-label="Stage columns"
+        >
+          <table className={scrollTable}>
+            <caption className="sr-only">Page progression</caption>
+
+            <thead>
+              <tr>
+                <th scope="col">Page</th>
+
+                {columns.map((stage) => (
+                  <th scope="col" key={stage}>
+                    {stage || 'Consolidation'}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+
+            <SurahRows rows={rows} columns={columns.length + 1}>
+              {({ record, schedule }) => {
+                const label = pages.some(
+                  (other) => other !== record && other.page === record.page,
+                )
+                  ? `${describePage(record)}, started ${record.start_date}`
+                  : `Page ${record.page}`
+
+                return (
+                  <tr
+                    key={pageKey(record)}
+                    data-selected={record === selected}
+                    className="data-[selected=true]:[--book-row:var(--color-book-wash)]"
+                  >
+                    <th scope="row">
+                      <button
+                        type="button"
+                        className={gridButton}
+                        aria-label={label}
+                        aria-pressed={record === selected}
+                        onClick={() => onSelect(record)}
+                      >
+                        {record.page}
+                      </button>
+                    </th>
+
+                    {columns.map((stage) => {
+                      const days = schedule.filter((day) => day.stage === stage)
+                      const status = getStageStatus(record, days, today)
+                      const start = days[0]?.date
+
+                      if (!start) throw new Error('Missing stage start')
+
+                      const cellLabel = `${label}, ${stage || 'Consolidation'}, ${status}, ${start}`
+
+                      return (
+                        <td
+                          key={stage}
+                          aria-label={cellLabel}
+                          data-status={status}
+                          className="whitespace-nowrap data-[status=Current]:bg-book-wash data-[status=Current]:font-bold data-[status=Overdue]:text-book-mark data-[status=Future]:text-book-muted"
+                        >
+                          <button
+                            type="button"
+                            className={`${gridButton} font-normal! in-data-[status=Current]:font-bold!`}
+                            aria-haspopup="dialog"
+                            onFocus={(event) =>
+                              event.currentTarget.scrollIntoView({
+                                block: 'nearest',
+                                inline: 'nearest',
+                              })
+                            }
+                            onClick={(event) =>
+                              showReadings(record, event.currentTarget)
+                            }
+                          >
+                            <span className="sr-only">
+                              {label}, {stage || 'Consolidation'},
+                            </span>{' '}
+                            {status}{' '}
+                            <time className="block text-sm" dateTime={start}>
+                              {formatBookDate(start)}
+                            </time>
+                          </button>
+                        </td>
+                      )
+                    })}
+                  </tr>
+                )
+              }}
+            </SurahRows>
+          </table>
+        </section>
+      </details>
 
       <DialogRoot open={open} onOpenChange={setOpen}>
         <DialogContent
@@ -193,7 +260,7 @@ export function Progression({
           <PageReadings record={selected} today={today} />
         </DialogContent>
       </DialogRoot>
-    </section>
+    </>
   )
 }
 
@@ -219,10 +286,14 @@ function PageReadings({
         </DialogClose>
       </header>
 
-      <p className="mt-0">Started · {record.start_date}</p>
+      <p className="mt-0">
+        Started · {formatBookDate(record.start_date, 'full')}
+      </p>
 
       <p className="font-bold text-book-mark">
-        {due ? `Next due · ${due.date}` : 'No upcoming recitations'}
+        {due
+          ? `Next due · ${formatBookDate(due.date)}`
+          : 'No upcoming recitations'}
       </p>
 
       <table className={ledgerTable}>
@@ -240,7 +311,7 @@ function PageReadings({
             .map((day) => (
               <tr key={day.date}>
                 <th scope="row">
-                  <time dateTime={day.date}>{day.date}</time>
+                  <time dateTime={day.date}>{formatBookDate(day.date)}</time>
 
                   <span className="block text-xs font-normal text-book-muted">
                     {day.stage || 'Consolidation'}
@@ -255,3 +326,4 @@ function PageReadings({
     </>
   )
 }
+import { formatBookDate } from '../book-date'

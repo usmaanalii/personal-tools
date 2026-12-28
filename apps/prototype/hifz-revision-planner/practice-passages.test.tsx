@@ -50,6 +50,30 @@ function openResult(
   return openBook()
 }
 
+it('shows a single mistake inline when reading results open', async () => {
+  const { user } = openResult(['17:90:6'])
+
+  await user.click(await screen.findByText('Reading results'))
+
+  expect(await screen.findByText('تَفۡجُرَ', { selector: 'mark' })).toBeVisible()
+  expect(screen.queryByText('Marked words')).toBeNull()
+})
+
+it('reveals the marked Arabic word in context and expands to the full aayah', async () => {
+  const { user } = openResult(['17:90:6', '17:92:8', '17:95:5'])
+
+  await user.click(await screen.findByText('Marked words'))
+
+  expect(await screen.findByText('تَفۡجُرَ', { selector: 'mark' })).toBeVisible()
+  expect(screen.getByText('لَنَا')).toBeVisible()
+  expect(screen.queryByText('وَقَالُواْ')).not.toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: /Full aayah 90/ }))
+
+  expect(screen.getByText('وَقَالُواْ')).toBeVisible()
+  expect(screen.getByText('يَنۢبُوعًا')).toBeVisible()
+})
+
 it('opens the recommended range in the preview without changing the repetition count', async () => {
   setupPreviewFonts()
   const { user } = openResult(['17:90:1', '17:92:8', '17:95:5'])
@@ -64,7 +88,7 @@ it('opens the recommended range in the preview without changing the repetition c
 
   await user.keyboard('{Escape}')
 
-  expect(screen.getByText('0 of 3 repetitions · By 2026-12-21')).toBeVisible()
+  expect(screen.getByText('0 of 3 repetitions · By 21 Dec')).toBeVisible()
   expect(preview).toHaveFocus()
 })
 
@@ -75,7 +99,7 @@ it('suggests 17:89–96 for marks across the last three quarters of page 291', a
   expect(
     screen.getByText('Quarters 2–4 · Marks on 17:90, 17:92, 17:95'),
   ).toBeVisible()
-  expect(screen.getByText('0 of 3 repetitions · By 2026-12-21')).toBeVisible()
+  expect(screen.getByText('0 of 3 repetitions · By 21 Dec')).toBeVisible()
 })
 
 it('keeps the first and last quarters separate and flags both missing neighbours', async () => {

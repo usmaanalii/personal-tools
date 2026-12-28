@@ -16,7 +16,9 @@ import {
 } from './enrolment'
 import { NewPage } from './enrolment/new-page'
 import { Recitations } from './recitations'
-import { getGraduation, getToday } from './schedule'
+import { formatBookDate } from './book-date'
+import { ReadingResults } from './reading-results'
+import { getGraduation, getToday, getNextCycle } from './schedule'
 import { primaryButton, tabButton, viewHeading } from './recitation-styles'
 
 export function AccountBook({ accountId, getToken }: BookAccount) {
@@ -41,6 +43,14 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
   const [adding, setAdding] = useState(false)
   const [view, setView] = useState('Today')
   const heading = useRef<HTMLHeadingElement>(null)
+  const previousView = useRef(view)
+
+  useLayoutEffect(() => {
+    if (previousView.current === view) return
+
+    previousView.current = view
+    heading.current?.focus()
+  }, [view])
   const retrying = useRef(false)
   const newPageButton = useRef<HTMLButtonElement>(null)
   const cancelled = useRef(false)
@@ -148,28 +158,26 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
 
   return (
     <>
-      {pages.length > 0 && (
-        <nav
-          aria-label="Hifz Revision Planner"
-          className="flex gap-3 border-0 border-b border-solid border-book-rule"
+      {view === 'Progression' && (
+        <button
+          type="button"
+          className={tabButton}
+          onClick={() => setView('Today')}
         >
-          {['Today', 'Progression'].map((name) => (
-            <button
-              type="button"
-              key={name}
-              className={tabButton}
-              aria-current={view === name ? 'page' : undefined}
-              onClick={() => setView(name)}
-            >
-              {name}
-            </button>
-          ))}
-        </nav>
+          Today
+        </button>
       )}
 
       <h2 className={viewHeading} ref={heading} tabIndex={-1}>
-        {view}
+        {view === 'Today' ? 'Today' : 'All pages'}
       </h2>
+
+      {view === 'Progression' && data?.cycleStart && (
+        <p className="text-book-muted">
+          Next cycle ·{' '}
+          {formatBookDate(getNextCycle(data.cycleStart, getToday()), 'weekday')}
+        </p>
+      )}
 
       {pages.length === 0 && <p>No pages in your book yet</p>}
 
@@ -184,6 +192,22 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
       {view === 'Progression' && <Graduated pages={pages} />}
 
       <Activity mode={view === 'Today' ? 'visible' : 'hidden'}>
+        <time dateTime={getToday()} className="block mt-1 text-book-muted">
+          {formatBookDate(getToday(), 'full')}
+        </time>
+
+        {pages.length > 0 && (
+          <Recitations
+            pages={pages}
+            today={getToday()}
+            save={save}
+            onSaved={(record, date) => {
+              setSelection(pageKey(record))
+              setAnchor(date)
+            }}
+          />
+        )}
+
         {selected && (
           <WeeklyCalendar
             pages={active}
@@ -196,16 +220,20 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
           />
         )}
 
+        <ReadingResults pages={pages} save={save} />
+
         {pages.length > 0 && (
-          <Recitations
-            pages={pages}
-            today={getToday()}
-            save={save}
-            onSaved={(record, date) => {
-              setSelection(pageKey(record))
-              setAnchor(date)
-            }}
-          />
+          <nav aria-label="Hifz Revision Planner">
+            <button
+              type="button"
+              className={`${tabButton} flex w-full items-center justify-between mb-4`}
+              onClick={() => setView('Progression')}
+            >
+              <span className="text-base">All pages</span>
+
+              <span className="font-sans text-book-muted">Progression</span>
+            </button>
+          </nav>
         )}
 
         <button

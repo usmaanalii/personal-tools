@@ -6,6 +6,77 @@ import { entry } from '../enrolment'
 import { bookResponse, endpoint, openBook, setToday } from '../test-utils/book'
 import { buildBookPage } from '../test-utils/book-page'
 
+it('summarises outstanding pages in order and labels the cycle boundary', async () => {
+  setToday('2026-12-28')
+  const pages = [
+    buildBookPage({ page: 10, start_date: '2026-12-27' }),
+    buildBookPage({ start_date: '2026-12-27' }),
+  ]
+
+  server.use(http.get(endpoint, () => bookResponse(pages)))
+  const { user } = openBook(undefined, '2026-12-20')
+
+  await user.click(await screen.findByText('This week'))
+
+  expect(screen.getByText('0 of 2 read')).toBeVisible()
+  expect(screen.getByText('Mon 28 Dec').parentElement).toHaveTextContent(
+    'Pages 2, 10',
+  )
+  expect(screen.getByText('Wed 30 Dec').parentElement).toHaveTextContent(
+    'New cycle',
+  )
+  expect(screen.getByText('Sun 3 Jan').parentElement).toHaveTextContent('Rest')
+})
+
+it('lists pages in numeric order within named surahs in Today and Progression', async () => {
+  setToday('2026-12-28')
+  const pages = [
+    buildBookPage({ page: 297, first_aayah: [18, 28], last_aayah: [18, 34] }),
+    buildBookPage({ page: 10, first_aayah: [2, 62], last_aayah: [2, 69] }),
+    buildBookPage(),
+  ]
+
+  server.use(http.get(endpoint, () => bookResponse(pages)))
+  const { user } = openBook()
+
+  expect(await screen.findByText('Monday 28 December 2026')).toBeVisible()
+  expect(
+    screen.getByRole('region', { name: 'Weekly calendar' }),
+  ).not.toBeVisible()
+
+  await user.click(screen.getByText('This week'))
+
+  expect(screen.getByRole('columnheader', { name: '28 Dec' })).toBeVisible()
+
+  function expectSurahs(table: HTMLElement) {
+    const groups = within(table).getAllByRole('rowgroup', { name: /Surah/ })
+
+    expect(
+      groups.map(
+        (group) =>
+          within(group).getByRole('rowheader', { name: /Surah/ }).textContent,
+      ),
+    ).toEqual(['Surah 2 · البقرة', 'Surah 18 · الكهف'])
+    expect(
+      groups.map((group) =>
+        within(group)
+          .getAllByRole('button', { name: /^Page \d+$/ })
+          .map((button) => button.textContent),
+      ),
+    ).toEqual([['2', '10'], ['297']])
+  }
+
+  expectSurahs(await screen.findByRole('region', { name: 'Weekly calendar' }))
+
+  await user.click(
+    screen.getByRole('button', { name: /All pages.*Progression/ }),
+  )
+  expect(screen.getByRole('heading', { name: 'All pages' })).toHaveFocus()
+  await user.click(screen.getByText('All stages'))
+
+  expectSurahs(screen.getByRole('table', { name: 'Page progression' }))
+})
+
 it('keeps the selected passage across views and shows each page’s own stage dates and progress', async () => {
   setToday('2026-12-28')
   const earlier = buildBookPage({
@@ -25,13 +96,17 @@ it('keeps the selected passage across views and shows each page’s own stage da
 
   server.use(http.get(endpoint, () => bookResponse([later, earlier])))
   const { user } = openBook()
+  await user.click(await screen.findByText('This week'))
   await user.click(await screen.findByRole('button', { name: 'Page 2' }))
 
   const planner = screen.getByRole('navigation', {
     name: 'Hifz Revision Planner',
   })
 
-  await user.click(within(planner).getByRole('button', { name: 'Progression' }))
+  await user.click(
+    within(planner).getByRole('button', { name: /All pages.*Progression/ }),
+  )
+  await user.click(screen.getByText('All stages'))
 
   const ledger = within(screen.getByRole('table', { name: 'Page progression' }))
   expect(
@@ -87,7 +162,10 @@ it('shows missed and completed readings against their due dates and returns to t
 
   server.use(http.get(endpoint, () => bookResponse([page])))
   const { user } = openBook()
-  await user.click(await screen.findByRole('button', { name: 'Progression' }))
+  await user.click(
+    await screen.findByRole('button', { name: /All pages.*Progression/ }),
+  )
+  await user.click(screen.getByText('All stages'))
   const stage = screen.getByRole('button', {
     name: /Page 2, Consolidation, Overdue/,
   })
@@ -95,19 +173,15 @@ it('shows missed and completed readings against their due dates and returns to t
   await user.click(stage)
 
   const details = within(screen.getByRole('dialog', { name: /Page 2/ }))
-  expect(details.getByText('Next due · 2026-12-28')).toBeVisible()
+  expect(details.getByText('Next due · 28 Dec')).toBeVisible()
   expect(
     details.getByRole('row', {
-      name: /2026-12-21.*Completed.*1\s+mistake.*2026-12-23/,
+      name: /21 Dec.*Completed.*1\s+mistake.*23 Dec/,
     }),
   ).toBeVisible()
-  expect(
-    details.getByRole('row', { name: /2026-12-22.*Overdue/ }),
-  ).toBeVisible()
-  expect(
-    details.getByRole('row', { name: /2026-12-28.*Due today/ }),
-  ).toBeVisible()
-  expect(details.getByRole('row', { name: /2026-12-30.*Recite/ })).toBeVisible()
+  expect(details.getByRole('row', { name: /22 Dec.*Overdue/ })).toBeVisible()
+  expect(details.getByRole('row', { name: /28 Dec.*Due today/ })).toBeVisible()
+  expect(details.getByRole('row', { name: /30 Dec.*Recite/ })).toBeVisible()
 
   await user.keyboard('{Escape}')
 
@@ -123,7 +197,10 @@ it('returns to the earlier calendar when selecting a previous enrolment of the s
   const earlier = buildBookPage({ start_date: '2026-08-03' })
   server.use(http.get(endpoint, () => bookResponse([buildBookPage(), earlier])))
   const { user } = openBook()
-  await user.click(await screen.findByRole('button', { name: 'Progression' }))
+  await user.click(
+    await screen.findByRole('button', { name: /All pages.*Progression/ }),
+  )
+  await user.click(screen.getByText('All stages'))
 
   await user.click(
     screen.getByRole('button', { name: /Page 2.*started 2026-08-03$/ }),
@@ -134,7 +211,7 @@ it('returns to the earlier calendar when selecting a previous enrolment of the s
   expect(
     week.getByRole('button', { name: 'Page 2', pressed: true }),
   ).toBeVisible()
-  expect(week.getByRole('columnheader', { name: '08-03' })).toBeVisible()
+  expect(week.getByRole('columnheader', { name: '3 Aug' })).toBeVisible()
 })
 
 it('reopens an earlier week and distinguishes passages by range, date and entry number', async () => {
@@ -154,6 +231,7 @@ it('reopens an earlier week and distinguishes passages by range, date and entry 
   )
 
   const { user } = openBook()
+  await user.click(await screen.findByText('This week'))
   await user.selectOptions(
     await screen.findByLabelText('Memorisation date'),
     later.start_date,
@@ -181,14 +259,17 @@ it('reopens an earlier week and distinguishes passages by range, date and entry 
   expect(
     screen.getByRole('heading', { name: 'Page 2 · 1:7–2:5' }),
   ).toBeVisible()
-  expect(screen.getByText('Day 1 · Memorisation · 2026-11-01')).toBeVisible()
+  expect(
+    screen.getByText('Day 1 · Memorisation · Sunday 1 November 2026'),
+  ).toBeVisible()
 })
 
 it('marks Monday overdue and Tuesday due while Wednesday remains scheduled', async () => {
   setToday('2026-12-22')
   server.use(http.get(endpoint, () => bookResponse([buildBookPage()])))
 
-  openBook()
+  const { user } = openBook()
+  await user.click(await screen.findByText('This week'))
 
   const work = within(
     await screen.findByRole('region', { name: 'Recitations' }),
@@ -198,8 +279,8 @@ it('marks Monday overdue and Tuesday due while Wednesday remains scheduled', asy
   const days = screen.getAllByRole('cell')
 
   expect(obligations).toHaveLength(2)
-  expect(obligations[0]).toHaveTextContent(/Page 2.*2026-12-21.*Overdue/)
-  expect(obligations[1]).toHaveTextContent(/Page 2.*2026-12-22.*Due today/)
+  expect(obligations[0]).toHaveTextContent(/Page 2.*21 Dec.*Overdue/)
+  expect(obligations[1]).toHaveTextContent(/Page 2.*22 Dec.*Due today/)
   expect(days[0]).toHaveTextContent('Overdue')
   expect(days[1]).toHaveTextContent('Due today')
   expect(days[2]).toHaveTextContent('Recite')
@@ -239,6 +320,7 @@ it('shows only outstanding readings from last week on a rest day and restores co
   )
 
   const { user } = openBook()
+  await user.click(await screen.findByText('This week'))
   const work = within(
     await screen.findByRole('region', { name: 'Recitations' }),
   )
@@ -246,10 +328,10 @@ it('shows only outstanding readings from last week on a rest day and restores co
   expect(screen.getAllByRole('cell')[0]).toHaveTextContent('1–1 begins · Rest')
   expect(work.getAllByRole('listitem')).toHaveLength(4)
   expect(work.getAllByRole('time').map((day) => day.textContent)).toEqual([
-    '2026-12-23',
-    '2026-12-25',
-    '2026-12-26',
-    '2026-12-27',
+    '23 Dec',
+    '25 Dec',
+    '26 Dec',
+    '27 Dec',
   ])
   expect(work.getAllByText('Overdue')).toHaveLength(4)
 
@@ -280,13 +362,14 @@ it('keeps each passage on its own schedule across the autumn clock change', asyn
   )
 
   const { user } = openBook()
+  await user.click(await screen.findByText('This week'))
 
-  expect(await screen.findByText('Next due · 2026-10-26')).toBeVisible()
+  expect(await screen.findByText('Next due · 26 Oct')).toBeVisible()
   expect(screen.getByRole('cell', { name: 'Due today' })).toBeVisible()
 
   await user.click(screen.getByRole('button', { name: 'Page 2' }))
 
-  expect(screen.getByText('Next due · 2026-10-25')).toBeVisible()
+  expect(screen.getByText('Next due · 25 Oct')).toBeVisible()
 
   await user.click(screen.getByRole('button', { name: 'Next week' }))
 
@@ -308,11 +391,12 @@ it('opens on the current week after missed readings and keeps the original day 8
   )
 
   const { user } = openBook()
+  await user.click(await screen.findByText('This week'))
 
-  expect(await screen.findByText('Next due · 2026-04-02')).toBeVisible()
+  expect(await screen.findByText('Next due · 2 Apr')).toBeVisible()
   expect(
     screen.getByRole('columnheader', { current: 'date' }),
-  ).toHaveTextContent('04-02')
+  ).toHaveTextContent('2 Apr')
   expect(screen.getAllByRole('cell')[4]).toHaveTextContent('1–1 begins')
 
   await user.click(screen.getByRole('button', { name: 'Previous week' }))
@@ -331,9 +415,10 @@ it('shows reading and rest days through the end of stage 1–9', async () => {
   )
 
   const { user } = openBook()
+  await user.click(await screen.findByText('This week'))
   const next = await screen.findByRole('button', { name: 'Next week' })
 
-  expect(screen.getByText('Next due · 2026-03-13')).toBeVisible()
+  expect(screen.getByText('Next due · 13 Mar')).toBeVisible()
   expect(screen.getAllByRole('cell')[6]).toHaveTextContent('1–9 begins · Rest')
 
   await user.click(next)

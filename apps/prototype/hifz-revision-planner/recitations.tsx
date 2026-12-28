@@ -13,7 +13,8 @@ import {
 import { detail, primaryButton, subheading } from './recitation-styles'
 import { ReadingForm } from './reading-form'
 import { buildPageSchedule } from './schedule'
-import { ReadingResults } from './reading-results'
+import { formatBookDate } from './book-date'
+import { surahNames } from '../src/features/mushaf/surah-names'
 
 export type CompletionSave = UseMutationResult<void, Error, CompletedEntry>
 
@@ -69,7 +70,7 @@ export function getRecitationStatus(
         className="block whitespace-nowrap text-xs text-book-muted"
         dateTime={read.completed_date}
       >
-        {read.completed_date}
+        {formatBookDate(read.completed_date)}
       </time>
     </>
   )
@@ -86,18 +87,33 @@ export function Recitations({
   readonly save: CompletionSave
   readonly onSaved: (record: BookPage, date: string) => void
 }) {
-  const recitations = pages.flatMap((record) => {
-    const repeated = hasRepeatedPassage(pages, record)
+  const recitations = [...pages]
+    .sort((a, b) => a.page - b.page)
+    .flatMap((record) => {
+      const repeated = hasRepeatedPassage(pages, record)
 
-    return buildPageSchedule(record)
-      .filter((day) => day.activity === 'Recite' && day.date <= today)
-      .filter((day) => !getCompletion(record, day.date))
-      .map(({ date }) => ({ record, date, repeated }))
-  })
+      return buildPageSchedule(record)
+        .filter((day) => day.activity === 'Recite' && day.date <= today)
+        .filter((day) => !getCompletion(record, day.date))
+        .map(({ date }) => ({ record, date, repeated }))
+    })
+
+  const read = pages
+    .flatMap((page) => page.completions)
+    .filter((item) => item.completed_date === today).length
+  const total = read + recitations.length
 
   return (
     <section aria-label="Recitations" className={detail}>
-      <h3 className={subheading}>Recitations</h3>
+      <div className="flex justify-between items-baseline">
+        <h3 className={subheading}>To recite</h3>
+
+        {total > 0 && (
+          <span className="font-bold text-book-muted">
+            {read} of {total} read
+          </span>
+        )}
+      </div>
 
       {recitations.length === 0 && <p>No outstanding recitations.</p>}
 
@@ -114,7 +130,7 @@ export function Recitations({
           return (
             <li
               key={pageKey(record) + date}
-              className="border-0 border-b border-solid border-book-rule py-3"
+              className="mt-3 border-0 border-y border-s-3 border-solid border-book-ink border-s-book-mark bg-book-paper p-4"
             >
               <ReadingForm
                 label={label}
@@ -148,17 +164,31 @@ export function Recitations({
                   </button>
                 }
               >
-                <div className="grid gap-1">
-                  <span>{passage}</span>
+                <div className="grid w-full gap-1">
+                  <div className="flex items-center justify-between font-bold">
+                    Surah {record.first_aayah[0]}
+                    <bdi dir="rtl" lang="ar" className="text-xl">
+                      {surahNames[record.first_aayah[0] - 1]}
+                    </bdi>
+                  </div>
+
+                  <strong className={subheading}>Page {record.page}</strong>
+
+                  <span className="text-book-muted">
+                    Aayaat {record.first_aayah[1]}–
+                    {record.first_aayah[0] === record.last_aayah[0]
+                      ? record.last_aayah[1]
+                      : record.last_aayah.join(':')}
+                  </span>
 
                   {repeated && (
                     <span className="text-book-muted">
-                      Started {record.start_date}
+                      Started {formatBookDate(record.start_date, 'full')}
                     </span>
                   )}
 
                   <span className="font-book-mono">
-                    <time dateTime={date}>{date}</time>
+                    <time dateTime={date}>{formatBookDate(date)}</time>
 
                     <strong className="ms-3 text-book-mark">
                       {getDueStatus(date, today)}
@@ -177,8 +207,6 @@ export function Recitations({
           )
         })}
       </ul>
-
-      <ReadingResults pages={pages} save={save} />
     </section>
   )
 }

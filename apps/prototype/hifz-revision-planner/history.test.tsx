@@ -39,6 +39,7 @@ it('shows three events across two same-day sessions and the superseded practice 
   setToday(today)
   server.use(http.get(endpoint, () => bookResponse([page])))
   const { user } = openBook()
+  await user.click(await screen.findByText('This week'))
 
   await user.click(
     await screen.findByRole('button', { name: 'Mistake history' }),
@@ -60,12 +61,13 @@ it('shows three events across two same-day sessions and the superseded practice 
     earlier.getByText('Session score 4 · 1 of 3 repetitions · Superseded'),
   ).toBeVisible()
   expect(earlier.getByText('2:2:1 · Peek · Tarteel history: Red')).toBeVisible()
+  expect(await earlier.findByText('ذَٰلِكَ', { selector: 'mark' })).toBeVisible()
   expect(earlier.getByText('2:2:2 · Tashkeel')).toBeVisible()
   expect(earlier.getAllByRole('listitem')).toHaveLength(2)
   expect(
     aayah.getByRole('article', { name: 'Scheduled 2026-12-22' }),
   ).toHaveTextContent('2:2:3 · Mistake')
-  expect(aayah.getByText(today)).toBeVisible()
+  expect(aayah.getByText('Tuesday 22 December 2026')).toBeVisible()
 })
 
 it('keeps count-only readings and completed repetitions under Unassigned', async () => {
@@ -91,6 +93,7 @@ it('keeps count-only readings and completed repetitions under Unassigned', async
   setToday(today)
   server.use(http.get(endpoint, () => bookResponse([page])))
   const { user } = openBook()
+  await user.click(await screen.findByText('This week'))
 
   await user.click(
     await screen.findByRole('button', { name: 'Mistake history' }),
@@ -98,7 +101,7 @@ it('keeps count-only readings and completed repetitions under Unassigned', async
 
   const history = within(screen.getByRole('dialog'))
   const manual = history.getByRole('region', { name: 'Unassigned' })
-  expect(manual).toHaveTextContent('2026-12-21')
+  expect(manual).toHaveTextContent('Monday 21 December 2026')
   expect(manual).toHaveTextContent(
     'Manual count 4 · Score 4 · 3 of 3 repetitions',
   )
@@ -138,6 +141,7 @@ it('closes private details and shows empty history after switching learners on t
   )
 
   const { user, switchAccount } = openBook()
+  await user.click(await screen.findByText('This week'))
   const history = () => screen.findByRole('button', { name: 'Mistake history' })
   await user.click(await history())
   expect(screen.getByText('2:2:1 · Peek')).toBeVisible()
