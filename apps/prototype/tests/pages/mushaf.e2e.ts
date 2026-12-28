@@ -4,7 +4,7 @@ import { expectNextOnLeft } from '../reading-navigation'
 for (const reader of [
   'mushaf-reader',
   'mushaf-explorer',
-  'qul-explorer',
+  'qul-resource-browser',
   'quran-vocabulary-tracker',
 ]) {
   test(`${reader} turns to the next page with ArrowLeft and back with ArrowRight`, async ({
@@ -40,7 +40,7 @@ for (const reader of [
       await page.getByRole('button', { name: 'Page 19 / 604' }).press('Enter')
     }
 
-    if (reader === 'qul-explorer') {
+    if (reader === 'qul-resource-browser') {
       await page
         .getByRole('button', { name: 'Go to', exact: true })
         .press('Enter')

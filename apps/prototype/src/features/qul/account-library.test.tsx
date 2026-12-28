@@ -10,7 +10,7 @@ import {
 } from '../../app/prototype-layout'
 import { server } from '../../test-server'
 import { Downloads } from './downloads'
-import QulExplorer from '../../../qul-explorer/explorer'
+import QulResourceBrowser from '../../../qul-resource-browser/explorer'
 import {
   mockPageFontAndGetRegistry,
   buildQulPageResponse,
@@ -57,7 +57,7 @@ it('opens the signed-in study sheet from a word and removes its contents on sign
       session={createAuthenticatedSession({ id: 'reader' })}
       getAccessToken={async () => 'token'}
     >
-      <QulExplorer />
+      <QulResourceBrowser />
     </PrototypeLayout>,
   )
 
@@ -68,7 +68,7 @@ it('opens the signed-in study sheet from a word and removes its contents on sign
 
   view.rerender(
     <PrototypeLayout session={guestSession}>
-      <QulExplorer />
+      <QulResourceBrowser />
     </PrototypeLayout>,
   )
 
@@ -96,9 +96,11 @@ it('links to the private library from the shared page menu without copying priva
 
   await user.click(screen.getByRole('button', { name: 'Page menu' }))
 
-  expect(screen.getByRole('link', { name: 'QUL library' })).toHaveAttribute(
+  expect(
+    screen.getByRole('link', { name: 'QUL Resource Browser' }),
+  ).toHaveAttribute(
     'href',
-    `${import.meta.env.BASE_URL}qul-explorer/?page=19`,
+    `${import.meta.env.BASE_URL}qul-resource-browser/?page=19`,
   )
 })
 
@@ -120,7 +122,7 @@ it('offers sign-in when there is no local study export', async () => {
   )
   render(
     <PrototypeLayout session={guestSession}>
-      <QulExplorer />
+      <QulResourceBrowser />
     </PrototypeLayout>,
   )
 

@@ -4,7 +4,7 @@ import { mockQuranContent } from '../prototypes/quran/content-fixture'
 const tools = [
   'Mushaf Reader',
   'Mushaf Explorer',
-  'QUL Explorer',
+  'QUL Resource Browser',
   'Quran Translation & Grammar',
   'Quran Vocabulary Tracker',
   'Hifz Revision Planner',
@@ -144,7 +144,7 @@ test('keeps logos beside the Explorer, planner, questions and coverage headings'
 }) => {
   for (const name of [
     'Mushaf Explorer',
-    'QUL Explorer',
+    'QUL Resource Browser',
     'Hifz Revision Planner',
     'Quran Questions & Recall',
     'Quran Word & Root Coverage',

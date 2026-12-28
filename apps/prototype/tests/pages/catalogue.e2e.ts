@@ -28,7 +28,11 @@ test('opens prototype documentation with working links to each app', async ({
 }) => {
   const destinations = [
     ['Mushaf Reader', 'mushaf-reader', 'prototypes-mushaf-reader'],
-    ['QUL Explorer', 'qul-explorer', 'prototypes-qul-explorer'],
+    [
+      'QUL Resource Browser',
+      'qul-resource-browser',
+      'prototypes-qul-resource-browser',
+    ],
     ['Quran Translation & Grammar', 'quran', 'prototypes-quran-reader'],
     [
       'Quran Word & Root Coverage',

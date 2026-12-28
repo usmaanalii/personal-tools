@@ -36,7 +36,7 @@ function openExplorer() {
     ),
   )
 
-  renderAtPath(`${import.meta.env.BASE_URL}qul-explorer/`)
+  renderAtPath(`${import.meta.env.BASE_URL}qul-resource-browser/`)
 
   return userEvent.setup()
 }
@@ -538,7 +538,7 @@ it('opens the requested page and keeps its number in the sign-in return link', a
 
   expect(
     screen.getByRole('link', { name: 'Sign in' }).getAttribute('href'),
-  ).toContain(encodeURIComponent('/qul-explorer/?page=19'))
+  ).toContain(encodeURIComponent('/qul-resource-browser/?page=19'))
 })
 
 it('finds English tafsir and links to its individual QUL record', async () => {

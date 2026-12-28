@@ -107,14 +107,14 @@ function getMenuPosition(anchor: DOMRect | undefined) {
 
 function LibraryLink() {
   const files = useLibraryFiles()
-  const path = `${import.meta.env.BASE_URL}qul-explorer/`
+  const path = `${import.meta.env.BASE_URL}qul-resource-browser/`
 
   if (!files || window.location.pathname.startsWith(path)) return null
 
   const page = Number(new URL(window.location.href).searchParams.get('page'))
   const href = validPage(page) ? `${path}?page=${page}` : path
 
-  return <AccountLink href={href}>QUL library</AccountLink>
+  return <AccountLink href={href}>QUL Resource Browser</AccountLink>
 }
 
 export function PrototypePageMenu({

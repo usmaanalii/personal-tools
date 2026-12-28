@@ -73,7 +73,7 @@ it('reads only the requested chapter range with the current account token', asyn
     'library/69/2.json': [2, 12, chapter.byteLength],
   })
   const base =
-    'https://example.supabase.co/storage/v1/object/authenticated/qul-private/reader/v1'
+    'https://example.supabase.co/storage/v1/object/authenticated/qul-resource-browser-private/reader/v1'
   server.use(
     http.get(`${base}/index.bin`, ({ request }) => {
       expect(request.headers.get('Authorization')).toBe('Bearer reader-session')

@@ -55,7 +55,9 @@ const QuranQuestionsRecallPage = lazy(
 )
 const MushafReader = lazy(() => import('../../mushaf-reader/mushaf-reader'))
 const MushafExplorer = lazy(() => import('../../mushaf-explorer/explorer'))
-const QulExplorer = lazy(() => import('../../qul-explorer/explorer'))
+const QulResourceBrowser = lazy(
+  () => import('../../qul-resource-browser/explorer'),
+)
 const QuranWordRootCoverage = lazy(
   () => import('../../quran-word-root-coverage/quran-word-root-coverage'),
 )
@@ -387,14 +389,17 @@ function PrototypeRoute({
     )
   }
 
-  if (route === 'qul-explorer') {
+  if (route === 'qul-resource-browser') {
     return (
       <Suspense
         fallback={
-          <RouteLoading title="QUL Explorer" message="Loading QUL Explorer…" />
+          <RouteLoading
+            title="QUL Resource Browser"
+            message="Loading QUL Resource Browser…"
+          />
         }
       >
-        <QulExplorer />
+        <QulResourceBrowser />
       </Suspense>
     )
   }

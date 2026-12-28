@@ -28,7 +28,7 @@ export function createPrivateLibrary(
 
     const token = await getToken(accountId)
     const url = new URL(
-      `/storage/v1/object/authenticated/qul-private/${encodeURIComponent(accountId)}/v1/${name}`,
+      `/storage/v1/object/authenticated/qul-resource-browser-private/${encodeURIComponent(accountId)}/v1/${name}`,
       config.supabaseUrl,
     )
     const response = await fetch(url, {

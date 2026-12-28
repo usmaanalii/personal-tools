@@ -29,7 +29,7 @@ import { Sheet, useSheetSwipe } from './sheet'
 import { Sources } from './sources'
 import { Selection } from './selection'
 
-export default function QulExplorer() {
+export default function QulResourceBrowser() {
   const session = usePrototypeSession()
 
   return (
@@ -98,7 +98,7 @@ function Reader() {
           />
 
           <span>
-            QUL<span className="max-sm:sr-only"> Explorer</span>
+            QUL<span className="max-sm:sr-only"> Resource Browser</span>
           </span>
         </h1>
 

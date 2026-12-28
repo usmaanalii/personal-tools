@@ -7,7 +7,7 @@ test('keeps the full-size Mushaf in place when both bars hide and return', async
 }) => {
   const viewport = { width: 390, height: 700 }
   await page.setViewportSize(viewport)
-  await page.goto('./qul-explorer/?page=5')
+  await page.goto('./qul-resource-browser/?page=5')
   await expect(page.getByRole('region', { name: 'Page 5' })).toBeVisible()
   const hide = page.getByRole('button', { name: 'Hide page controls' })
   const resources = page.getByRole('region', { name: 'Resources' })
@@ -35,7 +35,7 @@ test('tapping the side margin hides the menus and a word brings them back', asyn
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 700 })
-  await page.goto('./qul-explorer/?page=19')
+  await page.goto('./qul-resource-browser/?page=19')
   const word = page.getByRole('button', { name: 'تَرۡضَىٰ', exact: true }).first()
   await expect(word).toBeVisible()
   const menu = page.getByRole('button', { name: 'Page menu' })
@@ -57,7 +57,7 @@ test('tapping the side margin hides the menus and a word brings them back', asyn
 test('turns to the next page on the left and back on the right', async ({
   page,
 }) => {
-  await page.goto('./qul-explorer/?page=19')
+  await page.goto('./qul-resource-browser/?page=19')
   const next = page.getByRole('button', { name: 'Next page' })
   const previous = page.getByRole('button', { name: 'Previous page' })
 
@@ -71,7 +71,7 @@ test('turns to the next page on the left and back on the right', async ({
 test('keeps page 19 and the selected word controls in view after a direct load', async ({
   page,
 }) => {
-  await page.goto('./qul-explorer/?page=19')
+  await page.goto('./qul-resource-browser/?page=19')
   await page.getByRole('button', { name: 'تَرۡضَىٰ', exact: true }).first().click()
 
   await expect(page.getByText('will be pleased')).toBeVisible()

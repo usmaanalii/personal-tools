@@ -157,7 +157,7 @@ describe('Prototype navigation', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
 
-  it('lists QUL Explorer with the other prototypes separately from developer tools', () => {
+  it('lists QUL Resource Browser with the other prototypes separately from developer tools', () => {
     renderAtPath(import.meta.env.BASE_URL)
 
     const destinations = (name: string) =>
@@ -169,7 +169,7 @@ describe('Prototype navigation', () => {
       [
         'mushaf-reader/',
         'mushaf-explorer/',
-        'qul-explorer/',
+        'qul-resource-browser/',
         'quran/',
         'quran-vocabulary-tracker/',
         'hifz-revision-planner/',

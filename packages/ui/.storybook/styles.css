@@ -9,8 +9,8 @@
 @source "./design-history/catalogue.mjs";
 @source "./design-history/report-markdown.tsx";
 @source "../../../apps/prototype/src/";
-@source "../../../apps/prototype/qul-explorer/";
-@source not "../../../apps/prototype/qul-explorer/**/*.test.*";
+@source "../../../apps/prototype/qul-resource-browser/";
+@source not "../../../apps/prototype/qul-resource-browser/**/*.test.*";
 @source "../../../apps/prototype/quran/";
 @source "../../../apps/prototype/quran-vocabulary-tracker/";
 @source "../../../apps/prototype/hifz-revision-planner/";
