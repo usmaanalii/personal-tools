@@ -125,7 +125,7 @@ it('shows Al-Ikhlas with its English translation and translator', async () => {
       }),
     ),
   )
-  window.history.pushState({}, '', '/quran/')
+  window.history.pushState({}, '', '/quran-translation-grammar/')
   render(<App />)
   expect(
     await screen.findByRole('heading', { name: 'Al-Ikhlas' }),
@@ -165,7 +165,7 @@ describe('Loading chapters and verses', () => {
       )
     })
     const user = userEvent.setup()
-    window.history.pushState({}, '', '/quran/')
+    window.history.pushState({}, '', '/quran-translation-grammar/')
     render(<App />)
     const signal = await olderRequest
 
@@ -185,7 +185,7 @@ describe('Loading chapters and verses', () => {
         HttpResponse.json({ error: 'private server detail' }, { status: 503 }),
       ),
     )
-    window.history.pushState({}, '', '/quran/')
+    window.history.pushState({}, '', '/quran-translation-grammar/')
     render(<App />)
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Quran content is not configured yet.',
@@ -296,7 +296,7 @@ it('credits the translator named in the verse response', async () => {
       }),
     ),
   )
-  window.history.pushState({}, '', '/quran/')
+  window.history.pushState({}, '', '/quran-translation-grammar/')
   render(<App />)
   expect(await screen.findByText('Pre-live English translation.')).toBeVisible()
   expect(screen.getByText(/M.A.S. Abdel Haleem/)).toBeVisible()

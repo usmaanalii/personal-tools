@@ -54,7 +54,7 @@ test('opens Quran Translation & Grammar from the homepage by keyboard', async ({
   await expect(reader).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { name: 'Al-Fātiḥah' })).toBeVisible()
-  await expect(page).toHaveURL(/\/quran\/$/)
+  await expect(page).toHaveURL(/\/quran-translation-grammar\/$/)
   await expect(page).toHaveTitle('Quran Translation & Grammar')
   await expect(page.getByRole('article').first()).toBeVisible()
   await page.reload()

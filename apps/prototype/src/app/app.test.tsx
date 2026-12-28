@@ -128,7 +128,7 @@ describe('Prototype navigation', () => {
   })
 
   it('shows the Quran Translation & Grammar menu while loading and reveals its account links', async () => {
-    renderAtPath('/personal-tools/quran/')
+    renderAtPath('/personal-tools/quran-translation-grammar/')
 
     expect(screen.getByRole('status')).toHaveTextContent(
       'Loading Quran Translation & Grammar…',
@@ -176,7 +176,7 @@ describe('Prototype navigation', () => {
         'mushaf-reader/',
         'quran-com-content-explorer/',
         'qul-resource-browser/',
-        'quran/',
+        'quran-translation-grammar/',
         'quran-vocabulary-tracker/',
         'hifz-revision-planner/',
         'quran-questions-recall/',

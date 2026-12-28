@@ -5,7 +5,11 @@ test('shows the original page and highlighted word, then restores the dated entr
   page,
   baseURL,
 }) => {
-  await mockGoogleSignIn(page, new URL('quran/', baseURL).href, 'study-fixture')
+  await mockGoogleSignIn(
+    page,
+    new URL('quran-translation-grammar/', baseURL).href,
+    'study-fixture',
+  )
   await page.route(
     '**/rest/v1/prototype_quran_questions_recall__questions?**',
     (route) => route.fulfill({ json: [] }),

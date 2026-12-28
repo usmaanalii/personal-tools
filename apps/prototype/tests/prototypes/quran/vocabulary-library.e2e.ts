@@ -10,7 +10,7 @@ test('restores vocabulary filters after reload and opens the saved word by keybo
   await mockQuranContent(page)
   await mockGoogleSignIn(
     page,
-    new URL('quran/', baseURL).href,
+    new URL('quran-translation-grammar/', baseURL).href,
     'library-fixture',
   )
   await page.route(

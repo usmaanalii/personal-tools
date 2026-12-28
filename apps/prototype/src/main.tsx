@@ -17,14 +17,15 @@ if (!rootElement) throw new Error('The app root element was not found.')
 const root = createRoot(rootElement)
 
 const route = getPrototypeRoute()
-const incoming = route === 'quran' ? takeAuthCallback() : undefined
+const incoming =
+  route === 'quran-translation-grammar' ? takeAuthCallback() : undefined
 const config = getSupabaseConfig()
 
 if (config) {
   const pendingReturn =
     incoming && incoming.kind !== 'deletion' && takeSignInReturn()
   const redirectTo = new URL(
-    `${import.meta.env.BASE_URL}quran/`,
+    `${import.meta.env.BASE_URL}quran-translation-grammar/`,
     window.location.origin,
   ).href
   void import('./app/supabase-auth')

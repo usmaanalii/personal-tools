@@ -17,7 +17,7 @@ test('keeps the chapter heading clear of navigation at a narrow effective viewpo
 }) => {
   await page.setViewportSize({ width: 160, height: 284 })
   await mockQuranContent(page)
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   await page.getByRole('button', { name: 'Chapters' }).click()
   const navigation = await page
     .getByRole('navigation', { name: 'Reader controls' })
@@ -37,7 +37,7 @@ test('keeps navigation above chapter search when the visible viewport becomes sh
   page,
 }) => {
   await mockQuranContent(page)
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   const navigation = page.getByRole('navigation', { name: 'Reader controls' })
   await navigation.getByRole('button', { name: 'Chapters' }).click()
   await page.getByRole('button', { name: 'Search chapters' }).click()
@@ -54,7 +54,7 @@ test('keeps navigation above chapter search when the visible viewport becomes sh
 
 test('scrolls the whole page to the final verse', async ({ page }) => {
   await mockQuranContent(page)
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   await expect(page.getByRole('button', { name: / · 1:1:1$/ })).toBeInViewport({
     ratio: 1,
   })
@@ -73,7 +73,7 @@ test('restores the exact reading position after visiting Chapters on mobile and 
   page,
 }) => {
   await mockQuranContent(page)
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   const laterVerse = page.getByRole('article').nth(4)
   await expect(laterVerse).toBeVisible()
   // The reader adds its optional font stylesheet after navigation. Until it settles,
@@ -170,7 +170,7 @@ test('shows the next word’s meaning after scrolling to the end of the previous
       })),
     }),
   )
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   await page.getByRole('button', { name: / · 1:1:3$/ }).click()
   const dialog = page.getByRole('dialog', { name: 'Word meaning' })
   const panel = dialog.getByRole('tabpanel', { name: 'Grammar' })

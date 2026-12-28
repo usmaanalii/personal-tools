@@ -436,7 +436,7 @@ function PrototypeRoute({
     )
   }
 
-  if (route === 'quran') {
+  if (route === 'quran-translation-grammar') {
     const toolbar = <PrototypePageMenu />
 
     return (

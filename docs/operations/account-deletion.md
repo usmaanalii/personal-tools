@@ -8,10 +8,10 @@ Configure deletion for Prototype and Next.js, verify the email flow and reconcil
 
 Set the callback for each enabled app in the Edge Function environment. The client sends the app identifier to `POST /functions/v1/account-deletion/v1/intents`.
 
-| App       | v1 identifier | Edge Function setting                 | Return path                                         |
-| --------- | ------------- | ------------------------------------- | --------------------------------------------------- |
-| Prototype | `prototype`   | `ACCOUNT_DELETION_PROTOTYPE_CALLBACK` | `/personal-tools/quran/` on Pages                   |
-| Next.js   | `next`        | `ACCOUNT_DELETION_NEXT_CALLBACK`      | `/auth/account-deletion/callback` on the app origin |
+| App       | v1 identifier | Edge Function setting                 | Return path                                           |
+| --------- | ------------- | ------------------------------------- | ----------------------------------------------------- |
+| Prototype | `prototype`   | `ACCOUNT_DELETION_PROTOTYPE_CALLBACK` | `/personal-tools/quran-translation-grammar/` on Pages |
+| Next.js   | `next`        | `ACCOUNT_DELETION_NEXT_CALLBACK`      | `/auth/account-deletion/callback` on the app origin   |
 
 Use absolute URLs. The [v1 migration](https://github.com/usmaanalii/personal-tools/issues/200#issuecomment-7960492690) moved both clients before the [old endpoint was retired](https://github.com/usmaanalii/personal-tools/issues/203#issuecomment-7972425783). Sending `playground` to v1 returns 400 for an authenticated request.
 

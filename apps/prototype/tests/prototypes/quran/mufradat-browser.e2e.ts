@@ -16,7 +16,7 @@ test('fits the word tabs in one row at 320px and keeps the summary visible while
     )
       requests.push(request.url())
   })
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   await page.reload()
   await page.getByRole('button', { name: 'بِسْمِ · 1:1:1' }).click()
   const dialog = page.getByRole('dialog', { name: 'Word meaning' })

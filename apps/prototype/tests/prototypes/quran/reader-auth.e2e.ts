@@ -16,7 +16,7 @@ test('keeps the reader signed in after the Google redirect and reload', async ({
   baseURL,
 }) => {
   await mockQuranContent(page)
-  const reader = new URL('quran/', baseURL).href
+  const reader = new URL('quran-translation-grammar/', baseURL).href
   let challenge: string | null = null
   await page.route('**/auth/v1/authorize?**', async (route) => {
     const params = new URL(route.request().url()).searchParams
@@ -73,7 +73,7 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
   baseURL,
 }) => {
   await mockQuranContent(page)
-  const reader = new URL('quran/', baseURL).href
+  const reader = new URL('quran-translation-grammar/', baseURL).href
   const vocabulary = new URL('quran-vocabulary-tracker/?page=19', baseURL).href
 
   await mockGoogleSignIn(page, reader, 'vocabulary-fixture')
@@ -135,7 +135,7 @@ test('fits a long account name on a narrow screen and restores the guest menu on
   const email = `${'reader'.repeat(9)}@example.test`
   await mockGoogleSignIn(
     page,
-    new URL('quran/', baseURL).href,
+    new URL('quran-translation-grammar/', baseURL).href,
     'profile-fixture',
     email,
   )
@@ -174,7 +174,7 @@ test('returns to the reader from an email link opened in the same browser', asyn
   baseURL,
 }) => {
   await mockQuranContent(page)
-  const reader = new URL('quran/', baseURL).href
+  const reader = new URL('quran-translation-grammar/', baseURL).href
   let challenge: string | undefined
   await page.route('**/auth/v1/otp?**', async (route) => {
     expect(new URL(route.request().url()).searchParams.get('redirect_to')).toBe(
@@ -233,7 +233,7 @@ test('stays on Sign in after cancellation and returns to the same page after ret
   page,
   baseURL,
 }) => {
-  const callback = new URL('quran/', baseURL)
+  const callback = new URL('quran-translation-grammar/', baseURL)
   const reading = new URL('mushaf-reader/?page=19', baseURL)
   await mockQuranContent(page)
   await mockGoogleSignIn(page, callback.href, 'retry-fixture')
@@ -264,7 +264,7 @@ test('returns focus to Delete account when Escape cancels a verified deletion', 
   baseURL,
 }) => {
   await mockQuranContent(page)
-  const reader = new URL('quran/', baseURL).href
+  const reader = new URL('quran-translation-grammar/', baseURL).href
   await mockGoogleSignIn(page, reader, 'sign-in-fixture')
   const actions: string[] = []
   const intent = 'fd9f47dd-9ae2-4e04-afbb-f15b3465c24b'

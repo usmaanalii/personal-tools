@@ -168,7 +168,11 @@ describe('Prototype navigation', () => {
   })
 
   it('shows the reader’s initial in the Profile link', async () => {
-    window.history.pushState({}, '', `${import.meta.env.BASE_URL}quran/`)
+    window.history.pushState(
+      {},
+      '',
+      `${import.meta.env.BASE_URL}quran-translation-grammar/`,
+    )
     render(
       <App
         auth={{

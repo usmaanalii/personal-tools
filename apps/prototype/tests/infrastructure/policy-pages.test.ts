@@ -54,12 +54,12 @@ it('builds the default HTML entry points including QUL Resource Browser without 
     'qul-resource-browser/index.html',
     'quran-com-content-explorer/index.html',
     'quran-questions-recall/index.html',
+    'quran-translation-grammar/index.html',
     'quran-vocabulary-tracker/index.html',
     'quran-vocabulary-tracker/library/index.html',
     'quran-vocabulary-tracker/search/index.html',
     'quran-vocabulary-tracker/surahs/index.html',
     'quran-word-root-coverage/index.html',
-    'quran/index.html',
     'sign-in/index.html',
   ])
 })

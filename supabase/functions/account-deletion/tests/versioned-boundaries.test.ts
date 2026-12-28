@@ -201,7 +201,10 @@ it.each([
 )
 
 it.for([
-  { source: 'Prototype', configured: 'https://prototype.example/quran/' },
+  {
+    source: 'Prototype',
+    configured: 'https://prototype.example/quran-translation-grammar/',
+  },
   { source: 'legacy', configured: undefined },
 ])(
   'allows only the $source callback origin for v1 preflight',

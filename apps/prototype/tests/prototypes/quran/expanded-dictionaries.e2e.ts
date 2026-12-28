@@ -67,7 +67,7 @@ test('loads more Lane entries and links the expanded Mufradāt entry to its sour
     )
       requests.push(request.url())
   })
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   await page.getByRole('button', { name: 'Chapters' }).click()
   await page.getByRole('button', { name: /^2\s*Al-Baqarah/ }).click()
   await page.getByRole('button', { name: `${word.arabic} · 2:2:2` }).click()

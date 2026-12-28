@@ -33,7 +33,11 @@ test('opens prototype documentation with working links to each app', async ({
       'qul-resource-browser',
       'prototypes-qul-resource-browser',
     ],
-    ['Quran Translation & Grammar', 'quran', 'prototypes-quran-reader'],
+    [
+      'Quran Translation & Grammar',
+      'quran-translation-grammar',
+      'prototypes-quran-reader',
+    ],
     [
       'Quran Word & Root Coverage',
       'quran-word-root-coverage',
@@ -233,13 +237,15 @@ test('preserves Foundation fixture word positions as the viewport changes', asyn
 
 for (const [route, heading] of [
   ['./', 'Prototypes'],
-  ['./quran/', 'Al-Fātiḥah'],
+  ['./quran-translation-grammar/', 'Al-Fātiḥah'],
 ] as const) {
   test(`shows ${route} on direct entry and reload`, async ({ page }) => {
     // Assembly risk: publishing the catalogue must retain each existing static entry and its assets.
     const hostedReader =
-      route === './quran/' && Boolean(process.env['PLAYWRIGHT_BASE_URL'])
-    if (route === './quran/' && !hostedReader) await mockQuranContent(page)
+      route === './quran-translation-grammar/' &&
+      Boolean(process.env['PLAYWRIGHT_BASE_URL'])
+    if (route === './quran-translation-grammar/' && !hostedReader)
+      await mockQuranContent(page)
     const name = hostedReader ? 'Al-Fatihah' : heading
     await page.goto(route)
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()

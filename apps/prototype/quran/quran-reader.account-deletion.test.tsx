@@ -12,7 +12,8 @@ async function signInForAccountDeletion() {
   const config = {
     supabaseUrl: 'https://auth.example',
     supabasePublishableKey: 'fixture-key',
-    redirectTo: new URL('/quran/', window.location.origin).href,
+    redirectTo: new URL('/quran-translation-grammar/', window.location.origin)
+      .href,
     accountDeletionEnabled: true,
   }
   server.use(
@@ -29,7 +30,11 @@ async function signInForAccountDeletion() {
     ),
   )
   await createSupabaseAuth({ ...config, navigate: () => {} }).signIn()
-  window.history.replaceState({}, '', '/quran/?code=sign-in-fixture')
+  window.history.replaceState(
+    {},
+    '',
+    '/quran-translation-grammar/?code=sign-in-fixture',
+  )
   expect(await createSupabaseAuth(config).callback).toBe('complete')
   window.history.replaceState({}, '', '/profile/')
   return config
@@ -142,7 +147,7 @@ it('returns as a guest after confirming deletion from a verified link', async ()
   window.history.replaceState(
     {},
     '',
-    `/quran/?deletion_intent=${deletionIntent}&code=proof-fixture`,
+    `/quran-translation-grammar/?deletion_intent=${deletionIntent}&code=proof-fixture`,
   )
   const user = userEvent.setup()
   render(<App auth={createSupabaseAuth(config)} />)
@@ -224,7 +229,7 @@ it('reports a pending deletion without offering another confirmation', async () 
   window.history.replaceState(
     {},
     '',
-    `/quran/?deletion_intent=${deletionIntent}&code=proof-fixture`,
+    `/quran-translation-grammar/?deletion_intent=${deletionIntent}&code=proof-fixture`,
   )
   const user = userEvent.setup()
   render(<App auth={createSupabaseAuth(config)} />)
@@ -272,7 +277,7 @@ it.each([
     window.history.replaceState(
       {},
       '',
-      `/quran/?deletion_intent=${deletionIntent}&code=proof-fixture`,
+      `/quran-translation-grammar/?deletion_intent=${deletionIntent}&code=proof-fixture`,
     )
 
     render(<App auth={createSupabaseAuth(config)} />)
@@ -300,7 +305,7 @@ it.each(['missing session', 'HTTP 401'])(
     window.history.replaceState(
       {},
       '',
-      `/quran/?deletion_intent=${deletionIntent}&code=proof-fixture`,
+      `/quran-translation-grammar/?deletion_intent=${deletionIntent}&code=proof-fixture`,
     )
 
     render(<App auth={createSupabaseAuth(config)} />)
@@ -318,7 +323,7 @@ it('offers a fresh request when a deletion link has expired', async () => {
   window.history.replaceState(
     {},
     '',
-    `/quran/?deletion_intent=${deletionIntent}&error_code=otp_expired`,
+    `/quran-translation-grammar/?deletion_intent=${deletionIntent}&error_code=otp_expired`,
   )
   render(<App auth={createSupabaseAuth(config)} />)
 
@@ -349,7 +354,7 @@ it.each(['Permanently delete account', 'Cancel'])(
     window.history.replaceState(
       {},
       '',
-      `/quran/?deletion_intent=${deletionIntent}&code=proof-fixture`,
+      `/quran-translation-grammar/?deletion_intent=${deletionIntent}&code=proof-fixture`,
     )
     const user = userEvent.setup()
     render(<App auth={createSupabaseAuth(config)} />)
@@ -387,7 +392,7 @@ it.each([200, 503])(
     window.history.replaceState(
       {},
       '',
-      `/quran/?deletion_intent=${deletionIntent}&code=proof-fixture`,
+      `/quran-translation-grammar/?deletion_intent=${deletionIntent}&code=proof-fixture`,
     )
     const user = userEvent.setup()
     render(<App auth={createSupabaseAuth(config)} />)

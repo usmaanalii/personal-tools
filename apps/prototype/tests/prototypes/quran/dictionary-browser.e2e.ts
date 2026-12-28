@@ -8,7 +8,7 @@ test('keeps the word summary in view while scrolling a Lane entry', async ({
   page,
 }, testInfo) => {
   await mockQuranContent(page)
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   await page.getByRole('button', { name: 'بِسْمِ · 1:1:1' }).click()
   const dialog = page.getByRole('dialog', { name: 'Word meaning' })
   const tab = dialog.getByRole('tab', { name: 'Dictionary' })

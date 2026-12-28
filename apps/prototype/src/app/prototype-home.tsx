@@ -26,7 +26,7 @@ const destinations = [
     description: 'Explore Arabic and English QUL resources from a Mushaf page.',
   },
   {
-    path: 'quran/',
+    path: 'quran-translation-grammar/',
     logo: 'translation',
     title: 'Quran Translation & Grammar',
     description:

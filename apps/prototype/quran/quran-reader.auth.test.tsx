@@ -26,7 +26,11 @@ function renderWithSession(
     callback?: Promise<CallbackResult>
     signOut?: Auth['signOut']
     requestEmailLink?: EmailLinkAuth['requestEmailLink']
-    path?: '/sign-in/' | `/sign-in/?${string}` | '/profile/' | '/quran/'
+    path?:
+      | '/sign-in/'
+      | `/sign-in/?${string}`
+      | '/profile/'
+      | '/quran-translation-grammar/'
   } = {},
 ) {
   const listeners = new Set<(session: Session) => void>()
@@ -116,7 +120,7 @@ it('replaces the expired link warning with confirmation of the new request', asy
   const { user } = renderWithSession(
     { status: 'guest' },
     {
-      path: '/quran/',
+      path: '/quran-translation-grammar/',
       callback: Promise.resolve('link-expired'),
       requestEmailLink: async () => 'accepted',
     },
@@ -142,12 +146,13 @@ it('cleans an expired email link and offers a new request without interrupting r
   window.history.pushState(
     {},
     '',
-    '/quran/?error=access_denied&error_code=otp_expired&error_description=provider-details',
+    '/quran-translation-grammar/?error=access_denied&error_code=otp_expired&error_description=provider-details',
   )
   const auth = createSupabaseAuth({
     supabaseUrl: 'https://auth.example',
     supabasePublishableKey: 'fixture-key',
-    redirectTo: new URL('/quran/', window.location.origin).href,
+    redirectTo: new URL('/quran-translation-grammar/', window.location.origin)
+      .href,
   })
   render(<App auth={auth} />)
 
@@ -305,7 +310,7 @@ it('keeps the verses visible and offers Google sign-in again after cancellation'
   onTestFinished(() => incoming.resolve('cancelled'))
   renderWithSession(
     { status: 'guest' },
-    { callback: incoming.promise, path: '/quran/' },
+    { callback: incoming.promise, path: '/quran-translation-grammar/' },
   )
   expect(await screen.findByText('Finishing sign-in…')).toBeVisible()
 
@@ -353,7 +358,10 @@ it('offers another sign-in attempt and Retry chapters when both fail', async () 
   )
   renderWithSession(
     { status: 'guest' },
-    { callback: Promise.resolve('failed'), path: '/quran/' },
+    {
+      callback: Promise.resolve('failed'),
+      path: '/quran-translation-grammar/',
+    },
   )
 
   expect(

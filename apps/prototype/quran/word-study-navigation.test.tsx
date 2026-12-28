@@ -71,7 +71,7 @@ function mockNavigationPages(
 }
 
 async function openPageBoundary() {
-  window.history.pushState({}, '', '/quran/')
+  window.history.pushState({}, '', '/quran-translation-grammar/')
   render(<App />)
   const user = userEvent.setup()
   await screen.findByRole('heading', { name: 'Al-Fātiḥah' })
@@ -245,7 +245,7 @@ it('keeps the selected tab open when Next moves to the following āyah', async (
       }),
     ),
   )
-  window.history.pushState({}, '', '/quran/')
+  window.history.pushState({}, '', '/quran-translation-grammar/')
   render(<App />)
   const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name: 'بِسْمِ · 1:1:1' }))

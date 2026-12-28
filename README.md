@@ -4,7 +4,7 @@
 
 ### Quran tools
 
-- <img src="apps/prototype/src/app/logos/translation.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Translation & Grammar](https://usmaanalii.github.io/personal-tools/quran/) — Read English translations and explore Arabic grammar.
+- <img src="apps/prototype/src/app/logos/translation.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Translation & Grammar](https://usmaanalii.github.io/personal-tools/quran-translation-grammar/) — Read English translations and explore Arabic grammar.
 - <img src="apps/prototype/src/app/logos/page.svg" width="22" height="22" alt="" align="absmiddle"> [Mushaf Reader](https://usmaanalii.github.io/personal-tools/mushaf-reader/) — Read a printed page and select a word to see its reference.
 - <img src="apps/prototype/src/app/logos/vocabulary.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Vocabulary Tracker](https://usmaanalii.github.io/personal-tools/quran-vocabulary-tracker/) — Learn and track Quranic vocabulary (QA preview).
 - <img src="apps/prototype/src/app/logos/recitation.svg" width="22" height="22" alt="" align="absmiddle"> [Hifz Revision Planner](https://usmaanalii.github.io/personal-tools/hifz-revision-planner/) — Track memorisation and revision.

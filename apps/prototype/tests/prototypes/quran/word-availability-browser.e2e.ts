@@ -41,7 +41,7 @@ test('fits dense Arabic text and returns focus to the last word selected', async
     })
   })
 
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   const reading = page.getByRole('region', { name: 'Current chapter' })
   await expect(
     reading.getByRole('heading', { name: 'Al-Fātiḥah' }),

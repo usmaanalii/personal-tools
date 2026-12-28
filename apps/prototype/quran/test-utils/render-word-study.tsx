@@ -73,7 +73,7 @@ export async function renderWords({
           )
     }),
   )
-  window.history.pushState({}, '', '/quran/')
+  window.history.pushState({}, '', '/quran-translation-grammar/')
   render(<App {...(auth && { auth })} />)
   const user = userEvent.setup()
   await screen.findByRole('button', {

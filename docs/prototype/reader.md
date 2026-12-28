@@ -1,6 +1,6 @@
 # Quran Translation & Grammar and Quran Word & Root Coverage
 
-[Run Prototype](../../apps/prototype/README.md#development) and open `quran/` to read or search the Quran with M.A.S. Abdel Haleem’s English translation. For a source lookup without a reading session, use [Quran Word & Root Coverage](#quran-word--root-coverage).
+[Run Prototype](../../apps/prototype/README.md#development) and open `quran-translation-grammar/` to read or search the Quran with M.A.S. Abdel Haleem’s English translation. For a source lookup without a reading session, use [Quran Word & Root Coverage](#quran-word--root-coverage).
 
 ## Find a verse
 
@@ -44,7 +44,7 @@ Use Node 24 and a [configured local reader](../../apps/prototype/README.md#devel
 HANS_WEHR_DATABASE=/absolute/path/to/hanswehr.sqlite pnpm --filter prototype dev --host 127.0.0.1
 ```
 
-Open the local `quran/` route. In **Hans Wehr**, the [inline reader](../../apps/prototype/quran/README.md#read-hans-wehr-entries-locally) shows headword matches and related entries. A missing match and a failed lookup have separate messages. **Retry Hans Wehr** retries failed lookups while keeping successful results visible.
+Open the local `quran-translation-grammar/` route. In **Hans Wehr**, the [inline reader](../../apps/prototype/quran/README.md#read-hans-wehr-entries-locally) shows headword matches and related entries. A missing match and a failed lookup have separate messages. **Retry Hans Wehr** retries failed lookups while keeping successful results visible.
 
 The development server reads the file once and serves matching entries to same-origin requests on loopback. Restart without `HANS_WEHR_DATABASE` to use the [account’s private Supabase dictionary](../architecture/quran-resource-sources.md#private-supabase-lookup). If permission is refused, stop the preview, remove the local file and follow [#271](https://github.com/usmaanalii/personal-tools/issues/271).
 

@@ -35,7 +35,7 @@ it('marks the verses as busy while the chapter list loads', async ({
   const pending = Promise.withResolvers<Response>()
   onTestFinished(() => pending.resolve(new HttpResponse(null, { status: 503 })))
   server.use(http.get(chapterCatalogueEndpoint, () => pending.promise))
-  window.history.pushState({}, '', '/quran/')
+  window.history.pushState({}, '', '/quran-translation-grammar/')
   render(<App />)
 
   expect(await screen.findByText('Loading chapters…')).toHaveAttribute(

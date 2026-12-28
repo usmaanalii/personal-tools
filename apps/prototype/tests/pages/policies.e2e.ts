@@ -19,7 +19,9 @@ test('reloads both public policies with links to Quran Translation & Grammar und
   await expect(
     page.getByRole('heading', { name: 'Privacy Policy' }),
   ).toBeVisible()
-  await expect.soft(readerLink).toHaveAttribute('href', '../quran/')
+  await expect
+    .soft(readerLink)
+    .toHaveAttribute('href', '../quran-translation-grammar/')
   const title = await page
     .getByRole('heading', { name: 'Privacy Policy' })
     .boundingBox()
@@ -44,7 +46,10 @@ test('reloads both public policies with links to Quran Translation & Grammar und
   await expect(
     page.getByRole('heading', { name: 'Terms of Use' }),
   ).toBeVisible()
-  await expect(readerLink).toHaveAttribute('href', '../quran/')
+  await expect(readerLink).toHaveAttribute(
+    'href',
+    '../quran-translation-grammar/',
+  )
   await page.getByRole('button', { name: 'Page menu' }).click()
   await expect(
     page.getByRole('dialog').getByRole('link', { name: 'Home' }),

@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 test('shows verses, dictionary entries and the corpus notice after reloading the deployed reader', async ({
   page,
 }) => {
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   await expect(
     page.getByRole('heading', { name: 'Al-Fatihah', exact: true }),
   ).toBeVisible()

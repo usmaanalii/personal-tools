@@ -21,7 +21,11 @@ test('opens the page field directly after signing in to enrol a page', async ({
   page,
   baseURL,
 }) => {
-  await mockGoogleSignIn(page, new URL('quran/', baseURL).href, 'book-fixture')
+  await mockGoogleSignIn(
+    page,
+    new URL('quran-translation-grammar/', baseURL).href,
+    'book-fixture',
+  )
   await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
     route.fulfill({ headers: bookHeaders, json: [buildBookPage()] }),
   )
@@ -40,7 +44,7 @@ test('fits the printed passage in both orientations and restores the scrolled fo
   await page.setViewportSize(portrait)
   await mockGoogleSignIn(
     page,
-    new URL('quran/', baseURL).href,
+    new URL('quran-translation-grammar/', baseURL).href,
     'preview-fixture',
   )
   await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
@@ -88,7 +92,11 @@ test('places stage 1–1 under 1 November for a 25 October start', async ({
   baseURL,
 }) => {
   await page.clock.setFixedTime(new Date('2026-10-25T12:00:00'))
-  await mockGoogleSignIn(page, new URL('quran/', baseURL).href, 'book-fixture')
+  await mockGoogleSignIn(
+    page,
+    new URL('quran-translation-grammar/', baseURL).href,
+    'book-fixture',
+  )
   await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
     route.fulfill({
       headers: bookHeaders,
@@ -126,7 +134,7 @@ test('shows the 22 December completion in both views after reloading in Tokyo', 
   await page.clock.setFixedTime(new Date('2026-12-23T02:00:00Z'))
   await mockGoogleSignIn(
     page,
-    new URL('quran/', baseURL).href,
+    new URL('quran-translation-grammar/', baseURL).href,
     'recitation-fixture',
   )
 
@@ -250,7 +258,7 @@ test('returns focus and scroll position to the passage after scrolling through m
   await page.clock.setFixedTime(new Date('2026-12-26T12:00:00'))
   await mockGoogleSignIn(
     page,
-    new URL('quran/', baseURL).href,
+    new URL('quran-translation-grammar/', baseURL).href,
     'history-fixture',
   )
   const passage = buildBookPage({
@@ -297,7 +305,11 @@ test('hides the manual count when the word editor opens in the built ledger', as
   baseURL,
 }) => {
   await page.clock.setFixedTime(new Date('2026-12-21T12:00:00'))
-  await mockGoogleSignIn(page, new URL('quran/', baseURL).href, 'marks-fixture')
+  await mockGoogleSignIn(
+    page,
+    new URL('quran-translation-grammar/', baseURL).href,
+    'marks-fixture',
+  )
   await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
     route.fulfill({ headers: bookHeaders, json: [buildBookPage()] }),
   )
@@ -319,7 +331,11 @@ test('keeps a local screenshot visible at the last mark and clears it on cancel 
   baseURL,
 }) => {
   await page.clock.setFixedTime(new Date('2026-12-21T12:00:00'))
-  await mockGoogleSignIn(page, new URL('quran/', baseURL).href, 'marks-fixture')
+  await mockGoogleSignIn(
+    page,
+    new URL('quran-translation-grammar/', baseURL).href,
+    'marks-fixture',
+  )
   const passage = buildBookPage({
     edition: 'qul-1405h',
     page: 291,
@@ -426,7 +442,11 @@ test('rejects a mismatched screenshot, sends only the manual reading and clears 
   baseURL,
 }) => {
   await page.clock.setFixedTime(new Date('2026-12-21T12:00:00'))
-  await mockGoogleSignIn(page, new URL('quran/', baseURL).href, 'marks-fixture')
+  await mockGoogleSignIn(
+    page,
+    new URL('quran-translation-grammar/', baseURL).href,
+    'marks-fixture',
+  )
   const passage = buildBookPage({ edition: 'qul-1405h' })
   const submissions: unknown[] = []
 

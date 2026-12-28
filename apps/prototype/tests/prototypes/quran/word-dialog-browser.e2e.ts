@@ -9,13 +9,16 @@ import {
 } from './content-fixture'
 import { buildWord } from '@prototype/src/features/quran/quran-fixtures.test-data'
 
-for (const reader of ['quran', 'quran-vocabulary-tracker']) {
+for (const reader of [
+  'quran-translation-grammar',
+  'quran-vocabulary-tracker',
+]) {
   test(`${reader} shows Next word to the left of Previous word`, async ({
     page,
   }) => {
-    if (reader === 'quran') {
+    if (reader === 'quran-translation-grammar') {
       await mockQuranContent(page)
-      await page.goto('./quran/')
+      await page.goto('./quran-translation-grammar/')
       await page.getByRole('button', { name: 'بِسْمِ · 1:1:1' }).click()
     } else {
       await page.goto(
@@ -34,7 +37,7 @@ test('keeps keyboard focus in the word dialog and returns it to the last selecte
   page,
 }) => {
   await mockQuranContent(page)
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   const firstWord = page.getByRole('button', { name: 'بِسْمِ · 1:1:1' })
   await firstWord.focus()
   await page.keyboard.press('Enter')
@@ -103,7 +106,7 @@ test('keeps focus inside word details while the next reader page loads', async (
       nextPage: firstPage ? 2 : null,
     })
   })
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   await page.getByRole('button', { name: 'Chapters' }).click()
   await page.getByRole('button', { name: /^2\s*Al-Baqarah/ }).click()
   const openingWord = page.getByRole('button', { name: 'بِسْمِ · 2:20:1' })
@@ -131,7 +134,7 @@ test('keeps long meanings scrollable and the dialog in view after rotation', asy
     meaning: 'A long word explanation. '.repeat(120),
   })
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   await page.getByRole('button', { name: 'بِسْمِ · 1:1:1' }).click()
   const dialog = page.getByRole('dialog', { name: 'Word meaning' })
   await expect(dialog).toBeVisible()
@@ -197,7 +200,7 @@ test('keeps the dialog in place and focuses the analysis after a successful gram
     await route.continue()
   })
 
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   await page.getByRole('button', { name: 'بِسْمِ · 1:1:1' }).click()
   const dialog = page.getByRole('dialog', { name: 'Word meaning' })
   const retry = dialog.getByRole('button', { name: 'Retry grammar' })

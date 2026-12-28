@@ -122,7 +122,10 @@ export default defineConfig({
           'quran-com-content-explorer/index.html',
         ),
         qulResourceBrowser: resolve(appRoot, 'qul-resource-browser/index.html'),
-        quran: resolve(appRoot, 'quran/index.html'),
+        quranTranslationGrammar: resolve(
+          appRoot,
+          'quran-translation-grammar/index.html',
+        ),
         signIn: resolve(appRoot, 'sign-in/index.html'),
         profile: resolve(appRoot, 'profile/index.html'),
         quranVocabularyLibrary: resolve(

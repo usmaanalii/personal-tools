@@ -35,7 +35,7 @@ test('keeps the next set of search results focused below the reader controls', a
     })
   })
 
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   await page.getByRole('button', { name: 'Search', exact: true }).click()
   const search = page.getByRole('textbox', { name: 'Search the Quran' })
   await search.fill('العالمين')
@@ -63,7 +63,7 @@ test('focuses the requested verse below the controls after a keyboard search at 
 }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await mockQuranContent(page)
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   await page.getByRole('button', { name: 'Search', exact: true }).focus()
   await page.keyboard.press('Enter')
   await expect(
@@ -128,7 +128,7 @@ test('focuses a long verse below the controls after loading it from search', asy
       nextPage: null,
     })
   })
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   await page.getByRole('button', { name: 'Search', exact: true }).click()
   await page.getByRole('textbox', { name: 'Search the Quran' }).fill('2:255')
   await page.getByRole('button', { name: 'Search Quran' }).click()
@@ -148,7 +148,7 @@ test('focuses the verse found by reference after reloading the desktop reader', 
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await mockQuranContent(page)
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   await page.reload()
   await page.getByRole('button', { name: 'Search', exact: true }).click()
   await page.getByRole('textbox', { name: 'Search the Quran' }).fill('1:3')
@@ -171,7 +171,7 @@ for (const textSize of [187.5, 200]) {
   }) => {
     await page.setViewportSize({ width: 640, height: 800 })
     await mockQuranContent(page)
-    await page.goto('./quran/')
+    await page.goto('./quran-translation-grammar/')
     await page.addStyleTag({
       content: `html { font-size: ${textSize}%; } .reader-navigation { min-height: 180px; }`,
     })

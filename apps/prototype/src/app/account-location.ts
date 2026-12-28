@@ -8,7 +8,7 @@ import {
 const base = import.meta.env.BASE_URL
 const signInReturnKey = 'prototype-sign-in-return'
 const readerParams = new Map<string, readonly string[]>([
-  [`${base}quran/`, []],
+  [`${base}quran-translation-grammar/`, []],
   [vocabularyLibraryPath, vocabularyLibrarySearchKeys],
   [vocabularySearchPath, ['q', 'language', 'page']],
   [

@@ -22,7 +22,7 @@ test('stops loading animation when reduced motion is requested', async ({
     },
   )
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   await expect(page.getByRole('status')).toHaveText('Loading chapters…')
   const reading = page.getByRole('region', { name: 'Current chapter' })
 
@@ -51,7 +51,7 @@ test('keeps the verses in place as the text loads', async ({ page }) => {
     await pending.promise
     await route.fallback()
   })
-  await page.goto('./quran/')
+  await page.goto('./quran-translation-grammar/')
   await expect(page.getByRole('status')).toHaveText('Loading verses…')
   const verses = page.getByRole('region', { name: 'Verses' })
   const top = await documentTop(verses)

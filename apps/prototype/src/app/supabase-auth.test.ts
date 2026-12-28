@@ -56,7 +56,7 @@ it('uses the configured Google sign-in destination even with a redirect in the U
   window.history.replaceState(
     {},
     '',
-    '/personal-tools/quran/?next=https://outside.example',
+    '/personal-tools/quran-translation-grammar/?next=https://outside.example',
   )
   const auth = createSupabaseAuth({
     ...config,
@@ -91,7 +91,7 @@ it('requests a magic link with PKCE for the configured reader destination', asyn
   window.history.replaceState(
     {},
     '',
-    '/personal-tools/quran/?next=https://outside.example',
+    '/personal-tools/quran-translation-grammar/?next=https://outside.example',
   )
   const auth = createSupabaseAuth(config)
 
@@ -154,7 +154,7 @@ it('exchanges a callback once, with the code removed from the URL before the req
   window.history.replaceState(
     {},
     '',
-    '/personal-tools/quran/?code=callback-fixture',
+    '/personal-tools/quran-translation-grammar/?code=callback-fixture',
   )
   const returning = createSupabaseAuth(config)
 
@@ -187,7 +187,7 @@ it('cleans a denied callback and never exchanges the accompanying code', async (
   window.history.replaceState(
     {},
     '',
-    '/personal-tools/quran/?code=fixture&chapter=2#error=access_denied&error_description=raw',
+    '/personal-tools/quran-translation-grammar/?code=fixture&chapter=2#error=access_denied&error_description=raw',
   )
 
   const returning = createSupabaseAuth(config)
@@ -195,7 +195,7 @@ it('cleans a denied callback and never exchanges the accompanying code', async (
   expect(await returning.callback).toBe('cancelled')
   expect(
     window.location.pathname + window.location.search + window.location.hash,
-  ).toBe('/personal-tools/quran/?chapter=2')
+  ).toBe('/personal-tools/quran-translation-grammar/?chapter=2')
   expect(tokenRequest).not.toHaveBeenCalled()
 })
 
@@ -219,7 +219,7 @@ it.each([
       }),
     )
 
-    const reader = '/personal-tools/quran/'
+    const reader = '/personal-tools/quran-translation-grammar/'
     await createSupabaseAuth({ ...config, navigate: () => {} }).signIn()
     window.history.replaceState({}, '', reader + input)
 
@@ -264,13 +264,13 @@ it.each([
     window.history.replaceState(
       {},
       '',
-      '/personal-tools/quran/?code=sign-in-fixture',
+      '/personal-tools/quran-translation-grammar/?code=sign-in-fixture',
     )
     expect(await createSupabaseAuth(config).callback).toBe('complete')
     window.history.replaceState(
       {},
       '',
-      `/personal-tools/quran/?chapter=2&deletion_intent=${intent}&code=proof-fixture`,
+      `/personal-tools/quran-translation-grammar/?chapter=2&deletion_intent=${intent}&code=proof-fixture`,
     )
 
     const returning = createSupabaseAuth({
@@ -307,13 +307,13 @@ it('returns an invalid deletion callback for a non-UUID intent', async () => {
   window.history.replaceState(
     {},
     '',
-    '/personal-tools/quran/?code=sign-in-fixture',
+    '/personal-tools/quran-translation-grammar/?code=sign-in-fixture',
   )
   expect(await createSupabaseAuth(config).callback).toBe('complete')
   window.history.replaceState(
     {},
     '',
-    '/personal-tools/quran/?deletion_intent=..&code=proof-fixture',
+    '/personal-tools/quran-translation-grammar/?deletion_intent=..&code=proof-fixture',
   )
 
   const result = await createSupabaseAuth({
@@ -339,7 +339,11 @@ it('clears the browser session after revoking the current session', async () => 
   )
   const outbound = createSupabaseAuth({ ...config, navigate: () => {} })
   await outbound.signIn()
-  window.history.replaceState({}, '', '/personal-tools/quran/?code=fixture')
+  window.history.replaceState(
+    {},
+    '',
+    '/personal-tools/quran-translation-grammar/?code=fixture',
+  )
   const returning = createSupabaseAuth(config)
   expect(await returning.callback).toBe('complete')
   const sessions = vi.fn()
@@ -366,7 +370,11 @@ it('reports a guest session when the identity expires without a refresh', async 
   server.use(http.post(`${config.supabaseUrl}/auth/v1/token`, tokenResponse))
   const outbound = createSupabaseAuth({ ...config, navigate: () => {} })
   await outbound.signIn()
-  window.history.replaceState({}, '', '/personal-tools/quran/?code=fixture')
+  window.history.replaceState(
+    {},
+    '',
+    '/personal-tools/quran-translation-grammar/?code=fixture',
+  )
   const returning = createSupabaseAuth(config)
   expect(await returning.callback).toBe('complete')
 

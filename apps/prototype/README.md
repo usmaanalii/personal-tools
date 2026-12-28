@@ -35,7 +35,7 @@ Use the [Reader and Learning clients](../../docs/prototype/reader.md#call-the-ap
 
 ## Quran Translation & Grammar sign-in
 
-The shared page menu opens `sign-in/` or `profile/`. Google and email return through `quran/`. [Configure callbacks and test sessions](../../docs/prototype/accounts.md).
+The shared page menu opens `sign-in/` or `profile/`. Google and email return through `quran-translation-grammar/`. [Configure callbacks and test sessions](../../docs/prototype/accounts.md).
 
 ### Email sign-in links
 
