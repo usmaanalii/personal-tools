@@ -73,7 +73,20 @@ export default defineConfig({
             file,
           ),
         )
-        const assets = files.map((file) => '../' + file)
+        const shell = new Set(files)
+
+        // Set iteration visits newly added imports, including shared chunks.
+        for (const file of shell) {
+          const chunk = bundle[file]
+
+          if (chunk?.type !== 'chunk') continue
+
+          for (const dependency of chunk.imports) {
+            if (bundle[dependency]) shell.add(dependency)
+          }
+        }
+
+        const assets = Array.from(shell, (file) => `../${file}`)
         const page = bundle['tilawa-lab/index.html']
 
         if (page?.type !== 'asset') this.error('Missing Tilawa Lab page')
