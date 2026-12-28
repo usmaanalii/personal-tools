@@ -38,7 +38,7 @@ jobs:
             expected: quran,quran-questions-recall,quran-vocabulary-tracker
           - scenario: shared-mushaf
             changes: src/features/mushaf/edition-source.ts
-            expected: hifz-revision-planner,mushaf-explorer,mushaf-reader,quran,quran-questions-recall,quran-vocabulary-tracker
+            expected: hifz-revision-planner,mushaf-explorer,mushaf-reader,qul-explorer,quran,quran-questions-recall,quran-vocabulary-tracker
           - scenario: mixed
             changes: mushaf-reader/mushaf-reader.tsx hifz-revision-planner/recitation-book.tsx
             expected: hifz-revision-planner,mushaf-reader

@@ -169,6 +169,7 @@ test('shared Mushaf features include indirect Reader use through study and exclu
     'hifz-revision-planner',
     'mushaf-explorer',
     'mushaf-reader',
+    'qul-explorer',
     'quran',
     'quran-questions-recall',
     'quran-vocabulary-tracker',

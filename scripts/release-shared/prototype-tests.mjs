@@ -8,6 +8,7 @@ const routes = [
   'hifz-revision-planner',
   'mushaf-reader',
   'mushaf-explorer',
+  'qul-explorer',
   'quran',
   'quran-data-coverage',
   'quran-vocabulary-tracker',
@@ -22,6 +23,7 @@ const mushafConsumers = routes.filter(
   (route) => route !== 'quran-data-coverage',
 )
 const journeys = new Map([
+  ['qul-explorer.e2e.ts', ['qul-explorer']],
   ['quran/reader-auth.e2e.ts', routes],
   [
     'quran/vocabulary-layout.e2e.ts',
