@@ -8,6 +8,7 @@
 - <img src="apps/prototype/src/app/logos/page.svg" width="22" height="22" alt="" align="absmiddle"> [Mushaf Reader](https://usmaanalii.github.io/personal-tools/mushaf-reader/) — Read a printed page and select a word to see its reference.
 - <img src="apps/prototype/src/app/logos/vocabulary.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Vocabulary Tracker](https://usmaanalii.github.io/personal-tools/quran-vocabulary-tracker/) — Learn and track Quranic vocabulary (QA preview).
 - <img src="apps/prototype/src/app/logos/recitation.svg" width="22" height="22" alt="" align="absmiddle"> [Hifz Revision Planner](https://usmaanalii.github.io/personal-tools/hifz-revision-planner/) — Track memorisation and revision.
+- <img src="apps/prototype/src/app/logos/listening.svg" width="22" height="22" alt="" align="absmiddle"> [Recitation Library](https://usmaanalii.github.io/personal-tools/recitation-library/) — Find recordings by aayah and play the full sample.
 - <img src="apps/prototype/src/app/logos/library.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Questions & Recall](https://usmaanalii.github.io/personal-tools/quran-questions-recall/) — Save questions beside a passage and practise recall.
 
 Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tools/profile/) under **Reading**.
