@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Icon } from '@scratch-pages/ui'
 import { getTakeName, getDuration, type SavedTake } from './takes'
-import { getPassageLabel } from './reference'
+import { getRecordingLabel } from './takes'
 
 function getFlagLabel(take: SavedTake) {
+  if (take.checked === false) return 'Not checked'
   if (!take.matched) return 'Unmatched'
 
   return take.flags.length === 1 ? '1 flag' : `${take.flags.length} flags`
@@ -19,9 +20,7 @@ export function Compare({
   readonly remove: (id: number) => void
 }) {
   const [selection, setFilter] = useState('')
-  const labels = Array.from(
-    new Set(takes.map((take) => getPassageLabel(take.passage))),
-  )
+  const labels = Array.from(new Set(takes.map(getRecordingLabel)))
   const filter = labels.includes(selection) ? selection : ''
 
   return (
@@ -48,7 +47,7 @@ export function Compare({
           </label>
 
           {takes.map((take, index) => {
-            const label = getPassageLabel(take.passage)
+            const label = getRecordingLabel(take)
             const name = getTakeName(takes.length - index)
             const judgements = Object.values(take.decisions)
             const falseAlarms = judgements.filter(
@@ -77,11 +76,15 @@ export function Compare({
                 </button>
 
                 <p className="my-2">
-                  {label} · {judgements.length - falseAlarms} agreed
+                  {label}
+
+                  {take.checked !== false &&
+                    ` · ${judgements.length - falseAlarms} agreed`}
                 </p>
 
                 <span>
-                  {falseAlarms} false alarm{falseAlarms === 1 ? '' : 's'} ·{' '}
+                  {take.checked !== false &&
+                    `${falseAlarms} false alarm${falseAlarms === 1 ? '' : 's'} · `}
                   {take.missed.length} missed
                 </span>
 

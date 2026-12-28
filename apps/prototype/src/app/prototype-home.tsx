@@ -66,7 +66,7 @@ const investigations = [
     logo: 'tilawa',
     title: 'Tilawa Lab',
     description:
-      'Record a recitation, review possible mistakes and compare takes on this device.',
+      'Recite from memory and watch the blank Mushaf fill in as you go.',
   },
   {
     path: 'digitalkhatt/',

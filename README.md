@@ -16,7 +16,7 @@ Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tool
 ### Technology investigations
 
 - <img src="apps/prototype/src/app/logos/digitalkhatt.svg" width="22" height="22" alt="" align="absmiddle"> [DigitalKhatt](https://usmaanalii.github.io/personal-tools/digitalkhatt/) — Compare fixed Mushaf lines with Arabic text that reflows as you zoom.
-- <img src="apps/prototype/src/app/logos/tilawa.svg" width="22" height="22" alt="" align="absmiddle"> [Tilawa Lab](https://usmaanalii.github.io/personal-tools/tilawa-lab/) — Follow along as you recite and review possible mistakes offline.
+- <img src="apps/prototype/src/app/logos/tilawa.svg" width="22" height="22" alt="" align="absmiddle"> [Tilawa Lab](https://usmaanalii.github.io/personal-tools/tilawa-lab/) — Recite from memory and reveal the Mushaf word by word.
 
 ### Developer tools
 
@@ -33,7 +33,7 @@ Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tool
 
 ## Run locally
 
-The local [Tilawa Lab investigation](apps/prototype/tilawa-lab/README.md) compares recordings and possible recitation mistakes offline.
+The [Tilawa Lab guide](apps/prototype/tilawa-lab/README.md) covers offline preparation, hints, saved recordings and optional mistake checks.
 
 The [DigitalKhatt guide](apps/prototype/digitalkhatt/README.md) shows how to try all three reading modes locally.
 

@@ -1,10 +1,20 @@
 import type { MemorizationPassage, Tilawa } from '@tilawa/core'
-import { useState, useEffect } from 'react'
-import { PrototypeTitleRow } from '../src/app/prototype-layout'
+import { useState, useEffect, useMemo } from 'react'
+import { DialogClose, Icon } from '@scratch-pages/ui'
+import {
+  PrototypeTitleRow,
+  PrototypeToolbarSlot,
+} from '../src/app/prototype-layout'
+import { useReadingEdition } from '../src/app/reading-settings'
+import { createEditionSource } from '../src/features/mushaf/edition-source'
+import { validPage, MushafPage } from '../src/features/mushaf/mushaf-page'
+import { buildPlan, initialProgress } from './recall'
 import { PrototypeLogo } from '../src/app/prototype-logo'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { chapters, getAayahs } from './reference'
 import { analyse, prepareEngine, restoreEngine } from './recognition'
+import { Saved } from './saved'
+import { usePreparedPages } from './prepared-pages'
 import {
   loadTakes,
   updateReview,
@@ -34,9 +44,46 @@ export default function TilawaLab() {
     toAyah: 4,
   })
   const [free, setFree] = useState(false)
+  const [choosing, setChoosing] = useState(false)
+  const [page, setPage] = useState<string>()
+  const [end, setEnd] = useState('')
+  const edition = useReadingEdition()
+  const source = useMemo(() => createEditionSource(edition), [edition])
+  const last = Number(end || page)
+  const valid =
+    page === undefined ||
+    (validPage(Number(page)) &&
+      validPage(last) &&
+      last >= Number(page) &&
+      last <= source.pageCount)
+  const plan = useMemo(
+    () =>
+      buildPlan(
+        page !== undefined && valid ? Number(page) : passage,
+        edition,
+        last,
+      ),
+    [page, valid, passage, edition, last],
+  )
+  const [progress, setProgress] = useState(initialProgress)
+  const [loaded, setLoaded] = useState<number>()
+  const position = plan.words[Math.max(0, progress.through)]
+  const number = position ? plan.pageOf(position) : 1
+  const waitingForPage =
+    engine && !free && !recording && !choosing && loaded !== number
+  const range = page && valid && last > Number(page)
+  const label =
+    range && !recording ? `Pages ${Number(page)}–${last}` : `Page ${number}`
+  const selectionMode = page === undefined ? 'Set passage' : 'Page'
+  const mode = free ? 'Free recitation' : selectionMode
+  const title = chapters[(plan.verses[0]?.surah ?? 1) - 1]
   const [takes, setTakes] = useState<readonly SavedTake[]>([])
   const [selected, select] = useState<number>()
   const [tab, setTab] = useState('Record')
+  const pages = usePreparedPages(
+    source,
+    engine && !choosing && !free && tab === 'Record' ? plan : null,
+  )
   const take = takes.find((item) => item.id === selected) ?? takes[0]
   const verses = getAayahs(passage.surah)
 
@@ -124,21 +171,81 @@ export default function TilawaLab() {
     }
   }
 
-  async function review(audio: Blob) {
-    if (!engine) return
+  async function checkMistakes() {
+    if (!engine || !take || busy) return
 
     setBusy('Checking your recitation…')
     setError('')
+
     try {
-      const result = await analyse(engine, audio, free ? null : passage)
-      const item = { ...result, id: Date.now(), decisions: {}, missed: [] }
+      const result = await analyse(engine, take.audio, take.passage)
+      await save((current) => ({
+        ...current,
+        checked: true,
+        flags: result.flags,
+        matched: result.matched,
+        verses: current.page ? current.verses : result.verses,
+      }))
+      setTab('Review')
+    } catch {
+      setError(
+        'Could not check this recording. Your saved audio is still available.',
+      )
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const experiment = take?.checked === false && engine && (
+    <div className="flex items-center justify-between gap-2 border-y border-ui-border py-1">
+      <span className="text-sm">Experimental</span>
+
+      <button
+        type="button"
+        className="border-0 bg-transparent px-2 text-base text-inherit underline"
+        disabled={!!busy}
+        onClick={checkMistakes}
+      >
+        Check mistakes
+      </button>
+    </div>
+  )
+
+  async function review(audio: Blob, duration?: number) {
+    if (!engine) return
+
+    setBusy('Saving recording…')
+    setError('')
+    try {
+      const length =
+        duration ??
+        (
+          await new OfflineAudioContext(1, 1, 16000).decodeAudioData(
+            await audio.arrayBuffer(),
+          )
+        ).duration
+      const item: SavedTake = {
+        audio,
+        duration: length,
+        passage: free ? null : plan.passage,
+        verses: free ? [] : plan.verses,
+        matched: false,
+        flags: [],
+        checked: false,
+        ...(page ? { page: Number(page), endPage: last } : {}),
+        id: Date.now(),
+        decisions: {},
+        missed: [],
+      }
 
       await saveTake(item)
       setTakes((current) => [item, ...current])
-      open(item)
+      setChoosing(false)
+      select(item.id)
+      setTab('Saved')
     } catch (reason) {
       setError(
-        `Could not analyse or save this take. Check storage or try a WAV file. ${String(reason)}`,
+        `Could not save this take. Check storage or try a WAV file. ${String(reason)}`,
       )
     } finally {
       setBusy('')
@@ -147,36 +254,79 @@ export default function TilawaLab() {
 
   return (
     <main
-      className={`${prototypeShellClassName} min-h-dvh bg-[#fcfaf4] px-4 py-6 font-ui-body text-green-950 **:focus-visible:outline-3 **:focus-visible:outline-offset-2 **:focus-visible:outline-green-800 [&_button]:min-h-11 [&_button]:cursor-pointer [&_button]:rounded-lg [&_button]:font-semibold [&_button]:disabled:opacity-60`}
+      className={`${prototypeShellClassName} min-h-dvh bg-ui-surface px-3 font-ui-body text-ui-foreground **:focus-visible:outline-3 **:focus-visible:outline-offset-2 **:focus-visible:outline-ui-focus [&_button]:min-h-11 [&_button]:cursor-pointer [&_button]:rounded-lg [&_button]:font-semibold [&_button]:disabled:opacity-60`}
     >
-      <div className="mx-auto max-w-xl">
-        <PrototypeTitleRow>
-          <div className="flex grow flex-wrap items-center gap-2">
-            <PrototypeLogo name="tilawa" className="size-8" />
+      <div className="mx-auto flex h-dvh max-w-xl flex-col pb-[max(12px,env(safe-area-inset-bottom))]">
+        <header className="border-b border-ui-border py-2">
+          <PrototypeTitleRow
+            links={
+              <>
+                <DialogClose
+                  disabled={recording || !!busy}
+                  className="min-h-11 bg-transparent text-left text-base"
+                  onClick={() => {
+                    setChoosing(false)
+                    setTab('Compare')
+                  }}
+                >
+                  View recordings
+                </DialogClose>
 
-            <strong className="font-serif text-2xl">Tilawa Lab</strong>
+                <PrototypeToolbarSlot />
+              </>
+            }
+          >
+            <div className="flex w-11 shrink-0 items-center justify-center min-[24rem]:w-20 min-[24rem]:justify-start">
+              <PrototypeLogo name="tilawa" className="size-8" />
+            </div>
 
-            {engine && <span className="ml-auto text-sm">Offline ready</span>}
-          </div>
-        </PrototypeTitleRow>
-
-        <nav
-          aria-label="Tilawa Lab"
-          className="mt-4 grid grid-cols-3 border-b border-stone-300"
-        >
-          {['Record', 'Review', 'Compare'].map((name) => (
             <button
-              key={name}
               type="button"
-              className="border-0 border-b-4 border-solid border-transparent bg-transparent text-base text-green-950 aria-pressed:border-green-800"
-              aria-pressed={tab === name}
-              disabled={recording || !!busy || (!take && name === 'Review')}
-              onClick={() => setTab(name)}
+              disabled={recording || !!busy}
+              aria-expanded={choosing}
+              className="grid min-w-0 justify-items-center border-0 bg-transparent text-inherit"
+              onClick={() => {
+                setLoaded(undefined)
+                setProgress(initialProgress)
+                setTab('Record')
+                setChoosing(!choosing)
+              }}
             >
-              {name}
+              <span className="flex items-center gap-1 font-serif text-xl">
+                {free ? 'Free recitation' : title}
+
+                <span className="rotate-90">
+                  <Icon name="next" />
+                </span>
+              </span>
+
+              {!free && <span className="text-sm font-normal">{label}</span>}
             </button>
-          ))}
-        </nav>
+          </PrototypeTitleRow>
+        </header>
+
+        {(tab === 'Compare' || tab === 'Review') && (
+          <nav
+            aria-label="Tilawa Lab"
+            className="mt-4 grid grid-cols-3 border-b border-stone-300"
+          >
+            {['Record', 'Review', 'Compare'].map((name) => (
+              <button
+                key={name}
+                type="button"
+                className="border-0 border-b-4 border-solid border-transparent bg-transparent text-base text-green-950 aria-pressed:border-green-800"
+                aria-pressed={tab === name}
+                disabled={recording || !!busy || (!take && name === 'Review')}
+                onClick={() => {
+                  setProgress(initialProgress)
+                  setTab(name)
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </nav>
+        )}
 
         {busy && <p role="status">{busy}</p>}
 
@@ -190,6 +340,8 @@ export default function TilawaLab() {
           <Compare takes={takes} open={open} remove={remove} />
         )}
 
+        {tab === 'Review' && experiment}
+
         {tab === 'Review' && take && (
           <Review
             key={take.id}
@@ -199,155 +351,255 @@ export default function TilawaLab() {
           />
         )}
 
-        {tab === 'Record' && (
-          <section>
-            {(!recording || free) && (
-              <h1 className="my-6 font-serif text-4xl">New take</h1>
-            )}
+        {(tab === 'Record' || tab === 'Saved') && (
+          <section className="relative flex flex-1 flex-col">
+            <h1 className="sr-only">New take</h1>
 
-            <fieldset
-              disabled={!!busy || recording}
-              className={
-                recording && !free
-                  ? 'hidden'
-                  : 'm-0 grid min-w-0 gap-5 border-0 p-0'
-              }
-            >
-              <div className="grid grid-cols-2 rounded-lg border border-stone-300">
-                {['Set passage', 'Free recitation'].map((label, i) => (
-                  <button
-                    type="button"
-                    key={label}
-                    aria-pressed={free === (i === 1)}
-                    className="border-0 bg-transparent text-base text-green-950 aria-pressed:bg-green-900 aria-pressed:text-white"
-                    onClick={() => setFree(i === 1)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              {!free && (
-                <>
-                  <label>
-                    Surah
-                    <select
-                      className={field}
-                      value={passage.surah}
-                      onChange={(e) => {
-                        const surah = Number(e.target.value)
-
-                        setPassage({
-                          surah,
-                          fromAyah: 1,
-                          toAyah: getAayahs(surah).length,
-                        })
+            {choosing && (
+              <fieldset
+                disabled={!!busy || recording}
+                className="m-0 grid min-w-0 gap-5 border-0 py-5"
+              >
+                <div className="grid grid-cols-3 rounded-lg border border-stone-300">
+                  {['Page', 'Set passage', 'Free recitation'].map((label) => (
+                    <button
+                      type="button"
+                      key={label}
+                      aria-pressed={label === mode}
+                      className="border-0 bg-transparent text-sm text-inherit aria-pressed:bg-green-900 aria-pressed:text-white"
+                      onClick={() => {
+                        setEnd('')
+                        setFree(label === 'Free recitation')
+                        setPage(label === 'Page' ? String(number) : undefined)
                       }}
                     >
-                      {chapters.map((name, i) => (
-                        <option key={name} value={i + 1}>
-                          {i + 1} · {name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      {label}
+                    </button>
+                  ))}
+                </div>
 
+                {page !== undefined && (
                   <div className="grid grid-cols-2 gap-4">
                     <label>
-                      From
+                      Page number
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={source.pageCount}
+                        className={field}
+                        value={page}
+                        onChange={(event) => setPage(event.target.value)}
+                      />
+                    </label>
+
+                    <label>
+                      Through page
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={page}
+                        max={source.pageCount}
+                        placeholder={page}
+                        className={field}
+                        value={end}
+                        onChange={(event) => setEnd(event.target.value)}
+                      />
+                    </label>
+                  </div>
+                )}
+
+                {!valid && (
+                  <p role="alert">
+                    Enter pages from 1 to {source.pageCount} in order.
+                  </p>
+                )}
+
+                {!free && page === undefined && (
+                  <>
+                    <label>
+                      Surah
                       <select
                         className={field}
-                        value={passage.fromAyah}
+                        value={passage.surah}
                         onChange={(e) => {
-                          const fromAyah = Number(e.target.value)
+                          const surah = Number(e.target.value)
 
                           setPassage({
-                            ...passage,
-                            fromAyah,
-                            toAyah: Math.max(fromAyah, passage.toAyah),
+                            surah,
+                            fromAyah: 1,
+                            toAyah: getAayahs(surah).length,
                           })
                         }}
                       >
-                        {verses.map(([, a]) => (
-                          <option key={a}>{a}</option>
+                        {chapters.map((name, i) => (
+                          <option key={name} value={i + 1}>
+                            {i + 1} · {name}
+                          </option>
                         ))}
                       </select>
                     </label>
 
-                    <label>
-                      To
-                      <select
-                        className={field}
-                        value={passage.toAyah}
-                        onChange={(e) =>
-                          setPassage({
-                            ...passage,
-                            toAyah: Number(e.target.value),
-                          })
-                        }
-                      >
-                        {verses.slice(passage.fromAyah - 1).map(([, a]) => (
-                          <option key={a}>{a}</option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                </>
-              )}
-            </fieldset>
+                    <div className="grid grid-cols-2 gap-4">
+                      <label>
+                        From
+                        <select
+                          className={field}
+                          value={passage.fromAyah}
+                          onChange={(e) => {
+                            const fromAyah = Number(e.target.value)
 
-            <fieldset
-              disabled={!!busy}
-              className="mx-0 mt-6 grid min-w-0 gap-4 border-0 border-t border-solid border-stone-300 px-0 pt-6"
-            >
-              {engine && (
-                <Recorder
-                  engine={engine}
-                  passage={free ? null : passage}
-                  finish={review}
-                  active={setRecording}
+                            setPassage({
+                              ...passage,
+                              fromAyah,
+                              toAyah: Math.max(fromAyah, passage.toAyah),
+                            })
+                          }}
+                        >
+                          {verses.map(([, a]) => (
+                            <option key={a}>{a}</option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label>
+                        To
+                        <select
+                          className={field}
+                          value={passage.toAyah}
+                          onChange={(e) =>
+                            setPassage({
+                              ...passage,
+                              toAyah: Number(e.target.value),
+                            })
+                          }
+                        >
+                          {verses.slice(passage.fromAyah - 1).map(([, a]) => (
+                            <option key={a}>{a}</option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  className={primary}
+                  disabled={!valid}
+                  onClick={() => setChoosing(false)}
+                >
+                  Done
+                </button>
+              </fieldset>
+            )}
+
+            {!choosing && engine && !free && (
+              <div className="flex flex-1 items-center justify-center [container-type:size] [--mushaf-available-height:100cqh] [&>.mushaf-sheet]:max-w-(--mushaf-width-limit)">
+                <MushafPage
+                  number={number}
+                  source={source}
+                  onPageReady={(page) => setLoaded(page.number)}
+                  recall={{
+                    ...progress,
+                    visible: new Set(plan.words.slice(0, progress.through + 1)),
+                  }}
                 />
-              )}
+              </div>
+            )}
 
-              {engine && !recording && (
-                <label className="relative cursor-pointer rounded-lg border border-green-900 py-3 text-center font-semibold focus-within:outline-2">
-                  Import audio
-                  <input
-                    type="file"
-                    accept="audio/*"
-                    className="absolute inset-0 w-full cursor-pointer opacity-0"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0]
+            {tab === 'Saved' && take && (
+              <Saved
+                take={take}
+                busy={busy}
+                again={() => {
+                  setProgress(initialProgress)
+                  setTab('Record')
+                }}
+                recordings={() => setTab('Compare')}
+                review={() => open(take)}
+              >
+                {experiment}
+              </Saved>
+            )}
 
-                      if (file) void review(file)
+            {tab === 'Record' && (
+              <fieldset
+                disabled={!!busy || !valid || !!waitingForPage}
+                className="mx-0 mt-auto grid min-w-0 gap-3 border-0 border-t border-solid border-ui-border px-0 pt-3"
+              >
+                {pages === 'preparing' && (
+                  <p role="status">
+                    Preparing selected pages for offline reading…
+                  </p>
+                )}
 
-                      e.target.value = ''
-                    }}
+                {pages === 'failed' && (
+                  <p role="alert">
+                    Some pages are unavailable. Reconnect, then open the passage
+                    selector and choose Done to retry.
+                  </p>
+                )}
+
+                {engine && !choosing && pages === 'ready' && (
+                  <Recorder
+                    engine={engine}
+                    plan={free ? null : plan}
+                    progress={progress}
+                    setProgress={setProgress}
+                    finish={review}
+                    active={setRecording}
                   />
-                </label>
-              )}
+                )}
 
-              {engine && (
-                <small className="text-center">
-                  Audio stays in this browser. Delete takes in Compare.
-                </small>
-              )}
+                {engine &&
+                  !waitingForPage &&
+                  !recording &&
+                  !choosing &&
+                  pages === 'ready' && (
+                    <span className="sr-only">Offline ready</span>
+                  )}
 
-              {!engine && (
-                <div className="grid gap-3">
-                  <strong>On-device recognition · Hafs</strong>
+                {engine && choosing && (
+                  <label className="relative cursor-pointer rounded-lg border border-green-900 py-3 text-center font-semibold focus-within:outline-2">
+                    Import audio
+                    <input
+                      type="file"
+                      accept="audio/*"
+                      className="absolute inset-0 w-full cursor-pointer opacity-0"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0]
 
-                  <span>
-                    Download Tilawa and its runtime once (about 70 MB). Audio
-                    stays on this device.
-                  </span>
+                        if (file) void review(file)
 
-                  <button type="button" className={primary} onClick={prepare}>
-                    Prepare offline
-                  </button>
-                </div>
-              )}
-            </fieldset>
+                        e.target.value = ''
+                      }}
+                    />
+                  </label>
+                )}
+
+                {engine && choosing && (
+                  <small className="text-center">
+                    Audio stays in this browser. Delete takes in Compare.
+                  </small>
+                )}
+
+                {!engine && !busy && (
+                  <div className="grid gap-3">
+                    <strong>On-device recognition · Hafs</strong>
+
+                    <span>
+                      Download Tilawa and its runtime once (about 70 MB). Audio
+                      stays on this device.
+                    </span>
+
+                    <button type="button" className={primary} onClick={prepare}>
+                      Prepare offline
+                    </button>
+                  </div>
+                )}
+              </fieldset>
+            )}
           </section>
         )}
       </div>

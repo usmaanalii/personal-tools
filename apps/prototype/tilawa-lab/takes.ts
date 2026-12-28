@@ -1,7 +1,11 @@
 import { createStore, values, set, del, update, get } from 'idb-keyval'
 import type { Take } from './recognition'
+import { getPassageLabel } from './reference'
 
 export type SavedTake = Take & {
+  readonly checked?: boolean
+  readonly page?: number
+  readonly endPage?: number
   readonly id: number
   readonly decisions: Readonly<Record<string, 'Agree' | 'False alarm'>>
   readonly missed: readonly {
@@ -53,4 +57,11 @@ export function getDuration(seconds: number) {
 
 export function getTakeName(number: number) {
   return `Take ${String(number).padStart(2, '0')}`
+}
+
+export function getRecordingLabel(take: SavedTake) {
+  if (take.page && take.endPage && take.endPage > take.page)
+    return `Pages ${take.page}–${take.endPage}`
+
+  return take.page ? `Page ${take.page}` : getPassageLabel(take.passage)
 }

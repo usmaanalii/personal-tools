@@ -224,19 +224,21 @@ describe('Prototype navigation', () => {
     )
   })
 
-  it('shows New take at the Tilawa Lab link destination in Technology investigations', async () => {
+  it('links to blank Mushaf practice and opens Al-Ikhlas on page 604', async () => {
     renderAtPath(import.meta.env.BASE_URL)
     const group = screen.getByRole('navigation', {
       name: 'Technology investigations',
     })
     const link = within(group).getByRole('link', { name: /Tilawa Lab/ })
 
+    expect(group).toHaveTextContent('Recite from memory')
+
     window.history.pushState({}, '', link.getAttribute('href'))
     render(<App />)
     await act(() => vi.dynamicImportSettled())
 
     expect(
-      await screen.findByRole('heading', { name: 'New take' }),
+      await screen.findByRole('button', { name: /Al-Ikhlas.*Page 604/ }),
     ).toBeVisible()
   })
 

@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { getDuration } from './takes'
 import { prepareMicrophone } from '@tilawa/core/web'
-import type { MemorizationPassage, PositionEvent, Tilawa } from '@tilawa/core'
-import { Follow } from './follow'
-import { startRecitation } from './recognition'
+import type { Tilawa } from '@tilawa/core'
+import {
+  getObservation,
+  type Plan,
+  type Progress,
+  getProgress,
+  initialProgress,
+} from './recall'
+import type { Dispatch, SetStateAction } from 'react'
+import { Icon } from '@scratch-pages/ui'
 
 function release(stream: MediaStream) {
   stream.getTracks().forEach((track) => {
@@ -66,20 +73,24 @@ function Waveform({ stream }: { readonly stream: MediaStream }) {
 
 export function Recorder({
   engine,
-  passage,
+  plan,
+  progress,
+  setProgress,
   finish,
   active,
 }: {
   readonly engine: Tilawa
-  readonly passage: MemorizationPassage | null
-  readonly finish: (audio: Blob) => void
+  readonly plan: Plan | null
+  readonly progress: Progress
+  readonly setProgress: Dispatch<SetStateAction<Progress>>
+  readonly finish: (audio: Blob, duration: number) => void
   readonly active: (value: boolean) => void
 }) {
   const [recorder, setRecorder] = useState<MediaRecorder>()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const mounted = useRef(false)
-  const [position, setPosition] = useState<PositionEvent>()
+  const [lost, setLost] = useState(false)
   const endTracking = useRef<() => void>(() => {})
 
   useEffect(() => {
@@ -103,6 +114,7 @@ export function Recorder({
 
     try {
       const recording = new MediaRecorder(stream)
+      const startTime = performance.now()
       const chunks: Blob[] = []
       recording.ondataavailable = (event) => chunks.push(event.data)
       recording.onerror = () =>
@@ -115,7 +127,10 @@ export function Recorder({
 
         setRecorder(undefined)
         active(false)
-        finish(new Blob(chunks, { type: recording.mimeType }))
+        finish(
+          new Blob(chunks, { type: recording.mimeType }),
+          (performance.now() - startTime) / 1000,
+        )
       }
       recording.start()
       setRecorder(recording)
@@ -125,11 +140,17 @@ export function Recorder({
     }
   }
 
-  async function startFollowing(selected: MemorizationPassage) {
-    const session = startRecitation(engine, selected)
+  async function startFollowing(selected: Plan) {
+    const session = selected.passage
+      ? engine.startMemorization(selected.passage)
+      : engine.startFreeRecitation()
     const prepared = prepareMicrophone()
     const unsubscribe = session.subscribe((event) => {
-      if (event.type === 'position') setPosition(event)
+      if (event.type !== 'position') return
+
+      const word = getObservation(event)
+      setLost(event.state === 'lost' || event.state === 'ambiguous')
+      setProgress((previous) => getProgress(selected, previous, word))
     })
 
     endTracking.current = () => {
@@ -148,10 +169,8 @@ export function Recorder({
       onError: () => {
         if (!mounted.current || session.state === 'disposed') return
 
-        setPosition(undefined)
-        setError(
-          'Live tracking stopped. Finish recording to check the full take.',
-        )
+        setProgress((previous) => getProgress(selected, previous, undefined))
+        setError('Live tracking stopped. Finish to save your recording.')
       },
     })
 
@@ -163,10 +182,11 @@ export function Recorder({
     setPending(true)
     active(true)
     setError('')
-    setPosition(undefined)
+    setProgress(initialProgress)
+    setLost(false)
 
     try {
-      if (passage) return await startFollowing(passage)
+      if (plan) return await startFollowing(plan)
 
       capture(await navigator.mediaDevices.getUserMedia({ audio: true }))
     } catch {
@@ -180,24 +200,56 @@ export function Recorder({
     }
   }
 
+  const following = progress.current?.split(':').slice(0, 2).join(':')
+
   return (
     <>
       {error && <p role="alert">{error}</p>}
 
-      {recorder && passage && !error && (
-        <Follow passage={passage} event={position} />
-      )}
+      {recorder && !plan && <Waveform stream={recorder.stream} />}
 
-      {recorder && <Waveform stream={recorder.stream} />}
+      <div className="flex items-center gap-2">
+        {recorder && plan && (
+          <>
+            <div
+              className="flex flex-1 items-center gap-2 text-sm"
+              role="status"
+            >
+              <span
+                aria-hidden="true"
+                className="size-2 rounded-full bg-green-700"
+              />
 
-      <button
-        type="button"
-        className="border-0 bg-green-900 px-4 py-4 text-base text-white hover:bg-green-950"
-        disabled={pending}
-        onClick={recorder ? () => recorder.stop() : start}
-      >
-        {recorder ? 'Stop recording' : 'Start recording'}
-      </button>
+              {lost ? 'Finding place…' : 'Listening'}
+
+              {following && (
+                <span className="sr-only">Following {following}</span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="flex items-center justify-center gap-2 border border-ui-border bg-transparent px-4 text-base text-inherit"
+              disabled={progress.through + 1 >= plan.words.length}
+              onClick={() =>
+                setProgress((previous) => getProgress(plan, previous, 'hint'))
+              }
+            >
+              <Icon name="read" />
+              Hint
+            </button>
+          </>
+        )}
+
+        <button
+          type="button"
+          className="grow border-0 bg-green-900 px-4 py-3 text-base text-white hover:bg-green-950"
+          disabled={pending}
+          onClick={recorder ? () => recorder.stop() : start}
+        >
+          {recorder ? 'Finish' : 'Start reciting'}
+        </button>
+      </div>
     </>
   )
 }

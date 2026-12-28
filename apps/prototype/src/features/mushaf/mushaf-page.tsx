@@ -61,6 +61,13 @@ export type MushafPageProps = {
   readonly highlightedWords?: readonly WordReference[] | undefined
   readonly highlightedAyah?: string | undefined
   readonly concealedWords?: readonly WordReference[] | undefined
+  readonly recall?:
+    | {
+        readonly visible: ReadonlySet<WordReference>
+        readonly current?: WordReference | undefined
+        readonly hint?: WordReference | undefined
+      }
+    | undefined
   readonly knownWords?: ReadonlySet<WordReference> | undefined
   readonly showKnownHighlights?: boolean | undefined
   readonly arrowKeyNavigation?: boolean
@@ -101,6 +108,7 @@ export function MushafPage({
   highlightedWords,
   highlightedAyah,
   concealedWords,
+  recall,
   knownWords,
   showKnownHighlights,
   onAyahTap,
@@ -144,6 +152,7 @@ export function MushafPage({
         highlightedWords={highlightedWords}
         highlightedAyah={highlightedAyah}
         concealedWords={concealedWords}
+        recall={recall}
         knownWords={knownWords}
         knownDescriptionId={knownDescriptionId}
         showKnownHighlights={showKnownHighlights}
@@ -154,7 +163,7 @@ export function MushafPage({
         onWordElement={onWordElement}
       />
 
-      {(number > 2 || layout.openingPageNumber) && (
+      {!recall && (number > 2 || layout.openingPageNumber) && (
         <span
           className={`pointer-events-none absolute left-[5%] ${number > 2 ? 'bottom-[1.5cqi] text-[length:min(0.875rem,4cqi)] leading-tight' : 'bottom-[6%] text-sm'}`}
           aria-hidden="true"
@@ -175,6 +184,7 @@ function PageContent({
   highlightedWords,
   highlightedAyah,
   concealedWords,
+  recall,
   knownWords,
   knownDescriptionId,
   showKnownHighlights,
@@ -189,6 +199,7 @@ function PageContent({
   | 'highlightedWords'
   | 'highlightedAyah'
   | 'concealedWords'
+  | 'recall'
   | 'knownWords'
   | 'showKnownHighlights'
   | 'arrowKeyNavigation'
@@ -323,6 +334,7 @@ function PageContent({
                 highlightedWords={highlightedWords}
                 highlightedAyah={selection?.ayah ?? highlightedAyah}
                 concealedWords={concealedWords}
+                recall={recall}
                 previousWord={
                   state.lines
                     .slice(0, lineIndex)
@@ -470,6 +482,7 @@ function MushafLineContent({
   highlightedWords,
   highlightedAyah,
   concealedWords,
+  recall,
   previousWord,
   knownWords,
   knownDescriptionId,
@@ -486,6 +499,7 @@ function MushafLineContent({
   readonly highlightedWords: readonly WordReference[] | undefined
   readonly highlightedAyah: string | undefined
   readonly concealedWords: MushafPageProps['concealedWords']
+  readonly recall: MushafPageProps['recall']
   readonly previousWord: WordReference | null | undefined
   readonly knownWords: MushafPageProps['knownWords']
   readonly knownDescriptionId: string
@@ -497,6 +511,8 @@ function MushafLineContent({
   readonly onWordActivate: MushafPageProps['onWordActivate']
   readonly onWordElement: MushafPageProps['onWordElement']
 }) {
+  if (recall && line.type !== 'ayah') return null
+
   if (line.type === 'surah_name') {
     return <SurahHeading line={line} edition={edition} />
   }
@@ -518,6 +534,21 @@ function MushafLineContent({
           .find((token) => token.ref !== null)?.ref ?? previousWord
       const selected =
         highlightedAyah && previous?.startsWith(`${highlightedAyah}:`)
+
+      if (recall) {
+        const visible = previous && recall.visible.has(previous)
+
+        return (
+          <span key={`marker-${glyph}-${previous}`} className={wordClassName}>
+            {visible && <span className="sr-only">{text}</span>}
+
+            <span aria-hidden="true" className={visible ? '' : 'invisible'}>
+              {glyph}
+            </span>
+          </span>
+        )
+      }
+
       const ayah = previous?.split(':').slice(0, 2).join(':')
       const number = text.replace(/[٠-٩]/gu, (digit) =>
         String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)),
@@ -554,7 +585,9 @@ function MushafLineContent({
       )
     }
 
-    const concealed = concealedWords?.includes(ref) ?? false
+    const concealed = recall
+      ? !recall.visible.has(ref)
+      : (concealedWords?.includes(ref) ?? false)
     const highlighted = highlightedWords?.includes(ref) ?? false
     const known = knownWords?.has(ref)
     const content = (
@@ -578,6 +611,19 @@ function MushafLineContent({
         />
       </>
     )
+
+    if (recall) {
+      return (
+        <span
+          key={ref}
+          className={`${wordClassName} aria-current:shadow-[inset_0_-2px_var(--color-green-700)] data-[hint=true]:rounded-sm data-[hint=true]:bg-amber-100 data-[hint=true]:text-stone-950`}
+          aria-current={recall.current === ref || undefined}
+          data-hint={recall.hint === ref || undefined}
+        >
+          {content}
+        </span>
+      )
+    }
 
     if (concealed || !onWordActivate) {
       return (

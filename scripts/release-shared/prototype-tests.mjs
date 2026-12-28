@@ -24,9 +24,7 @@ const studyConsumers = [
 ]
 const mushafConsumers = routes.filter(
   (route) =>
-    route !== 'quran-word-root-coverage' &&
-    route !== 'tilawa-lab' &&
-    route !== 'recitation-library',
+    route !== 'quran-word-root-coverage' && route !== 'recitation-library',
 )
 const journeys = new Map([
   ['tilawa-lab.e2e.ts', ['tilawa-lab']],

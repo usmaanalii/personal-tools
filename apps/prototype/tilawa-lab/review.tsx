@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '@scratch-pages/ui'
 import { WordMarks } from './word-marks'
-import { getAayahs, getPassageLabel, reference } from './reference'
+import { getAayahs, reference } from './reference'
+import { getRecordingLabel } from './takes'
 import { getDuration, type SavedTake, type ReviewEdit } from './takes'
 
 export function Review({
@@ -72,9 +73,7 @@ export function Review({
 
   return (
     <section>
-      <h1 className="mt-5 font-serif text-3xl">
-        {getPassageLabel(take.passage)}
-      </h1>
+      <h1 className="mt-5 font-serif text-3xl">{getRecordingLabel(take)}</h1>
 
       <p className="mt-1">
         {name} · {getDuration(take.duration)}
@@ -164,9 +163,11 @@ export function Review({
         </div>
       ))}
 
-      {!take.matched && <p>No passage recognised. Try a clearer recording.</p>}
+      {take.checked !== false && !take.matched && (
+        <p>No passage recognised. Try a clearer recording.</p>
+      )}
 
-      {take.matched && take.flags.length === 0 && (
+      {take.checked !== false && take.matched && take.flags.length === 0 && (
         <p>No flags. Listen back for mistakes Tilawa may have missed.</p>
       )}
 

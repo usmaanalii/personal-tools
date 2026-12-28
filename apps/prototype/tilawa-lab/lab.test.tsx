@@ -1,6 +1,6 @@
 import type { PositionEvent } from '@tilawa/core'
 import type { ReviewEdit } from './takes'
-import { Follow } from './follow'
+import { getObservation } from './recall'
 import { Review } from './review'
 import { Compare } from './compare'
 import { buildTake } from './take.test-data'
@@ -10,10 +10,57 @@ import { it, expect, vi, onTestFinished } from 'vitest'
 import { useState } from 'react'
 import TilawaLab from './lab'
 
+it('opens with a quiet page and lets the reader choose page 121 instead of a passage', async () => {
+  const user = userEvent.setup()
+  render(<TilawaLab />)
+
+  expect(
+    screen.getByRole('button', { name: /Al-Ikhlas.*Page 604/ }),
+  ).toBeVisible()
+  expect(screen.queryByLabelText('Surah')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Prepare offline' })).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: /Al-Ikhlas/ }))
+  await user.click(screen.getByRole('button', { name: 'Page' }))
+  const page = screen.getByLabelText('Page number')
+  await user.clear(page)
+  await user.type(page, '121')
+  await user.click(screen.getByRole('button', { name: 'Done' }))
+
+  expect(
+    screen.getByRole('button', { name: /Al-Ma’idah.*Page 121/ }),
+  ).toBeVisible()
+  expect(screen.queryByLabelText('Page number')).not.toBeInTheDocument()
+})
+
+it('rejects a backwards range and displays the chosen page range before recording', async () => {
+  const user = userEvent.setup()
+  render(<TilawaLab />)
+
+  await user.click(screen.getByRole('button', { name: /Al-Ikhlas/ }))
+  await user.click(screen.getByRole('button', { name: 'Page' }))
+  const page = screen.getByLabelText('Page number')
+  await user.clear(page)
+  await user.type(page, '121')
+  const end = screen.getByLabelText('Through page')
+  await user.type(end, '120')
+
+  expect(screen.getByRole('button', { name: 'Done' })).toBeDisabled()
+
+  await user.clear(end)
+  await user.type(end, '122')
+  await user.click(screen.getByRole('button', { name: 'Done' }))
+
+  expect(
+    screen.getByRole('button', { name: /Al-Ma’idah.*Pages 121–122/ }),
+  ).toBeVisible()
+})
+
 it('limits the last aayah to the selected range', async () => {
   const user = userEvent.setup()
   render(<TilawaLab />)
 
+  await user.click(screen.getByRole('button', { name: /Al-Ikhlas/ }))
   await user.selectOptions(screen.getByLabelText('Surah'), '113')
   await user.selectOptions(screen.getByLabelText('From'), '4')
 
@@ -26,11 +73,37 @@ it('hides the passage selectors in free recitation', async () => {
   const user = userEvent.setup()
   render(<TilawaLab />)
 
+  await user.click(screen.getByRole('button', { name: /Al-Ikhlas/ }))
   await user.click(screen.getByRole('button', { name: 'Free recitation' }))
 
   expect(screen.queryByLabelText('Surah')).not.toBeInTheDocument()
   expect(screen.queryByLabelText('From')).not.toBeInTheDocument()
   expect(screen.queryByLabelText('To')).not.toBeInTheDocument()
+})
+
+it('distinguishes an unchecked page recording from one checked with zero flags', () => {
+  const unchecked = buildTake({
+    id: 2,
+    checked: false,
+    matched: false,
+    flags: [],
+    page: 121,
+    endPage: 122,
+  })
+  const checked = buildTake({ flags: [] })
+
+  render(
+    <Compare takes={[unchecked, checked]} open={() => {}} remove={() => {}} />,
+  )
+
+  expect(
+    screen.getByRole('button', { name: /Take 02 .*Not checked/ }),
+  ).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: /Take 01 .*0 flags/ }),
+  ).toBeVisible()
+  expect(screen.getByText('Pages 121–122', { selector: 'p' })).toBeVisible()
+  expect(screen.getAllByText(/0 agreed/)).toHaveLength(1)
 })
 
 it('shows one flag, one false alarm and two missed mistakes for the selected passage only', async () => {
@@ -142,8 +215,7 @@ it('marks the dammah on the first letter of قُلْ and returns focus to that w
   ).not.toBeInTheDocument()
 })
 
-it('highlights the observed word in the selected range and clears it when the position becomes ambiguous', () => {
-  const passage = { surah: 112, fromAyah: 2, toAyah: 3 }
+it('uses only a locked observation for the current word', () => {
   const word = { surah: 112, ayah: 3, word: 2 }
   const event: PositionEvent = {
     type: 'position',
@@ -163,22 +235,6 @@ it('highlights the observed word in the selected range and clears it when the po
     ],
   }
 
-  const { rerender } = render(<Follow event={event} passage={passage} />)
-
-  expect(screen.getByRole('region', { name: 'Live passage' })).toHaveAttribute(
-    'tabindex',
-    '0',
-  )
-  expect(screen.queryByText('قُلْ')).not.toBeInTheDocument()
-  expect(screen.getByText('يَلِدْ')).toHaveAttribute('aria-current', 'true')
-  expect(screen.getByRole('status')).toHaveTextContent('Following 112:3')
-
-  rerender(
-    <Follow passage={passage} event={{ ...event, state: 'ambiguous' }} />,
-  )
-
-  expect(screen.getByText('يَلِدْ')).not.toHaveAttribute('aria-current')
-  expect(screen.getByRole('status')).toHaveTextContent(
-    'Finding your place again',
-  )
+  expect(getObservation(event)).toEqual(word)
+  expect(getObservation({ ...event, state: 'ambiguous' })).toBeUndefined()
 })

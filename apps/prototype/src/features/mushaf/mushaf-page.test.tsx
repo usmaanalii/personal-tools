@@ -52,6 +52,33 @@ it('shows the surah and aayah from a right-to-left page without making words int
   expect(marker).toHaveFocus()
 })
 
+it('keeps the recall page blank until the word and its marker are revealed', async () => {
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  const { rerender } = render(
+    <MushafPage number={1} recall={{ visible: new Set() }} />,
+  )
+
+  const page = await screen.findByRole('region', { name: 'Page 1' })
+
+  expect(within(page).getByText('Missing word')).toBeInTheDocument()
+  expect(within(page).queryByText('بِسۡمِ')).not.toBeInTheDocument()
+  expect(within(page).queryByRole('button')).not.toBeInTheDocument()
+
+  rerender(
+    <MushafPage
+      number={1}
+      recall={{ visible: new Set(['1:1:1']), current: '1:1:1' }}
+    />,
+  )
+
+  expect(within(page).getByText('بِسۡمِ').parentElement).toHaveAttribute(
+    'aria-current',
+    'true',
+  )
+  expect(within(page).getByText('١')).toBeInTheDocument()
+})
+
 it('activates an aayah once during a touch hold and ignores short taps and release clicks', async () => {
   const touch = { pointerType: 'touch', pointerId: 1 }
   const activate = vi.fn()
