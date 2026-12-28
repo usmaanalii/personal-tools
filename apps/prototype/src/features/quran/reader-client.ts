@@ -177,22 +177,29 @@ export function bindReader(getConfig: () => SupabaseConfig) {
     return grammar.result
   }
 
-  async function getSearchResults(
-    request: SearchRequest,
-    signal: AbortSignal,
-  ): Promise<SearchResponse> {
+  async function getSearchPage(request: SearchRequest, signal: AbortSignal) {
     const config = getConfig()
-
-    if (!config) return { status: 'unavailable' }
 
     const { query, language, page } = SearchRequestSchema.parse(request)
     const params = new URLSearchParams({ query, language })
 
     if (page) params.set('cursor', page)
 
+    const path = `v3/search?${params}`
     const response = SearchPageResponseSchema.parse(
-      await getContent(`v3/search?${params}`, signal, config),
+      config
+        ? await getContent(path, signal, config)
+        : { status: 'unavailable' },
     )
+
+    return { path, response }
+  }
+
+  async function getSearchResults(
+    request: SearchRequest,
+    signal: AbortSignal,
+  ): Promise<SearchResponse> {
+    const { response } = await getSearchPage(request, signal)
 
     if (response.status === 'unavailable') return response
 
@@ -435,6 +442,7 @@ export function bindReader(getConfig: () => SupabaseConfig) {
     getWordOccurrence,
     getWordGrammar,
     getSearchResults,
+    getSearchPage,
     lookupCoverage,
     getLaneEntries,
     getMufradatEntries,

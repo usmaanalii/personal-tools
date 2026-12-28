@@ -31,6 +31,8 @@ import { Recitation, Qiraat } from './audio'
 import { Study } from './study'
 import { Translation } from './translation'
 import { Sources } from './sources'
+import { QuranSearch } from './search'
+import { useAccountQueryClient } from '../src/app/use-account-query-client'
 
 const tools = [
   ['Translation', 'list-ayah-translations'],
@@ -50,7 +52,8 @@ function getPage(last: number) {
   return validPage(requested) && requested <= last ? requested : null
 }
 
-const visit = StudyQuerySchema.extend({
+const visit = StudyQuerySchema.partial().extend({
+  search: z.string().optional(),
   ref: wordReferenceSchema.optional(),
   text: z.string(),
   scroll: z.number(),
@@ -59,6 +62,7 @@ const visit = StudyQuerySchema.extend({
 
 export default function QuranComContentExplorer() {
   const edition = useReadingEdition()
+  const searchClient = useAccountQueryClient()
   const [source] = useState(() => createEditionSource(edition))
   const [word, setWord] = useState<
     MushafWordActivation | MushafAyahActivation | null
@@ -69,6 +73,7 @@ export default function QuranComContentExplorer() {
   const [tab, setTab] = useState('Explore')
   const [tool, setTool] = useState<DetailTool>()
   const [study, setStudy] = useState('')
+  const [restored, setRestored] = useState({ query: '', revision: 0 })
   const [jumpError, setJumpError] = useState(false)
   const jump = useRef<AbortController | null>(null)
   const go = useRef<HTMLButtonElement>(null)
@@ -80,6 +85,7 @@ export default function QuranComContentExplorer() {
   const ref = word && 'ref' in word ? word.ref : undefined
   const marker = word && 'ayah' in word ? word.ayah : undefined
   const aayah = marker ?? ref?.split(':').slice(0, 2).join(':')
+  const showTools = aayah && tab !== 'Search'
 
   useEffect(() => {
     if (panel.current) panel.current.scrollTop = scroll.current
@@ -115,12 +121,19 @@ export default function QuranComContentExplorer() {
       const data = parsed.data
       const selection = { trigger, keyboard: false, text: data.text }
       scroll.current = data.scroll
-      setWord(
-        data.ref
-          ? { ...selection, ref: data.ref }
-          : { ...selection, ayah: data.ayah },
-      )
-      setStudy(data.view)
+
+      if (data.ref) setWord({ ...selection, ref: data.ref })
+      else if (data.ayah) setWord({ ...selection, ayah: data.ayah })
+
+      setStudy(data.view ?? '')
+
+      if (data.search) {
+        const query = data.search
+        setRestored((previous) => ({ query, revision: previous.revision + 1 }))
+        setTab('Search')
+        return
+      }
+
       setTab('Explore')
       setTool(data.related ? 'verse' : 'study')
     }
@@ -138,8 +151,8 @@ export default function QuranComContentExplorer() {
     showPage(number)
   }
 
-  async function openRelated(key: string) {
-    if (!word || !aayah || !go.current) return
+  async function openPassage(key: string, search?: string) {
+    if (!go.current) return
 
     jump.current?.abort()
     const controller = new AbortController()
@@ -160,8 +173,9 @@ export default function QuranComContentExplorer() {
         {
           ayah: aayah,
           ref,
-          text: word.text,
-          view: study,
+          text: word?.text ?? '',
+          view: study || undefined,
+          search,
           scroll: panel.current?.scrollTop ?? 0,
           related: false,
         },
@@ -171,11 +185,12 @@ export default function QuranComContentExplorer() {
       url.searchParams.set('page', String(destination))
       const text = start.toLocaleString('ar-EG')
       history.pushState(
-        { ayah: key, view: study, text, scroll: 0, related: true },
+        { ayah: key, view: study || undefined, text, scroll: 0, related: true },
         '',
         url,
       )
       showPage(destination)
+      setTab('Explore')
       setWord({ ayah: key, text, trigger: go.current, keyboard: false })
       setTool('verse')
       dismiss.current?.focus()
@@ -285,9 +300,13 @@ export default function QuranComContentExplorer() {
                 setTool(tool ?? 'verse')
                 openTab('Explore')
               }}
-              onWordActivate={(next) =>
-                ref === next.ref ? close() : setWord(next)
-              }
+              onWordActivate={(next) => {
+                if (ref === next.ref) return close()
+
+                if (tab === 'Search') openTab('Explore')
+
+                setWord(next)
+              }}
             />
           </div>
         </div>
@@ -331,9 +350,11 @@ export default function QuranComContentExplorer() {
           <TabsRoot value={tab} onValueChange={openTab}>
             <TabsList
               aria-label="Explorer tools"
-              className="flex border-0 border-b border-solid border-ui-border"
+              className="flex justify-between border-0 border-b border-solid border-ui-border [&>button]:px-2 max-sm:[&>button]:text-sm"
             >
               <TabsTrigger value="Explore">Explore</TabsTrigger>
+
+              <TabsTrigger value="Search">Search</TabsTrigger>
 
               <TabsTrigger value="Sources">Sources</TabsTrigger>
 
@@ -342,13 +363,27 @@ export default function QuranComContentExplorer() {
               </TabsTrigger>
             </TabsList>
 
-            {aayah && (
+            <TabsContent
+              value="Search"
+              forceMount
+              className="data-[state=inactive]:hidden"
+              hidden={tab !== 'Search'}
+            >
+              <QuranSearch
+                client={searchClient}
+                key={restored.revision}
+                initialQuery={restored.query}
+                open={openPassage}
+              />
+            </TabsContent>
+
+            {showTools && (
               <Study
                 ayah={aayah}
                 tab={tab}
                 active={tool === 'study'}
                 view={study}
-                open={openRelated}
+                open={openPassage}
                 onSelect={(value) => {
                   setStudy(value)
                   setTool(value ? 'study' : undefined)
@@ -382,11 +417,11 @@ export default function QuranComContentExplorer() {
               </div>
             )}
 
-            {aayah && tool === 'qiraat' && tab !== 'Sources' && (
+            {showTools && tool === 'qiraat' && tab !== 'Sources' && (
               <Qiraat inspect={tab === 'API'} />
             )}
 
-            {aayah && tool === 'audio' && (
+            {showTools && tool === 'audio' && (
               <Recitation
                 ayah={aayah}
                 position={ref?.split(':')[2]}
@@ -399,7 +434,7 @@ export default function QuranComContentExplorer() {
               <p role="alert">Could not open the passage. Try again.</p>
             )}
 
-            {aayah && (
+            {showTools && (
               <Details
                 ayah={aayah}
                 selected={word && 'ref' in word ? word : undefined}
@@ -409,7 +444,7 @@ export default function QuranComContentExplorer() {
               />
             )}
 
-            {tool === 'translation' && aayah && (
+            {tool === 'translation' && showTools && (
               <Translation ayah={aayah} inspect={tab === 'API'} />
             )}
 

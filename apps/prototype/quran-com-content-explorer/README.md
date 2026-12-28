@@ -14,6 +14,20 @@ Press **←** for the next page or **→** for the previous page. In a text fiel
 
 ![Page 19 with page navigation above the printed lines](screenshots/page.png)
 
+## Search the Quran
+
+1. Open [page 19](https://usmaanalii.github.io/personal-tools/quran-com-content-explorer/?page=19). On a phone, tap وَلَن to bring up the tools or scroll below the page. Choose **Search**.
+2. Enter `mercy` and press **Search** for English advanced search. Try `الرحمن` for Arabic quick search. The Reader chooses the mode from the script. Use one script per search. The results show Arabic text, an English translation and its source.
+3. Expand **API response** to inspect the Reader request and JSON for each page of matches. **More results** follows the next cursor when available. **Limited coverage** means the results may omit matching aayaat.
+4. Collapse the response and choose **Open 2:64** in the results for `mercy`. In QUL 1405H, look for **Aayah 2:64** on page 10. Use browser Back to return to the previous page, selection and search position.
+5. Try `كتاب book`. A message explains how to correct the query. If the service fails, choose **Retry search**. The **API** tab still searches the local catalogue.
+
+![English advanced search and an aayah result](screenshots/search.png)
+
+![Arabic quick search for الرحمن](screenshots/quick.png)
+
+![Reader search request and JSON response](screenshots/json.png)
+
 ## Inspect a word
 
 1. Tap the first word. The panel shows its Arabic text, the chapter name and `2:120:1` (chapter, aayah, position).
@@ -29,8 +43,6 @@ Press **←** for the next page or **→** for the previous page. In a text fiel
 1. Open [page 19](https://usmaanalii.github.io/personal-tools/quran-com-content-explorer/?page=19) in the guest edition and hold the ١٢٠ marker on the third line. **Aayah 2:120** opens with **Quran text** selected. With a keyboard, focus **Aayah 2:120** and press Enter. Escape returns focus to the marker.
 2. Choose **Uthmani**, **Imla’i**, **IndoPak** or a simplified script. The panel changes while the printed page stays in place. Scroll past the text for the Foundation page number, juz, hizb, rubʿ, ruku and manzil.
 3. Open **API response** or the **API** tab to see the request and selected JSON fields. **Quran text** and **Word by word** share one response. **Explore** returns to the selected tool.
-
-The screenshots below use shortened examples for the guide.
 
 ![Aayah 2:120 selected from its numbered marker](screenshots/marker.png)
 
@@ -73,14 +85,12 @@ The screenshots below use shortened examples for the guide.
 
 ## Study a passage
 
-1. Open [page 19](https://usmaanalii.github.io/personal-tools/quran-com-content-explorer/?page=19) as a guest. Tap ١٢٠ or the first word. Under **Explore**, open **Study · Tafsir, translations and more**.
+1. Open [page 19](https://usmaanalii.github.io/personal-tools/quran-com-content-explorer/?page=19) as a guest. Hold ١٢٠ or tap the first word. Under **Explore**, open **Study · Tafsir, translations and more**.
 2. Pick **Ibn Kathir (Abridged)**. Look for ID 169 and the full range 2:120–2:121. Choose **ابن كثير** to read Arabic right to left. The source picker lets you return to the aayah tools above a long commentary.
 3. Choose **A. Maududi (Tafhim commentary)**. Find footnote 177127. Open **API** to inspect the provider paths and filtered JSON. A missing note leaves the translation readable.
 4. Choose **Related aayaat**, then **Open 2:76**. The saved edition determines the destination page. Use browser Back to return to 2:120 and the related list.
 5. Try **Hadith** and **Answers** in English and Arabic. The preview requests up to ten records or 50 related passages. An empty result differs from a failed request, which offers **Retry study**.
 6. **Verse media** shows catalogue metadata only. **Reflections** explains the production access denial. The app requests no private posts.
-
-The mobile examples use shortened fixtures.
 
 ![Tafsir source and the two-aayah range](screenshots/tafsir.png)
 
@@ -95,8 +105,6 @@ The mobile examples use shortened fixtures.
 1. Select the first word on [page 19](https://usmaanalii.github.io/personal-tools/quran-com-content-explorer/?page=19). Under **Explore**, tap **Read translation**. The panel shows Saheeh International, resource 20, and the English text for `2:120`.
 2. Open **API response** or switch to **API**. Check the request path, status, environment, verse key and attribution. The JSON contains selected fields. The service removes markup and footnote markers. Switching tabs keeps the same translation.
 3. Select the first word after the ١٢٠ marker. The panel changes to `2:121` and clears the previous result. If the request fails, **Retry translation** repeats only the selected read. Closing details ends the preview.
-
-The screenshots use a labelled sample in place of the translated passage.
 
 ![The selected aayah with Saheeh International attribution](screenshots/translation.png)
 
