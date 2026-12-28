@@ -1,3 +1,11 @@
 # Add an exact oasdiff message and HTTP method/path only for an owner-approved
 # contract retirement. Include the approval link and remove the entry once the
 # new contract is published and the previous baseline is no longer supported.
+
+# Owner-approved Quran.com Content Explorer retirements
+# https://github.com/usmaanalii/personal-tools/commit/360b273c1a7fcc57d566785deee9ac37a0fb05f0
+GET /functions/v1/quran-reader/v3/explorer/audio API path removed without deprecation
+GET /functions/v1/quran-reader/v3/explorer/details API path removed without deprecation
+GET /functions/v1/quran-reader/v3/explorer/sources API path removed without deprecation
+GET /functions/v1/quran-reader/v3/explorer/study API path removed without deprecation
+GET /functions/v1/quran-reader/v3/explorer/translation API path removed without deprecation
