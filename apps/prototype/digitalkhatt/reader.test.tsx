@@ -23,14 +23,16 @@ function openReader() {
   renderAtPath(`${import.meta.env.BASE_URL}digitalkhatt/?page=1`)
 }
 
-it('opens DigitalKhatt on the requested strict Mushaf page at 100%', async () => {
+it('opens DigitalKhatt on the requested strict Mushaf page without zoom controls', async () => {
   openReader()
 
   const printed = await screen.findByRole('region', { name: 'Strict Mushaf' })
 
   expect(await within(printed).findByText('بِسۡمِ')).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'DigitalKhatt' })).toBeVisible()
-  expect(screen.getByText('100%')).toBeVisible()
+  expect(
+    screen.queryAllByRole('button', { name: /Zoom in|Zoom out|Reset/ }),
+  ).toHaveLength(0)
 })
 
 it('selects a printed word, shows its reference and clears it on a second click', async () => {
@@ -49,7 +51,7 @@ it('selects a printed word, shows its reference and clears it on a second click'
   expect(screen.queryByText('1:1:1')).toBeNull()
 })
 
-it('shows 150% after a strict pinch and 100% when switching to Adaptive', async () => {
+it('opens Adaptive at 100% after a pinch on the printed page', async () => {
   openReader()
   const pane = await screen.findByRole('region', { name: 'Strict Mushaf' })
   await within(pane).findByText('بِسۡمِ')
@@ -58,8 +60,6 @@ it('shows 150% after a strict pinch and 100% when switching to Adaptive', async 
   fireEvent.touchStart(pane, { touches: [first, { ...first, clientY: 90 }] })
   fireEvent.touchMove(pane, { touches: [first, { ...first, clientY: 130 }] })
   fireEvent.touchEnd(pane, { touches: [] })
-
-  expect(screen.getByText('150%')).toBeVisible()
 
   await userEvent.click(screen.getByRole('button', { name: 'Adaptive' }))
 
@@ -141,26 +141,25 @@ it('updates the page URL and removes the old passage when the next page is unava
   expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled()
 })
 
-it('keeps independent zoom levels, changes only adaptive sizing in Compare and resets it', async () => {
+it('carries adaptive sizing into Compare and resets it independently of the printed pane', async () => {
   const user = userEvent.setup()
   openReader()
   await screen.findByText('بِسۡمِ')
-  const increase = screen.getByRole('button', { name: 'Zoom in' })
 
-  await user.click(increase)
+  await user.click(screen.getByRole('button', { name: 'Adaptive' }))
+  await user.click(screen.getByRole('button', { name: 'Zoom in' }))
   await user.click(screen.getByRole('button', { name: 'Compare' }))
-  await user.click(screen.getByRole('button', { name: 'Zoom out' }))
 
   expect(screen.getByText('Strict Mushaf 100%')).toBeVisible()
-  expect(screen.getByText('Adaptive 90%')).toBeVisible()
+  expect(screen.getByText('Adaptive 110%')).toBeVisible()
 
   await user.click(screen.getByRole('button', { name: 'Reset' }))
 
   expect(screen.getByText('Adaptive 100%')).toBeVisible()
 
-  await user.click(screen.getByRole('button', { name: 'Strict Mushaf' }))
+  await user.click(screen.getByRole('button', { name: 'Adaptive' }))
 
-  expect(screen.getByText('110%')).toBeVisible()
+  expect(screen.getByText('100%')).toBeVisible()
 })
 
 it('shows the same passage alone in Adaptive and alongside the fixed page in Compare', async () => {

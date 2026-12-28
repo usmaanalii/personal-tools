@@ -241,14 +241,14 @@ it('keeps focus in the page field during a swipe and returns it on close', async
   ).toHaveFocus()
 })
 
-it('reveals and hides navigation after selecting a word', async () => {
+it('reveals and hides navigation from the blank margin after selecting a word', async () => {
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   render(<MushafReader />)
 
   const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
-  expect(screen.getByText('Show page controls')).toBeVisible()
+  expect(screen.queryByText('Show page controls')).not.toBeInTheDocument()
   expect(
     screen.queryByRole('spinbutton', { name: 'Page number' }),
   ).not.toBeInTheDocument()

@@ -48,7 +48,7 @@ test('holding a reflowed aayah marker opens the matching details', async ({
   })
 })
 
-test('a two-finger pinch enlarges the printed page without turning it', async ({
+test('a two-finger pinch keeps the printed page at its fitted size', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -79,11 +79,14 @@ test('a two-finger pinch enlarges the printed page without turning it', async ({
     touchPoints: [],
   })
 
-  await expect
-    .poll(() =>
-      sheet.evaluate((element) => element.getBoundingClientRect().width),
-    )
-    .toBeCloseTo(width * 1.5, 0)
+  const after = await sheet.evaluate(async (element) => {
+    await new Promise(requestAnimationFrame)
+
+    return element.getBoundingClientRect().width
+  })
+
+  expect(after).toBe(width)
+  expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1)
 })
 
 test('keeps the last word visible above its details after adaptive resizing', async ({
@@ -379,7 +382,9 @@ test.describe('touch navigation', () => {
     const firstPage = page.getByRole('region', { name: 'Page 394' })
     const firstWord = firstPage.getByRole('button').first()
     await expect(firstWord).toBeVisible()
-    await page.getByText('Show page controls', { exact: true }).tap()
+    await page
+      .getByRole('button', { name: 'Show page controls' })
+      .tap({ position: { x: 3, y: 20 } })
     await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
     const bounds = await firstPage.getByRole('button').last().boundingBox()
     if (!bounds) throw new Error('The last word has no bounds')
@@ -399,7 +404,9 @@ test.describe('touch navigation', () => {
 
     await page.goto('./mushaf-reader/?page=604')
     await expect(page.getByRole('region', { name: 'Page 604' })).toBeVisible()
-    await page.getByText('Show page controls', { exact: true }).tap()
+    await page
+      .getByRole('button', { name: 'Show page controls' })
+      .tap({ position: { x: 3, y: 20 } })
     await swipe(50, 300, 650)
     await expect(page.getByRole('region', { name: 'Page 604' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
@@ -488,23 +495,16 @@ test('keeps page arrows on one row and account and page targets at least 44 by 4
 test.describe('landscape Mushaf', () => {
   test.use({ viewport: { width: 844, height: 390 } })
 
-  test('shows the controls hint before scrolling', async ({ page }) => {
-    await page.goto('./mushaf-reader/?page=19')
-    await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
-
-    await expect(
-      page.getByText('Show page controls', { exact: true }),
-    ).toBeInViewport()
-  })
-
-  test('opens controls from the hint on a wide screen', async ({ page }) => {
+  test('opens controls from the blank margin on a wide screen', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1280, height: 720 })
     await page.goto('./mushaf-reader/?page=19')
     await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
 
     await page
-      .getByText('Show page controls', { exact: true })
-      .click({ timeout: 2000 })
+      .getByRole('button', { name: 'Show page controls' })
+      .click({ position: { x: 3, y: 20 } })
 
     await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })

@@ -43,9 +43,7 @@ export function DigitalKhattReader({
   readonly initialMode?: (typeof modes)[number]
 }) {
   const [mode, setMode] = useState(initialMode)
-  const strict = useState(100)
-  const adaptive = useState(100)
-  const [zoom, setZoom] = mode === 'Strict Mushaf' ? strict : adaptive
+  const [zoom, setZoom] = useState(100)
   const [page, setPage] = useState(initialPage)
   const [pageInput, setPageInput] = useState(String(initialPage))
   const [width, setWidth] = useState(100)
@@ -102,39 +100,41 @@ export function DigitalKhattReader({
         ))}
       </div>
 
-      <div className="flex items-center justify-between gap-1 px-1 text-ui-primary">
-        <Button
-          size="icon"
-          variant="outline"
-          aria-label="Zoom out"
-          disabled={zoom === minimumZoom}
-          onClick={() => setZoom(getZoom(zoom - 10))}
-        >
-          −
-        </Button>
+      {mode !== 'Strict Mushaf' && (
+        <div className="flex items-center justify-between gap-1 px-1 text-ui-primary">
+          <Button
+            size="icon"
+            variant="outline"
+            aria-label="Zoom out"
+            disabled={zoom === minimumZoom}
+            onClick={() => setZoom(getZoom(zoom - 10))}
+          >
+            −
+          </Button>
 
-        <output className="min-w-16 text-center text-lg font-bold tabular-nums">
-          {zoom}%
-        </output>
+          <output className="min-w-16 text-center text-lg font-bold tabular-nums">
+            {zoom}%
+          </output>
 
-        <Button
-          size="icon"
-          variant="outline"
-          icon="add"
-          aria-label="Zoom in"
-          disabled={zoom === maximumZoom}
-          onClick={() => setZoom(getZoom(zoom + 10))}
-        />
+          <Button
+            size="icon"
+            variant="outline"
+            icon="add"
+            aria-label="Zoom in"
+            disabled={zoom === maximumZoom}
+            onClick={() => setZoom(getZoom(zoom + 10))}
+          />
 
-        <Button
-          variant="outline"
-          size="compact"
-          icon="reset"
-          onClick={() => setZoom(100)}
-        >
-          Reset
-        </Button>
-      </div>
+          <Button
+            variant="outline"
+            size="compact"
+            icon="reset"
+            onClick={() => setZoom(100)}
+          >
+            Reset
+          </Button>
+        </div>
+      )}
 
       <label className="-my-2 flex items-center justify-between text-sm font-semibold tabular-nums text-ui-primary">
         Page width {width}%
@@ -239,11 +239,12 @@ const ReadingPage = memo(function ReadingPage({
   )
   const pinch = usePinchZoom(zoom, setZoom)
 
+  // Fit the reference as if the adaptive toolbar and its gap were absent.
+  const printedHeight = compare ? '(100cqh + 13 * var(--spacing))' : '100cqh'
   const pageWidth =
     page <= 2
       ? '100%'
-      : `min(100%, max(var(--sheet-min), 100cqh / 1.83) * ${width / 100})`
-  const scale = compare ? 1 : zoom / 100
+      : `min(100%, max(var(--sheet-min), ${printedHeight} / 1.83) * ${width / 100})`
 
   return (
     <div
@@ -253,8 +254,7 @@ const ReadingPage = memo(function ReadingPage({
       <section
         aria-label="Strict Mushaf"
         hidden={mode === 'Adaptive' && !!loaded}
-        {...(compare ? {} : pinch)}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users pan the magnified sheet independently.
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users scroll the printed pane independently.
         tabIndex={0}
         className={`min-h-0 [touch-action:pan-x_pan-y] overflow-auto focus-visible:outline-ui-focus ${compare ? 'basis-[36%] sm:[@media(max-height:32rem)]:flex-1' : 'flex-1'}`}
       >
@@ -266,7 +266,7 @@ const ReadingPage = memo(function ReadingPage({
 
         <div
           className="mx-auto flex justify-center landscape:[&>.mushaf-sheet]:w-full!"
-          style={{ width: `calc(${pageWidth} * ${scale})` }}
+          style={{ width: pageWidth }}
         >
           <MushafPage
             number={page}

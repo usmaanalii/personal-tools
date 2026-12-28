@@ -17,17 +17,26 @@ import { goToPage, resetMushafReader } from './test-utils/mushaf-reading'
 
 afterEach(resetMushafReader)
 
-it('returns to the profile layout and restores the separate page zoom from reading settings', async () => {
+it('offers resizing only in Adaptive and removes it when restoring the strict profile layout', async () => {
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   render(<MushafReader />)
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
-  await user.click(screen.getByRole('button', { name: 'Increase page zoom' }))
+  expect(
+    screen.queryByRole('button', { name: 'Increase page zoom' }),
+  ).toBeNull()
   await user.click(screen.getByRole('button', { name: 'Reading settings' }))
   const sheet = within(screen.getByRole('dialog', { name: 'Reading settings' }))
+  expect(sheet.queryByRole('slider')).toBeNull()
 
   await user.click(sheet.getByRole('button', { name: 'Adaptive' }))
+
+  await user.click(sheet.getByRole('button', { name: 'Increase text size' }))
+
+  expect(sheet.getByRole('slider', { name: 'Text size' })).toHaveValue('110')
+
+  await user.click(sheet.getByRole('button', { name: 'Reset' }))
 
   expect(sheet.getByRole('slider', { name: 'Text size' })).toHaveValue('100')
 
@@ -35,12 +44,11 @@ it('returns to the profile layout and restores the separate page zoom from readi
     sheet.getByRole('button', { name: 'Use profile setting (Strict Mushaf)' }),
   )
 
-  expect(sheet.getByRole('slider', { name: 'Page zoom' })).toHaveValue('110')
+  expect(sheet.queryByRole('slider')).toBeNull()
 
-  await user.click(sheet.getByRole('button', { name: 'Reset' }))
   await user.click(sheet.getByRole('button', { name: 'Done' }))
 
-  expect(screen.getByText('100%')).toBeVisible()
+  expect(screen.queryByText('100%')).toBeNull()
   expect(screen.getByRole('combobox', { name: 'Reading layout' })).toHaveValue(
     'strict',
   )

@@ -133,36 +133,19 @@ export function MushafPage({
   )
   const layout = layouts[selected.edition]
   const adaptive = reading?.layout === 'adaptive'
-  const zoom = reading?.zoom ?? 100
-  const pinch = usePinchZoom(zoom, reading?.setZoom)
-  const panning = !adaptive && zoom > 100
-  const swipeHandlers = usePageSwipe(
-    number,
-    selected.pageCount,
-    panning ? undefined : onPageSwipe,
-  )
-  const sizing = adaptive
-    ? { width: '100%', aspectRatio: 'auto' }
-    : zoom !== 100 && {
-        width: `calc(var(--sheet-fit, min(100%,var(--mushaf-width-limit,100%))) * ${zoom / 100})`,
-        flexShrink: 0,
-        maxWidth: 'none',
-      }
+  const pinch = usePinchZoom(reading?.zoom ?? 100, reading?.setZoom)
+  const swipeHandlers = usePageSwipe(number, selected.pageCount, onPageSwipe)
 
   return (
     <div
-      className={`mushaf-sheet @container relative aspect-100/183 [--mushaf-width-limit:calc(var(--mushaf-available-height)*100/183)] w-[min(100%,var(--mushaf-width-limit,100%))] landscape:[--sheet-fit:min(100%,44rem)] landscape:w-[min(100%,44rem)] landscape:shrink-0 bg-ui-surface text-ui-foreground ${layout.sheet} ${onPageSwipe ? '[touch-action:pan-y_pinch-zoom]' : ''}`}
+      className={`mushaf-sheet @container relative aspect-100/183 [--mushaf-width-limit:calc(var(--mushaf-available-height)*100/183)] w-[min(100%,var(--mushaf-width-limit,100%))] landscape:w-[min(100%,44rem)] landscape:shrink-0 bg-ui-surface text-ui-foreground ${layout.sheet} touch-pan-y`}
       data-layout={getPageLayout(number)}
       data-opening={number <= 2}
       {...swipeHandlers}
-      {...(reading && pinch)}
+      {...(adaptive && pinch)}
       style={
-        reading
-          ? {
-              ...pageSpacing,
-              ...sizing,
-              touchAction: panning ? 'pan-x pan-y' : 'pan-y',
-            }
+        adaptive
+          ? { ...pageSpacing, width: '100%', aspectRatio: 'auto' }
           : pageSpacing
       }
     >

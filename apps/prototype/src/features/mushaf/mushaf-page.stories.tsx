@@ -120,13 +120,7 @@ function ReadingWithToolbar({
           aria-label={revealed ? 'Hide page controls' : 'Show page controls'}
           className="absolute inset-0 w-full cursor-pointer border-0 bg-transparent focus-visible:outline-3 focus-visible:outline-ui-focus"
           onClick={() => setRevealed(!revealed)}
-        >
-          {!revealed && (
-            <span className="absolute right-[4%] bottom-[1cqi] text-xs text-ui-muted">
-              Show page controls
-            </span>
-          )}
-        </button>
+        />
       </MushafPage>
     </div>
   )

@@ -6,7 +6,7 @@ Open **Technology investigations → DigitalKhatt** from the [local prototype di
 
 ## Compare the same page
 
-1. Enter **3** and choose **Go**. In **Strict Mushaf**, pinch out or use **+** to enlarge the whole printed page. Pan to see the edges. **Reset** returns to 100%.
+1. Enter **3** and choose **Go**. **Strict Mushaf** fits the printed page to the available space. Pinching leaves it unchanged.
 2. Select **Adaptive**. Press **+** three times to reach 130%. Words wrap onto more lines. Scroll down to continue reading the same page.
 3. Select **Compare**. The printed reference stays at 100%. Pinch the adaptive pane or use the size buttons. The panes scroll independently. Select a word to keep it in view when switching modes.
 4. Use the left arrow for page 4 and the right arrow to return to page 3. Refresh to reopen the same page in Strict Mushaf.
@@ -26,7 +26,7 @@ Open **Technology investigations → DigitalKhatt** from the [local prototype di
 ## Drag to compare page widths
 
 1. On page 3, choose **Compare**. Drag **Page width** left to 80%. The printed lines shrink together. Adaptive text wraps onto more lines at the current zoom.
-2. Switch modes or turn the page. The width stays the same. **Reset** changes only the active zoom.
+2. Switch modes or turn the page. The width stays the same. In **Adaptive** and **Compare**, **Reset** returns the adaptive text size to 100%.
 3. Drag right to restore full width. With the slider focused, use the arrow keys for fine adjustments, **Home** for 60% or **End** for 100%.
 
 ![Page 3 at 80% width with Adaptive zoom at 130%](screenshots/width.png)

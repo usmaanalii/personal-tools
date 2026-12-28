@@ -272,10 +272,7 @@ export default function MushafReader() {
           onWordElement={(ref, element) => {
             if (ref === selection?.ref) selectedButton.current = element
 
-            if (
-              ref === selection?.ref &&
-              (reading.layout === 'adaptive' || reading.zoom > 100)
-            )
+            if (ref === selection?.ref && reading.layout === 'adaptive')
               element?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
 
             if (!element || ref !== pendingFocus.current) return
@@ -324,13 +321,7 @@ export default function MushafReader() {
                 event.currentTarget === document.activeElement
               setControlsOpen(!controlsOpen)
             }}
-          >
-            {!controlsOpen && (
-              <span className="pointer-events-none absolute right-[4%] bottom-[1cqi] font-ui-body text-xs leading-none text-ui-muted landscape:pointer-events-auto landscape:fixed landscape:right-4 landscape:bottom-4">
-                Show page controls
-              </span>
-            )}
-          </button>
+          />
         </MushafPage>
       </div>
 

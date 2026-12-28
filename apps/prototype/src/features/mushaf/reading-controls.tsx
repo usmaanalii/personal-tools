@@ -29,7 +29,7 @@ export function useReadingControls(
   const [temporary, setTemporary] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
   const layout = unavailable ? 'strict' : (override ?? defaults.layout)
-  const [sizes, setSizes] = useState({ strict: 100, adaptive: 100 })
+  const [zoom, setTextSize] = useState(100)
 
   function changeLayout(value: ReadingLayout | undefined) {
     setUnavailable(false)
@@ -45,7 +45,7 @@ export function useReadingControls(
   }
 
   function setZoom(value: number) {
-    setSizes((previous) => ({ ...previous, [layout]: getZoom(value) }))
+    setTextSize(getZoom(value))
   }
 
   return {
@@ -55,7 +55,7 @@ export function useReadingControls(
     temporary,
     defaults,
     override,
-    zoom: sizes[layout],
+    zoom,
     setZoom,
     unavailable,
     setUnavailable,
@@ -72,7 +72,6 @@ type SettingsProps = {
 export function LayoutSettings({ controls, page }: SettingsProps) {
   const { layout, reader, defaults, override, changeLayout, zoom, setZoom } =
     controls
-  const label = layout === 'strict' ? 'Page zoom' : 'Text size'
 
   return (
     <div className="grid gap-3">
@@ -122,36 +121,38 @@ export function LayoutSettings({ controls, page }: SettingsProps) {
         )}
       </fieldset>
 
-      <div className="grid gap-2 border-t border-ui-border pt-3">
-        <strong>{label}</strong>
+      {layout === 'adaptive' && (
+        <div className="grid gap-2 border-t border-ui-border pt-3">
+          <strong>Text size</strong>
 
-        <div className="flex items-center justify-between">
-          <ZoomButtons {...controls} />
+          <div className="flex items-center justify-between">
+            <ZoomButtons {...controls} />
 
-          <Button
-            variant="ghost"
-            className="underline"
-            onClick={() => setZoom(100)}
-          >
-            Reset
-          </Button>
+            <Button
+              variant="ghost"
+              className="underline"
+              onClick={() => setZoom(100)}
+            >
+              Reset
+            </Button>
+          </div>
+
+          <input
+            aria-label="Text size"
+            className="m-0 h-11 w-full accent-ui-primary"
+            type="range"
+            min={minimumZoom}
+            max={maximumZoom}
+            value={zoom}
+            aria-valuetext={`${zoom}%`}
+            onChange={(event) => setZoom(event.currentTarget.valueAsNumber)}
+          />
+
+          <span className="text-sm text-ui-muted">
+            Pinch to resize. Page {page} stays open.
+          </span>
         </div>
-
-        <input
-          aria-label={label}
-          className="m-0 h-11 w-full accent-ui-primary"
-          type="range"
-          min={minimumZoom}
-          max={maximumZoom}
-          value={zoom}
-          aria-valuetext={`${zoom}%`}
-          onChange={(event) => setZoom(event.currentTarget.valueAsNumber)}
-        />
-
-        <span className="text-sm text-ui-muted">
-          Pinch to resize. Page {page} stays open.
-        </span>
-      </div>
+      )}
     </div>
   )
 }
@@ -184,15 +185,13 @@ export function ReadingSheet(props: SettingsProps) {
   )
 }
 
-function ZoomButtons({ zoom, setZoom, layout }: ReadingControls) {
-  const label = layout === 'strict' ? 'page zoom' : 'text size'
-
+function ZoomButtons({ zoom, setZoom }: ReadingControls) {
   return (
     <div className="flex items-center justify-between gap-1 text-ui-primary">
       <Button
         size="icon"
         variant="outline"
-        aria-label={`Decrease ${label}`}
+        aria-label="Decrease text size"
         disabled={zoom === minimumZoom}
         onClick={() => setZoom(zoom - 10)}
       >
@@ -210,7 +209,7 @@ function ZoomButtons({ zoom, setZoom, layout }: ReadingControls) {
         size="icon"
         variant="outline"
         icon="add"
-        aria-label={`Increase ${label}`}
+        aria-label="Increase text size"
         disabled={zoom === maximumZoom}
         onClick={() => setZoom(zoom + 10)}
       />
@@ -225,7 +224,9 @@ export function ReadingToolbar({
 }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_minmax(9rem,1fr)] items-end gap-2 px-2 pb-2 text-sm font-semibold sm:gap-6 sm:px-4">
-      <label className="grid min-w-0 gap-1">
+      <label
+        className={`grid min-w-0 gap-1 ${controls.layout === 'strict' ? 'col-span-2' : ''}`}
+      >
         Reading layout
         <select
           className="ui-field min-h-11 min-w-0 w-full px-1! text-base font-bold"
@@ -242,11 +243,12 @@ export function ReadingToolbar({
         </select>
       </label>
 
-      <div className="grid gap-1">
-        {controls.layout === 'strict' ? 'Page zoom' : 'Text size'}
-
-        <ZoomButtons {...controls} />
-      </div>
+      {controls.layout === 'adaptive' && (
+        <div className="grid gap-1">
+          Text size
+          <ZoomButtons {...controls} />
+        </div>
+      )}
 
       {controls.temporary && (
         <span className="col-span-2" role="status">
