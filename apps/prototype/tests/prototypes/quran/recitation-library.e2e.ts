@@ -111,6 +111,56 @@ test('restores an edited YouTube start and range in a fresh profile without stal
   await fresh.close()
 })
 
+test('plays the accepted clip after reload and restores the original marker on undo', async ({
+  page,
+}) => {
+  await page.route('**/quran-reader/v3/chapters', (route) =>
+    route.fulfill({ json: { items: chapters } }),
+  )
+
+  const button = (name: string | RegExp) =>
+    page.getByRole('button', { name, exact: true })
+
+  await page.goto('./recitation-library/?ref=2:261')
+  await button('Add a recording').click()
+  await page
+    .getByLabel('From Files')
+    .setInputFiles('tests/prototypes/quran/tone.m4a')
+  await page.getByLabel('Start (mm:ss)').fill('05:10')
+  await button('Add passage').click()
+  await button('Add another passage').click()
+  await page.getByLabel('Start (mm:ss)').fill('00:12')
+  await button('Add passage').click()
+  await button('Save recording').click()
+
+  await button('Clean up audio').click()
+  await page.getByLabel('Start (seconds)').fill('307.5')
+  await page.getByLabel('End (seconds)').fill('318')
+  await page.getByLabel(/Reduce low/).check()
+  await button('Edited preview').click()
+  await page.getByLabel(/I reviewed/).check()
+  await button('Keep edit').click()
+  await expect(button('Edit cleanup')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('2:261 · 0:12 · Outside trim')).toBeVisible()
+  await expect(page.getByText('2:261 · 0:02')).toBeVisible()
+  await button('Play tone.m4a').click()
+
+  await expect(button(/Open player for tone.m4a.*\/ 0:10/)).toBeVisible()
+  await button(/Open player/).click()
+  await expect(button(/Jump to 2:261.*0:02/)).toBeEnabled()
+  await button('Collapse player').click()
+
+  await button('Edit cleanup').click()
+  await button('Restore original').click()
+  await expect(button('Clean up audio')).toBeVisible()
+  await page.reload()
+  await button('Play tone.m4a').click()
+  await button(/Open player/).click()
+
+  await expect(button(/Jump to 2:261.*5:10/)).toBeEnabled()
+})
+
 test('offers a 44px surah picker at 320px and keeps a generic bookmark unchanged after cancelling an edit', async ({
   page,
 }) => {

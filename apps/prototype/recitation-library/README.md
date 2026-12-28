@@ -35,6 +35,18 @@ The [approved import sheet](design-history/recitation-library/decision.md#import
 
 <img src="screenshots/recordings.png" alt="One recording found by date with two starts and an Export markers action" width="270">
 
+## Preview and undo cleanup
+
+Only saved imports offer [Clean up audio](design-history/recitation-library/decision.md#preview-cleanup). The browser keeps the M4A and saves the accepted preview as a separate 16-bit WAV at 44.1 kHz. Long recordings need extra memory and storage. Marker backups always refer to the original and exclude cleanup.
+
+1. Open the [Cleanup story](http://localhost:6006/?path=/story/quran-recitation-library--cleanup) in a fresh browser profile. It uses [a synthetic M4A](../tests/prototypes/quran/rumble.m4a) with a low rumble and a pause in the higher tone. In the app, import that file at 2:264 with starts at 00:01 and 00:07, save and choose **Clean up audio**.
+2. Enter **2** for the start and **10** for the end. Both are positions in seconds on the original. You can change either one and use decimals. Try **Reduce low background rumble**. Switch between **Original** and **Edited preview** and press play in each. The preview should last eight seconds and keep the pause.
+3. With speech, check the opening takbeer, sustained sounds and closing syllables. If words sound clipped or distorted, adjust the edges, turn off the filter or choose **Cancel**. If processing fails, cancel and play the unchanged recording.
+4. Confirm the review and choose **Keep edit**. Reload the app and play from the kept opening. The 0:07 marker should jump to 0:05. The 0:01 marker should say **Outside trim**. Correct it in **Edit recording** using the original timeline, or widen the trim.
+5. Choose **Edit cleanup** and **Restore original**. Both original starts should be available again. If another tab saved changes, reload before editing. Discard the disposable profile after testing.
+
+<img src="screenshots/cleanup.png" alt="Eight-second edited preview with an excluded passage marker" width="270"> <img src="screenshots/undo.png" alt="Saved trim with a Restore original action" width="270">
+
 ## Recover a recording
 
 1. Choose **Export markers** after each save. Keep the JSON private. It contains the file fingerprint, date, place, reciter, ranges and starts. Audio stays separate.
@@ -70,7 +82,7 @@ The library sends no recordings or replay traffic to Supabase. It checks estimat
 
 IndexedDB stores the audio bytes and metadata together. A direct File write failed in a private WebKit test context. Storing the bytes allowed the same synthetic M4A to reopen in WebKit and Chromium.
 
-For a reproducible sizing example, `wc -c *.mp3` in this directory measures three synthetic originals totalling 481,438 bytes. The largest is 240,449 bytes. One equal-size cleaned copy per file would add 481,438 bytes. Ten complete replays of the originals would transfer 4,814,380 bytes if streamed. These figures cover only the samples.
+For a reproducible sizing example, `wc -c *.mp3` in this directory measures three synthetic originals totalling 481,438 bytes. The largest is 240,449 bytes. Ten complete replays of the originals would transfer 4,814,380 bytes if streamed. These figures cover only the samples. For an imported recording, an eight-second mono edit uses 705,644 bytes including the WAV header.
 
 ## Listen and jump
 

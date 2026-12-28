@@ -52,26 +52,56 @@ export function getPassageLabel(range: Memo['passages'][number]) {
   return `${range.surah}:${range.first}${range.first === range.last ? '' : `–${range.last}`}`
 }
 
-export function buildOriginal(memo: Memo, file: File) {
+const cleanupSchema = z.object({
+  start: z.number().nonnegative(),
+  end: z.number().positive(),
+  reduceNoise: z.boolean(),
+  bytes: z.instanceof(ArrayBuffer),
+})
+
+export type Cleanup = z.infer<typeof cleanupSchema>
+
+export function getPlaybackAudio(file: File, cleanup?: Cleanup) {
+  if (!cleanup) return file
+
+  return new Blob([cleanup.bytes], { type: 'audio/wav' })
+}
+
+export function getPlaybackTime(
+  seconds: number,
+  trim?: Pick<Cleanup, 'start' | 'end'>,
+) {
+  if (!trim) return seconds
+  if (seconds < trim.start || seconds >= trim.end) return undefined
+
+  return seconds - trim.start
+}
+
+export function buildOriginal(
+  memo: Memo,
+  file: File,
+  cleanup?: Cleanup,
+  revision?: string,
+) {
   const passages = memo.passages.map((range) => ({
     ...range,
     key: crypto.randomUUID(),
   }))
-  const markers = passages.flatMap((range) =>
-    range.seconds === undefined
-      ? []
-      : [
-          {
-            key: range.key,
-            label: getPassageLabel(range),
-            seconds: range.seconds,
-          },
-        ],
-  )
+  const markers = passages.flatMap((range) => {
+    if (range.seconds === undefined) return []
+
+    const seconds = getPlaybackTime(range.seconds, cleanup)
+
+    if (seconds === undefined) return []
+
+    return [{ key: range.key, label: getPassageLabel(range), seconds }]
+  })
 
   return {
     memo,
     file,
+    cleanup,
+    revision,
     source: memo.reciter || file.name,
     passages,
     markers,
@@ -93,25 +123,49 @@ export function findOriginals<
     .sort((a, b) => b.memo.date.localeCompare(a.memo.date))
 }
 
+const storedRevision = z.object({ revision: z.uuid().optional() })
+
 export async function loadMemos(chapters: readonly Chapter[]) {
-  const saved = z.object({
+  const saved = storedRevision.extend({
     memo: getMemoSchema(chapters, Infinity),
     bytes: z.instanceof(ArrayBuffer),
     name: z.string(),
+    cleanup: cleanupSchema.optional(),
   })
   const items = await values<unknown>(store)
 
   return items.map((item) => {
-    const { memo, bytes, name } = saved.parse(item)
+    const { memo, bytes, name, cleanup, revision } = saved.parse(item)
 
-    return buildOriginal(memo, new File([bytes], name, { type: 'audio/mp4' }))
+    return buildOriginal(
+      memo,
+      new File([bytes], name, { type: 'audio/mp4' }),
+      cleanup,
+      revision,
+    )
   })
 }
 
-export async function saveMemo(memo: Memo, file: File, previous?: Memo) {
-  await checkSpace(file.size + new Blob([JSON.stringify(memo)]).size)
+export class RecordingChanged extends Error {}
+
+export async function saveMemo(
+  memo: Memo,
+  file: File,
+  previous?: Original,
+  cleanup?: Cleanup,
+) {
+  const extraAudio =
+    (cleanup?.bytes.byteLength ?? 0) -
+    (previous?.cleanup?.bytes.byteLength ?? 0)
+
+  await checkSpace(
+    (previous ? 0 : file.size) +
+      Math.max(0, extraAudio) +
+      new Blob([JSON.stringify(memo)]).size,
+  )
 
   const bytes = await file.arrayBuffer()
+  const revision = crypto.randomUUID()
 
   await update<unknown>(
     memo.id,
@@ -119,8 +173,19 @@ export async function saveMemo(memo: Memo, file: File, previous?: Memo) {
       if (current && !previous)
         throw new Error('Already saved. Open Recordings to edit this original.')
 
-      return { memo, bytes, name: file.name }
+      if (
+        previous &&
+        (!current ||
+          storedRevision.parse(current).revision !== previous.revision)
+      )
+        throw new RecordingChanged(
+          'Recording changed. Reload to see the latest edits.',
+        )
+
+      return { memo, bytes, name: file.name, cleanup, revision }
     },
     store,
   )
+
+  return buildOriginal(memo, file, cleanup, revision)
 }

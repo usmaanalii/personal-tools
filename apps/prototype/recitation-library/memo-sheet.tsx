@@ -11,12 +11,12 @@ import {
 import type { Chapter } from '@prototype/src/features/quran/quran-api'
 import { action, field, PassageFields } from './link-sheet'
 import {
-  buildOriginal,
   getMemoId,
   getMemoSchema,
   getPassageLabel,
   saveMemo,
   restoreMemo,
+  RecordingChanged,
   type Original,
 } from './memos'
 import { clock } from './player'
@@ -199,8 +199,7 @@ function MemoForm({
         passages,
       })
 
-      await saveMemo(memo, file, original?.memo)
-      onSave(buildOriginal(memo, file))
+      onSave(await saveMemo(memo, file, original, original?.cleanup))
     } catch (reason) {
       if (
         reason instanceof DOMException &&
@@ -209,6 +208,8 @@ function MemoForm({
         return setError(
           'Not enough space. Your draft is here. Free up space and try again.',
         )
+
+      if (reason instanceof RecordingChanged) return setError(reason.message)
 
       if (reason instanceof Error && reason.message.startsWith('Already saved'))
         return setError(reason.message)

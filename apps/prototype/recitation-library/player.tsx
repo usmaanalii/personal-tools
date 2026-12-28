@@ -9,7 +9,7 @@ import {
 } from '@scratch-pages/ui'
 import { jumpToMarker, playRecording, skip } from './playback'
 import type { samples } from './samples'
-import type { Original } from './memos'
+import { getPlaybackAudio, type Original } from './memos'
 
 type Sample = (typeof samples)[number]
 
@@ -51,7 +51,10 @@ export function usePlayer(originals: readonly Original[]) {
     setFailed(false)
     if (objectUrl.current) URL.revokeObjectURL(objectUrl.current)
 
-    const url = 'file' in sample ? URL.createObjectURL(sample.file) : sample.url
+    const url =
+      'file' in sample
+        ? URL.createObjectURL(getPlaybackAudio(sample.file, sample.cleanup))
+        : sample.url
     objectUrl.current = 'file' in sample ? url : undefined
     void playRecording(media, { url }).catch(unavailable)
   }
@@ -66,6 +69,10 @@ export function usePlayer(originals: readonly Original[]) {
   }
 
   return {
+    stop() {
+      audio.current?.pause()
+      setRecording(undefined)
+    },
     audio,
     recording,
     playing,
@@ -181,8 +188,10 @@ export function Player({
             </DialogTitle>
 
             <p className="mt-1 text-sm">
-              {'file' in recording ? 'Voice Memo' : 'Synthetic tones'} · Full
-              recording
+              {'file' in recording ? 'Voice Memo' : 'Synthetic tones'} ·{' '}
+              {'cleanup' in recording && recording.cleanup
+                ? 'Edited'
+                : 'Full recording'}
             </p>
 
             <div className="flex items-center justify-center gap-5">

@@ -1,4 +1,6 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { CleanupSheet } from './cleanup-sheet'
+import { buildOriginal } from './memos'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { chapterCatalogueEndpoint, server } from '@prototype/src/test-server'
@@ -6,6 +8,90 @@ import { afterEach, assert, expect, it, onTestFinished, vi } from 'vitest'
 import { renderAtPath } from '@prototype/src/app/test-utils/render-at-path'
 
 const path = `${import.meta.env.BASE_URL}recitation-library/`
+
+async function openCleanup() {
+  const user = userEvent.setup()
+  const file = new File(['tone'], 'tone.m4a')
+  const original = buildOriginal(
+    {
+      id: 'a'.repeat(64),
+      version: 1,
+      date: '',
+      place: '',
+      reciter: '',
+      passages: [12, 30].map((seconds) => ({
+        surah: 2,
+        first: 261,
+        last: 261,
+        seconds,
+      })),
+    },
+    file,
+  )
+
+  const onSave = vi.fn()
+  render(<CleanupSheet original={original} onOpen={vi.fn()} onSave={onSave} />)
+
+  await user.click(screen.getByRole('button', { name: 'Clean up audio' }))
+  const audio = screen.getByLabelText('Original audio')
+  Object.defineProperty(audio, 'duration', { value: 60 })
+  fireEvent.loadedMetadata(audio)
+
+  return { user, onSave }
+}
+
+it('flags only excluded starts for correction and discards the trim on cancel', async () => {
+  const { user, onSave } = await openCleanup()
+  const start = screen.getByLabelText('Start (seconds)')
+  const end = screen.getByLabelText('End (seconds)')
+
+  await user.clear(start)
+  await user.type(start, '12.1')
+  await user.clear(end)
+  await user.type(end, '30')
+
+  expect(screen.getByText(/2:261 · 0:12 · Outside trim/)).toBeVisible()
+  expect(screen.getByText(/2:261 · 0:30 · Outside trim/)).toBeVisible()
+
+  await user.type(end, '.1')
+
+  expect(screen.queryByText(/0:30 · Outside trim/)).toBeNull()
+
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  await user.click(screen.getByRole('button', { name: 'Clean up audio' }))
+
+  expect(screen.getByLabelText('Start (seconds)')).toHaveValue(0)
+  expect(onSave).not.toHaveBeenCalled()
+})
+
+it('keeps the original selected after failed processing and clears the error on adjustment', async () => {
+  const { user, onSave } = await openCleanup()
+  const end = screen.getByLabelText('End (seconds)')
+  const preview = screen.getByRole('button', { name: 'Edited preview' })
+
+  await user.clear(end)
+  await user.type(end, '0')
+
+  expect(preview).toBeDisabled()
+
+  await user.type(end, '.5')
+  await user.click(preview)
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Could not prepare',
+  )
+  expect(
+    screen.getByRole('button', { name: 'Original', pressed: true }),
+  ).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Keep edit' })).toBeDisabled()
+  expect(onSave).not.toHaveBeenCalled()
+
+  await user.clear(end)
+  await user.type(end, '45')
+
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(preview).toBeEnabled()
+})
 
 afterEach(() => window.history.replaceState(null, '', '/'))
 

@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { readMemoDetails } from './memo-details'
 import {
+  buildOriginal,
   findOriginals,
   getMemoSchema,
   getMemoId,
@@ -192,4 +193,34 @@ it('finds an original by corrected date or place and excludes unrelated recordin
   expect(findOriginals(originals, 'hall')).toEqual([{ memo: hall }])
   expect(findOriginals(originals, '2026-04-16')).toEqual([{ memo: park }])
   expect(findOriginals(originals, '')).toEqual([{ memo: park }, { memo: hall }])
+})
+
+it('keeps source times for undo and offers jumps only inside the kept interval', () => {
+  const file = new File(['tone'], 'tone.m4a')
+  const passages = [1, 2.5, 7, 9].map((seconds) => ({
+    surah: 2,
+    first: 255,
+    last: 255,
+    seconds,
+  }))
+
+  const memo = getMemoSchema(chapters, 10).parse({
+    version: 1,
+    id: 'a'.repeat(64),
+    date: '',
+    place: '',
+    reciter: '',
+    passages,
+  })
+
+  const edited = buildOriginal(memo, file, {
+    start: 2.5,
+    end: 9,
+    reduceNoise: false,
+    bytes: new ArrayBuffer(8),
+  })
+
+  expect(edited.markers.map(({ seconds }) => seconds)).toEqual([0, 4.5])
+  expect(edited.memo.passages).toEqual(passages)
+  expect(edited.file).toBe(file)
 })

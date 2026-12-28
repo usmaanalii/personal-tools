@@ -19,14 +19,24 @@ import { useChapters } from '@prototype/src/features/quran/use-chapters'
 import { getRecordings, parseSelection } from './library'
 import { samples } from './samples'
 import { MemoSheet } from './memo-sheet'
+import { CleanupSheet } from './cleanup-sheet'
 import {
   loadMemos,
   getPassageLabel,
+  getPlaybackTime,
   findOriginals,
   type Original,
 } from './memos'
 import { clock, Player, usePlayer } from './player'
 import dusk from './dusk.svg'
+
+function getMarkerText(seconds: number, cleanup: Original['cleanup']) {
+  const position = getPlaybackTime(seconds, cleanup)
+
+  if (position === undefined) return ` · ${clock(seconds)} · Outside trim`
+
+  return ` · ${clock(position)}`
+}
 
 function countLabel(count: number) {
   return count === 1 ? '1 recording' : `${count} recordings`
@@ -540,12 +550,29 @@ export function Listening({
 
                       {'seconds' in range &&
                         typeof range.seconds === 'number' &&
-                        ` · ${clock(range.seconds)}`}
+                        getMarkerText(
+                          range.seconds,
+                          'cleanup' in recording
+                            ? recording.cleanup
+                            : undefined,
+                        )}
                     </div>
                   ))}
 
                   {'memo' in recording && (
                     <>
+                      <CleanupSheet
+                        original={recording}
+                        onOpen={player.stop}
+                        onSave={(updated) =>
+                          setOriginals((items) =>
+                            items.map((item) =>
+                              item.memo.id === updated.memo.id ? updated : item,
+                            ),
+                          )
+                        }
+                      />
+
                       <MemoSheet
                         chapters={chapters}
                         surah={chapter?.id ?? 1}

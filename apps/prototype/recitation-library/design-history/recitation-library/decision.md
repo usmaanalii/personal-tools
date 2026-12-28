@@ -23,6 +23,8 @@ The owner [approved the L3 import screens](https://github.com/usmaanalii/persona
 
 {{evidence: clean}}
 
+The owner approved the [plum cleanup sheet](evidence/clean.jpg) in chat for [L4](https://github.com/usmaanalii/personal-tools/issues/252) on 28 December 2026. Compare the original with an edited preview, review the opening takbeer and keep the original available for undo. Check clear and noisy recordings on iPhone Safari before accepting the audio processing.
+
 ### [Search by words, reciter or date](https://github.com/usmaanalii/personal-tools/issues/253)
 
 {{evidence: discover}}

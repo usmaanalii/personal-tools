@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import { Listening } from './listening'
+import { getMemoId, loadMemos, saveMemo } from './memos'
+import rumble from '../tests/prototypes/quran/rumble.m4a?url'
 
 const meta = {
   title: 'Quran/Recitation Library',
@@ -25,3 +27,50 @@ export const ImportMemo: Story = {
   },
 }
 export const InvalidReference: Story = { args: { initialRef: '2:287' } }
+
+export const Cleanup: Story = {
+  args: { initialRef: '2:264' },
+  loaders: [
+    async () => {
+      const [response, originals] = await Promise.all([
+        fetch(rumble),
+        loadMemos(chapters),
+      ])
+
+      if (!response.ok) throw new Error('Missing synthetic audio')
+
+      const file = new File([await response.blob()], 'rumble.m4a', {
+        type: 'audio/mp4',
+      })
+      const id = await getMemoId(file)
+
+      if (!originals.some((item) => item.memo.id === id)) {
+        await saveMemo(
+          {
+            id,
+            version: 1,
+            reciter: 'Synthetic tones',
+            date: '',
+            place: '',
+            passages: [1, 7].map((seconds) => ({
+              surah: 2,
+              first: 264,
+              last: 264,
+              seconds,
+            })),
+          },
+          file,
+        )
+      }
+
+      return {}
+    },
+  ],
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole('button', {
+        name: /^(Clean up audio|Edit cleanup)$/,
+      }),
+    )
+  },
+}
