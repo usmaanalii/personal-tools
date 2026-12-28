@@ -16,6 +16,7 @@ Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tool
 ### Technology investigations
 
 - <img src="apps/prototype/src/app/logos/digitalkhatt.svg" width="22" height="22" alt="" align="absmiddle"> [DigitalKhatt](https://usmaanalii.github.io/personal-tools/digitalkhatt/) — Compare fixed Mushaf lines with Arabic text that reflows as you zoom.
+- <img src="apps/prototype/src/app/logos/tilawa.svg" width="22" height="22" alt="" align="absmiddle"> [Tilawa Lab](https://usmaanalii.github.io/personal-tools/tilawa-lab/) — Follow along as you recite and review possible mistakes offline.
 
 ### Developer tools
 
