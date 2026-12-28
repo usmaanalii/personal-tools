@@ -16,7 +16,9 @@ Use **Next week** and **Previous week** to follow a passage. Recite daily on day
 
 With a ten-day revision cycle, the first reading you complete in 1–9 qualifies the passage for the next cycle. Every qualifying passage graduates together on the next cycle start. For example, if a cycle starts on 20 December, a reading completed on 29 December qualifies for 30 December. A reading completed on 30 December qualifies for 9 January. The actual completion date determines eligibility, even for a late reading.
 
-Until graduation, the ten days of 1–9 repeat as needed. Without a cycle, the original 1–9 reading still graduates the passage immediately. Find the passage and its history under **All pages → Graduated**. Missed readings and outstanding practice stay in **Today**.
+The 1–9 pattern continues after graduation for accounts with a ten-day cycle. Each reading falls ten days after the previous scheduled reading, even if you complete it late. A page due on 25 December that graduates on 30 December is next due on 4 January. **All pages → Graduated** shows the next revision and the passage history. **This week** includes graduated pages in the cycle. Missed readings and outstanding practice stay in **Today**.
+
+Without a cycle, the original 1–9 reading graduates the passage immediately and ends its schedule.
 
 **To recite** lists every reading due today or overdue, even on a rest day. If you miss Monday, Tuesday shows both readings for the same passage. Completing either one leaves Wednesday’s schedule unchanged. Expand **This week** for daily page lists and the calendar. **All pages** groups passages by their opening surah and sorts them by page. Open **All stages** for the progression grid.
 

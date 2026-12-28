@@ -17,7 +17,7 @@ async function openSignedInBook(page: Page) {
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
 }
 
-test('cycle simulation moves both pages from 1–9 to Graduated and back without accessing the signed-in ledger', async ({
+test('cycle simulation shows separate January revision dates for both graduates and returns to 1–9 without accessing the signed-in ledger', async ({
   page,
   baseURL,
 }) => {
@@ -60,10 +60,17 @@ test('cycle simulation moves both pages from 1–9 to Graduated and back without
     archive.getByText('Graduated · Wednesday 30 December 2026'),
   ).toHaveCount(2)
 
-  for (const number of [297, 301]) {
+  const revisions = [
+    { number: 297, date: 'Mon 4 Jan' },
+    { number: 301, date: 'Wed 6 Jan' },
+  ]
+
+  for (const { number, date } of revisions) {
     const entry = archive.getByRole('article', {
       name: new RegExp(`Page ${number}`),
     })
+
+    await expect(entry.getByText(`Next revision · ${date}`)).toBeVisible()
 
     await entry.getByRole('button', { name: 'Mistake history' }).click()
     await expect(page.getByRole('dialog')).toContainText(`Page ${number}`)

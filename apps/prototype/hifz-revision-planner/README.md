@@ -15,11 +15,11 @@
 
 1. [Open the cycle simulation](https://usmaanalii.github.io/personal-tools/hifz-revision-planner/?simulate=cycle). You can stay signed in. The simulation uses sample readings and never opens your ledger.
 2. On **Tue 29 Dec**, check that pages 297 and 301 show **1–9 · Enters Wed 30 Dec**. Tap a page to see its readings, then close the details.
-3. Tap **Wed 30 Dec**. Both pages move to **Graduated** and the next cycle starts on **Sat 9 Jan**. Tap **Mistake history** on either page to see its sample sessions.
+3. Tap **Wed 30 Dec**. Both pages move to **Graduated**. Page 297 is due on **Mon 4 Jan** and page 301 on **Wed 6 Jan**. The next cycle starts on **Sat 9 Jan**. Tap **Mistake history** on either page to see its sample sessions.
 4. Tap **Tue 29 Dec** or reload to go back. **Exit simulation** returns to the planner.
 
 ![Pages 297 and 301 waiting in stage 1–9 on 29 December](screenshots/cycle-before.png)
-![Both pages under Graduated on 30 December with their history buttons](screenshots/cycle-after.png)
+![Graduated pages 297 and 301 show their next revisions on 4 and 6 January](screenshots/cycle-after.png)
 
 ## Check a screenshot in Storybook
 
@@ -99,7 +99,8 @@ If the book can’t open, tap **Retry**. The calendar stays hidden when the save
 
 1. In **Today**, complete a reading in **1–9**. If your account follows a ten-day cycle, the passage stays in 1–9 until the next cycle starts. The pattern repeats as needed. Without a cycle, the passage graduates as soon as you complete the final reading.
 2. Open **All pages** when the new cycle starts. All eligible passages appear under **Graduated** with their start and graduation dates. Tap **Mistake history** to check the actual reading dates.
-3. Return to **Today**. Finish any missed readings under **To recite** and log any remaining practice under **Reading results**.
+3. With a ten-day cycle, check **Next revision** on each graduated page. Open **This week** from **Today** to see the schedule. Each page repeats every ten days from its previous due date. Reading late leaves the next date unchanged.
+4. Return to **Today**. Finish any missed readings under **To recite** and log any remaining practice under **Reading results**.
 
 ![Page 2 under Graduated, started on 1 January 2026 and finished on 13 March, with a link to mistake history](screenshots/graduated.png)
 

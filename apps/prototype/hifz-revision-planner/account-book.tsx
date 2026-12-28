@@ -73,8 +73,10 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
   const [selection, setSelection] = useState<string>()
   const [anchor, setAnchor] = useState<string>()
   const active = pages?.filter((page) => !getGraduation(page)) ?? []
+  const scheduled = data?.cycleStart && pages ? pages : active
   const selected =
-    active.find((record) => pageKey(record) === selection) ?? active[0]
+    scheduled.find((record) => pageKey(record) === selection) ?? scheduled[0]
+  const progressing = active.find((record) => record === selected) ?? active[0]
   const save = useMutation(
     {
       mutationFn: async (record: CompletedEntry) => {
@@ -181,10 +183,10 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
 
       {pages.length === 0 && <p>No pages in your book yet</p>}
 
-      {selected && view === 'Progression' && (
+      {progressing && view === 'Progression' && (
         <Progression
           pages={active}
-          selected={selected}
+          selected={progressing}
           onSelect={(record) => setSelection(pageKey(record))}
         />
       )}
@@ -210,7 +212,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
 
         {selected && (
           <WeeklyCalendar
-            pages={active}
+            pages={scheduled}
             anchor={anchor}
             setAnchor={setAnchor}
             selected={selected}

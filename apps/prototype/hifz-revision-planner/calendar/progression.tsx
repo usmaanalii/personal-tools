@@ -43,7 +43,13 @@ export function Graduated({
   const records = pages.flatMap((page) => {
     const final = getGraduation(page, today)
 
-    return final ? [{ page, date: final.date }] : []
+    if (!final) return []
+
+    const next = page.cycleStart
+      ? getNextDue(page, buildPageSchedule(page, today), today)
+      : undefined
+
+    return [{ page, date: final.date, next }]
   })
 
   if (!records.length) return null
@@ -52,13 +58,19 @@ export function Graduated({
     <section className={detail} aria-label="Graduated">
       <h3 className={subheading}>Graduated</h3>
 
-      {records.map(({ page, date }) => (
+      {records.map(({ page, date, next }) => (
         <article
           key={pageKey(page)}
           aria-label={`${describePage(page)}, started ${page.start_date}`}
           className="grid justify-items-start gap-1 border-0 border-b border-solid border-book-rule py-3"
         >
           <strong>{describePage(page)}</strong>
+
+          {next && (
+            <span className="font-bold text-book-mark">
+              Next revision · {formatBookDate(next.date, 'weekday')}
+            </span>
+          )}
 
           <span>Started · {formatBookDate(page.start_date, 'full')}</span>
 
@@ -108,7 +120,7 @@ export function Progression({
 
   const rows = pages.map((record) => ({
     record,
-    schedule: buildPageSchedule(record),
+    schedule: buildPageSchedule(record, today),
   }))
 
   return (
@@ -278,7 +290,7 @@ function PageReadings({
   readonly record: BookPage
   readonly today: string
 }) {
-  const schedule = buildPageSchedule(record)
+  const schedule = buildPageSchedule(record, today)
   const due = getNextDue(record, schedule, today)
 
   return (

@@ -59,7 +59,7 @@ it('keeps the page active until the next cycle and archives it on the boundary',
   expect(screen.queryByRole('table', { name: 'Page progression' })).toBeNull()
 })
 
-it('repeats 1–9 in January when the first reading was completed on the December boundary', async () => {
+it('keeps the 4 and 14 January readings ten days apart across graduation after a late completion', async () => {
   setToday('2027-01-04')
   const page = buildBookPage({
     start_date: '2026-10-15',
@@ -86,7 +86,47 @@ it('repeats 1–9 in January when the first reading was completed on the Decembe
   expect(
     screen.getByRole('form', { name: /scheduled 2027-01-04/ }),
   ).toBeVisible()
-  expect(screen.getByRole('button', { name: 'Next week' })).toBeDisabled()
+
+  await user.click(screen.getByRole('button', { name: 'Next week' }))
+
+  expect(screen.getByText('Thu 14 Jan').closest('div')).toHaveTextContent(
+    'Page 2',
+  )
+})
+
+it('shows a missed revision and today’s revision in Today and the next one in the graduated page’s calendar', async () => {
+  setToday('2027-01-14')
+  const page = buildBookPage({
+    start_date: '2026-10-15',
+    completions: [
+      {
+        scheduled_date: '2026-12-25',
+        completed_date: '2026-12-28',
+        mistakes: null,
+      },
+    ],
+  })
+
+  server.use(http.get(endpoint, () => bookResponse([page])))
+  const { user } = openBook(undefined, '2026-12-20')
+
+  await user.click(await screen.findByText('This week'))
+
+  expect(
+    screen.getByRole('form', { name: /scheduled 2027-01-04/ }),
+  ).toHaveTextContent('Overdue')
+  expect(
+    screen.getByRole('form', { name: /scheduled 2027-01-14/ }),
+  ).toHaveTextContent('Due today')
+  expect(screen.getByText('Thu 14 Jan').parentElement).toHaveTextContent(
+    'Page 2',
+  )
+
+  await user.click(screen.getByRole('button', { name: 'Next week' }))
+
+  expect(screen.getByText('Sun 24 Jan').parentElement).toHaveTextContent(
+    'Page 2',
+  )
 })
 
 it('graduates on 9 January when a repeat was the first completed 1–9 reading', async () => {
