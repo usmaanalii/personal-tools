@@ -31,7 +31,9 @@ Service failures use 503 `CONTENT_UNAVAILABLE` when a required capability is una
 
 ### Mushaf Explorer
 
-All three reads require an allowed origin and return `Cache-Control: no-store`. The server chooses the provider host and paths. It pauses Explorer reads on that isolate after an upstream 429 for the supplied delay in seconds (1–86400, otherwise 60).
+All four reads require an allowed origin and return `Cache-Control: no-store`. The server chooses the provider host and paths. It pauses Explorer reads on that isolate after an upstream 429 for the supplied delay in seconds (1–86400, otherwise 60).
+
+- `GET /explorer/study?ayah=2:120&view=169` returns a filtered projection with the requested key, view, environment, provider path and study items. Use a listed translation or tafsir ID, `related`, `media`, `hadith-en`, `hadith-ar`, `answers-en` or `answers-ar`. The server checks the work, language and passage before returning plain text. Commentary can cover a range. Translation notes come from up to ten distinct footnote IDs in the selected work. A missing note has null text. Previews request up to 50 related passages or ten hadiths or questions. Media describes the provider catalogue. Quran Reflect requires separate access.
 
 - `GET /explorer/details?ayah=2:120&view=verse` returns the environment, aayah key, provider path and filtered data. The `verse` view includes five scripts, structural references and words with English meanings and transliterations. The `layouts` view lists Mushaf metadata. The `intro-en` and `intro-ar` views return the selected chapter’s plain-text introduction from resources 1030 and 1028 respectively. The server rejects a mismatched verse, chapter or introduction resource. It filters end markers and malformed word records independently of the verse text.
 

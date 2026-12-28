@@ -1,4 +1,6 @@
 import {
+  StudyQuerySchema,
+  StudySchema,
   DetailQuerySchema,
   DetailSchema,
   ExplorerSourcesSchema,
@@ -45,6 +47,7 @@ import {
   mufradatCollectionPath,
   readerReadMethod,
   searchPagePath,
+  studyPath,
   detailsPath,
   sourcesPath,
   translationPath,
@@ -118,6 +121,18 @@ function readerV3Get({ responses, ...operation }: ZodOpenApiOperationObject) {
 }
 
 export const readerReferencePaths = {
+  [`/functions/v1/quran-reader/${studyPath}`]: readerV3Get({
+    operationId: 'getExplorerStudy',
+    summary: 'Inspect Arabic and English study sources for one aayah',
+    description: `Choose a listed resource ID or study view. Returns a filtered projection and the provider path. ${describeOrigin(studyPath)} ${queryRules}`,
+    requestParams: { query: StudyQuerySchema },
+    responses: {
+      200: jsonResponse('Study results', StudySchema),
+      502: problemResponse(
+        'UPSTREAM_UNAVAILABLE. Study results could not be verified.',
+      ),
+    },
+  }),
   [`/functions/v1/quran-reader/${detailsPath}`]: readerV3Get({
     operationId: 'getExplorerDetails',
     summary: 'Inspect Quran text, structure and word meanings',

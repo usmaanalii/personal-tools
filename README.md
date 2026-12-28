@@ -14,7 +14,7 @@ Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tool
 
 ### Developer tools
 
-- [Mushaf Explorer](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=19) — Select a word or aayah marker to compare Quran text, meanings, layouts and API responses.
+- [Mushaf Explorer](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=19) — Select a word or aayah marker to compare Quran text, translations, tafsir, related passages and their API responses.
 - [Quran data coverage](https://usmaanalii.github.io/personal-tools/quran-data-coverage/) — Explore Quranic data coverage.
 - [Next.js connection lab](https://next-vercel-supabase-app.vercel.app) — Test server-side API connectivity.
 

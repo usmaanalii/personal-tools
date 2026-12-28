@@ -44,6 +44,25 @@ The screenshots below use shortened examples for the guide.
 
 ![Arabic introduction with the source and language selector](screenshots/intro.png)
 
+## Study a passage
+
+1. Open [page 19](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=19) as a guest. Tap ١٢٠ or the first word. Under **Explore**, open **Study · Tafsir, translations and more**.
+2. Pick **Ibn Kathir (Abridged)**. Look for ID 169 and the full range 2:120–2:121. Choose **ابن كثير** to read Arabic right to left. The source picker lets you return to the aayah tools above a long commentary.
+3. Choose **A. Maududi (Tafhim commentary)**. Find footnote 177127. Open **API** to inspect the provider paths and filtered JSON. A missing note leaves the translation readable.
+4. Choose **Related aayaat**, then **Open 2:76**. The saved edition determines the destination page. Use browser Back to return to 2:120 and the related list.
+5. Try **Hadith** and **Answers** in English and Arabic. The preview requests up to ten records or 50 related passages. An empty result differs from a failed request, which offers **Retry study**.
+6. **Verse media** shows catalogue metadata only. **Reflections** explains the production access denial. The app requests no private posts.
+
+The mobile examples use shortened fixtures.
+
+![Tafsir source and the two-aayah range](screenshots/tafsir.png)
+
+![Plain-text study result in the API tab](screenshots/study-api.png)
+
+![Translation and attributed footnote](screenshots/notes.png)
+
+![Links to the first and last aayah of a related passage](screenshots/related.png)
+
 ## Read a live translation
 
 1. Select the first word on [page 19](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=19). Under **Explore**, tap **Read translation**. The panel shows Saheeh International, resource 20, and the English text for `2:120`.

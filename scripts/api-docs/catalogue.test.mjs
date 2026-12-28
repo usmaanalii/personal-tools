@@ -23,7 +23,7 @@ function generate(scope, ...options) {
   )
 }
 
-test('publishes the ten Reader v3 reads and numbered Mushaf as the public API', () => {
+test('publishes the eleven Reader v3 reads and numbered Mushaf as the public API', () => {
   const { paths } = JSON.parse(generate('public-candidate'))
   const reader = '/functions/v1/quran-reader/v3'
 
@@ -37,6 +37,7 @@ test('publishes the ten Reader v3 reads and numbered Mushaf as the public API', 
     `${reader}/dictionaries/mufradat/entries`,
     `${reader}/explorer/details`,
     `${reader}/explorer/sources`,
+    `${reader}/explorer/study`,
     `${reader}/explorer/translation`,
     `${reader}/search`,
   ])

@@ -25,6 +25,64 @@ export type DetailQuery = z.infer<typeof DetailQuerySchema>
 
 const positive = z.number().int().positive()
 const script = z.string().min(1)
+export const tafsirs = {
+  '169': 'Ibn Kathir (Abridged)',
+  '168': "Ma'arif al-Qur'an",
+  '817': 'Tazkirul Quran',
+  '14': 'ابن كثير',
+  '15': 'الطبري',
+  '16': 'المیسر',
+  '90': 'Arabic Qurtubi Tafseer',
+  '91': 'Arabic Saddi Tafseer',
+  '93': 'Arabic Waseet Tafseer',
+  '94': 'Arabic Baghawy Tafseer',
+  '925': 'Arabic Tanweer Tafseer',
+  '926': 'Arabic Jalalayn Tafseer',
+}
+export const englishWorks = {
+  '19': 'M. Pickthall',
+  '20': 'Saheeh International',
+  '22': 'A. Yusuf Ali',
+  '84': 'T. Usmani',
+  '85': 'M.A.S. Abdel Haleem',
+  '95': 'A. Maududi (Tafhim commentary)',
+  '203': 'Al-Hilali & Khan',
+  '57': 'Transliteration',
+}
+export const studyTools = {
+  media: 'Verse media',
+  'answers-en': 'Answers · English',
+  'answers-ar': 'Answers · Arabic',
+  'hadith-en': 'Hadith · English',
+  'hadith-ar': 'Hadith · Arabic',
+  related: 'Related aayaat',
+}
+const studyView = z.enum([
+  ...Object.keys(tafsirs),
+  ...Object.keys(englishWorks),
+  ...Object.keys(studyTools),
+])
+export const StudyQuerySchema = TranslationQuerySchema.extend({
+  view: studyView,
+})
+export type StudyQuery = z.infer<typeof StudyQuerySchema>
+export const StudySchema = StudyQuerySchema.extend({
+  path: script,
+  environment: z.enum(['production', 'prelive']),
+  items: z.array(
+    z.object({
+      id: script,
+      title: script,
+      lang: z.enum(['en', 'ar']),
+      text: script,
+      from: ayahKey.optional(),
+      to: ayahKey.optional(),
+      notes: z
+        .array(z.object({ id: positive, text: script.nullable() }))
+        .optional(),
+    }),
+  ),
+})
 const english = z.object({
   language_name: z.literal('english'),
   text: z.string().nullable(),

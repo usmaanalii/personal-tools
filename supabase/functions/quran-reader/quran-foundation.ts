@@ -1,3 +1,4 @@
+import { readExplorerStudy } from './explorer-study.ts'
 import { readExplorerDetails } from './explorer-details.ts'
 import { readExplorerSources } from './explorer-sources.ts'
 import {
@@ -182,6 +183,13 @@ export function createQuranFoundation({
         chapter,
       )
     },
+    readStudy: (
+      query: Parameters<typeof readExplorerStudy>[0],
+      signal: AbortSignal,
+    ) =>
+      readExplorerStudy(query, environment, (path) =>
+        readContent(path, signal),
+      ),
     readDetails: (
       query: Parameters<typeof readExplorerDetails>[0],
       signal: AbortSignal,

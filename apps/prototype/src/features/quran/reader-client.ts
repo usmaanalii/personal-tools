@@ -1,4 +1,7 @@
 import {
+  StudyQuerySchema,
+  type StudyQuery,
+  StudySchema,
   introductionIds,
   DetailSchema,
   DetailQuerySchema,
@@ -337,6 +340,17 @@ export function bindReader(getConfig: () => SupabaseConfig) {
   }
 
   return {
+    async getStudy(input: StudyQuery, signal: AbortSignal) {
+      const params = new URLSearchParams(StudyQuerySchema.parse(input))
+      const response = StudySchema.parse(
+        await getContent(`v3/explorer/study?${params}`, signal),
+      )
+
+      if (response.view !== input.view || response.ayah !== input.ayah)
+        throw new Error('Unexpected study result')
+
+      return response
+    },
     async getExplorerDetails(input: DetailQuery, signal: AbortSignal) {
       const params = new URLSearchParams(DetailQuerySchema.parse(input))
       const result = DetailSchema.parse(

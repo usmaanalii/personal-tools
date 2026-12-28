@@ -1,5 +1,6 @@
 import { ZodError } from 'zod'
 import {
+  StudyQuerySchema,
   DetailQuerySchema,
   TranslationQuerySchema,
 } from '../../../packages/api-contracts/src/quran-explorer.ts'
@@ -48,6 +49,7 @@ import {
   readerReadMethod,
   readerV3Paths,
   searchPagePath,
+  studyPath,
   detailsPath,
   sourcesPath,
   translationPath,
@@ -213,6 +215,15 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
     const dictionary = getDictionaryRoute(pathRoute)
     const coverage = pathRoute === coveragePath
     const search = pathRoute === searchPagePath
+    const study = pathRoute === studyPath
+    const studyQuery = study
+      ? StudyQuerySchema.safeParse(Object.fromEntries(url.searchParams))
+      : undefined
+
+    if (study && (!studyQuery?.success || url.searchParams.size !== 2))
+      return error('Invalid study request.', 400)
+    if (study && !config.readStudy) return error('Study unavailable.', 503)
+
     const details = pathRoute === detailsPath
     const detailQuery = details
       ? DetailQuerySchema.safeParse(Object.fromEntries(url.searchParams))
@@ -243,6 +254,7 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
     if (
       !versePage &&
       !translation &&
+      !study &&
       !details &&
       [...url.searchParams.keys()].some(
         (key) =>
@@ -280,7 +292,8 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
     }
 
     const reading = chapterCatalogue || versePage !== null
-    const explorer = details || translation || pathRoute === sourcesPath
+    const explorer =
+      study || details || translation || pathRoute === sourcesPath
     const retryLater = (seconds: number) =>
       error('Too many requests. Please try again shortly.', 429, {
         ...headers,
@@ -366,6 +379,12 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
       )
 
     try {
+      if (studyQuery?.success && config.readStudy)
+        return Response.json(
+          await config.readStudy(studyQuery.data, getReadSignal()),
+          { headers },
+        )
+
       if (detailQuery?.success && config.readDetails)
         return Response.json(
           await config.readDetails(detailQuery.data, getReadSignal()),

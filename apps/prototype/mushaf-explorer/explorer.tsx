@@ -22,6 +22,11 @@ import {
 import { editionLabels } from '../src/features/mushaf/mushaf-source'
 import { Catalogue } from './catalogue'
 import { Details, type DetailTool } from './details'
+import { getPassagePages } from '../src/features/study/study-mushaf-location'
+import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
+import { StudyQuerySchema } from '@scratch-pages/api-contracts/quran-explorer'
+import { z } from 'zod'
+import { Study } from './study'
 import { Translation } from './translation'
 import { Sources } from './sources'
 
@@ -43,6 +48,13 @@ function getPage(last: number) {
   return validPage(requested) && requested <= last ? requested : null
 }
 
+const visit = StudyQuerySchema.extend({
+  ref: wordReferenceSchema.optional(),
+  text: z.string(),
+  scroll: z.number(),
+  related: z.boolean(),
+})
+
 export default function MushafExplorer() {
   const edition = useReadingEdition()
   const [source] = useState(() => createEditionSource(edition))
@@ -54,6 +66,11 @@ export default function MushafExplorer() {
   const [input, setInput] = useState(String(page))
   const [tab, setTab] = useState('Explore')
   const [tool, setTool] = useState<DetailTool>()
+  const [study, setStudy] = useState('')
+  const [jumpError, setJumpError] = useState(false)
+  const jump = useRef<AbortController | null>(null)
+  const go = useRef<HTMLButtonElement>(null)
+  const scroll = useRef(0)
   const [operation, setOperation] = useState('')
   const dismiss = useRef<HTMLButtonElement>(null)
   const apiTab = useRef<HTMLButtonElement>(null)
@@ -63,7 +80,10 @@ export default function MushafExplorer() {
   const aayah = marker ?? ref?.split(':').slice(0, 2).join(':')
 
   useEffect(() => {
-    if (panel.current) panel.current.scrollTop = 0
+    if (panel.current) panel.current.scrollTop = scroll.current
+    scroll.current = 0
+    setJumpError(false)
+    jump.current?.abort()
     if (word?.keyboard && document.activeElement === word.trigger)
       dismiss.current?.focus()
   }, [word])
@@ -83,7 +103,25 @@ export default function MushafExplorer() {
   }, [])
 
   useEffect(() => {
-    const restore = () => showPage(getPage(source.pageCount))
+    const restore = (event: PopStateEvent) => {
+      showPage(getPage(source.pageCount))
+      const parsed = visit.safeParse(event.state)
+      const trigger = go.current
+
+      if (!parsed.success || !trigger) return
+
+      const data = parsed.data
+      const selection = { trigger, keyboard: false, text: data.text }
+      scroll.current = data.scroll
+      setWord(
+        data.ref
+          ? { ...selection, ref: data.ref }
+          : { ...selection, ayah: data.ayah },
+      )
+      setStudy(data.view)
+      setTab('Explore')
+      setTool(data.related ? 'verse' : 'study')
+    }
     window.addEventListener('popstate', restore)
 
     return () => window.removeEventListener('popstate', restore)
@@ -96,6 +134,52 @@ export default function MushafExplorer() {
     url.searchParams.set('page', String(number))
     history.pushState(null, '', url)
     showPage(number)
+  }
+
+  async function openRelated(key: string) {
+    if (!word || !aayah || !go.current) return
+
+    jump.current?.abort()
+    const controller = new AbortController()
+    jump.current = controller
+    const [surah = 0, start = 0] = key.split(':').map(Number)
+    setJumpError(false)
+
+    try {
+      const [destination] = await getPassagePages(
+        source,
+        { surah, start, end: start },
+        controller.signal,
+      )
+
+      if (!destination || controller.signal.aborted) return
+
+      history.replaceState(
+        {
+          ayah: aayah,
+          ref,
+          text: word.text,
+          view: study,
+          scroll: panel.current?.scrollTop ?? 0,
+          related: false,
+        },
+        '',
+      )
+      const url = new URL(location.href)
+      url.searchParams.set('page', String(destination))
+      const text = start.toLocaleString('ar-EG')
+      history.pushState(
+        { ayah: key, view: study, text, scroll: 0, related: true },
+        '',
+        url,
+      )
+      showPage(destination)
+      setWord({ ayah: key, text, trigger: go.current, keyboard: false })
+      setTool('verse')
+      dismiss.current?.focus()
+    } catch {
+      if (!controller.signal.aborted) setJumpError(true)
+    }
   }
 
   function close() {
@@ -170,7 +254,9 @@ export default function MushafExplorer() {
                 className="min-h-11 w-16 rounded-ui-control border border-solid border-ui-border bg-ui-surface px-2 text-base text-ui-foreground focus-visible:outline-ui-focus"
               />
               of {source.pageCount}
-              <Button type="submit">Go</Button>
+              <Button ref={go} type="submit">
+                Go
+              </Button>
             </form>
 
             <IconButton
@@ -251,6 +337,24 @@ export default function MushafExplorer() {
                 API
               </TabsTrigger>
             </TabsList>
+
+            {aayah && (
+              <Study
+                ayah={aayah}
+                tab={tab}
+                active={tool === 'study'}
+                view={study}
+                open={openRelated}
+                onSelect={(value) => {
+                  setStudy(value)
+                  setTool(value ? 'study' : undefined)
+                }}
+              />
+            )}
+
+            {jumpError && (
+              <p role="alert">Could not open the passage. Try again.</p>
+            )}
 
             {aayah && (
               <Details
