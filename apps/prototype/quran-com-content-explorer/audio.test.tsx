@@ -4,7 +4,8 @@ import { expect, it, vi } from 'vitest'
 import { server } from '../src/test-server'
 import { openExplorer } from './explorer.test-data'
 
-const endpoint = '*/functions/v1/quran-reader/v3/explorer/audio'
+const endpoint =
+  '*/functions/v1/quran-reader/v3/quran-com-content-explorer/audio'
 
 it('keeps the current page when an arrow key is used on the audio controls', async () => {
   server.use(http.get(endpoint, () => HttpResponse.json(buildAudio())))
@@ -22,7 +23,7 @@ it('shows the available timing count when opening audio from an aayah marker', a
   server.use(
     http.get(endpoint, () => HttpResponse.json(buildAudio())),
     http.get(
-      '*/functions/v1/quran-reader/v3/explorer/details',
+      '*/functions/v1/quran-reader/v3/quran-com-content-explorer/details',
       () => new HttpResponse(null, { status: 503 }),
     ),
   )

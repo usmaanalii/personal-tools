@@ -23,7 +23,9 @@ it('rejects a media URL from an unapproved host even with the expected aayah fil
   )
 
   const response = await buildQuranHandler()(
-    buildQuranRequest('v3/explorer/audio?ayah=2:120&mode=ayah&id=7'),
+    buildQuranRequest(
+      'v3/quran-com-content-explorer/audio?ayah=2:120&mode=ayah&id=7',
+    ),
   )
 
   expect(response.status).toBe(502)
@@ -32,7 +34,7 @@ it('rejects a media URL from an unapproved host even with the expected aayah fil
 
 it('returns 400 for a chapter-only reciter requested for aayah playback', async () => {
   const request = buildQuranRequest(
-    'v3/explorer/audio?ayah=2:120&mode=ayah&id=173',
+    'v3/quran-com-content-explorer/audio?ayah=2:120&mode=ayah&id=173',
   )
 
   const response = await buildQuranHandler()(request)
@@ -57,7 +59,9 @@ it('keeps multi-word timing ranges without guessing an individual word duration'
   )
 
   const response = await buildQuranHandler()(
-    buildQuranRequest('v3/explorer/audio?ayah=2:120&mode=ayah&id=8'),
+    buildQuranRequest(
+      'v3/quran-com-content-explorer/audio?ayah=2:120&mode=ayah&id=8',
+    ),
   )
 
   expect(await response.json()).toMatchObject({
@@ -76,7 +80,9 @@ it('rejects an aayah recording whose filename identifies a different verse', asy
   )
 
   const response = await buildQuranHandler()(
-    buildQuranRequest('v3/explorer/audio?ayah=2:120&mode=ayah&id=7'),
+    buildQuranRequest(
+      'v3/quran-com-content-explorer/audio?ayah=2:120&mode=ayah&id=7',
+    ),
   )
 
   expect(response.status).toBe(502)
@@ -109,7 +115,7 @@ it('returns only the verified word at the requested one-based position', async (
   )
 
   const request = buildQuranRequest(
-    'v3/explorer/audio?ayah=2:120&mode=word&id=2',
+    'v3/quran-com-content-explorer/audio?ayah=2:120&mode=word&id=2',
   )
   const response = await buildQuranHandler()(request)
   const body: unknown = await response.json()
@@ -155,7 +161,9 @@ it('returns chapter audio with only the requested aayah timestamps and word offs
   )
 
   const response = await buildQuranHandler()(
-    buildQuranRequest('v3/explorer/audio?ayah=2:120&mode=chapter&id=7'),
+    buildQuranRequest(
+      'v3/quran-com-content-explorer/audio?ayah=2:120&mode=chapter&id=7',
+    ),
   )
 
   expect(await response.json()).toEqual({
@@ -192,7 +200,7 @@ it('returns the selected aayah recording and normalizes numeric timing strings w
   )
 
   const request = buildQuranRequest(
-    'v3/explorer/audio?ayah=2:120&mode=ayah&id=3',
+    'v3/quran-com-content-explorer/audio?ayah=2:120&mode=ayah&id=3',
   )
 
   const response = await buildQuranHandler()(request)

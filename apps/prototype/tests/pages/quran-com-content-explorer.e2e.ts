@@ -4,7 +4,7 @@ test('opens the icon-only page menu on a phone and shows its label on desktop', 
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('./mushaf-explorer/')
+  await page.goto('./quran-com-content-explorer/')
   const menu = page.getByRole('button', { name: 'Page menu' })
   const label = menu.getByText('Menu', { exact: true })
 
@@ -28,7 +28,7 @@ test('keeps Browse all APIs on one line and the menu fully in view at 320px', as
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 720 })
-  await page.goto('./mushaf-explorer/')
+  await page.goto('./quran-com-content-explorer/')
   const browse = page.getByRole('button', { name: 'Browse all APIs' })
 
   const lines = await browse.evaluate((button) => {
@@ -48,7 +48,7 @@ test('reopens page 19 on a phone and reveals the selected word and API catalogue
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('./mushaf-explorer/?page=19')
+  await page.goto('./quran-com-content-explorer/?page=19')
   await page.reload()
 
   const reader = page.getByRole('region', { name: 'Page 19' })

@@ -54,7 +54,9 @@ const QuranQuestionsRecallPage = lazy(
   () => import('../../quran-questions-recall/quran-questions-recall-page'),
 )
 const MushafReader = lazy(() => import('../../mushaf-reader/mushaf-reader'))
-const MushafExplorer = lazy(() => import('../../mushaf-explorer/explorer'))
+const QuranComContentExplorer = lazy(
+  () => import('../../quran-com-content-explorer/explorer'),
+)
 const QulResourceBrowser = lazy(
   () => import('../../qul-resource-browser/explorer'),
 )
@@ -140,7 +142,7 @@ function ReadingRoute(props: Parameters<typeof PrototypeRoute>[0]) {
     !route ||
     ![
       'mushaf-reader',
-      'mushaf-explorer',
+      'quran-com-content-explorer',
       'quran-questions-recall',
       'hifz-revision-planner',
       'quran-vocabulary-tracker',
@@ -404,14 +406,17 @@ function PrototypeRoute({
     )
   }
 
-  if (route === 'mushaf-explorer') {
+  if (route === 'quran-com-content-explorer') {
     return (
       <Suspense
         fallback={
-          <RouteLoading title="Mushaf Explorer" message="Opening the Mushaf…" />
+          <RouteLoading
+            title="Quran.com Content Explorer"
+            message="Opening the Mushaf…"
+          />
         }
       >
-        <MushafExplorer />
+        <QuranComContentExplorer />
       </Suspense>
     )
   }

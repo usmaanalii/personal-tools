@@ -1,12 +1,12 @@
-# Mushaf Explorer
+# Quran.com Content Explorer
 
 Tap a printed word or hold an aayah number for half a second to inspect Quran Foundation data. With a mouse, click either one. The Quran Reader service fetches the selected detail and keeps credentials on the server. The operation catalogue is read-only.
 
 ## Open a page
 
-Look for the magnifying glass with a gold rosette in the Prototype directory and the Explorer header. On a phone, tap the three lines beside **Browse all APIs** to open the page menu. On larger screens, the button also says **Menu**.
+Look for the open book with a magnifying glass in the Prototype directory and the Explorer header. On a phone, tap the three lines beside **Browse all APIs** to open the page menu. On larger screens, the button also says **Menu**.
 
-1. Open **Mushaf Explorer** from the Prototype directory. For the examples below, use the guest edition, QUL 1405H.
+1. Open **Quran.com Content Explorer** from the Prototype directory. For the examples below, use the guest edition, QUL 1405H.
 2. Enter `19` in **Page number** and tap **Go**. The first word at the top right is وَلَن. Use the arrows, swipe or open a page directly with `?page=19`.
 3. Tap the left arrow for page 20, then the right arrow to return to page 19. The edition follows **Profile → Reading**.
 
@@ -26,7 +26,7 @@ Press **←** for the next page or **→** for the previous page. In a text fiel
 
 ## Inspect a whole aayah
 
-1. Open [page 19](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=19) in the guest edition and hold the ١٢٠ marker on the third line. **Aayah 2:120** opens with **Quran text** selected. With a keyboard, focus **Aayah 2:120** and press Enter. Escape returns focus to the marker.
+1. Open [page 19](https://usmaanalii.github.io/personal-tools/quran-com-content-explorer/?page=19) in the guest edition and hold the ١٢٠ marker on the third line. **Aayah 2:120** opens with **Quran text** selected. With a keyboard, focus **Aayah 2:120** and press Enter. Escape returns focus to the marker.
 2. Choose **Uthmani**, **Imla’i**, **IndoPak** or a simplified script. The panel changes while the printed page stays in place. Scroll past the text for the Foundation page number, juz, hizb, rubʿ, ruku and manzil.
 3. Open **API response** or the **API** tab to see the request and selected JSON fields. **Quran text** and **Word by word** share one response. **Explore** returns to the selected tool.
 
@@ -37,7 +37,7 @@ The screenshots below use shortened examples for the guide.
 ## Explore words, layouts and introductions
 
 1. Tap the first word on page 19 and choose **Word by word**. Check the selected word, English meaning and transliteration above the list. A word needs a unique position and matching spelling. If the printed and provider words differ, the panel flags the mismatch and keeps the Foundation list separate.
-2. Choose **Mushaf layouts**. Compare page counts, lines per page, font identifiers and readings. To change the printed edition use **Profile → Reading**. In the guest edition, select the first word on [page 121](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=121) and open **Quran text**. For 5:77 the Foundation response reports page 120.
+2. Choose **Mushaf layouts**. Compare page counts, lines per page, font identifiers and readings. To change the printed edition use **Profile → Reading**. In the guest edition, select the first word on [page 121](https://usmaanalii.github.io/personal-tools/quran-com-content-explorer/?page=121) and open **Quran text**. For 5:77 the Foundation response reports page 120.
 3. Choose **Introduction**. Switch between **English** and **Arabic**. Check the source and resource ID above the text. Open **API** to see the request for that chapter and language.
 
 ![The selected word above the word list](screenshots/words.png)
@@ -48,7 +48,7 @@ The screenshots below use shortened examples for the guide.
 
 ## Listen to a word, aayah or chapter
 
-1. On [page 19](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=19), tap the first word, then **Audio**. Press Play to hear 2:120. With Mishari Rashid al-`Afasy, ID 7, the first word spans 130–1240 ms.
+1. On [page 19](https://usmaanalii.github.io/personal-tools/quran-com-content-explorer/?page=19), tap the first word, then **Audio**. Press Play to hear 2:120. With Mishari Rashid al-`Afasy, ID 7, the first word spans 130–1240 ms.
 2. Choose **Word** to hear only وَلَن. If you started from a marker, tap a printed word first. The player withholds a recording when the selected Arabic does not match.
 3. Choose **Chapter**, then **Go to 2:120** and Play. The default recording seeks to about 42 minutes 34 seconds. Reciter names can repeat. Compare the style and ID within each list.
 4. Open **API** to compare the selected provider request with the filtered JSON. Offsets use milliseconds from the start of that recording. A range can cover several words. Missing timing leaves Play available.
@@ -73,7 +73,7 @@ The screenshots below use shortened examples for the guide.
 
 ## Study a passage
 
-1. Open [page 19](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=19) as a guest. Tap ١٢٠ or the first word. Under **Explore**, open **Study · Tafsir, translations and more**.
+1. Open [page 19](https://usmaanalii.github.io/personal-tools/quran-com-content-explorer/?page=19) as a guest. Tap ١٢٠ or the first word. Under **Explore**, open **Study · Tafsir, translations and more**.
 2. Pick **Ibn Kathir (Abridged)**. Look for ID 169 and the full range 2:120–2:121. Choose **ابن كثير** to read Arabic right to left. The source picker lets you return to the aayah tools above a long commentary.
 3. Choose **A. Maududi (Tafhim commentary)**. Find footnote 177127. Open **API** to inspect the provider paths and filtered JSON. A missing note leaves the translation readable.
 4. Choose **Related aayaat**, then **Open 2:76**. The saved edition determines the destination page. Use browser Back to return to 2:120 and the related list.
@@ -92,7 +92,7 @@ The mobile examples use shortened fixtures.
 
 ## Read a live translation
 
-1. Select the first word on [page 19](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=19). Under **Explore**, tap **Read translation**. The panel shows Saheeh International, resource 20, and the English text for `2:120`.
+1. Select the first word on [page 19](https://usmaanalii.github.io/personal-tools/quran-com-content-explorer/?page=19). Under **Explore**, tap **Read translation**. The panel shows Saheeh International, resource 20, and the English text for `2:120`.
 2. Open **API response** or switch to **API**. Check the request path, status, environment, verse key and attribution. The JSON contains selected fields. The service removes markup and footnote markers. Switching tabs keeps the same translation.
 3. Select the first word after the ١٢٠ marker. The panel changes to `2:121` and clears the previous result. If the request fails, **Retry translation** repeats only the selected read. Closing details ends the preview.
 
@@ -131,12 +131,12 @@ QF_PRODUCTION_CLIENT_SECRET="$(security find-generic-password -s QF_PRODUCTION_C
 python3 apps/prototype/scripts/quran-com-mushaf/preview.py --explorer
 ```
 
-Open [page 19 locally](http://127.0.0.1:5186/personal-tools/mushaf-explorer/?page=19). The server fetches metadata once at startup, keeps the list in memory and returns a limited projection with no-store. Restart to refresh. Stop with Control-C after review. Keep credentials out of Vite. Use the original preview command without the flag for the [Foundation edition preview](../../../docs/prototype/mushaf.md#qurancom-source).
+Open [page 19 locally](http://127.0.0.1:5186/personal-tools/quran-com-content-explorer/?page=19). The server fetches metadata once at startup, keeps the list in memory and returns a limited projection with no-store. Restart to refresh. Stop with Control-C after review. Keep credentials out of Vite. Use the original preview command without the flag for the [Foundation edition preview](../../../docs/prototype/mushaf.md#qurancom-source).
 
 The source list covers the production translation, tafsir, word translation, chapter introduction, verse media, Mushaf, recitation, chapter reciter and qari collections. The qari filter excludes translated and unclassified sections. Audio categories describe recitation metadata only. No audio or text is downloaded by the picker. Sync-only articles and word transliteration are outside these lists.
 
 ## Check the integration
 
-Run `pnpm --filter prototype test mushaf-explorer`, `pnpm test:functions` and `pnpm test:api-docs`. Use the published page for live checks. The browser should send only the aayah key to the [translation endpoint](../../../docs/architecture/edge-function-contracts.md#mushaf-explorer). Foundation credentials stay on the server.
+Run `pnpm --filter prototype test quran-com-content-explorer`, `pnpm test:functions` and `pnpm test:api-docs`. Use the published page for live checks. The browser should send only the aayah key to the [translation endpoint](../../../docs/architecture/edge-function-contracts.md#qurancom-content-explorer). Foundation credentials stay on the server.
 
 The operation index records family, group, method, path, operation ID, access, parameters, response codes and a pre-live comparison. Refresh against the five production specs and the User pre-live spec. Compare by family, method and path. A repeated operation ID can refer to different paths. Compare User operation objects before marking differences. Review every access label again after grant changes. Keep all mutations and identity actions reference-only, including invitation and comment actions registered as GET.

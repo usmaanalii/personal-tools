@@ -45,7 +45,7 @@ it('opens page 19 from a direct link and clears the selection on the next page',
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
   await serveLaterPages()
-  renderAtPath(`${import.meta.env.BASE_URL}mushaf-explorer/?page=19`)
+  renderAtPath(`${import.meta.env.BASE_URL}quran-com-content-explorer/?page=19`)
   await screen.findByRole('region', { name: 'Page 19' })
   await user.click(screen.getByRole('button', { name: 'بِسۡمِ' }))
 
@@ -128,21 +128,23 @@ it('filters by operation, family and access and resets an empty result to the fu
 
 it('shows production sources by language and keeps the word selected across tabs', async () => {
   server.use(
-    http.get('*/functions/v1/quran-reader/v3/explorer/sources', () =>
-      HttpResponse.json([
-        {
-          group: 'Tafsir',
-          language: 'Arabic',
-          id: 926,
-          name: 'تفسير الجلالين',
-        },
-        {
-          group: 'Translations',
-          language: 'English',
-          id: 20,
-          name: 'Saheeh International',
-        },
-      ]),
+    http.get(
+      '*/functions/v1/quran-reader/v3/quran-com-content-explorer/sources',
+      () =>
+        HttpResponse.json([
+          {
+            group: 'Tafsir',
+            language: 'Arabic',
+            id: 926,
+            name: 'تفسير الجلالين',
+          },
+          {
+            group: 'Translations',
+            language: 'English',
+            id: 20,
+            name: 'Saheeh International',
+          },
+        ]),
     ),
   )
 
@@ -197,7 +199,7 @@ it('opens the translation operation for the selected aayah and restores the word
 })
 
 const translationEndpoint =
-  '*/functions/v1/quran-reader/v3/explorer/translation'
+  '*/functions/v1/quran-reader/v3/quran-com-content-explorer/translation'
 
 function buildTranslation(key = '1:1', text = 'Opening passage') {
   return HttpResponse.json({
@@ -223,15 +225,17 @@ it('shares one attributed translation and its safe JSON across Explore, Sources 
 
       return read()
     }),
-    http.get('*/functions/v1/quran-reader/v3/explorer/sources', () =>
-      HttpResponse.json([
-        {
-          group: 'Translations',
-          language: 'English',
-          id: 20,
-          name: 'Saheeh International',
-        },
-      ]),
+    http.get(
+      '*/functions/v1/quran-reader/v3/quran-com-content-explorer/sources',
+      () =>
+        HttpResponse.json([
+          {
+            group: 'Translations',
+            language: 'English',
+            id: 20,
+            name: 'Saheeh International',
+          },
+        ]),
     ),
   )
 
@@ -344,7 +348,7 @@ it('ends the live translation when the selected word is tapped again', async () 
 it('selects the whole aayah from its marker and returns keyboard focus to it', async () => {
   server.use(
     http.get(
-      '*/functions/v1/quran-reader/v3/explorer/details',
+      '*/functions/v1/quran-reader/v3/quran-com-content-explorer/details',
       () => new HttpResponse(null, { status: 503 }),
     ),
   )
@@ -370,7 +374,9 @@ it('explains why an invalid page link opens the first page', async () => {
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
 
-  renderAtPath(`${import.meta.env.BASE_URL}mushaf-explorer/?page=605`)
+  renderAtPath(
+    `${import.meta.env.BASE_URL}quran-com-content-explorer/?page=605`,
+  )
 
   expect(
     await screen.findByText('Invalid page. Showing page 1 of 604.'),
@@ -397,17 +403,24 @@ it('distinguishes the verified Search grant from running a search request', asyn
 
 it('finds a production reciter by Arabic name and resets an empty source search', async () => {
   server.use(
-    http.get('*/functions/v1/quran-reader/v3/explorer/sources', () =>
-      HttpResponse.json([
-        {
-          group: 'Qaris',
-          id: 7,
-          language: 'Arabic',
-          name: 'Mishari',
-          detail: 'مشاري',
-        },
-        { group: 'Tafsir', id: 14, language: 'Arabic', name: 'تفسير ابن كثير' },
-      ]),
+    http.get(
+      '*/functions/v1/quran-reader/v3/quran-com-content-explorer/sources',
+      () =>
+        HttpResponse.json([
+          {
+            group: 'Qaris',
+            id: 7,
+            language: 'Arabic',
+            name: 'Mishari',
+            detail: 'مشاري',
+          },
+          {
+            group: 'Tafsir',
+            id: 14,
+            language: 'Arabic',
+            name: 'تفسير ابن كثير',
+          },
+        ]),
     ),
   )
 
@@ -434,7 +447,8 @@ it('finds a production reciter by Arabic name and resets an empty source search'
 })
 
 it('keeps the printed page visible and retries a failed source list', async () => {
-  const endpoint = '*/functions/v1/quran-reader/v3/explorer/sources'
+  const endpoint =
+    '*/functions/v1/quran-reader/v3/quran-com-content-explorer/sources'
   server.use(
     http.get(endpoint, () => new HttpResponse(null, { status: 503 }), {
       once: true,

@@ -216,7 +216,7 @@ mounted word button by reference for focus restoration; unmounting reports
 `null` for that reference.
 
 Aayah numbers open the surah name and reference by default. Supply
-`onAyahActivate` to handle the selection yourself, as Mushaf Explorer does.
+`onAyahActivate` to handle the selection yourself, as Quran.com Content Explorer does.
 It receives the `surah:ayah` reference in `ayah`, the marker text in `text`,
 the `trigger` button and the `keyboard` flag.
 

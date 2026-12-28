@@ -16,7 +16,7 @@ const readerParams = new Map<string, readonly string[]>([
     ['page', 'view', 'word', 'origin', 'layout', 'ayah', 'start'],
   ],
   [`${base}mushaf-reader/`, ['page']],
-  [`${base}mushaf-explorer/`, ['page']],
+  [`${base}quran-com-content-explorer/`, ['page']],
   [`${base}qul-resource-browser/`, ['page']],
   [`${base}quran-questions-recall/`, ['page', 'question', 'view']],
 ])

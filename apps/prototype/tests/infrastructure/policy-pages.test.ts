@@ -49,10 +49,10 @@ it('builds the default HTML entry points including QUL Resource Browser without 
   expect(pages.toSorted()).toEqual([
     'hifz-revision-planner/index.html',
     'index.html',
-    'mushaf-explorer/index.html',
     'mushaf-reader/index.html',
     'profile/index.html',
     'qul-resource-browser/index.html',
+    'quran-com-content-explorer/index.html',
     'quran-questions-recall/index.html',
     'quran-vocabulary-tracker/index.html',
     'quran-vocabulary-tracker/library/index.html',

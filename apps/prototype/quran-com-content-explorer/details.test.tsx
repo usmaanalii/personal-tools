@@ -4,7 +4,8 @@ import { expect, it, vi } from 'vitest'
 import { server } from '../src/test-server'
 import { openExplorer } from './explorer.test-data'
 
-const endpoint = '*/functions/v1/quran-reader/v3/explorer/details'
+const endpoint =
+  '*/functions/v1/quran-reader/v3/quran-com-content-explorer/details'
 
 function buildWord(position = 1, text = 'بِسۡمِ') {
   return {
@@ -120,19 +121,21 @@ it('compares scripts for a marker and shows both page numbers and the same respo
 it('opens aayah text directly from a marker and switches between translation and words without closing the page', async () => {
   server.use(
     http.get(endpoint, () => buildVerse()),
-    http.get('*/functions/v1/quran-reader/v3/explorer/translation', () =>
-      HttpResponse.json({
-        environment: 'production',
-        translations: [
-          {
-            id: 12,
-            verse_key: '1:1',
-            resource_id: 20,
-            resource_name: 'Saheeh International',
-            text: 'Translated passage',
-          },
-        ],
-      }),
+    http.get(
+      '*/functions/v1/quran-reader/v3/quran-com-content-explorer/translation',
+      () =>
+        HttpResponse.json({
+          environment: 'production',
+          translations: [
+            {
+              id: 12,
+              verse_key: '1:1',
+              resource_id: 20,
+              resource_name: 'Saheeh International',
+              text: 'Translated passage',
+            },
+          ],
+        }),
     ),
   )
 

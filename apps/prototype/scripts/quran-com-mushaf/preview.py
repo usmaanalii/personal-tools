@@ -98,7 +98,10 @@ def load_explorer(client, secret):
         ),
     ]
     return {
-        'mushaf-explorer/sources.json': ('application/json', json.dumps(rows).encode())
+        'quran-com-content-explorer/sources.json': (
+            'application/json',
+            json.dumps(rows).encode(),
+        )
     }
 
 
@@ -184,7 +187,7 @@ def main():
         ('127.0.0.1', 5186), partial(PreviewHandler, assets=assets)
     ) as server:
         route = (
-            'mushaf-explorer/'
+            'quran-com-content-explorer/'
             if '--explorer' in sys.argv
             else 'mushaf-reader/?source=quran-com'
         )

@@ -57,7 +57,7 @@ const visit = StudyQuerySchema.extend({
   related: z.boolean(),
 })
 
-export default function MushafExplorer() {
+export default function QuranComContentExplorer() {
   const edition = useReadingEdition()
   const [source] = useState(() => createEditionSource(edition))
   const [word, setWord] = useState<
@@ -207,7 +207,7 @@ export default function MushafExplorer() {
               name="explorer"
               className="size-6 shrink-0 min-[23rem]:size-7 sm:size-9"
             />
-            Mushaf Explorer
+            Quran.com Content Explorer
           </h1>
 
           <Button

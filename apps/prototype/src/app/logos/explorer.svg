@@ -1,12 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <title>Mushaf Explorer</title>
-  <g transform="translate(26 26) rotate(-45)">
-    <path fill="#124D51" d="M-4 20H4L5 43Q5 48 0 49Q-5 48-5 43Z"/>
-    <path fill="#BE872E" d="M-6 25H6V30H-6Z"/>
-  </g>
-  <circle cx="26" cy="26" r="24" fill="#124D51"/>
-  <circle cx="26" cy="26" r="17.5" fill="#FFFAEB"/>
-  <path fill="#B47C24" d="M26 11L30.4 15.4H36.6V21.6L41 26L36.6 30.4V36.6H30.4L26 41L21.6 36.6H15.4V30.4L11 26L15.4 21.6V15.4H21.6Z"/>
-  <path fill="#FFFAEB" d="M26 16L28.8 23.2L36 26L28.8 28.8L26 36L23.2 28.8L16 26L23.2 23.2Z"/>
-  <path fill="#124D51" d="M26 22L30 26L26 30L22 26Z"/>
+  <title>Quran.com Content Explorer</title>
+  <path fill="#124D51" d="M1 12Q16 8 29 15Q42 8 57 12V52Q43 48 29 56Q15 48 1 52Z"/>
+  <path fill="#FFFAEB" stroke="#124D51" stroke-width="3" stroke-linejoin="round" d="M5 7Q18 6 29 13Q40 6 53 7V45Q40 44 29 51Q18 44 5 45ZM29 13V51"/>
+  <path fill="#BE872E" d="M17 15L20 19H24V24L27 27L24 30V35H20L17 39L14 35H10V30L7 27L10 24V19H14Z"/>
+  <path fill="#FFFAEB" d="M17 21L21 27L17 33L13 27Z"/>
+  <path stroke="#124D51" stroke-linecap="round" stroke-width="8" d="M50 46L60 57"/>
+  <circle cx="43" cy="38" r="14" fill="#FFFAEB" stroke="#FFFAEB" stroke-width="7"/>
+  <circle cx="43" cy="38" r="14" fill="#FFFAEB" stroke="#124D51" stroke-width="5"/>
+  <path stroke="#BE872E" stroke-linecap="round" stroke-width="3.5" d="M37 35H49M40 41H49"/>
 </svg>

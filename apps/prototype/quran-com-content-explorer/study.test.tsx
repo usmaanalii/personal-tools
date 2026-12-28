@@ -4,7 +4,8 @@ import { expect, it, vi } from 'vitest'
 import { server } from '../src/test-server'
 import { openExplorer } from './explorer.test-data'
 
-const endpoint = '*/functions/v1/quran-reader/v3/explorer/study'
+const endpoint =
+  '*/functions/v1/quran-reader/v3/quran-com-content-explorer/study'
 
 it('returns from long commentary to the aayah tools using the study picker', async () => {
   server.use(
@@ -124,7 +125,7 @@ it('opens a related aayah and restores the original list on Back when a second r
     ),
     http.get(endpoint, () => new HttpResponse(null, { status: 503 })),
     http.get(
-      '*/functions/v1/quran-reader/v3/explorer/details',
+      '*/functions/v1/quran-reader/v3/quran-com-content-explorer/details',
       () => new HttpResponse(null, { status: 503 }),
     ),
   )

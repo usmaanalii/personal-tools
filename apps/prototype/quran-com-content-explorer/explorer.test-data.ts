@@ -19,7 +19,7 @@ export function openExplorer() {
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
-  renderAtPath(`${import.meta.env.BASE_URL}mushaf-explorer/`)
+  renderAtPath(`${import.meta.env.BASE_URL}quran-com-content-explorer/`)
 
   return user
 }

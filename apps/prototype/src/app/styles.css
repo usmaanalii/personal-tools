@@ -3,7 +3,7 @@
 @import "../../quran-vocabulary-tracker/vocabulary-type.css";
 @source "../";
 @source "../../mushaf-reader";
-@source "../../mushaf-explorer";
+@source "../../quran-com-content-explorer";
 @source "../../qul-resource-browser";
 @source "../../quran-word-root-coverage";
 @source "../../quran";

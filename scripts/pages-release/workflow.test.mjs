@@ -652,10 +652,10 @@ function getPullRequestSelection(t, paths, options) {
 
 test('selects the Explorer collection for an Explorer change', (t) => {
   const output = getPullRequestSelection(t, [
-    'apps/prototype/mushaf-explorer/explorer.test.tsx',
+    'apps/prototype/quran-com-content-explorer/explorer.test.tsx',
   ])
 
-  assert.match(output, /^test_collections=mushaf-explorer$/m)
+  assert.match(output, /^test_collections=quran-com-content-explorer$/m)
 })
 
 test('the PR selects Quran Questions & Recall tests and keeps Prototype and Pages required', (t) => {

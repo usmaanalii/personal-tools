@@ -36,7 +36,9 @@ function mockTranslation(key: string, resource = 20) {
 
 it('returns only the selected translation, attribution and plain text without provider extras', async () => {
   mockTranslation('2:120')
-  const request = buildQuranRequest('v3/explorer/translation?ayah=2:120')
+  const request = buildQuranRequest(
+    'v3/quran-com-content-explorer/translation?ayah=2:120',
+  )
 
   const response = await buildQuranHandler()(request)
   const body: unknown = await response.json()
@@ -77,8 +79,12 @@ it('reuses source metadata for repeated opens without another provider request',
   )
   const handle = buildQuranHandler()
 
-  const first = await handle(buildQuranRequest('v3/explorer/sources'))
-  const second = await handle(buildQuranRequest('v3/explorer/sources'))
+  const first = await handle(
+    buildQuranRequest('v3/quran-com-content-explorer/sources'),
+  )
+  const second = await handle(
+    buildQuranRequest('v3/quran-com-content-explorer/sources'),
+  )
 
   expect(first.status).toBe(200)
   expect(await second.json()).toEqual(await first.json())
@@ -141,7 +147,7 @@ it('lists Arabic and English works and recitations while excluding unrelated wor
       http.get(`${base}/${path}`, () => HttpResponse.json(data)),
     ),
   )
-  const request = buildQuranRequest('v3/explorer/sources')
+  const request = buildQuranRequest('v3/quran-com-content-explorer/sources')
 
   const response = await buildQuranHandler()(request)
   const body: unknown = await response.json()
@@ -190,7 +196,7 @@ it('reports an absent upstream aayah as not found without exposing provider deta
   )
 
   const response = await buildQuranHandler()(
-    buildQuranRequest('v3/explorer/translation?ayah=1:8'),
+    buildQuranRequest('v3/quran-com-content-explorer/translation?ayah=1:8'),
   )
 
   expect(response.status).toBe(404)
@@ -219,7 +225,7 @@ it.each([
       }),
     )
     const request = buildQuranRequest(
-      `v3/explorer/details?ayah=2:120&view=intro-${language}`,
+      `v3/quran-com-content-explorer/details?ayah=2:120&view=intro-${language}`,
     )
 
     const response = await buildQuranHandler()(request)
@@ -254,7 +260,7 @@ it('returns layout identifiers, fonts and page geometry from the Mushaf list', a
     ),
   )
   const request = buildQuranRequest(
-    'v3/explorer/details?ayah=5:77&view=layouts',
+    'v3/quran-com-content-explorer/details?ayah=5:77&view=layouts',
   )
 
   const response = await buildQuranHandler()(request)
@@ -314,7 +320,9 @@ it('returns the requested verse scripts, structure and word data without provide
       })
     }),
   )
-  const request = buildQuranRequest('v3/explorer/details?ayah=5:77&view=verse')
+  const request = buildQuranRequest(
+    'v3/quran-com-content-explorer/details?ayah=5:77&view=verse',
+  )
 
   const response = await buildQuranHandler()(request)
   const body: unknown = await response.json()
@@ -345,10 +353,10 @@ it('pauses subsequent Explorer reads when the provider asks for a retry delay', 
   )
 
   const first = await handler(
-    buildQuranRequest('v3/explorer/translation?ayah=2:120'),
+    buildQuranRequest('v3/quran-com-content-explorer/translation?ayah=2:120'),
   )
   const next = await handler(
-    buildQuranRequest('v3/explorer/translation?ayah=2:121'),
+    buildQuranRequest('v3/quran-com-content-explorer/translation?ayah=2:121'),
   )
 
   expect(first.status).toBe(429)
@@ -363,7 +371,9 @@ it.each([
   'withholds a provider mismatch for %s and resource %i with a safe problem code',
   async (ayah, resource) => {
     mockTranslation(ayah, resource)
-    const request = buildQuranRequest('v3/explorer/translation?ayah=2:120')
+    const request = buildQuranRequest(
+      'v3/quran-com-content-explorer/translation?ayah=2:120',
+    )
 
     const response = await buildQuranHandler()(request)
     const problem: unknown = await response.json()

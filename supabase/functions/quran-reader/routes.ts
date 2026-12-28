@@ -25,11 +25,11 @@ export const wordOccurrenceRoute =
   /^v3\/chapters\/([^/]+)\/verses\/([^/]+)\/words\/([^/]+)$/
 export const searchPagePath = 'v3/search'
 export const coveragePath = 'v3/word-root-coverage'
-export const audioPath = 'v3/explorer/audio'
-export const studyPath = 'v3/explorer/study'
-export const detailsPath = 'v3/explorer/details'
-export const sourcesPath = 'v3/explorer/sources'
-export const translationPath = 'v3/explorer/translation'
+export const audioPath = 'v3/quran-com-content-explorer/audio'
+export const studyPath = 'v3/quran-com-content-explorer/study'
+export const detailsPath = 'v3/quran-com-content-explorer/details'
+export const sourcesPath = 'v3/quran-com-content-explorer/sources'
+export const translationPath = 'v3/quran-com-content-explorer/translation'
 export const readerV3Paths: readonly string[] = [
   audioPath,
   studyPath,

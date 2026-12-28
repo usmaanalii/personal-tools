@@ -19,7 +19,7 @@
   "include": [
     "src",
     "mushaf-reader",
-    "mushaf-explorer",
+    "quran-com-content-explorer",
     "qul-resource-browser",
     "quran-word-root-coverage",
     "quran-vocabulary-tracker",

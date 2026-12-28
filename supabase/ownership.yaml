@@ -35,6 +35,7 @@ owners:
     consumers:
       [
         Quran Translation & Grammar,
+        Quran.com Content Explorer,
         Quran Word & Root Coverage,
         Next connection demo,
       ]
@@ -50,7 +51,7 @@ owners:
     consumers:
       [
         Mushaf Reader,
-        Mushaf Explorer,
+        Quran.com Content Explorer,
         Quran Vocabulary Tracker,
         Hifz Revision Planner,
         Quran Questions & Recall,

@@ -117,7 +117,10 @@ export default defineConfig({
           'quran-questions-recall/index.html',
         ),
         mushafReader: resolve(appRoot, 'mushaf-reader/index.html'),
-        mushafExplorer: resolve(appRoot, 'mushaf-explorer/index.html'),
+        quranComContentExplorer: resolve(
+          appRoot,
+          'quran-com-content-explorer/index.html',
+        ),
         qulResourceBrowser: resolve(appRoot, 'qul-resource-browser/index.html'),
         quran: resolve(appRoot, 'quran/index.html'),
         signIn: resolve(appRoot, 'sign-in/index.html'),
@@ -157,7 +160,7 @@ export default defineConfig({
           include: [
             'src/**/*.test.{ts,tsx}',
             'mushaf-reader/**/*.test.{ts,tsx}',
-            'mushaf-explorer/**/*.test.{ts,tsx}',
+            'quran-com-content-explorer/**/*.test.{ts,tsx}',
             'qul-resource-browser/**/*.test.{ts,tsx}',
             'quran-word-root-coverage/**/*.test.{ts,tsx}',
             'quran/**/*.test.{ts,tsx}',

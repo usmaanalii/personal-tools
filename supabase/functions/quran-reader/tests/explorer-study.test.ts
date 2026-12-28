@@ -27,7 +27,9 @@ it('rejects conflicting commentary attribution instead of serving it as the requ
     ),
   )
 
-  const request = buildQuranRequest('v3/explorer/study?ayah=2:120&view=169')
+  const request = buildQuranRequest(
+    'v3/quran-com-content-explorer/study?ayah=2:120&view=169',
+  )
 
   const response = await buildQuranHandler()(request)
 
@@ -59,7 +61,9 @@ it('shows only English verse media metadata without unverified media links', asy
     ),
   )
 
-  const request = buildQuranRequest('v3/explorer/study?ayah=2:120&view=media')
+  const request = buildQuranRequest(
+    'v3/quran-com-content-explorer/study?ayah=2:120&view=media',
+  )
 
   const response = await buildQuranHandler()(request)
 
@@ -90,7 +94,7 @@ it('includes only published English answers covering the selected aayah', async 
   )
 
   const request = buildQuranRequest(
-    'v3/explorer/study?ayah=2:120&view=answers-en',
+    'v3/quran-com-content-explorer/study?ayah=2:120&view=answers-en',
   )
 
   const response = await buildQuranHandler()(request)
@@ -123,7 +127,7 @@ it('returns only the requested Arabic narration with its collection and number',
   )
 
   const request = buildQuranRequest(
-    'v3/explorer/study?ayah=2:120&view=hadith-ar',
+    'v3/quran-com-content-explorer/study?ayah=2:120&view=hadith-ar',
   )
 
   const response = await buildQuranHandler()(request)
@@ -150,7 +154,9 @@ it('returns the related passage boundaries and relation', async () => {
     ),
   )
 
-  const request = buildQuranRequest('v3/explorer/study?ayah=2:120&view=related')
+  const request = buildQuranRequest(
+    'v3/quran-com-content-explorer/study?ayah=2:120&view=related',
+  )
 
   const response = await buildQuranHandler()(request)
 
@@ -191,7 +197,7 @@ it('shows the selected English work, verified footnote and missing note separate
   )
 
   const response = await buildQuranHandler()(
-    buildQuranRequest('v3/explorer/study?ayah=2:120&view=95'),
+    buildQuranRequest('v3/quran-com-content-explorer/study?ayah=2:120&view=95'),
   )
 
   expect(await response.json()).toMatchObject({
@@ -225,7 +231,9 @@ it('returns the plain tafsir and its full range when the resource is indexed by 
     ),
   )
 
-  const request = buildQuranRequest('v3/explorer/study?ayah=2:120&view=169')
+  const request = buildQuranRequest(
+    'v3/quran-com-content-explorer/study?ayah=2:120&view=169',
+  )
 
   const response = await buildQuranHandler()(request)
   const body: unknown = await response.json()

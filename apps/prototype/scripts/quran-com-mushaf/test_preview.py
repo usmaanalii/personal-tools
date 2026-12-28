@@ -39,7 +39,7 @@ class ExplorerPreview(unittest.TestCase):
         with patch.object(preview, 'read', side_effect=respond):
             assets = preview.load_explorer('private-client', 'private-secret')
 
-        media, body = assets['mushaf-explorer/sources.json']
+        media, body = assets['quran-com-content-explorer/sources.json']
         self.assertEqual(media, 'application/json')
         self.assertEqual(
             json.loads(body),

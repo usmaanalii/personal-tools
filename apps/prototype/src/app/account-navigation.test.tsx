@@ -197,7 +197,7 @@ describe('Prototype navigation', () => {
 
   it.each([
     ['quran-vocabulary-tracker/?page=42', 'Return to reader'],
-    ['mushaf-explorer/?page=19', 'Return to reader'],
+    ['quran-com-content-explorer/?page=19', 'Return to reader'],
     ['https://elsewhere.example/', 'Back to prototypes'],
   ])('links back from sign-in for %s using “%s”', (target, name) => {
     const base = import.meta.env.BASE_URL

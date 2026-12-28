@@ -13,7 +13,7 @@ async function getSources(signal: AbortSignal) {
   if (config) return createReaderClient(config).getExplorerSources(signal)
 
   const url = new URL(
-    `${import.meta.env.BASE_URL}mushaf-explorer/sources.json`,
+    `${import.meta.env.BASE_URL}quran-com-content-explorer/sources.json`,
     location.origin,
   )
   const response = await fetch(url, { signal, cache: 'no-store' })

@@ -346,7 +346,10 @@ export function bindReader(getConfig: () => SupabaseConfig) {
     async getExplorerAudio(input: AudioQuery, signal: AbortSignal) {
       const params = new URLSearchParams(AudioQuerySchema.parse(input))
       const result = AudioSchema.parse(
-        await getContent(`v3/explorer/audio?${params}`, signal),
+        await getContent(
+          `v3/quran-com-content-explorer/audio?${params}`,
+          signal,
+        ),
       )
 
       if (
@@ -361,7 +364,10 @@ export function bindReader(getConfig: () => SupabaseConfig) {
     async getStudy(input: StudyQuery, signal: AbortSignal) {
       const params = new URLSearchParams(StudyQuerySchema.parse(input))
       const response = StudySchema.parse(
-        await getContent(`v3/explorer/study?${params}`, signal),
+        await getContent(
+          `v3/quran-com-content-explorer/study?${params}`,
+          signal,
+        ),
       )
 
       if (response.view !== input.view || response.ayah !== input.ayah)
@@ -372,7 +378,10 @@ export function bindReader(getConfig: () => SupabaseConfig) {
     async getExplorerDetails(input: DetailQuery, signal: AbortSignal) {
       const params = new URLSearchParams(DetailQuerySchema.parse(input))
       const result = DetailSchema.parse(
-        await getContent(`v3/explorer/details?${params}`, signal),
+        await getContent(
+          `v3/quran-com-content-explorer/details?${params}`,
+          signal,
+        ),
       )
 
       if (result.ayah !== input.ayah) throw new Error(formatError)
@@ -405,7 +414,10 @@ export function bindReader(getConfig: () => SupabaseConfig) {
     async getExplorerTranslation(ayah: string, signal: AbortSignal) {
       const params = new URLSearchParams(TranslationQuerySchema.parse({ ayah }))
       const result = TranslationSchema.parse(
-        await getContent(`v3/explorer/translation?${params}`, signal),
+        await getContent(
+          `v3/quran-com-content-explorer/translation?${params}`,
+          signal,
+        ),
       )
 
       if (result.translations[0]?.verse_key !== ayah)
@@ -415,7 +427,7 @@ export function bindReader(getConfig: () => SupabaseConfig) {
     },
     async getExplorerSources(signal: AbortSignal) {
       return ExplorerSourcesSchema.parse(
-        await getContent('v3/explorer/sources', signal),
+        await getContent('v3/quran-com-content-explorer/sources', signal),
       )
     },
     verses,

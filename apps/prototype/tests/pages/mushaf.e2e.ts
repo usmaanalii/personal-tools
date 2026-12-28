@@ -3,7 +3,7 @@ import { expectNextOnLeft } from '../reading-navigation'
 
 for (const reader of [
   'mushaf-reader',
-  'mushaf-explorer',
+  'quran-com-content-explorer',
   'qul-resource-browser',
   'quran-vocabulary-tracker',
 ]) {
