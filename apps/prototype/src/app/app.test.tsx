@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import App from './app'
@@ -233,6 +233,7 @@ describe('Prototype navigation', () => {
 
     window.history.pushState({}, '', link.getAttribute('href'))
     render(<App />)
+    await act(() => vi.dynamicImportSettled())
 
     expect(
       await screen.findByRole('heading', { name: 'New take' }),
