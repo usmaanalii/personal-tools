@@ -12,7 +12,7 @@ import {
 } from './enrolment'
 import { detail, primaryButton, subheading } from './recitation-styles'
 import { ReadingForm } from './reading-form'
-import { buildSchedule } from './schedule'
+import { buildPageSchedule } from './schedule'
 import { ReadingResults } from './reading-results'
 
 export type CompletionSave = UseMutationResult<void, Error, CompletedEntry>
@@ -37,7 +37,7 @@ function getDueStatus(date: string, today: string) {
 
 export function getNextDue(
   record: BookPage,
-  schedule: ReturnType<typeof buildSchedule>,
+  schedule: ReturnType<typeof buildPageSchedule>,
   today: string,
 ) {
   return schedule.find(
@@ -89,7 +89,7 @@ export function Recitations({
   const recitations = pages.flatMap((record) => {
     const repeated = hasRepeatedPassage(pages, record)
 
-    return buildSchedule(record.start_date)
+    return buildPageSchedule(record)
       .filter((day) => day.activity === 'Recite' && day.date <= today)
       .filter((day) => !getCompletion(record, day.date))
       .map(({ date }) => ({ record, date, repeated }))

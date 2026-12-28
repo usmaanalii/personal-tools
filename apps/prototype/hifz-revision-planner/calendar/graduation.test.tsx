@@ -14,6 +14,95 @@ import { buildBookPage } from '../test-utils/book-page'
 
 const completionsUrl = `${backend}/rest/v1/prototype_hifz_completions`
 
+it('keeps the page active until the next cycle and archives it on the boundary', async () => {
+  setToday('2026-12-29')
+  const page = buildBookPage({
+    start_date: '2026-10-15',
+    completions: [
+      {
+        scheduled_date: '2026-12-25',
+        completed_date: '2026-12-25',
+        mistakes: 0,
+      },
+    ],
+  })
+
+  server.use(http.get(endpoint, () => bookResponse([page])))
+  const cycleStart = '2026-12-20'
+  const book = openBook(undefined, cycleStart)
+
+  await book.user.click(
+    await screen.findByRole('button', { name: 'Progression' }),
+  )
+
+  expect(screen.getByRole('button', { name: 'Page 2' })).toBeVisible()
+  expect(screen.queryByRole('region', { name: 'Graduated' })).toBeNull()
+
+  book.unmount()
+  setToday('2026-12-30')
+  const reopened = openBook(undefined, cycleStart)
+
+  await reopened.user.click(
+    await screen.findByRole('button', { name: 'Progression' }),
+  )
+
+  const archive = within(screen.getByRole('region', { name: 'Graduated' }))
+  expect(archive.getByText('Graduated · 2026-12-30')).toBeVisible()
+  expect(screen.queryByRole('table', { name: 'Page progression' })).toBeNull()
+})
+
+it('repeats 1–9 in January when the first reading was completed on the December boundary', async () => {
+  setToday('2027-01-04')
+  const page = buildBookPage({
+    start_date: '2026-10-15',
+    completions: [
+      {
+        scheduled_date: '2026-12-25',
+        completed_date: '2026-12-30',
+        mistakes: 1,
+      },
+    ],
+  })
+
+  server.use(http.get(endpoint, () => bookResponse([page])))
+
+  openBook(undefined, '2026-12-20')
+
+  const calendar = within(
+    await screen.findByRole('region', { name: 'Weekly calendar' }),
+  )
+  expect(
+    calendar.getByRole('cell', { name: /1–9 ·\s*Due today/ }),
+  ).toBeVisible()
+  expect(
+    screen.getByRole('form', { name: /scheduled 2027-01-04/ }),
+  ).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Next week' })).toBeDisabled()
+})
+
+it('graduates on 9 January when a repeat was the first completed 1–9 reading', async () => {
+  setToday('2027-01-09')
+  const page = buildBookPage({
+    start_date: '2026-10-15',
+    completions: [
+      {
+        scheduled_date: '2027-01-04',
+        completed_date: '2027-01-05',
+        mistakes: 0,
+      },
+    ],
+  })
+
+  server.use(http.get(endpoint, () => bookResponse([page])))
+
+  openBook(undefined, '2026-12-20')
+
+  expect(await screen.findByText('Graduated · 2027-01-09')).toBeVisible()
+  expect(
+    screen.getByRole('form', { name: /scheduled 2026-12-25/ }),
+  ).toBeVisible()
+})
+
 function mockFinalSave(response: Response) {
   const page = buildBookPage({ start_date: '2026-01-01' })
 

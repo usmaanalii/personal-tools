@@ -12,7 +12,6 @@ import {
   type BookPage,
   describePage,
   getCompletion,
-  getGraduation,
   pageKey,
 } from '../enrolment'
 import {
@@ -23,7 +22,7 @@ import {
   scrollTable,
   tableScroller,
 } from '../recitation-styles'
-import { buildSchedule, getToday, stages } from '../schedule'
+import { buildPageSchedule, getGraduation, getToday, stages } from '../schedule'
 
 const columns = ['', ...stages.map(({ name }) => name)]
 
@@ -31,7 +30,7 @@ export function Graduated({ pages }: { readonly pages: readonly BookPage[] }) {
   const records = pages.flatMap((page) => {
     const final = getGraduation(page)
 
-    return final ? [{ page, date: final.completed_date }] : []
+    return final ? [{ page, date: final.date }] : []
   })
 
   if (!records.length) return null
@@ -61,7 +60,7 @@ export function Graduated({ pages }: { readonly pages: readonly BookPage[] }) {
 
 function getStageStatus(
   record: BookPage,
-  days: ReturnType<typeof buildSchedule>,
+  days: ReturnType<typeof buildPageSchedule>,
   today: string,
 ) {
   if (days.every((day) => day.date > today)) return 'Future'
@@ -109,7 +108,7 @@ export function Progression({
 
         <tbody>
           {pages.map((record) => {
-            const schedule = buildSchedule(record.start_date)
+            const schedule = buildPageSchedule(record)
             const label = pages.some(
               (other) => other !== record && other.page === record.page,
             )
@@ -205,7 +204,7 @@ function PageReadings({
   readonly record: BookPage
   readonly today: string
 }) {
-  const schedule = buildSchedule(record.start_date)
+  const schedule = buildPageSchedule(record)
   const due = getNextDue(record, schedule, today)
 
   return (

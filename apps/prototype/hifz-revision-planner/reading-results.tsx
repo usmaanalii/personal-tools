@@ -2,17 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { loadPracticePassages, getAssignedPassage } from './practice-passages'
 import type { CurrentMark } from './practice'
-import {
-  type BookPage,
-  describePage,
-  pageKey,
-  entry,
-  getGraduation,
-} from './enrolment'
+import { type BookPage, describePage, pageKey, entry } from './enrolment'
 import type { CompletionSave } from './recitations'
 import { detail, primaryButton, subheading } from './recitation-styles'
 import { getPracticeResult, getPracticeDeadline } from './practice'
-import { getToday } from './schedule'
+import { getGraduation, getToday } from './schedule'
 import { PassagePreview } from './passage-preview'
 
 function PracticePassages({
@@ -76,7 +70,7 @@ export function ReadingResults({
     return page.completions.map((read) => ({
       page,
       read,
-      graduated: read === final,
+      graduated: read === final?.read ? final.date : undefined,
     }))
   })
 
@@ -110,7 +104,7 @@ export function ReadingResults({
               {describePage(page)} · {read.scheduled_date}
             </span>
 
-            {graduated && <strong>Graduated · {read.completed_date}</strong>}
+            {graduated && <strong>Graduated · {graduated}</strong>}
 
             <strong>
               Count {read.mistakes} · Score {score}

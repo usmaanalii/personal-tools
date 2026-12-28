@@ -14,7 +14,9 @@ The calendar selects the saved entry. When the same passage appears twice, its s
 
 Use **Next week** and **Previous week** to follow a passage. Recite daily on days 2–7. Day 8 starts 1–1 with a rest day. The calendar covers 76 days through 1–9. **Next due** includes today if the reading is still outstanding.
 
-The confirmed 1–9 reading supplies the graduation date. A passage stays active until you complete that reading, even after day 76. Once you finish it, find the passage and its history under **Progression → Graduated**. Earlier missed readings and outstanding practice stay in **Today**. Graduation uses the existing private completion record and starts no further schedule.
+With a ten-day revision cycle, the first reading you complete in 1–9 qualifies the passage for the next cycle. Every qualifying passage graduates together on the next cycle start. For example, if a cycle starts on 20 December, a reading completed on 29 December qualifies for 30 December. A reading completed on 30 December qualifies for 9 January. The actual completion date determines eligibility, even for a late reading.
+
+Until graduation, the ten days of 1–9 repeat as needed. Without a cycle, the original 1–9 reading still graduates the passage immediately. Find the passage and its history under **Progression → Graduated**. Missed readings and outstanding practice stay in **Today**.
 
 **Recitations** lists every reading due today or overdue, even on a rest day. If you miss Monday, Tuesday shows both readings for the same passage. Completing either one leaves Wednesday’s schedule unchanged.
 
@@ -31,6 +33,8 @@ Adjacent marked words in one aayah count as one run, even when the kind changes.
 At a score of 3 or more, **Reading results** offers three repetitions. Finish by the earlier of two calendar days after completion and the day before the next scheduled reading. If the next reading is already due, practise today before completing it. You can split the repetitions any way you like. The next reading for that enrolment supersedes unfinished practice without changing the schedule.
 
 ## Set up and verify saves
+
+The planner reads the signed-in account’s optional `user_metadata.hifz_cycle_start` as a calendar date in `YYYY-MM-DD` format. This is the first cycle start. The planner calculates later starts at ten-day intervals and derives graduation from saved readings when the book opens. Changing this date recalculates graduation dates. There is no cycle editor in Profile yet.
 
 Apply `20261226195600_hifz_practice.sql` before releasing the updated client. The ledger reads the marks and repetition total on each completion. Only the learner can log practice. The client updates the repetition total only when the previous count still matches, then reads the book again to confirm it. Retrying a lost response cannot add the same repetition twice.
 

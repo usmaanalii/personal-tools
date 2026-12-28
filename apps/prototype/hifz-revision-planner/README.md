@@ -72,8 +72,8 @@ If the book can’t open, tap **Retry**. The calendar stays hidden when the save
 
 ## Find a graduated passage
 
-1. In **Today**, complete the last reading in **1–9**. Once the book confirms the save, the passage leaves the weekly calendar, even if you made mistakes.
-2. Open **Progression** and find the passage under **Graduated**. Check the start date and the day you finished the final reading. Tap **Mistake history** to review your confirmed readings.
+1. In **Today**, complete a reading in **1–9**. If your account follows a ten-day cycle, the passage stays in 1–9 until the next cycle starts. The pattern repeats as needed. Without a cycle, the passage graduates as soon as you complete the final reading.
+2. Open **Progression** when the new cycle starts. All eligible passages appear under **Graduated** with their start and graduation dates. Tap **Mistake history** to check the actual reading dates.
 3. Return to **Today**. Finish any missed readings under **Recitations** and log any remaining practice under **Reading results**.
 
 ![Page 2 under Graduated, started on 1 January 2026 and finished on 13 March, with a link to mistake history](screenshots/graduated.png)

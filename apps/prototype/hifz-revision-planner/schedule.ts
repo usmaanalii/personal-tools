@@ -1,3 +1,5 @@
+import type { BookPage } from './enrolment'
+
 export function getToday() {
   return new Date().toLocaleDateString('sv-SE')
 }
@@ -46,20 +48,78 @@ const plan = [
 ]
 
 const finalReading = plan.map((day) => day.activity).lastIndexOf('Recite')
+const cycleDays = 10
+const repeat = plan.slice(-cycleDays)
 
-export function getFinalReadingDate(startDate: string) {
-  return getCalendarDate(startDate, finalReading)
+function getDayOffset(start: string, date: string) {
+  return (Date.parse(date) - Date.parse(start)) / 86_400_000
 }
 
-export function getPlannedDay(startDate: string, date: string) {
-  const offset = (Date.parse(date) - Date.parse(startDate)) / 86_400_000
+function getNextCycle(start: string, completed: string) {
+  const days = getDayOffset(start, completed)
+  const cycle = Math.max(0, Math.floor(days / cycleDays) + 1)
 
-  return plan[offset]
+  return getCalendarDate(start, cycle * cycleDays)
 }
 
-export function buildSchedule(startDate: string) {
-  return plan.map((day, index) => ({
-    ...day,
-    date: getCalendarDate(startDate, index),
-  }))
+function getQualifyingReading(page: BookPage) {
+  const scheduled = getCalendarDate(page.start_date, finalReading)
+
+  if (!page.cycleStart)
+    return page.completions.find((item) => item.scheduled_date === scheduled)
+
+  return page.completions
+    .filter((item) => {
+      const offset = getDayOffset(scheduled, item.scheduled_date)
+
+      return offset >= 0 && offset % cycleDays === 0
+    })
+    .reduce<BookPage['completions'][number] | undefined>((first, item) => {
+      if (!first || item.completed_date < first.completed_date) return item
+      if (item.completed_date > first.completed_date) return first
+
+      return item.scheduled_date < first.scheduled_date ? item : first
+    }, undefined)
+}
+
+function getPlannedGraduation(page: BookPage) {
+  const read = getQualifyingReading(page)
+
+  if (!read) return undefined
+
+  const date = page.cycleStart
+    ? getNextCycle(page.cycleStart, read.completed_date)
+    : read.completed_date
+
+  return { read, date }
+}
+
+export function getGraduation(page: BookPage) {
+  const graduation = getPlannedGraduation(page)
+
+  return graduation && graduation.date <= getToday() ? graduation : undefined
+}
+
+export function buildPageSchedule(page: BookPage) {
+  if (!page.cycleStart) return buildSchedule(page.start_date)
+
+  const graduation = getPlannedGraduation(page)
+  const length = graduation
+    ? getDayOffset(page.start_date, graduation.date)
+    : Math.max(
+        plan.length,
+        getDayOffset(page.start_date, getToday()) + cycleDays + 1,
+      )
+
+  return buildSchedule(page.start_date, length)
+}
+
+export function buildSchedule(startDate: string, length = plan.length) {
+  return Array.from({ length }, (_, index) => {
+    const day = plan[index] ?? repeat[(index - plan.length) % cycleDays]
+
+    if (!day) throw new Error('Missing revision day')
+
+    return { ...day, date: getCalendarDate(startDate, index) }
+  })
 }

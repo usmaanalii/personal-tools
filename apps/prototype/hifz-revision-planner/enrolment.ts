@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { getFinalReadingDate, getToday } from './schedule'
+import { getToday } from './schedule'
 import { currentMark } from './practice'
 import { getChapters } from '../src/features/quran/quran-api'
 import { getSupabaseConfig } from '../src/app/supabase-config'
@@ -38,7 +38,9 @@ const bookPage = entry.extend({
     return new Set(dates).size === dates.length
   }, 'Duplicate scheduled reading'),
 })
-export type BookPage = z.infer<typeof bookPage>
+export type BookPage = z.infer<typeof bookPage> & {
+  readonly cycleStart?: string | undefined
+}
 export type CompletedEntry = Entry & z.infer<typeof completion>
 
 const pageBatchSize = 100
@@ -109,6 +111,36 @@ async function requestPages(
   if (!response.ok) throw new Error('Book request failed')
 
   return response
+}
+
+export async function loadCycleStart(
+  { accountId, getToken }: BookAccount,
+  signal: AbortSignal,
+) {
+  const config = getSupabaseConfig()
+
+  if (!config) throw new Error('Missing Supabase configuration')
+
+  const response = await fetch(new URL('/auth/v1/user', config.supabaseUrl), {
+    signal,
+    headers: {
+      authorization: `Bearer ${await getToken(accountId)}`,
+      apikey: config.supabasePublishableKey,
+    },
+  })
+
+  if (!response.ok) throw new Error('Could not load revision cycle')
+
+  const profile = z
+    .object({
+      id: z.literal(accountId),
+      user_metadata: z
+        .object({ hifz_cycle_start: z.iso.date().optional() })
+        .optional(),
+    })
+    .parse(await response.json())
+
+  return profile.user_metadata?.hifz_cycle_start
 }
 
 export async function listPages(
@@ -188,10 +220,6 @@ export function hasRepeatedPassage(
 
 export function getCompletion(record: BookPage, date: string) {
   return record.completions.find((read) => read.scheduled_date === date)
-}
-
-export function getGraduation(page: BookPage) {
-  return getCompletion(page, getFinalReadingDate(page.start_date))
 }
 
 export async function loadPage(

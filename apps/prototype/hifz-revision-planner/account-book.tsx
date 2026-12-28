@@ -9,23 +9,35 @@ import {
   type CompletedEntry,
   completeRecitation,
   getCompletion,
-  getGraduation,
   listPages,
+  loadCycleStart,
   pageKey,
   startPage,
 } from './enrolment'
 import { NewPage } from './enrolment/new-page'
 import { Recitations } from './recitations'
-import { getToday } from './schedule'
+import { getGraduation, getToday } from './schedule'
 import { primaryButton, tabButton, viewHeading } from './recitation-styles'
 
 export function AccountBook({ accountId, getToken }: BookAccount) {
   const queryClient = useAccountQueryClient()
   const book = queryOptions({
     queryKey: ['hifz-pages', accountId],
-    queryFn: ({ signal }) => listPages({ accountId, getToken }, signal),
+    queryFn: async ({ signal }) => {
+      const account = { accountId, getToken }
+      const [records, cycleStart] = await Promise.all([
+        listPages(account, signal),
+        loadCycleStart(account, signal),
+      ])
+
+      return { records, cycleStart }
+    },
   })
-  const { data: pages, isError: failed, refetch } = useQuery(book, queryClient)
+  const { data, isError: failed, refetch } = useQuery(book, queryClient)
+  const pages = data?.records.map((record) => ({
+    ...record,
+    cycleStart: data.cycleStart,
+  }))
   const [adding, setAdding] = useState(false)
   const [view, setView] = useState('Today')
   const heading = useRef<HTMLHeadingElement>(null)
@@ -70,7 +82,10 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
         )
           throw new Error('Missing saved recitation')
 
-        queryClient.setQueryData(book.queryKey, updated)
+        queryClient.setQueryData(
+          book.queryKey,
+          (current) => current && { ...current, records: updated },
+        )
       },
     },
     queryClient,
@@ -112,10 +127,19 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
           await startPage({ accountId, getToken }, record)
           const added = { ...record, completions: [] }
 
-          queryClient.setQueryData(book.queryKey, [
-            added,
-            ...pages.filter((page) => pageKey(page) !== pageKey(record)),
-          ])
+          queryClient.setQueryData(
+            book.queryKey,
+            (current) =>
+              current && {
+                ...current,
+                records: [
+                  added,
+                  ...current.records.filter(
+                    (page) => pageKey(page) !== pageKey(record),
+                  ),
+                ],
+              },
+          )
           setSelection(pageKey(added))
           setAdding(false)
         }}

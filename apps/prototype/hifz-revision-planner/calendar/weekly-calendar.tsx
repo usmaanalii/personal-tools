@@ -20,12 +20,7 @@ import {
   getNextDue,
   getRecitationStatus,
 } from '../recitations'
-import {
-  buildSchedule,
-  getCalendarDate,
-  getPlannedDay,
-  getToday,
-} from '../schedule'
+import { buildPageSchedule, getCalendarDate, getToday } from '../schedule'
 
 function getMonday(date: string) {
   return getCalendarDate(date, -((new Date(date).getUTCDay() + 6) % 7))
@@ -50,7 +45,7 @@ export function WeeklyCalendar({
 }) {
   const row = useRef<HTMLButtonElement>(null)
   const today = getToday()
-  const schedule = buildSchedule(selected.start_date)
+  const schedule = buildPageSchedule(selected)
   const openingDate = schedule.some((day) => day.date === today)
     ? today
     : selected.start_date
@@ -67,10 +62,14 @@ export function WeeklyCalendar({
     getCalendarDate(monday, index),
   )
   const visible = pages
-    .map((record) => ({
-      record,
-      days: week.map((day) => getPlannedDay(record.start_date, day)),
-    }))
+    .map((record) => {
+      const planned = buildPageSchedule(record)
+
+      return {
+        record,
+        days: week.map((day) => planned.find((item) => item.date === day)),
+      }
+    })
     .filter(({ days }) => days.some(Boolean))
   const dates = [...new Set(pages.map((record) => record.start_date))]
 

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
 import { categories } from './recognition'
 import type { BookPage } from './enrolment'
-import { buildSchedule, getCalendarDate } from './schedule'
+import { buildPageSchedule, getCalendarDate } from './schedule'
 
 export const weights = { Green: 1.25, Yellow: 1.5, Red: 2 }
 export const grouping = z.enum(['Start event', 'Join previous'])
@@ -85,7 +85,7 @@ export function getPracticeDeadline(
   page: BookPage,
   read: BookPage['completions'][number],
 ) {
-  const next = buildSchedule(page.start_date).find(
+  const next = buildPageSchedule(page).find(
     (day) => day.activity === 'Recite' && day.date > read.scheduled_date,
   )
   const limit = getCalendarDate(read.completed_date, 2)

@@ -39,6 +39,7 @@ export function setToday(date: string) {
 
 export function openBook(
   edition?: import('../../src/features/mushaf/mushaf-source').MushafSource['edition'],
+  cycleStart?: string,
 ) {
   vi.stubEnv('VITE_SUPABASE_URL', backend)
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'public-key')
@@ -57,6 +58,20 @@ export function openBook(
   )
 
   function signedInBook(id: string, token: string) {
+    server.use(
+      http.get(`${backend}/auth/v1/user`, ({ request }) => {
+        if (request.headers.get('authorization') !== `Bearer ${token}`)
+          return new HttpResponse(null, { status: 401 })
+
+        return HttpResponse.json({
+          id,
+          user_metadata: {
+            hifz_cycle_start: id === account ? cycleStart : undefined,
+          },
+        })
+      }),
+    )
+
     return (
       <App
         auth={{
