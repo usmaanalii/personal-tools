@@ -16,12 +16,15 @@ import { ReadingResults } from './reading-results'
 import { SampleScreenshot } from './screenshot-review'
 import { backButton, gridButton, viewHeading } from './recitation-styles'
 import sample from './sample-291.png'
+import revision from './sample-297.png'
 
 const sampleImage = { url: sample, page: 291 }
 
 const cycleStart = '2026-12-20'
 const before = '2026-12-29'
 const boundary = getNextCycle(cycleStart, before)
+const revisionDate = '2027-01-04'
+const revisionImage = { url: revision, page: 297 }
 
 function buildCyclePage(entry: Entry): BookPage {
   const completions = buildSchedule(entry.start_date)
@@ -38,7 +41,7 @@ function buildCyclePage(entry: Entry): BookPage {
 const cycleEntries: readonly Entry[] = [
   {
     edition: 'qul-1405h',
-    page: 297,
+    page: revisionImage.page,
     first_aayah: [18, 28],
     last_aayah: [18, 34],
     start_date: '2026-10-15',
@@ -54,6 +57,7 @@ const cycleEntries: readonly Entry[] = [
 
 export function CycleSimulation() {
   const [today, setToday] = useState(before)
+  const [attempt, setAttempt] = useState(0)
   const [pages] = useState(() => cycleEntries.map(buildCyclePage))
   const active = pages.filter((page) => !getGraduation(page, today))
   const [selected, setSelected] = useState<BookPage>()
@@ -71,7 +75,7 @@ export function CycleSimulation() {
       <fieldset className="m-0 flex min-w-0 gap-2 border-0 p-0">
         <legend className="sr-only">Simulation date</legend>
 
-        {[before, boundary].map((date) => (
+        {[before, boundary, revisionDate].map((date) => (
           <button
             type="button"
             className={`${gridButton} aria-pressed:bg-book-wash`}
@@ -98,11 +102,56 @@ export function CycleSimulation() {
         />
       )}
 
-      <Graduated pages={pages} today={today} />
+      {today === revisionDate ? (
+        <SampleRevision key={attempt} pages={pages} />
+      ) : (
+        <Graduated pages={pages} today={today} />
+      )}
+
+      {today === revisionDate && (
+        <button
+          type="button"
+          className={backButton}
+          onClick={() => setAttempt((value) => value + 1)}
+        >
+          Reset simulation
+        </button>
+      )}
 
       <a className={backButton} href="./">
         Exit simulation
       </a>
+    </>
+  )
+}
+
+function SampleRevision({ pages }: { readonly pages: readonly BookPage[] }) {
+  const client = useAccountQueryClient()
+  const [completed, setCompleted] = useState<CompletedEntry>()
+  const save = useMutation(
+    {
+      mutationFn: async (record: CompletedEntry) => setCompleted(record),
+    },
+    client,
+  )
+  const revised = pages.map((page) => {
+    if (page.page !== completed?.page) return page
+
+    return { ...page, completions: [...page.completions, completed] }
+  })
+
+  return (
+    <>
+      <SampleScreenshot value={revisionImage}>
+        <Recitations
+          pages={revised}
+          today={revisionDate}
+          save={save}
+          onSaved={() => {}}
+        />
+      </SampleScreenshot>
+
+      <Graduated pages={revised} today={revisionDate} />
     </>
   )
 }

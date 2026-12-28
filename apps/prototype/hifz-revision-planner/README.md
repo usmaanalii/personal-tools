@@ -16,10 +16,14 @@
 1. [Open the cycle simulation](https://usmaanalii.github.io/personal-tools/hifz-revision-planner/?simulate=cycle). You can stay signed in. The simulation uses sample readings and never opens your ledger.
 2. On **Tue 29 Dec**, check that pages 297 and 301 show **1–9 · Enters Wed 30 Dec**. Tap a page to see its readings, then close the details.
 3. Tap **Wed 30 Dec**. Both pages move to **Graduated**. Page 297 is due on **Mon 4 Jan** and page 301 on **Wed 6 Jan**. The next cycle starts on **Sat 9 Jan**. Tap **Mistake history** on either page to see its sample sessions.
-4. Tap **Tue 29 Dec** or reload to go back. **Exit simulation** returns to the planner.
+4. Tap **Mon 4 Jan**. Only page 297 is due. Tap **Add screenshot**, then **Use sample screenshot**. Check for two marks and tap **Complete**.
+5. Under **Graduated**, page 297 now shows **Next revision · Thu 14 Jan**. Page 301 stays on **Wed 6 Jan**.
+6. Tap **Reset simulation** to try again. Switching dates or reloading also clears the sample reading. **Exit simulation** returns to the planner.
 
 ![Pages 297 and 301 waiting in stage 1–9 on 29 December](screenshots/cycle-before.png)
 ![Graduated pages 297 and 301 show their next revisions on 4 and 6 January](screenshots/cycle-after.png)
+![Page 297 due on 4 January with the Add screenshot button](screenshots/cycle-due.png)
+![One reading complete and the next revision for page 297 on 14 January](screenshots/cycle-complete.png)
 
 ## Check a screenshot in Storybook
 

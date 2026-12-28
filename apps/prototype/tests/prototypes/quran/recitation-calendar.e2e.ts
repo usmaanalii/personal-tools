@@ -17,10 +17,11 @@ async function openSignedInBook(page: Page) {
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
 }
 
-test('cycle simulation shows separate January revision dates for both graduates and returns to 1–9 without accessing the signed-in ledger', async ({
+test('cycle simulation advances only page 297 to 14 January and resets without accessing the signed-in ledger', async ({
   page,
   baseURL,
 }) => {
+  await page.clock.setFixedTime(new Date('2026-12-01T12:00:00'))
   await mockGoogleSignIn(
     page,
     new URL('quran-translation-grammar/', baseURL).href,
@@ -76,6 +77,27 @@ test('cycle simulation shows separate January revision dates for both graduates 
     await expect(page.getByRole('dialog')).toContainText(`Page ${number}`)
     await page.keyboard.press('Escape')
   }
+
+  await page.getByRole('button', { name: 'Mon 4 Jan', exact: true }).click()
+  const reading = page.getByRole('form', {
+    name: /Page 297.*scheduled 2027-01-04/,
+  })
+
+  await reading.getByRole('button', { name: 'Add screenshot' }).click()
+  await reading.getByRole('button', { name: 'Use sample screenshot' }).click()
+  await reading.getByRole('button', { name: /Complete Page 297/ }).click()
+
+  await expect(reading).toHaveCount(0)
+  await expect(
+    archive.getByRole('article', { name: /Page 297/ }),
+  ).toContainText('Next revision · Thu 14 Jan')
+  await expect(
+    archive.getByRole('article', { name: /Page 301/ }),
+  ).toContainText('Next revision · Wed 6 Jan')
+
+  await page.getByRole('button', { name: 'Reset simulation' }).click()
+
+  await expect(reading).toBeVisible()
 
   await page.getByRole('button', { name: 'Tue 29 Dec' }).click()
 

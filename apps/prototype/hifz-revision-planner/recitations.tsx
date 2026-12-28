@@ -95,7 +95,7 @@ export function Recitations({
     .flatMap((record) => {
       const repeated = hasRepeatedPassage(pages, record)
 
-      return buildPageSchedule(record)
+      return buildPageSchedule(record, today)
         .filter((day) => day.activity === 'Recite' && day.date <= today)
         .filter((day) => !getCompletion(record, day.date))
         .map(({ date }) => ({ record, date, repeated }))
