@@ -6,6 +6,7 @@ import {
 } from '../src/features/mushaf/mushaf-pages'
 import { getQulPassagePage } from '../src/features/mushaf/qul-passage-page'
 import { surahNames } from '../src/features/mushaf/surah-names'
+import { usePageKeys } from '../src/features/mushaf/use-page-keys'
 import { useMemo, useState } from 'react'
 import {
   defaultQulEdition,
@@ -69,6 +70,8 @@ function Reader() {
     setDestination(key)
     setPanel(undefined)
   }
+
+  usePageKeys(page, pageCount, goTo)
 
   function goToAayah(key: string) {
     goTo(getQulPassagePage(`${key}:1`, edition), key)

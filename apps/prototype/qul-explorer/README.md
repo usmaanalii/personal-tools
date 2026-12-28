@@ -6,7 +6,7 @@ Open [page 19](https://usmaanalii.github.io/personal-tools/qul-explorer/?page=19
 
 1. Tap the second word on the first line. The [word sheet](screenshots/public-word.png) shows 2:120:2 and “will be pleased”. Close the selection to return focus to the page.
 2. Open **All sources** and search for Mukhtasar. The [catalogue](screenshots/public-catalogue.png) shows English and Arabic editions. Follow a title for the resource page or **Catalogue JSON** for its description.
-3. Open [Go to](screenshots/public-go.png) and choose Juz 2. Check that page 22 opens. Use the left arrow for the next page and the right arrow to go back.
+3. Open [Go to](screenshots/public-go.png) and choose Juz 2. Check that page 22 opens. Tap the left arrow for page 23 and the right arrow to return to page 22. With a keyboard, press **←** for the next page and **→** for the previous page. When a word has focus, the arrows move between words.
 
 ## Try the private library
 
