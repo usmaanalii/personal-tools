@@ -530,8 +530,11 @@ test('keeps a local screenshot visible at the last mark and clears it on cancel 
     })
   }, refs)
 
+  const pageNumber = page.getByText('291', { exact: true })
+  await expect(pageNumber).toBeVisible()
+
   const buffer = await sheet.screenshot({
-    mask: [sheet.getByText('291', { exact: true })],
+    mask: [pageNumber],
     maskColor: 'white',
   })
 
