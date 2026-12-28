@@ -2,7 +2,9 @@
 
 ## Prototype-specific instructions
 
-Read the relevant guide even when the change starts in shared code, a route entry point or browser tests. Keep rules used by several prototypes here.
+Keep guidance shared by several prototypes here. Put durable rules specific to one prototype in its own `AGENTS.md` and link it from this section. Create a local guide only when there is distinct guidance to preserve. When another prototype adopts the same rule, move it to the shared guidance and remove the local duplicate.
+
+Read the relevant guide even when the change starts in shared code, a route entry point or browser tests.
 
 - [Mushaf Reader](mushaf-reader/AGENTS.md) for QUL page layout.
 - [Quran Questions & Recall](quran-questions-recall/AGENTS.md) for answer concealment and Qaf rendering.
