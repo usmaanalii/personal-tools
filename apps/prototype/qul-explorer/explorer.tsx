@@ -13,7 +13,10 @@ import {
   qulEditionSchema,
 } from '../src/features/mushaf/mushaf-source'
 import juzStarts from '../src/features/qul/juz-starts.json'
-import { PrototypePageMenu } from '../src/app/prototype-layout'
+import {
+  PrototypePageMenu,
+  usePrototypeSession,
+} from '../src/app/prototype-layout'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import {
   MushafPage,
@@ -25,6 +28,16 @@ import { Sources } from './sources'
 import { Selection } from './selection'
 
 export default function QulExplorer() {
+  const session = usePrototypeSession()
+
+  return (
+    <Reader
+      key={session?.status === 'authenticated' ? session.identity.id : 'guest'}
+    />
+  )
+}
+
+function Reader() {
   const [page, setPage] = useState(() => {
     const requested = Number(new URL(location.href).searchParams.get('page'))
 

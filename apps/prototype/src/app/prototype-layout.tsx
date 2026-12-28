@@ -1,4 +1,9 @@
 import type { ReaderAuth } from './reader-account'
+import { validPage } from '../features/mushaf/mushaf-pages'
+import {
+  createPrivateLibrary,
+  type PrivateLibrary,
+} from '../features/qul/private-library'
 import type { Session } from '@scratch-pages/auth'
 import {
   AccountLink,
@@ -16,6 +21,7 @@ import {
   createContext,
   type ReactNode,
   useContext,
+  useMemo,
   useCallback,
   useRef,
   useState,
@@ -37,6 +43,12 @@ export function useAccountToken() {
   return useContext(AccountToken)
 }
 
+const LibraryFiles = createContext<PrivateLibrary | undefined>(undefined)
+
+export function useLibraryFiles() {
+  return useContext(LibraryFiles)
+}
+
 export function PrototypeLayout({
   getAccessToken,
   session,
@@ -46,9 +58,21 @@ export function PrototypeLayout({
   readonly children: ReactNode
   readonly getAccessToken?: ReaderAuth['getAccountAccessToken']
 }) {
+  const id =
+    session?.status === 'authenticated' ? session.identity.id : undefined
+  const files = useMemo(
+    () =>
+      id && getAccessToken
+        ? createPrivateLibrary(id, getAccessToken)
+        : undefined,
+    [id, getAccessToken],
+  )
+
   return (
     <AccountSession value={session}>
-      <AccountToken value={getAccessToken}>{children}</AccountToken>
+      <AccountToken value={getAccessToken}>
+        <LibraryFiles value={files}>{children}</LibraryFiles>
+      </AccountToken>
     </AccountSession>
   )
 }
@@ -79,6 +103,18 @@ function getMenuPosition(anchor: DOMRect | undefined) {
     top: below ? Math.max(0, anchor.bottom) : 'auto',
     bottom: below ? 'auto' : Math.max(0, window.innerHeight - anchor.top),
   }
+}
+
+function LibraryLink() {
+  const files = useLibraryFiles()
+  const path = `${import.meta.env.BASE_URL}qul-explorer/`
+
+  if (!files || window.location.pathname.startsWith(path)) return null
+
+  const page = Number(new URL(window.location.href).searchParams.get('page'))
+  const href = validPage(page) ? `${path}?page=${page}` : path
+
+  return <AccountLink href={href}>QUL library</AccountLink>
 }
 
 export function PrototypePageMenu({
@@ -147,6 +183,8 @@ export function PrototypePageMenu({
           className="grid gap-2 [&>div]:contents [&>div]:font-[family-name:inherit] [&>div]:text-inherit [&_a]:box-border [&_a]:w-full [&_a]:rounded-none [&_a]:border-0 [&_a]:border-t [&_a]:border-solid [&_a]:border-ui-border [&_a]:bg-transparent [&_a]:px-2 [&_a]:text-base [&_a]:font-semibold [&_a]:text-inherit [&_a]:no-underline [&_a:hover]:underline"
         >
           {children}
+
+          <LibraryLink />
         </nav>
       </DialogContent>
     </DialogRoot>

@@ -1,6 +1,6 @@
 # QUL Explorer
 
-Open [page 19](https://usmaanalii.github.io/personal-tools/qul-explorer/?page=19) or run [Prototype](../README.md#development) and open the same route locally. The published app uses the existing Mushaf assets, word meanings, catalogue descriptions and juz start references. The private library stays on the machine serving the local preview.
+Open [page 19](https://usmaanalii.github.io/personal-tools/qul-explorer/?page=19) or run [Prototype](../README.md#development) and open the same route locally. Guests can read the existing Mushaf, word meanings, catalogue descriptions and juz start references. Private data comes from the signed-in account’s Supabase Storage folder or the local development exports.
 
 ## Try the mobile reader
 
@@ -10,7 +10,17 @@ Open [page 19](https://usmaanalii.github.io/personal-tools/qul-explorer/?page=19
 
 ## Try the private library
 
-After importing the local exports, select a word on page 19 and open **Explore → Browse downloads**. Choose a resource to inspect its preview and expand **Original record** for the underlying fields. Some files cover specific passages. Try Mutashabihat at 2:23, Sajda at 7:206 and Similar Ayah at 2:122. Audio and word images can contact external providers.
+1. On your phone, open the menu and sign in with the account that owns the library. From another prototype choose [Menu → QUL library](screenshots/library-menu.png). The link carries a valid page number when available. Page numbers can refer to different passages across editions.
+2. On page 19, select the second word and open **Explore → Browse downloads**. Check the installed count. Choose a resource and expand **Original record** for the underlying fields. Some files cover specific passages. Try Mutashabihat at 2:23, Sajda at 7:206 and Similar Ayah at 2:122.
+3. Sign out under **Profile**. Reopen the reader and check that the public catalogue remains available and private previews disappear. The hosted library needs an internet connection. Audio and word images can contact external providers.
+
+## Private storage
+
+The application uses the existing Supabase URL, publishable key and account session. The [read policy](../../../supabase/migrations/20261228005311_qul_private_library.sql) permits reads only under the signed-in user’s UUID in the private `qul-private` bucket. The browser cannot provision libraries. Keep administrative keys out of the browser.
+
+For an authorised import, prepare the local exports below, run `python3 scripts/qul/check_private_library.py` and run `python3 scripts/qul/private_library.py` from the app directory. Use a fresh output directory. Upload the binary parts from `data/qul/downloads/private-v1` to `<account UUID>/v1/` through the Storage API, verify the file checksums and upload `index.bin` last. The reader requests ranges and decompresses individual JSON files. The local packing directory and user identifiers must stay out of Git.
+
+For a refusal or account deletion, remove the index and all packed parts for that account through Storage. A part can contain multiple resources. Remove affected originals and derived records, including study sheets that reference the source. Regenerate from the remaining authorised inputs, verify the new index and confirm the removed content cannot be fetched. Keep correspondence private and track decisions in [#270](https://github.com/usmaanalii/personal-tools/issues/270).
 
 Keep exports, generated chapters and screenshots containing private data out of Git and public builds. Anyone who can reach a static file on a preview server can copy it. Restrict access at the server. Review the licence for each resource before sharing it or using it in another product.
 

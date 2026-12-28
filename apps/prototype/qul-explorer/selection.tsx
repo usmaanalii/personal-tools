@@ -1,4 +1,6 @@
 import { Button } from '@scratch-pages/ui'
+import { useLibraryFiles } from '../src/app/prototype-layout'
+import { getSignInHref } from '../src/app/account-location'
 import { Downloads } from '../src/features/qul/downloads'
 import { useEffect, useState } from 'react'
 import type { MushafWordActivation } from '../src/features/mushaf/mushaf-page'
@@ -140,6 +142,7 @@ export function Selection({
   const [data, setData] = useState<QulPassage | null | 'failed'>()
   const [attempt, setAttempt] = useState(0)
   const [compact, setCompact] = useState(false)
+  const files = useLibraryFiles()
 
   // A retry must load the same occurrence again.
   // biome-ignore lint/correctness/useExhaustiveDependencies: retry counter
@@ -147,7 +150,7 @@ export function Selection({
     const controller = new AbortController()
     const { signal } = controller
 
-    void loadQulPassage(word.ref, signal).then(
+    void loadQulPassage(word.ref, signal, files).then(
       (value) => {
         if (!signal.aborted) setData(value)
       },
@@ -157,7 +160,7 @@ export function Selection({
     )
 
     return () => controller.abort()
-  }, [word.ref, attempt])
+  }, [word.ref, attempt, files])
 
   if (data === undefined) return <p role="status">Loading QUL resources…</p>
 
@@ -179,8 +182,16 @@ export function Selection({
   if (!data)
     return (
       <p>
-        Additional exports are available in the local preview. Browse All
-        sources for downloads.
+        <a
+          className="inline-flex min-h-11 items-center font-semibold text-ui-primary underline"
+          href={getSignInHref(new URL(window.location.href))}
+        >
+          Sign in to your QUL library
+        </a>
+
+        <span className="block">
+          Open All sources to browse the public catalogue.
+        </span>
       </p>
     )
 

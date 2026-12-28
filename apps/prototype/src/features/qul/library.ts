@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { PrivateLibrary } from './private-library'
 import resources from './catalogue.json'
 import type { WordReference } from '../mushaf/mushaf-source'
 import { createQulSource } from '../mushaf/mushaf-pages'
@@ -10,7 +11,10 @@ import type { QulResource } from './catalogue'
 async function readLibrary(
   path: string,
   signal: AbortSignal,
+  files?: PrivateLibrary,
 ): Promise<unknown> {
+  if (files) return (await files(`library/${path}.json`, signal)).json()
+
   const url = new URL(
     `${import.meta.env.BASE_URL}data/qul/downloads/library/${path}.json`,
     location.origin,
@@ -22,19 +26,23 @@ async function readLibrary(
   return response.json()
 }
 
-export async function loadLibrary(signal: AbortSignal) {
+export async function loadLibrary(signal: AbortSignal, files?: PrivateLibrary) {
   const ids = z
     .array(z.number().int())
-    .parse(await readLibrary('index', signal))
+    .parse(await readLibrary('index', signal, files))
 
   return resources.filter((item) => ids.includes(item.id))
 }
 
-export async function loadPages(resource: QulResource, signal: AbortSignal) {
+export async function loadPages(
+  resource: QulResource,
+  signal: AbortSignal,
+  files?: PrivateLibrary,
+) {
   return z
     .array(z.number().int().positive())
     .min(1)
-    .parse(await readLibrary(`${resource.id}/pages`, signal))
+    .parse(await readLibrary(`${resource.id}/pages`, signal, files))
 }
 
 function getTrack(
@@ -68,7 +76,13 @@ function getTrack(
   }
 }
 
-async function loadFont(id: number, page: number, record: unknown) {
+async function loadFont(
+  id: number,
+  page: number,
+  record: unknown,
+  signal: AbortSignal,
+  read?: PrivateLibrary,
+) {
   const { font, source } = z
     .object({
       font: z.string().regex(/^\d+\.(woff2|ttf|otf)$/),
@@ -81,7 +95,9 @@ async function loadFont(id: number, page: number, record: unknown) {
   )
   const face = await new FontFace(
     `qul-sample-${id}-${page}`,
-    `url("${url.href}")`,
+    read
+      ? await (await read(`library/${id}/${font}`, signal)).arrayBuffer()
+      : `url("${url.href}")`,
   ).load()
 
   return { face, source }
@@ -100,12 +116,13 @@ async function loadGlyph(
   reference: WordReference,
   record: unknown,
   signal: AbortSignal,
+  read?: PrivateLibrary,
 ) {
   const edition = font === 'qpc-v1-font' ? 'qul-1405h' : 'qul-1421h'
   const page = getQulPassagePage(reference, edition)
   const id = getSource(font).id
   const [files, lines] = await Promise.all([
-    readLibrary(`${id}/${page}`, signal),
+    readLibrary(`${id}/${page}`, signal, read),
     createQulSource(undefined, edition).loadLines(page, signal),
   ])
   const { text, verse_key } = z
@@ -140,6 +157,8 @@ async function loadGlyph(
     id,
     page,
     z.record(z.string(), z.unknown()).parse(files)[page],
+    signal,
+    read,
   )
 
   return {
@@ -154,13 +173,14 @@ export async function loadRecord(
   reference: WordReference,
   signal: AbortSignal,
   page = 1,
+  files?: PrivateLibrary,
 ) {
   const chapter = ['mushaf-layout', 'font'].includes(resource.type)
     ? String(page)
     : reference.slice(0, reference.indexOf(':'))
   const records = z
     .record(z.string(), z.unknown())
-    .parse(await readLibrary(`${resource.id}/${chapter}`, signal))
+    .parse(await readLibrary(`${resource.id}/${chapter}`, signal, files))
   const key = getAayah(reference)
   const value = records[reference] ?? records[key] ?? records[chapter]
   const record =
@@ -178,7 +198,13 @@ export async function loadRecord(
     record &&
     'font' in record
   ) {
-    const { face, source } = await loadFont(resource.id, page, record)
+    const { face, source } = await loadFont(
+      resource.id,
+      page,
+      record,
+      signal,
+      files,
+    )
 
     return { text: source, record, face }
   }
@@ -207,7 +233,7 @@ export async function loadRecord(
   if (!text) return { text: '', record }
 
   const font = fonts.get(resource.toParam)
-  if (font) return loadGlyph(font, reference, record, signal)
+  if (font) return loadGlyph(font, reference, record, signal, files)
 
   if (
     resource.type === 'quran-script' &&

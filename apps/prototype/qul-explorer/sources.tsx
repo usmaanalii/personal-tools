@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLibraryFiles } from '../src/app/prototype-layout'
 import { useLibrary } from '../src/features/qul/downloads'
 import {
   catalogueApi,
@@ -18,7 +19,8 @@ export function Sources() {
   const [query, setQuery] = useState('')
   const [language, setLanguage] = useState('')
   const groups = getSources(query, language)
-  const items = useLibrary(import.meta.env.DEV)
+  const files = useLibraryFiles()
+  const items = useLibrary(import.meta.env.DEV || Boolean(files))
   const installed = new Set(items?.map((item) => item.id))
 
   return (

@@ -1,4 +1,8 @@
 import { Button } from '@scratch-pages/ui'
+import {
+  useLibraryFiles,
+  usePrototypeSession,
+} from '../../app/prototype-layout'
 import { useEffect, useState } from 'react'
 import { loadLibrary, loadRecord, loadPages } from './library'
 import { getResourceUrl, type QulResource } from './catalogue'
@@ -48,6 +52,7 @@ function Preview({
   readonly reference: WordReference
   readonly page: number
 }) {
+  const files = useLibraryFiles()
   const [result, setResult] = useState<
     Awaited<ReturnType<typeof loadRecord>> | 'failed'
   >()
@@ -56,7 +61,7 @@ function Preview({
     const controller = new AbortController()
     const { signal } = controller
 
-    void loadRecord(resource, reference, signal, page).then(
+    void loadRecord(resource, reference, signal, page, files).then(
       (value) => {
         if (!signal.aborted) setResult(value)
       },
@@ -66,7 +71,7 @@ function Preview({
     )
 
     return () => controller.abort()
-  }, [resource, reference, page])
+  }, [resource, reference, page, files])
 
   if (result === undefined) return <p role="status">Loading…</p>
   if (result === 'failed')
@@ -154,6 +159,7 @@ function Samples({
   readonly resource: QulResource
   readonly reference: WordReference
 }) {
+  const files = useLibraryFiles()
   const [pages, setPages] = useState<number[] | null>()
   const [index, setIndex] = useState(0)
   const layout = resource.type === 'mushaf-layout'
@@ -162,7 +168,7 @@ function Samples({
     const controller = new AbortController()
     const { signal } = controller
 
-    void loadPages(resource, signal).then(
+    void loadPages(resource, signal, files).then(
       (value) => {
         if (!signal.aborted) setPages(value)
       },
@@ -172,7 +178,7 @@ function Samples({
     )
 
     return () => controller.abort()
-  }, [resource])
+  }, [resource, files])
 
   if (pages === undefined) return <p role="status">Loading…</p>
   const page = pages?.[index]
@@ -237,6 +243,7 @@ export function ResourcePreview({
 }
 
 export function useLibrary(open: boolean) {
+  const files = useLibraryFiles()
   const [items, setItems] = useState<QulResource[] | null>()
 
   useEffect(() => {
@@ -244,7 +251,7 @@ export function useLibrary(open: boolean) {
 
     const controller = new AbortController()
     const { signal } = controller
-    void loadLibrary(signal).then(
+    void loadLibrary(signal, files).then(
       (value) => {
         if (!signal.aborted) setItems(value)
       },
@@ -254,7 +261,7 @@ export function useLibrary(open: boolean) {
     )
 
     return () => controller.abort()
-  }, [open])
+  }, [open, files])
 
   return items
 }
@@ -264,6 +271,14 @@ export function Downloads({
 }: {
   readonly reference: WordReference
 }) {
+  const session = usePrototypeSession()
+  const account =
+    session?.status === 'authenticated' ? session.identity.id : 'guest'
+
+  return <DownloadPicker key={account} reference={reference} />
+}
+
+function DownloadPicker({ reference }: { readonly reference: WordReference }) {
   const [open, setOpen] = useState(false)
   const items = useLibrary(open)
   const [id, setId] = useState('')

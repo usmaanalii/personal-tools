@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { PrivateLibrary } from './private-library'
 import {
   wordReferenceSchema,
   type WordReference,
@@ -28,18 +29,24 @@ export function getAayah(ref: WordReference) {
   return ref.slice(0, ref.lastIndexOf(':'))
 }
 
-export async function loadQulPassage(ref: WordReference, signal: AbortSignal) {
-  if (!import.meta.env.DEV) return null
+export async function loadQulPassage(
+  ref: WordReference,
+  signal: AbortSignal,
+  files?: PrivateLibrary,
+) {
+  if (!import.meta.env.DEV && !files) return null
 
   const chapter = ref.split(':')[0]
   const url = new URL(
     `${import.meta.env.BASE_URL}data/qul/downloads/explorer/${chapter}.json`,
     location.origin,
   )
-  const response = await fetch(url, {
-    signal,
-    headers: { Accept: 'application/json' },
-  })
+  const response = files
+    ? await files(`explorer/${chapter}.json`, signal)
+    : await fetch(url, {
+        signal,
+        headers: { Accept: 'application/json' },
+      })
 
   if (response.status === 404) return null
 
