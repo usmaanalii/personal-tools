@@ -60,7 +60,7 @@ export type MushafPageProps = {
   /** Canonical word references painted with the highlight colors. */
   readonly highlightedWords?: readonly WordReference[] | undefined
   readonly highlightedAyah?: string | undefined
-  readonly concealedWord?: WordReference | undefined
+  readonly concealedWords?: readonly WordReference[] | undefined
   readonly knownWords?: ReadonlySet<WordReference> | undefined
   readonly showKnownHighlights?: boolean | undefined
   readonly arrowKeyNavigation?: boolean
@@ -100,7 +100,7 @@ export function MushafPage({
   children,
   highlightedWords,
   highlightedAyah,
-  concealedWord,
+  concealedWords,
   knownWords,
   showKnownHighlights,
   onAyahTap,
@@ -143,7 +143,7 @@ export function MushafPage({
         recoveryActions={recoveryActions}
         highlightedWords={highlightedWords}
         highlightedAyah={highlightedAyah}
-        concealedWord={concealedWord}
+        concealedWords={concealedWords}
         knownWords={knownWords}
         knownDescriptionId={knownDescriptionId}
         showKnownHighlights={showKnownHighlights}
@@ -174,7 +174,7 @@ function PageContent({
   recoveryActions,
   highlightedWords,
   highlightedAyah,
-  concealedWord,
+  concealedWords,
   knownWords,
   knownDescriptionId,
   showKnownHighlights,
@@ -188,7 +188,7 @@ function PageContent({
   | 'number'
   | 'highlightedWords'
   | 'highlightedAyah'
-  | 'concealedWord'
+  | 'concealedWords'
   | 'knownWords'
   | 'showKnownHighlights'
   | 'arrowKeyNavigation'
@@ -322,7 +322,7 @@ function PageContent({
                 line={line}
                 highlightedWords={highlightedWords}
                 highlightedAyah={selection?.ayah ?? highlightedAyah}
-                concealedWord={concealedWord}
+                concealedWords={concealedWords}
                 previousWord={
                   state.lines
                     .slice(0, lineIndex)
@@ -469,7 +469,7 @@ function MushafLineContent({
   line,
   highlightedWords,
   highlightedAyah,
-  concealedWord,
+  concealedWords,
   previousWord,
   knownWords,
   knownDescriptionId,
@@ -485,7 +485,7 @@ function MushafLineContent({
   readonly edition: MushafSource['edition']
   readonly highlightedWords: readonly WordReference[] | undefined
   readonly highlightedAyah: string | undefined
-  readonly concealedWord: WordReference | undefined
+  readonly concealedWords: MushafPageProps['concealedWords']
   readonly previousWord: WordReference | null | undefined
   readonly knownWords: MushafPageProps['knownWords']
   readonly knownDescriptionId: string
@@ -554,7 +554,7 @@ function MushafLineContent({
       )
     }
 
-    const concealed = ref === concealedWord
+    const concealed = concealedWords?.includes(ref) ?? false
     const highlighted = highlightedWords?.includes(ref) ?? false
     const known = knownWords?.has(ref)
     const content = (

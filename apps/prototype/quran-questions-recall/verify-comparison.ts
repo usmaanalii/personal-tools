@@ -50,43 +50,47 @@ async function loadPassage(
 
 type Passage = Awaited<ReturnType<typeof loadPassage>>
 
-function matchExcerpt(
+export function getExcerptSpans(words: Passage['words'], text: string) {
+  const terms = normalizeExcerpt(text).split(/\s+/u)
+
+  return words.flatMap((_, offset) =>
+    terms.every(
+      (term, i) =>
+        term && term === normalizeExcerpt(words[offset + i]?.text ?? ''),
+    )
+      ? [words.slice(offset, offset + terms.length)]
+      : [],
+  )
+}
+
+export function matchExcerpt(
   { words }: Passage,
   excerpt: string | null,
   other: string | null,
   field: string,
 ) {
-  const terms = normalizeExcerpt(excerpt ?? other ?? '').split(/\s+/u)
-  const offsets = words.flatMap((_, offset) =>
-    terms.every(
-      (term, i) =>
-        term && term === normalizeExcerpt(words[offset + i]?.text ?? ''),
-    )
-      ? [offset]
-      : [],
-  )
+  const spans = getExcerptSpans(words, excerpt ?? other ?? '')
 
-  if (excerpt === null && offsets.length)
+  if (excerpt === null && spans.length)
     throw new Error(`${field} · The excerpt occurs here. Check both aayahs.`)
 
   if (excerpt === null) return null
 
-  if (offsets.length > 1)
+  if (spans.length > 1)
     throw new Error(`${field} · Use a wider excerpt to identify one match.`)
 
-  const [index] = offsets
-  if (index === undefined)
+  const [span] = spans
+
+  if (!span)
     throw new Error(`${field} · Use consecutive whole words from this aayah.`)
 
-  const first = words[index]
-  const last = words[index + terms.length - 1]
+  const first = span[0]
+  const last = span.at(-1)
+
   if (!first || !last) throw new Error('Excerpt not found.')
 
   return {
-    text: words
-      .slice(index, index + terms.length)
-      .map((word) => word.text)
-      .join(' '),
+    text: span.map((word) => word.text).join(' '),
     page: first.page,
     start: first.ref,
     end: last.ref,

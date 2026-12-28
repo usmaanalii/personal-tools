@@ -10,6 +10,7 @@ import {
 } from '@prototype/src/features/study/study-question-client'
 import {
   getLocalReviewDate,
+  difficultyKey,
   getNextReviewMidnight,
   getReviewSchedule,
   readStudyReviews,
@@ -163,10 +164,6 @@ export function StudyRecallSession({
     return () => window.clearTimeout(timer)
   }, [today])
 
-  function difficultyKey(id: string) {
-    return `study-recall-difficult:${accountId}:${id}`
-  }
-
   function chooseQuestions(value: string) {
     const next = selectionSchema.parse(value)
     setSelection(next)
@@ -175,7 +172,10 @@ export function StudyRecallSession({
     try {
       setDifficultIds(
         answered
-          .filter(({ id }) => localStorage.getItem(difficultyKey(id)) === '1')
+          .filter(
+            ({ id }) =>
+              localStorage.getItem(difficultyKey(accountId, id)) === '1',
+          )
           .map(({ id }) => id),
       )
       setDifficultyUnavailable(false)
@@ -256,7 +256,7 @@ export function StudyRecallSession({
     if (rating === 'skipped') return
 
     try {
-      const key = difficultyKey(pending.id)
+      const key = difficultyKey(accountId, pending.id)
       if (rating === 'again') localStorage.setItem(key, '1')
       else localStorage.removeItem(key)
 

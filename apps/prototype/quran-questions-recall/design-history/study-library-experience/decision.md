@@ -2,6 +2,12 @@
 
 **Accepted on 24 December 2026.** Usmaan chose Recall in Place as the primary Mushaf study flow, with Page Notes and Study Spread available alongside it. [Round 2 owner decision](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-study-library-experience--docs&viewMode=docs#decision-33069d9e-e991-4f23-af93-9e3ef33c79a2).
 
+## Direct recall · 28 December 2026
+
+For [#260](https://github.com/usmaanalii/personal-tools/issues/260), the **Reading Comparison** story adds **Recall 2:58** beside **Compare 2:58**. The learner can start with the prompt before opening any study material. As in Recall in Place, the covered glyphs keep their space. The direct answer can also occur outside the saved excerpt, as it does on page 9 in the sample. The reader covers that phrase in both linked aayahs.
+
+Local Chromium checks at 320 × 568, 390 × 844 and 1440 × 900 used synthetic data and the QUL 1405H page fonts. The first frame of page 171 showed three covered words. Glyph positions relative to each page stayed fixed through reveal. The accessibility tree exposed “Missing word” before reveal. The built reader restored focus and scroll position from both starting pages after a switch. These checks used simulated sign-in and did not test spoken screen-reader output.
+
 ## Reading a comparison · 28 December 2026
 
 The **Reading Comparison** story under **Prototypes → Quran Questions & Recall** combines the Page Notes entry point with the two excerpts from Study Spread. The cue sits outside the printed lines. Phones keep the selected line above a scrollable sheet. Wide screens give the answer its own column. The first reference appears on the right in the controls and its excerpt comes first in the text.

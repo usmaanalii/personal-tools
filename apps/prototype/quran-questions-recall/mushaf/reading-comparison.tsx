@@ -17,10 +17,12 @@ import { createEditionSource } from '@prototype/src/features/mushaf/edition-sour
 import {
   defaultQulEdition,
   type MushafPageAssets,
+  type WordReference,
 } from '@prototype/src/features/mushaf/mushaf-source'
 import { getQulPassagePage } from '@prototype/src/features/mushaf/qul-passage-page'
 import { getMatchingWords } from '../study-comparison-text'
-import { ComparisonAnswer } from '../comparison-answer'
+import { ComparisonAnswer, isDisputed } from '../comparison-answer'
+import { getRecallTargets } from './recall-targets'
 import {
   MushafPage,
   type MushafSource,
@@ -92,21 +94,46 @@ function Excerpts({
 
 export function ReadingComparison(props: {
   readonly comparison: SavedComparison
+  readonly onRecalled: (sessionId: string) => void
   readonly question: Pick<
     StudyQuestion,
-    'question' | 'answer' | 'passages' | 'answer_support'
+    'question' | 'answer' | 'passages' | 'answer_support' | 'capture_details'
   >
   readonly origin: string
   readonly page: number
   readonly source: MushafSource | undefined
 }) {
+  const { entry } = props.comparison
+  const unresolved = props.question.capture_details?.unlinked_references?.some(
+    ({ reference }) =>
+      reference === entry.data.left || reference === entry.data.right,
+  )
+  const canRecall =
+    !unresolved &&
+    props.question.answer === entry.answer &&
+    !entry.details.some(isDisputed)
+
+  return (
+    <>
+      <ComparisonDialog {...props} action="Compare" />
+
+      {canRecall && <ComparisonDialog {...props} action="Recall" />}
+    </>
+  )
+}
+
+type DialogProps = Parameters<typeof ReadingComparison>[0] & {
+  readonly action: 'Compare' | 'Recall'
+}
+
+function ComparisonDialog(props: DialogProps) {
   const activePassage = useRef<HTMLButtonElement>(null)
 
   return (
     <DialogRoot>
       <DialogTrigger asChild>
         <Button variant="outline" size="compact">
-          Compare <bdi dir="ltr">{props.origin}</bdi>
+          {props.action} <bdi dir="ltr">{props.origin}</bdi>
         </Button>
       </DialogTrigger>
 
@@ -124,13 +151,15 @@ export function ReadingComparison(props: {
 }
 
 function ComparisonPanel({
+  onRecalled,
+  action,
   activePassage,
   comparison,
   question,
   origin,
   page,
   source,
-}: Parameters<typeof ReadingComparison>[0] & {
+}: DialogProps & {
   readonly activePassage: React.Ref<HTMLButtonElement>
 }) {
   const [{ selected, number }, setLocation] = useState({
@@ -143,6 +172,31 @@ function ComparisonPanel({
   const sheet = useRef<HTMLDivElement>(null)
   const { left, right } = comparison.entry.data
   const match = getMatch(comparison, selected)
+  const recalling = action === 'Recall'
+  const [revealed, setRevealed] = useState(false)
+  const [sessionId] = useState(() => crypto.randomUUID())
+  const [saveFailed, setSaveFailed] = useState(false)
+  const [targets, setTargets] = useState<readonly WordReference[] | null>()
+
+  useEffect(() => {
+    if (!recalling) return
+
+    const controller = new AbortController()
+
+    void getRecallTargets(
+      comparison,
+      question.passages,
+      source ?? createEditionSource(defaultQulEdition),
+    )
+      .then((refs) => {
+        if (!controller.signal.aborted) setTargets(refs)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setTargets(null)
+      })
+
+    return () => controller.abort()
+  }, [recalling, comparison, question.passages, source])
 
   useEffect(() => () => request.current?.abort(), [])
 
@@ -198,19 +252,24 @@ function ComparisonPanel({
     if (!firstWord) return
 
     sheet.current
-      ?.querySelector('[data-highlighted=true]')
+      ?.querySelector('[data-highlighted=true], [data-concealed=true]')
       ?.scrollIntoView({ block: 'center' })
   }, [firstWord])
 
   return (
     <>
       <div ref={sheet} className="mx-auto w-full max-w-xl overflow-y-auto px-4">
-        <MushafPage
-          source={source}
-          number={number}
-          onPageReady={setPrinted}
-          highlightedWords={highlighted.map(({ ref }) => ref)}
-        />
+        {(!recalling || targets) && (
+          <MushafPage
+            source={source}
+            number={number}
+            onPageReady={setPrinted}
+            concealedWords={targets?.filter(
+              (ref) => !revealed || getAayahReference(ref) !== selected,
+            )}
+            highlightedWords={targets ?? highlighted.map(({ ref }) => ref)}
+          />
+        )}
       </div>
 
       <div className="flex max-h-[48dvh] min-w-0 flex-col border-t border-ui-border lg:max-h-none lg:border-s lg:border-t-0">
@@ -242,24 +301,92 @@ function ComparisonPanel({
             </p>
           )}
 
-          <DialogTitle dir="auto" className="m-0 text-xl font-semibold">
-            {question.question}
-          </DialogTitle>
+          {recalling && !targets && (
+            <>
+              <DialogTitle>Check passages</DialogTitle>
 
-          <p dir="auto" className="m-0 leading-relaxed">
-            {question.answer}
-          </p>
+              {targets === null ? (
+                <p role="alert">
+                  Could not verify both passages. Close and check the
+                  comparison.
+                </p>
+              ) : (
+                <p role="status">Checking both passages…</p>
+              )}
+            </>
+          )}
 
-          <ComparisonAnswer
-            comparison={comparison}
-            support={question.answer_support}
-            reader={{
-              answer: question.answer,
-              renderExcerpts: (pair) => (
-                <Excerpts pair={pair} data={comparison.entry.data} />
-              ),
-            }}
-          />
+          {targets && (
+            <>
+              <DialogTitle
+                dir="auto"
+                aria-live="polite"
+                className="m-0 text-xl font-semibold"
+              >
+                {revealed
+                  ? comparison.entry.recall.reveal
+                  : comparison.entry.recall.prompt}
+              </DialogTitle>
+
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant={revealed ? 'outline' : 'primary'}
+                  onClick={() => {
+                    setSaveFailed(false)
+                    setRevealed(!revealed)
+                  }}
+                >
+                  {revealed ? 'Try again' : 'Reveal answer'}
+                </Button>
+
+                {revealed && (
+                  <DialogClose asChild>
+                    <Button
+                      onClick={(event) => {
+                        try {
+                          onRecalled(sessionId)
+                        } catch {
+                          event.preventDefault()
+                          setSaveFailed(true)
+                        }
+                      }}
+                    >
+                      Recalled
+                    </Button>
+                  </DialogClose>
+                )}
+              </div>
+
+              {saveFailed && (
+                <p role="alert">
+                  Could not save your rating. Select Recalled to retry.
+                </p>
+              )}
+            </>
+          )}
+
+          {!recalling && (
+            <>
+              <DialogTitle dir="auto" className="m-0 text-xl font-semibold">
+                {question.question}
+              </DialogTitle>
+
+              <p dir="auto" className="m-0 leading-relaxed">
+                {question.answer}
+              </p>
+
+              <ComparisonAnswer
+                comparison={comparison}
+                support={question.answer_support}
+                reader={{
+                  answer: question.answer,
+                  renderExcerpts: (pair) => (
+                    <Excerpts pair={pair} data={comparison.entry.data} />
+                  ),
+                }}
+              />
+            </>
+          )}
         </div>
       </div>
     </>

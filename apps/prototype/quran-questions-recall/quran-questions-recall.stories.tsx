@@ -56,6 +56,7 @@ export const ReadingComparison: Story = {
       <div className="mx-auto box-border max-w-xl p-4 **:box-border">
         <ComparisonCue
           question={question}
+          onRecalled={() => {}}
           comparison={question.capture_details.comparison}
           origin="2:58"
           page={9}

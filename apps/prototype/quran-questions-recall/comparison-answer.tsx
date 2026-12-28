@@ -12,9 +12,18 @@ const disclosure = 'min-h-11 cursor-pointer py-2 font-semibold'
 
 type Detail = SavedComparison['entry']['details'][number]
 
-function isQualification({ title }: Detail) {
-  return /^(corrections?|qualifications?|scope|uncertainty|caveat|تصحيح|استدراك|تنبيه|تقييد|قيد|نطاق|تحفظ)(?:\s|[:：]|$)/iu.test(
+export function isDisputed({ title }: Detail) {
+  return /^(corrections?|uncertainty|disputed?|unresolved|تصحيح|استدراك|تحفظ)(?:\s|[:：]|$)/iu.test(
     title.trim(),
+  )
+}
+
+function isQualification(detail: Detail) {
+  return (
+    isDisputed(detail) ||
+    /^(qualifications?|scope|caveat|تنبيه|تقييد|قيد|نطاق)(?:\s|[:：]|$)/iu.test(
+      detail.title.trim(),
+    )
   )
 }
 

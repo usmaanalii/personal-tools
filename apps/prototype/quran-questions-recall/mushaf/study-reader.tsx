@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import { getAayahReference } from '@prototype/src/features/study/study-mushaf-location'
 import { ReadingComparison } from './reading-comparison'
+import { difficultyKey, saveStudyReview } from '../study-review-schedule'
 import {
   MushafPage,
   type MushafWordActivation,
@@ -198,6 +199,16 @@ export function StudyReader({
                 key={`${question.id}:${origin}`}
                 question={question}
                 comparison={comparison}
+                onRecalled={(sessionId) => {
+                  saveStudyReview(
+                    accountId,
+                    question.id,
+                    sessionId,
+                    'recalled',
+                    new Date(),
+                  )
+                  localStorage.removeItem(difficultyKey(accountId, question.id))
+                }}
                 origin={origin}
                 page={shownPage}
                 source={alternate?.source}

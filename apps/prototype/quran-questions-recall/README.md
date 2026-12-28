@@ -48,6 +48,18 @@ To delete an entry, open it and tap **Remove question**. Tap **Undo removal** be
 
 ![Al-Baqarah 58 highlighted above a comparison with Al-Aʿrāf 161](screenshots/reading-comparison.png)
 
+## Recall a comparison in place
+
+1. Save the [sample comparison](test-utils/comparison.json). In **Reader**, open QUL 1405H page 9 and tap **Recall 2:58**. You can also start on page 171 with **Recall 7:161**.
+2. Read the prompt and try to remember which instruction comes first. Tap **7:161** or **2:58** to switch passages. The covered words keep their space on the line.
+3. Tap **Reveal answer** to see the selected wording and short answer. **Try again** covers the words immediately and leaves the question unrated.
+4. After revealing, tap **Recalled** to record one review in this browser. To leave without rating, tap **Close comparison** or press Escape. Both routes return you to the starting button and reading position.
+
+If the saved answer has changed or the comparison needs correction, use **Compare** to review it. If verification fails, check the edition and both passages before trying again.
+
+![Page 9 with the recall prompt and covered words](screenshots/direct-recall.png)
+![The short answer and revealed wording on page 171](screenshots/direct-recall-answer.png)
+
 ## Import Qaf chats
 
 1. Ask an assistant with ChatGPT history access to “Prepare my Qaf project for Quran Questions & Recall as version 2. Keep the original answers and put the blocks in reading order.” Keep the [history file](reference.md#prepare-qaf-history-on-request) private. It can contain all accessible conversations in that project. You can still open version 1 files and saved answers.

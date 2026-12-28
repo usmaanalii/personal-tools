@@ -40,7 +40,7 @@ function RecallPassage({
       <MushafPage
         number={page}
         source={source}
-        concealedWord={concealedWord ?? undefined}
+        concealedWords={concealedWord ? [concealedWord] : undefined}
       />
     </div>
   )

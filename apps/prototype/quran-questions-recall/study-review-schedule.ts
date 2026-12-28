@@ -61,6 +61,10 @@ function reviewPrefix(accountId: string) {
   return `study-review:${accountId}:`
 }
 
+export function difficultyKey(accountId: string, questionId: string) {
+  return `study-recall-difficult:${accountId}:${questionId}`
+}
+
 export function readStudyReviews(accountId: string): readonly SavedReview[] {
   return Object.keys(localStorage)
     .filter((key) => key.startsWith(reviewPrefix(accountId)))
