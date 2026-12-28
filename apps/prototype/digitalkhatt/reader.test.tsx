@@ -10,16 +10,7 @@ import {
 } from '../src/features/mushaf/mushaf.test-data'
 import { server } from '../src/test-server'
 
-vi.mock('@digitalkhatt/text-component', () => {
-  customElements.define(
-    'dk-text',
-    class extends HTMLElement {
-      async drawText() {}
-    },
-  )
-
-  return {}
-})
+import '../src/features/mushaf/test-digital-khatt'
 
 function openReader() {
   mockPageFontAndGetRegistry()

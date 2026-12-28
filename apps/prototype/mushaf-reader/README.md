@@ -5,8 +5,8 @@
 ## Set your reading preference
 
 1. Sign in. Tap the margin, open **Profile** and find **Reading**.
-2. Choose **QUL 1405H**, **QUL 1421H** or **Quran Foundation 1441H**. Tap **Save** and wait for **Reading settings saved.**
-3. Return to the reader. The choice applies to Vocabulary, Quran Questions & Recall and new Hifz Revision Planner entries too. Guests and accounts without a saved choice use QUL 1405H.
+2. Choose **QUL 1405H**, **QUL 1421H** or **Quran Foundation 1441H**. This edition also applies to Vocabulary, Quran Questions & Recall and new Hifz Revision Planner entries. Guests and accounts without a saved edition use QUL 1405H.
+3. Under **Default reading layout**, choose **Strict Mushaf** or **Adaptive**. Tap **Save** and wait for **Reading settings saved.** Mushaf Reader and Vocabulary Tracker follow this layout unless you choose a different one in that reader.
 
 ![Profile after saving a reading preference on a sample account](screenshots/profile.png)
 
@@ -25,6 +25,17 @@ Press **←** for the next page or **→** for the previous page. In **Page numb
 Use **Back** or **Forward** to revisit a page. If the focused control disappears or becomes disabled, keyboard focus moves to the reader heading when the controls are open, or to **Show page controls** when they’re closed.
 
 ![Page controls with page 19 selected](screenshots/pages.png)
+
+## Resize a page
+
+1. On page 19, tap the margin. **Strict Mushaf** keeps the printed lines and word positions. Pinch or use **Page zoom** to enlarge the whole sheet. Above 100%, drag to pan and use the page arrows to turn pages.
+2. Choose **Adaptive** under **Reading layout**. Increase **Text size** to 130%. DigitalKhatt wraps the words to fit the screen. The page number and word references stay the same. Tap a word to check its reference.
+3. Open the settings gear to adjust the slider or **Reset** the current size to 100%. Tap **Done**. Each layout keeps its own size until you reload.
+4. The layout choice stays with this reader on this device. Choose **Use profile setting** to follow your account again. Guests start in Strict Mushaf. If Adaptive fails to load, the printed page appears and your saved choice stays unchanged.
+
+| Reading settings                                                                                    | Adaptive at 130%                                                 |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| ![Page 19 settings with Adaptive selected and the text size slider at 130%](screenshots/layout.png) | ![Page 19 with reflowed lines at 130%](screenshots/adaptive.png) |
 
 ## Identify a word
 

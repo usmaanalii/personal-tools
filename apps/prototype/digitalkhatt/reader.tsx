@@ -1,17 +1,12 @@
 import { Button, IconButton } from '@scratch-pages/ui'
-import {
-  memo,
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
-  type TouchEvent,
-} from 'react'
-import '@digitalkhatt/text-component'
+import { memo, useCallback, useMemo, useState } from 'react'
 import type { FittedPage } from '../src/features/mushaf/mushaf-resources'
-import { getReadingBlocks } from './reading-blocks'
-import { AdaptivePassage, revealWord } from './adaptive-passage'
-import { getPinchZoom, getZoom, minimumZoom, maximumZoom } from './zoom'
+import { getReadingBlocks } from '../src/features/mushaf/reading-blocks'
+import AdaptiveText, {
+  revealWord,
+} from '../src/features/mushaf/adaptive-passage'
+import { getZoom, minimumZoom, maximumZoom } from '../src/features/mushaf/zoom'
+import { usePinchZoom } from '../src/features/mushaf/use-pinch-zoom'
 import { PrototypeTitleRow } from '../src/app/prototype-layout'
 import { PrototypeLogo } from '../src/app/prototype-logo'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
@@ -242,26 +237,7 @@ const ReadingPage = memo(function ReadingPage({
     () => loaded && getReadingBlocks(loaded.lines),
     [loaded],
   )
-  const start = useRef<{
-    readonly zoom: number
-    readonly touches: TouchEvent['touches']
-  } | null>(null)
-  const endPinch = () => {
-    start.current = null
-  }
-  const pinch = {
-    onTouchStart({ touches }: TouchEvent) {
-      start.current = touches.length === 2 ? { zoom, touches } : null
-    },
-    onTouchMove({ touches }: TouchEvent) {
-      const initial = start.current
-
-      if (initial && touches.length === 2)
-        setZoom(getPinchZoom(initial.zoom, initial.touches, touches))
-    },
-    onTouchEnd: endPinch,
-    onTouchCancel: endPinch,
-  }
+  const pinch = usePinchZoom(zoom, setZoom)
 
   const pageWidth =
     page <= 2
@@ -322,54 +298,14 @@ const ReadingPage = memo(function ReadingPage({
           <AdaptiveText
             blocks={blocks}
             zoom={zoom}
-            selection={selection}
-            onSelect={onSelect}
+            highlightedWords={selection ? [selection] : undefined}
+            onWordActivate={({ ref }) => onSelect(ref)}
+            onWordElement={(ref, element) => {
+              if (selection === ref) revealWord(element)
+            }}
           />
         </section>
       )}
     </div>
   )
 })
-
-function AdaptiveText({
-  blocks,
-  zoom,
-  selection,
-  onSelect,
-}: {
-  readonly selection: WordReference | undefined
-  readonly onSelect: (ref: WordReference) => void
-  readonly blocks: ReturnType<typeof getReadingBlocks>
-  readonly zoom: number
-}) {
-  return (
-    <div
-      lang="ar"
-      dir="rtl"
-      className="space-y-3 px-2 py-3 leading-loose"
-      style={{ fontSize: `${zoom * 0.015}rem` }}
-    >
-      {blocks.map(({ type, text, tokens }, index) => {
-        if (type === 'ayah')
-          return (
-            <AdaptivePassage
-              key={tokens[0]?.ref ?? text}
-              text={text}
-              tokens={tokens}
-              selection={selection}
-              onSelect={onSelect}
-            />
-          )
-
-        const key =
-          type === 'basmallah' ? `opening-${blocks[index - 1]?.text}` : text
-
-        return (
-          <div className="text-center" key={key}>
-            {text}
-          </div>
-        )
-      })}
-    </div>
-  )
-}

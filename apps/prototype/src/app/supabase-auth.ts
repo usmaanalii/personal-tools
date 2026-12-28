@@ -8,6 +8,10 @@ import {
 } from '@scratch-pages/api-contracts/account-deletion'
 import { AuthClient } from '@supabase/auth-js'
 import {
+  layoutSchema,
+  type ReadingLayout,
+} from '../features/mushaf/reading-layout'
+import {
   defaultQulEdition,
   editionSchema,
   type MushafSource,
@@ -222,11 +226,20 @@ export function createSupabaseAuth({
       if (error || data.user.id !== accountId)
         throw new Error('Could not load reading settings.')
 
-      return editionSchema
+      const edition = editionSchema
         .default(defaultQulEdition)
         .parse(data.user.user_metadata?.['reading_edition'])
+      const layout = layoutSchema
+        .default('strict')
+        .parse(data.user.user_metadata?.['reading_layout'])
+
+      return { edition, layout }
     },
-    async save(accountId: string, edition: MushafSource['edition']) {
+    async save(
+      accountId: string,
+      edition: MushafSource['edition'],
+      layout: ReadingLayout,
+    ) {
       const token = await getAccountAccessToken(accountId)
       const response = await fetch(new URL('user', endpoint), {
         method: 'PUT',
@@ -236,7 +249,10 @@ export function createSupabaseAuth({
           'content-type': 'application/json',
         },
         body: JSON.stringify({
-          data: { reading_edition: editionSchema.parse(edition) },
+          data: {
+            reading_edition: editionSchema.parse(edition),
+            reading_layout: layoutSchema.parse(layout),
+          },
         }),
       })
 
@@ -244,7 +260,10 @@ export function createSupabaseAuth({
 
       z.object({
         id: z.literal(accountId),
-        user_metadata: z.object({ reading_edition: z.literal(edition) }),
+        user_metadata: z.object({
+          reading_edition: z.literal(edition),
+          reading_layout: z.literal(layout),
+        }),
       }).parse(await response.json())
     },
   }

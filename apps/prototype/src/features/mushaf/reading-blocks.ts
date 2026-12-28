@@ -1,7 +1,4 @@
-import type {
-  MushafLine,
-  MushafToken,
-} from '../src/features/mushaf/mushaf-source'
+import type { MushafLine, MushafToken } from './mushaf-source'
 
 export function getTokenText({ ref, text }: MushafToken) {
   if (ref) return text

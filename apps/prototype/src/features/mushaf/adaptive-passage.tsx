@@ -1,0 +1,215 @@
+import {
+  createElement,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type CSSProperties,
+} from 'react'
+import '@digitalkhatt/text-component'
+import type { MushafPageProps } from './mushaf-page'
+import type { getReadingBlocks } from './reading-blocks'
+import type { MushafToken, WordReference } from './mushaf-source'
+import { getTouchedWord, getWordTargets } from './word-targets'
+
+export function revealWord(element: HTMLButtonElement | null) {
+  element?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
+type Interaction = Pick<
+  MushafPageProps,
+  | 'onWordActivate'
+  | 'onWordElement'
+  | 'highlightedWords'
+  | 'knownWords'
+  | 'showKnownHighlights'
+> & {
+  readonly knownDescriptionId?: string
+  readonly onUnavailable?: (failed: boolean) => void
+  readonly tabStop?: WordReference | undefined
+  readonly renderMarker?: (
+    key: string,
+    previous: WordReference | null | undefined,
+    text: string,
+    style: CSSProperties,
+  ) => ReactNode
+  readonly onWordFocus?: ((ref: WordReference) => void) | undefined
+}
+
+export default function AdaptiveText({
+  blocks,
+  zoom,
+  ...interaction
+}: Interaction & {
+  readonly blocks: ReturnType<typeof getReadingBlocks>
+  readonly zoom: number
+}) {
+  return (
+    <div
+      lang="ar"
+      dir="rtl"
+      className="space-y-3 px-2 py-3 leading-loose"
+      style={{ fontSize: `${zoom * 0.015}rem` }}
+    >
+      {blocks.map(({ type, text, tokens }, index) => {
+        if (type === 'ayah')
+          return (
+            <AdaptivePassage
+              key={tokens[0]?.ref ?? text}
+              text={text}
+              tokens={tokens}
+              {...interaction}
+            />
+          )
+
+        const key =
+          type === 'basmallah' ? `opening-${blocks[index - 1]?.text}` : text
+
+        return (
+          <div className="text-center" key={key}>
+            {text}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function AdaptivePassage({
+  text,
+  tokens,
+  highlightedWords,
+  knownWords,
+  knownDescriptionId,
+  onUnavailable,
+  showKnownHighlights,
+  tabStop,
+  renderMarker,
+  onWordFocus,
+  onWordActivate,
+  onWordElement,
+}: Interaction & {
+  readonly text: string
+  readonly tokens: readonly MushafToken[]
+}) {
+  const [targets, setTargets] = useState<ReturnType<typeof getWordTargets>>([])
+  const [failed, setFailed] = useState(false)
+  const touched = useRef<ReturnType<typeof getTouchedWord>>(undefined)
+  const draw = useCallback(
+    (element: HTMLElementTagNameMap['dk-text'] | null) => {
+      if (!element) return
+
+      const layout = () => {
+        try {
+          setTargets(getWordTargets(element, tokens))
+        } catch {
+          setFailed(true)
+        }
+      }
+
+      element.addEventListener('dk-layout', layout)
+      void element.drawText().catch(() => setFailed(true))
+
+      return () => element.removeEventListener('dk-layout', layout)
+    },
+    [tokens],
+  )
+
+  useEffect(() => {
+    if (failed) onUnavailable?.(true)
+  }, [failed, onUnavailable])
+
+  if (failed)
+    return (
+      <p dir="ltr" lang="en" role="alert">
+        Adaptive text is unavailable. Choose Strict Mushaf to read this page.
+      </p>
+    )
+
+  return (
+    <div
+      className="relative"
+      onPointerDown={(event) => {
+        touched.current = undefined
+
+        if (event.pointerType !== 'touch' || !event.isPrimary) return
+
+        // A browser can snap the eventual click to a neighbouring button.
+        touched.current = getTouchedWord(
+          targets,
+          event.currentTarget.getBoundingClientRect(),
+          event.clientX,
+          event.clientY,
+        )
+      }}
+      onPointerCancel={() => {
+        touched.current = undefined
+      }}
+    >
+      {createElement(
+        'dk-text',
+        {
+          block: '',
+          ref: draw,
+          'aria-hidden': targets.length ? 'true' : undefined,
+        },
+        text,
+      )}
+
+      {targets.map(({ key, ref, text, style, tokenIndex }) => {
+        if (!ref && renderMarker)
+          return renderMarker(
+            key,
+            tokens[tokenIndex - 1]?.ref,
+            text.slice(1),
+            style,
+          )
+
+        if (!ref)
+          return (
+            <span key={key} className="sr-only">
+              {text}
+            </span>
+          )
+
+        return (
+          <button
+            key={key}
+            ref={(element) => onWordElement?.(ref, element)}
+            type="button"
+            aria-label={text}
+            aria-describedby={
+              knownWords?.has(ref) ? knownDescriptionId : undefined
+            }
+            data-known-highlight={knownWords?.has(ref) && showKnownHighlights}
+            tabIndex={onWordFocus && ref !== tabStop ? -1 : onWordFocus && 0}
+            onFocus={onWordFocus ? () => onWordFocus(ref) : undefined}
+            aria-pressed={highlightedWords?.includes(ref) ?? false}
+            onClick={(event) => {
+              const selected = event.detail ? (touched.current ?? ref) : ref
+              touched.current = undefined
+              const target = targets.find((item) => item.ref === selected)
+
+              onWordActivate?.({
+                ref: selected,
+                text: target?.text ?? text,
+                trigger: event.currentTarget,
+                keyboard: event.detail === 0,
+              })
+            }}
+            style={style}
+            className="pointer-events-auto absolute box-border cursor-pointer rounded-lg border-0 bg-transparent bg-clip-content p-0 before:absolute before:inset-0 hover:bg-ui-primary/10 focus-visible:outline-2 focus-visible:outline-ui-focus aria-pressed:bg-ui-primary/20"
+          >
+            {knownWords?.has(ref) && showKnownHighlights && (
+              <span
+                aria-hidden="true"
+                className="block h-full border-b-2 border-ui-primary"
+              />
+            )}
+          </button>
+        )
+      })}
+    </div>
+  )
+}

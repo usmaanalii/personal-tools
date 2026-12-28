@@ -406,7 +406,7 @@ it('rejects a reading preference save after switching to another account', async
   const returning = createSupabaseAuth(config)
   expect(await returning.callback).toBe('complete')
 
-  const save = returning.reading.save('another-account', 'qul-1421h')
+  const save = returning.reading.save('another-account', 'qul-1421h', 'strict')
 
   await expect(save).rejects.toThrow('Account session changed.')
   expect(write).not.toHaveBeenCalled()
@@ -454,7 +454,7 @@ it('keeps the draft and reports an error when the account response does not conf
   expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
 })
 
-it('shows the saved reading edition after reopening Profile', async () => {
+it('shows the saved edition and adaptive layout after reopening Profile', async () => {
   const user = userEvent.setup()
   const profile = `${import.meta.env.BASE_URL}profile/`
   const account = {
@@ -466,7 +466,10 @@ it('shows the saved reading edition after reopening Profile', async () => {
     http.post(`${config.supabaseUrl}/auth/v1/token`, tokenResponse),
     http.get(endpoint, () => HttpResponse.json(account)),
     http.put(endpoint, async ({ request }) => {
-      const data = { reading_edition: 'foundation-1441h' }
+      const data = {
+        reading_edition: 'foundation-1441h',
+        reading_layout: 'adaptive',
+      }
 
       if (
         request.headers.get('authorization') !== 'Bearer access-fixture' ||
@@ -489,7 +492,9 @@ it('shows the saved reading edition after reopening Profile', async () => {
   const view = renderAtPath(profile, auth)
   const selector = { name: 'Mushaf edition' }
   expect(await screen.findByRole('combobox', selector)).toHaveValue('qul-1421h')
+  expect(screen.getByRole('radio', { name: 'Strict Mushaf' })).toBeChecked()
 
+  await user.click(screen.getByRole('radio', { name: 'Adaptive' }))
   await user.selectOptions(
     screen.getByRole('combobox', selector),
     'foundation-1441h',
@@ -502,4 +507,5 @@ it('shows the saved reading edition after reopening Profile', async () => {
   expect(await screen.findByRole('combobox', selector)).toHaveValue(
     'foundation-1441h',
   )
+  expect(screen.getByRole('radio', { name: 'Adaptive' })).toBeChecked()
 })

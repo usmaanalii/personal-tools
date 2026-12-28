@@ -498,7 +498,10 @@ it('shows a word on Vocabulary page 302 for a Foundation account', async () => {
     `${import.meta.env.BASE_URL}quran-vocabulary-tracker/?page=${number}`,
     {
       ...readerAuth,
-      reading: { load: async () => 'foundation-1441h', save: async () => {} },
+      reading: {
+        load: async () => ({ edition: 'foundation-1441h', layout: 'strict' }),
+        save: async () => {},
+      },
     },
   )
 

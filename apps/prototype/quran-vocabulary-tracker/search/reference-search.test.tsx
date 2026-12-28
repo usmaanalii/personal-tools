@@ -240,7 +240,10 @@ test('links a 1421H account’s search for 5:77 to page 120', async () => {
     <App
       auth={{
         ...readerAuth,
-        reading: { load: async () => 'qul-1421h', save: async () => {} },
+        reading: {
+          load: async () => ({ edition: 'qul-1421h', layout: 'strict' }),
+          save: async () => {},
+        },
       }}
     />,
   )
@@ -277,7 +280,10 @@ test('keeps keyboard focus on Next word when moving through a Foundation page', 
     <App
       auth={{
         ...readerAuth,
-        reading: { load: async () => 'foundation-1441h', save: async () => {} },
+        reading: {
+          load: async () => ({ edition: 'foundation-1441h', layout: 'strict' }),
+          save: async () => {},
+        },
       }}
     />,
   )
@@ -309,7 +315,10 @@ test('opens a linked aayah on its verified Foundation page after the account pre
     <App
       auth={{
         ...readerAuth,
-        reading: { load: async () => 'foundation-1441h', save: async () => {} },
+        reading: {
+          load: async () => ({ edition: 'foundation-1441h', layout: 'strict' }),
+          save: async () => {},
+        },
       }}
     />,
   )
@@ -358,7 +367,10 @@ test('opens a previously shared 5:77 link on page 120 for a 1421H account', asyn
     <App
       auth={{
         ...readerAuth,
-        reading: { load: async () => 'qul-1421h', save: async () => {} },
+        reading: {
+          load: async () => ({ edition: 'qul-1421h', layout: 'strict' }),
+          save: async () => {},
+        },
       }}
     />,
   )

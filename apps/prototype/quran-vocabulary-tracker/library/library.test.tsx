@@ -220,7 +220,10 @@ test('links a learned word at 5:77 to page 120 for a 1421H account', async () =>
   renderLibrary({
     auth: {
       ...readerAuth,
-      reading: { load: async () => 'qul-1421h', save: async () => {} },
+      reading: {
+        load: async () => ({ edition: 'qul-1421h', layout: 'strict' }),
+        save: async () => {},
+      },
     },
   })
 

@@ -33,10 +33,13 @@ it('opens the default page from a legacy source link with edition-free controls 
   render(<MushafReader />)
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
 
-  expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole('combobox', { name: 'Mushaf edition' }),
+  ).not.toBeInTheDocument()
   expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
   expect(screen.getAllByText(/QCF|Mushaf|QUL/i)).toEqual([
     screen.getByRole('heading', { name: 'Mushaf Reader' }),
+    screen.getByRole('option', { name: 'Strict Mushaf' }),
   ])
   expect(screen.getByRole('link', { name: 'Study this page' })).toHaveAttribute(
     'href',
@@ -463,7 +466,7 @@ it('shows a retry after a failed settings refresh on browser Back and reopens th
       async load() {
         if (!available) throw new Error('Offline')
 
-        return 'qul-1405h'
+        return { edition: 'qul-1405h', layout: 'strict' }
       },
       save: async () => {},
     },
@@ -499,7 +502,10 @@ it('opens the account’s 1421H page from a link to another edition', async () =
     },
     signIn: async () => {},
     signOut: async () => {},
-    reading: { load: async () => 'qul-1421h', save: async () => {} },
+    reading: {
+      load: async () => ({ edition: 'qul-1421h', layout: 'strict' }),
+      save: async () => {},
+    },
   })
 
   expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()

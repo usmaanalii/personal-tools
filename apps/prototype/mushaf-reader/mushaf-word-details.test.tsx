@@ -11,10 +11,40 @@ import {
   mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
 import MushafReader from './mushaf-reader'
+import '../src/features/mushaf/test-digital-khatt'
 
 import { goToPage, resetMushafReader } from './test-utils/mushaf-reading'
 
 afterEach(resetMushafReader)
+
+it('returns to the profile layout and restores the separate page zoom from reading settings', async () => {
+  const user = userEvent.setup()
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  render(<MushafReader />)
+  await user.click(screen.getByRole('button', { name: 'Show page controls' }))
+  await user.click(screen.getByRole('button', { name: 'Increase page zoom' }))
+  await user.click(screen.getByRole('button', { name: 'Reading settings' }))
+  const sheet = within(screen.getByRole('dialog', { name: 'Reading settings' }))
+
+  await user.click(sheet.getByRole('button', { name: 'Adaptive' }))
+
+  expect(sheet.getByRole('slider', { name: 'Text size' })).toHaveValue('100')
+
+  await user.click(
+    sheet.getByRole('button', { name: 'Use profile setting (Strict Mushaf)' }),
+  )
+
+  expect(sheet.getByRole('slider', { name: 'Page zoom' })).toHaveValue('110')
+
+  await user.click(sheet.getByRole('button', { name: 'Reset' }))
+  await user.click(sheet.getByRole('button', { name: 'Done' }))
+
+  expect(screen.getByText('100%')).toBeVisible()
+  expect(screen.getByRole('combobox', { name: 'Reading layout' })).toHaveValue(
+    'strict',
+  )
+})
 
 it('closes word details when the selected word is activated again', async () => {
   const user = userEvent.setup()

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { getReadingBlocks } from './reading-blocks'
-import { getPinchZoom } from './zoom'
+import { getReadingBlocks } from '../src/features/mushaf/reading-blocks'
+import { getPinchZoom } from '../src/features/mushaf/zoom'
 
 it('scales from the starting zoom by the change in finger distance, within 75–200%', () => {
   const start = [

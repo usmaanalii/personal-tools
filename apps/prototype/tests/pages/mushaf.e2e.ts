@@ -1,6 +1,145 @@
 import { expect, test } from '@playwright/test'
 import { expectNextOnLeft } from '../reading-navigation'
 
+test('keeps printed words usable when the adaptive font fails', async ({
+  page,
+}) => {
+  await page.route('**/*dkayahwasm*.data*', (route) => route.abort())
+  await page.goto('./mushaf-reader/?page=1')
+  await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
+  const layout = page.getByRole('combobox', { name: 'Reading layout' })
+
+  await layout.selectOption('adaptive')
+
+  await expect(page.getByRole('alert')).toContainText('Showing Strict Mushaf')
+  await expect(layout).toHaveValue('strict')
+  await page.getByRole('button', { name: 'Close page controls' }).click()
+  await page.getByRole('button', { name: 'بِسۡمِ', exact: true }).click()
+  await expect(page.getByText('1:1:1', { exact: true })).toBeVisible()
+})
+
+test('holding a reflowed aayah marker opens the matching details', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./mushaf-reader/?page=1')
+  await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
+  await page
+    .getByRole('combobox', { name: 'Reading layout' })
+    .selectOption('adaptive')
+  await page.getByRole('button', { name: 'Close page controls' }).click()
+  const marker = page.getByRole('button', { name: 'Aayah 1:2' })
+  const bounds = await marker.boundingBox({ timeout: 5000 })
+  if (!bounds) throw new Error('Missing marker')
+  const device = await page.context().newCDPSession(page)
+  await device.send('Emulation.setTouchEmulationEnabled', { enabled: true })
+
+  await device.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [
+      { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 },
+    ],
+  })
+
+  await expect(page.getByRole('dialog', { name: 'Aayah 1:2' })).toBeVisible()
+  await device.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  })
+})
+
+test('a two-finger pinch enlarges the printed page without turning it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./mushaf-reader/?page=19')
+  const sheet = page.getByRole('region', { name: 'Page 19' })
+  const width = await sheet.evaluate(
+    (element) => element.getBoundingClientRect().width,
+  )
+  const device = await page.context().newCDPSession(page)
+  await device.send('Emulation.setTouchEmulationEnabled', { enabled: true })
+
+  await device.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [
+      { x: 145, y: 410 },
+      { x: 245, y: 410 },
+    ],
+  })
+  await device.send('Input.dispatchTouchEvent', {
+    type: 'touchMove',
+    touchPoints: [
+      { x: 120, y: 410 },
+      { x: 270, y: 410 },
+    ],
+  })
+  await device.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  })
+
+  await expect
+    .poll(() =>
+      sheet.evaluate((element) => element.getBoundingClientRect().width),
+    )
+    .toBeCloseTo(width * 1.5, 0)
+})
+
+test('keeps the last word visible above its details after adaptive resizing', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./mushaf-reader/?page=19')
+  const word = page.getByRole('button', { name: 'ٱلۡمَصِيرُ', exact: true })
+  await word.click()
+  await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
+
+  await page
+    .getByRole('combobox', { name: 'Reading layout' })
+    .selectOption('adaptive')
+  await page.getByRole('button', { name: 'Increase text size' }).click()
+  await page.getByRole('button', { name: 'Close page controls' }).click()
+
+  await expect(word).toHaveAttribute('aria-pressed', 'true')
+  await expect(word).toBeInViewport({ ratio: 1 })
+  const details = page.getByRole('region', { name: 'Selected word' })
+  const top = await details.evaluate(
+    (element) => element.getBoundingClientRect().top,
+  )
+
+  expect(
+    await word.evaluate((element) => element.getBoundingClientRect().bottom),
+  ).toBeLessThanOrEqual(top)
+})
+
+test('keeps the selected word through adaptive reflow and restores focus to its new position', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./mushaf-reader/?page=1')
+  const word = page.getByRole('button', { name: 'بِسۡمِ', exact: true })
+  await word.press('Enter')
+  await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
+
+  await page
+    .getByRole('combobox', { name: 'Reading layout' })
+    .selectOption('adaptive')
+  await page.getByRole('button', { name: 'Increase text size' }).click()
+  await page.getByRole('button', { name: 'Close page controls' }).click()
+  await page.getByRole('button', { name: 'Close word details' }).click()
+
+  await expect(word).toBeFocused()
+  await page.reload()
+  await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
+  await expect(
+    page.getByRole('combobox', { name: 'Reading layout' }),
+  ).toHaveValue('adaptive')
+  await page.getByRole('button', { name: 'Close page controls' }).click()
+  await word.click()
+  await expect(page.getByText('1:1:1', { exact: true })).toBeVisible()
+})
+
 test('the Arabic surah title and aayah controls still work without the title font', async ({
   page,
 }) => {

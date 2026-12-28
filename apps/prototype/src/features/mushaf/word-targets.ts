@@ -1,5 +1,5 @@
 import type { AyahLine } from '@digitalkhatt/text-component'
-import type { MushafToken } from '../src/features/mushaf/mushaf-source'
+import type { MushafToken } from './mushaf-source'
 import { getTokenText } from './reading-blocks'
 
 function getWordIntervals(line: AyahLine, width: number) {
@@ -86,6 +86,7 @@ export function getWordTargets(
 
       return {
         key: ref ? `${ref}-${part}` : `marker-${tokens[index - 1]?.ref}`,
+        tokenIndex: index,
         canvas,
         ref,
         text: getTokenText(token),

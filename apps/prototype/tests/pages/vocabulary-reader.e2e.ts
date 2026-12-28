@@ -1,6 +1,38 @@
 import { expect, test } from '@playwright/test'
 import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
 
+test('adaptive words open their meaning and retain arrow navigation after dismissal', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/qul/english-wbw-translation.json', (route) =>
+    route.fulfill({ json: { '1:1:1': 'In the name' } }),
+  )
+  await page.goto('quran-vocabulary-tracker/?page=1')
+  await page.getByRole('button', { name: 'Dismiss word lookup hint' }).click()
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
+  await page.getByRole('button', { name: 'Reading settings' }).click()
+  await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
+  await page.getByRole('button', { name: 'Back to reading' }).click()
+  const first = page.getByRole('button', { name: 'بِسۡمِ', exact: true })
+
+  await first.click()
+
+  await expect(
+    page.getByRole('dialog', { name: 'Word meaning' }).getByText('In the name'),
+  ).toBeVisible()
+
+  await page.keyboard.press('Escape')
+
+  await expect(first).toBeFocused()
+  await expect(first).toHaveAttribute('tabindex', '0')
+  await page.keyboard.press('ArrowLeft')
+  await expect(
+    page.getByRole('button', { name: 'ٱللَّهِ', exact: true }).first(),
+  ).toBeFocused()
+  await expect(first).toHaveAttribute('tabindex', '-1')
+})
+
 test('keeps Find beside the page controls and returns focus when the toolbar closes', async ({
   page,
 }) => {

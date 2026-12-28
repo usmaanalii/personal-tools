@@ -1,4 +1,7 @@
 import { usePageSwipe } from './use-page-swipe'
+import { usePinchZoom } from './use-pinch-zoom'
+import type { ReadingControls } from './reading-controls'
+import { getReadingBlocks } from './reading-blocks'
 import {
   Button,
   DialogClose,
@@ -12,6 +15,9 @@ import { surahNames } from './surah-names'
 import { SurahHeading } from './surah-heading'
 import {
   type ReactNode,
+  type CSSProperties,
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useId,
@@ -47,6 +53,7 @@ export type MushafAyahActivation = Omit<MushafWordActivation, 'ref'> & {
 }
 
 export type MushafPageProps = {
+  readonly reading?: ReadingControls | undefined
   readonly onAyahTap?: (() => void) | undefined
   readonly onAyahActivate?:
     | ((selection: MushafAyahActivation) => void)
@@ -98,6 +105,7 @@ function getWordStep(key: string) {
 }
 
 export function MushafPage({
+  reading,
   number,
   assetBaseUrl,
   source,
@@ -124,17 +132,50 @@ export function MushafPage({
     [source, assetBaseUrl],
   )
   const layout = layouts[selected.edition]
-  const swipeHandlers = usePageSwipe(number, selected.pageCount, onPageSwipe)
+  const adaptive = reading?.layout === 'adaptive'
+  const zoom = reading?.zoom ?? 100
+  const pinch = usePinchZoom(zoom, reading?.setZoom)
+  const panning = !adaptive && zoom > 100
+  const swipeHandlers = usePageSwipe(
+    number,
+    selected.pageCount,
+    panning ? undefined : onPageSwipe,
+  )
+  const sizing = adaptive
+    ? { width: '100%', aspectRatio: 'auto' }
+    : zoom !== 100 && {
+        width: `calc(var(--sheet-fit, min(100%,var(--mushaf-width-limit,100%))) * ${zoom / 100})`,
+        flexShrink: 0,
+        maxWidth: 'none',
+      }
 
   return (
     <div
-      className={`mushaf-sheet @container relative aspect-100/183 [--mushaf-width-limit:calc(var(--mushaf-available-height)*100/183)] w-[min(100%,var(--mushaf-width-limit,100%))] landscape:w-[min(100%,44rem)] landscape:shrink-0 bg-ui-surface text-ui-foreground ${layout.sheet} ${onPageSwipe ? '[touch-action:pan-y_pinch-zoom]' : ''}`}
+      className={`mushaf-sheet @container relative aspect-100/183 [--mushaf-width-limit:calc(var(--mushaf-available-height)*100/183)] w-[min(100%,var(--mushaf-width-limit,100%))] landscape:[--sheet-fit:min(100%,44rem)] landscape:w-[min(100%,44rem)] landscape:shrink-0 bg-ui-surface text-ui-foreground ${layout.sheet} ${onPageSwipe ? '[touch-action:pan-y_pinch-zoom]' : ''}`}
       data-layout={getPageLayout(number)}
       data-opening={number <= 2}
       {...swipeHandlers}
-      style={pageSpacing}
+      {...(reading && pinch)}
+      style={
+        reading
+          ? {
+              ...pageSpacing,
+              ...sizing,
+              touchAction: panning ? 'pan-x pan-y' : 'pan-y',
+            }
+          : pageSpacing
+      }
     >
       {children}
+
+      {reading?.unavailable && (
+        <p
+          className="pointer-events-none fixed inset-x-3 bottom-4 z-10 mx-auto w-fit rounded-ui-control bg-ui-surface p-2 text-sm shadow-ui-card"
+          role="alert"
+        >
+          Adaptive text is unavailable. Showing Strict Mushaf.
+        </p>
+      )}
 
       {knownWords?.size ? (
         <span id={knownDescriptionId} hidden lang="en" dir="ltr">
@@ -143,6 +184,7 @@ export function MushafPage({
       ) : null}
 
       <PageContent
+        reading={reading}
         key={JSON.stringify([selected.id, number])}
         number={number}
         source={selected}
@@ -175,7 +217,22 @@ export function MushafPage({
   )
 }
 
+function Unavailable({
+  onUnavailable,
+}: {
+  readonly onUnavailable?: (failed: boolean) => void
+}) {
+  useEffect(() => onUnavailable?.(true), [onUnavailable])
+
+  return <></>
+}
+
+const AdaptiveText = lazy(() =>
+  import('./adaptive-passage').catch(() => ({ default: Unavailable })),
+)
+
 function PageContent({
+  reading,
   number,
   source,
   onRetry,
@@ -195,6 +252,7 @@ function PageContent({
   onWordElement,
 }: Pick<
   MushafPageProps,
+  | 'reading'
   | 'number'
   | 'highlightedWords'
   | 'highlightedAyah'
@@ -241,6 +299,14 @@ function PageContent({
     if (state.status === 'ready') onPageReady?.(state)
   }, [state, onPageReady])
 
+  const adaptive = reading?.layout === 'adaptive'
+  const blocks = useMemo(
+    () =>
+      adaptive && state.status === 'ready'
+        ? getReadingBlocks(state.lines)
+        : undefined,
+    [adaptive, state],
+  )
   const words =
     state.status === 'ready'
       ? state.lines.flatMap((line) => (line.type === 'ayah' ? line.tokens : []))
@@ -293,7 +359,11 @@ function PageContent({
 
       {state.status === 'ready' && (
         <section
-          className={`${linesClassName} relative`}
+          className={
+            adaptive
+              ? 'relative pointer-events-none px-2 pb-8 has-[button[aria-pressed=true]]:pb-28'
+              : `${linesClassName} relative`
+          }
           aria-label={`Page ${number}`}
           onKeyDown={
             arrowKeyNavigation
@@ -317,45 +387,93 @@ function PageContent({
                 }
               : undefined
           }
-          style={getPageTypography(state)}
+          style={adaptive ? undefined : getPageTypography(state)}
           lang="ar"
           dir="rtl"
           translate="no"
         >
-          {state.lines.map((line, lineIndex) => (
-            <div
-              key={line.number}
-              className={lineClassName}
-              data-centered={line.centered}
+          {blocks && reading ? (
+            <Suspense
+              fallback={
+                <span role="status" lang="en">
+                  Loading adaptive text…
+                </span>
+              }
             >
-              <MushafLineContent
-                edition={source.edition}
-                line={line}
+              <AdaptiveText
+                blocks={blocks}
+                zoom={reading.zoom}
                 highlightedWords={highlightedWords}
-                highlightedAyah={selection?.ayah ?? highlightedAyah}
-                concealedWords={concealedWords}
-                recall={recall}
-                previousWord={
-                  state.lines
-                    .slice(0, lineIndex)
-                    .flatMap((previous) =>
-                      previous.type === 'ayah' ? previous.tokens : [],
-                    )
-                    .reverse()
-                    .find((token) => token.ref !== null)?.ref
-                }
+                onWordActivate={onWordActivate}
+                onWordElement={onWordElement}
+                tabStop={arrowKeyNavigation ? tabStop : undefined}
+                onWordFocus={arrowKeyNavigation ? setFocusedWord : undefined}
                 knownWords={knownWords}
                 knownDescriptionId={knownDescriptionId}
                 showKnownHighlights={showKnownHighlights}
-                tabStop={arrowKeyNavigation ? tabStop : undefined}
-                onWordFocus={arrowKeyNavigation ? setFocusedWord : undefined}
-                onAyahTap={onAyahTap}
-                onAyahActivate={onAyahActivate ?? setSelection}
-                onWordActivate={onWordActivate}
-                onWordElement={onWordElement}
+                onUnavailable={reading.setUnavailable}
+                renderMarker={(key, previous, text, style) => {
+                  const ayah = getMarkerAyah(previous, text)
+
+                  if (!ayah)
+                    return (
+                      <span key={key} className="sr-only">
+                        {text}
+                      </span>
+                    )
+
+                  return (
+                    <AayahMarker
+                      key={key}
+                      style={style}
+                      arrowKeyNavigation={Boolean(arrowKeyNavigation)}
+                      ayah={ayah}
+                      text={text}
+                      glyph=""
+                      selected={ayah === (selection?.ayah ?? highlightedAyah)}
+                      onAyahTap={onAyahTap}
+                      activate={onAyahActivate ?? setSelection}
+                    />
+                  )
+                }}
               />
-            </div>
-          ))}
+            </Suspense>
+          ) : (
+            state.lines.map((line, lineIndex) => (
+              <div
+                key={line.number}
+                className={lineClassName}
+                data-centered={line.centered}
+              >
+                <MushafLineContent
+                  edition={source.edition}
+                  line={line}
+                  highlightedWords={highlightedWords}
+                  highlightedAyah={selection?.ayah ?? highlightedAyah}
+                  concealedWords={concealedWords}
+                  recall={recall}
+                  previousWord={
+                    state.lines
+                      .slice(0, lineIndex)
+                      .flatMap((previous) =>
+                        previous.type === 'ayah' ? previous.tokens : [],
+                      )
+                      .reverse()
+                      .find((token) => token.ref !== null)?.ref
+                  }
+                  knownWords={knownWords}
+                  knownDescriptionId={knownDescriptionId}
+                  showKnownHighlights={showKnownHighlights}
+                  tabStop={arrowKeyNavigation ? tabStop : undefined}
+                  onWordFocus={arrowKeyNavigation ? setFocusedWord : undefined}
+                  onAyahTap={onAyahTap}
+                  onAyahActivate={onAyahActivate ?? setSelection}
+                  onWordActivate={onWordActivate}
+                  onWordElement={onWordElement}
+                />
+              </div>
+            ))
+          )}
         </section>
       )}
 
@@ -393,7 +511,20 @@ function PageContent({
 
 const wordClassName = `${glyphClassName} group-data-[layout=opening]/qul:min-w-[8.5cqi] group-data-[layout=opening]/qul:leading-[8.5cqi] group-data-[layout=opening]/foundation:min-w-[8.5cqi] group-data-[layout=opening]/foundation:min-h-[8.5cqi] text-center`
 
+function getMarkerAyah(
+  previous: WordReference | null | undefined,
+  text: string,
+) {
+  const ayah = previous?.split(':').slice(0, 2).join(':')
+  const number = text.replace(/[٠-٩]/gu, (digit) =>
+    String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)),
+  )
+
+  return ayah?.split(':')[1] === number ? ayah : undefined
+}
+
 function AayahMarker({
+  style,
   onAyahTap,
   arrowKeyNavigation,
   ayah,
@@ -406,6 +537,7 @@ function AayahMarker({
   readonly ayah: string
   readonly text: string
   readonly glyph: string
+  readonly style?: CSSProperties
   readonly selected: boolean
   readonly onAyahTap: MushafPageProps['onAyahTap']
   readonly activate: NonNullable<MushafPageProps['onAyahActivate']>
@@ -427,7 +559,8 @@ function AayahMarker({
       aria-label={`Aayah ${ayah}`}
       tabIndex={arrowKeyNavigation ? -1 : undefined}
       aria-pressed={selected}
-      className={`${wordClassName} pointer-events-auto cursor-pointer select-none [-webkit-touch-callout:none] rounded-full border-0 bg-transparent p-0 text-inherit hover:bg-ui-border aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus`}
+      style={style}
+      className={`${style ? 'absolute box-border bg-clip-content hover:bg-ui-primary/10! aria-pressed:bg-ui-primary/20!' : wordClassName} pointer-events-auto cursor-pointer select-none [-webkit-touch-callout:none] rounded-full border-0 bg-transparent p-0 text-inherit hover:bg-ui-border aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus`}
       onPointerDown={(event) => {
         cancelHold()
         press.current =
@@ -549,12 +682,9 @@ function MushafLineContent({
         )
       }
 
-      const ayah = previous?.split(':').slice(0, 2).join(':')
-      const number = text.replace(/[٠-٩]/gu, (digit) =>
-        String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)),
-      )
+      const ayah = getMarkerAyah(previous, text)
 
-      if (ayah && ayah.split(':')[1] === number)
+      if (ayah)
         return (
           <AayahMarker
             key={ayah}

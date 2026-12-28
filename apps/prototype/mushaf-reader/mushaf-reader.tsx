@@ -8,6 +8,11 @@ import {
 import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { usePageKeys } from '../src/features/mushaf/use-page-keys'
 import { useReadingEdition } from '../src/app/reading-settings'
+import {
+  ReadingSheet,
+  ReadingToolbar,
+  useReadingControls,
+} from '../src/features/mushaf/reading-controls'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { PrototypeToolbarSlot } from '../src/app/prototype-layout'
 import { PrototypeLogo } from '../src/app/prototype-logo'
@@ -32,6 +37,11 @@ function readLocation(lastPage: number) {
 
 export default function MushafReader() {
   const edition = useReadingEdition()
+  const reading = useReadingControls('Mushaf Reader')
+  const selectedButton = useRef<HTMLButtonElement | null>(null)
+  const pendingFocus = useRef<MushafWordActivation['ref'] | undefined>(
+    undefined,
+  )
   const [source] = useState(() => createEditionSource(edition))
   const lastPage = source.pageCount
   const [location, setLocation] = useState(() => readLocation(lastPage))
@@ -131,11 +141,15 @@ export default function MushafReader() {
 
   function closeControls() {
     setControlsOpen(false)
-    controlsToggle.current?.focus()
+    controlsToggle.current?.focus({ preventScroll: true })
   }
 
   function dismissSelection() {
-    selection?.trigger.focus()
+    if (selectedButton.current) selectedButton.current.focus()
+    else {
+      pendingFocus.current = selection?.ref
+      controlsToggle.current?.focus({ preventScroll: true })
+    }
     setSelection(null)
   }
 
@@ -187,6 +201,8 @@ export default function MushafReader() {
               </span>
               Study this page
             </a>
+
+            <ReadingSheet controls={reading} page={number} />
 
             <IconButton
               icon="close"
@@ -245,11 +261,29 @@ export default function MushafReader() {
               />
             </nav>
           )}
+
+          <ReadingToolbar controls={reading} />
         </fieldset>
       )}
 
-      <div className="flex w-full justify-center [--mushaf-available-height:100dvh]">
+      <div className="flex max-h-dvh w-full items-start justify-center-safe overflow-auto scroll-pb-28 [--mushaf-available-height:100dvh]">
         <MushafPage
+          reading={reading}
+          onWordElement={(ref, element) => {
+            if (ref === selection?.ref) selectedButton.current = element
+
+            if (
+              ref === selection?.ref &&
+              (reading.layout === 'adaptive' || reading.zoom > 100)
+            )
+              element?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+
+            if (!element || ref !== pendingFocus.current) return
+
+            pendingFocus.current = undefined
+            if (document.activeElement === controlsToggle.current)
+              element.focus()
+          }}
           number={number}
           source={source}
           onPageSwipe={(page) => {

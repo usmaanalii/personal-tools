@@ -13,7 +13,11 @@
 
 1. Dismiss the first-use hint and tap the page margin. The reading controls appear above and below the text.
 2. Tap the page number, enter `3` and tap **Go**. Tap the bottom left arrow for page 4 or the bottom right arrow for page 2.
-3. For larger word buttons, tap the margin and open **Reading settings**. Choose **Aayah view**. Choose **Page view** to restore the printed layout.
+3. Tap the margin and open **Reading settings**. Choose **Strict Mushaf** to keep the printed lines or **Adaptive** to wrap words as you resize. Tap **Back to reading** and pinch the page. Tap a word to open its meaning. Known words keep their underlines when highlighting is on.
+4. Use **Reset** to restore 100% for the current layout. The layout stays specific to Vocabulary on this device until you choose **Use profile setting**. Changing it here leaves Mushaf Reader unchanged.
+5. Choose **Aayah view** for a list of aayahs. Choose **Page view** to return to your previous layout.
+
+![Vocabulary reading settings with Adaptive selected at 110% on page 3](screenshots/adaptive-settings.png)
 
 Press **←** for the next page or **→** for the previous page. When a word has focus in **Page view**, the arrows move between words on that page. Press **Tab** to leave the words and use the arrows to turn pages again. In **Page number**, the arrows move the cursor.
 

@@ -14,10 +14,20 @@ import {
   type MushafSource,
 } from '../features/mushaf/mushaf-source'
 import type { ReaderAuth } from './reader-account'
+import {
+  layoutSchema,
+  layoutNames,
+  type ReadingLayout,
+} from '../features/mushaf/reading-layout'
 import { useAccountQueryClient } from './use-account-query-client'
 
 export const ReadingEdition =
   createContext<MushafSource['edition']>(defaultQulEdition)
+
+export const ReadingDefaults = createContext<{
+  readonly layout: ReadingLayout
+  readonly accountId?: string
+}>({ layout: 'strict' })
 
 export function useReadingEdition() {
   return useContext(ReadingEdition)
@@ -73,8 +83,12 @@ export function AccountReading({
     )
 
   return (
-    <ReadingEdition key={settings.data} value={settings.data}>
-      {children}
+    <ReadingEdition key={settings.data.edition} value={settings.data.edition}>
+      <ReadingDefaults
+        value={{ layout: settings.data.layout, accountId: account.accountId }}
+      >
+        {children}
+      </ReadingDefaults>
     </ReadingEdition>
   )
 }
@@ -83,10 +97,14 @@ export function ReadingSettings(account: ReadingAccount) {
   const settings = useReadingAccount(account)
   const client = useAccountQueryClient()
   const [draft, setDraft] = useState<MushafSource['edition']>()
+  const [layoutDraft, setLayoutDraft] = useState<ReadingLayout>()
   const save = useMutation(
     {
-      mutationFn: (edition: MushafSource['edition']) =>
-        account.reading.save(account.accountId, edition),
+      mutationFn: ({
+        edition,
+        layout,
+      }: Awaited<ReturnType<ReadingAccount['reading']['load']>>) =>
+        account.reading.save(account.accountId, edition, layout),
       networkMode: 'always',
     },
     client,
@@ -101,7 +119,8 @@ export function ReadingSettings(account: ReadingAccount) {
       </p>
     )
 
-  const edition = draft ?? settings.data
+  const edition = draft ?? settings.data.edition
+  const layout = layoutDraft ?? settings.data.layout
 
   return (
     <section className="mb-8 grid gap-3" aria-labelledby="reading-heading">
@@ -128,7 +147,52 @@ export function ReadingSettings(account: ReadingAccount) {
         </select>
       </label>
 
-      <Button disabled={save.isPending} onClick={() => save.mutate(edition)}>
+      <fieldset disabled={save.isPending} className="m-0 min-w-0 border-0 p-0">
+        <legend className="mb-2 p-0 text-lg font-bold">
+          Default reading layout
+        </legend>
+
+        <div className="overflow-hidden rounded-ui-control border border-ui-border">
+          {layoutSchema.options.map((option) => (
+            <label
+              key={option}
+              className="flex cursor-pointer items-center gap-3 p-3 has-checked:bg-ui-primary/5 last:border-t last:border-ui-border"
+            >
+              <input
+                type="radio"
+                name="reading-layout"
+                className="m-0 size-5 shrink-0 accent-ui-primary"
+                aria-label={layoutNames[option]}
+                aria-describedby={option}
+                checked={layout === option}
+                onChange={() => {
+                  setLayoutDraft(option)
+                  save.reset()
+                }}
+              />
+
+              <span>
+                <strong>{layoutNames[option]}</strong>
+
+                <span className="block text-sm text-ui-muted" id={option}>
+                  {option === 'strict'
+                    ? 'Keep printed lines and word positions.'
+                    : 'Wrap words as text size changes.'}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+
+        <p className="mt-2 mb-1 text-sm text-ui-muted">
+          Applies to supported readers.
+        </p>
+      </fieldset>
+
+      <Button
+        disabled={save.isPending}
+        onClick={() => save.mutate({ edition, layout })}
+      >
         Save
       </Button>
 

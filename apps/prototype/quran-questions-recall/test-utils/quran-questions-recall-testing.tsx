@@ -44,7 +44,10 @@ export function renderQuranQuestionsRecallPage(
       <App
         auth={{
           ...(edition && {
-            reading: { load: async () => edition, save: async () => {} },
+            reading: {
+              load: async () => ({ edition, layout: 'strict' }),
+              save: async () => {},
+            },
           }),
           observeSession(listener) {
             listener({
