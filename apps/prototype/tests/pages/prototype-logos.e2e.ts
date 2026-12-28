@@ -158,6 +158,30 @@ test('keeps the homepage logo beside the Explorer, planner, library and coverage
   }
 })
 
+test('Vocabulary, Search and Surahs keep the tracker logo and menu on one row at 320px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto('./')
+  const tracker = page.getByRole('link', { name: 'Quran Vocabulary Tracker' })
+  const source = await getLogoSource(tracker)
+  const reader = await tracker.evaluate((link: HTMLAnchorElement) => link.href)
+
+  for (const path of ['library/', 'search/', 'surahs/']) {
+    await page.goto(new URL(path, reader).href)
+    const header = page.getByRole('banner')
+
+    await expect(header).toBeVisible()
+    expect(await getLogoSource(header), path).toBe(source)
+    await expectOnLogoRow(header, 'Page menu')
+    await expect(
+      header.getByRole('button', { name: 'Page menu' }),
+    ).toBeInViewport({
+      ratio: 1,
+    })
+  }
+})
+
 test('Mushaf Reader and Quran Vocabulary Tracker show their logo beside Close only while controls are open at 320px', async ({
   page,
 }) => {

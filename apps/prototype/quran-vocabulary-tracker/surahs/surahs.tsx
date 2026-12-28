@@ -1,5 +1,5 @@
 import { vocabularyTypeClassName } from '../vocabulary-type'
-import { PrototypeTitleRow } from '../../src/app/prototype-layout'
+import { BackToReaderHeader } from '../study-navigation'
 import {
   ChapterBrowser,
   ChapterRequestStatus,
@@ -10,7 +10,7 @@ import { useReadingEdition } from '../../src/app/reading-settings'
 import { vocabularyReaderPath } from '../paths'
 import { useChapters } from '@prototype/src/features/quran/use-chapters'
 import { prototypeShellClassName } from '../../src/app/prototype-shell'
-import { AccountLink, Input } from '@scratch-pages/ui'
+import { Input } from '@scratch-pages/ui'
 import { useId, useState } from 'react'
 
 function normalizeSearch(value: string) {
@@ -21,19 +21,15 @@ export default function Surahs() {
   const chapters = useChapters()
 
   return (
-    <main
+    <div
       className={`${prototypeShellClassName} ${vocabularyTypeClassName} mx-auto max-w-2xl px-4 py-8 text-ui-foreground`}
     >
-      <div className="mb-4">
-        <PrototypeTitleRow>
-          <AccountLink href={vocabularyReaderPath} variant="outline">
-            Back to reader
-          </AccountLink>
-        </PrototypeTitleRow>
-      </div>
+      <BackToReaderHeader />
 
-      <ChapterIndex {...chapters} />
-    </main>
+      <main className="mt-4">
+        <ChapterIndex {...chapters} />
+      </main>
+    </div>
   )
 }
 

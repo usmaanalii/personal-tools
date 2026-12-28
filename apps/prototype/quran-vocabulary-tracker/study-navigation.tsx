@@ -1,5 +1,7 @@
-import { Icon } from '@scratch-pages/ui'
+import { AccountLink, Icon } from '@scratch-pages/ui'
 import type { ReactNode } from 'react'
+import { PrototypeTitleRow } from '../src/app/prototype-layout'
+import { PrototypeLogo } from '../src/app/prototype-logo'
 import { vocabularyLibraryPath, vocabularyReaderPath } from './paths'
 
 const destinations = [
@@ -10,11 +12,27 @@ const destinations = [
 
 type Destination = (typeof destinations)[number]['title']
 
+export function BackToReaderHeader() {
+  return (
+    <header>
+      <PrototypeTitleRow>
+        <div className="flex items-center gap-2">
+          <PrototypeLogo name="vocabulary" className="size-7 shrink-0" />
+
+          <AccountLink href={vocabularyReaderPath} variant="outline">
+            Back to reader
+          </AccountLink>
+        </div>
+      </PrototypeTitleRow>
+    </header>
+  )
+}
+
 export function StudyHeader({ children }: { readonly children: ReactNode }) {
   return (
-    <header className="flex min-h-13 shrink-0 flex-wrap items-center justify-between gap-x-3 border-b border-ui-border px-4 pt-[env(safe-area-inset-top)]">
-      <span className="flex items-center gap-2 font-semibold">
-        <Icon name="read" />
+    <header className="flex min-h-13 shrink-0 items-center justify-between gap-x-3 border-b border-ui-border px-4 pt-[env(safe-area-inset-top)]">
+      <span className="flex items-center gap-2 font-semibold max-[23rem]:text-sm">
+        <PrototypeLogo name="vocabulary" className="size-7 shrink-0" />
         Quran Vocabulary Tracker
       </span>
 

@@ -1,5 +1,5 @@
 import { vocabularyTypeClassName } from '../vocabulary-type'
-import { PrototypePageMenu } from '../../src/app/prototype-layout'
+import { BackToReaderHeader } from '../study-navigation'
 import { SearchPanel } from '@prototype/src/features/quran/search/search-panel'
 import { getLibraryOrigin } from '../library/library-origin'
 import { useReadingEdition } from '../../src/app/reading-settings'
@@ -21,27 +21,23 @@ export function SearchPage({
   readonly children: ReactNode
 }) {
   return (
-    <main
+    <div
       className={`${prototypeShellClassName} ${vocabularyTypeClassName} mx-auto min-h-dvh max-w-2xl bg-ui-background px-4 py-8 text-ui-foreground sm:px-6`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <AccountLink href={vocabularyReaderPath} variant="outline">
-          Back to reader
-        </AccountLink>
+      <BackToReaderHeader />
 
-        <PrototypePageMenu />
-      </div>
+      <main>
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="mt-6 mb-4 font-ui-heading text-3xl font-bold"
+        >
+          Search Quran
+        </h1>
 
-      <h1
-        ref={heading}
-        tabIndex={-1}
-        className="mt-6 mb-4 font-ui-heading text-3xl font-bold"
-      >
-        Search Quran
-      </h1>
-
-      {children}
-    </main>
+        {children}
+      </main>
+    </div>
   )
 }
 
