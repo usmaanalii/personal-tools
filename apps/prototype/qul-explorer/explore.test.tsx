@@ -41,6 +41,36 @@ function openExplorer() {
   return userEvent.setup()
 }
 
+it('hides both bars on a background click and restores them with Enter', async () => {
+  const user = openExplorer()
+  const hide = await screen.findByRole('button', { name: 'Hide page controls' })
+
+  await user.click(hide)
+
+  expect(screen.queryByRole('button', { name: 'Next page' })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Resources' })).toBeNull()
+  expect(
+    screen.getByRole('button', { name: 'Show page controls' }),
+  ).toHaveFocus()
+
+  await user.keyboard('{Enter}')
+
+  expect(screen.getByRole('button', { name: 'Next page' })).toBeVisible()
+  expect(screen.getByRole('region', { name: 'Resources' })).toBeVisible()
+})
+
+it('shows the meaning when a word is tapped with both bars hidden', async () => {
+  const user = openExplorer()
+  await user.click(
+    await screen.findByRole('button', { name: 'Hide page controls' }),
+  )
+
+  await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+
+  expect(await screen.findByText('In the name')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Next page' })).toBeVisible()
+})
+
 it('labels installed Arabic titles in All sources and explains how to open them', async () => {
   const user = openExplorer()
   server.use(libraryIndex(251))

@@ -40,6 +40,7 @@ export default function QulExplorer() {
 }
 
 function Reader() {
+  const [controlsOpen, setControlsOpen] = useState(true)
   const [page, setPage] = useState(() => {
     const requested = Number(new URL(location.href).searchParams.get('page'))
 
@@ -84,9 +85,12 @@ function Reader() {
 
   return (
     <main
-      className={`${prototypeShellClassName} flex min-h-dvh flex-col items-center bg-ui-background text-ui-foreground font-ui-body`}
+      className={`${prototypeShellClassName} flex min-h-dvh flex-col items-center bg-ui-background text-ui-foreground font-ui-body portrait:h-dvh [@media(min-height:36rem)]:h-dvh`}
     >
-      <header className="flex w-full max-w-2xl items-center justify-between px-3 py-1">
+      <header
+        hidden={!controlsOpen}
+        className="w-full max-w-2xl items-center justify-between px-3 py-1 not-[[hidden]]:flex"
+      >
         <h1 className="m-0 flex items-center gap-1.5 font-ui-heading text-base sm:gap-2">
           <PrototypeLogo
             name="qul"
@@ -119,21 +123,35 @@ function Reader() {
         <PrototypePageMenu />
       </header>
 
-      <div className="flex w-full flex-1 items-center justify-center [--mushaf-available-height:calc(100dvh-12rem)] [@media(min-height:36rem)]:[&>div]:max-w-[calc((100dvh-12rem)*100/183)]">
+      <div className="flex w-full flex-1 items-center justify-center overflow-clip [--mushaf-available-height:100cqh] portrait:[container-type:size] [@media(min-height:36rem)]:[container-type:size] [@media(min-height:36rem)]:landscape:[&>div]:max-w-(--mushaf-width-limit)">
         <MushafPage
           number={page}
           source={source}
           highlightedAyah={word ? undefined : destination}
           onPageSwipe={goTo}
           highlightedWords={word ? [playing ?? word.ref] : undefined}
-          onWordActivate={(next) =>
-            next.ref === word?.ref ? closeSelection() : setWord(next)
-          }
+          onWordActivate={(next) => {
+            if (controlsOpen && next.ref === word?.ref) return closeSelection()
+
+            setControlsOpen(true)
+            setWord(next)
+          }}
           arrowKeyNavigation
-        />
+        >
+          <button
+            type="button"
+            aria-expanded={controlsOpen}
+            aria-label={
+              controlsOpen ? 'Hide page controls' : 'Show page controls'
+            }
+            className="absolute inset-0 w-full cursor-pointer border-0 bg-transparent before:absolute before:top-1/2 before:left-1/2 before:h-dvh before:w-screen before:-translate-1/2 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ui-focus"
+            onClick={() => setControlsOpen(!controlsOpen)}
+          />
+        </MushafPage>
       </div>
 
       <section
+        hidden={!controlsOpen}
         {...swipe}
         aria-label="Resources"
         className="sticky bottom-0 z-10 w-full max-w-2xl touch-pan-x rounded-t-2xl border border-solid border-ui-border bg-ui-surface px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-ui-card"
