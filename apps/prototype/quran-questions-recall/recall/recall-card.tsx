@@ -62,7 +62,9 @@ export function RecallCard({
   const [revealed, setRevealed] = useState(false)
   const location = getRecallLocation(current, mode)
   const missingWord = mode === 'missing-word'
-  const imported = current.capture_details?.comparison?.entry
+  const imported =
+    current.capture_details?.comparison?.entry ??
+    current.capture_details?.explanation?.entry
   const recall =
     imported?.answer === current.answer ? imported.recall : undefined
   const instruction = missingWord

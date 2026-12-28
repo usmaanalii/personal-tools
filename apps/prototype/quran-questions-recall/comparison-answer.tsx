@@ -1,4 +1,7 @@
-import type { SavedComparison } from '../src/features/study/qaf-comparison'
+import type {
+  SavedComparison,
+  SavedExplanation,
+} from '../src/features/study/qaf-comparison'
 import type { StudyQuestion } from '../src/features/study/study-question-client'
 import { Button } from '@scratch-pages/ui'
 import { type ComponentProps, type ReactNode, type Ref, useState } from 'react'
@@ -45,7 +48,7 @@ export function ComparisonPreview({
   comparison,
   heading,
 }: {
-  readonly comparison: SavedComparison
+  readonly comparison: SavedComparison | SavedExplanation
   readonly heading: Ref<HTMLHeadingElement>
 }) {
   return (
@@ -67,7 +70,7 @@ export function ComparisonAnswer({
   support,
   onUpdate,
 }: {
-  readonly comparison: SavedComparison
+  readonly comparison: SavedComparison | SavedExplanation
   readonly support?: ComponentProps<typeof StudyAnswerSources>['support']
   readonly reader?: {
     readonly answer: StudyQuestion['answer']
@@ -77,7 +80,7 @@ export function ComparisonAnswer({
   }
   readonly onUpdate?: ComponentProps<typeof StudyAnswerSources>['onUpdate']
 }) {
-  const { entry, matches, original } = comparison
+  const { entry, original } = comparison
   const [status, setStatus] = useState<'idle' | 'saving' | 'failed'>('idle')
   const checked = support?.checked_comparison_sources ?? []
   const memoryCue = reader && support?.memory_cue
@@ -101,47 +104,79 @@ export function ComparisonAnswer({
     }
   }
 
-  const [first, ...remaining] = matches.map((pair, index) => (
-    <div
-      key={JSON.stringify(entry.data.differences[index])}
-      className={reader ? 'space-y-1' : 'border-s-2 border-ui-border ps-3'}
-    >
-      <h3 dir="auto" className={reader ? 'm-0 font-semibold' : 'font-semibold'}>
-        {entry.data.differences[index]?.label}
-      </h3>
+  const [first, ...remaining] =
+    'spans' in comparison
+      ? comparison.spans.map((span) => (
+          <div key={span.start}>
+            <h3 className="font-semibold capitalize">
+              {
+                {
+                  wording: 'Wording',
+                  commentary: 'Commentary',
+                  mnemonic: 'Mnemonic',
+                }[comparison.entry.data.basis]
+              }
+            </h3>
 
-      {reader
-        ? reader.renderExcerpts(pair)
-        : (['left', 'right'] as const).map((side) => (
-            <div key={side} className="py-1">
-              <div className="flex flex-wrap gap-x-2 text-sm">
-                <bdi dir="ltr">{entry.data[side]}</bdi>
+            <bdi dir="ltr">
+              {comparison.entry.data.ref} ·{' '}
+              {describeStudyLocation({
+                page: span.page,
+                occurrence: Number(span.start.split(':')[2]),
+              })}
+            </bdi>
 
-                {pair[side] && (
-                  <span>
-                    {describeStudyLocation({
-                      page: pair[side].page,
-                      occurrence: Number(pair[side].start.split(':')[2]),
-                    })}
-                  </span>
-                )}
-              </div>
+            <p lang="ar" dir="rtl" className="text-xl leading-loose">
+              {span.text}
+            </p>
+          </div>
+        ))
+      : comparison.matches.map((pair, index) => (
+          <div
+            key={JSON.stringify(comparison.entry.data.differences[index])}
+            className={
+              reader ? 'space-y-1' : 'border-s-2 border-ui-border ps-3'
+            }
+          >
+            <h3
+              dir="auto"
+              className={reader ? 'm-0 font-semibold' : 'font-semibold'}
+            >
+              {comparison.entry.data.differences[index]?.label}
+            </h3>
 
-              {pair[side] ? (
-                <p lang="ar" dir="rtl" className="text-xl leading-loose">
-                  {pair[side].text}
-                </p>
-              ) : (
-                <p>Absent</p>
-              )}
-            </div>
-          ))}
-    </div>
-  ))
+            {reader
+              ? reader.renderExcerpts(pair)
+              : (['left', 'right'] as const).map((side) => (
+                  <div key={side} className="py-1">
+                    <div className="flex flex-wrap gap-x-2 text-sm">
+                      <bdi dir="ltr">{comparison.entry.data[side]}</bdi>
+
+                      {pair[side] && (
+                        <span>
+                          {describeStudyLocation({
+                            page: pair[side].page,
+                            occurrence: Number(pair[side].start.split(':')[2]),
+                          })}
+                        </span>
+                      )}
+                    </div>
+
+                    {pair[side] ? (
+                      <p lang="ar" dir="rtl" className="text-xl leading-loose">
+                        {pair[side].text}
+                      </p>
+                    ) : (
+                      <p>Absent</p>
+                    )}
+                  </div>
+                ))}
+          </div>
+        ))
 
   return (
     <section
-      aria-label="Comparison"
+      aria-label={'spans' in comparison ? 'Explanation' : 'Comparison'}
       className="min-w-0 space-y-2 wrap-anywhere"
     >
       {entry.details.filter(isQualification).map((detail) => (
@@ -161,7 +196,9 @@ export function ComparisonAnswer({
 
       {remaining.length > 0 && (
         <details className="space-y-2">
-          <summary className={disclosure}>More differences</summary>
+          <summary className={disclosure}>
+            {'spans' in comparison ? 'Other occurrences' : 'More differences'}
+          </summary>
 
           {remaining}
         </details>

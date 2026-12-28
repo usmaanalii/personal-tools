@@ -2,6 +2,14 @@
 
 **Accepted on 24 December 2026.** Usmaan chose Recall in Place as the primary Mushaf study flow, with Page Notes and Study Spread available alongside it. [Round 2 owner decision](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-study-library-experience--docs&viewMode=docs#decision-33069d9e-e991-4f23-af93-9e3ef33c79a2).
 
+## One at a time · 28 December 2026
+
+For [#261](https://github.com/usmaanalii/personal-tools/issues/261), the **One At A Time** story pairs the existing 2:58 comparison with a synthetic commentary. The single prompt in **Reading Comparison** becomes two choices. A tick and the active word numbers identify the selected question. An outline marks its covered words on the printed lines. The phone sheet keeps **Study** beside the reading and reveal actions at 320 px. On desktop the choices sit beside the page.
+
+Compare the [covered page](../../screenshots/one-at-a-time.png), [order reveal](../../screenshots/order-reveal.png) and [explanation reveal](../../screenshots/explanation-reveal.png). In local Chromium at 320 × 568, 390 × 844 and 1440 × 900, the first printed page and first dialog frame each had seven missing words. Glyph positions relative to the page stayed fixed in both directions. Keyboard navigation and the accessibility tree were checked. Spoken output still needs a screen reader.
+
+The story leaves ratings unsaved. In the built reader with simulated sign-in and question storage, each run added one local review for the selected ID. The second entry into 2:58, through 7:161, also needs the explanation masks before showing the page.
+
 ## Direct recall · 28 December 2026
 
 For [#260](https://github.com/usmaanalii/personal-tools/issues/260), the **Reading Comparison** story adds **Recall 2:58** beside **Compare 2:58**. The learner can start with the prompt before opening any study material. As in Recall in Place, the covered glyphs keep their space. The direct answer can also occur outside the saved excerpt, as it does on page 9 in the sample. The reader covers that phrase in both linked aayahs.

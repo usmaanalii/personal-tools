@@ -4,7 +4,11 @@ import { formatPassage } from '@prototype/src/features/study/study-passages'
 import type { RecallMode } from './session-storage'
 
 export function getRecallLocation(question: StudyQuestion, mode: RecallMode) {
-  if (question.capture_details?.comparison) return undefined
+  if (
+    question.capture_details?.comparison ||
+    question.capture_details?.explanation
+  )
+    return undefined
 
   const { page, edition, surah, aayah, word, passages } = question
   const needsWord = mode === 'missing-word'

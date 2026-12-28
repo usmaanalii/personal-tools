@@ -1,6 +1,9 @@
 import { Button, Input } from '@scratch-pages/ui'
-import type { SavedComparison } from '../src/features/study/qaf-comparison'
-import { verifyComparison } from './verify-comparison'
+import type {
+  SavedComparison,
+  SavedExplanation,
+} from '../src/features/study/qaf-comparison'
+import { verifyComparison, verifyExplanation } from './verify-comparison'
 import { ComparisonPreview } from './comparison-answer'
 import { useReadingEdition } from '../src/app/reading-settings'
 import { useEffect, useRef, useState } from 'react'
@@ -36,7 +39,7 @@ const textareaClass =
 
 type VerifiedCapture = {
   readonly id: string
-  readonly comparison: SavedComparison
+  readonly verified: SavedComparison | SavedExplanation
   readonly passages: NonNullable<QuestionContent['passages']>
 }
 
@@ -144,6 +147,16 @@ export function StudyImportForm({
       }
 
       const entry = parsed.data
+      if (entry.version === 2 && entry.type === 'explanation') {
+        const [id, { spans, passages }] = await Promise.all([
+          getImportId(entry),
+          verifyExplanation(entry, edition, controller.signal),
+        ])
+        controller.signal.throwIfAborted()
+        setPreview({ id, verified: { original: raw, entry, spans }, passages })
+        return
+      }
+
       if (entry.version === 2) {
         const [id, { matches, passages }] = await Promise.all([
           getImportId(entry),
@@ -152,7 +165,7 @@ export function StudyImportForm({
         controller.signal.throwIfAborted()
         setPreview({
           id,
-          comparison: { original: raw, entry, matches },
+          verified: { original: raw, entry, matches },
           passages,
         })
         return
@@ -213,16 +226,20 @@ export function StudyImportForm({
   }
 
   function save(fields: FormData, capture: Preview) {
-    if ('comparison' in capture) {
-      const { comparison, passages, id } = capture
-      const { question, answer } = comparison.entry
+    if ('verified' in capture) {
+      const { verified, passages, id } = capture
+      const { question, answer } = verified.entry
+      const details =
+        'spans' in verified
+          ? { explanation: verified }
+          : { comparison: verified }
 
       void onSave(
         {
           question,
           answer,
           passages,
-          capture_details: { summary: '', qaf_works: [], comparison },
+          capture_details: { summary: '', qaf_works: [], ...details },
         },
         id,
       )
@@ -312,8 +329,8 @@ export function StudyImportForm({
         <label htmlFor="study-import-json">Capture JSON</label>
 
         <p id="study-import-hint" className="my-0 text-sm">
-          Paste one version 1 answer or a version 2 comparison. For conversation
-          files, use Import Qaf chats.
+          Paste one version 1 answer or a version 2 comparison or explanation.
+          For conversation files, use Import Qaf chats.
         </p>
 
         <textarea
@@ -363,9 +380,9 @@ export function StudyImportForm({
             Answer preview
           </h2>
 
-          {'comparison' in preview ? (
+          {'verified' in preview ? (
             <ComparisonPreview
-              comparison={preview.comparison}
+              comparison={preview.verified}
               heading={comparisonHeading}
             />
           ) : (

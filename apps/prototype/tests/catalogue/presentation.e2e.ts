@@ -306,3 +306,31 @@ test('scrolls the audit table sideways by keyboard at 320 CSS pixels', async ({
     .poll(() => table.evaluate((element) => element.scrollLeft))
     .toBeGreaterThan(0)
 })
+
+test('keeps independent recall prompts and Study in view and restores keyboard focus on a narrow phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto(
+    'iframe.html?id=quran-questions-recall--one-at-a-time&viewMode=story',
+  )
+  const cue = page.getByRole('button', { name: 'Recall 2:58' })
+
+  await expect(cue).toBeVisible()
+  await cue.press('Enter')
+  const dialog = page.getByRole('dialog')
+  const prompt = dialog.getByRole('button', {
+    name: 'How does the command to eat begin?',
+  })
+
+  await expect(prompt).toBeInViewport({ ratio: 1 })
+  await expect(dialog.getByRole('button', { name: 'Study' })).toBeInViewport({
+    ratio: 1,
+  })
+  await prompt.press('Enter')
+  await dialog.getByRole('button', { name: 'Reveal answer' }).press('Enter')
+
+  await expect(dialog.getByRole('button', { name: 'Try again' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(cue).toBeFocused()
+})

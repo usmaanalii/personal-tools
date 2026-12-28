@@ -329,7 +329,7 @@ function AccountStudy({
       <StudyReader
         questions={questions}
         accountId={accountId}
-        visible={!directView && !library}
+        visible={!directView && !library && Boolean(questions || loadFailed)}
         mushaf={mushaf}
         editor={editor}
       />

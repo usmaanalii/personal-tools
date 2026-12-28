@@ -1,13 +1,16 @@
 import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { getChapters } from '../src/features/quran/quran-api'
-import type { Comparison } from '../src/features/study/qaf-comparison'
+import type {
+  Comparison,
+  Explanation,
+} from '../src/features/study/qaf-comparison'
 import {
   getAayahReference,
   getPassagePages,
 } from '../src/features/study/study-mushaf-location'
 import { confirmPassages } from '../src/features/study/study-passages'
 
-function normalizeExcerpt(text: string) {
+export function normalizeExcerpt(text: string) {
   return text
     .replace(/[۞۩ۥۦ]/gu, '')
     .replaceAll('ٱ', 'ا')
@@ -84,6 +87,10 @@ export function matchExcerpt(
   if (!span)
     throw new Error(`${field} · Use consecutive whole words from this aayah.`)
 
+  return describeSpan(span)
+}
+
+function describeSpan(span: Passage['words']) {
   const first = span[0]
   const last = span.at(-1)
 
@@ -95,6 +102,35 @@ export function matchExcerpt(
     start: first.ref,
     end: last.ref,
   }
+}
+
+export async function verifyExplanation(
+  { data }: Explanation,
+  edition: Parameters<typeof createEditionSource>[0],
+  signal: AbortSignal,
+) {
+  const { passage, words } = await loadPassage(
+    data.ref,
+    createEditionSource(edition),
+    getChapters(signal),
+    signal,
+  )
+  const spans = getExcerptSpans(words, data.phrase).map(describeSpan)
+  const [first] = spans
+
+  if (!first)
+    throw new Error(
+      'data.phrase · Use consecutive whole words from this aayah.',
+    )
+
+  const location = {
+    edition,
+    page: first.page,
+    occurrence:
+      spans.length === 1 ? Number(first.start.split(':')[2]) : undefined,
+  }
+
+  return { spans, passages: [{ ...passage, location }] }
 }
 
 export async function verifyComparison(

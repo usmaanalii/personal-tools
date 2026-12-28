@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import {
   comparisonSchema,
+  explanationSchema,
+  type Explanation,
   type Comparison,
 } from '../src/features/study/qaf-comparison'
 import { getChapters } from '../src/features/quran/quran-api'
@@ -61,6 +63,9 @@ export function parseCapture(value: unknown) {
   if ('conversations' in value)
     throw new Error('conversations · Use Import Qaf chats.')
 
+  if (value.version === 2 && 'type' in value && value.type === 'explanation')
+    return explanationSchema.safeParse(value)
+
   if (value.version === 2) return comparisonSchema.safeParse(value)
 
   if ('type' in value) throw new Error('type · Use version 2 for a comparison.')
@@ -98,7 +103,11 @@ List visual blocks in reading order. Use table (label, columns, rows), diagram (
 ${captureSample}`
 
 export async function getImportId(
-  entry: ImportEntry | Comparison | readonly ['Qaf', string, string],
+  entry:
+    | ImportEntry
+    | Comparison
+    | Explanation
+    | readonly ['Qaf', string, string],
 ) {
   const digest = await crypto.subtle.digest(
     'SHA-256',

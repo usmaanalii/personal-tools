@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "type": "explanation",
+  "question": "Which connector introduces the command to eat?",
+  "answer": "The command begins with fa.",
+  "recall": {
+    "prompt": "How does the command to eat begin?",
+    "reveal": "فَكُلُواْ"
+  },
+  "data": { "ref": "2:58", "phrase": "فكلوا", "basis": "commentary" },
+  "details": [
+    {
+      "title": "Connector",
+      "text": "Notice the initial letter.",
+      "sourceNumbers": [1]
+    }
+  ],
+  "sources": [{ "label": "Example commentary", "locator": "Note 6" }],
+  "qafWorks": []
+}

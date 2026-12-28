@@ -17,7 +17,6 @@ import { createEditionSource } from '@prototype/src/features/mushaf/edition-sour
 import {
   defaultQulEdition,
   type MushafPageAssets,
-  type WordReference,
 } from '@prototype/src/features/mushaf/mushaf-source'
 import { getQulPassagePage } from '@prototype/src/features/mushaf/qul-passage-page'
 import { getMatchingWords } from '../study-comparison-text'
@@ -93,6 +92,7 @@ function Excerpts({
 }
 
 export function ReadingComparison(props: {
+  readonly questions?: readonly StudyQuestion[]
   readonly comparison: SavedComparison
   readonly onRecalled: (sessionId: string) => void
   readonly question: Pick<
@@ -156,6 +156,7 @@ function ComparisonPanel({
   activePassage,
   comparison,
   question,
+  questions,
   origin,
   page,
   source,
@@ -176,7 +177,9 @@ function ComparisonPanel({
   const [revealed, setRevealed] = useState(false)
   const [sessionId] = useState(() => crypto.randomUUID())
   const [saveFailed, setSaveFailed] = useState(false)
-  const [targets, setTargets] = useState<readonly WordReference[] | null>()
+  const [targets, setTargets] = useState<Awaited<
+    ReturnType<typeof getRecallTargets>
+  > | null>()
 
   useEffect(() => {
     if (!recalling) return
@@ -187,6 +190,7 @@ function ComparisonPanel({
       comparison,
       question.passages,
       source ?? createEditionSource(defaultQulEdition),
+      questions,
     )
       .then((refs) => {
         if (!controller.signal.aborted) setTargets(refs)
@@ -196,7 +200,7 @@ function ComparisonPanel({
       })
 
     return () => controller.abort()
-  }, [recalling, comparison, question.passages, source])
+  }, [recalling, comparison, question.passages, questions, source])
 
   useEffect(() => () => request.current?.abort(), [])
 
@@ -264,10 +268,12 @@ function ComparisonPanel({
             source={source}
             number={number}
             onPageReady={setPrinted}
-            concealedWords={targets?.filter(
-              (ref) => !revealed || getAayahReference(ref) !== selected,
-            )}
-            highlightedWords={targets ?? highlighted.map(({ ref }) => ref)}
+            concealedWords={targets?.refs
+              .filter((ref) => !revealed || getAayahReference(ref) !== selected)
+              .concat(targets.pending)}
+            highlightedWords={
+              targets?.refs ?? highlighted.map(({ ref }) => ref)
+            }
           />
         )}
       </div>
@@ -323,7 +329,7 @@ function ComparisonPanel({
                 aria-live="polite"
                 className="m-0 text-xl font-semibold"
               >
-                {revealed
+                {revealed && !targets.blocked
                   ? comparison.entry.recall.reveal
                   : comparison.entry.recall.prompt}
               </DialogTitle>
@@ -339,7 +345,14 @@ function ComparisonPanel({
                   {revealed ? 'Try again' : 'Reveal answer'}
                 </Button>
 
-                {revealed && (
+                {revealed && targets.blocked && (
+                  <p role="status">
+                    This answer would reveal another question. Shared words stay
+                    covered.
+                  </p>
+                )}
+
+                {revealed && !targets.blocked && (
                   <DialogClose asChild>
                     <Button
                       onClick={(event) => {

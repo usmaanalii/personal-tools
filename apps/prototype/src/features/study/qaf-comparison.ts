@@ -28,55 +28,82 @@ const difference = z
     'Provide at least one excerpt.',
   )
 
-export const comparisonSchema = z
-  .strictObject({
-    version: z.literal(2),
-    type: z.literal('comparison', {
-      error: 'Use comparison for a version 2 answer.',
+const comparisonFields = z.strictObject({
+  version: z.literal(2),
+  type: z.literal('comparison', {
+    error: 'Use comparison or explanation for a version 2 answer.',
+  }),
+  question: line(280),
+  answer: line(140),
+  recall: z.strictObject({ prompt: line(100), reveal: line(140) }),
+  data: z
+    .strictObject({
+      left: reference,
+      right: reference,
+      differences: z
+        .array(difference)
+        .min(1)
+        .refine(distinct, 'Remove duplicate differences.'),
+    })
+    .refine((data) => data.left !== data.right, {
+      path: ['right'],
+      message: 'Choose two different aayahs.',
     }),
-    question: line(280),
-    answer: line(140),
-    recall: z.strictObject({ prompt: line(100), reveal: line(140) }),
-    data: z
-      .strictObject({
-        left: reference,
-        right: reference,
-        differences: z
-          .array(difference)
-          .min(1)
-          .refine(distinct, 'Remove duplicate differences.'),
-      })
-      .refine((data) => data.left !== data.right, {
-        path: ['right'],
-        message: 'Choose two different aayahs.',
-      }),
-    details: z.array(
-      z.strictObject({
-        title: text,
-        text: text.max(600),
-        sourceNumbers: z
-          .array(z.int().positive())
-          .refine(distinct, 'Remove duplicate numbers.'),
-      }),
-    ),
-    sources: z
-      .array(z.strictObject({ label: text, locator: text }))
-      .refine(distinct, 'Remove duplicate citations.'),
-    qafWorks: z.array(text).refine(distinct, 'Remove duplicate works.'),
-  })
-  .superRefine(({ details, sources }, context) => {
-    details.forEach(({ sourceNumbers }, index) => {
-      sourceNumbers.forEach((number, position) => {
-        if (number <= sources.length) return
+  details: z.array(
+    z.strictObject({
+      title: text,
+      text: text.max(600),
+      sourceNumbers: z
+        .array(z.int().positive())
+        .refine(distinct, 'Remove duplicate numbers.'),
+    }),
+  ),
+  sources: z
+    .array(z.strictObject({ label: text, locator: text }))
+    .refine(distinct, 'Remove duplicate citations.'),
+  qafWorks: z.array(text).refine(distinct, 'Remove duplicate works.'),
+})
 
-        context.addIssue({
-          code: 'custom',
-          path: ['details', index, 'sourceNumbers', position],
-          message: `Source ${number} is missing.`,
-        })
+function checkSources(
+  {
+    details,
+    sources,
+  }: Pick<z.infer<typeof comparisonFields>, 'details' | 'sources'>,
+  context: z.RefinementCtx,
+) {
+  details.forEach(({ sourceNumbers }, index) => {
+    sourceNumbers.forEach((number, position) => {
+      if (number <= sources.length) return
+
+      context.addIssue({
+        code: 'custom',
+        path: ['details', index, 'sourceNumbers', position],
+        message: `Source ${number} is missing.`,
       })
     })
   })
+}
+
+export const comparisonSchema = comparisonFields.superRefine(checkSources)
+
+export const explanationSchema = comparisonFields
+  .extend({
+    type: z.literal('explanation'),
+    data: z.strictObject({
+      ref: reference,
+      phrase: text,
+      basis: z.enum(['wording', 'commentary', 'mnemonic']),
+    }),
+  })
+  .superRefine(checkSources)
+  .refine(
+    ({ data, details }) =>
+      data.basis !== 'commentary' ||
+      details.some((detail) => detail.sourceNumbers.length > 0),
+    { path: ['details'], message: 'Cite a source in a commentary detail.' },
+  )
+
+export type Explanation = z.infer<typeof explanationSchema>
 
 export type Comparison = z.infer<typeof comparisonSchema>
 
@@ -96,3 +123,11 @@ export const savedComparisonSchema = z.object({
 })
 
 export type SavedComparison = z.infer<typeof savedComparisonSchema>
+
+export const savedExplanationSchema = z.object({
+  original: z.string(),
+  entry: explanationSchema,
+  spans: z.array(excerpt.unwrap()).min(1),
+})
+
+export type SavedExplanation = z.infer<typeof savedExplanationSchema>

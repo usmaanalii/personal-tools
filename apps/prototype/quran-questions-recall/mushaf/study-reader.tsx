@@ -3,11 +3,9 @@ import { useState } from 'react'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import { getAayahReference } from '@prototype/src/features/study/study-mushaf-location'
 import { ReadingComparison } from './reading-comparison'
+import { ProtectedPage, getPageExplanations } from './protected-page'
 import { difficultyKey, saveStudyReview } from '../study-review-schedule'
-import {
-  MushafPage,
-  type MushafWordActivation,
-} from '@prototype/src/features/mushaf/mushaf-page'
+import type { MushafWordActivation } from '@prototype/src/features/mushaf/mushaf-page'
 import { pageCount } from '@prototype/src/features/mushaf/mushaf-pages'
 import type { useQuestionDraft } from '../questions/use-question-draft'
 import { StudyMistakes, type MistakeDraft } from '../study-mistakes'
@@ -61,6 +59,12 @@ export function StudyReader({
   const visibleAayahs = new Set(
     mushaf.visibleWords.map(({ ref }) => getAayahReference(ref)),
   )
+  const explanations = getPageExplanations(questions, shownEdition, shownPage)
+
+  function rate(questionId: string, sessionId: string) {
+    saveStudyReview(accountId, questionId, sessionId, 'recalled', new Date())
+    localStorage.removeItem(difficultyKey(accountId, questionId))
+  }
 
   function captureWord(word: MushafWordActivation) {
     if (saving || mistake || (draft && saveFailed)) return
@@ -193,22 +197,18 @@ export function StudyReader({
           const { left, right } = comparison.entry.data
 
           return [left, right]
-            .filter((reference) => visibleAayahs.has(reference))
+            .filter(
+              (reference) =>
+                visibleAayahs.has(reference) &&
+                !explanations.includes(reference),
+            )
             .map((origin) => (
               <ReadingComparison
                 key={`${question.id}:${origin}`}
                 question={question}
+                questions={questions}
                 comparison={comparison}
-                onRecalled={(sessionId) => {
-                  saveStudyReview(
-                    accountId,
-                    question.id,
-                    sessionId,
-                    'recalled',
-                    new Date(),
-                  )
-                  localStorage.removeItem(difficultyKey(accountId, question.id))
-                }}
+                onRecalled={(sessionId) => rate(question.id, sessionId)}
                 origin={origin}
                 page={shownPage}
                 source={alternate?.source}
@@ -221,7 +221,10 @@ export function StudyReader({
         <p role="status">Select a word to record a mistake.</p>
       )}
 
-      <MushafPage
+      <ProtectedPage
+        key={JSON.stringify([shownPage, shownEdition, explanations])}
+        questions={questions}
+        onRate={rate}
         number={shownPage}
         source={alternate?.source}
         onPageReady={mushaf.onPageReady}

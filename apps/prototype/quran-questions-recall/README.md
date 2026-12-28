@@ -39,6 +39,20 @@ To delete an entry, open it and tap **Remove question**. Tap **Undo removal** be
 
 ![Comparison preview with the two Arabic excerpts and their matched word positions](screenshots/comparison-preview.png)
 
+## Practise one of two questions on 2:58
+
+1. Keep the sample comparison above. Paste the [sample explanation](test-utils/explanation.json) separately. Preview it and check **Commentary**, page 9, word 6. Expand **Connector** and **Sources and works** to see the cited note. Save and choose **Keep both** when the library finds the related comparison.
+2. Reload **Library** and open the explanation. Check the phrase فَكُلُواْ and its citation. Open **Reader** on QUL 1405H page 9 and tap **Recall 2:58**. Both answers start covered. A tick marks the selected prompt and an outline marks its words.
+3. Choose the order prompt and tap **Reveal answer**. Words 10–15 appear while word 6 stays covered. Choose the other prompt. The order disappears before you reveal word 6. Try the prompts in reverse order too.
+4. Tap **Recalled** to rate only the selected question. Reopen **Recall 2:58**. Both answers stay covered. **Read phrase** uncovers one occurrence for reading. **Study** opens the selected answer and its evidence. Neither action records a review.
+
+If two questions share words, those words stay covered. When the short answer would give the other one away, the reader explains why it cannot show the answer. Open the saved question in **Library** to review the full text.
+
+![Preview of the synthetic commentary and its matched word](screenshots/explanation-preview.png)
+![The explanation selected with both answers covered](screenshots/one-at-a-time.png)
+![Only the order revealed, with word six covered](screenshots/order-reveal.png)
+![Only word six revealed, with the order covered](screenshots/explanation-reveal.png)
+
 ## Read a comparison beside the Mushaf
 
 1. Save the sample above. In QUL 1405H, open page 9 or 171 in **Reader**. Tap **Compare 2:58** or **Compare 7:161** above the printed page. If your questions fail to load, tap **Retry questions**.

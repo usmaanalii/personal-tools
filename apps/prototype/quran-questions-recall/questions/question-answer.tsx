@@ -19,6 +19,9 @@ export function QuestionAnswer({
     ComponentProps<typeof StudyAnswerSources>['onUpdate']
   >
 }) {
+  const imported =
+    detail.capture_details?.comparison ?? detail.capture_details?.explanation
+
   return (
     <>
       {detail.answer_support?.quotation && (
@@ -54,17 +57,16 @@ export function QuestionAnswer({
         <StudyVisualAnswer blocks={detail.capture_details.blocks} />
       )}
 
-      {detail.capture_details?.comparison && (
+      {imported && (
         <ComparisonAnswer
           key={detail.id}
-          comparison={detail.capture_details.comparison}
+          comparison={imported}
           support={detail.answer_support}
           onUpdate={onUpdate}
         />
       )}
 
-      {!detail.capture_details?.comparison ||
-      detail.answer_support?.sources.length ? (
+      {!imported || detail.answer_support?.sources.length ? (
         <StudyAnswerSources
           key={`sources-${detail.id}`}
           support={detail.answer_support}
@@ -72,7 +74,7 @@ export function QuestionAnswer({
         />
       ) : null}
 
-      {detail.capture_details && !detail.capture_details.comparison && (
+      {detail.capture_details && !imported && (
         <StudyQafEvidence works={detail.capture_details.qaf_works} />
       )}
 

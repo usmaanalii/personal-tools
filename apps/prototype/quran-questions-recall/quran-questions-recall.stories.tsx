@@ -2,7 +2,12 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import QuranQuestionsRecallPage from './quran-questions-recall-page'
 import { StudyQuestionList } from './study-question-list'
 import { ComparisonAnswer, ComparisonPreview } from './comparison-answer'
-import { buildReadingExample, comparison } from './test-utils/saved-comparison'
+import {
+  buildExplanationExample,
+  buildReadingExample,
+  comparison,
+} from './test-utils/saved-comparison'
+import { ProtectedPage } from './mushaf/protected-page'
 import { ReadingComparison as ComparisonCue } from './mushaf/reading-comparison'
 import { createQulSource } from '../src/features/mushaf/mushaf-pages'
 import { MushafPage } from '../src/features/mushaf/mushaf-page'
@@ -44,6 +49,35 @@ export const ComparisonEvidence: Story = {
       <ComparisonAnswer comparison={comparison} />
     </div>
   ),
+}
+
+export const OneAtATime: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => {
+    const source = createQulSource(import.meta.env.STORYBOOK_QUL_ASSETS)
+    const questions = [buildReadingExample(), buildExplanationExample()].map(
+      (example) => ({
+        ...example,
+        id: crypto.randomUUID(),
+        word: null,
+        edition: null,
+        page: null,
+        surah: null,
+        aayah: null,
+      }),
+    )
+
+    return (
+      <div className="mx-auto box-border max-w-xl p-4 **:box-border">
+        <ProtectedPage
+          questions={questions}
+          number={9}
+          source={source}
+          onRate={() => {}}
+        />
+      </div>
+    )
+  },
 }
 
 export const ReadingComparison: Story = {

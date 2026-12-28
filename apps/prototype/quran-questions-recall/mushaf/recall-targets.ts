@@ -1,18 +1,75 @@
 import { acquirePage } from '@prototype/src/features/mushaf/mushaf-resources'
 import type { MushafSource } from '@prototype/src/features/mushaf/mushaf-source'
-import type { SavedComparison } from '@prototype/src/features/study/qaf-comparison'
+import type {
+  SavedComparison,
+  SavedExplanation,
+} from '@prototype/src/features/study/qaf-comparison'
 import {
   getAayahReference,
   getReferencedWords,
   getStudyPassageWord,
 } from '@prototype/src/features/study/study-mushaf-location'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
-import { getExcerptSpans, matchExcerpt } from '../verify-comparison'
+import {
+  getExcerptSpans,
+  matchExcerpt,
+  normalizeExcerpt,
+} from '../verify-comparison'
+
+export function getExplanationTargets(
+  saved: SavedExplanation,
+  words: Parameters<typeof getExcerptSpans>[0],
+) {
+  const spans = getExcerptSpans(words, saved.entry.data.phrase)
+
+  if (
+    !spans.length ||
+    saved.spans.length !== spans.length ||
+    spans.some((span, index) => {
+      const match = saved.spans[index]
+
+      return (
+        !match ||
+        match.page !== span[0]?.page ||
+        match.start !== span[0]?.ref ||
+        match.end !== span.at(-1)?.ref ||
+        match.text !== span.map((word) => word.text).join(' ')
+      )
+    })
+  )
+    throw new Error('Disputed phrase')
+
+  const refs = [...spans, ...getExcerptSpans(words, saved.entry.recall.reveal)]
+    .flat()
+    .map((word) => word.ref)
+
+  return {
+    refs: [...new Set(refs)],
+    phrase: spans[0]?.map((word) => word.ref) ?? [],
+  }
+}
+
+export function exposesAnswer(
+  text: string,
+  words: readonly { readonly text: string }[],
+  answers: readonly string[],
+) {
+  const normalized = normalizeExcerpt(text).toLowerCase()
+  const terms = normalized.split(/[^\p{L}\p{N}]+/u)
+
+  return (
+    words.some((word) => terms.includes(normalizeExcerpt(word.text))) ||
+    answers.some((answer) =>
+      normalized.includes(normalizeExcerpt(answer).toLowerCase()),
+    )
+  )
+}
 
 export async function getRecallTargets(
   { entry, matches }: SavedComparison,
   passages: StudyQuestion['passages'],
   source: MushafSource,
+  questions?: readonly StudyQuestion[],
 ) {
   async function verifySide(side: 'left' | 'right') {
     const reference = entry.data[side]
@@ -69,7 +126,26 @@ export async function getRecallTargets(
 
       const answer = getExcerptSpans(words, entry.recall.reveal).flat()
 
-      return [...matched, ...answer.map(({ ref }) => ref)]
+      const explanations =
+        questions?.flatMap((question) => {
+          const saved = question.capture_details?.explanation
+
+          return saved?.entry.data.ref === reference ? [saved] : []
+        }) ?? []
+      const pending = explanations.flatMap(
+        (saved) => getExplanationTargets(saved, words).refs,
+      )
+      const blocked = exposesAnswer(
+        entry.recall.reveal,
+        words.filter((word) => pending.includes(word.ref)),
+        explanations.map((saved) => saved.entry.recall.reveal),
+      )
+
+      return {
+        refs: [...matched, ...answer.map(({ ref }) => ref)],
+        pending,
+        blocked,
+      }
     } finally {
       lease.release()
     }
@@ -77,5 +153,9 @@ export async function getRecallTargets(
 
   const targets = await Promise.all([verifySide('left'), verifySide('right')])
 
-  return targets.flat()
+  return {
+    refs: targets.flatMap((side) => side.refs),
+    pending: targets.flatMap((side) => side.pending),
+    blocked: targets.some((side) => side.blocked),
+  }
 }

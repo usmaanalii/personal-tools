@@ -313,8 +313,13 @@ function PageContent({
       : []
   const tabStop =
     words.find(({ ref }) => ref && ref === focusedWord)?.ref ??
-    words.find(({ ref }) => ref && highlightedWords?.includes(ref))?.ref ??
-    words.find(({ ref }) => ref)?.ref ??
+    words.find(
+      ({ ref }) =>
+        ref &&
+        highlightedWords?.includes(ref) &&
+        !concealedWords?.includes(ref),
+    )?.ref ??
+    words.find(({ ref }) => ref && !concealedWords?.includes(ref))?.ref ??
     undefined
 
   return (
@@ -759,7 +764,8 @@ function MushafLineContent({
       return (
         <span
           key={ref}
-          className={`${wordClassName} data-[concealed=true]:rounded-sm data-[concealed=true]:bg-ui-border data-[highlighted=true]:bg-ui-primary data-[highlighted=true]:text-ui-on-primary`}
+          className={`${wordClassName} data-[concealed=true]:rounded-sm data-[concealed=true]:bg-ui-border data-[highlighted=true]:bg-ui-primary data-[highlighted=true]:text-ui-on-primary data-[active-mask=true]:ring-2 data-[active-mask=true]:ring-inset data-[active-mask=true]:ring-ui-primary`}
+          data-active-mask={concealed && highlighted}
           data-concealed={concealed}
           data-highlighted={highlighted && !concealed}
         >

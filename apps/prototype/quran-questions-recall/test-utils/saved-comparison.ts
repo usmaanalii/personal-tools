@@ -1,8 +1,10 @@
 import {
   comparisonSchema,
+  savedExplanationSchema,
   type SavedComparison,
 } from '../../src/features/study/qaf-comparison'
 import sample from './comparison.json'
+import example from './explanation.json'
 import type { StudyQuestion } from '../../src/features/study/study-question-client'
 
 export const comparison: SavedComparison = {
@@ -52,6 +54,30 @@ export function buildReadingExample(details = comparison.entry.details) {
       comparison: { ...comparison, entry: { ...comparison.entry, details } },
       summary: '',
       qaf_works: [],
+    },
+  } satisfies Partial<StudyQuestion>
+}
+
+export function buildExplanationExample() {
+  return {
+    question: example.question,
+    answer: example.answer,
+    passages: [
+      {
+        surah: 2,
+        start: 58,
+        end: 58,
+        location: { edition: 'qul-1405h', page: 9, occurrence: 6 },
+      },
+    ],
+    capture_details: {
+      summary: '',
+      qaf_works: [],
+      explanation: savedExplanationSchema.parse({
+        entry: example,
+        original: JSON.stringify(example),
+        spans: [{ text: 'فَكُلُواْ', start: '2:58:6', end: '2:58:6', page: 9 }],
+      }),
     },
   } satisfies Partial<StudyQuestion>
 }
