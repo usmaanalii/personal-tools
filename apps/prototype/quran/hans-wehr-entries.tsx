@@ -1,10 +1,10 @@
 import { useId, useRef, useState } from 'react'
 import { Button } from '@scratch-pages/ui'
 import { queryOptions, useQueries } from '@tanstack/react-query'
-import {
-  getHansWehrEntries,
-  type HansWehrEntry,
-  type HansWehrLookup,
+import type {
+  getPrivateEntries,
+  HansWehrEntry,
+  HansWehrLookup,
 } from './hans-wehr-data'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { getDictionaryPreview } from './use-dictionary-lookup'
@@ -49,7 +49,12 @@ function Entry({ entry }: { readonly entry: HansWehrEntry }) {
 
 export function HansWehrEntries({
   lookups,
+  read,
 }: {
+  readonly read: (
+    lookup: HansWehrLookup,
+    signal: AbortSignal,
+  ) => ReturnType<typeof getPrivateEntries>
   readonly lookups: readonly HansWehrLookup[]
 }) {
   const client = useAccountQueryClient()
@@ -59,7 +64,7 @@ export function HansWehrEntries({
       queries: lookups.map((lookup) =>
         queryOptions({
           queryKey: ['hans-wehr', lookup],
-          queryFn: ({ signal }) => getHansWehrEntries(lookup, signal),
+          queryFn: ({ signal }) => read(lookup, signal),
         }),
       ),
     },
@@ -67,6 +72,9 @@ export function HansWehrEntries({
   )
   const failed = results.filter((result) => result.isError)
   const pending = results.some((result) => result.isPending)
+
+  if (results.every((result) => result.data === null)) return null
+
   const entries = results.flatMap((result) => result.data ?? [])
   const headwords = entries.filter((entry) => entry.match === 'headword')
   const distinct = new Map(
@@ -82,16 +90,13 @@ export function HansWehrEntries({
     <section
       ref={section}
       tabIndex={-1}
-      aria-label="Hans Wehr dictionary"
+      aria-label="Hans Wehr entries"
       className="my-5 text-base leading-relaxed wrap-anywhere"
     >
-      <h3 className="my-1 text-base font-semibold">
-        A Dictionary of Modern Written Arabic
-      </h3>
+      <h3 className="my-1 text-base font-semibold">Dictionary entries</h3>
 
       <p className="text-sm text-ui-muted">
-        Hans Wehr · Gibreel Abdullah’s transcription may contain OCR errors.
-        Modern usage can differ from the meaning in this aayah.
+        Gibreel Abdullah’s transcription may contain OCR errors.
       </p>
 
       {pending && <p role="status">Looking up Hans Wehr…</p>}

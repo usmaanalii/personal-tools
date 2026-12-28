@@ -46,7 +46,7 @@ HANS_WEHR_DATABASE=/absolute/path/to/hanswehr.sqlite pnpm --filter prototype dev
 
 Open the local `quran/` route. In **Hans Wehr**, the [inline reader](../../apps/prototype/quran/README.md#read-hans-wehr-entries-locally) shows headword matches and related entries. A missing match and a failed lookup have separate messages. **Retry Hans Wehr** retries failed lookups while keeping successful results visible.
 
-The development server reads the file once and serves matching entries to same-origin requests on loopback. Restart without `HANS_WEHR_DATABASE` to return to the hosted lookup. Public builds always use Arabic Almanac. If permission is refused, stop the preview, remove the local file and follow [#271](https://github.com/usmaanalii/personal-tools/issues/271).
+The development server reads the file once and serves matching entries to same-origin requests on loopback. Restart without `HANS_WEHR_DATABASE` to use the [account’s private Supabase dictionary](../architecture/quran-resource-sources.md#private-supabase-lookup). If permission is refused, stop the preview, remove the local file and follow [#271](https://github.com/usmaanalii/personal-tools/issues/271).
 
 ## Call the API
 

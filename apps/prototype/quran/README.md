@@ -39,6 +39,8 @@ At the bottom of **Read**, the left arrow opens the next page of verses or chapt
 
 ## Look up a root in Hans Wehr
 
+Sign in with an account that has a [private dictionary](../../../docs/architecture/quran-resource-sources.md#private-supabase-lookup) to see matching entries below the scan controls. You can expand the scan and compare it with the transcription in the same panel. Guests and accounts without entries can still use the scan.
+
 1. Tap بِسْمِ in `1:1`, then **Hans Wehr**. The word meaning stays above the lookup. The root is سمو.
 2. With an internet connection, tap **Show سمو here** to load Arabic Almanac in the dialog. If the scan is hard to read or fails to load, tap **Open سمو in a new tab**. Look under **Hans Wehr 4th ed.** and check the neighbouring pages.
 3. Tap the left arrow to move to the next word. The previous scan closes. The reader offers a lookup for each distinct verified root and explains when no root is available.

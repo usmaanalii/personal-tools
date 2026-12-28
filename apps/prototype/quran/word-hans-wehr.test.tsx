@@ -1,4 +1,5 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
+import { buildSwitchableReaderAuth } from '../quran-vocabulary-tracker/test-utils/vocabulary-learning'
 import { http, HttpResponse } from 'msw'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
@@ -88,6 +89,55 @@ it('shows the full headword and related root entries inline for بِسْمِ', a
   expect(second).toHaveTextContent('Related to root')
   expect(second).toHaveTextContent(related.definition)
   expect(panel.queryByTitle(/Arabic Almanac/)).not.toBeInTheDocument()
+})
+
+it('shows private matches only for the owning session and keeps the scan after switching accounts', async () => {
+  const { auth, switchAccount } = buildSwitchableReaderAuth()
+  const entry = buildEntry()
+  const endpoint = '*/rest/v1/rpc/quran_reader_hans_wehr_lookup'
+  const nextAccount = Promise.withResolvers<void>()
+  server.use(
+    http.post(endpoint, async ({ request }) => {
+      const token = request.headers.get('authorization')
+
+      if (token === 'Bearer second-session') {
+        nextAccount.resolve()
+        return HttpResponse.json(null)
+      }
+
+      expect(token).toBe('Bearer first-session')
+      expect(await request.json()).toEqual({ lemma: 'اسم', root: 'سمو' })
+      return HttpResponse.json([entry])
+    }),
+  )
+
+  const { user, word } = await renderWords({
+    auth,
+    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
+  })
+
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Hans Wehr' }))
+
+  expect(await screen.findByText(entry.definition)).toBeVisible()
+
+  act(switchAccount)
+  await nextAccount.promise
+
+  expect(screen.queryByText(entry.definition)).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Show.*سمو/ })).toBeVisible()
+})
+
+it('opens the scan alongside the inline headword without replacing it', async () => {
+  enableInlineDictionary()
+  server.use(http.get(path, () => HttpResponse.json([buildEntry()])))
+  const user = await openHansWehr(buildWord({ grammar: buildGrammarFixture() }))
+  const entry = await screen.findByRole('article', { name: 'اسم' })
+
+  await user.click(screen.getByRole('button', { name: /Show.*سمو/ }))
+
+  expect(screen.getByTitle('Hans Wehr on Arabic Almanac · سمو')).toBeVisible()
+  expect(entry).toBeVisible()
 })
 
 it('expands a long Hans Wehr definition and restores the shorter text', async () => {

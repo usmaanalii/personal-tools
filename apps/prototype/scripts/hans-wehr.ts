@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { Plugin } from 'vite'
 import type { HansWehrLookup, HansWehrEntry } from '../quran/hans-wehr-data'
 import { z } from 'zod'
-import { normalizePassageText } from '../src/features/study/study-search-text'
+import { getSpelling } from '../quran/hans-wehr-data.ts'
 
 export function hansWehrPlugin(path: string): Plugin {
   return {
@@ -50,11 +50,7 @@ const rowSchema = z.object({
   parent_id: z.int(),
 })
 
-function getSpelling(word: string) {
-  return normalizePassageText(word.replaceAll('ٰ', 'ا'))
-}
-
-export function createHansWehrLookup(database: DatabaseSync) {
+function getDictionaryRows(database: DatabaseSync) {
   const rows = rowSchema
     .array()
     .min(1)
@@ -70,7 +66,7 @@ export function createHansWehrLookup(database: DatabaseSync) {
       .filter((row) => row.is_root)
       .map((row) => [row.id, getSpelling(row.word)]),
   )
-  const entries = rows.map((row) => ({
+  return rows.map((row) => ({
     spelling: getSpelling(row.word),
     root: roots.get(row.parent_id),
     entry: {
@@ -79,6 +75,37 @@ export function createHansWehrLookup(database: DatabaseSync) {
       definition: row.definition.replace(/<\/?b>/gu, ''),
     },
   }))
+}
+
+export function buildHansWehrCopy(database: DatabaseSync, owner: string) {
+  const account = z.uuid().parse(owner)
+
+  return getDictionaryRows(database)
+    .map(
+      ({ entry, spelling, root }) =>
+        [
+          account,
+          String(entry.id),
+          entry.word,
+          entry.definition,
+          spelling,
+          root,
+        ]
+          .map(
+            (value) =>
+              value
+                ?.replaceAll('\\', '\\\\')
+                .replaceAll('\t', '\\t')
+                .replaceAll('\n', '\\n')
+                .replaceAll('\r', '\\r') ?? '\\N',
+          )
+          .join('\t') + '\n',
+    )
+    .join('')
+}
+
+export function createHansWehrLookup(database: DatabaseSync) {
+  const entries = getDictionaryRows(database)
 
   return ({ lemma, root }: HansWehrLookup): HansWehrEntry[] => {
     const headword = lemma && getSpelling(lemma)

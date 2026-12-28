@@ -57,7 +57,15 @@ The [reader](../../apps/prototype/quran/word-hans-wehr.tsx) takes distinct stem 
 
 All 1,642 distinct raw root strings in the [pinned corpus](../../supabase/functions/quran-reader/assets/data/quran/README.md) round-tripped through the corpus letter table and the reader’s query mapping during review. This checks spelling only. Arabic Almanac indexes pages, so a lookup cannot confirm an entry or a contextual sense. Keep it out of the indexed coverage counts.
 
-The public site opens the hosted reader only on request. It stores no dictionary entries and does not proxy scans. Recheck the host’s query format and edition if the service changes.
+The site opens the Arabic Almanac scan only on request. Recheck the host’s query format and edition if the service changes. No scan or transcription ships in the static assets.
+
+### Private Supabase lookup
+
+The [migration](../../supabase/migrations/20261228075214_quran_reader_hans_wehr.sql) gives signed-in readers read-only access to their own entries. The invoker function `quran_reader_hans_wehr_lookup(lemma, root)` applies the same row policies as direct reads. A null result means the account has no dictionary. An empty list means the account has a dictionary with no matching entry. Guests use the scan without making this request.
+
+For an authorised import, verify the SQLite checksum below and the confirmed account UUID in Supabase Auth. With Node 24, open the file read-only with `node:sqlite` and call [buildHansWehrCopy](../../apps/prototype/scripts/hans-wehr.ts) with the database and UUID. Pipe its output directly to PostgreSQL text `COPY public.quran_reader_hans_wehr (owner_id, id, word, definition, spelling, family) FROM STDIN` in a transaction. Check the owner’s count against the source, verify another account sees zero rows and keep the export out of logs and Git.
+
+Account deletion removes the associated rows. To revoke the dictionary alone, delete rows for that specific owner UUID and verify that the lookup returns null. [#271](https://github.com/usmaanalii/personal-tools/issues/271) tracks private hosting and public distribution separately. Publisher approval remains unconfirmed.
 
 ### Local transcription
 

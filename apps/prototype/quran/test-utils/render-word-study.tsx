@@ -7,6 +7,7 @@ import type {
   VersesResponse,
 } from '@scratch-pages/api-contracts/quran'
 import App from '../../src/app/app'
+import type { ReaderAuth } from '../../src/app/reader-account'
 import { server, mockVersePage } from '../../src/test-server'
 import {
   buildWord,
@@ -26,11 +27,13 @@ function buildSelectableWords() {
 }
 
 export async function renderWords({
+  auth,
   verseWords = buildSelectableWords(),
   chapter = 1,
   verseNumber = 1,
 }: {
   verseWords?: QuranWord[]
+  auth?: ReaderAuth
   chapter?: number
   verseNumber?: number
 } = {}) {
@@ -71,7 +74,7 @@ export async function renderWords({
     }),
   )
   window.history.pushState({}, '', '/quran/')
-  render(<App />)
+  render(<App {...(auth && { auth })} />)
   const user = userEvent.setup()
   await screen.findByRole('button', {
     name: `${firstWord.arabic} · 1:${verseNumber}:1`,

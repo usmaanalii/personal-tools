@@ -39,6 +39,9 @@ owners:
         Next connection demo,
       ]
     edge: quran-reader
+    tables: [public.quran_reader_hans_wehr]
+    routines:
+      - public.quran_reader_hans_wehr_lookup(text, text)
     release: pages
     history: "quran replaced by https://github.com/usmaanalii/personal-tools/issues/137 S7"
   mushaf_reader:

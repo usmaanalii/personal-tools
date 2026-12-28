@@ -21,6 +21,7 @@ flowchart TB
   relation_5["public.prototype_quran_questions_recall__questions"]
   relation_6["public.prototype_quran_questions_recall__word_links"]
   relation_7["public.prototype_quran_vocabulary__known_words"]
+  relation_8["public.quran_reader_hans_wehr"]
   relation_1 -->|"intents_account_id_fkey"| relation_2
   relation_1 -->|"intents_audit_id_fkey"| relation_0
   relation_3 -->|"enrolled_passage"| relation_4
@@ -29,6 +30,7 @@ flowchart TB
   relation_5 -->|"study_question_parent"| relation_5
   relation_6 -->|"prototype_study_word_links_user_id_question_id_fkey"| relation_5
   relation_7 -->|"prototype_quran_vocabulary__known_words_user_id_fkey"| relation_2
+  relation_8 -->|"quran_reader_hans_wehr_owner_id_fkey"| relation_2
 ```
 
 </details>
@@ -43,6 +45,7 @@ flowchart TB
 | <code>public.prototype_quran_questions_recall__questions</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>study_question_parent</code> |
 | <code>public.prototype_quran_questions_recall__word_links</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>prototype_study_word_links_user_id_question_id_fkey</code> |
 | <code>public.prototype_quran_vocabulary__known_words</code> | <code>auth.users</code> | <code>prototype_quran_vocabulary__known_words_user_id_fkey</code> |
+| <code>public.quran_reader_hans_wehr</code> | <code>auth.users</code> | <code>quran_reader_hans_wehr_owner_id_fkey</code> |
 
 ## <code>account_deletion.audit</code>
 
@@ -469,6 +472,43 @@ Enabled: Yes. Forced for owner: No.
 
 No policies.
 
+## <code>public.quran_reader_hans_wehr</code>
+
+Table
+
+| Column | Type | Default or generation | Nullable |
+| --- | --- | --- | --- |
+| <code>owner_id</code> | <code>uuid</code> | — | No |
+| <code>id</code> | <code>integer</code> | — | No |
+| <code>word</code> | <code>text</code> | — | No |
+| <code>definition</code> | <code>text</code> | — | No |
+| <code>spelling</code> | <code>text</code> | — | No |
+| <code>family</code> | <code>text</code> | — | Yes |
+
+### Constraints
+
+| Name | Definition |
+| --- | --- |
+| <code>quran_reader_hans_wehr_id_check</code> | <code>CHECK ((id &gt; 0))</code> |
+| <code>quran_reader_hans_wehr_owner_id_fkey</code> | <code>FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE</code> |
+| <code>quran_reader_hans_wehr_pkey</code> | <code>PRIMARY KEY (owner_id, id)</code> |
+
+### Indexes
+
+| Name | Definition |
+| --- | --- |
+| <code>quran_reader_hans_wehr_owner_id_family_idx</code> | <code>CREATE INDEX quran_reader_hans_wehr_owner_id_family_idx ON public.quran_reader_hans_wehr USING btree (owner_id, family)</code> |
+| <code>quran_reader_hans_wehr_owner_id_spelling_idx</code> | <code>CREATE INDEX quran_reader_hans_wehr_owner_id_spelling_idx ON public.quran_reader_hans_wehr USING btree (owner_id, spelling)</code> |
+| <code>quran_reader_hans_wehr_pkey</code> | <code>CREATE UNIQUE INDEX quran_reader_hans_wehr_pkey ON public.quran_reader_hans_wehr USING btree (owner_id, id)</code> |
+
+### Row level security
+
+Enabled: Yes. Forced for owner: No.
+
+| Policy | Mode | Command | Roles | Using | With check |
+| --- | --- | --- | --- | --- | --- |
+| <code>read_own_dictionary</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>authenticated</code> | <code>(owner_id = ( SELECT auth.uid() AS uid))</code> | — |
+
 ## Grants
 
 Direct grants to roles other than the object owner, including defaults for PUBLIC.
@@ -579,6 +619,15 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Relation</code> | <code>public.quran_mushaf_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
 | <code>Relation</code> | <code>public.quran_mushaf_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Relation</code> | <code>public.quran_mushaf_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_hans_wehr</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_hans_wehr</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_hans_wehr</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_hans_wehr</code> | <code>service_role</code> | <code>postgres</code> | <code>MAINTAIN</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_hans_wehr</code> | <code>service_role</code> | <code>postgres</code> | <code>REFERENCES</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_hans_wehr</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_hans_wehr</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_hans_wehr</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_hans_wehr</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Routine</code> | <code>account_deletion.claim_intent(intent uuid, account uuid, session uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>account_deletion.proof(operation text, intent uuid, account uuid, session uuid, verifier text)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>account_deletion.session_active(account uuid, session uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
@@ -598,6 +647,8 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__undo_remove_word(owner_id uuid, word_key text, expected_removal_id uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.quran_mushaf_publish_edition(expected_revision integer, next_checkpoint text, next_pages jsonb, next_unpublished jsonb)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.quran_mushaf_read_page(page_number integer)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.quran_reader_hans_wehr_lookup(lemma text, root text)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.quran_reader_hans_wehr_lookup(lemma text, root text)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.reconcile_account_deletion(intent uuid, account uuid, session uuid, provider_rejected boolean)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.refresh_study_question_answer_revision()</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.require_existing_study_question_parent()</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |

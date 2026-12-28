@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { Button } from '@scratch-pages/ui'
 import { HansWehrEntries } from './hans-wehr-entries'
+import {
+  useAccountToken,
+  usePrototypeSession,
+} from '../src/app/prototype-layout'
+import { getHansWehrEntries, getPrivateEntries } from './hans-wehr-data'
 import { dictionaryLookups } from '@scratch-pages/api-contracts/dictionary-lookups'
 import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 
@@ -41,6 +46,9 @@ export function WordHansWehr({
 }: {
   readonly grammar: QuranWord['grammar']
 }) {
+  const session = usePrototypeSession()
+  const token = useAccountToken()
+
   if (grammar?.status === 'temporarily_unavailable')
     return (
       <p role="status">
@@ -55,12 +63,14 @@ export function WordHansWehr({
 
   const lookups = dictionaryLookups(grammar)
 
-  if (import.meta.env.DEV && import.meta.env.VITE_HANS_WEHR === 'local')
-    return <HansWehrEntries lookups={lookups} />
-
+  const local =
+    import.meta.env.DEV && import.meta.env.VITE_HANS_WEHR === 'local'
   const roots = new Set(lookups.flatMap(({ root }) => root ?? []))
 
-  if (!roots.size) return <p role="status">No root assigned by the corpus.</p>
+  const account =
+    session?.status === 'authenticated' && token && !local
+      ? session.identity.id
+      : undefined
 
   return (
     <section
@@ -71,18 +81,36 @@ export function WordHansWehr({
         A Dictionary of Modern Written Arabic
       </h3>
 
-      <p className="text-sm text-ui-muted">
-        Hans Wehr · 4th edition · Arabic Almanac
-      </p>
+      {roots.size > 0 && (
+        <>
+          <p className="text-sm text-ui-muted">
+            Page scan · 4th edition · Arabic Almanac
+          </p>
 
-      <p>
-        Arabic Almanac opens near the root. Check the pages on either side.
-        Modern usage can differ from the meaning in this aayah.
-      </p>
+          <p>
+            Arabic Almanac opens near the root. Check the pages on either side.
+            Modern usage can differ from the meaning in this aayah.
+          </p>
 
-      {[...roots].map((root) => (
-        <RootLookup key={root} root={root} />
-      ))}
+          {[...roots].map((root) => (
+            <RootLookup key={root} root={root} />
+          ))}
+        </>
+      )}
+
+      {!roots.size && <p role="status">No root assigned by the corpus.</p>}
+
+      {local && <HansWehrEntries lookups={lookups} read={getHansWehrEntries} />}
+
+      {account && token && (
+        <HansWehrEntries
+          key={account}
+          lookups={lookups}
+          read={async (lookup, signal) =>
+            getPrivateEntries(lookup, signal, await token(account))
+          }
+        />
+      )}
     </section>
   )
 }
