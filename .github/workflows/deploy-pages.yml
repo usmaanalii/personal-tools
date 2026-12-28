@@ -319,6 +319,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             .github/actions
+            apps/prototype/digitalkhatt
             apps/prototype/src
             apps/prototype/tests
             packages
