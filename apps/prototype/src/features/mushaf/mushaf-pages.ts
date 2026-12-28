@@ -100,6 +100,7 @@ async function loadPage(
         return {
           ...physicalLine,
           type: line.type,
+          surah: line.surah,
           text: `سُورَةُ ${surahNames[line.surah - 1]}`,
         }
       }

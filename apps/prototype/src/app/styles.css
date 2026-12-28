@@ -1,6 +1,7 @@
 @import "@scratch-pages/ui/styles.css";
 @import "../../hifz-revision-planner/recitation-book.css";
 @import "../../quran-vocabulary-tracker/vocabulary-type.css";
+@import "../features/mushaf/surah-heading.css";
 @source "../";
 @source "../../mushaf-reader";
 @source "../../quran-com-content-explorer";

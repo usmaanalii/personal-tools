@@ -22,7 +22,11 @@ export type MushafLine = {
   readonly centered: boolean
 } & (
   | { readonly type: 'ayah'; readonly tokens: readonly MushafToken[] }
-  | { readonly type: 'surah_name'; readonly text: string }
+  | {
+      readonly type: 'surah_name'
+      readonly text: string
+      readonly surah?: number
+    }
   | { readonly type: 'basmallah' }
 )
 

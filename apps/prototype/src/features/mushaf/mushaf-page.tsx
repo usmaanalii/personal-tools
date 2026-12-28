@@ -9,6 +9,7 @@ import {
   Skeleton,
 } from '@scratch-pages/ui'
 import { surahNames } from './surah-names'
+import { SurahHeading } from './surah-heading'
 import {
   type ReactNode,
   useCallback,
@@ -312,6 +313,7 @@ function PageContent({
               data-centered={line.centered}
             >
               <MushafLineContent
+                edition={source.edition}
                 line={line}
                 highlightedWords={highlightedWords}
                 highlightedAyah={selection?.ayah ?? highlightedAyah}
@@ -448,6 +450,7 @@ function AayahMarker({
 }
 
 function MushafLineContent({
+  edition,
   line,
   highlightedWords,
   highlightedAyah,
@@ -463,6 +466,7 @@ function MushafLineContent({
   onWordElement,
 }: {
   readonly line: MushafLine
+  readonly edition: MushafSource['edition']
   readonly highlightedWords: readonly WordReference[] | undefined
   readonly highlightedAyah: string | undefined
   readonly concealedWord: WordReference | undefined
@@ -477,9 +481,7 @@ function MushafLineContent({
   readonly onWordElement: MushafPageProps['onWordElement']
 }) {
   if (line.type === 'surah_name') {
-    return (
-      <h2 className="m-0 font-[family-name:serif] text-[5cqi]">{line.text}</h2>
-    )
+    return <SurahHeading line={line} edition={edition} />
   }
 
   if (line.type === 'basmallah') {

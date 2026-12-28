@@ -15,6 +15,8 @@ import {
   parsePageOne,
   parseRetainedPageOne,
 } from './quran-foundation-opening-page'
+import { normalizePassageText } from '../study/study-search-text'
+import { surahNames } from './surah-names'
 
 const pageOneFontDigest = 'OXTiLz6xtzuffE4RjZqRvcPGtei7xMUBuytA1xf/XGo='
 const fontDirectory =
@@ -27,6 +29,7 @@ function openingLines(
   return [
     {
       type: 'surah_name',
+      surah: 1,
       number: 1,
       centered: true,
       text: 'سُورَةُ الْفَاتِحَةِ',
@@ -99,8 +102,14 @@ function parseEditionPage(payload: unknown, number: number) {
     if (!readableArabic.test(line.arabic))
       throw new Error('Missing readable Quran Foundation heading')
 
+    const name = normalizePassageText(line.arabic)
+    const index = surahNames.findIndex(
+      (title) => normalizePassageText(title) === name,
+    )
+
     return {
       type: 'surah_name',
+      ...(index >= 0 && { surah: index + 1 }),
       number: line.number,
       centered: true,
       text: `سُورَةُ ${line.arabic}`,

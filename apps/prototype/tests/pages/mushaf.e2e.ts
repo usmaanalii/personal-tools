@@ -1,6 +1,127 @@
 import { expect, test } from '@playwright/test'
 import { expectNextOnLeft } from '../reading-navigation'
 
+test('the Arabic surah title and aayah controls still work without the title font', async ({
+  page,
+}) => {
+  await page.route('**/*surah-name-v1*.woff2*', (route) => route.abort())
+  const failure = page.waitForEvent('requestfailed', (request) =>
+    request.url().includes('surah-name-v1'),
+  )
+
+  await page.goto('./mushaf-reader/?page=483')
+  await failure
+
+  await expect(page.getByRole('heading', { name: /الشورى/ })).toHaveText(
+    'سُورَةُ الشورى',
+  )
+
+  await page.getByRole('button', { name: 'Aayah 42:1', exact: true }).click()
+
+  await expect(page.getByRole('dialog', { name: 'Aayah 42:1' })).toBeVisible()
+})
+
+test('the 1421H surah title switches to local V2 calligraphy in QUL Resource Browser', async ({
+  page,
+}) => {
+  await page.goto('./qul-resource-browser/')
+  await page.getByRole('button', { name: 'Go to' }).click()
+  const font = page.waitForResponse(
+    (response) => response.url().includes('surah-name-v2'),
+    { timeout: 4000 },
+  )
+
+  await page.getByLabel('Mushaf layout').selectOption({ label: 'QUL 1421H' })
+  await page.getByRole('button', { name: 'Close panel' }).click()
+  const response = await font
+
+  expect(response.ok()).toBe(true)
+  expect(new URL(response.url()).origin).toBe(new URL(page.url()).origin)
+  await expect(page.getByRole('heading', { name: /الفاتحة/ })).toHaveText(
+    'surah001',
+  )
+})
+
+test('the 1405H surah title uses local V1 calligraphy without a Foundation request', async ({
+  page,
+}) => {
+  const foundation = new Set<string>()
+  page.on('request', (request) => {
+    if (new URL(request.url()).hostname.endsWith('quran.foundation')) {
+      foundation.add(request.url())
+    }
+  })
+  const font = page.waitForResponse(
+    (response) => response.url().includes('surah-name-v1'),
+    { timeout: 5000 },
+  )
+
+  await page.goto('./mushaf-reader/?page=483')
+  const response = await font
+
+  expect(response.ok()).toBe(true)
+  expect(new URL(response.url()).origin).toBe(new URL(page.url()).origin)
+  await expect(page.getByRole('heading', { name: /الشورى/ })).toHaveText(
+    'surah042\ue000',
+  )
+  expect(foundation.size).toBe(0)
+})
+
+for (const [number, name] of [
+  [1, /الفاتحة/],
+  [604, /الإخلاص/],
+] as const) {
+  test(`the surah frame on page ${number} leaves room for vowel marks`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`./mushaf-reader/?page=${number}`)
+    const heading = page.getByRole('heading', { name })
+
+    await expect(heading).toHaveText(/^surah/)
+    const ink = await heading.locator('span').evaluate(async (element) => {
+      const context = document.createElement('canvas').getContext('2d')
+
+      if (!context) throw new Error('Cannot measure the Arabic title')
+
+      const { fontSize, fontFamily } = getComputedStyle(element)
+      context.font = `${fontSize} ${fontFamily}`
+      await document.fonts.load(context.font, element.textContent)
+      const metrics = context.measureText(element.textContent)
+
+      return metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent
+    })
+
+    const frame = await heading.locator('svg').boundingBox()
+
+    if (!frame) throw new Error('Missing surah frame')
+
+    expect(ink).toBeLessThan(frame.height * 0.7)
+  })
+}
+
+test('the surah frame spans the printed page and clears the basmallah on a phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./mushaf-reader/?page=483')
+  const sheet = page.getByRole('region', { name: 'Page 483' })
+  const heading = sheet.getByRole('heading', { name: /الشورى/ })
+  const basmallah = sheet.getByText('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ')
+
+  await expect(heading).toBeVisible()
+  const [frame, paper, next] = await Promise.all([
+    heading.locator('svg').boundingBox({ timeout: 3000 }),
+    sheet.boundingBox(),
+    basmallah.boundingBox(),
+  ])
+
+  if (!frame || !paper || !next) throw new Error('Missing page content')
+
+  expect(frame.width).toBeGreaterThan(paper.width * 0.85)
+  expect(frame.y + frame.height).toBeLessThanOrEqual(next.y)
+})
+
 for (const reader of [
   'mushaf-reader',
   'quran-com-content-explorer',

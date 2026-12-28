@@ -160,6 +160,20 @@ export function ReadingPanel() {
 }
 ```
 
+Each surah heading keeps its Arabic text inside an original SVG frame.
+The frame inherits the page's ink colour and stays within the printed row.
+QUL 1405H uses [Surah name font V1](https://qul.tarteel.ai/resources/font/surah-name-font-v1)
+and QUL 1421H uses [V2](https://qul.tarteel.ai/resources/font/surah-name-font-v2).
+Both WOFF2 files come unchanged from Tarteel's Quranic Universal Library
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The app serves both locally. Only Quran Foundation 1441H requests
+[Foundation's title font](https://verses.quran.foundation/fonts/quran/surah-names/v1/sura_names.woff2).
+
+If the title font is unavailable or the source heading cannot be matched
+to a chapter, the reader keeps the Arabic text in Amiri Regular
+from `@fontsource/amiri` 6.0.0 ([SIL Open Font License](../../apps/prototype/public/fonts/Amiri-OFL.txt))
+or the browser's serif fallback.
+
 The default source is QUL's 1405H layout. For the independent 1441H Quran
 Foundation edition, create one source per delivery configuration and reuse it
 across renders. The source resolves the same approved delivery configuration

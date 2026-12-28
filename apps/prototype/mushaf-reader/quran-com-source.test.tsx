@@ -328,13 +328,20 @@ it('updates the link when the reader reaches the last page', async ({
   )
 })
 
-it('shows the surah heading and basmallah before the first selectable word', async ({
+it('shows the Foundation title for Al-Baqarah and basmallah before the first selectable word', async ({
   onTestFinished,
 }) => {
   const number = 2
   const arabic = 'ذَٰلِكَ'
 
   mockEditionAndSetLocation(onTestFinished, { initialPage: number })
+  Object.assign(document.fonts, {
+    load: async (font: string) =>
+      font.includes('FoundationTitle')
+        ? [new FontFace('FoundationTitle', '')]
+        : [],
+  })
+
   server.use(
     http.get(`${editionApi}/${number}`, () =>
       HttpResponse.json({
@@ -359,6 +366,7 @@ it('shows the surah heading and basmallah before the first selectable word', asy
     await screen.findByRole('region', { name: `Page ${number}` }),
   )
   const heading = page.getByRole('heading', { name: /البقرة/ })
+  expect(await page.findByText('002 surah')).toBeVisible()
   const basmallah = page.getByText(/^بِسْمِ/)
   const word = page.getByRole('button', { name: arabic })
 

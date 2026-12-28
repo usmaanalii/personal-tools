@@ -2,6 +2,7 @@
 @import "tailwindcss/utilities.css" source(none);
 @import "../../../apps/prototype/hifz-revision-planner/recitation-book.css";
 @import "../../../apps/prototype/quran-vocabulary-tracker/vocabulary-type.css";
+@import "../../../apps/prototype/src/features/mushaf/surah-heading.css";
 @source "../../../apps/prototype/quran-questions-recall/";
 @source not "../../../apps/prototype/quran-questions-recall/**/*.test.*";
 @source not "../../../apps/prototype/quran-questions-recall/**/*.stories.*";

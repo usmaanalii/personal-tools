@@ -1,0 +1,21 @@
+@font-face {
+  font-family: FoundationTitle;
+  src: url("https://verses.quran.foundation/fonts/quran/surah-names/v1/sura_names.woff2")
+    format("woff2");
+}
+
+@font-face {
+  font-family: QulTitleV2;
+  src: url("./surah-name-v2.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: QulTitleV1;
+  src: url("./surah-name-v1.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Amiri";
+  src: url("./amiri-arabic-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
