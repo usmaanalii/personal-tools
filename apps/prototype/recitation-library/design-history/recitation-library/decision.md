@@ -48,3 +48,7 @@ The first listening and import sketches set the priorities. The comparison teste
 [Impeccable](https://github.com/pbakaus/impeccable/blob/6e7765487e0753ba4ac7fd9cd8af6b6086e7d78a/plugin/skills/impeccable/SKILL.md) · [Frontend Design](https://github.com/anthropics/skills/blob/719bc4d770751e89b8937629f83a2f87bcdef070/skills/frontend-design/SKILL.md)
 
 The owner [approved the plum results sheet for L1](https://github.com/usmaanalii/personal-tools/issues/249#issuecomment-8146238286) on 28 December 2026. Check VoiceOver, zoom, sheet controls, playback and recovery on iPhone Safari.
+
+## L2 approval
+
+On 28 December 2026 the owner approved extending the plum results sheet to [Save a link](#save-a-link) and [recovery](#retry-or-restore) for [#250](https://github.com/usmaanalii/personal-tools/issues/250) in chat. Open sources directly so a blocked embed cannot prevent access. Keep backups in Files and originals in Voice Memos.

@@ -8,7 +8,7 @@
 - <img src="apps/prototype/src/app/logos/page.svg" width="22" height="22" alt="" align="absmiddle"> [Mushaf Reader](https://usmaanalii.github.io/personal-tools/mushaf-reader/) — Read a printed page and select a word to see its reference.
 - <img src="apps/prototype/src/app/logos/vocabulary.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Vocabulary Tracker](https://usmaanalii.github.io/personal-tools/quran-vocabulary-tracker/) — Learn and track Quranic vocabulary (QA preview).
 - <img src="apps/prototype/src/app/logos/recitation.svg" width="22" height="22" alt="" align="absmiddle"> [Hifz Revision Planner](https://usmaanalii.github.io/personal-tools/hifz-revision-planner/) — Track memorisation and revision.
-- <img src="apps/prototype/src/app/logos/listening.svg" width="22" height="22" alt="" align="absmiddle"> [Recitation Library](https://usmaanalii.github.io/personal-tools/recitation-library/) — Find recordings by aayah and play the full sample.
+- <img src="apps/prototype/src/app/logos/listening.svg" width="22" height="22" alt="" align="absmiddle"> [Recitation Library](https://usmaanalii.github.io/personal-tools/recitation-library/) — Save links on this device, find them by aayah and play sample recordings.
 - <img src="apps/prototype/src/app/logos/library.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Questions & Recall](https://usmaanalii.github.io/personal-tools/quran-questions-recall/) — Save questions beside a passage and practise recall.
 
 Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tools/profile/) under **Reading**.
@@ -39,7 +39,7 @@ The [DigitalKhatt guide](apps/prototype/digitalkhatt/README.md) shows how to try
 
 This pnpm workspace contains two apps. Prototype serves the reading and study tools on GitHub Pages. The Next.js lab calls the same chapter service from a Vercel server.
 
-The [Recitation Library sample](apps/prototype/recitation-library/README.md) uses synthetic tones to demonstrate aayah lookup and full-recording playback. Open the local Storybook examples to try it without a chapter service.
+The [Recitation Library guide](apps/prototype/recitation-library/README.md) covers saving links, exporting and restoring a backup, and playing synthetic samples. Storybook uses a separate demo library.
 
 From the repository root, use Node 24 for Prototype and Pages. For Next.js, use the version in [`.nvmrc`](.nvmrc). Corepack selects the pnpm version in [package.json](package.json).
 

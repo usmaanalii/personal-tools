@@ -1,4 +1,14 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { LinkSheet, storageNote } from './link-sheet'
+import {
+  checkRecovery,
+  exportLinks,
+  getBackupSchema,
+  getSource,
+  loadLinks,
+  saveLinks,
+  type Link,
+} from './links'
 import { Icon } from '@scratch-pages/ui'
 import { PrototypePageMenu } from '@prototype/src/app/prototype-layout'
 import { PrototypeLogo } from '@prototype/src/app/prototype-logo'
@@ -90,7 +100,37 @@ export function Listening({
   const [expanded, setExpanded] = useState(false)
   const [returnTo, setReturnTo] = useState<number>()
   const focus = useCallback((node: HTMLElement | null) => node?.focus(), [])
-  const results = chapter && getRecordings(samples, chapter.id, selected)
+  const [links, setLinks] = useState<readonly Link[]>([])
+  const [storageError, setStorageError] = useState('')
+
+  useEffect(() => {
+    let active = true
+
+    loadLinks(chapters)
+      .then((items) => {
+        if (active) setLinks(items)
+      })
+      .catch(() => {
+        if (active)
+          setStorageError(
+            'Device links unavailable. Check browser storage and reload.',
+          )
+      })
+
+    return () => {
+      active = false
+    }
+  }, [chapters])
+
+  const recordings = [
+    ...samples,
+    ...links.map((link) => ({
+      ...link,
+      source: new URL(link.url).hostname,
+      passages: [link],
+    })),
+  ]
+  const results = chapter && getRecordings(recordings, chapter.id, selected)
   const first = Math.max(
     1,
     Math.min((selected ?? 1) - 2, (chapter?.verses ?? 6) - 5),
@@ -103,6 +143,32 @@ export function Listening({
 
     setSelected(aayah)
     onChange?.(`${surah}:${aayah}`)
+  }
+
+  async function save(link: Link) {
+    const next = [link, ...links.filter((item) => item.id !== link.id)]
+
+    await saveLinks(links, next)
+    setLinks(next)
+    setStorageError('')
+    select(link.surah, link.first)
+  }
+
+  async function restore(file: File) {
+    try {
+      const backup = getBackupSchema(chapters).parse(
+        JSON.parse(await file.text()),
+      )
+
+      await checkRecovery(chapters)
+      await saveLinks(links, backup.links)
+      setLinks(backup.links)
+      setStorageError('')
+    } catch {
+      setStorageError(
+        'Restore failed. Check the backup and available space. No links changed.',
+      )
+    }
   }
 
   return (
@@ -150,7 +216,7 @@ export function Listening({
           <div className={expanded ? 'sr-only' : 'mb-4'}>
             {selected
               ? `Aayah ${selected}`
-              : 'Sample library · Synthetic tones'}
+              : 'Device links · Synthetic samples'}
           </div>
 
           <form
@@ -205,8 +271,8 @@ export function Listening({
           {chapter && (
             <div className="sticky top-0 z-10 flex items-center justify-between rounded-t-3xl bg-[#f7edfa] text-sm font-semibold">
               <span>
-                {chapter.id}:{selected ?? `1–${chapter.verses}`} · Synthetic
-                tones
+                {chapter.id}:{selected ?? `1–${chapter.verses}`} ·{' '}
+                {links.length ? 'Links and samples' : 'Synthetic tones'}
               </span>
 
               <button
@@ -229,7 +295,11 @@ export function Listening({
                 { length: Math.min(6, chapter.verses) },
                 (_, index) => first + index,
               ).map((number) => {
-                const count = getRecordings(samples, chapter.id, number).length
+                const count = getRecordings(
+                  recordings,
+                  chapter.id,
+                  number,
+                ).length
 
                 return (
                   <button
@@ -246,7 +316,7 @@ export function Listening({
                       aria-hidden="true"
                       className="text-xs tracking-widest"
                     >
-                      {count ? '●'.repeat(count) : '–'}
+                      {count > 3 ? count : '●'.repeat(count) || '–'}
                     </span>
                   </button>
                 )
@@ -254,9 +324,55 @@ export function Listening({
             </div>
           )}
 
-          <h2 className="my-3 text-xl" aria-live="polite">
-            {results ? countLabel(results.length) : 'Surahs'}
-          </h2>
+          <div className="my-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="m-0 text-xl" aria-live="polite">
+              {results ? countLabel(results.length) : 'Surahs'}
+            </h2>
+
+            {chapter && (
+              <LinkSheet
+                chapters={chapters}
+                surah={chapter.id}
+                aayah={selected ?? 1}
+                onSave={save}
+              />
+            )}
+          </div>
+
+          {storageError && <p aria-live="polite">{storageError}</p>}
+
+          {links.length > 0 ? (
+            <button
+              className="min-h-11 border-0 bg-transparent text-inherit underline"
+              type="button"
+              onClick={() => exportLinks(links)}
+            >
+              Export links
+            </button>
+          ) : (
+            <details>
+              <summary className="min-h-11 cursor-pointer leading-11">
+                Restore links
+              </summary>
+
+              <p>{storageNote}</p>
+
+              <label>
+                Restore links
+                <input
+                  className="block min-h-11 max-w-full text-base"
+                  type="file"
+                  accept=".json"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0]
+                    event.target.value = ''
+
+                    if (file) void restore(file)
+                  }}
+                />
+              </label>
+            </details>
+          )}
 
           {chapter && selected && !results?.length && (
             <div>
@@ -300,46 +416,75 @@ export function Listening({
                 </span>
 
                 <span className="text-sm">
-                  {getRecordings(samples, item.id).length} saved
+                  {getRecordings(recordings, item.id).length} saved
                 </span>
 
                 <Icon name="next" />
               </button>
             ))}
 
-          {results?.map(({ recording, matches }) => (
-            <div className={row} key={recording.source}>
-              <button
-                type="button"
-                className={disc}
-                aria-label={`Play ${recording.source}`}
-                onClick={() => player.start(recording)}
-              >
-                <Icon name="play" />
-              </button>
+          {results?.map(({ recording, matches }) =>
+            'id' in recording ? (
+              <div key={recording.id} className={row}>
+                <div className="min-w-0 flex-1 wrap-anywhere">
+                  <strong>{recording.reciter || recording.source}</strong>
 
-              <div className="min-w-0 flex-1">
-                <strong>{recording.source}</strong>
-
-                {matches.map(({ surah, first, last }) => (
-                  <div key={first}>
-                    {surah}:{first}
-                    {first !== last && `–${last}`}
+                  <div>
+                    {recording.surah}:{recording.first}–{recording.last}
                   </div>
-                ))}
 
-                <img
-                  src={recording.waveform}
-                  alt=""
-                  className="block h-4 w-full"
+                  <a
+                    className="inline-flex min-h-11 items-center text-inherit"
+                    href={getSource(recording)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open source
+                  </a>
+                </div>
+
+                <LinkSheet
+                  chapters={chapters}
+                  surah={recording.surah}
+                  aayah={recording.first}
+                  item={recording}
+                  onSave={save}
                 />
               </div>
+            ) : (
+              <div className={row} key={recording.source}>
+                <button
+                  type="button"
+                  className={disc}
+                  aria-label={`Play ${recording.source}`}
+                  onClick={() => player.start(recording)}
+                >
+                  <Icon name="play" />
+                </button>
 
-              <span className="text-sm tabular-nums">
-                {clock(recording.seconds)}
-              </span>
-            </div>
-          ))}
+                <div className="min-w-0 flex-1">
+                  <strong>{recording.source}</strong>
+
+                  {matches.map(({ surah, first, last }) => (
+                    <div key={first}>
+                      {surah}:{first}
+                      {first !== last && `–${last}`}
+                    </div>
+                  ))}
+
+                  <img
+                    src={recording.waveform}
+                    alt=""
+                    className="block h-4 w-full"
+                  />
+                </div>
+
+                <span className="text-sm tabular-nums">
+                  {clock(recording.seconds)}
+                </span>
+              </div>
+            ),
+          )}
         </section>
 
         <Player player={player} />

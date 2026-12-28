@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import { getRecordings, parseSelection } from './library'
 import { samples } from './samples'
+import { getBackupSchema } from './links'
 
 it('selects the same 2:255 reference from search and the Al-Baqarah picker', () => {
   const search = parseSelection(chapters, '2:255')
@@ -61,4 +62,25 @@ it('lists each recording once per surah with all its passages in that surah', ()
   )
 
   expect(results).toEqual([{ recording, matches: [first, repeat] }])
+})
+
+it('rejects a backup that would merge distinct bookmarks on the next edit', () => {
+  const item = {
+    id: crypto.randomUUID(),
+    url: 'https://example.org/one',
+    start: '',
+    reciter: '',
+    surah: 2,
+    first: 255,
+    last: 257,
+  }
+
+  const duplicate = { ...item, url: 'https://example.org/two' }
+
+  const result = getBackupSchema(chapters).safeParse({
+    version: 1,
+    links: [item, duplicate],
+  })
+
+  expect(result.error?.issues[0]?.message).toBe('Duplicate link identifier.')
 })

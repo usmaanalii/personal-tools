@@ -233,3 +233,44 @@ it('keeps the page menu available on a catalogue failure and restores the refere
     await screen.findByRole('heading', { name: '3 recordings' }),
   ).toBeVisible()
 })
+
+it('keeps the link draft and identifies invalid URLs, unsupported starts and invalid passage boundaries', async () => {
+  const user = userEvent.setup()
+  renderAtPath(`${path}?ref=2:258`)
+  await user.click(await screen.findByRole('button', { name: 'Add a link' }))
+  const url = screen.getByLabelText('HTTPS link')
+  const last = screen.getByLabelText('Last aayah')
+  const start = screen.getByLabelText(/YouTube start/)
+  const preview = screen.getByRole('button', { name: 'Preview' })
+  const bookmark = 'https://example.org/audio'
+
+  await user.type(url, 'http://example.org')
+  await user.click(preview)
+
+  expect(screen.getByRole('alert')).toHaveTextContent('Enter an HTTPS link')
+  expect(url).toHaveValue('http://example.org')
+
+  await user.clear(url)
+  await user.type(url, bookmark)
+  await user.type(start, '25')
+  await user.click(preview)
+
+  expect(screen.getByRole('alert')).toHaveTextContent('Only YouTube')
+
+  await user.clear(start)
+  await user.clear(last)
+  await user.type(last, '257')
+  await user.click(preview)
+
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Last aayah must be at least 258',
+  )
+
+  await user.clear(last)
+  await user.type(last, '287')
+  await user.click(preview)
+
+  expect(screen.getByRole('alert')).toHaveTextContent('1 to 286')
+  expect(url).toHaveValue(bookmark)
+  expect(screen.queryByRole('button', { name: 'Save link' })).toBeNull()
+})
