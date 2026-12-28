@@ -102,6 +102,8 @@ Both Storybook modes write to `packages/ui/storybook-static/`. Rebuild standalon
 
 ### Verify or recover Pages
 
+Before reporting a release as live, confirm that both `deploy` and **Verify the published Pages site** succeeded on a revision containing the intended changes. If publication was skipped, follow the newer queued release through verification.
+
 **Verify the published Pages site** fails if a selected publication failed or was skipped. It checks out the test dependencies and loads public assets from the deployed site. To repeat the check locally, run `PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm test:pages`. Hosted Quran requests use the live service. The coverage keyboard case still supplies data, the font failure case blocks Google Fonts and Foundation stories use fixtures.
 
 Pages uses three workers in CI and two locally. Pages and catalogue checks skip trace recording in CI. Run them locally with `CI` unset to retain traces on failure.
