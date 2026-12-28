@@ -12,6 +12,7 @@ const routes = [
   'quran-com-content-explorer',
   'qul-resource-browser',
   'tilawa-lab',
+  'hifdh-companion',
   'quran',
   'quran-word-root-coverage',
   'quran-vocabulary-tracker',
@@ -28,6 +29,7 @@ const mushafConsumers = routes.filter(
 )
 const journeys = new Map([
   ['tilawa-lab.e2e.ts', ['tilawa-lab']],
+  ['hifdh-companion.e2e.ts', ['hifdh-companion', 'tilawa-lab']],
   ['quran/recitation-library.e2e.ts', ['recitation-library']],
   ['qul-resource-browser.e2e.ts', ['qul-resource-browser']],
   ['quran/reader-auth.e2e.ts', routes],

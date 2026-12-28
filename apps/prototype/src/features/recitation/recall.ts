@@ -1,9 +1,6 @@
 import type { MemorizationPassage, WordRef, PositionEvent } from '@tilawa/core'
-import type {
-  MushafSource,
-  WordReference,
-} from '../src/features/mushaf/mushaf-source'
-import { getQulPassagePage } from '../src/features/mushaf/qul-passage-page'
+import type { MushafSource, WordReference } from '../mushaf/mushaf-source'
+import { getQulPassagePage } from '../mushaf/qul-passage-page'
 import { getAayahs, reference } from './reference'
 
 export function getObservation(event: PositionEvent) {

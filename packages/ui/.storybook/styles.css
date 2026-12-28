@@ -13,6 +13,8 @@
 @source "../../../apps/prototype/digitalkhatt/reader.tsx";
 @source "../../../apps/prototype/qul-resource-browser/";
 @source "../../../apps/prototype/tilawa-lab/";
+@source "../../../apps/prototype/hifdh-companion/";
+@source not "../../../apps/prototype/hifdh-companion/**/*.test.*";
 @source not "../../../apps/prototype/tilawa-lab/**/*.test.*";
 @source not "../../../apps/prototype/qul-resource-browser/**/*.test.*";
 @source "../../../apps/prototype/quran/";

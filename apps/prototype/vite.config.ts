@@ -68,40 +68,49 @@ export default defineConfig({
       apply: 'build',
       enforce: 'post',
       generateBundle(_, bundle) {
-        const files = Object.keys(bundle).filter((file) =>
-          /^assets\/(main-|lab-|tilawa-|ort-wasm-simd-threaded\.jsep\.|Geist-Variable-|RobotoSlab-|amiri-arabic-)/.test(
-            file,
-          ),
-        )
-        const shell = new Set(files)
-
-        // Set iteration visits newly added imports, including shared chunks.
-        for (const file of shell) {
-          const chunk = bundle[file]
-
-          if (chunk?.type !== 'chunk') continue
-
-          for (const dependency of chunk.imports) {
-            if (bundle[dependency]) shell.add(dependency)
-          }
-        }
-
-        const assets = Array.from(shell, (file) => `../${file}`)
-        const page = bundle['tilawa-lab/index.html']
-
-        if (page?.type !== 'asset') this.error('Missing Tilawa Lab page')
-
-        const html = Buffer.from(page.source).toString('utf8')
         const worker = readFileSync(
-          resolve(appRoot, 'tilawa-lab/offline.js'),
+          resolve(appRoot, 'src/features/recitation/offline.js'),
           'utf8',
         )
 
-        this.emitFile({
-          type: 'asset',
-          fileName: 'tilawa-lab/offline.js',
-          source: `self.assets=${JSON.stringify(assets)};\nself.labHtml=${JSON.stringify(html)};\n${worker}`,
-        })
+        for (const route of ['tilawa-lab', 'hifdh-companion']) {
+          const entry =
+            route === 'tilawa-lab'
+              ? /^assets\/(lab-|tilawa-)/
+              : /^assets\/companion-/
+          const files = Object.keys(bundle).filter(
+            (file) =>
+              entry.test(file) ||
+              /^assets\/(main-|ort-wasm-simd-threaded\.jsep\.|Geist-Variable-|RobotoSlab-|amiri-arabic-)/.test(
+                file,
+              ),
+          )
+          const shell = new Set(files)
+
+          // Set iteration visits newly added imports, including shared chunks.
+          for (const file of shell) {
+            const chunk = bundle[file]
+
+            if (chunk?.type !== 'chunk') continue
+
+            for (const dependency of chunk.imports) {
+              if (bundle[dependency]) shell.add(dependency)
+            }
+          }
+
+          const assets = Array.from(shell, (file) => `../${file}`)
+          const page = bundle[`${route}/index.html`]
+
+          if (page?.type !== 'asset') this.error(`Missing ${route} page`)
+
+          const html = Buffer.from(page.source).toString('utf8')
+
+          this.emitFile({
+            type: 'asset',
+            fileName: `${route}/offline.js`,
+            source: `self.route="${route}";\nself.assets=${JSON.stringify(assets)};\nself.pageHtml=${JSON.stringify(html)};\n${worker}`,
+          })
+        }
       },
     },
     hansWehrDatabase ? hansWehrPlugin(hansWehrDatabase) : false,
@@ -176,6 +185,7 @@ export default defineConfig({
         ),
         qulResourceBrowser: resolve(appRoot, 'qul-resource-browser/index.html'),
         tilawaLab: resolve(appRoot, 'tilawa-lab/index.html'),
+        hifdhCompanion: resolve(appRoot, 'hifdh-companion/index.html'),
         quranTranslationGrammar: resolve(
           appRoot,
           'quran-translation-grammar/index.html',
@@ -221,6 +231,7 @@ export default defineConfig({
             'quran-com-content-explorer/**/*.test.{ts,tsx}',
             'qul-resource-browser/**/*.test.{ts,tsx}',
             'tilawa-lab/**/*.test.{ts,tsx}',
+            'hifdh-companion/**/*.test.{ts,tsx}',
             'quran-word-root-coverage/**/*.test.{ts,tsx}',
             'quran/**/*.test.{ts,tsx}',
             'hifz-revision-planner/**/*.test.{ts,tsx}',

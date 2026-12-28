@@ -39,6 +39,13 @@ const destinations = [
     description: 'Look up words as you read and review your vocabulary.',
   },
   {
+    path: 'hifdh-companion/',
+    logo: 'companion',
+    title: 'Hifdh Companion',
+    description:
+      'Recite from memory with timed hints and review where you needed help.',
+  },
+  {
     path: 'hifz-revision-planner/',
     logo: 'recitation',
     title: 'Hifz Revision Planner',

@@ -84,6 +84,17 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', chapters)
   })
 
+  it('links from sign-in back to Hifdh Companion', () => {
+    const companion = `${import.meta.env.BASE_URL}hifdh-companion/`
+    const search = new URLSearchParams({ returnTo: companion })
+
+    renderAtPath(`${import.meta.env.BASE_URL}sign-in/?${search}`)
+
+    expect(
+      screen.getByRole('link', { name: 'Return to page' }),
+    ).toHaveAttribute('href', companion)
+  })
+
   it('links from sign-in back to Hifz Revision Planner', () => {
     const book = `${import.meta.env.BASE_URL}hifz-revision-planner/`
     const search = new URLSearchParams({ returnTo: book })

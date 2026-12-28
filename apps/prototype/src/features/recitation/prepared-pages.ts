@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { MushafSource } from '../src/features/mushaf/mushaf-source'
+import type { MushafSource } from '../mushaf/mushaf-source'
 import type { Plan } from './recall'
 
 async function prepareRange(

@@ -171,12 +171,14 @@ test('a study change keeps authentication and study journeys and excludes Reader
 test('shared Mushaf changes select Tilawa and Study journeys and exclude the coverage route', () => {
   const edition = 'apps/prototype/src/features/mushaf/edition-source.ts'
   const tilawa = 'apps/prototype/tests/prototypes/tilawa-lab.e2e.ts'
-  const files = [edition, readerTest, mistakes, tilawa]
+  const companion = 'apps/prototype/tests/prototypes/hifdh-companion.e2e.ts'
+  const files = [edition, readerTest, mistakes, tilawa, companion]
 
   const plan = getPrototypeTests([edition], files)
 
   assert.deepEqual(plan.collections, [
     'digitalkhatt',
+    'hifdh-companion',
     'hifz-revision-planner',
     'mushaf-reader',
     'qul-resource-browser',
@@ -189,6 +191,7 @@ test('shared Mushaf changes select Tilawa and Study journeys and exclude the cov
   assert.ok(plan.vitest.includes(readerTest))
   assert.ok(plan.browser.includes(mistakes))
   assert.ok(plan.browser.includes(tilawa))
+  assert.ok(plan.browser.includes(companion))
 })
 
 test('route modules imported by the application shell keep the full suite', () => {

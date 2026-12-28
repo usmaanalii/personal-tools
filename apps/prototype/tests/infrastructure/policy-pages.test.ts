@@ -48,6 +48,7 @@ it('builds the default HTML entry points including DigitalKhatt and Tilawa Lab w
 
   expect(pages.toSorted()).toEqual([
     'digitalkhatt/index.html',
+    'hifdh-companion/index.html',
     'hifz-revision-planner/index.html',
     'index.html',
     'mushaf-reader/index.html',

@@ -2,9 +2,13 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { Compare } from './compare'
 import { buildTake } from './take.test-data'
-import { getPassageLabel } from './reference'
+import { getPassageLabel } from '../src/features/recitation/reference'
 import { MushafPage } from '../src/features/mushaf/mushaf-page'
-import { buildPlan, getProgress, initialProgress } from './recall'
+import {
+  buildPlan,
+  getProgress,
+  initialProgress,
+} from '../src/features/recitation/recall'
 
 const sample = buildPlan(121, 'qul-1405h')
 

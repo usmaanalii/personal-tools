@@ -1,6 +1,6 @@
 import { createStore, values, set, del, update, get } from 'idb-keyval'
-import type { Take } from './recognition'
-import { getPassageLabel } from './reference'
+import type { Take } from '../src/features/recitation/recognition'
+import { getPassageLabel } from '../src/features/recitation/reference'
 
 export type SavedTake = Take & {
   readonly checked?: boolean

@@ -8,6 +8,7 @@ const tools = [
   'Quran Translation & Grammar',
   'Quran Vocabulary Tracker',
   'Hifz Revision Planner',
+  'Hifdh Companion',
   'Quran Questions & Recall',
   'Quran Word & Root Coverage',
 ]

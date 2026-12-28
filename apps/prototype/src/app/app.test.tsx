@@ -7,6 +7,23 @@ import { renderAtPath } from './test-utils/render-at-path'
 afterEach(() => window.history.pushState({}, '', '/'))
 
 describe('Prototype navigation', () => {
+  it('opens Hifdh Companion from Prototypes with Al-Ikhlas selected', async () => {
+    renderAtPath(import.meta.env.BASE_URL)
+    const group = screen.getByRole('navigation', { name: 'Prototypes' })
+    const link = within(group).getByRole('link', { name: /Hifdh Companion/ })
+
+    window.history.pushState({}, '', link.getAttribute('href'))
+    render(<App />)
+    await act(() => vi.dynamicImportSettled())
+
+    expect(
+      await screen.findByRole('button', { name: /Al-Ikhlas.*Page 604/ }),
+    ).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: 'Prepare offline' }),
+    ).toBeVisible()
+  })
+
   it('lists DigitalKhatt under Technology investigations on the home page', () => {
     renderAtPath(import.meta.env.BASE_URL)
 
@@ -190,6 +207,7 @@ describe('Prototype navigation', () => {
         'qul-resource-browser/',
         'quran-translation-grammar/',
         'quran-vocabulary-tracker/',
+        'hifdh-companion/',
         'hifz-revision-planner/',
         'recitation-library/',
         'quran-questions-recall/',

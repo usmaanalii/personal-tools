@@ -8,7 +8,7 @@ import {
   type Progress,
   getProgress,
   initialProgress,
-} from './recall'
+} from '../src/features/recitation/recall'
 import type { Dispatch, SetStateAction } from 'react'
 import { Icon } from '@scratch-pages/ui'
 

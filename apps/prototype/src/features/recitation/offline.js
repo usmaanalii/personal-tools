@@ -1,4 +1,4 @@
-const prefix = 'tilawa-lab-shell-'
+const prefix = `${self.route}-shell-`
 const cacheName = prefix + self.assets.join(',')
 const paths = self.assets.map(
   (path) => new URL(path, self.registration.scope).href,
@@ -56,7 +56,7 @@ self.addEventListener('fetch', (event) => {
 
   if (page) {
     event.respondWith(
-      new Response(self.labHtml, {
+      new Response(self.pageHtml, {
         headers: { 'Content-Type': 'text/html; charset=utf-8' },
       }),
     )

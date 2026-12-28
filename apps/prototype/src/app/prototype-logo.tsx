@@ -1,3 +1,4 @@
+import companion from './logos/companion.svg'
 import tilawa from './logos/tilawa.svg'
 import coverage from './logos/coverage.svg'
 import digitalkhatt from './logos/digitalkhatt.svg'
@@ -11,6 +12,7 @@ import translation from './logos/translation.svg'
 import vocabulary from './logos/vocabulary.svg'
 
 const logos = {
+  companion,
   tilawa,
   coverage,
   digitalkhatt,

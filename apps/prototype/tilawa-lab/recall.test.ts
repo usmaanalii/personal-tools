@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest'
-import { buildPlan, getProgress, initialProgress } from './recall'
+import {
+  buildPlan,
+  getProgress,
+  initialProgress,
+} from '../src/features/recitation/recall'
 
 it('reveals the selected passage through the locked word and holds that place across repeats and loss of tracking', () => {
   const plan = buildPlan({ surah: 112, fromAyah: 2, toAyah: 3 }, 'qul-1405h')

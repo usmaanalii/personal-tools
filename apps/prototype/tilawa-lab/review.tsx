@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '@scratch-pages/ui'
 import { WordMarks } from './word-marks'
-import { getAayahs, reference } from './reference'
+import { getAayahs, reference } from '../src/features/recitation/reference'
 import { getRecordingLabel } from './takes'
 import { getDuration, type SavedTake, type ReviewEdit } from './takes'
 

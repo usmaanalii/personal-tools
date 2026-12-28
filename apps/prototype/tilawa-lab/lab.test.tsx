@@ -1,6 +1,6 @@
 import type { PositionEvent } from '@tilawa/core'
 import type { ReviewEdit } from './takes'
-import { getObservation } from './recall'
+import { getObservation } from '../src/features/recitation/recall'
 import { Review } from './review'
 import { Compare } from './compare'
 import { buildTake } from './take.test-data'

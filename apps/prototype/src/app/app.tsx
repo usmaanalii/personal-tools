@@ -65,6 +65,7 @@ const QulResourceBrowser = lazy(
   () => import('../../qul-resource-browser/explorer'),
 )
 const TilawaLab = lazy(() => import('../../tilawa-lab/lab'))
+const Companion = lazy(() => import('../../hifdh-companion/companion'))
 const QuranWordRootCoverage = lazy(
   () => import('../../quran-word-root-coverage/quran-word-root-coverage'),
 )
@@ -151,6 +152,7 @@ function ReadingRoute(props: Parameters<typeof PrototypeRoute>[0]) {
       'quran-com-content-explorer',
       'quran-questions-recall',
       'hifz-revision-planner',
+      'hifdh-companion',
       'quran-vocabulary-tracker',
       'vocabulary-library',
       'vocabulary-search',
@@ -484,6 +486,21 @@ function PrototypeRoute({
         {(auth?.callback || auth?.deletionCallback) && (
           <ReaderAccount auth={auth} session={session} />
         )}
+      </Suspense>
+    )
+  }
+
+  if (route === 'hifdh-companion') {
+    return (
+      <Suspense
+        fallback={
+          <RouteLoading
+            title="Hifdh Companion"
+            message="Loading Hifdh Companion…"
+          />
+        }
+      >
+        <Companion />
       </Suspense>
     )
   }
