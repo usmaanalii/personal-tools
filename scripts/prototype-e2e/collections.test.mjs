@@ -168,9 +168,10 @@ test('a study change keeps authentication and study journeys and excludes Reader
   assert.ok(!plan.vitest.includes(readerTest))
 })
 
-test('shared Mushaf features include indirect Reader use through study and exclude the coverage route', () => {
+test('shared Mushaf changes select Tilawa and Study journeys and exclude the coverage route', () => {
   const edition = 'apps/prototype/src/features/mushaf/edition-source.ts'
-  const files = [edition, readerTest, mistakes]
+  const tilawa = 'apps/prototype/tests/prototypes/tilawa-lab.e2e.ts'
+  const files = [edition, readerTest, mistakes, tilawa]
 
   const plan = getPrototypeTests([edition], files)
 
@@ -183,9 +184,11 @@ test('shared Mushaf features include indirect Reader use through study and exclu
     'quran-com-content-explorer',
     'quran-questions-recall',
     'quran-vocabulary-tracker',
+    'tilawa-lab',
   ])
   assert.ok(plan.vitest.includes(readerTest))
   assert.ok(plan.browser.includes(mistakes))
+  assert.ok(plan.browser.includes(tilawa))
 })
 
 test('route modules imported by the application shell keep the full suite', () => {
