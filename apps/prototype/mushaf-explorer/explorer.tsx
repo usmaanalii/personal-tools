@@ -13,6 +13,7 @@ import { PrototypeLogo } from '../src/app/prototype-logo'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { useReadingEdition } from '../src/app/reading-settings'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
+import { usePageKeys } from '../src/features/mushaf/use-page-keys'
 import {
   MushafPage,
   type MushafAyahActivation,
@@ -181,6 +182,8 @@ export default function MushafExplorer() {
       if (!controller.signal.aborted) setJumpError(true)
     }
   }
+
+  usePageKeys(page, source.pageCount, navigate)
 
   function close() {
     word?.trigger.focus()

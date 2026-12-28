@@ -15,6 +15,8 @@
 2. Tap the page number, enter `3` and tap **Go**. Tap the bottom left arrow for page 4 or the bottom right arrow for page 2.
 3. For larger word buttons, tap the margin and open **Reading settings**. Choose **Aayah view**. Choose **Page view** to restore the printed layout.
 
+Press **←** for the next page or **→** for the previous page. When a word has focus in **Page view**, the arrows move between words on that page. Press **Tab** to leave the words and use the arrows to turn pages again. In **Page number**, the arrows move the cursor.
+
 ![Reading controls with Aayah view at the top and page 3 of 604 at the bottom](screenshots/controls.png)
 
 ## Find a passage

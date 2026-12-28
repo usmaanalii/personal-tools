@@ -263,6 +263,40 @@ it('hides the page when its font fails verification', async ({
   ).not.toBeInTheDocument()
 })
 
+it.each([
+  { initialPage: 1, key: 'ArrowRight' },
+  { initialPage: 604, key: 'ArrowLeft' },
+])(
+  'stays on page $initialPage when pressing $key',
+  async ({ initialPage, key }) => {
+    mockEditionAndSetLocation(onTestFinished, { initialPage })
+    const user = userEvent.setup()
+    renderQuranComReader()
+    const sheet = await screen.findByRole('region', {
+      name: `Page ${initialPage}`,
+    })
+
+    await user.keyboard(`{${key}}`)
+
+    expect(sheet).toBeVisible()
+    expect(window.location.search).toBe(`?page=${initialPage}`)
+  },
+)
+
+it.each(['Alt', 'Control', 'Meta', 'Shift'])(
+  'keeps the current page on %s+ArrowLeft',
+  async (modifier) => {
+    mockEditionAndSetLocation(onTestFinished, { initialPage: 19 })
+    const user = userEvent.setup()
+    renderQuranComReader()
+    const sheet = await screen.findByRole('region', { name: 'Page 19' })
+
+    await user.keyboard(`{${modifier}>}{ArrowLeft}{/${modifier}}`)
+
+    expect(sheet).toBeVisible()
+  },
+)
+
 it('updates the link when the reader reaches the last page', async ({
   onTestFinished,
 }) => {

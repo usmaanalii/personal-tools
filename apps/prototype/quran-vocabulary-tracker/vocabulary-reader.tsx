@@ -21,6 +21,7 @@ import {
   type WordReference,
 } from '../src/features/mushaf/mushaf-page'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
+import { usePageKeys } from '../src/features/mushaf/use-page-keys'
 import { useReadingEdition } from '../src/app/reading-settings'
 import { acquirePage } from '../src/features/mushaf/mushaf-resources'
 import { WordDialog } from './word-dialog'
@@ -263,6 +264,12 @@ function ReaderContent({
     clearSavedPlace()
     void navigate({ search: { page: nextPage, view: 'read', word: undefined } })
   }
+
+  usePageKeys(page, source.pageCount, (nextPage) => {
+    if (readingArea.current?.contains(document.activeElement)) return
+
+    changePage(nextPage)
+  })
 
   function changeLayout(layout: 'mushaf' | 'aayah') {
     void navigate({ search: { page, view, word, ayah, start, origin, layout } })

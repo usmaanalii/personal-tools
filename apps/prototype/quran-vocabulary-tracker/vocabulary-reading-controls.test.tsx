@@ -90,7 +90,7 @@ describe('Vocabulary reader', () => {
     },
   )
 
-  it('uses one Tab stop for the Mushaf and moves through its words with arrow keys', async () => {
+  it('uses one Tab stop and keeps arrow key focus within the page’s words', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -125,12 +125,28 @@ describe('Vocabulary reader', () => {
     await user.keyboard('{ArrowLeft}')
 
     expect(second).toHaveFocus()
+
+    await user.keyboard('{ArrowLeft}')
+
+    expect(second).toHaveFocus()
+
     await user.tab()
+
     expect(
       screen.getByRole('button', { name: 'Dismiss word lookup hint' }),
     ).toHaveFocus()
+
     await user.tab({ shift: true })
+
     expect(second).toHaveFocus()
+
+    await user.keyboard('{ArrowRight}')
+
+    expect(first).toHaveFocus()
+
+    await user.keyboard('{ArrowRight}')
+
+    expect(first).toHaveFocus()
   })
 
   it('keeps Aayah text readable until retrying the Mushaf font succeeds', async () => {

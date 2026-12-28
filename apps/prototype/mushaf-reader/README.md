@@ -20,7 +20,7 @@ With the default setting, page 121 begins at 5:77. Tap **Study this page** to op
 2. Enter `19` in the field beside **of 604** and tap **Go**. Tap the left arrow for page 20 or the right arrow for page 18. Tap **×** to see the whole page.
 3. Swipe right for page 20 or left for the previous page.
 
-With a keyboard, press **Enter** in **Page number** to change pages and keep typing in the field. Press **Escape** inside the controls to close them and return focus to **Show page controls**.
+Press **←** for the next page or **→** for the previous page. In **Page number**, the arrows move the cursor. Press **Enter** to open the page and keep typing in the field. Press **Escape** inside the controls to close them and return focus to **Show page controls**.
 
 Use **Back** or **Forward** to revisit a page. If the focused control disappears or becomes disabled, keyboard focus moves to the reader heading when the controls are open, or to **Show page controls** when they’re closed.
 

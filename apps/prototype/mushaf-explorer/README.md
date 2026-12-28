@@ -10,6 +10,8 @@ Look for the magnifying glass with a gold rosette in the Prototype directory and
 2. Enter `19` in **Page number** and tap **Go**. The first word at the top right is وَلَن. Use the arrows, swipe or open a page directly with `?page=19`.
 3. Tap the left arrow for page 20, then the right arrow to return to page 19. The edition follows **Profile → Reading**.
 
+Press **←** for the next page or **→** for the previous page. In a text field the arrows move the cursor. On the Explorer tabs they move between tools.
+
 ![Page 19 with page navigation above the printed lines](screenshots/page.png)
 
 ## Inspect a word

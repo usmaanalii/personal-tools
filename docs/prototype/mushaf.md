@@ -6,7 +6,9 @@
 
 The reader starts on page 1 of QUL QCF V1 (1405H) until you [save a different edition in Profile](accounts.md#reading-preference). Share a page with `?page=302`. The recipient sees the page in their own edition. Legacy `source` parameters do not override the account.
 
-Tap the background or activate **Show page controls**. Swipe right for next and left for previous, use the buttons or enter a page number. Select a word for QPC Hafs Arabic and its one-based reference. Select it again to deselect or close details to restore focus.
+Swipe right or press **←** for the next page. Swipe left or press **→** for the previous page. Tap the background or activate **Show page controls** to use the buttons or enter a page number. In the page field, the arrows move the cursor.
+
+Select a word for QPC Hafs Arabic and its one-based reference. Select it again to deselect or close details to restore focus.
 
 Keep each edition's lines, glyphs and font together. The [renderer](../../apps/prototype/src/features/mushaf/mushaf-page.tsx) measures the widest ordinary line once and scales to the sheet width using the same spacing as the fit calculation. It isolates glyph direction from accessible text. Opening pages retain their own proportions. The 1441H edition preserves significant whitespace and omits the first two printed page numbers. Controls fall back to serif if Noto Naskh Arabic fails.
 
@@ -136,9 +138,13 @@ available-height limit. In landscape it expands up to 44rem, preserving the
 source line layout as it scales. Callers with a fixed-height container must
 allow vertical scrolling in landscape.
 
-Pass `onPageChange` to enable horizontal swipe navigation. The callback receives
-the requested page; the caller owns navigation state and should provide page
-buttons as an alternative to swiping.
+Pass `onPageSwipe` to enable horizontal swipes. The callback receives the
+requested page or `undefined` at the edge of the edition. Keep page buttons
+available as an alternative to swiping.
+
+Call `usePageKeys(page, source.pageCount, changePage)` in the reader that owns
+navigation. Left opens the next page and Right opens the previous page.
+Vocabulary keeps both keys for word navigation while a printed word has focus.
 
 ```tsx
 import { MushafPage } from './features/mushaf/mushaf-page'

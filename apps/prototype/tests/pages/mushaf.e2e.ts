@@ -6,6 +6,51 @@ for (const reader of [
   'mushaf-explorer',
   'quran-vocabulary-tracker',
 ]) {
+  test(`${reader} turns to the next page with ArrowLeft and back with ArrowRight`, async ({
+    page,
+  }) => {
+    await page.goto(`./${reader}/?page=19`)
+    const start = page.getByRole('region', { name: 'Page 19' })
+
+    await expect(start).toBeVisible()
+
+    await page.keyboard.press('ArrowLeft')
+
+    await expect(page.getByRole('region', { name: 'Page 20' })).toBeVisible()
+
+    await page.keyboard.press('ArrowRight')
+
+    await expect(start).toBeVisible()
+  })
+
+  test(`${reader} moves the caret with both arrows while editing the page number`, async ({
+    page,
+  }) => {
+    await page.goto(`./${reader}/?page=19`)
+
+    if (reader === 'mushaf-reader') {
+      await page
+        .getByRole('button', { name: 'Show page controls' })
+        .press('Enter')
+    }
+
+    if (reader === 'quran-vocabulary-tracker') {
+      await page.getByRole('button', { name: 'Show controls' }).press('Enter')
+      await page.getByRole('button', { name: 'Page 19 / 604' }).press('Enter')
+    }
+
+    const field = page.getByRole('spinbutton', { name: 'Page number' })
+    await field.press('End')
+
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('2')
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('Backspace')
+
+    await expect(field).toHaveValue('12')
+    await expect(page).toHaveURL(/[?&]page=19(&|$)/)
+  })
+
   test(`${reader} shows Next page to the left of Previous page`, async ({
     page,
   }) => {

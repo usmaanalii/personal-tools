@@ -6,6 +6,7 @@ import {
   validPage,
 } from '../src/features/mushaf/mushaf-page'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
+import { usePageKeys } from '../src/features/mushaf/use-page-keys'
 import { useReadingEdition } from '../src/app/reading-settings'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { PrototypeToolbarSlot } from '../src/app/prototype-layout'
@@ -125,6 +126,8 @@ export default function MushafReader() {
     setLocation({ url, number: page, notices: [] })
     setEntered(String(page))
   }
+
+  usePageKeys(number, lastPage, changePage)
 
   function closeControls() {
     setControlsOpen(false)
