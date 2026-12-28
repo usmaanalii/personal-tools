@@ -40,8 +40,6 @@ At a score of 3 or more, **Reading results** offers three repetitions. Finish by
 
 ## Set up and verify saves
 
-The [simulation](https://usmaanalii.github.io/personal-tools/hifz-revision-planner/?simulate=291) uses a sample QUL 1405H page and keeps its completion and repetitions in memory. It does not mount the account ledger. Reload to discard the sample.
-
 Deploy the nullable-count reader before importing readings without counts. Apply the `hifz_unrecorded_mistakes` migration before storing null counts. A missing count preserves completion and cycle eligibility without assigning a score. Never infer missing counts from zeros alone.
 
 The planner reads the signed-in account’s optional `user_metadata.hifz_cycle_start` as a calendar date in `YYYY-MM-DD` format. This is the first cycle start. The planner calculates later starts at ten-day intervals and derives graduation from saved readings when the book opens. Changing this date recalculates graduation dates. There is no cycle editor in Profile yet.

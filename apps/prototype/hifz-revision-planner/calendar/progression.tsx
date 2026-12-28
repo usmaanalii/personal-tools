@@ -33,13 +33,8 @@ import { SurahRows } from './surah-rows'
 
 const columns = ['', ...stages.map(({ name }) => name)]
 
-export function Graduated({
-  pages,
-  today = getToday(),
-}: {
-  readonly pages: readonly BookPage[]
-  readonly today?: string
-}) {
+export function Graduated({ pages }: { readonly pages: readonly BookPage[] }) {
+  const today = getToday()
   const records = pages.flatMap((page) => {
     const final = getGraduation(page, today)
 
@@ -100,15 +95,14 @@ function getStageStatus(
 
 export function Progression({
   pages,
-  today = getToday(),
   selected,
   onSelect,
 }: {
   readonly pages: readonly BookPage[]
-  readonly today?: string
   readonly selected: BookPage
   readonly onSelect: (record: BookPage) => void
 }) {
+  const today = getToday()
   const origin = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
 

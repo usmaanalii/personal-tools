@@ -1,10 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import {
   MushafPage,
   type WordReference,
@@ -16,9 +10,6 @@ import { backButton } from './recitation-styles'
 
 const unclear =
   'Page number unclear. Check the image before using the scheduled page.'
-
-type SampleImage = { readonly url: string; readonly page: Entry['page'] }
-export const SampleScreenshot = createContext<SampleImage | null>(null)
 
 export function ScreenshotReview({
   picker,
@@ -36,7 +27,6 @@ export function ScreenshotReview({
   readonly onCancel: () => void
 }) {
   const preview = useRef<HTMLCanvasElement>(null)
-  const sample = useContext(SampleScreenshot)
   const sheet = useRef<HTMLDivElement>(null)
   const words = useRef(new Map<WordReference, HTMLElement>())
   const selection = useRef(0)
@@ -68,7 +58,6 @@ export function ScreenshotReview({
     canvas: HTMLCanvasElement,
     image: ImageBitmap,
     id: number,
-    samplePage: number | undefined,
   ) {
     try {
       if (id !== selection.current) return
@@ -80,7 +69,7 @@ export function ScreenshotReview({
       if (!context) throw new Error('No image context')
 
       context.drawImage(image, 0, 0)
-      const page = samplePage ?? readPageNumber(context)
+      const page = readPageNumber(context)
 
       if (Number(page) === record.page) return setAligning(true)
 
@@ -95,7 +84,7 @@ export function ScreenshotReview({
     }
   }
 
-  async function inspect(file: File | SampleImage) {
+  async function inspect(file: File) {
     const canvas = preview.current
 
     if (!canvas) return
@@ -108,16 +97,7 @@ export function ScreenshotReview({
     onReset()
 
     try {
-      const image =
-        'url' in file
-          ? await fetch(file.url).then((response) => response.blob())
-          : file
-      checkPage(
-        canvas,
-        await createImageBitmap(image),
-        id,
-        'url' in file ? file.page : undefined,
-      )
+      checkPage(canvas, await createImageBitmap(file), id)
     } catch {
       if (id !== selection.current) return
 
@@ -166,16 +146,6 @@ export function ScreenshotReview({
   return (
     <>
       <div className="w-full min-w-0">
-        {sample && (
-          <button
-            type="button"
-            className={backButton}
-            onClick={() => void inspect(sample)}
-          >
-            Use sample screenshot
-          </button>
-        )}
-
         <label className="block font-book-slab font-bold">
           Screenshot
           <input

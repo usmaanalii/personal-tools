@@ -2,29 +2,6 @@
 
 [Open Hifz Revision Planner](https://usmaanalii.github.io/personal-tools/hifz-revision-planner/) to schedule revision and record mistakes. Try the sample book first. It uses a simulated date and resets on reload.
 
-## Try a reading when nothing is due
-
-1. [Open the page 291 simulation](https://usmaanalii.github.io/personal-tools/hifz-revision-planner/?simulate=291). Check that the heading says **Simulation**. You can stay signed in.
-2. Tap **Add screenshot**, then **Use sample screenshot**. The sample shows page 291 and opens directly in review.
-3. Check for three marks. Tap an Arabic excerpt to expand the aayah. Choose **Complete**, then **Preview passage** under **Reading results**.
-4. Tap **Log repetition**. The counter advances to one of three. **Reset simulation** or a reload clears the sample. **Exit simulation** returns to your book.
-
-![Simulation with the option to use a sample screenshot on page 291](screenshots/simulation.png)
-
-## Try the start of a ten-day cycle
-
-1. [Open the cycle simulation](https://usmaanalii.github.io/personal-tools/hifz-revision-planner/?simulate=cycle). You can stay signed in. The simulation uses sample readings and never opens your ledger.
-2. On **Tue 29 Dec**, check that pages 297 and 301 show **1–9 · Enters Wed 30 Dec**. Tap a page to see its readings, then close the details.
-3. Tap **Wed 30 Dec**. Both pages move to **Graduated**. Page 297 is due on **Mon 4 Jan** and page 301 on **Wed 6 Jan**. The next cycle starts on **Sat 9 Jan**. Tap **Mistake history** on either page to see its sample sessions.
-4. Tap **Mon 4 Jan**. Only page 297 is due. Tap **Add screenshot**, then **Use sample screenshot**. Check for two marks and tap **Complete**.
-5. Under **Graduated**, page 297 now shows **Next revision · Thu 14 Jan**. Page 301 stays on **Wed 6 Jan**.
-6. Tap **Reset simulation** to try again. Switching dates or reloading also clears the sample reading. **Exit simulation** returns to the planner.
-
-![Pages 297 and 301 waiting in stage 1–9 on 29 December](screenshots/cycle-before.png)
-![Graduated pages 297 and 301 show their next revisions on 4 and 6 January](screenshots/cycle-after.png)
-![Page 297 due on 4 January with the Add screenshot button](screenshots/cycle-due.png)
-![One reading complete and the next revision for page 297 on 14 January](screenshots/cycle-complete.png)
-
 ## Check a screenshot in Storybook
 
 1. Open **Prototypes → Hifz Revision Planner → Recognition**. Leave **Page number** blank and paste or choose a full QUL 1405H screenshot.

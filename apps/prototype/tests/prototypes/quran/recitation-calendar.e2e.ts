@@ -1,6 +1,9 @@
 import AxeBuilder from '@axe-core/playwright'
+import { dirname, join } from 'node:path'
+import { z } from 'zod'
 import { expect, type Page, test } from '@playwright/test'
 import { buildBookPage } from '@prototype/hifz-revision-planner/test-utils/book-page'
+import { buildSchedule } from '@prototype/hifz-revision-planner/schedule'
 import { mockGoogleSignIn } from './sign-in-fixture'
 import { expectNextOnLeft, getMushafWords } from '../../reading-navigation'
 import page291 from '../../../public/qul-1405h/p291.json'
@@ -17,32 +20,80 @@ async function openSignedInBook(page: Page) {
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
 }
 
-test('cycle simulation advances only page 297 to 14 January and resets without accessing the signed-in ledger', async ({
+test('the former cycle link opens the account book and only page 297 advances to 14 January after review', async ({
   page,
   baseURL,
 }) => {
-  await page.clock.setFixedTime(new Date('2026-12-01T12:00:00'))
+  const revision = new Date('2027-01-04T12:00:00')
+  await page.clock.setFixedTime(revision)
   await mockGoogleSignIn(
     page,
     new URL('quran-translation-grammar/', baseURL).href,
     'cycle-fixture',
   )
 
-  await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
-    route.fulfill({ headers: bookHeaders, json: [buildBookPage()] }),
+  await page.route('**/auth/v1/user', (route) =>
+    route.fulfill({
+      json: {
+        id: 'cde32903-8a24-4ade-9c2c-9c31cdee3a91',
+        user_metadata: { hifz_cycle_start: '2026-12-20' },
+      },
+    }),
   )
 
-  await openSignedInBook(page)
-  await page.getByRole('button', { name: 'New page' }).waitFor()
+  const pages = [
+    buildBookPage({
+      edition: 'qul-1405h',
+      page: 297,
+      first_aayah: [18, 28],
+      last_aayah: [18, 34],
+      start_date: '2026-10-15',
+    }),
+    buildBookPage({
+      edition: 'qul-1405h',
+      page: 301,
+      first_aayah: [18, 62],
+      last_aayah: [18, 74],
+      start_date: '2026-10-17',
+    }),
+  ].map((entry) => ({
+    ...entry,
+    completions: buildSchedule(entry.start_date)
+      .filter((day) => day.activity === 'Recite')
+      .map(({ date }) => ({
+        scheduled_date: date,
+        completed_date: date,
+        mistakes: null,
+      })),
+  }))
 
-  const requests: string[] = []
-  await page.route('**/rest/v1/prototype_hifz_*', (route) => {
-    requests.push(route.request().method())
+  let saved: readonly unknown[] = pages
+  await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
+    route.fulfill({
+      headers: { ...bookHeaders, 'Content-Range': '0-1/2' },
+      json: saved,
+    }),
+  )
 
-    return route.abort()
+  await page.route('**/rest/v1/prototype_hifz_completions', (route) => {
+    const reading: unknown = route.request().postDataJSON()
+    const { page: number } = z.object({ page: z.number() }).parse(reading)
+
+    saved = pages.map((entry) => {
+      if (entry.page !== number) return entry
+
+      return { ...entry, completions: [...entry.completions, reading] }
+    })
+
+    return route.fulfill({ status: 201 })
   })
 
+  await openSignedInBook(page)
+  const allPages = page.getByRole('button', { name: /All pages.*Progression/ })
+  await allPages.waitFor()
+  await page.clock.setFixedTime(new Date('2026-12-29T12:00:00'))
   await page.goto('./hifz-revision-planner/?simulate=cycle')
+  await allPages.click()
 
   const waiting = page.getByRole('button', {
     name: /Page (297|301).*1–9.*Enters Wed 30 Dec/,
@@ -53,7 +104,9 @@ test('cycle simulation advances only page 297 to 14 January and resets without a
   await waiting.first().click()
   await expect(page.getByRole('dialog')).toContainText('Page 297')
   await page.getByRole('button', { name: 'Close page details' }).click()
-  await page.getByRole('button', { name: 'Wed 30 Dec', exact: true }).click()
+  await page.clock.setFixedTime(new Date('2026-12-30T12:00:00'))
+  await page.reload()
+  await allPages.click()
 
   await expect(waiting).toHaveCount(0)
   await expect(page.getByText('Next cycle · Sat 9 Jan')).toBeVisible()
@@ -78,16 +131,25 @@ test('cycle simulation advances only page 297 to 14 January and resets without a
     await page.keyboard.press('Escape')
   }
 
-  await page.getByRole('button', { name: 'Mon 4 Jan', exact: true }).click()
+  await page.clock.setFixedTime(revision)
+  await page.reload()
   const reading = page.getByRole('form', {
     name: /Page 297.*scheduled 2027-01-04/,
   })
 
   await reading.getByRole('button', { name: 'Add screenshot' }).click()
-  await reading.getByRole('button', { name: 'Use sample screenshot' }).click()
+  await reading
+    .getByLabel('Screenshot', { exact: true })
+    .setInputFiles(join(dirname(test.info().file), 'sample-297.png'))
+  const confirm = reading.getByRole('button', { name: 'Use page 297' })
+  await confirm.or(reading.getByText('Count 2 · Score 2')).waitFor()
+  if (await confirm.isVisible()) await confirm.click()
+
+  await expect(reading.getByText('Count 2 · Score 2')).toBeVisible()
   await reading.getByRole('button', { name: /Complete Page 297/ }).click()
 
   await expect(reading).toHaveCount(0)
+  await allPages.click()
   await expect(
     archive.getByRole('article', { name: /Page 297/ }),
   ).toContainText('Next revision · Thu 14 Jan')
@@ -95,40 +157,66 @@ test('cycle simulation advances only page 297 to 14 January and resets without a
     archive.getByRole('article', { name: /Page 301/ }),
   ).toContainText('Next revision · Wed 6 Jan')
 
-  await page.getByRole('button', { name: 'Reset simulation' }).click()
-
-  await expect(reading).toBeVisible()
-
-  await page.getByRole('button', { name: 'Tue 29 Dec' }).click()
-
-  await expect(waiting).toHaveCount(2)
-  await expect(archive).toHaveCount(0)
-  expect(requests).toEqual([])
+  await page.reload()
+  await expect(page.getByText('No outstanding recitations.')).toBeVisible()
 })
 
-test('simulation reviews a sample screenshot and logs a repetition without accessing the signed-in ledger', async ({
+test('the former page 291 screenshot link opens the account book and saves a repetition after review', async ({
   page,
   baseURL,
 }) => {
+  await page.clock.setFixedTime(new Date('2026-12-21T12:00:00'))
   await mockGoogleSignIn(
     page,
     new URL('quran-translation-grammar/', baseURL).href,
-    'simulation-fixture',
+    'repetition-fixture',
   )
-  const requests: string[] = []
-  await page.route('**/rest/v1/prototype_hifz_*', (route) => {
-    requests.push(route.request().method())
 
-    return route.fulfill({ headers: bookHeaders, json: [buildBookPage()] })
+  const passage = buildBookPage({
+    edition: 'qul-1405h',
+    page: 291,
+    first_aayah: [17, 87],
+    last_aayah: [17, 96],
   })
+
+  let readings: readonly Record<string, unknown>[] = []
+  const fields = z.record(z.string(), z.unknown())
+  await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
+    route.fulfill({
+      headers: bookHeaders,
+      json: [{ ...passage, completions: readings }],
+    }),
+  )
+
+  await page.route('**/rest/v1/prototype_hifz_completions', (route) => {
+    readings = [fields.parse(route.request().postDataJSON())]
+
+    return route.fulfill({ status: 201 })
+  })
+
+  await page.route('**/rest/v1/prototype_hifz_completions?**', (route) => {
+    const update = fields.parse(route.request().postDataJSON())
+    readings = readings.map((reading) => ({ ...reading, ...update }))
+
+    return route.fulfill({ status: 204 })
+  })
+
   await openSignedInBook(page)
   await page.getByRole('button', { name: 'New page' }).waitFor()
-  const initial = requests.length
 
   await page.goto('./hifz-revision-planner/?simulate=291')
-  await expect(page.getByRole('heading', { name: 'Simulation' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New page' })).toBeVisible()
   await page.getByRole('button', { name: 'Add screenshot' }).click()
-  await page.getByRole('button', { name: 'Use sample screenshot' }).click()
+  await expect(
+    page.getByRole('button', { name: 'Use sample screenshot' }),
+  ).toHaveCount(0)
+  await page
+    .getByLabel('Screenshot', { exact: true })
+    .setInputFiles(join(dirname(test.info().file), 'sample-291.png'))
+
+  const confirm = page.getByRole('button', { name: 'Use page 291' })
+  await confirm.or(page.getByText('Count 3 · Score 3')).waitFor()
+  if (await confirm.isVisible()) await confirm.click()
 
   await expect(page.getByText('Count 3 · Score 3')).toBeVisible()
   await expect(page.getByText(/Page number unclear/)).toHaveCount(0)
@@ -140,15 +228,9 @@ test('simulation reviews a sample screenshot and logs a repetition without acces
   await preview.getByRole('button', { name: /Log repetition/ }).click()
   await expect(preview.getByText(/1 of 3 repetitions/)).toBeVisible()
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Reset simulation' }).click()
+  await page.reload()
 
-  await expect(
-    page.getByRole('button', { name: 'Add screenshot' }),
-  ).toBeVisible()
-  expect(requests.length).toBe(initial)
-
-  await page.getByRole('link', { name: 'Exit simulation' }).click()
-  await expect(page.getByRole('button', { name: 'New page' })).toBeVisible()
+  await expect(page.getByText(/1 of 3 repetitions/).first()).toBeVisible()
 })
 
 test('opens the page field directly after signing in to enrol a page', async ({
