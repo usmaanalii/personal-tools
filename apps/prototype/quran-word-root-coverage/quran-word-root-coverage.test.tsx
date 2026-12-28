@@ -8,9 +8,9 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
 import { server } from '../src/test-server'
-import QuranDataCoverage from './quran-data-coverage'
+import QuranWordRootCoverage from './quran-word-root-coverage'
 
-const lookupUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/quran-reader/v3/coverage`
+const lookupUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/quran-reader/v3/word-root-coverage`
 
 function serveLookup(
   mode: CoveragePageResponse['mode'],
@@ -36,7 +36,7 @@ function initialResult(result: CoveragePageResponse) {
 }
 
 it('shows dictionary coverage by word position and root', () => {
-  render(<QuranDataCoverage />)
+  render(<QuranWordRootCoverage />)
 
   const coverage = screen.getByRole('table', { name: 'Dictionary coverage' })
   expect(
@@ -52,7 +52,7 @@ it('shows dictionary coverage by word position and root', () => {
 })
 
 it('offers a named search icon for an Arabic query', () => {
-  render(<QuranDataCoverage />)
+  render(<QuranWordRootCoverage />)
 
   const search = screen.getByRole('button', { name: 'Search' })
 
@@ -87,7 +87,7 @@ it('shows both occurrences when the reader presses Enter', async () => {
     }),
   )
   const user = userEvent.setup()
-  render(<QuranDataCoverage />)
+  render(<QuranWordRootCoverage />)
   await user.type(
     screen.getByRole('textbox', { name: 'Arabic query' }),
     'أَظْلَمَ{Enter}',
@@ -111,7 +111,7 @@ it('shows each dictionary’s matches for the requested root', async () => {
     }),
   )
   const user = userEvent.setup()
-  render(<QuranDataCoverage />)
+  render(<QuranWordRootCoverage />)
   await user.selectOptions(
     screen.getByRole('combobox', { name: 'Lookup type' }),
     'root',
@@ -143,7 +143,7 @@ it.each([null, 'next'])(
     )
 
     const user = userEvent.setup()
-    render(<QuranDataCoverage />)
+    render(<QuranWordRootCoverage />)
 
     await user.type(
       screen.getByRole('textbox', { name: 'Arabic query' }),
@@ -172,7 +172,7 @@ it('offers a retry when the next cursor exceeds the lookup request limit', async
   )
 
   const user = userEvent.setup()
-  render(<QuranDataCoverage />)
+  render(<QuranWordRootCoverage />)
 
   await user.type(
     screen.getByRole('textbox', { name: 'Arabic query' }),
@@ -199,7 +199,7 @@ it('offers a retry when the lookup returns a different root', async () => {
   )
 
   const user = userEvent.setup()
-  render(<QuranDataCoverage />)
+  render(<QuranWordRootCoverage />)
 
   await user.selectOptions(
     screen.getByRole('combobox', { name: 'Lookup type' }),
@@ -250,7 +250,7 @@ it('reports one Corpus occurrence with dictionary evidence for both analyses', a
     }),
   )
   const user = userEvent.setup()
-  render(<QuranDataCoverage />)
+  render(<QuranWordRootCoverage />)
   await user.type(
     screen.getByRole('textbox', { name: 'Arabic query' }),
     'فَإِمَّا{Enter}',
@@ -294,7 +294,7 @@ it('keeps earlier results and offers only a restart for an expired lookup', asyn
   )
 
   const user = userEvent.setup()
-  render(<QuranDataCoverage />)
+  render(<QuranWordRootCoverage />)
   const input = screen.getByRole('textbox', { name: 'Arabic query' })
   await user.type(input, `${query}{Enter}`)
   const more = await screen.findByRole('button', {
@@ -354,7 +354,7 @@ it('keeps earlier occurrences and offers retry when a page points back to an ear
   })
 
   const user = userEvent.setup()
-  render(<QuranDataCoverage />)
+  render(<QuranWordRootCoverage />)
   await user.type(
     screen.getByRole('textbox', { name: 'Arabic query' }),
     `${query}{Enter}`,
@@ -445,7 +445,7 @@ it.each([
     })
 
     const user = userEvent.setup()
-    render(<QuranDataCoverage />)
+    render(<QuranWordRootCoverage />)
     const query = screen.getByRole('textbox', { name: 'Arabic query' })
 
     await user.type(query, 'كان{Enter}')
@@ -490,7 +490,7 @@ it.each([
 
 it('clears the error description as soon as the Arabic query is valid', async () => {
   const user = userEvent.setup()
-  render(<QuranDataCoverage />)
+  render(<QuranWordRootCoverage />)
   const query = screen.getByRole('textbox', { name: 'Arabic query' })
 
   await user.type(query, '1{Enter}')
@@ -520,7 +520,7 @@ it('clears the empty search error when a valid query has no matches', async () =
   )
 
   const user = userEvent.setup()
-  render(<QuranDataCoverage />)
+  render(<QuranWordRootCoverage />)
   const query = screen.getByRole('textbox', { name: 'Arabic query' })
   const error = 'Enter an Arabic word or root.'
 
@@ -541,7 +541,7 @@ it('clears the empty search error when a valid query has no matches', async () =
 })
 
 it('shows historical, documented and unknown source coverage', () => {
-  render(<QuranDataCoverage />)
+  render(<QuranWordRootCoverage />)
 
   const coverage = screen.getByRole('table', { name: 'Source coverage' })
   expect(

@@ -174,6 +174,12 @@ export async function verifyHostedFunction(
       checkBody: (data) => data?.error === 'Invalid content request.',
     })
   }
+  await check('Retired Quran v3 coverage', '/v3/coverage?mode=root&query=كتب', {
+    status: 400,
+    checkBody: (data) =>
+      data?.code === 'INVALID_QUERY' &&
+      data.detail === 'Invalid content request.',
+  })
   await check('Quran preflight', '/v3/chapters', {
     method: 'OPTIONS',
     status: 204,
@@ -224,10 +230,14 @@ export async function verifyHostedFunction(
       Array.isArray(data.items) &&
       (data.nextCursor === null || typeof data.nextCursor === 'string'),
   })
-  await check('Quran v3 coverage', '/v3/coverage?mode=root&query=كتب', {
-    checkBody: (data) =>
-      data.mode === 'root' && data.root === 'كتب' && data.total > 0,
-  })
+  await check(
+    'Quran v3 word and root coverage',
+    '/v3/word-root-coverage?mode=root&query=كتب',
+    {
+      checkBody: (data) =>
+        data.mode === 'root' && data.root === 'كتب' && data.total > 0,
+    },
+  )
   await check(
     'Quran v3 word occurrence',
     '/v3/chapters/1/verses/1/words/1?include=grammar',

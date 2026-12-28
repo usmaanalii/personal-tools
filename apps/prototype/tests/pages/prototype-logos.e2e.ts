@@ -9,7 +9,7 @@ const tools = [
   'Quran Vocabulary Tracker',
   'Hifz Revision Planner',
   'Quran Questions & Recall',
-  'Qur’an data coverage',
+  'Quran Word & Root Coverage',
 ]
 
 async function getLogoSource(container: Locator) {
@@ -139,7 +139,7 @@ async function expectOnLogoRow(container: Locator | Page, button: string) {
   expect(logo.y + logo.height / 2).toBeCloseTo(action.y + action.height / 2, 0)
 }
 
-test('keeps the homepage logo beside both Explorer titles, the planner, questions and data coverage', async ({
+test('keeps logos beside the Explorer, planner, questions and coverage headings', async ({
   page,
 }) => {
   for (const name of [
@@ -147,7 +147,7 @@ test('keeps the homepage logo beside both Explorer titles, the planner, question
     'QUL Explorer',
     'Hifz Revision Planner',
     'Quran Questions & Recall',
-    'Qur’an data coverage',
+    'Quran Word & Root Coverage',
   ]) {
     await page.goto('./')
     const link = page.getByRole('link', { name })

@@ -208,7 +208,7 @@ export function bindReader(getConfig: () => SupabaseConfig) {
     const params = new URLSearchParams({ mode, query })
     if (cursor) params.set('cursor', cursor)
     const result = CoveragePageResponseSchema.parse(
-      await getContent(`v3/coverage?${params}`, signal),
+      await getContent(`v3/word-root-coverage?${params}`, signal),
     )
 
     if (result.mode !== mode) throw new Error(formatError)

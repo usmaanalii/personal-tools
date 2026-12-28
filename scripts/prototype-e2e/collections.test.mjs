@@ -70,7 +70,7 @@ test('a Quran Questions & Recall change keeps its own tests, shared checks and t
 
 test('shared study code and another route combine consumers once and exclude deployment and Pages checks', () => {
   const feature = 'apps/prototype/src/features/study/study-passages.ts'
-  const coverage = 'apps/prototype/quran-data-coverage/index.ts'
+  const coverage = 'apps/prototype/quran-word-root-coverage/index.ts'
   const vocabulary = `${browser}vocabulary.e2e.ts`
   const files = [
     feature,
@@ -91,9 +91,9 @@ test('shared study code and another route combine consumers once and exclude dep
 
   assert.deepEqual(plan.collections, [
     'quran',
-    'quran-data-coverage',
     'quran-questions-recall',
     'quran-vocabulary-tracker',
+    'quran-word-root-coverage',
   ])
   assert.deepEqual(plan.vitest, [readerTest, studyTest])
   assert.deepEqual(plan.browser, [mistakes, dictionary, vocabulary])

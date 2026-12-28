@@ -109,7 +109,7 @@ python3 supabase/functions/quran-reader/assets/scripts/quran-data/lexicon.py \
   --lane "$out/lane/coverage.json" --mufradat "$out/mufradat/coverage.json" \
   --output "$out/overlap.json"
 python3 supabase/functions/quran-reader/assets/scripts/quran-data/coverage-summary.py "$out/summary.json"
-cmp "$out/summary.json" apps/prototype/quran-data-coverage/quran-coverage-counts.json
+cmp "$out/summary.json" apps/prototype/quran-word-root-coverage/quran-coverage-counts.json
 ```
 
 The aggregate command derives its counts from the same dictionary-overlap

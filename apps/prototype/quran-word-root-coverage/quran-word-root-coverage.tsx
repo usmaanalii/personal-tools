@@ -75,7 +75,7 @@ function coverageCount(count: number, total: number) {
   return `${numbers.format(count)} of ${numbers.format(total)} (${percentages.format(count / total)})`
 }
 
-export default function QuranDataCoverage() {
+export default function QuranWordRootCoverage() {
   return (
     <main
       className={`${prototypeShellClassName} mx-auto min-h-dvh max-w-[52rem] px-4 py-8 font-ui-body text-ui-foreground sm:px-8`}
@@ -83,7 +83,7 @@ export default function QuranDataCoverage() {
       <PrototypeTitleRow>
         <h1 className="my-4.5 flex items-center gap-2 font-ui-heading text-3xl font-bold">
           <PrototypeLogo name="coverage" className="size-9 shrink-0" />
-          Qur’an data coverage
+          Quran Word &amp; Root Coverage
         </h1>
       </PrototypeTitleRow>
 

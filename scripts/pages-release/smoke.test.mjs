@@ -96,6 +96,10 @@ function mockHostedResponsesAndGetRoutes(t, overrides = {}) {
     '/quran-reader/v2/dictionary/entries?root=كتب': [400, retired],
     '/quran-reader/v2/mufradat/entries?root=رحم': [400, retired],
     '/quran-reader/v2/coverage/lookup?mode=root&query=كتب': [400, retired],
+    '/quran-reader/v3/coverage?mode=root&query=كتب': [
+      400,
+      { code: 'INVALID_QUERY', detail: 'Invalid content request.' },
+    ],
     '/quran-reader/chapters': [400, { error: 'Invalid content request.' }],
     '/quran-reader/verses?chapter=1': [
       400,
@@ -121,7 +125,7 @@ function mockHostedResponsesAndGetRoutes(t, overrides = {}) {
       coverage: 'limited',
       nextCursor: null,
     },
-    '/v3/coverage?mode=root&query=كتب': {
+    '/v3/word-root-coverage?mode=root&query=كتب': {
       mode: 'root',
       root: 'كتب',
       total: 1,
@@ -250,6 +254,7 @@ test('records and requests only the Quran reader checks against the configured S
     'Retired Quran v2 coverage',
     'Retired Lane v2 entries',
     'Retired Mufradat v2 entries',
+    'Retired Quran v3 coverage',
     'Quran preflight',
     'Quran v3 chapters from server',
     'Quran invalid chapter',
@@ -257,7 +262,7 @@ test('records and requests only the Quran reader checks against the configured S
     'Quran v3 chapters',
     'Quran v3 verses and morphology',
     'Quran v3 search',
-    'Quran v3 coverage',
+    'Quran v3 word and root coverage',
     'Quran v3 word occurrence',
     'Lane v3 entries',
     'Mufradat v3 entries',
@@ -298,8 +303,8 @@ for (const [label, route, response] of [
     [200, { status: 'missing' }],
   ],
   [
-    'Quran v3 coverage',
-    '/quran-reader/v3/coverage?mode=root&query=كتب',
+    'Quran v3 word and root coverage',
+    '/quran-reader/v3/word-root-coverage?mode=root&query=كتب',
     [503, { error: 'Coverage lookup temporarily unavailable.' }],
   ],
 ]) {

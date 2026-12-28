@@ -31,9 +31,9 @@ test('opens prototype documentation with working links to each app', async ({
     ['QUL Explorer', 'qul-explorer', 'prototypes-qul-explorer'],
     ['Quran Translation & Grammar', 'quran', 'prototypes-quran-reader'],
     [
-      'Qur’an data coverage',
-      'quran-data-coverage',
-      'prototypes-qur-an-data-coverage',
+      'Quran Word & Root Coverage',
+      'quran-word-root-coverage',
+      'prototypes-quran-word-root-coverage',
     ],
   ] as const
 

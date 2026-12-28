@@ -12,7 +12,7 @@ const origin = 'https://usmaanalii.github.io'
 function buildCoverageRequest(parameters: Record<string, string>) {
   const params = new URLSearchParams(parameters)
   return new Request(
-    `https://example.test/functions/v1/quran-reader/v3/coverage?${params}`,
+    `https://example.test/functions/v1/quran-reader/v3/word-root-coverage?${params}`,
     { headers: { Origin: origin } },
   )
 }
@@ -264,7 +264,7 @@ it('returns v3 word coverage with canonical coordinates and source counts', asyn
   })
 
   const request = new Request(
-    'https://example.test/functions/v1/quran-reader/v3/coverage?mode=word&query=كان',
+    'https://example.test/functions/v1/quran-reader/v3/word-root-coverage?mode=word&query=كان',
     { headers: { Origin: origin } },
   )
 

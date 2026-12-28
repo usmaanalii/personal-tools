@@ -56,10 +56,11 @@ const destinations = [
 
 const tools = [
   {
-    path: 'quran-data-coverage/',
+    path: 'quran-word-root-coverage/',
     logo: 'coverage',
-    title: 'Qur’an data coverage',
-    description: 'Compare corpus, dictionary and provider coverage.',
+    title: 'Quran Word & Root Coverage',
+    description:
+      'Look up Arabic words and roots and compare dictionary matches.',
   },
   {
     path: 'storybook/',

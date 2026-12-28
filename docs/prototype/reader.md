@@ -1,6 +1,6 @@
-# Quran Translation & Grammar and data coverage
+# Quran Translation & Grammar and Quran Word & Root Coverage
 
-[Run Prototype](../../apps/prototype/README.md#development) and open `quran/` to read or search the Quran with M.A.S. Abdel Haleem’s English translation. For a source lookup without a reading session, use [Data Coverage](#data-coverage).
+[Run Prototype](../../apps/prototype/README.md#development) and open `quran/` to read or search the Quran with M.A.S. Abdel Haleem’s English translation. For a source lookup without a reading session, use [Quran Word & Root Coverage](#quran-word--root-coverage).
 
 ## Find a verse
 
@@ -90,9 +90,9 @@ The existing interactive Reader uses `getVerses` for its full set of indicators.
 
 See the [v3 contract](../architecture/edge-function-contracts.md#quran-reader-v3) for paths and source statuses. When a search cursor expires or points back to a page already visited in the same search, **Retry search** starts again at the first page.
 
-## Data coverage
+## Quran Word & Root Coverage
 
-Open `/quran-data-coverage/` under the Prototype base path. The lookup uses the v3 `/coverage` route. The overview compares pinned Corpus positions, direct dictionary roots, and historical Quran Foundation joins. Coverage counts reproduce with `python3 supabase/functions/quran-reader/assets/scripts/quran-data/coverage-summary.py apps/prototype/quran-data-coverage/quran-coverage-counts.json`. Only the aggregate and source notices enter the browser build.
+Open `/quran-word-root-coverage/` under the Prototype base path. The lookup uses the v3 `/word-root-coverage` route. The overview compares pinned Corpus positions, direct dictionary roots, and historical Quran Foundation joins. Coverage counts reproduce with `python3 supabase/functions/quran-reader/assets/scripts/quran-data/coverage-summary.py apps/prototype/quran-word-root-coverage/quran-coverage-counts.json`. Only the aggregate and source notices enter the browser build.
 
 Word form lookup uses NFC, removes tatweel and Arabic marks U+064B–U+0652, and collapses whitespace. It preserves hamza, weak letters, alif wasla, and the source spelling in results. Root lookup uses NFC and exact root spelling. Dictionary selection uses the exact imported lemma and root, with an explicit lemma override taking precedence even when empty.
 

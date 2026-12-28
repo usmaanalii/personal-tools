@@ -65,7 +65,10 @@ it('reproduces the display aggregate from the pinned importers', async () => {
       display,
     ])
     expect(await readFile(display, 'utf8')).toBe(
-      await readFile('quran-data-coverage/quran-coverage-counts.json', 'utf8'),
+      await readFile(
+        'quran-word-root-coverage/quran-coverage-counts.json',
+        'utf8',
+      ),
     )
   } finally {
     await rm(output, { recursive: true, force: true })
@@ -141,7 +144,7 @@ itWithCoverage(
 
         return handle(
           new Request(
-            `https://example.test/functions/v1/quran-reader/v3/coverage?${params}`,
+            `https://example.test/functions/v1/quran-reader/v3/word-root-coverage?${params}`,
             { headers: { Origin: origin } },
           ),
         )

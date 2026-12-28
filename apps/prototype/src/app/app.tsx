@@ -56,8 +56,8 @@ const QuranQuestionsRecallPage = lazy(
 const MushafReader = lazy(() => import('../../mushaf-reader/mushaf-reader'))
 const MushafExplorer = lazy(() => import('../../mushaf-explorer/explorer'))
 const QulExplorer = lazy(() => import('../../qul-explorer/explorer'))
-const QuranDataCoverage = lazy(
-  () => import('../../quran-data-coverage/quran-data-coverage'),
+const QuranWordRootCoverage = lazy(
+  () => import('../../quran-word-root-coverage/quran-word-root-coverage'),
 )
 
 export function getPrototypeRoute() {
@@ -447,17 +447,17 @@ function PrototypeRoute({
     )
   }
 
-  if (route === 'quran-data-coverage') {
+  if (route === 'quran-word-root-coverage') {
     return (
       <Suspense
         fallback={
           <RouteLoading
-            title="Qur’an data coverage"
+            title="Quran Word & Root Coverage"
             message="Loading coverage…"
           />
         }
       >
-        <QuranDataCoverage />
+        <QuranWordRootCoverage />
       </Suspense>
     )
   }

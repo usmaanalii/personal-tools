@@ -5,7 +5,7 @@ test('centres the menu beside the home and Quran data headings', async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
 
-  for (const route of ['.', 'quran-data-coverage']) {
+  for (const route of ['.', 'quran-word-root-coverage']) {
     await page.goto(`./${route}/`)
     const menu = page.getByRole('button', { name: 'Page menu' })
     await expect(menu).toBeVisible()
@@ -101,8 +101,8 @@ test('fits the menu beside the first control or title on narrow pages', async ({
     ['sign-in', page.getByRole('heading', { name: 'Sign in', exact: true })],
     ['.', page.getByRole('heading', { name: 'Prototypes' })],
     [
-      'quran-data-coverage',
-      page.getByRole('heading', { name: 'Qur’an data coverage' }),
+      'quran-word-root-coverage',
+      page.getByRole('heading', { name: 'Quran Word & Root Coverage' }),
     ],
   ] as const) {
     await page.goto(`./${route}/`)

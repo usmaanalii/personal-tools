@@ -1,6 +1,6 @@
 # Quran Translation & Grammar
 
-The `quran-reader` function also serves Mushaf Explorer, the data coverage tool and the Next connection demo. Keep its route stable for all four clients.
+The `quran-reader` function also serves Mushaf Explorer, Quran Word & Root Coverage and the Next connection demo. Keep its route stable for all four clients.
 
 [Mushaf Explorer](../../../docs/architecture/edge-function-contracts.md#mushaf-explorer) uses the existing Content credentials for audio metadata and timing, source metadata, translations, tafsir, footnotes, related passages, hadith, published answers, verse scripts, words, layouts and chapter introductions. Qira’at requires its own grant. The Reader continues to use translation 85. Deploy the function before publishing the Explorer client. Both tools follow the same environment switch.
 
@@ -113,7 +113,7 @@ Morphology and dictionary hints each have 200 ms on verse pages. Coverage hints 
 
 ## Data coverage lookup (#68)
 
-Use [coverage](../../../docs/architecture/edge-function-contracts.md#search-and-coverage) for word positions or exact root counts. Word cursors bind to the comparison key and index revision. On a stale cursor restart without it.
+Use [word and root coverage](../../../docs/architecture/edge-function-contracts.md#search-and-coverage) for word positions or exact root counts. Word cursors bind to the comparison key and index revision. On a stale cursor restart without it.
 
 ### Publication scope
 

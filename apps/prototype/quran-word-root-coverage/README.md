@@ -1,6 +1,6 @@
-# Qur’an data coverage
+# Quran Word & Root Coverage
 
-[Open data coverage](https://usmaanalii.github.io/personal-tools/quran-data-coverage/) to check which sources cover a passage or an Arabic root.
+[Open Quran Word & Root Coverage](https://usmaanalii.github.io/personal-tools/quran-word-root-coverage/) to check which sources cover a passage or an Arabic root.
 
 ## Compare sources
 

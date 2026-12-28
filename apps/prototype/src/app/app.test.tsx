@@ -92,7 +92,7 @@ describe('Prototype navigation', () => {
   })
 
   it('reveals Home and Sign in on a directly opened prototype page', async () => {
-    renderAtPath(`${import.meta.env.BASE_URL}quran-data-coverage/`)
+    renderAtPath(`${import.meta.env.BASE_URL}quran-word-root-coverage/`)
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading coverage…')
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute(
@@ -177,7 +177,7 @@ describe('Prototype navigation', () => {
       ].map((path) => import.meta.env.BASE_URL + path),
     )
     expect(destinations('Developer tools')).toEqual([
-      `${import.meta.env.BASE_URL}quran-data-coverage/`,
+      `${import.meta.env.BASE_URL}quran-word-root-coverage/`,
       `${import.meta.env.BASE_URL}storybook/`,
     ])
   })
@@ -205,21 +205,23 @@ describe('Prototype navigation', () => {
     )
   })
 
-  it('links to the Qur’an data coverage page and renders it at that path', async () => {
+  it('links to the Quran Word & Root Coverage page and renders it at that path', async () => {
     renderAtPath(import.meta.env.BASE_URL)
     const destination = screen.getByRole('link', {
-      name: /Qur’an data coverage/i,
+      name: /Quran Word & Root Coverage/i,
     })
 
     const href = destination.getAttribute('href')
 
-    expect(href).toBe(`${import.meta.env.BASE_URL}quran-data-coverage/`)
+    expect(href).toBe(`${import.meta.env.BASE_URL}quran-word-root-coverage/`)
 
     window.history.pushState({}, '', href)
     render(<App />)
 
     expect(
-      await screen.findByRole('heading', { name: 'Qur’an data coverage' }),
+      await screen.findByRole('heading', {
+        name: 'Quran Word & Root Coverage',
+      }),
     ).toBeVisible()
   })
 })

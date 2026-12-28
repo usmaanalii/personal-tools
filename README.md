@@ -16,7 +16,7 @@ Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tool
 
 - <img src="apps/prototype/src/app/logos/explorer.svg" width="22" height="22" alt="" align="absmiddle"> [Mushaf Explorer](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=19) — Select a word or aayah marker to hear recitations, compare Quran text, translations and tafsir, follow related passages and inspect API responses.
 - <img src="apps/prototype/src/app/logos/qul.svg" width="22" height="22" alt="" align="absmiddle"> [QUL Explorer](https://usmaanalii.github.io/personal-tools/qul-explorer/?page=19) — Select a word on a Mushaf page to browse Arabic and English QUL resources.
-- <img src="apps/prototype/src/app/logos/coverage.svg" width="22" height="22" alt="" align="absmiddle"> [Quran data coverage](https://usmaanalii.github.io/personal-tools/quran-data-coverage/) — Explore Quranic data coverage.
+- <img src="apps/prototype/src/app/logos/coverage.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Word & Root Coverage](https://usmaanalii.github.io/personal-tools/quran-word-root-coverage/) — Look up Arabic words and roots and compare dictionary matches.
 - [Next.js connection lab](https://next-vercel-supabase-app.vercel.app) — Test server-side API connectivity.
 
 ### Platform and development

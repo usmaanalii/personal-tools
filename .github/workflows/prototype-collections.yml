@@ -21,9 +21,9 @@ jobs:
           - scenario: quran
             changes: quran/quran-reader.tsx
             expected: quran
-          - scenario: quran-data-coverage
-            changes: quran-data-coverage/quran-data-coverage.tsx
-            expected: quran-data-coverage
+          - scenario: quran-word-root-coverage
+            changes: quran-word-root-coverage/quran-word-root-coverage.tsx
+            expected: quran-word-root-coverage
           - scenario: hifz-revision-planner
             changes: hifz-revision-planner/recitation-book.tsx
             expected: hifz-revision-planner

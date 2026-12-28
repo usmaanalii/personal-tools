@@ -13,7 +13,7 @@ Run the Quran reading and study tools locally or add a route to the static site.
 | <img src="src/app/logos/vocabulary.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Vocabulary Tracker](quran-vocabulary-tracker/README.md) | Look up a word and review saved vocabulary.          | [Learning](../../docs/prototype/vocabulary.md)                                       |
 | <img src="src/app/logos/recitation.svg" width="22" height="22" alt="" align="absmiddle"> [Hifz Revision Planner](hifz-revision-planner/README.md)       | Schedule a passage and record a reading.             | [Scheduling](../../docs/prototype/recitation.md)                                     |
 | <img src="src/app/logos/library.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Questions & Recall](quran-questions-recall/README.md)      | Save questions, practise recall and track mistakes.  | [Storage and behaviour](quran-questions-recall/reference.md)                         |
-| <img src="src/app/logos/coverage.svg" width="22" height="22" alt="" align="absmiddle"> [Data coverage](quran-data-coverage/README.md)                   | Check an Arabic word or root across sources.         | [Source data](../../docs/prototype/reader.md#data-coverage)                          |
+| <img src="src/app/logos/coverage.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Word & Root Coverage](quran-word-root-coverage/README.md) | Check an Arabic word or root across sources.         | [Source data](../../docs/prototype/reader.md#quran-word--root-coverage)              |
 
 ## Development
 
@@ -61,7 +61,7 @@ Use [MushafPage](../../docs/prototype/mushaf.md#compose-a-mushaf-page) to embed 
 
 Use the [route structure guide](../../docs/application-architecture.md#prototype-route-structure) to decide which files belong together and when to share code. See [Reader and Vocabulary](../../docs/prototype/reader.md#shared-chapters-and-search) for an example.
 
-1. Follow [Data Coverage](quran-data-coverage/). Add `<route>/index.html` loading `/src/main.tsx`, the page, fixtures and Vitest tests together. Register the HTML in [Vite](vite.config.ts) and check TypeScript and test discovery.
+1. Follow [Quran Word & Root Coverage](quran-word-root-coverage/). Add `<route>/index.html` loading `/src/main.tsx`, the page, fixtures and Vitest tests together. Register the HTML in [Vite](vite.config.ts) and check TypeScript and test discovery.
 2. Add the lazy route in [app.tsx](src/app/app.tsx) and link it from [Prototype home](src/app/prototype-home.tsx). Use the shared layout and [action labels](../../packages/ui/README.md#icons-and-actions).
 3. Register Tailwind sources in [the app stylesheet](src/app/styles.css) and [Storybook](../../packages/ui/.storybook/styles.css) for stories. Add the [catalogue entry](../../packages/ui/.storybook/prototypes) with `PrototypeStoryLink` and [component examples](../../docs/component-development.md#stories).
 4. Check direct loading and refresh of `/personal-tools/<route>/` in the built site. When moving a route, compare generated CSS and story IDs against the previous build under the same conditions. Routing can pass with missing styles. Update the route table above.

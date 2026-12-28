@@ -321,7 +321,7 @@ it.each([
   'v3/chapters/1/verses',
   'v3/chapters/1/verses/1/words/1',
   'v3/search?query=mercy&language=english',
-  'v3/coverage?mode=root&query=كتب',
+  'v3/word-root-coverage?mode=root&query=كتب',
   'v3/dictionaries/lane/entries?root=كتب',
   'v3/dictionaries/mufradat/entries?root=كتب',
 ])(

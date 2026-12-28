@@ -10,7 +10,7 @@ const routes = [
   'mushaf-explorer',
   'qul-explorer',
   'quran',
-  'quran-data-coverage',
+  'quran-word-root-coverage',
   'quran-vocabulary-tracker',
   'quran-questions-recall',
 ]
@@ -20,7 +20,7 @@ const studyConsumers = [
   'quran-questions-recall',
 ]
 const mushafConsumers = routes.filter(
-  (route) => route !== 'quran-data-coverage',
+  (route) => route !== 'quran-word-root-coverage',
 )
 const journeys = new Map([
   ['qul-explorer.e2e.ts', ['qul-explorer']],

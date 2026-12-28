@@ -21,7 +21,7 @@ const readerParams = new Map<string, readonly string[]>([
   [`${base}quran-questions-recall/`, ['page', 'question', 'view']],
 ])
 const prototypePaths = new Set(
-  ['privacy', 'quran-data-coverage', 'hifz-revision-planner', 'terms'].map(
+  ['privacy', 'quran-word-root-coverage', 'hifz-revision-planner', 'terms'].map(
     (route) => `${base}${route}/`,
   ),
 )

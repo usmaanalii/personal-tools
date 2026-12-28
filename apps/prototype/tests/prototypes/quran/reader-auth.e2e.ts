@@ -118,12 +118,12 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
   await expect(
     page.getByRole('navigation', { name: 'Reader controls' }),
   ).toBeVisible()
-  await page.goto('./quran-data-coverage/')
+  await page.goto('./quran-word-root-coverage/')
   await page.getByRole('button', { name: 'Page menu' }).click()
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(
-    page.getByRole('heading', { name: 'Qur’an data coverage' }),
+    page.getByRole('heading', { name: 'Quran Word & Root Coverage' }),
   ).toBeVisible()
 })
 

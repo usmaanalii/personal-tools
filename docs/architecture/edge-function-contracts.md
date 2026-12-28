@@ -54,7 +54,7 @@ Use [reading schemas](../../packages/api-contracts/src/quran-reading.ts) for fie
 ### Search and coverage
 
 - [Search](../../packages/api-contracts/src/quran-search.ts) uses `/search?query=…&language=…`. Send 1–100 trimmed characters and `arabic` or `english`. Continue with the same normalised query and language. A ready page contains up to 20 distinct hits in provider order. Use `nextCursor` even on empty pages. Keep `unavailable` distinct from no matches. Highlight only validated half-open UTF-16 ranges. [How coverage affects totals](reader-sources.md#search)
-- [Coverage](../../packages/api-contracts/src/quran-coverage.ts) uses `/coverage?mode=word&query=…` for up to 25 positions per page in canonical order. The Arabic query limit is 64 characters. Use `mode=root` without a cursor for an exact root count. Keep source spelling, attribution and per-source outcomes.
+- [Coverage](../../packages/api-contracts/src/quran-coverage.ts) uses `/word-root-coverage?mode=word&query=…` for up to 25 positions per page in canonical order. The Arabic query limit is 64 characters. Use `mode=root` without a cursor for an exact root count. Keep source spelling, attribution and per-source outcomes.
 
 ### Word study and dictionaries
 

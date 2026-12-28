@@ -32,7 +32,6 @@ test('publishes the twelve Reader v3 reads and numbered Mushaf as the public API
     `${reader}/chapters`,
     `${reader}/chapters/{chapter}/verses`,
     `${reader}/chapters/{chapter}/verses/{verse}/words/{position}`,
-    `${reader}/coverage`,
     `${reader}/dictionaries/lane/entries`,
     `${reader}/dictionaries/mufradat/entries`,
     `${reader}/explorer/audio`,
@@ -41,6 +40,7 @@ test('publishes the twelve Reader v3 reads and numbered Mushaf as the public API
     `${reader}/explorer/study`,
     `${reader}/explorer/translation`,
     `${reader}/search`,
+    `${reader}/word-root-coverage`,
   ])
 })
 
@@ -371,7 +371,7 @@ test('includes validated response examples in the public Search and Coverage ref
   const source = generate('public-candidate')
   const { paths } = JSON.parse(source)
 
-  for (const route of ['search', 'coverage']) {
+  for (const route of ['search', 'word-root-coverage']) {
     assert.ok(
       paths[`/functions/v1/quran-reader/v3/${route}`].get.responses[200]
         .content['application/json'].example,
