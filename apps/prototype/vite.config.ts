@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { isBuiltin } from 'node:module'
+import { readFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -61,6 +62,29 @@ export default defineConfig({
     react(),
     tailwindcss(),
     studyPassagesPlugin,
+    {
+      name: 'tilawa-offline',
+      apply: 'build',
+      enforce: 'post',
+      generateBundle(_, bundle) {
+        const files = Object.keys(bundle).filter((file) =>
+          /^assets\/(main-|lab-|tilawa-|ort-wasm-simd-threaded\.jsep\.|Geist-Variable-|RobotoSlab-|amiri-arabic-)/.test(
+            file,
+          ),
+        )
+        const assets = ['./', ...files.map((file) => '../' + file)]
+        const worker = readFileSync(
+          resolve(appRoot, 'tilawa-lab/offline.js'),
+          'utf8',
+        )
+
+        this.emitFile({
+          type: 'asset',
+          fileName: 'tilawa-lab/offline.js',
+          source: `self.assets=${JSON.stringify(assets)};\n${worker}`,
+        })
+      },
+    },
     hansWehrDatabase ? hansWehrPlugin(hansWehrDatabase) : false,
     {
       name: 'prototype-browser-dependencies',
@@ -102,6 +126,14 @@ export default defineConfig({
   ],
   build: {
     rollupOptions: {
+      output: {
+        assetFileNames: (asset) =>
+          asset.names.some((name) =>
+            name.startsWith('ort-wasm-simd-threaded.jsep.'),
+          )
+            ? 'assets/[name][extname]'
+            : 'assets/[name]-[hash][extname]',
+      },
       input: {
         main: resolve(appRoot, 'index.html'),
         ...(policyContact && {
@@ -122,6 +154,7 @@ export default defineConfig({
           'quran-com-content-explorer/index.html',
         ),
         qulResourceBrowser: resolve(appRoot, 'qul-resource-browser/index.html'),
+        tilawaLab: resolve(appRoot, 'tilawa-lab/index.html'),
         quranTranslationGrammar: resolve(
           appRoot,
           'quran-translation-grammar/index.html',
@@ -165,6 +198,7 @@ export default defineConfig({
             'mushaf-reader/**/*.test.{ts,tsx}',
             'quran-com-content-explorer/**/*.test.{ts,tsx}',
             'qul-resource-browser/**/*.test.{ts,tsx}',
+            'tilawa-lab/**/*.test.{ts,tsx}',
             'quran-word-root-coverage/**/*.test.{ts,tsx}',
             'quran/**/*.test.{ts,tsx}',
             'hifz-revision-planner/**/*.test.{ts,tsx}',

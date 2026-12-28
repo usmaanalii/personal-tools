@@ -1,3 +1,4 @@
+import tilawa from './logos/tilawa.svg'
 import coverage from './logos/coverage.svg'
 import explorer from './logos/explorer.svg'
 import library from './logos/library.svg'
@@ -8,6 +9,7 @@ import translation from './logos/translation.svg'
 import vocabulary from './logos/vocabulary.svg'
 
 const logos = {
+  tilawa,
   coverage,
   explorer,
   library,

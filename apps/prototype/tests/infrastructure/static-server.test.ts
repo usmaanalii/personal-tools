@@ -63,3 +63,32 @@ it('returns 404 for an encoded path outside the built directory', async () => {
 
   expect(response.status).toBe(404)
 })
+
+it('serves the recognition module and WebAssembly binary with browser-loadable media types', async () => {
+  const dist = await mkdtemp(join(tmpdir(), 'prototype-runtime-'))
+  onTestFinished(() => rm(dist, { recursive: true, force: true }))
+  const server = createStaticServer(dist)
+  onTestFinished(() => server[Symbol.asyncDispose]())
+
+  await Promise.all(
+    ['runtime.mjs', 'runtime.wasm'].map((file) =>
+      writeFile(join(dist, file), ''),
+    ),
+  )
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const address = server.address()
+
+  if (!address || typeof address === 'string')
+    throw new Error('Expected a TCP address')
+
+  const base = `http://127.0.0.1:${address.port}/personal-tools/`
+
+  const [module, binary] = await Promise.all([
+    fetch(base + 'runtime.mjs'),
+    fetch(base + 'runtime.wasm'),
+  ])
+
+  expect.soft(module.headers.get('Content-Type')).toBe('text/javascript')
+  expect(binary.headers.get('Content-Type')).toBe('application/wasm')
+})

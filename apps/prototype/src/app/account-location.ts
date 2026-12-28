@@ -21,9 +21,13 @@ const readerParams = new Map<string, readonly string[]>([
   [`${base}quran-questions-recall/`, ['page', 'question', 'view']],
 ])
 const prototypePaths = new Set(
-  ['privacy', 'quran-word-root-coverage', 'hifz-revision-planner', 'terms'].map(
-    (route) => `${base}${route}/`,
-  ),
+  [
+    'privacy',
+    'tilawa-lab',
+    'quran-word-root-coverage',
+    'hifz-revision-planner',
+    'terms',
+  ].map((route) => `${base}${route}/`),
 )
 
 export function getPrototypePathname(pathname: string) {

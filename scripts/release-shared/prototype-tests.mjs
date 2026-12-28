@@ -9,6 +9,7 @@ const routes = [
   'mushaf-reader',
   'quran-com-content-explorer',
   'qul-resource-browser',
+  'tilawa-lab',
   'quran',
   'quran-word-root-coverage',
   'quran-vocabulary-tracker',
@@ -20,9 +21,10 @@ const studyConsumers = [
   'quran-questions-recall',
 ]
 const mushafConsumers = routes.filter(
-  (route) => route !== 'quran-word-root-coverage',
+  (route) => route !== 'quran-word-root-coverage' && route !== 'tilawa-lab',
 )
 const journeys = new Map([
+  ['tilawa-lab.e2e.ts', ['tilawa-lab']],
   ['qul-resource-browser.e2e.ts', ['qul-resource-browser']],
   ['quran/reader-auth.e2e.ts', routes],
   [

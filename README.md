@@ -27,6 +27,8 @@ Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tool
 
 ## Run locally
 
+The local [Tilawa Lab investigation](apps/prototype/tilawa-lab/README.md) compares recordings and possible recitation mistakes offline.
+
 This pnpm workspace contains two apps. Prototype serves the reading and study tools on GitHub Pages. The Next.js lab calls the same chapter service from a Vercel server.
 
 From the repository root, use Node 24 for Prototype and Pages. For Next.js, use the version in [`.nvmrc`](.nvmrc). Corepack selects the pnpm version in [package.json](package.json).

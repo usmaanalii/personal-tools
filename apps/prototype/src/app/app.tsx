@@ -60,6 +60,7 @@ const QuranComContentExplorer = lazy(
 const QulResourceBrowser = lazy(
   () => import('../../qul-resource-browser/explorer'),
 )
+const TilawaLab = lazy(() => import('../../tilawa-lab/lab'))
 const QuranWordRootCoverage = lazy(
   () => import('../../quran-word-root-coverage/quran-word-root-coverage'),
 )
@@ -453,6 +454,18 @@ function PrototypeRoute({
         {(auth?.callback || auth?.deletionCallback) && (
           <ReaderAccount auth={auth} session={session} />
         )}
+      </Suspense>
+    )
+  }
+
+  if (route === 'tilawa-lab') {
+    return (
+      <Suspense
+        fallback={
+          <RouteLoading title="Tilawa Lab" message="Loading Tilawa Lab…" />
+        }
+      >
+        <TilawaLab />
       </Suspense>
     )
   }

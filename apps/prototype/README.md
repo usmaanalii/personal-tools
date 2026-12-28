@@ -15,6 +15,10 @@ Run the Quran reading and study tools locally or add a route to the static site.
 | <img src="src/app/logos/library.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Questions & Recall](quran-questions-recall/README.md)        | Save questions, practise recall and track mistakes.  | [Storage and behaviour](quran-questions-recall/reference.md)                                   |
 | <img src="src/app/logos/coverage.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Word & Root Coverage](quran-word-root-coverage/README.md)   | Check an Arabic word or root across sources.         | [Source data](../../docs/prototype/reader.md#quran-word--root-coverage)                        |
 
+## Technology investigations
+
+[Tilawa Lab](tilawa-lab/README.md) tests offline recitation checks with recordings stored in this browser.
+
 ## Development
 
 Use Node 24, Python 3 and `unzip`. Follow the [workspace setup](../../README.md#run-locally) and run commands from the repository root.

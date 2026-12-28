@@ -211,6 +211,21 @@ describe('Prototype navigation', () => {
     )
   })
 
+  it('shows New take at the Tilawa Lab link destination in Technology investigations', async () => {
+    renderAtPath(import.meta.env.BASE_URL)
+    const group = screen.getByRole('navigation', {
+      name: 'Technology investigations',
+    })
+    const link = within(group).getByRole('link', { name: /Tilawa Lab/ })
+
+    window.history.pushState({}, '', link.getAttribute('href'))
+    render(<App />)
+
+    expect(
+      await screen.findByRole('heading', { name: 'New take' }),
+    ).toBeVisible()
+  })
+
   it('links to the Quran Word & Root Coverage page and renders it at that path', async () => {
     renderAtPath(import.meta.env.BASE_URL)
     const destination = screen.getByRole('link', {

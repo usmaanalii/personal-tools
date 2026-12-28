@@ -38,7 +38,7 @@ it('builds policy pages with escaped contact details and a linked Quran Foundati
   expect(privacy).toContain('mailto:test@example.org')
 })
 
-it('builds the default HTML entry points including QUL Resource Browser without the policy pages', async () => {
+it('builds the default HTML entry points including Tilawa Lab without the policy pages', async () => {
   const outDir = await mkdtemp(join(tmpdir(), 'prototype-routes-'))
   onTestFinished(() => rm(outDir, { recursive: true, force: true }))
 
@@ -61,6 +61,7 @@ it('builds the default HTML entry points including QUL Resource Browser without 
     'quran-vocabulary-tracker/surahs/index.html',
     'quran-word-root-coverage/index.html',
     'sign-in/index.html',
+    'tilawa-lab/index.html',
   ])
 })
 

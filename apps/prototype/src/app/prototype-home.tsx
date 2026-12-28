@@ -91,12 +91,24 @@ export function PrototypeHome() {
 
         {[
           { name: 'Prototypes', links: destinations },
+          {
+            name: 'Technology investigations',
+            links: [
+              {
+                path: 'tilawa-lab/',
+                logo: 'tilawa',
+                title: 'Tilawa Lab',
+                description:
+                  'Record a recitation, review possible mistakes and compare takes on this device.',
+              },
+            ] as const,
+          },
           { name: 'Developer tools', links: tools },
         ].map(({ name, links }) => (
           <nav className="grid gap-4" key={name} aria-label={name}>
-            {name === 'Developer tools' && (
+            {name !== 'Prototypes' && (
               <h2 className="mt-8 font-ui-heading text-2xl font-bold">
-                Developer tools
+                {name}
               </h2>
             )}
 

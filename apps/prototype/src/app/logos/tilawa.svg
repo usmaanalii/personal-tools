@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<title>Tilawa Lab</title>
+<path fill="#104c2c" d="M32 0 42 8H56V22L64 32 56 42V56H42L32 64 22 56H8V42L0 32 8 22V8H22Z"/>
+<path stroke="#fff9ed" stroke-width="4" stroke-linecap="round" d="M16 29v6m8-12v18m8-25v32m8-25v18m8-12v6"/>
+</svg>

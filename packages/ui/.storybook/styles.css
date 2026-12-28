@@ -11,6 +11,8 @@
 @source "./design-history/report-markdown.tsx";
 @source "../../../apps/prototype/src/";
 @source "../../../apps/prototype/qul-resource-browser/";
+@source "../../../apps/prototype/tilawa-lab/";
+@source not "../../../apps/prototype/tilawa-lab/**/*.test.*";
 @source not "../../../apps/prototype/qul-resource-browser/**/*.test.*";
 @source "../../../apps/prototype/quran/";
 @source "../../../apps/prototype/quran-vocabulary-tracker/";
