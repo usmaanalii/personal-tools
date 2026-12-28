@@ -20,6 +20,7 @@ export function revealWord(element: HTMLButtonElement | null) {
 type Interaction = Pick<
   MushafPageProps,
   | 'onWordActivate'
+  | 'renderAdaptiveWord'
   | 'onWordElement'
   | 'highlightedWords'
   | 'knownWords'
@@ -77,6 +78,7 @@ export default function AdaptiveText({
 }
 
 function AdaptivePassage({
+  renderAdaptiveWord,
   text,
   tokens,
   highlightedWords,
@@ -170,6 +172,13 @@ function AdaptivePassage({
           return (
             <span key={key} className="sr-only">
               {text}
+            </span>
+          )
+
+        if (renderAdaptiveWord)
+          return (
+            <span key={key} className="absolute box-border" style={style}>
+              {renderAdaptiveWord(ref, text)}
             </span>
           )
 

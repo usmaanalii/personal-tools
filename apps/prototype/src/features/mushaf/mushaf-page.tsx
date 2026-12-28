@@ -53,6 +53,9 @@ export type MushafAyahActivation = Omit<MushafWordActivation, 'ref'> & {
 }
 
 export type MushafPageProps = {
+  readonly renderAdaptiveWord?:
+    | ((ref: WordReference, text: string) => ReactNode)
+    | undefined
   readonly reading?: ReadingControls | undefined
   readonly onAyahTap?: (() => void) | undefined
   readonly onAyahActivate?:
@@ -105,6 +108,7 @@ function getWordStep(key: string) {
 }
 
 export function MushafPage({
+  renderAdaptiveWord,
   reading,
   number,
   assetBaseUrl,
@@ -167,6 +171,7 @@ export function MushafPage({
       ) : null}
 
       <PageContent
+        renderAdaptiveWord={renderAdaptiveWord}
         reading={reading}
         key={JSON.stringify([selected.id, number])}
         number={number}
@@ -215,6 +220,7 @@ const AdaptiveText = lazy(() =>
 )
 
 function PageContent({
+  renderAdaptiveWord,
   reading,
   number,
   source,
@@ -236,6 +242,7 @@ function PageContent({
 }: Pick<
   MushafPageProps,
   | 'reading'
+  | 'renderAdaptiveWord'
   | 'number'
   | 'highlightedWords'
   | 'highlightedAyah'
@@ -389,6 +396,7 @@ function PageContent({
               }
             >
               <AdaptiveText
+                renderAdaptiveWord={renderAdaptiveWord}
                 blocks={blocks}
                 zoom={reading.zoom}
                 highlightedWords={highlightedWords}

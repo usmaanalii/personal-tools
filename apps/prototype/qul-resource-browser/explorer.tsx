@@ -7,7 +7,7 @@ import {
 import { getQulPassagePage } from '../src/features/mushaf/qul-passage-page'
 import { surahNames } from '../src/features/mushaf/surah-names'
 import { usePageKeys } from '../src/features/mushaf/use-page-keys'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   defaultQulEdition,
   editionLabels,
@@ -22,6 +22,10 @@ import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { PrototypeLogo } from '../src/app/prototype-logo'
 import type { MushafWordActivation } from '../src/features/mushaf/mushaf-page'
 import { ReadingPage } from '../src/features/mushaf/reading-page'
+import {
+  ReadingSheet,
+  useReadingControls,
+} from '../src/features/mushaf/reading-controls'
 import { useWordMeaning } from '../src/features/qul/use-word-meaning'
 import { Sheet, useSheetSwipe } from './sheet'
 import { Sources } from './sources'
@@ -38,6 +42,7 @@ export default function QulResourceBrowser() {
 }
 
 function Reader() {
+  const reading = useReadingControls('QUL Resource Browser')
   const [controlsOpen, setControlsOpen] = useState(true)
   const [page, setPage] = useState(() => {
     const requested = Number(new URL(location.href).searchParams.get('page'))
@@ -51,6 +56,7 @@ function Reader() {
   const [destination, setDestination] = useState<string>()
   const source = useMemo(() => createQulSource(undefined, edition), [edition])
   const [word, setWord] = useState<MushafWordActivation | null>(null)
+  const selectedWord = useRef<HTMLButtonElement>(null)
   const [playing, setPlaying] = useState<MushafWordActivation['ref']>()
   const { meaning, retryMeaning } = useWordMeaning(word)
   const swipe = useSheetSwipe('up', () =>
@@ -77,13 +83,14 @@ function Reader() {
   }
 
   function closeSelection() {
-    word?.trigger.focus({ preventScroll: true })
+    selectedWord.current?.focus({ preventScroll: true })
     setWord(null)
   }
 
   return (
     <main
-      className={`${prototypeShellClassName} flex min-h-dvh flex-col items-center bg-ui-background text-ui-foreground font-ui-body portrait:h-dvh [@media(min-height:36rem)]:h-dvh`}
+      data-adaptive={reading.layout === 'adaptive'}
+      className={`${prototypeShellClassName} flex min-h-dvh flex-col items-center bg-ui-background text-ui-foreground font-ui-body data-[adaptive=true]:h-dvh portrait:h-dvh [@media(min-height:36rem)]:h-dvh`}
     >
       <header
         hidden={!controlsOpen}
@@ -118,10 +125,13 @@ function Reader() {
           />
         </div>
 
+        <ReadingSheet controls={reading} page={page} />
+
         <PrototypePageMenu />
       </header>
 
       <ReadingPage
+        reading={reading}
         controlsOpen={controlsOpen}
         setControlsOpen={setControlsOpen}
         number={page}
@@ -129,6 +139,9 @@ function Reader() {
         highlightedAyah={word ? undefined : destination}
         onPageSwipe={goTo}
         highlightedWords={word ? [playing ?? word.ref] : undefined}
+        onWordElement={(ref, element) => {
+          if (ref === word?.ref) selectedWord.current = element
+        }}
         onWordActivate={(next) => {
           if (controlsOpen && next.ref === word?.ref) return closeSelection()
 
@@ -141,7 +154,8 @@ function Reader() {
         hidden={!controlsOpen}
         {...swipe}
         aria-label="Resources"
-        className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-2xl touch-pan-x rounded-t-2xl border border-solid border-ui-border bg-ui-surface px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-ui-card"
+        data-adaptive={reading.layout === 'adaptive'}
+        className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-2xl touch-pan-x rounded-t-2xl border border-solid border-ui-border bg-ui-surface px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-ui-card data-[adaptive=true]:static data-[adaptive=true]:shrink-0"
       >
         <div className="mx-auto mb-1 h-1 w-10 rounded-full bg-ui-border" />
 
@@ -237,7 +251,7 @@ function Reader() {
                 ))}
               </select>
 
-              <label htmlFor="edition">Mushaf layout</label>
+              <label htmlFor="edition">Mushaf edition</label>
 
               <select
                 id="edition"

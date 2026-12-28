@@ -12,7 +12,11 @@ Sign in and open **Profile → Reading**. Choose QUL 1405H, QUL 1421H or Quran F
 
 The Supabase Auth user holds this display preference in `user_metadata.reading_edition`. The client checks the active account and the three supported values. This user-editable field has no role in authorisation. It follows the account across devices and is removed with the Auth user. No additional table or migration is required. A failed fetch offers **Retry**. A failed save keeps the selection available to retry.
 
-Mushaf Reader, Vocabulary, Quran Questions & Recall and new Hifz Revision Planner entries use this preference. Existing saved locations retain their original references. [Configure full page coverage](mushaf.md#enable-the-hosted-edition) before publishing.
+Mushaf Reader, Vocabulary, Quran.com Content Explorer, Quran Questions & Recall and new Hifz Revision Planner entries use this edition. Existing saved locations retain their original references. [Configure full page coverage](mushaf.md#enable-the-hosted-edition) before publishing.
+
+**Default reading layout** saves **Strict Mushaf** or **Adaptive** in `user_metadata.reading_layout`. It applies to Mushaf Reader, Vocabulary Page view, Quran.com Content Explorer, QUL Resource Browser and Hifz passage previews. QUL has its own edition selector. Hifz screenshot recognition always uses the printed layout.
+
+Choose a layout in a reader to override the default for that reader and account on this device. **Use profile setting** clears the override. Guests start in Strict and have separate device settings. Adaptive text size ranges from 75% to 200% and resets when the reader is reopened.
 
 ## Sign-in and callbacks
 

@@ -21,7 +21,12 @@ function getOverride(key: string) {
 }
 
 export function useReadingControls(
-  reader: 'Mushaf Reader' | 'Vocabulary Tracker',
+  reader:
+    | 'Mushaf Reader'
+    | 'Vocabulary Tracker'
+    | 'Quran.com Content Explorer'
+    | 'QUL Resource Browser'
+    | 'Hifz Revision Planner',
 ) {
   const defaults = useContext(ReadingDefaults)
   const key = `reading-layout:${defaults.accountId ?? 'guest'}:${reader}`

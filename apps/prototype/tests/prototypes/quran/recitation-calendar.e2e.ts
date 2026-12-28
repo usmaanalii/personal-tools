@@ -161,7 +161,7 @@ test('the former cycle link opens the account book and only page 297 advances to
   await expect(page.getByText('No outstanding recitations.')).toBeVisible()
 })
 
-test('the former page 291 screenshot link opens the account book and saves a repetition after review', async ({
+test('the former page 291 link opens the account book, preserves marks in Adaptive and saves a repetition', async ({
   page,
   baseURL,
 }) => {
@@ -225,6 +225,22 @@ test('the former page 291 screenshot link opens the account book and saves a rep
   await page.getByRole('button', { name: /Complete Page 291/ }).click()
   await page.getByRole('button', { name: 'Preview passage 17:89–96' }).click()
   const preview = page.getByRole('dialog')
+  await preview.getByRole('button', { name: 'Reading settings' }).click()
+  await page.getByRole('button', { name: 'Adaptive' }).click()
+  await page.getByRole('slider', { name: 'Text size' }).press('End')
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+
+  const marks = preview
+    .getByRole('region', { name: 'Page 291' })
+    .locator('mark')
+
+  await expect(marks).toHaveText(['Mistake تَفۡجُرَ', 'Peek أَوۡ', 'Mistake ٱلۡأَرۡضِ'])
+  await marks.last().scrollIntoViewIfNeeded()
+  await expect(marks.last()).toBeInViewport()
+  await expect(
+    preview.getByRole('button', { name: 'Close preview' }),
+  ).toBeInViewport()
+
   await preview.getByRole('button', { name: /Log repetition/ }).click()
   await expect(preview.getByText(/1 of 3 repetitions/)).toBeVisible()
   await page.keyboard.press('Escape')

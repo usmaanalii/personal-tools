@@ -20,6 +20,10 @@ import {
   validPage,
 } from '../src/features/mushaf/mushaf-page'
 import { ReadingPage } from '../src/features/mushaf/reading-page'
+import {
+  ReadingSheet,
+  useReadingControls,
+} from '../src/features/mushaf/reading-controls'
 import { editionLabels } from '../src/features/mushaf/mushaf-source'
 import { Catalogue } from './catalogue'
 import { Details, type DetailTool } from './details'
@@ -62,6 +66,7 @@ const visit = StudyQuerySchema.partial().extend({
 
 export default function QuranComContentExplorer() {
   const edition = useReadingEdition()
+  const reading = useReadingControls('Quran.com Content Explorer')
   const [controlsOpen, setControlsOpen] = useState(true)
   const searchClient = useAccountQueryClient()
   const [source] = useState(() => createEditionSource(edition))
@@ -81,6 +86,7 @@ export default function QuranComContentExplorer() {
   const scroll = useRef(0)
   const [operation, setOperation] = useState('')
   const dismiss = useRef<HTMLButtonElement>(null)
+  const selectedWord = useRef<HTMLButtonElement>(null)
   const apiTab = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLElement>(null)
   const ref = word && 'ref' in word ? word.ref : undefined
@@ -203,7 +209,8 @@ export default function QuranComContentExplorer() {
   usePageKeys(page, source.pageCount, navigate)
 
   function close() {
-    word?.trigger.focus()
+    const trigger = selectedWord.current ?? word?.trigger
+    trigger?.focus()
     setTool(undefined)
     setWord(null)
     openTab('Explore')
@@ -214,7 +221,8 @@ export default function QuranComContentExplorer() {
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !event.defaultPrevented) close()
       }}
-      className={`${prototypeShellClassName} flex min-h-dvh flex-col bg-ui-background font-ui-body text-ui-foreground portrait:h-dvh [@media(min-height:36rem)]:h-dvh lg:[--reading-sidebar:26rem]`}
+      data-adaptive={reading.layout === 'adaptive'}
+      className={`${prototypeShellClassName} flex min-h-dvh flex-col bg-ui-background font-ui-body text-ui-foreground data-[adaptive=true]:h-dvh portrait:h-dvh [@media(min-height:36rem)]:h-dvh lg:[--reading-sidebar:26rem]`}
     >
       <header
         hidden={!controlsOpen}
@@ -227,7 +235,7 @@ export default function QuranComContentExplorer() {
               className="size-6 shrink-0 min-[23rem]:size-7 sm:size-9"
             />
 
-            <span>
+            <span className="max-[23rem]:sr-only">
               <span className="max-sm:sr-only lg:sr-only">
                 Quran.com Content{' '}
               </span>
@@ -243,16 +251,22 @@ export default function QuranComContentExplorer() {
           >
             {tab === 'API' ? 'Back to page' : 'Browse all APIs'}
           </Button>
+
+          <ReadingSheet controls={reading} page={page} />
         </PrototypeTitleRow>
       </header>
 
       <ReadingPage
+        reading={reading}
         controlsOpen={controlsOpen}
         setControlsOpen={setControlsOpen}
         number={page}
         source={source}
         onPageSwipe={navigate}
         highlightedWords={ref ? [ref] : undefined}
+        onWordElement={(reference, element) => {
+          if (reference === ref) selectedWord.current = element
+        }}
         highlightedAyah={marker}
         onAyahActivate={(next) => {
           if (controlsOpen && marker === next.ayah) return close()
@@ -271,10 +285,11 @@ export default function QuranComContentExplorer() {
       />
 
       <aside
+        data-adaptive={reading.layout === 'adaptive'}
         hidden={!controlsOpen}
         ref={panel}
         data-open={Boolean(word) || tab !== 'Explore' || requested === null}
-        className="group fixed inset-x-0 bottom-0 z-10 mx-auto max-h-[60dvh] max-w-2xl overflow-y-auto border-0 border-solid border-ui-border bg-ui-surface px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-ui-card max-lg:rounded-t-ui-card max-lg:border-t max-lg:data-[open=false]:max-h-25 max-lg:data-[open=false]:pt-1 lg:top-14 lg:left-auto lg:w-[26rem] lg:max-h-none lg:border-l lg:px-6"
+        className="group fixed inset-x-0 bottom-0 z-10 mx-auto max-h-[60dvh] max-w-2xl overflow-y-auto border-0 border-solid border-ui-border bg-ui-surface px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-ui-card max-lg:rounded-t-ui-card max-lg:border-t max-lg:data-[open=false]:max-h-25 max-lg:data-[open=false]:pt-1 max-lg:data-[adaptive=true]:static max-lg:data-[adaptive=true]:w-full max-lg:data-[adaptive=true]:shrink-0 lg:top-14 lg:left-auto lg:w-[26rem] lg:max-h-none lg:border-l lg:px-6"
       >
         {requested === null && (
           <p role="status" className="text-center">

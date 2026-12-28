@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react'
+import { createAuthenticatedSession } from '@scratch-pages/auth'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -40,6 +41,38 @@ function openExplorer() {
 
   return userEvent.setup()
 }
+
+it('shows the signed-in Adaptive preference even when the QUL page is unavailable', async () => {
+  const user = userEvent.setup()
+  mockPageFontAndGetRegistry()
+
+  server.use(
+    libraryIndex(),
+    http.get(getQulAssetUrl('p1.json'), () => HttpResponse.error()),
+  )
+
+  renderAtPath(`${import.meta.env.BASE_URL}qul-resource-browser/`, {
+    observeSession(listener) {
+      listener(createAuthenticatedSession({ id: 'reader' }))
+
+      return () => {}
+    },
+    signIn: async () => {},
+    signOut: async () => {},
+    reading: {
+      load: async () => ({ edition: 'qul-1405h', layout: 'adaptive' }),
+      save: async () => {},
+    },
+  })
+
+  await screen.findByText(/Page 1 could not be loaded/)
+  await user.click(screen.getByRole('button', { name: 'Reading settings' }))
+
+  expect(screen.getByText('Using profile setting (Adaptive)')).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'Adaptive', pressed: true }),
+  ).toBeVisible()
+})
 
 it('hides both bars without opening details on an aayah click', async () => {
   const user = openExplorer()
@@ -204,7 +237,7 @@ it('opens Juz 2 with the QUL 1421H page and highlights its first aayah', async (
   )
 
   await user.click(await screen.findByRole('button', { name: 'Go to' }))
-  await user.selectOptions(screen.getByLabelText('Mushaf layout'), 'QUL 1421H')
+  await user.selectOptions(screen.getByLabelText('Mushaf edition'), 'QUL 1421H')
   await user.selectOptions(screen.getByLabelText('Juz'), 'Juz 2')
 
   expect(await screen.findByRole('region', { name: 'Page 22' })).toBeVisible()

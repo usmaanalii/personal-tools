@@ -1,6 +1,41 @@
 import { expect, test } from '@playwright/test'
 import { expectNextOnLeft } from '../reading-navigation'
 
+for (const route of ['qul-resource-browser', 'quran-com-content-explorer']) {
+  test(`${route} keeps the enlarged word visible above its details on a narrow screen`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 650 })
+    await page.goto(`./${route}/?page=3`)
+    const button = (name: string) =>
+      page.getByRole('button', { name, exact: true })
+
+    await button('Reading settings').click()
+    await button('Adaptive').click()
+    await page.getByRole('slider', { name: 'Text size' }).press('End')
+    await button('Done').click()
+
+    await button('Hide page controls').press('Enter')
+    const sheet = page.getByRole('region', { name: 'Page 3' })
+    await expect(sheet.locator('canvas').first()).toBeVisible()
+    const word = sheet.getByRole('button', { name: 'مُهۡتَدِينَ', exact: true })
+    await word.click()
+
+    await expect(page.getByText('2:16:11', { exact: true })).toBeVisible()
+    const details =
+      route === 'qul-resource-browser'
+        ? page.getByRole('region', { name: 'Resources' })
+        : page.getByRole('complementary')
+    const top = await details.evaluate(
+      (node) => node.getBoundingClientRect().top,
+    )
+
+    expect(
+      await word.evaluate((node) => node.getBoundingClientRect().bottom),
+    ).toBeLessThanOrEqual(top)
+  })
+}
+
 test('keeps printed words usable when the adaptive font fails', async ({
   page,
 }) => {
@@ -163,6 +198,35 @@ test('the Arabic surah title and aayah controls still work without the title fon
   await expect(page.getByRole('dialog', { name: 'Aayah 42:1' })).toBeVisible()
 })
 
+for (const route of ['qul-resource-browser', 'quran-com-content-explorer']) {
+  test(`${route} restores focus to the reflowed selection and remembers Adaptive on reload`, async ({
+    page,
+  }) => {
+    await page.goto(`./${route}/`)
+    const button = (name: string) =>
+      page.getByRole('button', { name, exact: true })
+    await button('بِسۡمِ').click()
+
+    await button('Reading settings').click()
+    await button('Adaptive').click()
+    await button('Done').click()
+
+    await expect(page.locator('canvas').first()).toBeVisible()
+    await expect(button('بِسۡمِ')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByText('1:1:1', { exact: true })).toBeVisible()
+
+    await button(
+      route === 'qul-resource-browser' ? 'Close selection' : 'Close details',
+    ).click()
+
+    await expect(button('بِسۡمِ')).toBeFocused()
+
+    await page.reload()
+
+    await expect(page.locator('canvas').first()).toBeVisible()
+  })
+}
+
 test('the 1421H surah title switches to local V2 calligraphy in QUL Resource Browser', async ({
   page,
 }) => {
@@ -173,7 +237,7 @@ test('the 1421H surah title switches to local V2 calligraphy in QUL Resource Bro
     { timeout: 4000 },
   )
 
-  await page.getByLabel('Mushaf layout').selectOption({ label: 'QUL 1421H' })
+  await page.getByLabel('Mushaf edition').selectOption({ label: 'QUL 1421H' })
   await page.getByRole('button', { name: 'Close panel' }).click()
   const response = await font
 

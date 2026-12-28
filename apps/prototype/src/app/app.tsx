@@ -150,6 +150,7 @@ function ReadingRoute(props: Parameters<typeof PrototypeRoute>[0]) {
       'mushaf-reader',
       'digitalkhatt',
       'quran-com-content-explorer',
+      'qul-resource-browser',
       'quran-questions-recall',
       'hifz-revision-planner',
       'hifdh-companion',

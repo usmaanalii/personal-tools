@@ -14,6 +14,10 @@ import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { MushafPage } from '../src/features/mushaf/mushaf-page'
 import {
+  ReadingSheet,
+  useReadingControls,
+} from '../src/features/mushaf/reading-controls'
+import {
   editionLabels,
   type MushafPageAssets,
 } from '../src/features/mushaf/mushaf-source'
@@ -110,6 +114,8 @@ function paintPassage(
 }
 
 function PreviewPages({ range, marks = [], children }: PreviewProps) {
+  const reading = useReadingControls('Hifz Revision Planner')
+  const adaptive = reading.layout === 'adaptive'
   const edition = useReadingEdition()
   const source = useMemo(() => createEditionSource(edition), [edition])
   const client = useAccountQueryClient()
@@ -144,7 +150,7 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
   useLayoutEffect(() => {
     const element = sheet.current
 
-    if (!element || !ready || unavailable) return
+    if (adaptive || !element || !ready || unavailable) return
 
     const words = getReferencedWords(loaded)
     const paint = () => paintPassage(element, words, marks)
@@ -156,7 +162,7 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
     observer.observe(element)
 
     return () => observer.disconnect()
-  }, [loaded, ready, unavailable, marks])
+  }, [adaptive, loaded, ready, unavailable, marks])
 
   return (
     <>
@@ -191,6 +197,10 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
           </>
         )}
 
+        {page && !unavailable && (
+          <ReadingSheet controls={reading} page={page} />
+        )}
+
         <DialogClose asChild>
           <IconButton icon="close" label="Close preview" />
         </DialogClose>
@@ -207,9 +217,42 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
         <div
           ref={sheet}
           data-practice={Boolean(children)}
-          className="book-preview flex justify-center [--mushaf-available-height:calc(90dvh-5rem)] data-[practice=true]:[--mushaf-available-height:max(19rem,calc(90dvh-12rem))] [&>.mushaf-sheet]:max-w-(--mushaf-width-limit)"
+          key={page}
+          className={
+            adaptive
+              ? 'book-preview min-h-0 overflow-x-hidden overflow-y-auto'
+              : 'book-preview flex justify-center [--mushaf-available-height:calc(90dvh-5rem)] data-[practice=true]:[--mushaf-available-height:max(19rem,calc(90dvh-12rem))] [&>.mushaf-sheet]:max-w-(--mushaf-width-limit)'
+          }
         >
           <MushafPage
+            reading={reading}
+            renderAdaptiveWord={(ref, text) => {
+              if (!containsWord(range, ref))
+                return <span className="sr-only">{text}</span>
+
+              const mark = marks.find((item) => item.ref === ref)
+
+              if (!mark)
+                return (
+                  <span className="block h-full rounded-sm bg-book-mark/10">
+                    <span className="sr-only">{text}</span>
+                  </span>
+                )
+
+              return (
+                <mark
+                  className="block h-full rounded-sm bg-book-mark/10!"
+                  data-highlighted="true"
+                  data-mistake={mark.kind}
+                >
+                  <span className="sr-only">
+                    <span lang="en">{mark.kind} </span>
+
+                    {text}
+                  </span>
+                </mark>
+              )
+            }}
             number={page}
             source={source}
             onPageReady={setLoaded}

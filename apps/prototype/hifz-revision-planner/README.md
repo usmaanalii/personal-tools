@@ -44,6 +44,8 @@
 
 ## Preview a passage
 
+Open **Reading settings** in the preview and choose **Adaptive** to resize the text. Shading follows the assigned words. Solid, dotted and dashed underlines identify mistakes, peeks and tashkeel marks respectively. Screenshot recognition always uses the printed layout.
+
 1. In **New page**, enter page `291` and change **Last aayah** to `17:97`. Tap **Preview passage**. A soft rose band follows the selected aayaat across their printed lines.
 2. With the default reading preference, tap **Next page** to follow the passage onto page 292. Tap **Previous page** to go back. If the page fails to load, use the reference above it or tap **Retry**.
 3. Tap **Close preview** or press Escape. You return to the preview button with your edits intact. Opening the preview doesn’t start the page or log a repetition.

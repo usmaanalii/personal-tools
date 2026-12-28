@@ -10,10 +10,25 @@ export function ReadingPage({
   readonly controlsOpen: boolean
   readonly setControlsOpen: (visible: boolean) => void
 }) {
+  const adaptive = page.reading?.layout === 'adaptive'
+
   return (
-    <div className="flex w-full flex-1 items-center justify-center overflow-clip [--mushaf-available-height:100cqh] portrait:[container-type:size] [@media(min-height:36rem)]:[container-type:size] [@media(min-height:36rem)]:landscape:[&>div]:max-w-(--mushaf-width-limit) lg:before:flex-1 lg:after:flex-1 lg:after:min-w-(--reading-sidebar) lg:[&>div]:shrink">
+    <div
+      key={page.number}
+      className={
+        adaptive
+          ? 'flex h-dvh min-h-0 w-full scroll-pt-14 items-start justify-center overflow-x-hidden overflow-y-auto pt-14 lg:pr-(--reading-sidebar) [&>div]:max-w-2xl'
+          : 'flex w-full flex-1 items-center justify-center overflow-clip [--mushaf-available-height:100cqh] portrait:[container-type:size] [@media(min-height:36rem)]:[container-type:size] [@media(min-height:36rem)]:landscape:[&>div]:max-w-(--mushaf-width-limit) lg:before:flex-1 lg:after:flex-1 lg:after:min-w-(--reading-sidebar) lg:[&>div]:shrink'
+      }
+    >
       <MushafPage
         {...page}
+        onWordElement={(ref, element) => {
+          page.onWordElement?.(ref, element)
+
+          if (adaptive && controlsOpen && page.highlightedWords?.includes(ref))
+            element?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        }}
         onAyahTap={() => setControlsOpen(false)}
         onAyahActivate={
           onAyahActivate &&
