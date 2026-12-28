@@ -290,6 +290,46 @@ it('opens the first available heading and disables forward navigation at the end
   expect(screen.getByRole('button', { name: 'Next sample' })).toBeDisabled()
 })
 
+it.each([
+  {
+    id: 395,
+    original:
+      'https://download.quranicaudio.com/qdc/siddiq_al-minshawi/mujawwad/001.mp3',
+    playback:
+      'https://audio-cdn.tarteel.ai/quran/surah/minshawy/mujawwad/mp3/001.mp3',
+    label: 'Full surah 1 · QUL Mujawwad recording',
+  },
+  {
+    id: 473,
+    original:
+      'https://audio-cdn.tarteel.ai/quran/surah/abubakr_dhaby_hafs_2020/001.mp3',
+    playback: 'https://archive.org/download/abu-bakr-alzabi-r-hafs/001.mp3',
+    label: 'Full surah 1 · Alternate Hafs recording from Internet Archive',
+  },
+])(
+  'offers a labelled replacement URL without a seek offset for $id',
+  async ({ id, original, playback, label }) => {
+    const user = openWithExports()
+    server.use(
+      libraryIndex(id),
+      http.get(`*/data/qul/downloads/library/${id}/1.json`, () =>
+        HttpResponse.json({
+          '1': { audio_url: original },
+          '1:1': { timestamp_from: 1440 },
+        }),
+      ),
+    )
+
+    await browseDownloads(user)
+    await user.selectOptions(
+      await screen.findByLabelText('Resource'),
+      String(id),
+    )
+
+    expect(await screen.findByLabelText(label)).toHaveAttribute('src', playback)
+  },
+)
+
 it('starts a surah track at the selected aayah timestamp', async () => {
   const user = openWithExports()
   const url = 'https://audio-cdn.tarteel.ai/quran/surah/example/001.mp3'

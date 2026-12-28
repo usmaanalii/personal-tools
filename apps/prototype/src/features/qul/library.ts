@@ -61,6 +61,31 @@ function getTrack(
         ),
     })
     .parse(track)
+  const file = `${chapter.padStart(3, '0')}.mp3`
+  const record = full ? { track, timing: records[key] } : track
+
+  if (
+    audio_url ===
+    `https://download.quranicaudio.com/qdc/siddiq_al-minshawi/mujawwad/${file}`
+  ) {
+    return {
+      audio: `https://audio-cdn.tarteel.ai/quran/surah/minshawy/mujawwad/mp3/${file}`,
+      text: `Full surah ${chapter} · QUL Mujawwad recording`,
+      record,
+    }
+  }
+
+  if (
+    audio_url ===
+    `https://audio-cdn.tarteel.ai/quran/surah/abubakr_dhaby_hafs_2020/${file}`
+  ) {
+    return {
+      audio: `https://archive.org/download/abu-bakr-alzabi-r-hafs/${file}`,
+      text: `Full surah ${chapter} · Alternate Hafs recording from Internet Archive`,
+      record,
+    }
+  }
+
   const timing = z
     .object({ timestamp_from: z.number().nonnegative() })
     .safeParse(records[key])
@@ -72,7 +97,7 @@ function getTrack(
   return {
     audio: url,
     text: full ? surahLabel : `Aayah ${key}`,
-    record: full ? { track, timing: records[key] } : track,
+    record,
   }
 }
 
