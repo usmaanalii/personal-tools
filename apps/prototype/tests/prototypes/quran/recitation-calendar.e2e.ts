@@ -40,9 +40,9 @@ test('simulation reviews a sample screenshot and logs a repetition without acces
   await expect(page.getByRole('heading', { name: 'Simulation' })).toBeVisible()
   await page.getByRole('button', { name: 'Add screenshot' }).click()
   await page.getByRole('button', { name: 'Use sample screenshot' }).click()
-  await page.getByRole('button', { name: 'Use page 291' }).click()
 
   await expect(page.getByText('Count 3 · Score 3')).toBeVisible()
+  await expect(page.getByText(/Page number unclear/)).toHaveCount(0)
   await page.getByRole('button', { name: /Full aayah 90/ }).click()
   await expect(page.getByText('وَقَالُواْ')).toBeVisible()
   await page.getByRole('button', { name: /Complete Page 291/ }).click()

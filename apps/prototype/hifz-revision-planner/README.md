@@ -5,7 +5,7 @@
 ## Try a reading when nothing is due
 
 1. [Open the page 291 simulation](https://usmaanalii.github.io/personal-tools/hifz-revision-planner/?simulate=291). Check that the heading says **Simulation**. You can stay signed in.
-2. Tap **Add screenshot**, then **Use sample screenshot**. The sample hides the printed page number so you can try the confirmation step. Choose **Use page 291**.
+2. Tap **Add screenshot**, then **Use sample screenshot**. The sample shows page 291 and opens directly in review.
 3. Check for three marks. Tap an Arabic excerpt to expand the aayah. Choose **Complete**, then **Preview passage** under **Reading results**.
 4. Tap **Log repetition**. The counter advances to one of three. **Reset simulation** or a reload clears the sample. **Exit simulation** returns to your book.
 
