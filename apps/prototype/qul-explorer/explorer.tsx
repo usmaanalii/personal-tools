@@ -89,7 +89,7 @@ function Reader() {
     >
       <header
         hidden={!controlsOpen}
-        className="w-full max-w-2xl items-center justify-between px-3 py-1 not-[[hidden]]:flex"
+        className="fixed inset-x-0 top-0 z-10 mx-auto w-full max-w-2xl items-center justify-between bg-ui-background px-3 py-1 shadow-ui-card not-[[hidden]]:flex"
       >
         <h1 className="m-0 flex items-center gap-1.5 font-ui-heading text-base sm:gap-2">
           <PrototypeLogo
@@ -154,7 +154,7 @@ function Reader() {
         hidden={!controlsOpen}
         {...swipe}
         aria-label="Resources"
-        className="sticky bottom-0 z-10 w-full max-w-2xl touch-pan-x rounded-t-2xl border border-solid border-ui-border bg-ui-surface px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-ui-card"
+        className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-2xl touch-pan-x rounded-t-2xl border border-solid border-ui-border bg-ui-surface px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-ui-card"
       >
         <div className="mx-auto mb-1 h-1 w-10 rounded-full bg-ui-border" />
 

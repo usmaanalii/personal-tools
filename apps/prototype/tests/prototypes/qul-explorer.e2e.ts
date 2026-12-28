@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { expectNextOnLeft } from '../reading-navigation'
 
-test('fills the space between the bars and expands to the phone screen when tapped', async ({
+test('keeps the full-size Mushaf in place when both bars hide and return', async ({
   page,
 }) => {
   const viewport = { width: 390, height: 700 }
@@ -11,26 +11,24 @@ test('fills the space between the bars and expands to the phone screen when tapp
   await expect(page.getByRole('region', { name: 'Page 5' })).toBeVisible()
   const hide = page.getByRole('button', { name: 'Hide page controls' })
   const resources = page.getByRole('region', { name: 'Resources' })
-  const tap = { position: { x: 12, y: 10 } }
+  const tapMargin = () => page.mouse.click(2, viewport.height / 2)
+  const initial = await hide.boundingBox()
 
-  const bottom = await hide.evaluate(
-    (button) => button.getBoundingClientRect().bottom,
-  )
-  const top = await resources.evaluate((bar) => bar.getBoundingClientRect().top)
-  expect(Math.abs(top - bottom)).toBeLessThan(1)
-
-  await hide.click(tap)
+  await tapMargin()
 
   const show = page.getByRole('button', { name: 'Show page controls' })
   await expect(resources).toBeHidden()
+  expect(await show.boundingBox()).toEqual(initial)
   const height = await show.evaluate(
     (button) => button.getBoundingClientRect().height,
   )
   expect(Math.abs(viewport.height - height)).toBeLessThan(1)
   await expect(show).toBeInViewport({ ratio: 0.99 })
 
-  await show.click(tap)
+  await tapMargin()
+
   await expect(resources).toBeVisible()
+  expect(await hide.boundingBox()).toEqual(initial)
 })
 
 test('tapping the side margin hides the menus and a word brings them back', async ({
@@ -42,15 +40,18 @@ test('tapping the side margin hides the menus and a word brings them back', asyn
   await expect(word).toBeVisible()
   const menu = page.getByRole('button', { name: 'Page menu' })
 
-  await page.mouse.click(10, 350)
+  await page.mouse.click(2, 350)
 
   await expect(menu).toBeHidden()
   await expect(page.getByRole('region', { name: 'Resources' })).toBeHidden()
+
+  const position = await word.boundingBox()
 
   await word.click()
 
   await expect(menu).toBeVisible()
   await expect(page.getByText('will be pleased')).toBeVisible()
+  expect(await word.boundingBox()).toEqual(position)
 })
 
 test('turns to the next page on the left and back on the right', async ({
