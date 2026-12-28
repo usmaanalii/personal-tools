@@ -31,12 +31,14 @@ describe('Prototype navigation', () => {
     )
   })
 
-  it('links from the prototype home to the Study Library', () => {
+  it('links from the prototype home to Quran Questions & Recall', () => {
     renderAtPath(import.meta.env.BASE_URL)
 
-    expect(screen.getByRole('link', { name: /Study Library/ })).toHaveAttribute(
+    expect(
+      screen.getByRole('link', { name: /Quran Questions & Recall/ }),
+    ).toHaveAttribute(
       'href',
-      `${import.meta.env.BASE_URL}study-library/`,
+      `${import.meta.env.BASE_URL}quran-questions-recall/`,
     )
   })
 
@@ -170,7 +172,7 @@ describe('Prototype navigation', () => {
         'quran/',
         'quran-vocabulary-tracker/',
         'hifz-revision-planner/',
-        'study-library/',
+        'quran-questions-recall/',
       ].map((path) => import.meta.env.BASE_URL + path),
     )
     expect(destinations('Developer tools')).toEqual([

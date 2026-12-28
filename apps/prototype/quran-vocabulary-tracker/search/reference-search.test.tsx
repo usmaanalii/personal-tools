@@ -1,4 +1,4 @@
-import { serveStudyEditions } from '../../study-library/test-utils/study-editions'
+import { serveStudyEditions } from '../../quran-questions-recall/test-utils/study-editions'
 import { onTestFinished, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'

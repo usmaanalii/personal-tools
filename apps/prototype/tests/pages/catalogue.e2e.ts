@@ -253,7 +253,9 @@ test('shows the study question states and guest Mushaf in Storybook', async ({
     ['failure', 'Could not load your questions.'],
     ['signed-out', 'Sign in to save private questions'],
   ] as const) {
-    await page.goto(`./storybook/iframe.html?id=study-library--${story}`)
+    await page.goto(
+      `./storybook/iframe.html?id=quran-questions-recall--${story}`,
+    )
     await expect(page.getByText(message, { exact: true })).toBeVisible()
   }
 

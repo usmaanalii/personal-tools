@@ -11,7 +11,7 @@ Run the Quran reading and study tools locally or add a route to the static site.
 | [Mushaf Explorer](mushaf-explorer/README.md)                   | Read a translation and inspect its API response.     | [Explorer reads](../../docs/architecture/edge-function-contracts.md#mushaf-explorer) |
 | [Quran Vocabulary Tracker](quran-vocabulary-tracker/README.md) | Look up a word and review saved vocabulary.          | [Learning](../../docs/prototype/vocabulary.md)                                       |
 | [Hifz Revision Planner](hifz-revision-planner/README.md)       | Schedule a passage and record a reading.             | [Scheduling](../../docs/prototype/recitation.md)                                     |
-| [Study Library](study-library/README.md)                       | Save questions, practise recall and track mistakes.  | [Storage and behaviour](study-library/reference.md)                                  |
+| [Quran Questions & Recall](quran-questions-recall/README.md)   | Save questions, practise recall and track mistakes.  | [Storage and behaviour](quran-questions-recall/reference.md)                         |
 | [Data coverage](quran-data-coverage/README.md)                 | Check an Arabic word or root across sources.         | [Source data](../../docs/prototype/reader.md#data-coverage)                          |
 
 ## Development
@@ -46,7 +46,7 @@ The shared page menu opens `sign-in/` or `profile/`. Google and email return thr
 
 ## Mushaf Reader
 
-[Profile → Reading](../../docs/prototype/accounts.md#reading-preference) sets one preference for Mushaf Reader, Study Library, Vocabulary and new Hifz Revision Planner pages. QUL 1405H is the default. Both QUL editions use bundled page and font pairs. [Regenerate QUL assets](../../docs/prototype/mushaf.md#prepare-qul-pages) when the edition changes.
+[Profile → Reading](../../docs/prototype/accounts.md#reading-preference) sets one preference for Mushaf Reader, Quran Questions & Recall, Vocabulary and new Hifz Revision Planner pages. QUL 1405H is the default. Both QUL editions use bundled page and font pairs. [Regenerate QUL assets](../../docs/prototype/mushaf.md#prepare-qul-pages) when the edition changes.
 
 ### Quran.com source
 

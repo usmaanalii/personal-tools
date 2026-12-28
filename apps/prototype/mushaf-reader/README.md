@@ -6,11 +6,11 @@
 
 1. Sign in. Tap the margin, open **Profile** and find **Reading**.
 2. Choose **QUL 1405H**, **QUL 1421H** or **Quran Foundation 1441H**. Tap **Save** and wait for **Reading settings saved.**
-3. Return to the reader. The choice applies to Vocabulary, Study Library and new Hifz Revision Planner entries too. Guests and accounts without a saved choice use QUL 1405H.
+3. Return to the reader. The choice applies to Vocabulary, Quran Questions & Recall and new Hifz Revision Planner entries too. Guests and accounts without a saved choice use QUL 1405H.
 
 ![Profile after saving a reading preference on a sample account](screenshots/profile.png)
 
-With the default setting, page 121 begins at 5:77. Tap **Study this page** to open it in Study Library.
+With the default setting, page 121 begins at 5:77. Tap **Study this page** to open it in Quran Questions & Recall.
 
 ![Mushaf Reader controls over page 121](screenshots/1405h.png)
 
@@ -36,4 +36,4 @@ Use **Back** or **Forward** to revisit a page. If the focused control disappears
 ## Share a page or save a question
 
 1. Check the page number and share the address from your browser. The recipient opens that number with their own reading preference. For an exact passage, include the aayah reference.
-2. Tap **Study this page** to open [Study Library](../study-library/README.md). Sign in to save a question.
+2. Tap **Study this page** to open [Quran Questions & Recall](../quran-questions-recall/README.md). Sign in to save a question.

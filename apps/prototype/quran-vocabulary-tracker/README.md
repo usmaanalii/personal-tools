@@ -56,7 +56,7 @@ Tap **Load more words** to continue through the list. If the library has changed
 
 1. In **Vocabulary**, tap **Questions** beside a saved word. **Exact occurrence** means the question already points to that word in the original QUL passage.
 2. Tap **Link a question**, choose a saved question and confirm the displayed word reference. Open the **Related word** entry to read its answer. Similar spellings alone never create links.
-3. Tap **Unlink question** to remove a manual link. The question stays in Study Library and the original word link still opens the same page.
+3. Tap **Unlink question** to remove a manual link. The question stays in Quran Questions & Recall and the original word link still opens the same page.
 
 ![Questions between the original word reference and Remove](screenshots/word-questions.png)
 

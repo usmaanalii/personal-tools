@@ -40,7 +40,7 @@ it('opens the default page from a legacy source link with edition-free controls 
   ])
   expect(screen.getByRole('link', { name: 'Study this page' })).toHaveAttribute(
     'href',
-    `${import.meta.env.BASE_URL}study-library/?page=1`,
+    `${import.meta.env.BASE_URL}quran-questions-recall/?page=1`,
   )
 })
 

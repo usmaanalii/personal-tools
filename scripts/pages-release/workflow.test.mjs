@@ -658,11 +658,11 @@ test('selects the Explorer collection for an Explorer change', (t) => {
   assert.match(output, /^test_collections=mushaf-explorer$/m)
 })
 
-test('the PR selects Study Library tests and keeps Prototype and Pages required', (t) => {
+test('the PR selects Quran Questions & Recall tests and keeps Prototype and Pages required', (t) => {
   const { output, report } = getPullRequestReport(
     t,
     [
-      'apps/prototype/study-library/study-related.test.tsx',
+      'apps/prototype/quran-questions-recall/study-related.test.tsx',
       'apps/prototype/tests/prototypes/quran/study-mistakes.e2e.ts',
     ],
     {
@@ -675,9 +675,9 @@ test('the PR selects Study Library tests and keeps Prototype and Pages required'
 
   assert.equal(
     output,
-    'prototype=true\nfunctions=false\npages=true\ndatabase=false\ntest_collections=study-library\n',
+    'prototype=true\nfunctions=false\npages=true\ndatabase=false\ntest_collections=quran-questions-recall\n',
   )
-  assert.match(report, /Selected collections: study-library/)
+  assert.match(report, /Selected collections: quran-questions-recall/)
   assert.match(report, /Vitest: 1 of 2 files/)
   assert.match(report, /Playwright: 1 of 2 files/)
   assert.match(
@@ -694,7 +694,7 @@ test('shared features and styles keep all suites even alongside a route change',
   ]) {
     const { output, report } = getPullRequestReport(
       t,
-      ['apps/prototype/study-library/study-related.test.tsx', path],
+      ['apps/prototype/quran-questions-recall/study-related.test.tsx', path],
       {
         existing: [
           'apps/prototype/mushaf-reader/search.test.tsx',

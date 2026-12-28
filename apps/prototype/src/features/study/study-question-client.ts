@@ -10,7 +10,7 @@ import {
   visualBlockSchema,
 } from './study-visual-blocks'
 
-export const studyPath = `${import.meta.env.BASE_URL}study-library/`
+export const studyPath = `${import.meta.env.BASE_URL}quran-questions-recall/`
 
 export const questionLimit = 280
 export const answerLimit = 16_000
@@ -85,7 +85,7 @@ const wordLinks = z.array(
 )
 
 export const questionSchema = contentSchema.extend({
-  prototype_study_word_links: wordLinks.optional(),
+  prototype_quran_questions_recall__word_links: wordLinks.optional(),
   id: z.uuid(),
   parent_id: z.uuid().nullish(),
   answer_revision: z.uuid().optional(),
@@ -108,7 +108,7 @@ export const questionSchema = contentSchema.extend({
 })
 
 const vocabularyQuestionSchema = questionSchema.required({
-  prototype_study_word_links: true,
+  prototype_quran_questions_recall__word_links: true,
 })
 
 export type StudyQuestion = z.infer<typeof questionSchema>
@@ -173,11 +173,12 @@ export class StudySessionExpiredError extends Error {}
 export class StudyAnswerChangedError extends Error {}
 
 function getRequestPath(operation: QuestionRequest) {
-  if ('append' in operation) return '/rest/v1/rpc/append_qaf_images'
+  if ('append' in operation)
+    return '/rest/v1/rpc/prototype_quran_questions_recall__append_qaf_images'
 
   return 'link' in operation || 'linkId' in operation
-    ? '/rest/v1/prototype_study_word_links'
-    : '/rest/v1/prototype_study_questions'
+    ? '/rest/v1/prototype_quran_questions_recall__word_links'
+    : '/rest/v1/prototype_quran_questions_recall__questions'
 }
 
 function buildQuestionBody(operation: QuestionRequest, accountId: string) {
@@ -198,7 +199,7 @@ export function createStudyQuestionClient(
 ) {
   async function request(signal: AbortSignal, operation: QuestionRequest) {
     const config = getSupabaseConfig()
-    if (!config) throw new Error('Study Library is unavailable.')
+    if (!config) throw new Error('Quran Questions & Recall is unavailable.')
 
     const token = await getToken().catch(() => {
       throw new StudySessionExpiredError(
@@ -219,7 +220,7 @@ export function createStudyQuestionClient(
     if ('page' in operation && operation.page === 'vocabulary')
       url.searchParams.set(
         'select',
-        '*,prototype_study_word_links(id,occurrence)',
+        '*,prototype_quran_questions_recall__word_links(id,occurrence)',
       )
 
     if ('page' in operation && operation.page === 'summaries')

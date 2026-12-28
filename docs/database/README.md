@@ -4,7 +4,7 @@ Check [resource ownership](ownership.md) before adding or retiring tables, routi
 
 The [generated schema reference](schema.md) describes the application database after applying the Supabase migrations. It includes columns, constraints, indexes, foreign keys, row level security (RLS) policies and direct grants.
 
-Before releasing QUL 1405H, apply the Hifz Revision Planner and Study Library migrations (`20261226151220` and `20261226151227`). The first uses 1421H bounds for the 568 pages that match and supplies separate ranges for the other 36. Recheck all 604 ranges against the [bundled pages](../prototype/mushaf.md#qul-1405h) when either edition changes. The second accepts 1405H for the original question and additional passage locations.
+Before releasing QUL 1405H, apply the Hifz Revision Planner and Quran Questions & Recall migrations (`20261226151220` and `20261226151227`). The first uses 1421H bounds for the 568 pages that match and supplies separate ranges for the other 36. Recheck all 604 ranges against the [bundled pages](../prototype/mushaf.md#qul-1405h) when either edition changes. The second accepts 1405H for the original question and additional passage locations.
 
 ## Regenerate the reference
 
@@ -34,7 +34,7 @@ The generator renders the PNG from the same Mermaid source and records that sour
 | Deletion intents and audit | [Account deletion](../operations/account-deletion.md#recovery-and-audit). Intents cascade with the user. The private audit survives. |
 | Quran.com Mushaf           | [Edition publication](../operations/mushaf.md). One transaction updates the revision, pages and opening-page projection.             |
 | Learned words              | [Learning records and catalogue](../architecture/quran-vocabulary-identities.md#learning-records)                                    |
-| Study questions            | [Private questions and attachments](../../apps/prototype/study-library/reference.md#data-api)                                        |
+| Study questions            | [Private questions and attachments](../../apps/prototype/quran-questions-recall/reference.md#data-api)                               |
 | Design decisions           | [Owner permission and publication](../design/history.md#review-and-publish)                                                          |
 
 ### Hifz Revision Planner

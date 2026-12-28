@@ -50,8 +50,8 @@ const RecitationBook = lazy(() =>
     }),
   ),
 )
-const StudyLibraryPage = lazy(
-  () => import('../../study-library/study-library-page'),
+const QuranQuestionsRecallPage = lazy(
+  () => import('../../quran-questions-recall/quran-questions-recall-page'),
 )
 const MushafReader = lazy(() => import('../../mushaf-reader/mushaf-reader'))
 const MushafExplorer = lazy(() => import('../../mushaf-explorer/explorer'))
@@ -138,7 +138,7 @@ function ReadingRoute(props: Parameters<typeof PrototypeRoute>[0]) {
     ![
       'mushaf-reader',
       'mushaf-explorer',
-      'study-library',
+      'quran-questions-recall',
       'hifz-revision-planner',
       'quran-vocabulary-tracker',
       'vocabulary-library',
@@ -314,17 +314,19 @@ function PrototypeRoute({
     )
   }
 
-  if (route === 'study-library') {
+  if (route === 'quran-questions-recall') {
     return (
       <Suspense
         fallback={
           <RouteLoading
-            title="Study Library"
-            message="Loading Study Library…"
+            title="Quran Questions & Recall"
+            message="Loading Quran Questions & Recall…"
           />
         }
       >
-        <StudyLibraryPage getAccessToken={auth?.getAccountAccessToken} />
+        <QuranQuestionsRecallPage
+          getAccessToken={auth?.getAccountAccessToken}
+        />
       </Suspense>
     )
   }

@@ -14,9 +14,9 @@ import { renderAtPath } from './test-utils/render-at-path'
 afterEach(() => window.history.pushState({}, '', '/'))
 
 describe('Prototype navigation', () => {
-  it('keeps the page and omits the legacy source in the Study Library sign-in link', async () => {
+  it('keeps the page and omits the legacy source in the Quran Questions & Recall sign-in link', async () => {
     const base = import.meta.env.BASE_URL
-    const path = `${base}study-library/?page=1`
+    const path = `${base}quran-questions-recall/?page=1`
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
       vi.unstubAllGlobals()
@@ -37,7 +37,7 @@ describe('Prototype navigation', () => {
   })
 
   it('links from sign-in back to the page number in a legacy study link', () => {
-    const returnTo = `${import.meta.env.BASE_URL}study-library/?page=121&source=qul-1405h`
+    const returnTo = `${import.meta.env.BASE_URL}quran-questions-recall/?page=121&source=qul-1405h`
     const search = new URLSearchParams({ returnTo })
 
     renderAtPath(`${import.meta.env.BASE_URL}sign-in/?${search}`)
@@ -46,7 +46,7 @@ describe('Prototype navigation', () => {
       screen.getByRole('link', { name: 'Return to reader' }),
     ).toHaveAttribute(
       'href',
-      `${import.meta.env.BASE_URL}study-library/?page=121`,
+      `${import.meta.env.BASE_URL}quran-questions-recall/?page=121`,
     )
   })
 

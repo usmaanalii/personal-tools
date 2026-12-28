@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
 import { server } from '../../src/test-server'
-import { buildQuestion } from '../../study-library/test-utils/study-recall-testing'
+import { buildQuestion } from '../../quran-questions-recall/test-utils/study-recall-testing'
 import {
   readerAuth,
   vocabularyLearningUrl,
@@ -16,7 +16,7 @@ import {
 import { renderLibrary } from './test-utils/render-library'
 
 const questions = new URL(
-  '/rest/v1/prototype_study_questions',
+  '/rest/v1/prototype_quran_questions_recall__questions',
   vocabularyLearningUrl,
 ).href
 
@@ -61,7 +61,7 @@ test.each(['qul-1421h', 'qul-1405h'] as const)(
         HttpResponse.json(
           [exact, other, missing].map((row) => ({
             ...row,
-            prototype_study_word_links: [],
+            prototype_quran_questions_recall__word_links: [],
           })),
         ),
       ),
@@ -86,7 +86,7 @@ test('reopens a manually related question at the original learned occurrence', a
   const word = buildEntry()
   const row = buildQuestion({ question: 'How are these passages related?' })
   const links = new URL(
-    '/rest/v1/prototype_study_word_links',
+    '/rest/v1/prototype_quran_questions_recall__word_links',
     vocabularyLearningUrl,
   ).href
   const saved = new Set<string>()
@@ -95,16 +95,19 @@ test('reopens a manually related question at the original learned occurrence', a
   server.use(
     http.get(questions, ({ request }) => {
       const select = new URL(request.url).searchParams.get('select')
-      if (!select?.includes('prototype_study_word_links'))
+      if (!select?.includes('prototype_quran_questions_recall__word_links'))
         return HttpResponse.json([row])
 
       return HttpResponse.json([
         {
           ...row,
-          prototype_study_word_links: Array.from(saved, (id) => ({
-            id,
-            occurrence: word.occurrence,
-          })),
+          prototype_quran_questions_recall__word_links: Array.from(
+            saved,
+            (id) => ({
+              id,
+              occurrence: word.occurrence,
+            }),
+          ),
         },
       ])
     }),
@@ -163,11 +166,15 @@ test('unlinking leaves the question available to link again', async () => {
   mockLibrary(() => libraryResponse([word]))
   server.use(
     http.get(questions, () =>
-      HttpResponse.json([{ ...row, prototype_study_word_links: [...saved] }]),
+      HttpResponse.json([
+        { ...row, prototype_quran_questions_recall__word_links: [...saved] },
+      ]),
     ),
     http.delete(
-      new URL('/rest/v1/prototype_study_word_links', vocabularyLearningUrl)
-        .href,
+      new URL(
+        '/rest/v1/prototype_quran_questions_recall__word_links',
+        vocabularyLearningUrl,
+      ).href,
       ({ request }) => {
         const params = new URL(request.url).searchParams
         if (
@@ -206,11 +213,15 @@ test('keeps the chosen question available to retry after a failed link', async (
   mockLibrary(() => libraryResponse([word]))
   server.use(
     http.get(questions, () =>
-      HttpResponse.json([{ ...row, prototype_study_word_links: [] }]),
+      HttpResponse.json([
+        { ...row, prototype_quran_questions_recall__word_links: [] },
+      ]),
     ),
     http.post(
-      new URL('/rest/v1/prototype_study_word_links', vocabularyLearningUrl)
-        .href,
+      new URL(
+        '/rest/v1/prototype_quran_questions_recall__word_links',
+        vocabularyLearningUrl,
+      ).href,
       () => new HttpResponse(null, { status: 503 }),
     ),
   )
@@ -242,11 +253,15 @@ test('keeps the answer open when unlinking fails', async () => {
   mockLibrary(() => libraryResponse([word]))
   server.use(
     http.get(questions, () =>
-      HttpResponse.json([{ ...row, prototype_study_word_links: [link] }]),
+      HttpResponse.json([
+        { ...row, prototype_quran_questions_recall__word_links: [link] },
+      ]),
     ),
     http.delete(
-      new URL('/rest/v1/prototype_study_word_links', vocabularyLearningUrl)
-        .href,
+      new URL(
+        '/rest/v1/prototype_quran_questions_recall__word_links',
+        vocabularyLearningUrl,
+      ).href,
       () => new HttpResponse(null, { status: 503 }),
     ),
   )

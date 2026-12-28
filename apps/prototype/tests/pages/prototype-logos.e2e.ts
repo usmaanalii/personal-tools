@@ -7,7 +7,7 @@ const tools = [
   'Quran Translation & Grammar',
   'Quran Vocabulary Tracker',
   'Hifz Revision Planner',
-  'Study Library',
+  'Quran Questions & Recall',
   'Qur’an data coverage',
 ]
 
@@ -144,7 +144,7 @@ test('keeps the homepage logo beside the Explorer, planner, library and coverage
   for (const name of [
     'Mushaf Explorer',
     'Hifz Revision Planner',
-    'Study Library',
+    'Quran Questions & Recall',
     'Qur’an data coverage',
   ]) {
     await page.goto('./')

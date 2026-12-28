@@ -46,7 +46,7 @@ owners:
         Mushaf Explorer,
         Quran Vocabulary Tracker,
         Hifz Revision Planner,
-        Study Library,
+        Quran Questions & Recall,
         Mushaf sync workflow,
       ]
     edge: mushaf-reader
@@ -114,20 +114,26 @@ owners:
         - hifz_private.page_bounds(text, integer)
         - hifz_private.original_page_bounds(text, integer)
   study:
+    kind: retired
+    source: apps/prototype/quran-questions-recall
+    purpose: Reserved after the transfer to Quran Questions & Recall.
+  quran_questions_recall:
     kind: active
-    source: apps/prototype/study-library
-    purpose: Save Study Library questions, answer history and linked words.
+    source: apps/prototype/quran-questions-recall
+    purpose: Save questions, answer history and linked words for recall.
+    tables:
+      - public.prototype_quran_questions_recall__questions
+      - public.prototype_quran_questions_recall__word_links
+    routines:
+      - public.prototype_quran_questions_recall__append_qaf_images(uuid, jsonb)
     legacy:
-      reason: Existing Study Library clients and trigger functions use the original question names.
-      transition: apps/prototype/study-library
-      removeWhen: Study clients, Qaf import and revision triggers have migrated or retired.
-      tables:
-        [public.prototype_study_questions, public.prototype_study_word_links]
+      reason: Question triggers and the private Qaf helper retain their internal names.
+      transition: apps/prototype/quran-questions-recall
+      removeWhen: The triggers and the private image helper have migrated or retired.
       routines:
         - public.archive_study_question_answer()
         - public.refresh_study_question_answer_revision()
         - public.require_existing_study_question_parent()
         - public.reset_study_question_source_checks()
         - public.validate_study_question_answer_history()
-        - public.append_qaf_images(uuid, jsonb)
         - study_private.append_qaf_images(uuid, jsonb)

@@ -15,9 +15,9 @@ At the bottom of **Read**, the left arrow opens the next page of verses or chapt
 
 ## Open a study question
 
-1. Sign in with the account you use for Study Library. In **Read**, tap the books icon for an aayah.
+1. Sign in with the account you use for Quran Questions & Recall. In **Read**, tap the books icon for an aayah.
 2. Open a question to read the answer. The list includes confirmed ranges covering that aayah. If a picture fails to load, its description remains available.
-3. Tap **×** or press Escape to return to the same aayah. Choose **Open in Study Library** for the full entry and sources.
+3. Tap **×** or press Escape to return to the same aayah. Choose **Open in Quran Questions & Recall** for the full entry and sources.
 
 ![The books icon in the toolbar for aayah 1:3](screenshots/study-toolbar.png)
 

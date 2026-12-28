@@ -3,8 +3,9 @@ import test from 'node:test'
 import { getPrototypeTests } from '../release-shared/prototype-tests.mjs'
 import { getCollectionRun, getProjectFilters } from './run-collection.mjs'
 
-const study = 'apps/prototype/study-library/questions/use-question-draft.ts'
-const studyTest = 'apps/prototype/study-library/study-related.test.tsx'
+const study =
+  'apps/prototype/quran-questions-recall/questions/use-question-draft.ts'
+const studyTest = 'apps/prototype/quran-questions-recall/study-related.test.tsx'
 const readerTest = 'apps/prototype/quran/linked-questions.test.tsx'
 const shared = 'apps/prototype/src/app/app.test.tsx'
 const infrastructure =
@@ -13,14 +14,14 @@ const browser = 'apps/prototype/tests/prototypes/quran/'
 const mistakes = `${browser}study-mistakes.e2e.ts`
 const dictionary = `${browser}dictionary-browser.e2e.ts`
 
-test('routine Study Library jobs keep shared UI checks and the same selected journeys on both devices', () => {
-  const scope = 'study-library'
+test('routine Quran Questions & Recall jobs keep shared UI checks and the same selected journeys on both devices', () => {
+  const scope = 'quran-questions-recall'
 
   const ui = getProjectFilters('ui', scope)
   const desktop = getProjectFilters('desktop', scope)
   const mobile = getProjectFilters('mobile', scope)
 
-  assert.ok(ui.includes('study-library/study-related.test.tsx'))
+  assert.ok(ui.includes('quran-questions-recall/study-related.test.tsx'))
   assert.ok(ui.includes('src/app/app.test.tsx'))
   assert.ok(!ui.includes('quran/linked-questions.test.tsx'))
   assert.deepEqual(mobile, desktop)
@@ -30,11 +31,16 @@ test('routine Study Library jobs keep shared UI checks and the same selected jou
 
 test('the manual check returns app-relative Vitest files and exact browser filters for a mixed change', () => {
   const run = getCollectionRun(
-    ['study-library/questions/use-question-draft.ts', 'quran/quran-reader.tsx'],
-    'quran,study-library',
+    [
+      'quran-questions-recall/questions/use-question-draft.ts',
+      'quran/quran-reader.tsx',
+    ],
+    'quran,quran-questions-recall',
   )
 
-  assert.ok(run.vitest.includes('study-library/study-related.test.tsx'))
+  assert.ok(
+    run.vitest.includes('quran-questions-recall/study-related.test.tsx'),
+  )
   assert.ok(run.vitest.includes('quran/linked-questions.test.tsx'))
   assert.ok(!run.vitest.some((file) => file.startsWith('mushaf-reader/')))
   assert.ok(run.browser.some((filter) => new RegExp(filter).test(mistakes)))
@@ -44,7 +50,7 @@ test('the manual check returns app-relative Vitest files and exact browser filte
   )
 })
 
-test('a Study Library change keeps its own tests, shared checks and the study journey under Quran', () => {
+test('a Quran Questions & Recall change keeps its own tests, shared checks and the study journey under Quran', () => {
   const files = [
     study,
     studyTest,
@@ -57,7 +63,7 @@ test('a Study Library change keeps its own tests, shared checks and the study jo
 
   const plan = getPrototypeTests([study], files)
 
-  assert.deepEqual(plan.collections, ['study-library'])
+  assert.deepEqual(plan.collections, ['quran-questions-recall'])
   assert.deepEqual(plan.vitest, [studyTest, shared, infrastructure])
   assert.deepEqual(plan.browser, [mistakes])
 })
@@ -86,15 +92,16 @@ test('shared study code and another route combine consumers once and exclude dep
   assert.deepEqual(plan.collections, [
     'quran',
     'quran-data-coverage',
+    'quran-questions-recall',
     'quran-vocabulary-tracker',
-    'study-library',
   ])
   assert.deepEqual(plan.vitest, [readerTest, studyTest])
   assert.deepEqual(plan.browser, [mistakes, dictionary, vocabulary])
 })
 
 test('unavailable comparisons, removed paths, shared helpers and unknown inputs keep both full suites', () => {
-  const helper = 'apps/prototype/study-library/test-utils/study-editions.ts'
+  const helper =
+    'apps/prototype/quran-questions-recall/test-utils/study-editions.ts'
   const files = [study, helper, studyTest, readerTest, mistakes, dictionary]
 
   for (const paths of [
@@ -163,8 +170,8 @@ test('shared Mushaf features include indirect Reader use through study and exclu
     'mushaf-explorer',
     'mushaf-reader',
     'quran',
+    'quran-questions-recall',
     'quran-vocabulary-tracker',
-    'study-library',
   ])
   assert.ok(plan.vitest.includes(readerTest))
   assert.ok(plan.browser.includes(mistakes))
@@ -218,7 +225,10 @@ test('missing or invalid scope runs an unfiltered project and infrastructure alw
   for (const project of ['ui', 'desktop', 'mobile']) {
     assert.deepEqual(getProjectFilters(project, ''), [])
     assert.deepEqual(getProjectFilters(project, undefined), [])
-    assert.deepEqual(getProjectFilters(project, 'study-library,unknown'), [])
+    assert.deepEqual(
+      getProjectFilters(project, 'quran-questions-recall,unknown'),
+      [],
+    )
   }
 
   assert.deepEqual(getProjectFilters('infrastructure', 'quran'), [])

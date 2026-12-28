@@ -22,7 +22,7 @@
     "mushaf-explorer",
     "quran-data-coverage",
     "quran-vocabulary-tracker",
-    "study-library",
+    "quran-questions-recall",
     "hifz-revision-planner",
     "quran",
     "vite.config.ts"

@@ -94,7 +94,10 @@ test('fits the menu beside the first control or title on narrow pages', async ({
       'quran-vocabulary-tracker/surahs',
       page.getByRole('link', { name: 'Back to reader' }),
     ],
-    ['study-library', page.getByRole('heading', { name: 'Study Library' })],
+    [
+      'quran-questions-recall',
+      page.getByRole('heading', { name: 'Quran Questions & Recall' }),
+    ],
     ['sign-in', page.getByRole('heading', { name: 'Sign in', exact: true })],
     ['.', page.getByRole('heading', { name: 'Prototypes' })],
     [

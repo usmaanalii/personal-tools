@@ -6,11 +6,12 @@ test('shows the original page and highlighted word, then restores the dated entr
   baseURL,
 }) => {
   await mockGoogleSignIn(page, new URL('quran/', baseURL).href, 'study-fixture')
-  await page.route('**/rest/v1/prototype_study_questions?**', (route) =>
-    route.fulfill({ json: [] }),
+  await page.route(
+    '**/rest/v1/prototype_quran_questions_recall__questions?**',
+    (route) => route.fulfill({ json: [] }),
   )
 
-  await page.goto('./study-library/?page=1')
+  await page.goto('./quran-questions-recall/?page=1')
   await page
     .getByRole('link', { name: 'Sign in to save private questions' })
     .click()

@@ -40,9 +40,9 @@ const destinations = [
       'Schedule revision, record recitation mistakes and practise difficult passages.',
   },
   {
-    path: 'study-library/',
+    path: 'quran-questions-recall/',
     logo: 'library',
-    title: 'Study Library',
+    title: 'Quran Questions & Recall',
     description:
       'Save private questions and revisit them on the original page.',
   },

@@ -11,9 +11,13 @@ const routes = [
   'quran',
   'quran-data-coverage',
   'quran-vocabulary-tracker',
-  'study-library',
+  'quran-questions-recall',
 ]
-const studyConsumers = ['quran', 'quran-vocabulary-tracker', 'study-library']
+const studyConsumers = [
+  'quran',
+  'quran-vocabulary-tracker',
+  'quran-questions-recall',
+]
 const mushafConsumers = routes.filter(
   (route) => route !== 'quran-data-coverage',
 )
@@ -23,7 +27,7 @@ const journeys = new Map([
     'quran/vocabulary-layout.e2e.ts',
     ['quran-vocabulary-tracker', 'mushaf-reader'],
   ],
-  ['quran/study-mistakes.e2e.ts', ['study-library']],
+  ['quran/study-mistakes.e2e.ts', ['quran-questions-recall']],
   ['quran/dictionary-browser.e2e.ts', ['quran']],
   ['quran/expanded-dictionaries.e2e.ts', ['quran']],
   ['quran/loading-layout.e2e.ts', ['quran']],

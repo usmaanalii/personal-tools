@@ -189,7 +189,7 @@ function QuestionDisclosure({
         className="inline-flex min-h-11 items-center text-ui-primary underline"
         href={`${studyPath}?question=${question.id}`}
       >
-        Open in Study Library
+        Open in Quran Questions & Recall
       </a>
 
       {children}
@@ -272,9 +272,10 @@ function WordQuestions({
   const { matched = [], available = [] } = Object.groupBy(
     questions,
     (question) => {
-      const linked = question.prototype_study_word_links?.some(
-        (item) => item.occurrence === occurrence,
-      )
+      const linked =
+        question.prototype_quran_questions_recall__word_links?.some(
+          (item) => item.occurrence === occurrence,
+        )
 
       return linked || isExactWord(question, occurrence)
         ? 'matched'
@@ -291,9 +292,10 @@ function WordQuestions({
       )}
 
       {matched.map((question) => {
-        const link = question.prototype_study_word_links?.find(
-          (item) => item.occurrence === occurrence,
-        )
+        const link =
+          question.prototype_quran_questions_recall__word_links?.find(
+            (item) => item.occurrence === occurrence,
+          )
 
         return (
           <QuestionDisclosure

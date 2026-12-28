@@ -5,7 +5,7 @@ import { server } from '../src/test-server'
 import { readerAuth } from '../quran-vocabulary-tracker/test-utils/vocabulary-learning'
 import { getSupabaseConfig } from '../src/app/supabase-config'
 import { renderReader } from './quran-reader.test-render'
-import { buildQuestion } from '../study-library/test-utils/study-recall-testing'
+import { buildQuestion } from '../quran-questions-recall/test-utils/study-recall-testing'
 
 test('opens a confirmed range from the Reader and returns focus after an image fails', async () => {
   const entry = buildQuestion({
@@ -21,7 +21,7 @@ test('opens a confirmed range from the Reader and returns focus after an image f
 
   server.use(
     http.get(
-      `${getSupabaseConfig()?.supabaseUrl}/rest/v1/prototype_study_questions`,
+      `${getSupabaseConfig()?.supabaseUrl}/rest/v1/prototype_quran_questions_recall__questions`,
       ({ request }) =>
         new URL(request.url).searchParams.get('user_id') === 'eq.reader'
           ? HttpResponse.json([entry, unrelated])
@@ -49,7 +49,7 @@ test('opens a confirmed range from the Reader and returns focus after an image f
 
 test('restores focus during a slow lookup and shows an empty result after retry', async () => {
   const pending = Promise.withResolvers<Response>()
-  const endpoint = `${getSupabaseConfig()?.supabaseUrl}/rest/v1/prototype_study_questions`
+  const endpoint = `${getSupabaseConfig()?.supabaseUrl}/rest/v1/prototype_quran_questions_recall__questions`
   server.use(http.get(endpoint, () => pending.promise))
 
   const { user } = await renderReader(readerAuth)
@@ -78,7 +78,7 @@ test('restores focus during a slow lookup and shows an empty result after retry'
   ).toBeVisible()
 })
 
-test('links an unanswered aayah question to its full Study Library entry', async () => {
+test('links an unanswered aayah question to its full Quran Questions & Recall entry', async () => {
   const entry = buildQuestion({
     surah: 1,
     aayah: 1,
@@ -89,7 +89,7 @@ test('links an unanswered aayah question to its full Study Library entry', async
 
   server.use(
     http.get(
-      `${getSupabaseConfig()?.supabaseUrl}/rest/v1/prototype_study_questions`,
+      `${getSupabaseConfig()?.supabaseUrl}/rest/v1/prototype_quran_questions_recall__questions`,
       () => HttpResponse.json([entry]),
     ),
   )
@@ -103,9 +103,9 @@ test('links an unanswered aayah question to its full Study Library entry', async
 
   expect(screen.getByText('Unanswered')).toBeVisible()
   expect(
-    screen.getByRole('link', { name: 'Open in Study Library' }),
+    screen.getByRole('link', { name: 'Open in Quran Questions & Recall' }),
   ).toHaveAttribute(
     'href',
-    `${import.meta.env.BASE_URL}study-library/?question=${entry.id}`,
+    `${import.meta.env.BASE_URL}quran-questions-recall/?question=${entry.id}`,
   )
 })

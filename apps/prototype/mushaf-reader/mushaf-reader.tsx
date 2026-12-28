@@ -177,7 +177,7 @@ export default function MushafReader() {
 
             <a
               className="inline-flex min-h-11 items-center gap-1 rounded-ui-control px-1 text-sm font-bold text-ui-primary no-underline hover:bg-ui-background focus-visible:outline-3 focus-visible:outline-ui-focus"
-              href={`${import.meta.env.BASE_URL}study-library/?page=${number}`}
+              href={`${import.meta.env.BASE_URL}quran-questions-recall/?page=${number}`}
             >
               <span className="hidden min-[23rem]:inline-flex">
                 <Icon name="library" />

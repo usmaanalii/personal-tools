@@ -18,17 +18,17 @@ flowchart TB
   relation_2["auth.users"]
   relation_3["public.prototype_hifz_completions"]
   relation_4["public.prototype_hifz_pages"]
-  relation_5["public.prototype_quran_vocabulary__known_words"]
-  relation_6["public.prototype_study_questions"]
-  relation_7["public.prototype_study_word_links"]
+  relation_5["public.prototype_quran_questions_recall__questions"]
+  relation_6["public.prototype_quran_questions_recall__word_links"]
+  relation_7["public.prototype_quran_vocabulary__known_words"]
   relation_1 -->|"intents_account_id_fkey"| relation_2
   relation_1 -->|"intents_audit_id_fkey"| relation_0
   relation_3 -->|"enrolled_passage"| relation_4
   relation_4 -->|"prototype_hifz_pages_user_id_fkey"| relation_2
-  relation_5 -->|"prototype_quran_vocabulary__known_words_user_id_fkey"| relation_2
-  relation_6 -->|"prototype_study_questions_user_id_fkey"| relation_2
-  relation_6 -->|"study_question_parent"| relation_6
-  relation_7 -->|"prototype_study_word_links_user_id_question_id_fkey"| relation_6
+  relation_5 -->|"prototype_study_questions_user_id_fkey"| relation_2
+  relation_5 -->|"study_question_parent"| relation_5
+  relation_6 -->|"prototype_study_word_links_user_id_question_id_fkey"| relation_5
+  relation_7 -->|"prototype_quran_vocabulary__known_words_user_id_fkey"| relation_2
 ```
 
 </details>
@@ -39,10 +39,10 @@ flowchart TB
 | <code>account_deletion.intents</code> | <code>account_deletion.audit</code> | <code>intents_audit_id_fkey</code> |
 | <code>public.prototype_hifz_completions</code> | <code>public.prototype_hifz_pages</code> | <code>enrolled_passage</code> |
 | <code>public.prototype_hifz_pages</code> | <code>auth.users</code> | <code>prototype_hifz_pages_user_id_fkey</code> |
+| <code>public.prototype_quran_questions_recall__questions</code> | <code>auth.users</code> | <code>prototype_study_questions_user_id_fkey</code> |
+| <code>public.prototype_quran_questions_recall__questions</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>study_question_parent</code> |
+| <code>public.prototype_quran_questions_recall__word_links</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>prototype_study_word_links_user_id_question_id_fkey</code> |
 | <code>public.prototype_quran_vocabulary__known_words</code> | <code>auth.users</code> | <code>prototype_quran_vocabulary__known_words_user_id_fkey</code> |
-| <code>public.prototype_study_questions</code> | <code>auth.users</code> | <code>prototype_study_questions_user_id_fkey</code> |
-| <code>public.prototype_study_questions</code> | <code>public.prototype_study_questions</code> | <code>study_question_parent</code> |
-| <code>public.prototype_study_word_links</code> | <code>public.prototype_study_questions</code> | <code>prototype_study_word_links_user_id_question_id_fkey</code> |
 
 ## <code>account_deletion.audit</code>
 
@@ -242,41 +242,7 @@ Enabled: Yes. Forced for owner: No.
 | <code>Learners read their pages</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>authenticated</code> | <code>(user_id = ( SELECT auth.uid() AS uid))</code> | — |
 | <code>Learners start their pages</code> | <code>PERMISSIVE</code> | <code>INSERT</code> | <code>authenticated</code> | — | <code>(user_id = ( SELECT auth.uid() AS uid))</code> |
 
-## <code>public.prototype_quran_vocabulary__known_words</code>
-
-Table
-
-| Column | Type | Default or generation | Nullable |
-| --- | --- | --- | --- |
-| <code>user_id</code> | <code>uuid</code> | — | No |
-| <code>identity_key</code> | <code>text</code> | — | No |
-| <code>identity_version</code> | <code>integer</code> | — | No |
-| <code>occurrence</code> | <code>text</code> | — | No |
-| <code>learned_at</code> | <code>timestamp with time zone</code> | <code>clock_timestamp()</code> | No |
-| <code>removal_id</code> | <code>uuid</code> | — | Yes |
-
-### Constraints
-
-| Name | Definition |
-| --- | --- |
-| <code>prototype_quran_vocabulary__known_words_pkey</code> | <code>PRIMARY KEY (user_id, identity_key)</code> |
-| <code>prototype_quran_vocabulary__known_words_user_id_fkey</code> | <code>FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE</code> |
-
-### Indexes
-
-| Name | Definition |
-| --- | --- |
-| <code>prototype_quran_vocabulary__known_words_pkey</code> | <code>CREATE UNIQUE INDEX prototype_quran_vocabulary__known_words_pkey ON public.prototype_quran_vocabulary__known_words USING btree (user_id, identity_key)</code> |
-
-### Row level security
-
-Enabled: Yes. Forced for owner: No.
-
-| Policy | Mode | Command | Roles | Using | With check |
-| --- | --- | --- | --- | --- | --- |
-| <code>known_words_owner_read</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>authenticated</code> | <code>((( SELECT auth.uid() AS uid) = user_id) AND (removal_id IS NULL))</code> | — |
-
-## <code>public.prototype_study_questions</code>
+## <code>public.prototype_quran_questions_recall__questions</code>
 
 Table
 
@@ -320,7 +286,7 @@ Table
 | <code>study_question_capture_details</code> | <code>CHECK (((capture_details IS NULL) OR extensions.jsonb_matches_schema(&#x27;{<br>        &quot;type&quot;: &quot;object&quot;,<br>        &quot;required&quot;: [&quot;summary&quot;, &quot;qaf_works&quot;],<br>        &quot;properties&quot;: {<br>          &quot;summary&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 16000 },<br>          &quot;qaf_works&quot;: {<br>            &quot;type&quot;: &quot;array&quot;,<br>            &quot;items&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;minLength&quot;: 1, &quot;maxLength&quot;: 280 }<br>          }<br>        }<br>      }&#x27;::json, capture_details)))</code> |
 | <code>study_question_image</code> | <code>CHECK ((((image_data IS NULL) AND (image_description IS NULL)) OR ((image_data IS NOT NULL) AND (image_description IS NOT NULL) AND ((char_length(btrim(image_description)) &gt;= 1) AND (char_length(btrim(image_description)) &lt;= 280)) AND (char_length(image_data) &lt;= 349554) AND (image_data ~ &#x27;^data:image/(png&#124;jpeg&#124;webp);base64,[A-Za-z0-9+/]+={0,2}$&#x27;::text))))</code> |
 | <code>study_question_location</code> | <code>CHECK (((num_nonnulls(edition, page, surah, aayah, word) = 0) OR ((num_nonnulls(edition, page, surah, aayah) = 4) AND (edition = ANY (ARRAY[&#x27;qul-1421h&#x27;::text, &#x27;qul-1405h&#x27;::text, &#x27;foundation-1441h&#x27;::text])) AND ((page &gt;= 1) AND (page &lt;= 604)) AND ((surah &gt;= 1) AND (surah &lt;= 114)) AND ((aayah &gt;= 1) AND (aayah &lt;= 286)) AND ((word IS NULL) OR (word ~ ((((&#x27;^&#x27;::text &#124;&#124; surah) &#124;&#124; &#x27;:&#x27;::text) &#124;&#124; aayah) &#124;&#124; &#x27;:[1-9][0-9]*$&#x27;::text))))))</code> |
-| <code>study_question_parent</code> | <code>FOREIGN KEY (user_id, parent_id) REFERENCES public.prototype_study_questions(user_id, id) ON DELETE SET NULL (parent_id)</code> |
+| <code>study_question_parent</code> | <code>FOREIGN KEY (user_id, parent_id) REFERENCES public.prototype_quran_questions_recall__questions(user_id, id) ON DELETE SET NULL (parent_id)</code> |
 | <code>study_question_passage_locations</code> | <code>CHECK ((NOT jsonb_path_exists(passages, &#x27;$[*]?(exists (@.&quot;location&quot;) &amp;&amp; (((((((((@.&quot;location&quot;.type() != &quot;object&quot; &#124;&#124; !(exists (@.&quot;location&quot;.&quot;edition&quot;))) &#124;&#124; !(exists (@.&quot;location&quot;.&quot;page&quot;))) &#124;&#124; @.&quot;location&quot;.&quot;edition&quot;.type() != &quot;string&quot;) &#124;&#124; (@.&quot;location&quot;.&quot;edition&quot; != &quot;qul-1421h&quot; &amp;&amp; @.&quot;location&quot;.&quot;edition&quot; != &quot;qul-1405h&quot;) &amp;&amp; @.&quot;location&quot;.&quot;edition&quot; != &quot;foundation-1441h&quot;) &#124;&#124; @.&quot;location&quot;.&quot;page&quot;.type() != &quot;number&quot;) &#124;&#124; @.&quot;location&quot;.&quot;page&quot; % 1 != 0) &#124;&#124; @.&quot;location&quot;.&quot;page&quot; &lt; 1) &#124;&#124; @.&quot;location&quot;.&quot;page&quot; &gt; 604) &#124;&#124; exists (@.&quot;location&quot;.&quot;occurrence&quot;) &amp;&amp; ((((@.&quot;location&quot;.&quot;occurrence&quot;.type() != &quot;number&quot; &#124;&#124; @.&quot;location&quot;.&quot;occurrence&quot; % 1 != 0) &#124;&#124; @.&quot;location&quot;.&quot;occurrence&quot; &lt; 1) &#124;&#124; @.&quot;location&quot;.&quot;occurrence&quot; &gt; 9007199254740991) &#124;&#124; @.&quot;start&quot; != @.&quot;end&quot;)))&#x27;::jsonpath, &#x27;{}&#x27;::jsonb, true)))</code> |
 | <code>study_question_passages</code> | <code>CHECK (((jsonb_typeof(passages) = &#x27;array&#x27;::text) AND (NOT jsonb_path_exists(passages, &#x27;strict $[*]?((((((((((((((@.type() != &quot;object&quot; &#124;&#124; !(exists (@.&quot;surah&quot;))) &#124;&#124; !(exists (@.&quot;start&quot;))) &#124;&#124; !(exists (@.&quot;end&quot;))) &#124;&#124; @.&quot;surah&quot;.type() != &quot;number&quot;) &#124;&#124; @.&quot;start&quot;.type() != &quot;number&quot;) &#124;&#124; @.&quot;end&quot;.type() != &quot;number&quot;) &#124;&#124; @.&quot;surah&quot; % 1 != 0) &#124;&#124; @.&quot;start&quot; % 1 != 0) &#124;&#124; @.&quot;end&quot; % 1 != 0) &#124;&#124; @.&quot;surah&quot; &lt; 1) &#124;&#124; @.&quot;surah&quot; &gt; 114) &#124;&#124; @.&quot;start&quot; &lt; 1) &#124;&#124; @.&quot;end&quot; &gt; 286) &#124;&#124; @.&quot;start&quot; &gt; @.&quot;end&quot;)&#x27;::jsonpath, &#x27;{}&#x27;::jsonb, true))))</code> |
 | <code>study_question_visual_blocks</code> | <code>CHECK ((((capture_details -&gt; &#x27;blocks&#x27;::text) IS NULL) OR extensions.jsonb_matches_schema(&#x27;<br>      {<br>        &quot;$defs&quot;: {<br>          &quot;text&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;minLength&quot;: 1, &quot;maxLength&quot;: 16000 },<br>          &quot;lines&quot;: { &quot;type&quot;: &quot;array&quot;, &quot;minItems&quot;: 1, &quot;items&quot;: { &quot;$ref&quot;: &quot;#/$defs/text&quot; } }<br>        },<br>        &quot;type&quot;: &quot;array&quot;,<br>        &quot;items&quot;: {<br>          &quot;type&quot;: &quot;object&quot;,<br>          &quot;required&quot;: [&quot;kind&quot;],<br>          &quot;properties&quot;: {<br>            &quot;label&quot;: { &quot;$ref&quot;: &quot;#/$defs/text&quot; },<br>            &quot;text&quot;: { &quot;$ref&quot;: &quot;#/$defs/text&quot; },<br>            &quot;steps&quot;: { &quot;$ref&quot;: &quot;#/$defs/lines&quot; },<br>            &quot;columns&quot;: { &quot;$ref&quot;: &quot;#/$defs/lines&quot; },<br>            &quot;rows&quot;: {<br>              &quot;type&quot;: &quot;array&quot;, &quot;minItems&quot;: 1,<br>              &quot;items&quot;: { &quot;type&quot;: &quot;array&quot;, &quot;items&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 16000 } }<br>            },<br>            &quot;shape&quot;: { &quot;enum&quot;: [&quot;circle&quot;, &quot;square&quot;, &quot;triangle&quot;] },<br>            &quot;points&quot;: {<br>              &quot;type&quot;: &quot;array&quot;, &quot;minItems&quot;: 1,<br>              &quot;items&quot;: {<br>                &quot;type&quot;: &quot;object&quot;,<br>                &quot;required&quot;: [&quot;label&quot;, &quot;value&quot;],<br>                &quot;properties&quot;: { &quot;label&quot;: { &quot;$ref&quot;: &quot;#/$defs/text&quot; }, &quot;value&quot;: { &quot;type&quot;: &quot;number&quot; } }<br>              }<br>            },<br>            &quot;description&quot;: { &quot;$ref&quot;: &quot;#/$defs/text&quot; },<br>            &quot;reference&quot;: {<br>              &quot;type&quot;: &quot;string&quot;, &quot;format&quot;: &quot;uri&quot;, &quot;maxLength&quot;: 2048,<br>              &quot;pattern&quot;: &quot;^https?://[^\\s/@?#\\\\]+([/?#]&#124;$)&quot;<br>            },<br>            &quot;attachment&quot;: {<br>              &quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 349554,<br>              &quot;pattern&quot;: &quot;^data:image/(png&#124;jpeg&#124;webp);base64,[A-Za-z0-9+/]+={0,2}$&quot;<br>            }<br>          },<br>          &quot;oneOf&quot;: [<br>            { &quot;properties&quot;: { &quot;kind&quot;: { &quot;const&quot;: &quot;table&quot; } }, &quot;required&quot;: [&quot;label&quot;, &quot;columns&quot;, &quot;rows&quot;] },<br>            { &quot;properties&quot;: { &quot;kind&quot;: { &quot;const&quot;: &quot;diagram&quot; } }, &quot;required&quot;: [&quot;label&quot;, &quot;steps&quot;] },<br>            { &quot;properties&quot;: { &quot;kind&quot;: { &quot;const&quot;: &quot;shape&quot; } }, &quot;required&quot;: [&quot;label&quot;, &quot;shape&quot;] },<br>            { &quot;properties&quot;: { &quot;kind&quot;: { &quot;const&quot;: &quot;chart&quot; } }, &quot;required&quot;: [&quot;label&quot;, &quot;points&quot;] },<br>            { &quot;properties&quot;: { &quot;kind&quot;: { &quot;const&quot;: &quot;image&quot; } }, &quot;required&quot;: [&quot;label&quot;, &quot;description&quot;] },<br>            { &quot;properties&quot;: { &quot;kind&quot;: { &quot;const&quot;: &quot;text&quot; } }, &quot;required&quot;: [&quot;text&quot;] }<br>          ]<br>        }<br>      }<br>      &#x27;::json, (capture_details -&gt; &#x27;blocks&#x27;::text))))</code> |
@@ -329,9 +295,9 @@ Table
 
 | Name | Definition |
 | --- | --- |
-| <code>prototype_study_questions_library</code> | <code>CREATE INDEX prototype_study_questions_library ON public.prototype_study_questions USING btree (user_id, created_at DESC, id)</code> |
-| <code>prototype_study_questions_parent</code> | <code>CREATE INDEX prototype_study_questions_parent ON public.prototype_study_questions USING btree (user_id, parent_id) WHERE (parent_id IS NOT NULL)</code> |
-| <code>prototype_study_questions_pkey</code> | <code>CREATE UNIQUE INDEX prototype_study_questions_pkey ON public.prototype_study_questions USING btree (user_id, id)</code> |
+| <code>prototype_study_questions_library</code> | <code>CREATE INDEX prototype_study_questions_library ON public.prototype_quran_questions_recall__questions USING btree (user_id, created_at DESC, id)</code> |
+| <code>prototype_study_questions_parent</code> | <code>CREATE INDEX prototype_study_questions_parent ON public.prototype_quran_questions_recall__questions USING btree (user_id, parent_id) WHERE (parent_id IS NOT NULL)</code> |
+| <code>prototype_study_questions_pkey</code> | <code>CREATE UNIQUE INDEX prototype_study_questions_pkey ON public.prototype_quran_questions_recall__questions USING btree (user_id, id)</code> |
 
 ### Row level security
 
@@ -344,7 +310,7 @@ Enabled: Yes. Forced for owner: No.
 | <code>study_questions_owner_read</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>authenticated</code> | <code>(( SELECT auth.uid() AS uid) = user_id)</code> | — |
 | <code>study_questions_owner_remove</code> | <code>PERMISSIVE</code> | <code>DELETE</code> | <code>authenticated</code> | <code>(( SELECT auth.uid() AS uid) = user_id)</code> | — |
 
-## <code>public.prototype_study_word_links</code>
+## <code>public.prototype_quran_questions_recall__word_links</code>
 
 Table
 
@@ -360,15 +326,15 @@ Table
 | Name | Definition |
 | --- | --- |
 | <code>prototype_study_word_links_pkey</code> | <code>PRIMARY KEY (id)</code> |
-| <code>prototype_study_word_links_user_id_question_id_fkey</code> | <code>FOREIGN KEY (user_id, question_id) REFERENCES public.prototype_study_questions(user_id, id) ON DELETE CASCADE</code> |
+| <code>prototype_study_word_links_user_id_question_id_fkey</code> | <code>FOREIGN KEY (user_id, question_id) REFERENCES public.prototype_quran_questions_recall__questions(user_id, id) ON DELETE CASCADE</code> |
 | <code>prototype_study_word_links_user_id_question_id_occurrence_key</code> | <code>UNIQUE (user_id, question_id, occurrence)</code> |
 
 ### Indexes
 
 | Name | Definition |
 | --- | --- |
-| <code>prototype_study_word_links_pkey</code> | <code>CREATE UNIQUE INDEX prototype_study_word_links_pkey ON public.prototype_study_word_links USING btree (id)</code> |
-| <code>prototype_study_word_links_user_id_question_id_occurrence_key</code> | <code>CREATE UNIQUE INDEX prototype_study_word_links_user_id_question_id_occurrence_key ON public.prototype_study_word_links USING btree (user_id, question_id, occurrence)</code> |
+| <code>prototype_study_word_links_pkey</code> | <code>CREATE UNIQUE INDEX prototype_study_word_links_pkey ON public.prototype_quran_questions_recall__word_links USING btree (id)</code> |
+| <code>prototype_study_word_links_user_id_question_id_occurrence_key</code> | <code>CREATE UNIQUE INDEX prototype_study_word_links_user_id_question_id_occurrence_key ON public.prototype_quran_questions_recall__word_links USING btree (user_id, question_id, occurrence)</code> |
 
 ### Row level security
 
@@ -376,9 +342,43 @@ Enabled: Yes. Forced for owner: No.
 
 | Policy | Mode | Command | Roles | Using | With check |
 | --- | --- | --- | --- | --- | --- |
-| <code>study_word_links_create</code> | <code>PERMISSIVE</code> | <code>INSERT</code> | <code>authenticated</code> | — | <code>((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT<br>   FROM public.prototype_quran_vocabulary__known_words known<br>  WHERE ((known.user_id = ( SELECT auth.uid() AS uid)) AND (known.occurrence = prototype_study_word_links.occurrence) AND (known.removal_id IS NULL)))))</code> |
+| <code>study_word_links_create</code> | <code>PERMISSIVE</code> | <code>INSERT</code> | <code>authenticated</code> | — | <code>((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT<br>   FROM public.prototype_quran_vocabulary__known_words known<br>  WHERE ((known.user_id = ( SELECT auth.uid() AS uid)) AND (known.occurrence = prototype_quran_questions_recall__word_links.occurrence) AND (known.removal_id IS NULL)))))</code> |
 | <code>study_word_links_read</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>authenticated</code> | <code>(user_id = ( SELECT auth.uid() AS uid))</code> | — |
 | <code>study_word_links_remove</code> | <code>PERMISSIVE</code> | <code>DELETE</code> | <code>authenticated</code> | <code>(user_id = ( SELECT auth.uid() AS uid))</code> | — |
+
+## <code>public.prototype_quran_vocabulary__known_words</code>
+
+Table
+
+| Column | Type | Default or generation | Nullable |
+| --- | --- | --- | --- |
+| <code>user_id</code> | <code>uuid</code> | — | No |
+| <code>identity_key</code> | <code>text</code> | — | No |
+| <code>identity_version</code> | <code>integer</code> | — | No |
+| <code>occurrence</code> | <code>text</code> | — | No |
+| <code>learned_at</code> | <code>timestamp with time zone</code> | <code>clock_timestamp()</code> | No |
+| <code>removal_id</code> | <code>uuid</code> | — | Yes |
+
+### Constraints
+
+| Name | Definition |
+| --- | --- |
+| <code>prototype_quran_vocabulary__known_words_pkey</code> | <code>PRIMARY KEY (user_id, identity_key)</code> |
+| <code>prototype_quran_vocabulary__known_words_user_id_fkey</code> | <code>FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE</code> |
+
+### Indexes
+
+| Name | Definition |
+| --- | --- |
+| <code>prototype_quran_vocabulary__known_words_pkey</code> | <code>CREATE UNIQUE INDEX prototype_quran_vocabulary__known_words_pkey ON public.prototype_quran_vocabulary__known_words USING btree (user_id, identity_key)</code> |
+
+### Row level security
+
+Enabled: Yes. Forced for owner: No.
+
+| Policy | Mode | Command | Roles | Using | With check |
+| --- | --- | --- | --- | --- | --- |
+| <code>known_words_owner_read</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>authenticated</code> | <code>((( SELECT auth.uid() AS uid) = user_id) AND (removal_id IS NULL))</code> | — |
 
 ## <code>public.quran_mushaf_edition</code>
 
@@ -483,35 +483,35 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Column</code> | <code>public.design_history__decisions.rationale</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.design_history__decisions.record_id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.prototype_hifz_completions.repetitions</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.aayah</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.answer</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.answer</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.answer_support</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.answer_support</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.archived_answers</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.capture_details</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.display_title</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.display_title</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.edition</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.favourite</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.favourite</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.image_data</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.image_description</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.page</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.parent_id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.passages</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.personal_note</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.personal_note</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.question</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.surah</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.topics</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.topics</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.user_id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_questions.word</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_word_links.occurrence</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_word_links.question_id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Column</code> | <code>public.prototype_study_word_links.user_id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.aayah</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.answer</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.answer</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.answer_support</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.answer_support</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.archived_answers</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.capture_details</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.display_title</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.display_title</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.edition</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.favourite</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.favourite</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.image_data</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.image_description</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.page</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.parent_id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.passages</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.personal_note</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.personal_note</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.question</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.surah</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.topics</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.topics</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.user_id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.word</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__word_links.occurrence</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__word_links.question_id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__word_links.user_id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.quran_mushaf_page_one.retained</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Column</code> | <code>public.quran_mushaf_page_one.revision</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Relation</code> | <code>public.design_history__decisions</code> | <code>anon</code> | <code>postgres</code> | <code>SELECT</code> | No |
@@ -544,6 +544,26 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Relation</code> | <code>public.prototype_hifz_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
 | <code>Relation</code> | <code>public.prototype_hifz_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
 | <code>Relation</code> | <code>public.prototype_hifz_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>authenticated</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>service_role</code> | <code>postgres</code> | <code>MAINTAIN</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>service_role</code> | <code>postgres</code> | <code>REFERENCES</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__word_links</code> | <code>authenticated</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__word_links</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__word_links</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__word_links</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__word_links</code> | <code>service_role</code> | <code>postgres</code> | <code>MAINTAIN</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__word_links</code> | <code>service_role</code> | <code>postgres</code> | <code>REFERENCES</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__word_links</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__word_links</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__word_links</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_quran_questions_recall__word_links</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
 | <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
 | <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
@@ -553,26 +573,6 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
 | <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
 | <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>authenticated</code> | <code>postgres</code> | <code>DELETE</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>service_role</code> | <code>postgres</code> | <code>MAINTAIN</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>service_role</code> | <code>postgres</code> | <code>REFERENCES</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_questions</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_word_links</code> | <code>authenticated</code> | <code>postgres</code> | <code>DELETE</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_word_links</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_word_links</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_word_links</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_word_links</code> | <code>service_role</code> | <code>postgres</code> | <code>MAINTAIN</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_word_links</code> | <code>service_role</code> | <code>postgres</code> | <code>REFERENCES</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_word_links</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_word_links</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_word_links</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
-| <code>Relation</code> | <code>public.prototype_study_word_links</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Relation</code> | <code>public.quran_mushaf_edition</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
 | <code>Relation</code> | <code>public.quran_mushaf_edition</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Relation</code> | <code>public.quran_mushaf_page_one</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
@@ -584,11 +584,11 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Routine</code> | <code>account_deletion.session_active(account uuid, session uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.account_deletion_proof(operation text, intent uuid, account uuid, session uuid, verifier text)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.account_deletion_session_active(account uuid, session uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
-| <code>Routine</code> | <code>public.append_qaf_images(turn_id uuid, images jsonb)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.archive_study_question_answer()</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.claim_account_deletion(intent uuid, account uuid, session uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.hifz_valid_aayah(reference integer[])</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.hifz_valid_aayah(reference integer[])</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_questions_recall__append_qaf_images(turn_id uuid, images jsonb)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__known_keys(candidates text[])</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__known_keys(candidates text[])</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__learn_word(owner_id uuid, word_key text, word_version integer, word_occurrence text)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |

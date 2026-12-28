@@ -7,7 +7,7 @@
 @source "../../quran-data-coverage";
 @source "../../quran";
 @source "../../quran-vocabulary-tracker";
-@source "../../study-library";
+@source "../../quran-questions-recall";
 @source "../../hifz-revision-planner";
 @source not "../../**/*.stories.*";
 @source not "../../**/*.test.*";

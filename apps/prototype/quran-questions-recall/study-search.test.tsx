@@ -1,0 +1,208 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+import { beforeEach, expect, it } from 'vitest'
+import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
+import { server } from '../src/test-server'
+import {
+  buildQulPageResponse,
+  getQulAssetUrl,
+  mockPageFontAndGetRegistry,
+} from '../src/features/mushaf/mushaf.test-data'
+import {
+  questions,
+  renderQuranQuestionsRecallPage,
+} from './test-utils/quran-questions-recall-testing'
+
+beforeEach(() => {
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get(
+      getQulAssetUrl('p320.json'),
+      () => new HttpResponse(null, { status: 404 }),
+    ),
+  )
+})
+
+function buildQuestion(overrides: Partial<StudyQuestion> = {}): StudyQuestion {
+  return {
+    id: crypto.randomUUID(),
+    question: 'Did this use the wording in Maryam?',
+    display_title: 'Ṭā Hā wording',
+    answer: 'A comparison.',
+    page: null,
+    edition: null,
+    surah: null,
+    aayah: null,
+    word: null,
+    passages: [{ surah: 20, start: 112, end: 112 }],
+    ...overrides,
+  }
+}
+
+it('shows the corrected passage for the original question or either digit system', async () => {
+  const corrected = buildQuestion()
+  const unrelated = buildQuestion({
+    display_title: 'Other question',
+    question: 'A different detail',
+    passages: [],
+  })
+  server.use(
+    http.get(questions, () => HttpResponse.json([unrelated, corrected])),
+  )
+  const { user } = renderQuranQuestionsRecallPage(
+    `${import.meta.env.BASE_URL}quran-questions-recall/?view=library`,
+  )
+  const results = await screen.findByRole('region', { name: 'Saved questions' })
+  const search = await within(results).findByRole('searchbox', {
+    name: 'Search questions',
+  })
+
+  for (const query of ['Maryam', '٢٠:١١٢', '20:112']) {
+    await user.clear(search)
+    await user.type(search, query)
+
+    expect(
+      within(results).getByRole('link', { name: 'Ṭā Hā wording' }),
+    ).toBeVisible()
+    expect(within(results).getByText('20:112')).toBeVisible()
+    expect(
+      within(results).queryByRole('link', { name: 'Other question' }),
+    ).toBeNull()
+  }
+})
+
+it('ranks a confirmed reference before incidental wording and excludes longer numbers', async () => {
+  const exact = buildQuestion({ display_title: 'Confirmed aayah' })
+  const incidental = buildQuestion({
+    display_title: 'Remembered reference',
+    question: 'Was 20:112 involved?',
+    passages: [],
+  })
+  const unrelated = buildQuestion({
+    display_title: 'Longer number',
+    question: 'Unrelated 120:1120',
+    passages: [],
+  })
+  server.use(
+    http.get(questions, () =>
+      HttpResponse.json([incidental, unrelated, exact]),
+    ),
+  )
+  const { user } = renderQuranQuestionsRecallPage(
+    `${import.meta.env.BASE_URL}quran-questions-recall/?view=library`,
+  )
+  const results = await screen.findByRole('region', { name: 'Saved questions' })
+  const search = await within(results).findByRole('searchbox', {
+    name: 'Search questions',
+  })
+
+  await user.type(search, '20:112')
+
+  expect(
+    within(results)
+      .getAllByRole('link')
+      .map((link) => link.textContent),
+  ).toEqual(['Confirmed aayah', 'Remembered reference'])
+})
+
+it('restores the search and focuses the selected question on return', async () => {
+  const corrected = buildQuestion({
+    passages: [{ surah: 1, start: 1, end: 1 }],
+  })
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(questions, () => HttpResponse.json([corrected])),
+  )
+  const { user } = renderQuranQuestionsRecallPage(
+    `${import.meta.env.BASE_URL}quran-questions-recall/?view=library`,
+  )
+  const search = await screen.findByRole('searchbox', {
+    name: 'Search questions',
+  })
+  await user.type(search, 'Maryam')
+  await user.click(screen.getByRole('link', { name: 'Ṭā Hā wording' }))
+  await user.click(screen.getByRole('button', { name: 'Open passage 1:1' }))
+  await screen.findByRole('region', { name: 'Page 1' })
+
+  const back = screen.getByRole('button', { name: 'Return to library results' })
+
+  expect(back.querySelector('svg')).toBeVisible()
+  expect(back).toHaveTextContent('Return to library results')
+
+  await user.click(back)
+
+  expect(
+    screen.getByRole('searchbox', { name: 'Search questions' }),
+  ).toHaveValue('Maryam')
+  await waitFor(() =>
+    expect(screen.getByRole('link', { name: 'Ṭā Hā wording' })).toHaveFocus(),
+  )
+})
+
+it('shows an imported question matching an image description, caption or table', async () => {
+  const caption = 'Opening illustration'
+  const description = 'violet compass'
+  const tableLabel = 'Paired cues'
+  const column = 'Sequence cue'
+  const cell = 'cedar lantern'
+  const entry = buildQuestion({
+    capture_details: {
+      summary: 'Compare the opening cues.',
+      qaf_works: [],
+      blocks: [
+        { kind: 'table', label: tableLabel, columns: [column], rows: [[cell]] },
+        { kind: 'image', label: caption, description },
+      ],
+    },
+  })
+  server.use(http.get(questions, () => HttpResponse.json([entry])))
+
+  const { user } = renderQuranQuestionsRecallPage(
+    `${import.meta.env.BASE_URL}quran-questions-recall/?view=library`,
+  )
+  const search = await screen.findByRole('searchbox', {
+    name: 'Search questions',
+  })
+
+  for (const query of [caption, description, tableLabel, column, cell]) {
+    await user.clear(search)
+    await user.type(search, query)
+
+    expect
+      .soft(
+        screen.queryByRole('link', {
+          name: entry.display_title ?? entry.question,
+        }),
+        query,
+      )
+      .toBeVisible()
+  }
+})
+
+it('restores the question and search focus after clearing an empty search', async () => {
+  const visual = buildQuestion({
+    display_title: 'Study comparison',
+    image_description: 'A diagram showing the sequence',
+    answer: '| Aayah | Cue |\n| --- | --- |\n| 112 | Closing phrase |',
+  })
+  server.use(http.get(questions, () => HttpResponse.json([visual])))
+  const { user } = renderQuranQuestionsRecallPage(
+    `${import.meta.env.BASE_URL}quran-questions-recall/?view=library`,
+  )
+  const search = await screen.findByRole('searchbox', {
+    name: 'Search questions',
+  })
+
+  await user.type(search, 'diagram showing')
+  expect(screen.getByRole('link', { name: 'Study comparison' })).toBeVisible()
+  await user.clear(search)
+  await user.type(search, 'Closing phrase')
+  expect(screen.getByRole('link', { name: 'Study comparison' })).toBeVisible()
+  await user.clear(search)
+  await user.type(search, 'Opening phrase')
+
+  expect(screen.getByRole('status')).toHaveTextContent('No questions match')
+  await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+  expect(search).toHaveFocus()
+  expect(screen.getByRole('link', { name: 'Study comparison' })).toBeVisible()
+})
