@@ -18,6 +18,7 @@ import {
   usePrototypeSession,
 } from '../src/app/prototype-layout'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
+import { PrototypeLogo } from '../src/app/prototype-logo'
 import {
   MushafPage,
   type MushafWordActivation,
@@ -83,8 +84,15 @@ function Reader() {
       className={`${prototypeShellClassName} flex min-h-dvh flex-col items-center bg-ui-background text-ui-foreground font-ui-body`}
     >
       <header className="flex w-full max-w-2xl items-center justify-between px-3 py-1">
-        <h1 className="m-0 font-ui-heading text-base">
-          QUL<span className="hidden sm:inline"> Explorer</span>
+        <h1 className="m-0 flex items-center gap-1.5 font-ui-heading text-base sm:gap-2">
+          <PrototypeLogo
+            name="qul"
+            className="size-6 shrink-0 min-[23rem]:size-7 sm:size-9"
+          />
+
+          <span>
+            QUL<span className="max-sm:sr-only"> Explorer</span>
+          </span>
         </h1>
 
         <div className="flex items-center gap-1">

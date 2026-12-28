@@ -4,18 +4,19 @@
 
 ### Quran tools
 
-- [Quran Translation & Grammar](https://usmaanalii.github.io/personal-tools/quran/) — Read English translations and explore Arabic grammar.
-- [Mushaf Reader](https://usmaanalii.github.io/personal-tools/mushaf-reader/) — Read a printed page and select a word to see its reference.
-- [Quran Vocabulary Tracker](https://usmaanalii.github.io/personal-tools/quran-vocabulary-tracker/) — Learn and track Quranic vocabulary (QA preview).
-- [Hifz Revision Planner](https://usmaanalii.github.io/personal-tools/hifz-revision-planner/) — Track memorisation and revision.
-- [Quran Questions & Recall](https://usmaanalii.github.io/personal-tools/quran-questions-recall/) — Save questions beside a passage and practise recall.
+- <img src="apps/prototype/src/app/logos/translation.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Translation & Grammar](https://usmaanalii.github.io/personal-tools/quran/) — Read English translations and explore Arabic grammar.
+- <img src="apps/prototype/src/app/logos/page.svg" width="22" height="22" alt="" align="absmiddle"> [Mushaf Reader](https://usmaanalii.github.io/personal-tools/mushaf-reader/) — Read a printed page and select a word to see its reference.
+- <img src="apps/prototype/src/app/logos/vocabulary.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Vocabulary Tracker](https://usmaanalii.github.io/personal-tools/quran-vocabulary-tracker/) — Learn and track Quranic vocabulary (QA preview).
+- <img src="apps/prototype/src/app/logos/recitation.svg" width="22" height="22" alt="" align="absmiddle"> [Hifz Revision Planner](https://usmaanalii.github.io/personal-tools/hifz-revision-planner/) — Track memorisation and revision.
+- <img src="apps/prototype/src/app/logos/library.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Questions & Recall](https://usmaanalii.github.io/personal-tools/quran-questions-recall/) — Save questions beside a passage and practise recall.
 
 Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tools/profile/) under **Reading**.
 
 ### Developer tools
 
-- [Mushaf Explorer](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=19) — Select a word or aayah marker to compare Quran text, translations, tafsir, related passages and their API responses.
-- [Quran data coverage](https://usmaanalii.github.io/personal-tools/quran-data-coverage/) — Explore Quranic data coverage.
+- <img src="apps/prototype/src/app/logos/explorer.svg" width="22" height="22" alt="" align="absmiddle"> [Mushaf Explorer](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=19) — Select a word or aayah marker to compare Quran text, translations, tafsir, related passages and their API responses.
+- <img src="apps/prototype/src/app/logos/qul.svg" width="22" height="22" alt="" align="absmiddle"> [QUL Explorer](https://usmaanalii.github.io/personal-tools/qul-explorer/?page=19) — Select a word on a Mushaf page to browse Arabic and English QUL resources.
+- <img src="apps/prototype/src/app/logos/coverage.svg" width="22" height="22" alt="" align="absmiddle"> [Quran data coverage](https://usmaanalii.github.io/personal-tools/quran-data-coverage/) — Explore Quranic data coverage.
 - [Next.js connection lab](https://next-vercel-supabase-app.vercel.app) — Test server-side API connectivity.
 
 ### Platform and development

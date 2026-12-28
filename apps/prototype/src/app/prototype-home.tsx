@@ -21,7 +21,7 @@ const destinations = [
   },
   {
     path: 'qul-explorer/',
-    logo: 'explorer',
+    logo: 'qul',
     title: 'QUL Explorer',
     description: 'Explore Arabic and English QUL resources from a Mushaf page.',
   },

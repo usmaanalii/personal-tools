@@ -2,6 +2,7 @@ import coverage from './logos/coverage.svg'
 import explorer from './logos/explorer.svg'
 import library from './logos/library.svg'
 import page from './logos/page.svg'
+import qul from './logos/qul.svg'
 import recitation from './logos/recitation.svg'
 import translation from './logos/translation.svg'
 import vocabulary from './logos/vocabulary.svg'
@@ -11,6 +12,7 @@ const logos = {
   explorer,
   library,
   page,
+  qul,
   recitation,
   translation,
   vocabulary,

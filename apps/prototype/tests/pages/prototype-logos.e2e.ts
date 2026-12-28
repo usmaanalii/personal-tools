@@ -4,6 +4,7 @@ import { mockQuranContent } from '../prototypes/quran/content-fixture'
 const tools = [
   'Mushaf Reader',
   'Mushaf Explorer',
+  'QUL Explorer',
   'Quran Translation & Grammar',
   'Quran Vocabulary Tracker',
   'Hifz Revision Planner',
@@ -138,11 +139,12 @@ async function expectOnLogoRow(container: Locator | Page, button: string) {
   expect(logo.y + logo.height / 2).toBeCloseTo(action.y + action.height / 2, 0)
 }
 
-test('keeps the homepage logo beside the Explorer, planner, library and coverage titles', async ({
+test('keeps the homepage logo beside both Explorer titles, the planner, questions and data coverage', async ({
   page,
 }) => {
   for (const name of [
     'Mushaf Explorer',
+    'QUL Explorer',
     'Hifz Revision Planner',
     'Quran Questions & Recall',
     'Qur’an data coverage',

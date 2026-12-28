@@ -1,4 +1,4 @@
-# QUL Explorer
+# <img src="../src/app/logos/qul.svg" width="36" height="36" alt="" align="absmiddle"> QUL Explorer
 
 Open [page 19](https://usmaanalii.github.io/personal-tools/qul-explorer/?page=19) or run [Prototype](../README.md#development) and open the same route locally. Guests can read the existing Mushaf, word meanings, catalogue descriptions and juz start references. Private data comes from the signed-in account’s Supabase Storage folder or the local development exports.
 

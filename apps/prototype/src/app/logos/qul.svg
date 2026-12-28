@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>QUL Explorer</title>
+  <path fill="#403563" d="M32 2 63 20 32 38 1 20Z"/>
+  <path fill="#F3CC79" d="M32 7 36 12H42V17L47 20 42 23V28H36L32 33 28 28H22V23L17 20 22 17V12H28Z"/>
+  <path fill="#403563" d="M32 14 39 20 32 26 25 20Z"/>
+  <path fill="#B47C24" d="M2 28 32 45 62 28V35L32 52 2 35Z"/>
+  <path fill="#403563" d="M2 40 32 57 62 40V47L32 64 2 47Z"/>
+</svg>
