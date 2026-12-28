@@ -7,6 +7,18 @@ import { renderAtPath } from './test-utils/render-at-path'
 afterEach(() => window.history.pushState({}, '', '/'))
 
 describe('Prototype navigation', () => {
+  it('lists DigitalKhatt under Technology investigations on the home page', () => {
+    renderAtPath(import.meta.env.BASE_URL)
+
+    const lab = screen.getByRole('navigation', {
+      name: 'Technology investigations',
+    })
+
+    expect(
+      within(lab).getByRole('link', { name: /DigitalKhatt/ }),
+    ).toHaveAttribute('href', `${import.meta.env.BASE_URL}digitalkhatt/`)
+  })
+
   it('returns focus to the page menu when its close icon is activated', async () => {
     const user = userEvent.setup()
     renderAtPath(import.meta.env.BASE_URL)

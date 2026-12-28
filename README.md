@@ -12,6 +12,10 @@
 
 Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tools/profile/) under **Reading**.
 
+### Technology investigations
+
+- <img src="apps/prototype/src/app/logos/digitalkhatt.svg" width="22" height="22" alt="" align="absmiddle"> [DigitalKhatt](https://usmaanalii.github.io/personal-tools/digitalkhatt/) — Compare fixed Mushaf lines with Arabic text that reflows as you zoom.
+
 ### Developer tools
 
 - <img src="apps/prototype/src/app/logos/explorer.svg" width="22" height="22" alt="" align="absmiddle"> [Quran.com Content Explorer](https://usmaanalii.github.io/personal-tools/quran-com-content-explorer/?page=19) — Search in Arabic or English, select a word or aayah, hear recitations, compare translations and tafsir, and inspect API responses.
@@ -28,6 +32,8 @@ Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tool
 ## Run locally
 
 The local [Tilawa Lab investigation](apps/prototype/tilawa-lab/README.md) compares recordings and possible recitation mistakes offline.
+
+The [DigitalKhatt guide](apps/prototype/digitalkhatt/README.md) shows how to try all three reading modes locally.
 
 This pnpm workspace contains two apps. Prototype serves the reading and study tools on GitHub Pages. The Next.js lab calls the same chapter service from a Vercel server.
 

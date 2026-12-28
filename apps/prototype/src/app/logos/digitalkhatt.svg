@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>DigitalKhatt</title>
+<g fill="none" stroke="#14564C" stroke-width="3">
+<rect x="11" y="11" width="42" height="42"/>
+<rect x="11" y="11" width="42" height="42" transform="rotate(45 32 32)"/>
+<path d="M11 11L32 20L53 11L44 32L53 53L32 44L11 53L20 32Z"/>
+</g>
+<path fill="#14564C" d="M32 19L45 32L32 45L19 32Z"/>
+<path fill="#F5DE9C" d="M32 24L37 32L32 40L27 32Z"/>
+</svg>

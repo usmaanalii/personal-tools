@@ -175,6 +175,7 @@ test('shared Mushaf features include indirect Reader use through study and exclu
   const plan = getPrototypeTests([edition], files)
 
   assert.deepEqual(plan.collections, [
+    'digitalkhatt',
     'hifz-revision-planner',
     'mushaf-reader',
     'qul-resource-browser',

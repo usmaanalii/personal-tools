@@ -6,6 +6,7 @@ const root = 'apps/prototype/'
 const browserRoot = `${root}tests/prototypes/`
 const routes = [
   'recitation-library',
+  'digitalkhatt',
   'hifz-revision-planner',
   'mushaf-reader',
   'quran-com-content-explorer',

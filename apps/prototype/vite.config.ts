@@ -56,6 +56,7 @@ if (
 }
 
 export default defineConfig({
+  optimizeDeps: { exclude: ['@digitalkhatt/text-component'] },
   base: process.env['VITE_BASE_PATH'] ?? '/personal-tools/',
   resolve: { tsconfigPaths: true },
   plugins: [
@@ -150,6 +151,7 @@ export default defineConfig({
           'quran-questions-recall/index.html',
         ),
         mushafReader: resolve(appRoot, 'mushaf-reader/index.html'),
+        digitalkhatt: resolve(appRoot, 'digitalkhatt/index.html'),
         quranComContentExplorer: resolve(
           appRoot,
           'quran-com-content-explorer/index.html',
@@ -196,6 +198,7 @@ export default defineConfig({
           environment: 'jsdom',
           include: [
             'src/**/*.test.{ts,tsx}',
+            'digitalkhatt/**/*.test.{ts,tsx}',
             'mushaf-reader/**/*.test.{ts,tsx}',
             'quran-com-content-explorer/**/*.test.{ts,tsx}',
             'qul-resource-browser/**/*.test.{ts,tsx}',

@@ -18,6 +18,7 @@
   },
   "include": [
     "src",
+    "digitalkhatt",
     "mushaf-reader",
     "quran-com-content-explorer",
     "qul-resource-browser",

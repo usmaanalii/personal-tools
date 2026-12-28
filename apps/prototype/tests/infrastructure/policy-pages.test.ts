@@ -38,7 +38,7 @@ it('builds policy pages with escaped contact details and a linked Quran Foundati
   expect(privacy).toContain('mailto:test@example.org')
 })
 
-it('builds the default HTML entry points including Tilawa Lab without the policy pages', async () => {
+it('builds the default HTML entry points including DigitalKhatt and Tilawa Lab without the policy pages', async () => {
   const outDir = await mkdtemp(join(tmpdir(), 'prototype-routes-'))
   onTestFinished(() => rm(outDir, { recursive: true, force: true }))
 
@@ -47,6 +47,7 @@ it('builds the default HTML entry points including Tilawa Lab without the policy
   const pages = await Array.fromAsync(glob('**/index.html', { cwd: outDir }))
 
   expect(pages.toSorted()).toEqual([
+    'digitalkhatt/index.html',
     'hifz-revision-planner/index.html',
     'index.html',
     'mushaf-reader/index.html',

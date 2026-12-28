@@ -4,6 +4,7 @@
 @import "../features/mushaf/surah-heading.css";
 @source "../";
 @source "../../mushaf-reader";
+@source "../../digitalkhatt";
 @source "../../quran-com-content-explorer";
 @source "../../tilawa-lab";
 @source "../../qul-resource-browser";

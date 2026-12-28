@@ -18,6 +18,8 @@ Run the Quran reading and study tools locally or add a route to the static site.
 
 ## Technology investigations
 
+[DigitalKhatt](digitalkhatt/README.md) compares fixed Mushaf lines with text that reflows as you zoom. See the [design decision](digitalkhatt/design-history/page-resizing/decision.md).
+
 [Tilawa Lab](tilawa-lab/README.md) tests offline recitation checks with recordings stored in this browser.
 
 ## Development

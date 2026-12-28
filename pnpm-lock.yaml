@@ -111,6 +111,9 @@ importers:
 
   apps/prototype:
     dependencies:
+      '@digitalkhatt/text-component':
+        specifier: 0.1.0-beta.1
+        version: 0.1.0-beta.1
       '@scratch-pages/api-contracts':
         specifier: workspace:*
         version: link:../../packages/api-contracts
@@ -457,6 +460,9 @@ packages:
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [win32]
+
+  '@digitalkhatt/text-component@0.1.0-beta.1':
+    resolution: {integrity: sha512-SW9f1vxrOk/1HnRpFn6KVRPQ+Z3kfUVJ+MJ5L3jIejdf4664WQe43snjxMfRrzGOS0yIenHONxWNunSFR0t/8w==}
 
   '@emnapi/core@1.11.0':
     resolution: {integrity: sha512-l9Oo58x0HOP5znGzVhYW9U3e5wVuA4LAZU2AGezTmkhO1CgQRFDhDg4nneHsu/t3WniXg9QrG2nIXL/ZS8ln8Q==}
@@ -3672,6 +3678,8 @@ snapshots:
 
   '@biomejs/cli-win32-x64@2.6.8':
     optional: true
+
+  '@digitalkhatt/text-component@0.1.0-beta.1': {}
 
   '@emnapi/core@1.11.0':
     dependencies:

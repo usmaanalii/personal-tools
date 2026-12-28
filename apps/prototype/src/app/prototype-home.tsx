@@ -60,6 +60,23 @@ const destinations = [
   },
 ] as const
 
+const investigations = [
+  {
+    path: 'tilawa-lab/',
+    logo: 'tilawa',
+    title: 'Tilawa Lab',
+    description:
+      'Record a recitation, review possible mistakes and compare takes on this device.',
+  },
+  {
+    path: 'digitalkhatt/',
+    logo: 'digitalkhatt',
+    title: 'DigitalKhatt',
+    description:
+      'Compare printed Mushaf lines with Arabic text that reflows as you zoom.',
+  },
+] as const
+
 const tools = [
   {
     path: 'quran-word-root-coverage/',
@@ -97,18 +114,7 @@ export function PrototypeHome() {
 
         {[
           { name: 'Prototypes', links: destinations },
-          {
-            name: 'Technology investigations',
-            links: [
-              {
-                path: 'tilawa-lab/',
-                logo: 'tilawa',
-                title: 'Tilawa Lab',
-                description:
-                  'Record a recitation, review possible mistakes and compare takes on this device.',
-              },
-            ] as const,
-          },
+          { name: 'Technology investigations', links: investigations },
           { name: 'Developer tools', links: tools },
         ].map(({ name, links }) => (
           <nav className="grid gap-4" key={name} aria-label={name}>

@@ -57,6 +57,7 @@ const QuranQuestionsRecallPage = lazy(
   () => import('../../quran-questions-recall/quran-questions-recall-page'),
 )
 const MushafReader = lazy(() => import('../../mushaf-reader/mushaf-reader'))
+const DigitalKhatt = lazy(() => import('../../digitalkhatt/reader'))
 const QuranComContentExplorer = lazy(
   () => import('../../quran-com-content-explorer/explorer'),
 )
@@ -146,6 +147,7 @@ function ReadingRoute(props: Parameters<typeof PrototypeRoute>[0]) {
     !route ||
     ![
       'mushaf-reader',
+      'digitalkhatt',
       'quran-com-content-explorer',
       'quran-questions-recall',
       'hifz-revision-planner',
@@ -436,6 +438,16 @@ function PrototypeRoute({
         }
       >
         <QuranComContentExplorer />
+      </Suspense>
+    )
+  }
+
+  if (route === 'digitalkhatt') {
+    return (
+      <Suspense
+        fallback={<RouteLoading title="DigitalKhatt" message="Opening page…" />}
+      >
+        <DigitalKhatt />
       </Suspense>
     )
   }
