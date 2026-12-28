@@ -1,6 +1,30 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
+test('opens New take offline even if setup receives an outdated page', async ({
+  page,
+  context,
+}) => {
+  await page.goto('./tilawa-lab/')
+  await context.route('**/tilawa-lab/', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<div id="root"></div><script type="module" src="../assets/retired.js"></script>',
+    }),
+  )
+
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.register('./offline.js')
+    await navigator.serviceWorker.ready
+  })
+
+  await context.unroute('**/tilawa-lab/')
+  await context.setOffline(true)
+  await page.reload()
+
+  await expect(page.getByRole('heading', { name: 'New take' })).toBeVisible()
+})
+
 test('offers setup again after a failed download and an offline refresh', async ({
   page,
   context,

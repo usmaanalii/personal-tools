@@ -25,20 +25,31 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event
+
+  if (request.method !== 'GET') return
+
   const url = new URL(request.url)
   const page =
     request.mode === 'navigate' &&
     [self.registration.scope, `${self.registration.scope}index.html`].includes(
       url.origin + url.pathname,
     )
-  const key = page ? self.registration.scope : request.url
 
-  if (request.method !== 'GET' || !paths.includes(key)) return
+  if (page) {
+    event.respondWith(
+      new Response(self.labHtml, {
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      }),
+    )
+    return
+  }
+
+  if (!paths.includes(request.url)) return
 
   event.respondWith(
     caches
       .open(cacheName)
-      .then((cache) => cache.match(key))
+      .then((cache) => cache.match(request.url))
       .then((response) => response ?? fetch(request)),
   )
 })

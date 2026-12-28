@@ -73,7 +73,12 @@ export default defineConfig({
             file,
           ),
         )
-        const assets = ['./', ...files.map((file) => '../' + file)]
+        const assets = files.map((file) => '../' + file)
+        const page = bundle['tilawa-lab/index.html']
+
+        if (page?.type !== 'asset') this.error('Missing Tilawa Lab page')
+
+        const html = Buffer.from(page.source).toString('utf8')
         const worker = readFileSync(
           resolve(appRoot, 'tilawa-lab/offline.js'),
           'utf8',
@@ -82,7 +87,7 @@ export default defineConfig({
         this.emitFile({
           type: 'asset',
           fileName: 'tilawa-lab/offline.js',
-          source: `self.assets=${JSON.stringify(assets)};\n${worker}`,
+          source: `self.assets=${JSON.stringify(assets)};\nself.labHtml=${JSON.stringify(html)};\n${worker}`,
         })
       },
     },
