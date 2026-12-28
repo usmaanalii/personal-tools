@@ -17,7 +17,8 @@ import { backButton } from './recitation-styles'
 const unclear =
   'Page number unclear. Check the image before using the scheduled page.'
 
-export const SampleScreenshot = createContext<string | null>(null)
+type SampleImage = { readonly url: string; readonly page: Entry['page'] }
+export const SampleScreenshot = createContext<SampleImage | null>(null)
 
 export function ScreenshotReview({
   picker,
@@ -67,6 +68,7 @@ export function ScreenshotReview({
     canvas: HTMLCanvasElement,
     image: ImageBitmap,
     id: number,
+    samplePage: number | undefined,
   ) {
     try {
       if (id !== selection.current) return
@@ -78,7 +80,7 @@ export function ScreenshotReview({
       if (!context) throw new Error('No image context')
 
       context.drawImage(image, 0, 0)
-      const page = readPageNumber(context)
+      const page = samplePage ?? readPageNumber(context)
 
       if (Number(page) === record.page) return setAligning(true)
 
@@ -93,7 +95,7 @@ export function ScreenshotReview({
     }
   }
 
-  async function inspect(file: File | string) {
+  async function inspect(file: File | SampleImage) {
     const canvas = preview.current
 
     if (!canvas) return
@@ -107,10 +109,15 @@ export function ScreenshotReview({
 
     try {
       const image =
-        typeof file === 'string'
-          ? await fetch(file).then((response) => response.blob())
+        'url' in file
+          ? await fetch(file.url).then((response) => response.blob())
           : file
-      checkPage(canvas, await createImageBitmap(image), id)
+      checkPage(
+        canvas,
+        await createImageBitmap(image),
+        id,
+        'url' in file ? file.page : undefined,
+      )
     } catch {
       if (id !== selection.current) return
 

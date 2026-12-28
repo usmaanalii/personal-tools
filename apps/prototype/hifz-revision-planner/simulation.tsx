@@ -9,6 +9,8 @@ import { SampleScreenshot } from './screenshot-review'
 import { backButton, viewHeading } from './recitation-styles'
 import sample from './sample-291.png'
 
+const sampleImage = { url: sample, page: 291 }
+
 export function Simulation() {
   const [attempt, setAttempt] = useState(0)
 
@@ -46,7 +48,7 @@ function SampleReading() {
   const pages: BookPage[] = [
     {
       edition: 'qul-1405h',
-      page: 291,
+      page: sampleImage.page,
       first_aayah: [17, 87],
       last_aayah: [17, 96],
       start_date: getCalendarDate(today, -1),
@@ -62,7 +64,7 @@ function SampleReading() {
 
   return (
     <>
-      <SampleScreenshot value={sample}>
+      <SampleScreenshot value={sampleImage}>
         <Recitations
           pages={pages}
           today={today}
