@@ -15,6 +15,42 @@ import { buildBookPage } from './test-utils/book-page'
 
 const completionsUrl = `${backend}/rest/v1/prototype_hifz_completions`
 
+it('keeps unrecorded counts distinct from confirmed zero in the calendar, results and history', async () => {
+  const today = '2026-12-22'
+  setToday(today)
+  const page = buildBookPage()
+  const completions = [
+    {
+      scheduled_date: '2026-12-21',
+      completed_date: today,
+      mistakes: null,
+      marks: [],
+    },
+    { scheduled_date: today, completed_date: today, mistakes: 0 },
+  ]
+
+  server.use(http.get(endpoint, () => bookResponse([{ ...page, completions }])))
+  const { user } = openBook()
+
+  await user.click(await screen.findByText('This week'))
+
+  expect(screen.getByText('Completed · Mistakes not recorded')).toBeVisible()
+  expect(screen.getByText('Completed · 0 mistakes')).toBeVisible()
+  expect(screen.getByText('No outstanding recitations.')).toBeVisible()
+
+  await user.click(screen.getByText('Reading results'))
+
+  expect(screen.getByText('Mistakes not recorded')).toBeVisible()
+  expect(screen.getByText('Count 0 · Score 0')).toBeVisible()
+  expect(screen.getAllByText('Score breakdown')).toHaveLength(1)
+
+  await user.click(screen.getByRole('button', { name: 'Mistake history' }))
+
+  const history = within(screen.getByRole('dialog'))
+  expect(history.getByText('Mistakes not recorded')).toBeVisible()
+  expect(history.getByText('Manual count 0 · Score 0')).toBeVisible()
+})
+
 it('restores both dated completions with their counts and shows Wednesday as next due', async () => {
   const today = '2026-12-22'
   const monday = '2026-12-21'

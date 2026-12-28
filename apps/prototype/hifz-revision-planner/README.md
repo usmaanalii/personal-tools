@@ -2,6 +2,15 @@
 
 [Open Hifz Revision Planner](https://usmaanalii.github.io/personal-tools/hifz-revision-planner/) to schedule revision and record mistakes. Try the sample book first. It uses a simulated date and resets on reload.
 
+## Try a reading when nothing is due
+
+1. [Open the page 291 simulation](https://usmaanalii.github.io/personal-tools/hifz-revision-planner/?simulate=291). Check that the heading says **Simulation**. You can stay signed in.
+2. Tap **Add screenshot**, then **Use sample screenshot**. The sample hides the printed page number so you can try the confirmation step. Choose **Use page 291**.
+3. Check for three marks. Tap an Arabic excerpt to expand the aayah. Choose **Complete**, then **Preview passage** under **Reading results**.
+4. Tap **Log repetition**. The counter advances to one of three. **Reset simulation** or a reload clears the sample. **Exit simulation** returns to your book.
+
+![Simulation with the option to use a sample screenshot on page 291](screenshots/simulation.png)
+
 ## Check a screenshot in Storybook
 
 1. Open **Prototypes → Hifz Revision Planner → Recognition**. Leave **Page number** blank and paste or choose a full QUL 1405H screenshot.
@@ -64,7 +73,7 @@ If the book can’t open, tap **Retry**. The calendar stays hidden when the save
 ## Check a page’s progress
 
 1. Expand **This week** to see the pages left each day and the next cycle boundary when it falls in that week. Below the summary, the calendar lists pages in numerical order under the surah where each passage begins.
-2. Select a page and open **All pages**. Check its stage and next reading. **Joins** gives the date a qualifying page will graduate. Open **All stages** and swipe from **Consolidation** to **1–9**. Each date marks the start of a stage.
+2. Select a page and open **All pages**. Check its stage and next reading. **Enters** gives the date a qualifying page will enter the next cycle. Open **All stages** and swipe from **Consolidation** to **1–9**. Each date marks the start of a stage.
 3. Tap a page in the summary or a stage cell such as **Current** under **1–9**. The details show the next due date and all scheduled readings. A late reading shows its actual completion date beside the original due date.
 4. Tap **Close page details** or press Escape to return to the same cell. Choose **Today** to see the selected page in the calendar.
 
@@ -105,6 +114,8 @@ The image stays on your device. Confirming, cancelling, leaving Today or choosin
 ![Page 291 above the editable Arabic excerpts](screenshots/screenshot-review.png)
 
 ## Review mistakes by aayah
+
+**Mistakes not recorded** means the reading was completed without a count. It has no score. A recorded zero still appears as **0 mistakes**.
 
 1. Sign in and select a page number under **This week**. Check the passage and start date below the calendar, then tap **Mistake history**. An empty history means you haven’t confirmed a reading for that passage yet.
 2. Compare events with sessions. Two events in one session happened during one reading. Two sessions mean you marked the same aayah in separate readings, even if you finished both on the same day.

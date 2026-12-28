@@ -1,4 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import {
   MushafPage,
   type WordReference,
@@ -10,6 +16,8 @@ import { backButton } from './recitation-styles'
 
 const unclear =
   'Page number unclear. Check the image before using the scheduled page.'
+
+export const SampleScreenshot = createContext<string | null>(null)
 
 export function ScreenshotReview({
   picker,
@@ -27,6 +35,7 @@ export function ScreenshotReview({
   readonly onCancel: () => void
 }) {
   const preview = useRef<HTMLCanvasElement>(null)
+  const sample = useContext(SampleScreenshot)
   const sheet = useRef<HTMLDivElement>(null)
   const words = useRef(new Map<WordReference, HTMLElement>())
   const selection = useRef(0)
@@ -84,7 +93,7 @@ export function ScreenshotReview({
     }
   }
 
-  async function inspect(file: File) {
+  async function inspect(file: File | string) {
     const canvas = preview.current
 
     if (!canvas) return
@@ -97,7 +106,11 @@ export function ScreenshotReview({
     onReset()
 
     try {
-      checkPage(canvas, await createImageBitmap(file), id)
+      const image =
+        typeof file === 'string'
+          ? await fetch(file).then((response) => response.blob())
+          : file
+      checkPage(canvas, await createImageBitmap(image), id)
     } catch {
       if (id !== selection.current) return
 
@@ -146,6 +159,16 @@ export function ScreenshotReview({
   return (
     <>
       <div className="w-full min-w-0">
+        {sample && (
+          <button
+            type="button"
+            className={backButton}
+            onClick={() => void inspect(sample)}
+          >
+            Use sample screenshot
+          </button>
+        )}
+
         <label className="block font-book-slab font-bold">
           Screenshot
           <input

@@ -63,7 +63,10 @@ export function getRecitationStatus(
   return (
     <>
       <span>
-        Completed&nbsp;· {read.mistakes}&nbsp;{unit}
+        Completed&nbsp;·{' '}
+        {read.mistakes === null
+          ? 'Mistakes not recorded'
+          : `${read.mistakes}\u00a0${unit}`}
       </span>
 
       <time

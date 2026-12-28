@@ -40,7 +40,7 @@ it('keeps the page active until the next cycle and archives it on the boundary',
   expect(screen.getByRole('heading', { name: 'All pages' })).toBeVisible()
   expect(screen.getByText('Next cycle · Wed 30 Dec')).toBeVisible()
   expect(
-    screen.getByRole('button', { name: /Page 2.*Joins Wed 30 Dec/ }),
+    screen.getByRole('button', { name: /Page 2.*Enters Wed 30 Dec/ }),
   ).toBeVisible()
   expect(screen.queryByRole('region', { name: 'Graduated' })).toBeNull()
 

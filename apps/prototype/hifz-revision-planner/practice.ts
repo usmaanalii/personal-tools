@@ -72,7 +72,7 @@ export function getPracticeResult(
     ? scoreMarks(read.marks)
     : { score: read.mistakes, reason: 'Manual count' }
   const count = read.repetitions ?? 0
-  const due = score >= 3
+  const due = score !== null && score >= 3
   const superseded =
     due &&
     count < 3 &&

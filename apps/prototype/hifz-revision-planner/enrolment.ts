@@ -29,7 +29,7 @@ export type Entry = z.infer<typeof entry>
 export const completion = z.object({
   scheduled_date: z.iso.date(),
   completed_date: z.iso.date(),
-  mistakes: z.int32().nonnegative(),
+  mistakes: z.int32().nonnegative().nullable(),
   marks: currentMark.array().optional(),
   repetitions: z.int().min(0).max(3).optional(),
 })

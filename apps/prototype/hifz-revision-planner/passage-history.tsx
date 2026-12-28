@@ -73,12 +73,18 @@ function SessionDetails({
         </ol>
       )}
 
-      <span>
-        {result ? 'Session score' : `Manual count ${session.mistakes} · Score`}{' '}
-        {score}
-        {due && ` · ${count} of 3 repetitions`}
-        {superseded && ' · Superseded'}
-      </span>
+      {score === null ? (
+        <span className="text-book-muted">Mistakes not recorded</span>
+      ) : (
+        <span>
+          {result
+            ? 'Session score'
+            : `Manual count ${session.mistakes} · Score`}{' '}
+          {score}
+          {due && ` · ${count} of 3 repetitions`}
+          {superseded && ' · Superseded'}
+        </span>
+      )}
     </article>
   )
 }

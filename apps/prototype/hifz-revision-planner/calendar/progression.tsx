@@ -139,7 +139,7 @@ export function Progression({
                     <span className="text-sm text-book-muted">
                       {stage} ·{' '}
                       {joins
-                        ? `Joins ${formatBookDate(joins.date, 'weekday')}`
+                        ? `Enters ${formatBookDate(joins.date, 'weekday')}`
                         : next}
                     </span>
                   </button>

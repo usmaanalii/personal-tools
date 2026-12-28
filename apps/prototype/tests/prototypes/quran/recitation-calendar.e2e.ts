@@ -17,6 +17,51 @@ async function openSignedInBook(page: Page) {
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
 }
 
+test('simulation reviews a sample screenshot and logs a repetition without accessing the signed-in ledger', async ({
+  page,
+  baseURL,
+}) => {
+  await mockGoogleSignIn(
+    page,
+    new URL('quran-translation-grammar/', baseURL).href,
+    'simulation-fixture',
+  )
+  const requests: string[] = []
+  await page.route('**/rest/v1/prototype_hifz_*', (route) => {
+    requests.push(route.request().method())
+
+    return route.fulfill({ headers: bookHeaders, json: [buildBookPage()] })
+  })
+  await openSignedInBook(page)
+  await page.getByRole('button', { name: 'New page' }).waitFor()
+  const initial = requests.length
+
+  await page.goto('./hifz-revision-planner/?simulate=291')
+  await expect(page.getByRole('heading', { name: 'Simulation' })).toBeVisible()
+  await page.getByRole('button', { name: 'Add screenshot' }).click()
+  await page.getByRole('button', { name: 'Use sample screenshot' }).click()
+  await page.getByRole('button', { name: 'Use page 291' }).click()
+
+  await expect(page.getByText('Count 3 · Score 3')).toBeVisible()
+  await page.getByRole('button', { name: /Full aayah 90/ }).click()
+  await expect(page.getByText('وَقَالُواْ')).toBeVisible()
+  await page.getByRole('button', { name: /Complete Page 291/ }).click()
+  await page.getByRole('button', { name: 'Preview passage 17:89–96' }).click()
+  const preview = page.getByRole('dialog')
+  await preview.getByRole('button', { name: /Log repetition/ }).click()
+  await expect(preview.getByText(/1 of 3 repetitions/)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Reset simulation' }).click()
+
+  await expect(
+    page.getByRole('button', { name: 'Add screenshot' }),
+  ).toBeVisible()
+  expect(requests.length).toBe(initial)
+
+  await page.getByRole('link', { name: 'Exit simulation' }).click()
+  await expect(page.getByRole('button', { name: 'New page' })).toBeVisible()
+})
+
 test('opens the page field directly after signing in to enrol a page', async ({
   page,
   baseURL,

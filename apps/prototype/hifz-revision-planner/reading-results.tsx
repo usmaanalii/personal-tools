@@ -227,9 +227,13 @@ export function ReadingResults({
           <strong>Graduated · {formatBookDate(graduated, 'full')}</strong>
         )}
 
-        <strong>
-          Count {read.mistakes} · Score {score}
-        </strong>
+        {score === null ? (
+          <span className="text-book-muted">Mistakes not recorded</span>
+        ) : (
+          <strong>
+            Count {read.mistakes} · Score {score}
+          </strong>
+        )}
 
         {due && count === 3 && (
           <span role="status">3 of 3 repetitions · Practice complete</span>
@@ -257,15 +261,17 @@ export function ReadingResults({
           inline={recent && !due}
         />
 
-        <details className="w-full">
-          <summary className="cursor-pointer py-3 font-book-slab font-bold">
-            Score breakdown
-          </summary>
+        {score !== null && (
+          <details className="w-full">
+            <summary className="cursor-pointer py-3 font-book-slab font-bold">
+              Score breakdown
+            </summary>
 
-          <span>
-            {reason} · {due ? 'Score reached 3' : 'No extra practice'}
-          </span>
-        </details>
+            <span>
+              {reason} · {due ? 'Score reached 3' : 'No extra practice'}
+            </span>
+          </details>
+        )}
       </article>
     )
   }

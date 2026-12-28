@@ -175,7 +175,7 @@ Table
 | <code>start_date</code> | <code>date</code> | — | No |
 | <code>scheduled_date</code> | <code>date</code> | — | No |
 | <code>completed_date</code> | <code>date</code> | — | No |
-| <code>mistakes</code> | <code>integer</code> | <code>0</code> | No |
+| <code>mistakes</code> | <code>integer</code> | — | Yes |
 | <code>marks</code> | <code>jsonb</code> | <code>&#x27;[]&#x27;::jsonb</code> | No |
 | <code>repetitions</code> | <code>integer</code> | <code>0</code> | No |
 
