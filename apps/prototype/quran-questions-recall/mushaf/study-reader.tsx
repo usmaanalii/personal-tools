@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import { getAayahReference } from '@prototype/src/features/study/study-mushaf-location'
 import { ReadingComparison } from './reading-comparison'
-import { ProtectedPage, getPageExplanations } from './protected-page'
+import { ProtectedPage, getProtectedReferences } from './protected-page'
 import { difficultyKey, saveStudyReview } from '../study-review-schedule'
 import type { MushafWordActivation } from '@prototype/src/features/mushaf/mushaf-page'
 import { pageCount } from '@prototype/src/features/mushaf/mushaf-pages'
@@ -59,7 +59,11 @@ export function StudyReader({
   const visibleAayahs = new Set(
     mushaf.visibleWords.map(({ ref }) => getAayahReference(ref)),
   )
-  const explanations = getPageExplanations(questions, shownEdition, shownPage)
+  const protectedRefs = getProtectedReferences(
+    questions,
+    shownEdition,
+    shownPage,
+  )
 
   function rate(questionId: string, sessionId: string) {
     saveStudyReview(accountId, questionId, sessionId, 'recalled', new Date())
@@ -200,7 +204,7 @@ export function StudyReader({
             .filter(
               (reference) =>
                 visibleAayahs.has(reference) &&
-                !explanations.includes(reference),
+                !protectedRefs.includes(reference),
             )
             .map((origin) => (
               <ReadingComparison
@@ -222,7 +226,7 @@ export function StudyReader({
       )}
 
       <ProtectedPage
-        key={JSON.stringify([shownPage, shownEdition, explanations])}
+        key={JSON.stringify([shownPage, shownEdition, protectedRefs])}
         questions={questions}
         onRate={rate}
         number={shownPage}

@@ -1,5 +1,9 @@
 import { z } from 'zod'
-import { savedComparisonSchema, savedExplanationSchema } from './qaf-comparison'
+import {
+  savedComparisonSchema,
+  savedExplanationSchema,
+  savedOccurrencesSchema,
+} from './qaf-comparison'
 import { qafLayoutSchema } from './qaf-layout'
 import { wordReferenceSchema } from '../mushaf/mushaf-source'
 import { getSupabaseConfig } from '../../app/supabase-config'
@@ -62,6 +66,7 @@ const contentSchema = z.object({
       qaf_layout: qafLayoutSchema.optional(),
       comparison: savedComparisonSchema.optional(),
       explanation: savedExplanationSchema.optional(),
+      occurrences: savedOccurrencesSchema.optional(),
       unlinked_references: z
         .object({
           reference: z.string().max(citationLength),
@@ -116,6 +121,10 @@ const vocabularyQuestionSchema = questionSchema.required({
 })
 
 export type StudyQuestion = z.infer<typeof questionSchema>
+
+export function getSavedAnswer({ capture_details: details }: StudyQuestion) {
+  return details?.comparison ?? details?.explanation ?? details?.occurrences
+}
 
 const positionSchema = questionSchema.pick({ id: true }).extend({
   created_at: z.iso.datetime({ offset: true }),

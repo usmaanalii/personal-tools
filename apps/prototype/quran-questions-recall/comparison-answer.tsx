@@ -1,9 +1,10 @@
 import type {
   SavedComparison,
-  SavedExplanation,
+  SavedAnswer,
 } from '../src/features/study/qaf-comparison'
 import type { StudyQuestion } from '../src/features/study/study-question-client'
 import { Button } from '@scratch-pages/ui'
+import { OccurrenceList } from './occurrence-list'
 import { type ComponentProps, type ReactNode, type Ref, useState } from 'react'
 import {
   type StudyAnswerSources,
@@ -48,7 +49,7 @@ export function ComparisonPreview({
   comparison,
   heading,
 }: {
-  readonly comparison: SavedComparison | SavedExplanation
+  readonly comparison: SavedAnswer
   readonly heading: Ref<HTMLHeadingElement>
 }) {
   return (
@@ -66,12 +67,16 @@ export function ComparisonPreview({
 
 export function ComparisonAnswer({
   comparison,
+  renderLocation,
   reader,
   support,
   onUpdate,
 }: {
-  readonly comparison: SavedComparison | SavedExplanation
+  readonly comparison: SavedAnswer
   readonly support?: ComponentProps<typeof StudyAnswerSources>['support']
+  readonly renderLocation?: ComponentProps<
+    typeof OccurrenceList
+  >['renderLocation']
   readonly reader?: {
     readonly answer: StudyQuestion['answer']
     readonly renderExcerpts: (
@@ -104,8 +109,17 @@ export function ComparisonAnswer({
     }
   }
 
-  const [first, ...remaining] =
-    'spans' in comparison
+  function excerpts() {
+    if ('hits' in comparison)
+      return [
+        <OccurrenceList
+          key="hits"
+          saved={comparison}
+          renderLocation={renderLocation}
+        />,
+      ]
+
+    return 'spans' in comparison
       ? comparison.spans.map((span) => (
           <div key={span.start}>
             <h3 className="font-semibold capitalize">
@@ -173,10 +187,19 @@ export function ComparisonAnswer({
                 ))}
           </div>
         ))
+  }
+
+  const [first, ...remaining] = excerpts()
 
   return (
     <section
-      aria-label={'spans' in comparison ? 'Explanation' : 'Comparison'}
+      aria-label={
+        {
+          occurrences: 'Occurrences',
+          comparison: 'Comparison',
+          explanation: 'Explanation',
+        }[entry.type]
+      }
       className="min-w-0 space-y-2 wrap-anywhere"
     >
       {entry.details.filter(isQualification).map((detail) => (

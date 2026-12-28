@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "type": "occurrences",
+  "question": "Where does قَالَ occur in Al-Isrāʾ 61–63?",
+  "answer": "The first instance follows the mention of Iblis.",
+  "recall": {
+    "prompt": "Which two aayaat start with the repeated word?",
+    "reveal": "62 and 63 open with قَالَ. In 61 it is word nine."
+  },
+  "data": {
+    "query": "قَالَ",
+    "from": "17:61",
+    "to": "17:63",
+    "coverage": "complete",
+    "matches": [
+      { "ref": "17:61", "context": "إبليس قال ءأسجد" },
+      { "ref": "17:62", "context": "قال أرءيتك" },
+      { "ref": "17:63", "context": "قال اذهب" }
+    ]
+  },
+  "details": [],
+  "sources": [],
+  "qafWorks": []
+}

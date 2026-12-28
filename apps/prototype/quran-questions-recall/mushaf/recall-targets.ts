@@ -3,6 +3,7 @@ import type { MushafSource } from '@prototype/src/features/mushaf/mushaf-source'
 import type {
   SavedComparison,
   SavedExplanation,
+  SavedOccurrences,
 } from '@prototype/src/features/study/qaf-comparison'
 import {
   getAayahReference,
@@ -15,6 +16,38 @@ import {
   matchExcerpt,
   normalizeExcerpt,
 } from '../verify-comparison'
+
+export function getOccurrenceTargets(
+  saved: SavedOccurrences,
+  words: Parameters<typeof getExcerptSpans>[0],
+  reference: string,
+) {
+  const hits = saved.hits.filter(
+    (hit) => getAayahReference(hit.start) === reference,
+  )
+  const spans = getExcerptSpans(words, saved.entry.data.query)
+  const refs = hits.flatMap((hit) => {
+    const span = spans.find(([word]) => word?.ref === hit.start)
+
+    if (
+      !span ||
+      span[0]?.page !== hit.page ||
+      span.at(-1)?.ref !== hit.end ||
+      span.map((word) => word.text).join(' ') !== hit.text
+    )
+      throw new Error('Disputed occurrence')
+
+    return span.map((word) => word.ref)
+  })
+
+  if (
+    !refs.length ||
+    (saved.entry.data.coverage === 'complete' && spans.length !== hits.length)
+  )
+    throw new Error('Incomplete occurrences')
+
+  return { refs, phrase: refs }
+}
 
 export function getExplanationTargets(
   saved: SavedExplanation,

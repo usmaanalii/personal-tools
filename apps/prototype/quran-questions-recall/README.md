@@ -24,7 +24,7 @@
    - If a citation, source URL or topic needs correcting, focus moves to the field. Correct it to clear the error.
    - If saving fails, your edits stay in the form. Focus moves to **Retry changes** unless you moved elsewhere.
 3. To import instead, tap **Paste a ChatGPT answer** in **Library**. Follow the capture instructions, paste the JSON and tap **Preview answer**.
-4. If the JSON is invalid, focus returns to **Capture JSON**. Edit the text to clear the error and try again. A successful preview focuses the question field for version 1 or the question heading for a comparison. If you moved to another control while waiting, focus stays there.
+4. If the JSON is invalid, focus returns to **Capture JSON**. Edit the text to clear the error and try again. A successful preview focuses the question field for version 1 or the question heading for version 2. If you moved to another control while waiting, focus stays there.
 5. Check the matched words and image descriptions, then tap **Save imported answer**.
 6. If saving fails, your edits stay in the preview. Focus returns to **Save imported answer** unless you moved elsewhere. Try saving again, or preview another answer to clear the error.
 
@@ -38,6 +38,19 @@ To delete an entry, open it and tap **Remove question**. Tap **Undo removal** be
 4. Open **Reading order** and **Sources and works**. Citations start unchecked. Use **I checked this source** after checking it yourself. **Original response** keeps the pasted JSON even after you edit the answer.
 
 ![Comparison preview with the two Arabic excerpts and their matched word positions](screenshots/comparison-preview.png)
+
+## Find and recall a repeated phrase
+
+1. With QUL 1405H selected, open **Library** → **Paste a ChatGPT answer**. Paste the [sample occurrences answer](test-utils/occurrences.json) and tap **Preview answer**. Check for three matches of قَالَ in Al-Isrāʾ 61–63. The first is word nine in 17:61.
+2. Tap **Save imported answer**, reload **Library** and reopen the question. Tap the left arrow for the next match and the right arrow to go back. From the second match, tap **Show all matches**, then **Return to match 2**. You should see 17:62 again.
+3. Tap **17:62 · Page 288 · Word 1**, then **Recall 17:62**. All three positions are covered. Tap **Reveal answer** to check which two aayaat start with قَالَ. **Recalled** records one rating for the question.
+
+If the answer gives only **Examples**, the list may omit other matches. For a repeated word in one aayah, include enough surrounding words to identify each position. If the page fails to load, keep the JSON and tap **Preview answer** again.
+
+![Second match with its passage link and marked Arabic phrase](screenshots/occurrence-selected.png)
+![All three contexts with the option to return to match two](screenshots/occurrences.png)
+![Page 288 with three hidden words and one recall prompt](screenshots/occurrence-recall.png)
+![The revealed words and the distinction between 61 and the two openings](screenshots/occurrence-reveal.png)
 
 ## Practise one of two questions on 2:58
 

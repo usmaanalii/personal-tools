@@ -2,6 +2,14 @@
 
 **Accepted on 24 December 2026.** Usmaan chose Recall in Place as the primary Mushaf study flow, with Page Notes and Study Spread available alongside it. [Round 2 owner decision](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-study-library-experience--docs&viewMode=docs#decision-33069d9e-e991-4f23-af93-9e3ef33c79a2).
 
+## Occurrences · 28 December 2026
+
+For [#262](https://github.com/usmaanalii/personal-tools/issues/262), the **Occurrences** story follows the hybrid walkthrough. One marked Arabic context opens first. The left arrow advances through the passage. Expanding [all three contexts](../../screenshots/occurrences.png) preserves the [selected match](../../screenshots/occurrence-selected.png).
+
+**Occurrence Recall** keeps the existing phone sheet and desktop side panel. Starting from any of the three aayaat on page 288 [covers all three words](../../screenshots/occurrence-recall.png). The [reveal](../../screenshots/occurrence-reveal.png) explains which two open an aayah. Unlike the two independent prompts on 2:58, these three locations share one rating.
+
+On the local Chromium build at 320 × 568, 390 × 844 and 1280 × 844, all 126 word glyphs kept their relative positions through reveal. Simulated sign-in and storage let us check reload, focus and the single local rating. Storybook exposed three “Missing word” cues in the accessibility tree. Spoken output and live sync still need separate checks.
+
 ## One at a time · 28 December 2026
 
 For [#261](https://github.com/usmaanalii/personal-tools/issues/261), the **One At A Time** story pairs the existing 2:58 comparison with a synthetic commentary. The single prompt in **Reading Comparison** becomes two choices. A tick and the active word numbers identify the selected question. An outline marks its covered words on the printed lines. The phone sheet keeps **Study** beside the reading and reveal actions at 320 px. On desktop the choices sit beside the page.

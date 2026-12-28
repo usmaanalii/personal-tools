@@ -5,7 +5,10 @@ import { createEditionSource } from '../../src/features/mushaf/edition-source'
 import { defaultQulEdition } from '../../src/features/mushaf/mushaf-source'
 import { focusHeading } from '../focus-heading'
 import { isQafHistory, SavedAnswerText } from '../qaf-answer'
-import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
+import {
+  getSavedAnswer,
+  type StudyQuestion,
+} from '@prototype/src/features/study/study-question-client'
 import { StudyVisualAnswer } from '@prototype/src/features/study/study-visual-answer'
 import { getRecallLocation } from './recall-location'
 import type { Rating, RecallMode } from './session-storage'
@@ -62,9 +65,7 @@ export function RecallCard({
   const [revealed, setRevealed] = useState(false)
   const location = getRecallLocation(current, mode)
   const missingWord = mode === 'missing-word'
-  const imported =
-    current.capture_details?.comparison?.entry ??
-    current.capture_details?.explanation?.entry
+  const imported = getSavedAnswer(current)?.entry
   const recall =
     imported?.answer === current.answer ? imported.recall : undefined
   const instruction = missingWord

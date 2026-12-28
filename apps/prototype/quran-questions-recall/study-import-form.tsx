@@ -1,9 +1,7 @@
 import { Button, Input } from '@scratch-pages/ui'
-import type {
-  SavedComparison,
-  SavedExplanation,
-} from '../src/features/study/qaf-comparison'
+import type { SavedAnswer } from '../src/features/study/qaf-comparison'
 import { verifyComparison, verifyExplanation } from './verify-comparison'
+import { verifyOccurrences } from './verify-occurrences'
 import { ComparisonPreview } from './comparison-answer'
 import { useReadingEdition } from '../src/app/reading-settings'
 import { useEffect, useRef, useState } from 'react'
@@ -39,7 +37,7 @@ const textareaClass =
 
 type VerifiedCapture = {
   readonly id: string
-  readonly verified: SavedComparison | SavedExplanation
+  readonly verified: SavedAnswer
   readonly passages: NonNullable<QuestionContent['passages']>
 }
 
@@ -147,6 +145,16 @@ export function StudyImportForm({
       }
 
       const entry = parsed.data
+      if (entry.version === 2 && entry.type === 'occurrences') {
+        const [id, { hits, passages }] = await Promise.all([
+          getImportId(entry),
+          verifyOccurrences(entry, edition, controller.signal),
+        ])
+        controller.signal.throwIfAborted()
+        setPreview({ id, verified: { original: raw, entry, hits }, passages })
+        return
+      }
+
       if (entry.version === 2 && entry.type === 'explanation') {
         const [id, { spans, passages }] = await Promise.all([
           getImportId(entry),
@@ -229,10 +237,7 @@ export function StudyImportForm({
     if ('verified' in capture) {
       const { verified, passages, id } = capture
       const { question, answer } = verified.entry
-      const details =
-        'spans' in verified
-          ? { explanation: verified }
-          : { comparison: verified }
+      const details = { [verified.entry.type]: verified }
 
       void onSave(
         {
@@ -329,8 +334,8 @@ export function StudyImportForm({
         <label htmlFor="study-import-json">Capture JSON</label>
 
         <p id="study-import-hint" className="my-0 text-sm">
-          Paste one version 1 answer or a version 2 comparison or explanation.
-          For conversation files, use Import Qaf chats.
+          Paste one version 1 answer or a version 2 comparison, explanation or
+          occurrences answer. For conversation files, use Import Qaf chats.
         </p>
 
         <textarea

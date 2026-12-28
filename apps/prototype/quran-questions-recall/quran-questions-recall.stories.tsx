@@ -8,6 +8,7 @@ import {
   comparison,
 } from './test-utils/saved-comparison'
 import { ProtectedPage } from './mushaf/protected-page'
+import { buildOccurrencesExample } from './test-utils/saved-occurrences'
 import { ReadingComparison as ComparisonCue } from './mushaf/reading-comparison'
 import { createQulSource } from '../src/features/mushaf/mushaf-pages'
 import { MushafPage } from '../src/features/mushaf/mushaf-page'
@@ -32,6 +33,42 @@ type Story = StoryObj<typeof meta>
 export const Loading: Story = {}
 export const Empty: Story = { args: { questions: [] } }
 export const Failure: Story = { args: { failed: true } }
+
+export const Occurrences: Story = {
+  parameters: { layout: 'padded' },
+  render: () => (
+    <div className="mx-auto max-w-xl bg-ui-surface font-ui-body text-ui-foreground">
+      <ComparisonPreview
+        comparison={buildOccurrencesExample().capture_details.occurrences}
+        heading={null}
+      />
+    </div>
+  ),
+}
+
+export const OccurrenceRecall: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <div className="mx-auto box-border max-w-xl p-4 **:box-border">
+      <ProtectedPage
+        questions={[
+          {
+            ...buildOccurrencesExample(),
+            id: crypto.randomUUID(),
+            word: null,
+            edition: null,
+            page: null,
+            surah: null,
+            aayah: null,
+          },
+        ]}
+        number={288}
+        source={createQulSource(import.meta.env.STORYBOOK_QUL_ASSETS)}
+        onRate={() => {}}
+      />
+    </div>
+  ),
+}
 
 export const ComparisonImport: Story = {
   parameters: { layout: 'padded' },
