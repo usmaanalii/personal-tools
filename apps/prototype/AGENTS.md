@@ -35,6 +35,7 @@
 Follow the root test-allocation policy, with these Prototype-specific requirements:
 
 - For calendar rendering, verify the dated cell in Playwright with a labelled simulated date. Check scheduling calculations separately against confirmed examples.
+- When adding or changing interactive Mushaf elements, audit every consumer that counts, indexes or navigates word buttons. Use `getMushafWords` for word-only Playwright selectors. Verify touch targets, keyboard navigation, normalized word positions and screenshot recognition. Run the affected desktop and mobile journeys and the full Storybook catalogue before pushing.
 - When changing recitation screenshot recognition, run the recognition catalogue tests in Linux Chromium and local WebKit before pushing. Use labelled synthetic screenshots and verify exact word references, mark categories and false positives across combinations of text colours and historical highlights. Keep private screenshots out of the repository.
 - Use the `testing` data and fixtures reference for learner dates across time zones, searchable fields after reopening an import and later-page matches within Surah or passage filters.
 - When reversing a search action, check that the original results and label return and the search phrase survives. Follow the accessible-name check in `react-testing`.
