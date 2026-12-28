@@ -94,7 +94,7 @@ export function ReaderWordDetails({
       >
         <TabsList
           aria-label="Word details"
-          className="flex flex-wrap border-b border-ui-border [&>button]:flex-1 [&>button]:whitespace-nowrap [&>button]:px-0.5 max-sm:[&>button]:text-sm"
+          className="flex flex-wrap border-b border-ui-border [&>button]:flex-1 [&>button]:whitespace-nowrap [&>button]:px-0.5 max-sm:[&>button]:text-sm max-[23rem]:[&>button]:text-xs"
         >
           <TabsTrigger value="grammar">Grammar</TabsTrigger>
 
