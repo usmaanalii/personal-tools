@@ -42,13 +42,15 @@ async function openCleanup() {
 
 it('flags only excluded starts for correction and discards the trim on cancel', async () => {
   const { user, onSave } = await openCleanup()
-  const start = screen.getByLabelText('Start (seconds)')
-  const end = screen.getByLabelText('End (seconds)')
+  const start = screen.getByLabelText('Start (mm:ss)')
+  const end = screen.getByLabelText('End (mm:ss)')
+
+  expect(end).toHaveValue('01:00')
 
   await user.clear(start)
-  await user.type(start, '12.1')
+  await user.type(start, '00:12.1')
   await user.clear(end)
-  await user.type(end, '30')
+  await user.type(end, '00:30')
 
   expect(screen.getByText(/2:261 · 0:12 · Outside trim/)).toBeVisible()
   expect(screen.getByText(/2:261 · 0:30 · Outside trim/)).toBeVisible()
@@ -60,17 +62,62 @@ it('flags only excluded starts for correction and discards the trim on cancel', 
   await user.click(screen.getByRole('button', { name: 'Cancel' }))
   await user.click(screen.getByRole('button', { name: 'Clean up audio' }))
 
-  expect(screen.getByLabelText('Start (seconds)')).toHaveValue(0)
+  expect(screen.getByLabelText('Start (mm:ss)')).toHaveValue('00:00')
   expect(onSave).not.toHaveBeenCalled()
+})
+
+it('sets each trim edge from the playhead without moving the other edge', async () => {
+  const { user } = await openCleanup()
+  const audio = screen.getByLabelText('Original audio')
+
+  assert.instanceOf(audio, HTMLAudioElement)
+  audio.currentTime = 9.25
+  await user.click(
+    screen.getByRole('button', { name: 'Use current time for start' }),
+  )
+
+  expect(screen.getByLabelText('Start (mm:ss)')).toHaveValue('00:09.25')
+  expect(screen.getByLabelText('End (mm:ss)')).toHaveValue('01:00')
+
+  audio.currentTime = 41
+  await user.click(
+    screen.getByRole('button', { name: 'Use current time for end' }),
+  )
+
+  expect(screen.getByLabelText('Start (mm:ss)')).toHaveValue('00:09.25')
+  expect(screen.getByLabelText('End (mm:ss)')).toHaveValue('00:41')
+})
+
+it('keeps the time fields in sync and stops the start handle just before the end', async () => {
+  const { user } = await openCleanup()
+  const start = screen.getByRole('slider', { name: 'Trim start' })
+  const end = screen.getByRole('slider', { name: 'Trim end' })
+  const endTime = screen.getByLabelText('End (mm:ss)')
+
+  fireEvent.change(start, { target: { value: '10.5' } })
+  fireEvent.change(end, { target: { value: '40' } })
+
+  expect(screen.getByLabelText('Start (mm:ss)')).toHaveValue('00:10.5')
+  expect(endTime).toHaveValue('00:40')
+
+  await user.clear(endTime)
+  await user.type(endTime, '00:20')
+
+  expect(end).toHaveAttribute('aria-valuetext', '00:20')
+
+  fireEvent.change(start, { target: { value: '30' } })
+
+  expect(screen.getByRole('button', { name: 'Edited preview' })).toBeEnabled()
+  expect(start).toHaveValue('19.99')
 })
 
 it('keeps the original selected after failed processing and clears the error on adjustment', async () => {
   const { user, onSave } = await openCleanup()
-  const end = screen.getByLabelText('End (seconds)')
+  const end = screen.getByLabelText('End (mm:ss)')
   const preview = screen.getByRole('button', { name: 'Edited preview' })
 
   await user.clear(end)
-  await user.type(end, '0')
+  await user.type(end, '00:00')
 
   expect(preview).toBeDisabled()
 
@@ -87,7 +134,7 @@ it('keeps the original selected after failed processing and clears the error on 
   expect(onSave).not.toHaveBeenCalled()
 
   await user.clear(end)
-  await user.type(end, '45')
+  await user.type(end, '00:45')
 
   expect(screen.queryByRole('alert')).toBeNull()
   expect(preview).toBeEnabled()

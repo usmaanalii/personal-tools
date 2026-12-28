@@ -134,8 +134,8 @@ test('plays the accepted clip after reload and restores the original marker on u
   await button('Save recording').click()
 
   await button('Clean up audio').click()
-  await page.getByLabel('Start (seconds)').fill('307.5')
-  await page.getByLabel('End (seconds)').fill('318')
+  await page.getByLabel('Start (mm:ss)').fill('05:07.5')
+  await page.getByLabel('End (mm:ss)').fill('05:18')
   await page.getByLabel(/Reduce low/).check()
   await button('Edited preview').click()
   await page.getByLabel(/I reviewed/).check()
