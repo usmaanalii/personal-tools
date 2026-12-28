@@ -2,7 +2,7 @@ import { act, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { expect, it, vi } from 'vitest'
 import { server } from '../src/test-server'
-import { openExplorer } from './explorer.test-data'
+import { openExplorer, openFirstAayah } from './explorer.test-data'
 
 const endpoint =
   '*/functions/v1/quran-reader/v3/quran-com-content-explorer/details'
@@ -91,7 +91,7 @@ it('compares scripts for a marker and shows both page numbers and the same respo
   )
 
   const user = openExplorer()
-  await user.click(await screen.findByRole('button', { name: 'Aayah 1:1' }))
+  await openFirstAayah(user)
   await user.click(screen.getByRole('button', { name: 'Quran text' }))
 
   expect(await screen.findByText('بِسْمِ')).toHaveAttribute('dir', 'rtl')
@@ -140,7 +140,7 @@ it('opens aayah text directly from a marker and switches between translation and
   )
 
   const user = openExplorer()
-  await user.click(await screen.findByRole('button', { name: 'Aayah 1:1' }))
+  await openFirstAayah(user)
 
   expect(await screen.findByText('بِسْمِ')).toBeVisible()
 
@@ -180,7 +180,7 @@ it('switches from English to Arabic chapter information and inspects the Arabic 
   )
 
   const user = openExplorer()
-  await user.click(await screen.findByRole('button', { name: 'Aayah 1:1' }))
+  await openFirstAayah(user)
   await user.click(screen.getByRole('button', { name: 'Introduction' }))
 
   expect(await screen.findByText('Introduction text')).toHaveAttribute(
@@ -231,7 +231,7 @@ it('inspects layout geometry and the Mushafs response while keeping the saved pa
   )
 
   const user = openExplorer()
-  await user.click(await screen.findByRole('button', { name: 'Aayah 1:1' }))
+  await openFirstAayah(user)
   await user.click(screen.getByRole('button', { name: 'Mushaf layouts' }))
 
   expect(await screen.findByText('Indopak')).toBeVisible()

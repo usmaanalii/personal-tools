@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { expect, it, vi } from 'vitest'
 import { server } from '../src/test-server'
-import { openExplorer } from './explorer.test-data'
+import { openExplorer, openFirstAayah } from './explorer.test-data'
 
 const endpoint =
   '*/functions/v1/quran-reader/v3/quran-com-content-explorer/audio'
@@ -30,7 +30,7 @@ it('shows the available timing count when opening audio from an aayah marker', a
 
   const user = openExplorer()
   await act(() => vi.dynamicImportSettled())
-  await user.click(await screen.findByRole('button', { name: 'Aayah 1:1' }))
+  await openFirstAayah(user)
   await user.click(screen.getByRole('button', { name: 'Audio' }))
 
   expect(
@@ -198,7 +198,7 @@ it('plays the selected word only when its Arabic matches and prompts for a word 
     url,
   )
 
-  await user.click(screen.getByRole('button', { name: 'Aayah 1:1' }))
+  await openFirstAayah(user)
 
   expect(
     screen.getByText('Select a word on the page to hear it.'),

@@ -15,11 +15,11 @@ import { useReadingEdition } from '../src/app/reading-settings'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { usePageKeys } from '../src/features/mushaf/use-page-keys'
 import {
-  MushafPage,
   type MushafAyahActivation,
   type MushafWordActivation,
   validPage,
 } from '../src/features/mushaf/mushaf-page'
+import { ReadingPage } from '../src/features/mushaf/reading-page'
 import { editionLabels } from '../src/features/mushaf/mushaf-source'
 import { Catalogue } from './catalogue'
 import { Details, type DetailTool } from './details'
@@ -62,6 +62,7 @@ const visit = StudyQuerySchema.partial().extend({
 
 export default function QuranComContentExplorer() {
   const edition = useReadingEdition()
+  const [controlsOpen, setControlsOpen] = useState(true)
   const searchClient = useAccountQueryClient()
   const [source] = useState(() => createEditionSource(edition))
   const [word, setWord] = useState<
@@ -213,16 +214,25 @@ export default function QuranComContentExplorer() {
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !event.defaultPrevented) close()
       }}
-      className={`${prototypeShellClassName} mx-auto min-h-dvh max-w-7xl font-ui-body text-ui-foreground`}
+      className={`${prototypeShellClassName} flex min-h-dvh flex-col bg-ui-background font-ui-body text-ui-foreground portrait:h-dvh [@media(min-height:36rem)]:h-dvh lg:[--reading-sidebar:26rem]`}
     >
-      <header className="px-2 py-2 sm:px-4 max-sm:[&_button[aria-haspopup=dialog]_span]:hidden">
+      <header
+        hidden={!controlsOpen}
+        className="fixed inset-x-0 top-0 z-10 mx-auto max-w-2xl bg-ui-surface px-3 py-1 shadow-ui-card lg:left-auto lg:w-[26rem] max-sm:[&_button[aria-haspopup=dialog]_span]:hidden"
+      >
         <PrototypeTitleRow>
-          <h1 className="m-0 flex min-w-0 items-center gap-1.5 text-sm font-semibold sm:gap-2 sm:text-lg">
+          <h1 className="m-0 flex min-w-0 items-center gap-1.5 text-sm font-semibold sm:gap-2">
             <PrototypeLogo
               name="explorer"
               className="size-6 shrink-0 min-[23rem]:size-7 sm:size-9"
             />
-            Quran.com Content Explorer
+
+            <span>
+              <span className="max-sm:sr-only lg:sr-only">
+                Quran.com Content{' '}
+              </span>
+              Explorer
+            </span>
           </h1>
 
           <Button
@@ -236,257 +246,254 @@ export default function QuranComContentExplorer() {
         </PrototypeTitleRow>
       </header>
 
-      {requested === null && (
-        <p role="status" className="text-center">
-          Invalid page. Showing page 1 of {source.pageCount}.
-        </p>
-      )}
+      <ReadingPage
+        controlsOpen={controlsOpen}
+        setControlsOpen={setControlsOpen}
+        number={page}
+        source={source}
+        onPageSwipe={navigate}
+        highlightedWords={ref ? [ref] : undefined}
+        highlightedAyah={marker}
+        onAyahActivate={(next) => {
+          if (controlsOpen && marker === next.ayah) return close()
 
-      <div className="grid lg:grid-cols-[1fr_26rem]">
-        <div className="min-w-0">
-          <nav
-            aria-label="Page navigation"
-            className="flex items-center justify-center gap-1 pb-2"
-          >
-            <IconButton
-              icon="previous"
-              label="Next page"
-              disabled={page === source.pageCount}
-              onClick={() => navigate(page + 1)}
-            />
+          setWord(next)
+          setTool(tool ?? 'verse')
+          openTab('Explore')
+        }}
+        onWordActivate={(next) => {
+          if (controlsOpen && ref === next.ref) return close()
 
-            <form
-              className="flex items-center gap-2 text-sm"
-              onSubmit={(event) => {
-                event.preventDefault()
-                navigate(Number(input))
-              }}
-            >
-              <input
-                aria-label="Page number"
-                type="number"
-                min={1}
-                max={source.pageCount}
-                required
-                value={input}
-                onChange={(event) => setInput(event.target.value)}
-                className="min-h-11 w-16 rounded-ui-control border border-solid border-ui-border bg-ui-surface px-2 text-base text-ui-foreground focus-visible:outline-ui-focus"
-              />
-              of {source.pageCount}
-              <Button ref={go} type="submit">
-                Go
-              </Button>
-            </form>
+          if (tab === 'Search') openTab('Explore')
 
-            <IconButton
-              icon="next"
-              label="Previous page"
-              disabled={page === 1}
-              onClick={() => navigate(page - 1)}
-            />
-          </nav>
+          setWord(next)
+        }}
+      />
 
-          <div className="mx-auto flex max-w-[min(44rem,calc((100dvh-8rem)*100/183))] justify-center [--mushaf-available-height:calc(100dvh-8rem)] portrait:max-w-full max-lg:landscape:max-w-full">
-            <MushafPage
-              number={page}
-              source={source}
-              onPageSwipe={navigate}
-              highlightedWords={ref ? [ref] : undefined}
-              highlightedAyah={marker}
-              onAyahActivate={(next) => {
-                if (marker === next.ayah) return close()
+      <aside
+        hidden={!controlsOpen}
+        ref={panel}
+        data-open={Boolean(word) || tab !== 'Explore' || requested === null}
+        className="group fixed inset-x-0 bottom-0 z-10 mx-auto max-h-[60dvh] max-w-2xl overflow-y-auto border-0 border-solid border-ui-border bg-ui-surface px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-ui-card max-lg:rounded-t-ui-card max-lg:border-t max-lg:data-[open=false]:max-h-25 max-lg:data-[open=false]:pt-1 lg:top-14 lg:left-auto lg:w-[26rem] lg:max-h-none lg:border-l lg:px-6"
+      >
+        {requested === null && (
+          <p role="status" className="text-center">
+            Invalid page. Showing page 1 of {source.pageCount}.
+          </p>
+        )}
 
-                setWord(next)
-                setTool(tool ?? 'verse')
-                openTab('Explore')
-              }}
-              onWordActivate={(next) => {
-                if (ref === next.ref) return close()
-
-                if (tab === 'Search') openTab('Explore')
-
-                setWord(next)
-              }}
-            />
-          </div>
-        </div>
-
-        <aside
-          ref={panel}
-          data-open={Boolean(word) || tab !== 'Explore'}
-          className="min-w-0 overflow-y-auto border-0 border-solid border-ui-border bg-ui-surface p-4 max-lg:data-[open=true]:fixed max-lg:data-[open=true]:inset-x-0 max-lg:data-[open=true]:bottom-0 max-lg:data-[open=true]:z-20 max-lg:data-[open=true]:max-h-[60dvh] max-lg:rounded-t-ui-card max-lg:border-t lg:sticky lg:top-0 lg:max-h-[calc(100dvh-4rem)] lg:border-l lg:p-6"
+        <nav
+          aria-label="Page navigation"
+          className="flex items-center justify-center gap-1"
         >
-          {word ? (
-            <div className="flex items-center justify-between">
-              <div>
-                <span lang="ar" dir="rtl" className="block text-xl">
-                  {surahNames[Number(aayah?.split(':')[0]) - 1]}
-                </span>
+          <IconButton
+            icon="previous"
+            label="Next page"
+            disabled={page === source.pageCount}
+            onClick={() => navigate(page + 1)}
+          />
 
-                <span className="text-sm text-ui-muted">
-                  {ref ?? `Aayah ${marker}`}
-                </span>
-              </div>
+          <form
+            className="flex items-center gap-2 text-sm"
+            onSubmit={(event) => {
+              event.preventDefault()
+              navigate(Number(input))
+            }}
+          >
+            <input
+              aria-label="Page number"
+              type="number"
+              min={1}
+              max={source.pageCount}
+              required
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              className="min-h-11 w-16 rounded-ui-control border border-solid border-ui-border bg-ui-surface px-2 text-base text-ui-foreground focus-visible:outline-ui-focus"
+            />
+            of {source.pageCount}
+            <Button ref={go} type="submit">
+              Go
+            </Button>
+          </form>
 
-              <span lang="ar" dir="rtl" className="text-3xl">
-                {word.text}
+          <IconButton
+            icon="next"
+            label="Previous page"
+            disabled={page === 1}
+            onClick={() => navigate(page - 1)}
+          />
+        </nav>
+
+        {word ? (
+          <div className="flex items-center justify-between">
+            <div>
+              <span lang="ar" dir="rtl" className="block text-xl">
+                {surahNames[Number(aayah?.split(':')[0]) - 1]}
               </span>
 
-              <IconButton
-                ref={dismiss}
-                label="Close details"
-                icon="close"
-                onClick={close}
-              />
+              <span className="text-sm text-ui-muted">
+                {ref ?? `Aayah ${marker}`}
+              </span>
             </div>
-          ) : (
-            <h2 className="my-1 text-xl">Page {page}</h2>
+
+            <span lang="ar" dir="rtl" className="text-3xl">
+              {word.text}
+            </span>
+
+            <IconButton
+              ref={dismiss}
+              label="Close details"
+              icon="close"
+              onClick={close}
+            />
+          </div>
+        ) : (
+          <h2 className="my-1 text-xl max-lg:group-data-[open=false]:hidden">
+            Page {page}
+          </h2>
+        )}
+
+        <p className="my-2 text-sm text-ui-muted max-lg:group-data-[open=false]:hidden">
+          {editionLabels[edition]} · page {page}
+        </p>
+
+        <TabsRoot value={tab} onValueChange={openTab}>
+          <TabsList
+            aria-label="Explorer tools"
+            className="flex justify-between border-0 border-b border-solid border-ui-border [&>button]:px-2 max-sm:[&>button]:text-sm"
+          >
+            <TabsTrigger value="Explore">Explore</TabsTrigger>
+
+            <TabsTrigger value="Search">Search</TabsTrigger>
+
+            <TabsTrigger value="Sources">Sources</TabsTrigger>
+
+            <TabsTrigger value="API" ref={apiTab}>
+              API
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent
+            value="Search"
+            forceMount
+            className="data-[state=inactive]:hidden"
+            hidden={tab !== 'Search'}
+          >
+            <QuranSearch
+              client={searchClient}
+              key={restored.revision}
+              initialQuery={restored.query}
+              open={openPassage}
+            />
+          </TabsContent>
+
+          {showTools && (
+            <Study
+              ayah={aayah}
+              tab={tab}
+              active={tool === 'study'}
+              view={study}
+              open={openPassage}
+              onSelect={(value) => {
+                setStudy(value)
+                setTool(value ? 'study' : undefined)
+              }}
+            />
           )}
 
-          <p className="my-2 text-sm text-ui-muted">
-            {editionLabels[edition]} · page {page}
-          </p>
+          {aayah && tab === 'Explore' && (
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                size="compact"
+                aria-pressed={tool === 'audio'}
+                variant={tool === 'audio' ? 'primary' : 'outline'}
+                onClick={() => setTool(tool === 'audio' ? undefined : 'audio')}
+              >
+                Audio
+              </Button>
 
-          <TabsRoot value={tab} onValueChange={openTab}>
-            <TabsList
-              aria-label="Explorer tools"
-              className="flex justify-between border-0 border-b border-solid border-ui-border [&>button]:px-2 max-sm:[&>button]:text-sm"
-            >
-              <TabsTrigger value="Explore">Explore</TabsTrigger>
+              <Button
+                size="compact"
+                aria-pressed={tool === 'qiraat'}
+                variant={tool === 'qiraat' ? 'primary' : 'outline'}
+                onClick={() =>
+                  setTool(tool === 'qiraat' ? undefined : 'qiraat')
+                }
+              >
+                Qira’at
+              </Button>
+            </div>
+          )}
 
-              <TabsTrigger value="Search">Search</TabsTrigger>
+          {showTools && tool === 'qiraat' && tab !== 'Sources' && (
+            <Qiraat inspect={tab === 'API'} />
+          )}
 
-              <TabsTrigger value="Sources">Sources</TabsTrigger>
+          {showTools && tool === 'audio' && (
+            <Recitation
+              ayah={aayah}
+              position={ref?.split(':')[2]}
+              text={word?.text}
+              tab={tab}
+            />
+          )}
 
-              <TabsTrigger value="API" ref={apiTab}>
-                API
-              </TabsTrigger>
-            </TabsList>
+          {jumpError && (
+            <p role="alert">Could not open the passage. Try again.</p>
+          )}
 
-            <TabsContent
-              value="Search"
-              forceMount
-              className="data-[state=inactive]:hidden"
-              hidden={tab !== 'Search'}
-            >
-              <QuranSearch
-                client={searchClient}
-                key={restored.revision}
-                initialQuery={restored.query}
-                open={openPassage}
-              />
-            </TabsContent>
+          {showTools && (
+            <Details
+              ayah={aayah}
+              selected={word && 'ref' in word ? word : undefined}
+              tab={tab}
+              tool={tool}
+              setView={setTool}
+            />
+          )}
 
-            {showTools && (
-              <Study
-                ayah={aayah}
-                tab={tab}
-                active={tool === 'study'}
-                view={study}
-                open={openPassage}
-                onSelect={(value) => {
-                  setStudy(value)
-                  setTool(value ? 'study' : undefined)
+          {tool === 'translation' && showTools && (
+            <Translation ayah={aayah} inspect={tab === 'API'} />
+          )}
+
+          <TabsContent value="Explore">
+            <p className="text-sm leading-relaxed text-ui-muted">
+              {word
+                ? `Explore APIs for aayah ${aayah}.`
+                : 'Select a word or an aayah marker on the page.'}
+            </p>
+
+            {tools.map(([label, id]) => (
+              <button
+                key={id}
+                type="button"
+                className="flex min-h-12 w-full cursor-pointer items-center justify-between border-0 border-b border-solid border-ui-border bg-transparent text-left font-ui-body text-base text-ui-foreground hover:text-ui-primary focus-visible:outline-ui-focus"
+                onClick={() => {
+                  apiTab.current?.focus()
+                  openTab('API', id)
                 }}
-              />
-            )}
+              >
+                {label}
 
-            {aayah && tab === 'Explore' && (
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  size="compact"
-                  aria-pressed={tool === 'audio'}
-                  variant={tool === 'audio' ? 'primary' : 'outline'}
-                  onClick={() =>
-                    setTool(tool === 'audio' ? undefined : 'audio')
-                  }
-                >
-                  Audio
-                </Button>
+                <span aria-hidden="true" className="text-xs text-ui-muted">
+                  API
+                </span>
+              </button>
+            ))}
+          </TabsContent>
 
-                <Button
-                  size="compact"
-                  aria-pressed={tool === 'qiraat'}
-                  variant={tool === 'qiraat' ? 'primary' : 'outline'}
-                  onClick={() =>
-                    setTool(tool === 'qiraat' ? undefined : 'qiraat')
-                  }
-                >
-                  Qira’at
-                </Button>
-              </div>
-            )}
+          <TabsContent value="Sources">
+            <Sources />
+          </TabsContent>
 
-            {showTools && tool === 'qiraat' && tab !== 'Sources' && (
-              <Qiraat inspect={tab === 'API'} />
-            )}
-
-            {showTools && tool === 'audio' && (
-              <Recitation
-                ayah={aayah}
-                position={ref?.split(':')[2]}
-                text={word?.text}
-                tab={tab}
-              />
-            )}
-
-            {jumpError && (
-              <p role="alert">Could not open the passage. Try again.</p>
-            )}
-
-            {showTools && (
-              <Details
-                ayah={aayah}
-                selected={word && 'ref' in word ? word : undefined}
-                tab={tab}
-                tool={tool}
-                setView={setTool}
-              />
-            )}
-
-            {tool === 'translation' && showTools && (
-              <Translation ayah={aayah} inspect={tab === 'API'} />
-            )}
-
-            <TabsContent value="Explore">
-              <p className="text-sm leading-relaxed text-ui-muted">
-                {word
-                  ? `Explore APIs for aayah ${aayah}.`
-                  : 'Select a word or an aayah marker on the page.'}
-              </p>
-
-              {tools.map(([label, id]) => (
-                <button
-                  key={id}
-                  type="button"
-                  className="flex min-h-12 w-full cursor-pointer items-center justify-between border-0 border-b border-solid border-ui-border bg-transparent text-left font-ui-body text-base text-ui-foreground hover:text-ui-primary focus-visible:outline-ui-focus"
-                  onClick={() => {
-                    apiTab.current?.focus()
-                    openTab('API', id)
-                  }}
-                >
-                  {label}
-
-                  <span aria-hidden="true" className="text-xs text-ui-muted">
-                    API
-                  </span>
-                </button>
-              ))}
-            </TabsContent>
-
-            <TabsContent value="Sources">
-              <Sources />
-            </TabsContent>
-
-            <TabsContent value="API">
-              <Catalogue
-                initialQuery={operation || (tool === 'qiraat' ? 'qiraat' : '')}
-                aayah={aayah}
-              />
-            </TabsContent>
-          </TabsRoot>
-        </aside>
-      </div>
+          <TabsContent value="API">
+            <Catalogue
+              initialQuery={operation || (tool === 'qiraat' ? 'qiraat' : '')}
+              aayah={aayah}
+            />
+          </TabsContent>
+        </TabsRoot>
+      </aside>
     </main>
   )
 }

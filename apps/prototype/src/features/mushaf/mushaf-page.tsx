@@ -398,7 +398,7 @@ function AayahMarker({
   readonly onAyahTap: MushafPageProps['onAyahTap']
   readonly activate: NonNullable<MushafPageProps['onAyahActivate']>
 }) {
-  const touch = useRef<{ x: number; y: number } | null>(null)
+  const press = useRef<{ x: number; y: number } | null>(null)
   const timer = useRef<number | undefined>(undefined)
 
   const cancelHold = useCallback(() => {
@@ -418,12 +418,12 @@ function AayahMarker({
       className={`${wordClassName} pointer-events-auto cursor-pointer select-none [-webkit-touch-callout:none] rounded-full border-0 bg-transparent p-0 text-inherit hover:bg-ui-border aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus`}
       onPointerDown={(event) => {
         cancelHold()
-        touch.current =
-          event.pointerType === 'touch'
+        press.current =
+          event.pointerType === 'touch' || (onAyahTap && event.button === 0)
             ? { x: event.clientX, y: event.clientY }
             : null
 
-        if (!touch.current) return
+        if (!press.current) return
 
         const trigger = event.currentTarget
         timer.current = window.setTimeout(() => {
@@ -439,7 +439,7 @@ function AayahMarker({
       onPointerCancel={cancelHold}
       onPointerLeave={cancelHold}
       onPointerMove={(event) => {
-        const start = touch.current
+        const start = press.current
 
         if (
           start &&
@@ -448,12 +448,12 @@ function AayahMarker({
           cancelHold()
       }}
       onContextMenu={(event) => {
-        if (touch.current) event.preventDefault()
+        if (press.current) event.preventDefault()
       }}
       onClick={(event) => {
         const keyboard = event.detail === 0
 
-        if (touch.current && !keyboard) return
+        if (press.current && !keyboard) return
         if (!keyboard && onAyahTap) return onAyahTap()
 
         activate({ ayah, text, trigger: event.currentTarget, keyboard })

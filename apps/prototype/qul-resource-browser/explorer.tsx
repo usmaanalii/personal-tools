@@ -20,10 +20,8 @@ import {
 } from '../src/app/prototype-layout'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { PrototypeLogo } from '../src/app/prototype-logo'
-import {
-  MushafPage,
-  type MushafWordActivation,
-} from '../src/features/mushaf/mushaf-page'
+import type { MushafWordActivation } from '../src/features/mushaf/mushaf-page'
+import { ReadingPage } from '../src/features/mushaf/reading-page'
 import { useWordMeaning } from '../src/features/qul/use-word-meaning'
 import { Sheet, useSheetSwipe } from './sheet'
 import { Sources } from './sources'
@@ -123,33 +121,21 @@ function Reader() {
         <PrototypePageMenu />
       </header>
 
-      <div className="flex w-full flex-1 items-center justify-center overflow-clip [--mushaf-available-height:100cqh] portrait:[container-type:size] [@media(min-height:36rem)]:[container-type:size] [@media(min-height:36rem)]:landscape:[&>div]:max-w-(--mushaf-width-limit)">
-        <MushafPage
-          number={page}
-          source={source}
-          highlightedAyah={word ? undefined : destination}
-          onPageSwipe={goTo}
-          onAyahTap={() => setControlsOpen(false)}
-          highlightedWords={word ? [playing ?? word.ref] : undefined}
-          onWordActivate={(next) => {
-            if (controlsOpen && next.ref === word?.ref) return closeSelection()
+      <ReadingPage
+        controlsOpen={controlsOpen}
+        setControlsOpen={setControlsOpen}
+        number={page}
+        source={source}
+        highlightedAyah={word ? undefined : destination}
+        onPageSwipe={goTo}
+        highlightedWords={word ? [playing ?? word.ref] : undefined}
+        onWordActivate={(next) => {
+          if (controlsOpen && next.ref === word?.ref) return closeSelection()
 
-            setControlsOpen(true)
-            setWord(next)
-          }}
-          arrowKeyNavigation
-        >
-          <button
-            type="button"
-            aria-expanded={controlsOpen}
-            aria-label={
-              controlsOpen ? 'Hide page controls' : 'Show page controls'
-            }
-            className="absolute inset-0 w-full cursor-pointer border-0 bg-transparent before:absolute before:top-1/2 before:left-1/2 before:h-dvh before:w-screen before:-translate-1/2 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ui-focus"
-            onClick={() => setControlsOpen(!controlsOpen)}
-          />
-        </MushafPage>
-      </div>
+          setWord(next)
+        }}
+        arrowKeyNavigation
+      />
 
       <section
         hidden={!controlsOpen}

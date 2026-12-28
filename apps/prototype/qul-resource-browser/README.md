@@ -4,7 +4,7 @@ Open [page 19](https://usmaanalii.github.io/personal-tools/qul-resource-browser/
 
 ## Try the mobile reader
 
-Tap or click an aayah number to hide both menus. Tap the page background to bring them back. Hold the number for half a second on a touchscreen to open aayah details. With a keyboard, focus the number and press Enter.
+Tap or click an aayah number to hide both menus. Tap the page background to bring them back. Hold the number for half a second with your finger or mouse to open aayah details. With a keyboard, focus the number and press Enter.
 
 1. Tap the second word on the first line. The [word sheet](screenshots/public-word.png) shows 2:120:2 and “will be pleased”. Close the selection to return focus to the page.
 2. Open **All sources** and search for Mukhtasar. The [catalogue](screenshots/public-catalogue.png) shows English and Arabic editions. Follow a title for the resource page or **Catalogue JSON** for its description.

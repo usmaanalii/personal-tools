@@ -234,9 +234,18 @@ Aayah numbers open the surah name and reference by default. Supply
 It receives the `surah:ayah` reference in `ayah`, the marker text in `text`,
 the `trigger` button and the `keyboard` flag.
 
-Use `onAyahTap` for a short touch or mouse click, as QUL Resource Browser
-does to hide both menus. A touch hold or keyboard activation still opens
-details or calls `onAyahActivate`.
+Supply `onAyahTap` to handle a short tap or mouse click separately. With
+this option, holding the number for half a second by touch or mouse, or
+pressing Enter, opens details or calls `onAyahActivate`.
+
+For a full-page reader with menus, use [ReadingPage](../../apps/prototype/src/features/mushaf/reading-page.tsx)
+inside a viewport-height flex column. QUL Resource Browser and Quran.com
+Content Explorer pass `controlsOpen` and `setControlsOpen` and use the same
+state to hide their fixed menus. The wrapper toggles them from the page
+background, hides them on a short aayah tap and restores them on word
+selection. Set `--reading-sidebar` to the width of a fixed desktop panel
+to keep the page clear of it even as the menus toggle. Embedded pages
+can keep using `MushafPage` with their own controls.
 
 The optional `children` slot layers a background control beneath the lines.
 Set `onRetry` to move focus to a stable surrounding control when requested,

@@ -1,6 +1,6 @@
 # Quran.com Content Explorer
 
-Tap a printed word or hold an aayah number for half a second to inspect Quran Foundation data. With a mouse, click either one. The Quran Reader service fetches the selected detail and keeps credentials on the server. The operation catalogue is read-only.
+Tap or click a printed word to inspect Quran Foundation data. Hold an aayah number for half a second with your finger or mouse to inspect the whole aayah. The Quran Reader service fetches the selected detail and keeps credentials on the server. The operation catalogue is read-only.
 
 ## Open a page
 
@@ -12,11 +12,19 @@ Look for the open book with a magnifying glass in the Prototype directory and th
 
 Press **←** for the next page or **→** for the previous page. In a text field the arrows move the cursor. On the Explorer tabs they move between tools.
 
-![Page 19 with page navigation above the printed lines](screenshots/page.png)
+![Page 19 with navigation and tools along the bottom](screenshots/page.png)
+
+## Read without menus
+
+1. Tap or click the page background or a side margin. The menus disappear while the printed lines stay in place. A short tap or click on an aayah number also hides the menus.
+2. Swipe to another page or use the arrow keys. Tap the background again to restore the menus, or tap a printed word to open its tools. With a keyboard, focus **Hide page controls** or **Show page controls** and press Enter.
+3. On phones the controls overlay the page. Hide them to reach any covered lines. On desktop the tools sit on the right. In short landscape windows, scroll vertically to read the whole page.
+
+![Page 19 with both menus hidden](screenshots/reading.png)
 
 ## Search the Quran
 
-1. Open [page 19](https://usmaanalii.github.io/personal-tools/quran-com-content-explorer/?page=19). On a phone, tap وَلَن to bring up the tools or scroll below the page. Choose **Search**.
+1. Open [page 19](https://usmaanalii.github.io/personal-tools/quran-com-content-explorer/?page=19). Tap وَلَن and choose **Search**. You can also search without selecting a word.
 2. Enter `mercy` and press **Search** for English advanced search. Try `الرحمن` for Arabic quick search. The Reader chooses the mode from the script. Use one script per search. The results show Arabic text, an English translation and its source.
 3. Expand **API response** to inspect the Reader request and JSON for each page of matches. **More results** follows the next cursor when available. **Limited coverage** means the results may omit matching aayaat.
 4. Collapse the response and choose **Open 2:64** in the results for `mercy`. In QUL 1405H, look for **Aayah 2:64** on page 10. Use browser Back to return to the previous page, selection and search position.
