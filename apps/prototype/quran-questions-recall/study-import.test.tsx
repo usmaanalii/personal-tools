@@ -223,7 +223,7 @@ it('focuses invalid Capture JSON, clears the error on edit and focuses Question 
 
 it('flags invalid fields and discards the import on Cancel', async () => {
   const entry = {
-    version: 2,
+    version: 1,
     question: 'Where does this expression appear?',
     summary: '',
     explanation: '',
@@ -244,7 +244,6 @@ it('flags invalid fields and discards the import on Cancel', async () => {
   await user.click(screen.getByRole('button', { name: 'Preview answer' }))
 
   const feedback = await screen.findByRole('alert')
-  expect(feedback).toHaveTextContent('version · Use capture version 1.')
   expect(feedback).toHaveTextContent('sources.0.url')
   expect(feedback).toHaveTextContent('references.0.range')
   expect(

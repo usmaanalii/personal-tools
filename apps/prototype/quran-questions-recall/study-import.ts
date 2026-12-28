@@ -1,4 +1,8 @@
 import { z } from 'zod'
+import {
+  comparisonSchema,
+  type Comparison,
+} from '../src/features/study/qaf-comparison'
 import { getChapters } from '../src/features/quran/quran-api'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
@@ -31,7 +35,7 @@ const importReferenceSchema = z.object({
 })
 
 export const importEntrySchema = z.object({
-  version: z.literal(1, { error: 'Use capture version 1.' }),
+  version: z.literal(1),
   question: z.string().trim().min(1).max(questionLimit),
   summary: z.string().trim().max(answerLimit),
   explanation: z.string().trim().max(answerLimit),
@@ -44,6 +48,25 @@ export const importEntrySchema = z.object({
 })
 
 export type ImportEntry = z.infer<typeof importEntrySchema>
+
+export function parseCapture(value: unknown) {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    !('version' in value) ||
+    (value.version !== 1 && value.version !== 2)
+  )
+    throw new Error('version · Use version 1 or 2.')
+
+  if ('conversations' in value)
+    throw new Error('conversations · Use Import Qaf chats.')
+
+  if (value.version === 2) return comparisonSchema.safeParse(value)
+
+  if ('type' in value) throw new Error('type · Use version 2 for a comparison.')
+
+  return importEntrySchema.safeParse(value)
+}
 
 export const captureSample = JSON.stringify(
   {
@@ -75,7 +98,7 @@ List visual blocks in reading order. Use table (label, columns, rows), diagram (
 ${captureSample}`
 
 export async function getImportId(
-  entry: ImportEntry | readonly ['Qaf', string, string],
+  entry: ImportEntry | Comparison | readonly ['Qaf', string, string],
 ) {
   const digest = await crypto.subtle.digest(
     'SHA-256',

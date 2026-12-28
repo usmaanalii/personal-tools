@@ -1,0 +1,39 @@
+{
+  "id": "qaf-comparison-import",
+  "title": "Confirm a comparison in the Library",
+  "domain": "Quran",
+  "owner": "Quran Questions & Recall",
+  "target": "Single-answer import and saved evidence",
+  "date": "2026-12-28",
+  "status": "implemented",
+  "issue": "https://github.com/usmaanalii/personal-tools/issues/258",
+  "publication": "local",
+  "evidence": [
+    {
+      "id": "preview",
+      "kind": "screenshot",
+      "phase": "final",
+      "capturedAt": "2026-12-28T09:52:56.939Z",
+      "revision": "5e8c65205e3d904d92ac021e5792659b303a2fe2",
+      "state": "Comparison Import",
+      "viewport": "390 × 844 CSS px",
+      "fixture": "Local #258 changes on the recorded base. Synthetic 2:58 and 7:161 comparison. Storybook 11.0.7, Playwright 1.66.1, Chromium 161.0.8219.4.",
+      "file": "evidence/preview.png",
+      "alt": "The first Arabic contrast with page and word numbers above each excerpt.",
+      "publication": "local"
+    },
+    {
+      "id": "expanded",
+      "kind": "screenshot",
+      "phase": "final",
+      "capturedAt": "2026-12-28T09:52:57.174Z",
+      "revision": "5e8c65205e3d904d92ac021e5792659b303a2fe2",
+      "state": "Comparison Evidence",
+      "viewport": "390 × 844 CSS px",
+      "fixture": "Local #258 changes on the recorded base. Open More differences and Sources and works. Synthetic comparison, Storybook 11.0.7, Playwright 1.66.1, Chromium 161.0.8219.4.",
+      "file": "evidence/expanded.png",
+      "alt": "The extra word in 2:58, its absence from 7:161 and an unchecked citation.",
+      "publication": "local"
+    }
+  ]
+}

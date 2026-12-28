@@ -62,6 +62,12 @@ export function RecallCard({
   const [revealed, setRevealed] = useState(false)
   const location = getRecallLocation(current, mode)
   const missingWord = mode === 'missing-word'
+  const imported = current.capture_details?.comparison?.entry
+  const recall =
+    imported?.answer === current.answer ? imported.recall : undefined
+  const instruction = missingWord
+    ? 'Recall the missing word.'
+    : 'Recall the saved explanation.'
 
   return (
     <>
@@ -69,10 +75,8 @@ export function RecallCard({
         Question {position} of {total}
       </h3>
 
-      <p>
-        {missingWord
-          ? 'Recall the missing word.'
-          : 'Recall the saved explanation.'}
+      <p dir="auto" className="wrap-anywhere">
+        {recall?.prompt ?? instruction}
       </p>
 
       {location && (
@@ -94,7 +98,13 @@ export function RecallCard({
             {current.display_title ?? current.question}
           </p>
 
-          <SavedAnswerText question={current} />
+          {recall ? (
+            <p dir="auto" className="wrap-anywhere">
+              {recall.reveal}
+            </p>
+          ) : (
+            <SavedAnswerText question={current} />
+          )}
 
           {current.answer_support?.memory_cue && (
             <div>

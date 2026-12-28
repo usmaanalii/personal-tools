@@ -1,0 +1,36 @@
+{
+  "version": 2,
+  "type": "comparison",
+  "question": "Which instruction comes first after شِئۡتُمۡ?",
+  "answer": "في البقرة دخول الباب أولاً، وفي الأعراف قول حطة أولاً.",
+  "recall": {
+    "prompt": "What comes first in Al-Aʿrāf?",
+    "reveal": "وَقُولُواْ حِطَّةٞ"
+  },
+  "data": {
+    "left": "2:58",
+    "right": "7:161",
+    "differences": [
+      {
+        "label": "Order",
+        "left": "وادخلوا الـباب سجدا",
+        "right": "وقولوا حطة وادخلوا"
+      },
+      { "label": "After شئتم", "left": "رَغَدٗا", "right": null }
+    ]
+  },
+  "details": [
+    {
+      "title": "Reading order",
+      "text": "Both instructions occur in both passages.",
+      "sourceNumbers": [1]
+    },
+    {
+      "title": "Practice",
+      "text": "Pause before the first instruction.",
+      "sourceNumbers": []
+    }
+  ],
+  "sources": [{ "label": "QUL 1405H", "locator": "Pages 9 and 171" }],
+  "qafWorks": ["Example study notes"]
+}

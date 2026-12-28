@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { savedComparisonSchema } from './qaf-comparison'
 import { qafLayoutSchema } from './qaf-layout'
 import { wordReferenceSchema } from '../mushaf/mushaf-source'
 import { getSupabaseConfig } from '../../app/supabase-config'
@@ -59,6 +60,7 @@ const contentSchema = z.object({
       qaf_works: z.string().min(1).max(citationLength).array(),
       blocks: visualBlockSchema.array().optional(),
       qaf_layout: qafLayoutSchema.optional(),
+      comparison: savedComparisonSchema.optional(),
       unlinked_references: z
         .object({
           reference: z.string().max(citationLength),
@@ -74,6 +76,7 @@ const contentSchema = z.object({
       quotation: z.string().max(answerLimit),
       memory_cue: z.string().max(answerLimit),
       sources: sourceSchema.array(),
+      checked_comparison_sources: z.array(z.int().positive()).optional(),
     })
     .nullish(),
 })

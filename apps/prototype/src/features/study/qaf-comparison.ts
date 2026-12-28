@@ -1,0 +1,98 @@
+import { z } from 'zod'
+import { wordReferenceSchema } from '../mushaf/mushaf-source'
+
+const text = z.string().regex(/\S/u)
+
+function line(limit: number) {
+  return text.max(limit).regex(/^[^\r\n\u2028\u2029]+$/u, 'Use one line.')
+}
+
+const reference = z
+  .string()
+  .regex(/^[1-9]\d{0,2}:[1-9]\d{0,2}$/u, 'Use a single aayah such as 2:58.')
+
+function distinct(items: readonly unknown[]) {
+  return (
+    new Set(items.map((item) => JSON.stringify(item))).size === items.length
+  )
+}
+
+const difference = z
+  .strictObject({
+    label: text,
+    left: text.nullable(),
+    right: text.nullable(),
+  })
+  .refine(
+    (pair) => pair.left !== null || pair.right !== null,
+    'Provide at least one excerpt.',
+  )
+
+export const comparisonSchema = z
+  .strictObject({
+    version: z.literal(2),
+    type: z.literal('comparison', {
+      error: 'Use comparison for a version 2 answer.',
+    }),
+    question: line(280),
+    answer: line(140),
+    recall: z.strictObject({ prompt: line(100), reveal: line(140) }),
+    data: z
+      .strictObject({
+        left: reference,
+        right: reference,
+        differences: z
+          .array(difference)
+          .min(1)
+          .refine(distinct, 'Remove duplicate differences.'),
+      })
+      .refine((data) => data.left !== data.right, {
+        path: ['right'],
+        message: 'Choose two different aayahs.',
+      }),
+    details: z.array(
+      z.strictObject({
+        title: text,
+        text: text.max(600),
+        sourceNumbers: z
+          .array(z.int().positive())
+          .refine(distinct, 'Remove duplicate numbers.'),
+      }),
+    ),
+    sources: z
+      .array(z.strictObject({ label: text, locator: text }))
+      .refine(distinct, 'Remove duplicate citations.'),
+    qafWorks: z.array(text).refine(distinct, 'Remove duplicate works.'),
+  })
+  .superRefine(({ details, sources }, context) => {
+    details.forEach(({ sourceNumbers }, index) => {
+      sourceNumbers.forEach((number, position) => {
+        if (number <= sources.length) return
+
+        context.addIssue({
+          code: 'custom',
+          path: ['details', index, 'sourceNumbers', position],
+          message: `Source ${number} is missing.`,
+        })
+      })
+    })
+  })
+
+export type Comparison = z.infer<typeof comparisonSchema>
+
+const excerpt = z
+  .object({
+    text,
+    start: wordReferenceSchema,
+    end: wordReferenceSchema,
+    page: z.int().positive(),
+  })
+  .nullable()
+
+export const savedComparisonSchema = z.object({
+  original: z.string(),
+  entry: comparisonSchema,
+  matches: z.array(z.object({ left: excerpt, right: excerpt })),
+})
+
+export type SavedComparison = z.infer<typeof savedComparisonSchema>

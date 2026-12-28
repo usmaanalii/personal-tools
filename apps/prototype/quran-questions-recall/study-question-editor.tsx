@@ -112,7 +112,12 @@ export function StudyQuestionEditor({
       return
     }
 
+    const checkedSources = question.answer_support?.checked_comparison_sources
+    const resetChecks =
+      answer !== question.answer ||
+      quotation !== (question.answer_support?.quotation ?? '')
     const supportChanged =
+      (resetChecks && checkedSources?.length) ||
       addingCitation ||
       Boolean(url) ||
       quotation !== (question.answer_support?.quotation ?? '') ||
@@ -134,6 +139,8 @@ export function StudyQuestionEditor({
       ...(answer !== question.answer && { answer }),
       ...(supportChanged && {
         answer_support: {
+          ...(!resetChecks &&
+            checkedSources && { checked_comparison_sources: checkedSources }),
           quotation,
           memory_cue: memoryCue,
           sources: [

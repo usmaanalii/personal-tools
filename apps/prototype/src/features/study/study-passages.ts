@@ -31,7 +31,7 @@ export type CapturedStudyPassage = StudyPassage & {
 export function describeStudyLocation({
   page,
   occurrence,
-}: z.infer<typeof studyLocationSchema>) {
+}: Pick<z.infer<typeof studyLocationSchema>, 'page' | 'occurrence'>) {
   const context = `Page ${page}`
   return occurrence ? `${context} · Word ${occurrence}` : context
 }

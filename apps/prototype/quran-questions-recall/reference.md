@@ -40,7 +40,13 @@ If you move to search while the library checks your draft, focus stays in search
 
 ### Can ChatGPT save or retrieve a study answer directly?
 
-Use **Import Qaf chats** for a private version 1 or 2 history file. **Paste a ChatGPT answer** still takes one [version 1 entry](study-import.ts). Quran Questions & Recall has no live ChatGPT connection. See the [iPhone assessment](#sending-one-answer-from-an-iphone).
+**Paste a ChatGPT answer** also accepts one [version 2 comparison](test-utils/comparison.json). Use **Import Qaf chats** for a private version 1 or 2 conversation file. Quran Questions & Recall has no live ChatGPT connection. See the [iPhone assessment](#sending-one-answer-from-an-iphone).
+
+The [comparison contract](../src/features/study/qaf-comparison.ts) requires a single line for the question (280 code points), answer (140), recall prompt (100) and reveal (140). Each detail has a title, up to 600 code points of text and a list of source numbers starting at 1. Supply citations as `label` and `locator`. Only the learner can mark them checked.
+
+Use two distinct aayah references and at least one labelled difference. Each excerpt must match consecutive whole words in the selected edition. Use `null` on one side only when the other excerpt is absent there. Widen an ambiguous excerpt. A lookup failure keeps the draft available for another preview.
+
+The private question stores the original JSON, parsed answer and matched spans in `capture_details.comparison`. The passage buttons open the first verified match on each side. Learner checks use one-based numbers in `answer_support.checked_comparison_sources`. Editing the answer or quotation clears them. Library recall shows the prompt alone until reveal. An edited answer replaces the original cue and reveal in practice with the standard explanation exercise.
 
 #### Prepare Qaf history on request
 

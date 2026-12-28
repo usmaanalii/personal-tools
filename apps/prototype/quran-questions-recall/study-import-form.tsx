@@ -1,4 +1,7 @@
 import { Button, Input } from '@scratch-pages/ui'
+import type { SavedComparison } from '../src/features/study/qaf-comparison'
+import { verifyComparison } from './verify-comparison'
+import { ComparisonPreview } from './comparison-answer'
 import { useReadingEdition } from '../src/app/reading-settings'
 import { useEffect, useRef, useState } from 'react'
 import { StudyAnswerSources, StudyQafEvidence } from './study-answer-sources'
@@ -9,7 +12,7 @@ import {
   getImportPositions,
   type ImportEntry,
   type ImportPosition,
-  importEntrySchema,
+  parseCapture,
 } from './study-import'
 import {
   describeStudyLocation,
@@ -31,12 +34,20 @@ import {
 const textareaClass =
   'w-full rounded-ui-control border border-ui-border bg-ui-background px-3 py-2'
 
-type Preview = {
+type VerifiedCapture = {
   readonly id: string
-  readonly entry: ImportEntry
-  readonly support: NonNullable<QuestionContent['answer_support']>
-  readonly positions: readonly ImportPosition[]
+  readonly comparison: SavedComparison
+  readonly passages: NonNullable<QuestionContent['passages']>
 }
+
+type Preview =
+  | VerifiedCapture
+  | {
+      readonly id: string
+      readonly entry: ImportEntry
+      readonly support: NonNullable<QuestionContent['answer_support']>
+      readonly positions: readonly ImportPosition[]
+    }
 
 function getPreviewError(error: unknown) {
   if (error instanceof SyntaxError) return 'Paste one valid JSON object.'
@@ -63,6 +74,7 @@ export function StudyImportForm({
 }) {
   const jsonInput = useRef<HTMLTextAreaElement>(null)
   const questionInput = useRef<HTMLInputElement>(null)
+  const comparisonHeading = useRef<HTMLHeadingElement>(null)
   const saveButton = useRef<HTMLButtonElement>(null)
   const preparation = useRef<AbortController>(null)
   const edition = useReadingEdition()
@@ -75,13 +87,14 @@ export function StudyImportForm({
   >({})
   const [readingImage, setReadingImage] = useState(false)
   const [imageError, setImageError] = useState('')
-  const blocks = preview
-    ? prepareVisualBlocks(preview.entry.blocks).map((block, index) =>
-        block.kind === 'image' && attachments[index]
-          ? { ...block, attachment: attachments[index] }
-          : block,
-      )
-    : []
+  const blocks =
+    preview && 'entry' in preview
+      ? prepareVisualBlocks(preview.entry.blocks).map((block, index) =>
+          block.kind === 'image' && attachments[index]
+            ? { ...block, attachment: attachments[index] }
+            : block,
+        )
+      : []
 
   useEffect(() => {
     jsonInput.current?.focus()
@@ -96,7 +109,9 @@ export function StudyImportForm({
     if (active !== document.body && !jsonInput.current?.form?.contains(active))
       return
 
-    const target = preview ? questionInput.current : jsonInput.current
+    const target = preview
+      ? (questionInput.current ?? comparisonHeading.current)
+      : jsonInput.current
 
     target?.focus()
   }, [preview, errors])
@@ -117,7 +132,7 @@ export function StudyImportForm({
 
     try {
       const value: unknown = JSON.parse(raw)
-      const parsed = importEntrySchema.safeParse(value)
+      const parsed = parseCapture(value)
       if (!parsed.success) {
         setErrors(
           parsed.error.issues.map(
@@ -129,6 +144,20 @@ export function StudyImportForm({
       }
 
       const entry = parsed.data
+      if (entry.version === 2) {
+        const [id, { matches, passages }] = await Promise.all([
+          getImportId(entry),
+          verifyComparison(entry, edition, controller.signal),
+        ])
+        controller.signal.throwIfAborted()
+        setPreview({
+          id,
+          comparison: { original: raw, entry, matches },
+          passages,
+        })
+        return
+      }
+
       const [id, positions] = await Promise.all([
         getImportId(entry),
         getImportPositions(entry, controller.signal, edition),
@@ -184,6 +213,22 @@ export function StudyImportForm({
   }
 
   function save(fields: FormData, capture: Preview) {
+    if ('comparison' in capture) {
+      const { comparison, passages, id } = capture
+      const { question, answer } = comparison.entry
+
+      void onSave(
+        {
+          question,
+          answer,
+          passages,
+          capture_details: { summary: '', qaf_works: [], comparison },
+        },
+        id,
+      )
+      return
+    }
+
     const question = String(fields.get('question') ?? '').trim()
     if (!question) return
 
@@ -266,6 +311,11 @@ export function StudyImportForm({
       >
         <label htmlFor="study-import-json">Capture JSON</label>
 
+        <p id="study-import-hint" className="my-0 text-sm">
+          Paste one version 1 answer or a version 2 comparison. For conversation
+          files, use Import Qaf chats.
+        </p>
+
         <textarea
           id="study-import-json"
           ref={jsonInput}
@@ -273,7 +323,9 @@ export function StudyImportForm({
           rows={5}
           spellCheck={false}
           aria-invalid={Boolean(errors.length)}
-          aria-describedby={errors.length ? 'study-import-errors' : undefined}
+          aria-describedby={
+            errors.length ? 'study-import-errors' : 'study-import-hint'
+          }
           onChange={() => {
             setPreview(undefined)
 
@@ -293,6 +345,8 @@ export function StudyImportForm({
         <Button type="submit" disabled={busy || preparing || readingImage}>
           Preview answer
         </Button>
+
+        {preparing && <p role="status">Checking passages…</p>}
       </form>
 
       {preview && (
@@ -309,85 +363,97 @@ export function StudyImportForm({
             Answer preview
           </h2>
 
-          <fieldset className="grid min-w-0 gap-2 border-0 p-0" disabled={busy}>
-            <label htmlFor="study-import-question">Question</label>
-
-            <Input
-              id="study-import-question"
-              name="question"
-              dir="auto"
-              ref={questionInput}
-              required
-              pattern=".*\S.*"
-              title="Enter a question."
-              maxLength={questionLimit}
-              defaultValue={preview.entry.question}
+          {'comparison' in preview ? (
+            <ComparisonPreview
+              comparison={preview.comparison}
+              heading={comparisonHeading}
             />
+          ) : (
+            <>
+              <fieldset
+                className="grid min-w-0 gap-2 border-0 p-0"
+                disabled={busy}
+              >
+                <label htmlFor="study-import-question">Question</label>
 
-            <label htmlFor="study-import-summary">Summary</label>
+                <Input
+                  id="study-import-question"
+                  name="question"
+                  dir="auto"
+                  ref={questionInput}
+                  required
+                  pattern=".*\S.*"
+                  title="Enter a question."
+                  maxLength={questionLimit}
+                  defaultValue={preview.entry.question}
+                />
 
-            <textarea
-              id="study-import-summary"
-              name="summary"
-              className={textareaClass}
-              dir="auto"
-              rows={2}
-              maxLength={answerLimit}
-              defaultValue={preview.entry.summary}
-            />
+                <label htmlFor="study-import-summary">Summary</label>
 
-            <label htmlFor="study-import-explanation">Explanation</label>
+                <textarea
+                  id="study-import-summary"
+                  name="summary"
+                  className={textareaClass}
+                  dir="auto"
+                  rows={2}
+                  maxLength={answerLimit}
+                  defaultValue={preview.entry.summary}
+                />
 
-            <textarea
-              id="study-import-explanation"
-              name="explanation"
-              className={textareaClass}
-              dir="auto"
-              rows={4}
-              maxLength={answerLimit}
-              defaultValue={preview.entry.explanation}
-            />
-          </fieldset>
+                <label htmlFor="study-import-explanation">Explanation</label>
 
-          <fieldset
-            className="min-w-0 border-0 p-0"
-            disabled={busy || readingImage}
-          >
-            <StudyVisualAnswer
-              blocks={blocks}
-              onImage={(position, file) => void attachImage(position, file)}
-            />
-          </fieldset>
+                <textarea
+                  id="study-import-explanation"
+                  name="explanation"
+                  className={textareaClass}
+                  dir="auto"
+                  rows={4}
+                  maxLength={answerLimit}
+                  defaultValue={preview.entry.explanation}
+                />
+              </fieldset>
 
-          {imageError && <p role="alert">{imageError}</p>}
+              <fieldset
+                className="min-w-0 border-0 p-0"
+                disabled={busy || readingImage}
+              >
+                <StudyVisualAnswer
+                  blocks={blocks}
+                  onImage={(position, file) => void attachImage(position, file)}
+                />
+              </fieldset>
 
-          {preview.positions.length > 0 && (
-            <ul aria-label="Positions" className="grid gap-2">
-              {preview.positions.map((position, index) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: Preview positions follow the original reference order.
-                <li key={index}>
-                  <bdi>{position.reference}</bdi>
+              {imageError && <p role="alert">{imageError}</p>}
 
-                  {position.word && (
-                    <>
-                      {' '}
-                      · <bdi lang="ar">{position.word}</bdi>
-                    </>
-                  )}
+              {preview.positions.length > 0 && (
+                <ul aria-label="Positions" className="grid gap-2">
+                  {preview.positions.map((position, index) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: Preview positions follow the original reference order.
+                    <li key={index}>
+                      <bdi>{position.reference}</bdi>
 
-                  <p>
-                    {'matched' in position
-                      ? `Matched ${formatPassage(position.matched)} · ${describeStudyLocation(position.matched.location)}`
-                      : position.message}
-                  </p>
-                </li>
-              ))}
-            </ul>
+                      {position.word && (
+                        <>
+                          {' '}
+                          · <bdi lang="ar">{position.word}</bdi>
+                        </>
+                      )}
+
+                      <p>
+                        {'matched' in position
+                          ? `Matched ${formatPassage(position.matched)} · ${describeStudyLocation(position.matched.location)}`
+                          : position.message}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <StudyAnswerSources support={preview.support} />
+
+              <StudyQafEvidence works={preview.entry.qafWorks} />
+            </>
           )}
-
-          <StudyAnswerSources support={preview.support} />
-
-          <StudyQafEvidence works={preview.entry.qafWorks} />
 
           {saveFailed && (
             <p role="alert">Could not save the imported answer. Try again.</p>

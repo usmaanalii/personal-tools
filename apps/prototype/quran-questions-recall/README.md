@@ -24,11 +24,20 @@
    - If a citation, source URL or topic needs correcting, focus moves to the field. Correct it to clear the error.
    - If saving fails, your edits stay in the form. Focus moves to **Retry changes** unless you moved elsewhere.
 3. To import instead, tap **Paste a ChatGPT answer** in **Library**. Follow the capture instructions, paste the JSON and tap **Preview answer**.
-4. If the JSON is invalid, focus returns to **Capture JSON**. Edit the text to clear the error and try again. A successful preview focuses **Question**. If you moved to another control while waiting, focus stays there.
+4. If the JSON is invalid, focus returns to **Capture JSON**. Edit the text to clear the error and try again. A successful preview focuses the question field for version 1 or the question heading for a comparison. If you moved to another control while waiting, focus stays there.
 5. Check the matched words and image descriptions, then tap **Save imported answer**.
 6. If saving fails, your edits stay in the preview. Focus returns to **Save imported answer** unless you moved elsewhere. Try saving again, or preview another answer to clear the error.
 
 To delete an entry, open it and tap **Remove question**. Tap **Undo removal** before leaving the view to restore it.
+
+## Import one Qaf comparison
+
+1. In **Library**, tap **Paste a ChatGPT answer**. Paste the [sample comparison](test-utils/comparison.json) into **Capture JSON** and tap **Preview answer**.
+2. Check the Arabic under `2:58` and `7:161`. With QUL 1405H, both excerpts start at word 11 on pages 9 and 171. Open **More differences** to see where رَغَدٗا occurs. If a phrase matches twice, include more words in the JSON and preview again.
+3. Tap **Save imported answer** to confirm both passages. Reload **Library** and open the question. Tap either passage to see its first matched word in the Mushaf.
+4. Open **Reading order** and **Sources and works**. Citations start unchecked. Use **I checked this source** after checking it yourself. **Original response** keeps the pasted JSON even after you edit the answer.
+
+![Comparison preview with the two Arabic excerpts and their matched word positions](screenshots/comparison-preview.png)
 
 ## Import Qaf chats
 

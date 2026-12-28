@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react'
+import { ComparisonAnswer } from '../comparison-answer'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import { StudyAnswerSources, StudyQafEvidence } from '../study-answer-sources'
 import { StudyVisualAnswer } from '@prototype/src/features/study/study-visual-answer'
@@ -53,13 +54,25 @@ export function QuestionAnswer({
         <StudyVisualAnswer blocks={detail.capture_details.blocks} />
       )}
 
-      <StudyAnswerSources
-        key={`sources-${detail.id}`}
-        support={detail.answer_support}
-        onUpdate={onUpdate}
-      />
+      {detail.capture_details?.comparison && (
+        <ComparisonAnswer
+          key={detail.id}
+          comparison={detail.capture_details.comparison}
+          support={detail.answer_support}
+          onUpdate={onUpdate}
+        />
+      )}
 
-      {detail.capture_details && (
+      {!detail.capture_details?.comparison ||
+      detail.answer_support?.sources.length ? (
+        <StudyAnswerSources
+          key={`sources-${detail.id}`}
+          support={detail.answer_support}
+          onUpdate={onUpdate}
+        />
+      ) : null}
+
+      {detail.capture_details && !detail.capture_details.comparison && (
         <StudyQafEvidence works={detail.capture_details.qaf_works} />
       )}
 
