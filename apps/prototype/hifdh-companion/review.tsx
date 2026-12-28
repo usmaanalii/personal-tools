@@ -1,9 +1,6 @@
 import type { WordReference } from '../src/features/mushaf/mushaf-source'
-import {
-  chapters,
-  getAayahs,
-  reference,
-} from '../src/features/recitation/reference'
+import { chapters } from '../src/features/recitation/reference'
+import { Aayah, Practice } from './practice'
 
 export function SessionReview({
   hints,
@@ -38,50 +35,31 @@ export function SessionReview({
       {verses.map((verse) => {
         const [chapter, number] = verse.split(':')
         const surah = Number(chapter)
-        const words = getAayahs(surah)[Number(number) - 1]?.[2]
         const assisted = new Set(groups[verse])
-
-        if (!words) throw new Error('Missing review aayah')
+        const prefix = chaptersShown.size > 1 ? `${chapters[surah - 1]} · ` : ''
 
         return (
           <article key={verse} className="border-t border-ui-border px-1 py-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="m-0 flex items-center gap-2 font-ui-heading text-xl">
-                <span className="size-2.5 rounded-sm bg-amber-500" />
-                {chaptersShown.size > 1 && `${chapters[surah - 1]} · `}Aayah{' '}
-                {number}
-              </h3>
+              <div>
+                <h3 className="m-0 flex items-center gap-2 font-ui-heading text-xl">
+                  <span className="size-2.5 shrink-0 rounded-sm bg-amber-500" />
+                  {prefix}Aayah {number}
+                </h3>
 
-              <span>
-                {assisted.size} {assisted.size === 1 ? 'word' : 'words'}
-              </span>
+                <span className="ms-4.5 text-sm">
+                  {assisted.size} {assisted.size === 1 ? 'word' : 'words'}
+                </span>
+              </div>
+
+              <Practice
+                verse={verse}
+                assisted={assisted}
+                label={`${prefix}aayah ${number}`}
+              />
             </div>
 
-            <p
-              dir="rtl"
-              lang="ar"
-              className="mt-3 mb-0 font-serif text-3xl leading-loose"
-            >
-              {words.map((id, i) => {
-                const text = reference.dict[id]?.[0]
-                const word = verse === '37:130' && i === 3 ? 3 : i + 1
-                const ref: WordReference = `${surah}:${Number(number)}:${word}`
-
-                if (!text) throw new Error('Missing review word')
-
-                return (
-                  <span key={`${ref}-${id}`}>
-                    {assisted.has(ref) ? (
-                      <mark className="rounded bg-amber-100 text-stone-950">
-                        {text}
-                      </mark>
-                    ) : (
-                      text
-                    )}{' '}
-                  </span>
-                )
-              })}
-            </p>
+            <Aayah verse={verse} assisted={assisted} />
           </article>
         )
       })}

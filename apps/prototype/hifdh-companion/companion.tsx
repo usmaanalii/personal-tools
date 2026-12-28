@@ -1,6 +1,7 @@
 import type { WordReference } from '../src/features/mushaf/mushaf-source'
 import { SessionReview } from './review'
 import { Delay } from './delay'
+import { Practice } from './practice'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { prepareMicrophone } from '@tilawa/core/web'
 import { useEngine } from '../src/features/recitation/engine'
@@ -50,6 +51,10 @@ export default function Companion() {
       : `Page ${number}`
   const pages = usePreparedPages(source, engine && !choosing ? plan : null)
   const stop = useRef(() => {})
+  const microphone = useRef<MediaStream | null>(null)
+  const [practising, setPractising] = useState(false)
+  const latest = hints.at(-1)
+  const verse = latest?.slice(0, latest.lastIndexOf(':'))
   const [seconds, change] = useState(5)
   const [editing, setEditing] = useState(false)
   const [enabled, setEnabled] = useState(true)
@@ -64,6 +69,13 @@ export default function Companion() {
 
     return () => document.removeEventListener('visibilitychange', update)
   }, [])
+
+  function togglePractice(open: boolean) {
+    microphone.current?.getAudioTracks().forEach((track) => {
+      track.enabled = !open
+    })
+    setPractising(open)
+  }
 
   function reset() {
     setLoaded(undefined)
@@ -86,6 +98,10 @@ export default function Companion() {
 
       const unsubscribe = session.subscribe((event) => {
         if (event.type !== 'position') return
+        if (
+          microphone.current?.getAudioTracks().some((track) => !track.enabled)
+        )
+          return
 
         const word = getObservation(event)
 
@@ -98,6 +114,7 @@ export default function Companion() {
       stop.current = () => {
         stop.current = () => {}
         unsubscribe()
+        microphone.current = null
         session.dispose()
         prepared.release()
       }
@@ -114,7 +131,12 @@ export default function Companion() {
         },
       })
 
-      if (session.state !== 'disposed') setPhase('listening')
+      const stream = await prepared.stream
+
+      if (session.state === 'disposed') return
+
+      microphone.current = stream
+      setPhase('listening')
     } catch {
       stop.current()
       setPhase('ready')
@@ -141,6 +163,7 @@ export default function Companion() {
   }, [progress.through, progress.hint, plan])
 
   const canHint =
+    !practising &&
     !error &&
     phase === 'listening' &&
     loaded === number &&
@@ -284,8 +307,19 @@ export default function Companion() {
                   >
                     <span className="size-2 rounded-full bg-green-700" />
 
-                    {phase === 'starting' ? 'Starting…' : 'Listening'}
+                    <span className={verse ? 'max-sm:sr-only' : undefined}>
+                      {phase === 'starting' ? 'Starting…' : 'Listening'}
+                    </span>
                   </span>
+                )}
+
+                {phase === 'listening' && verse && (
+                  <Practice
+                    verse={verse}
+                    assisted={new Set(hints)}
+                    label={`aayah ${verse.split(':')[1]}`}
+                    onPractice={togglePractice}
+                  />
                 )}
 
                 <Delay

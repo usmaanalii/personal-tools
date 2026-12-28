@@ -23,12 +23,24 @@ Recite from memory with a blank Mushaf. When Tilawa stops detecting forward prog
 <img src="screenshots/hint.png" width="250" alt="First word revealed in amber">
 <img src="screenshots/following.png" width="250" alt="Green underline following the next word">
 
+## Practise during recitation
+
+1. After a hint, tap **Practise** for the most recent assisted aayah. You can also keep reciting and practise later. Opening practice mutes the microphone and pauses automatic hints.
+2. Read the aayah aloud. The words you needed appear in amber. Tap **Next repetition** and fill the gaps from memory.
+3. Tap **Next repetition** again and recite the whole aayah from memory. Use **Show aayah** to check your recall. You decide when to advance each time.
+4. Tap **Resume recitation** at any point. Your place and hints stay intact. Listening resumes with a fresh hint interval.
+
+<img src="screenshots/practice.png" width="250" alt="First repetition with the assisted word highlighted">
+<img src="screenshots/gaps.png" width="250" alt="Second repetition with a gap for the first word">
+<img src="screenshots/memory.png" width="250" alt="Third repetition with the aayah hidden">
+
 ## Review assisted words
 
 1. Tap **Finish** to stop the microphone. Each aayah shows the words you revealed automatically or manually. You can also finish without using any hints.
-2. Tap **Recite again** to start the same passage from a blank page, or **Done** to choose another passage. Both clear the review.
+2. Tap **Practise** beside any assisted aayah for the same three repetitions. The microphone stays off. Tap **Back to review** to return to the list with your original highlights.
+3. Tap **Recite again** to start the same passage from a blank page, or **Done** to choose another passage. Both clear the review.
 
-<img src="screenshots/review.png" width="250" alt="Two words highlighted within the first aayah">
+<img src="screenshots/review.png" width="250" alt="Aayah 1 with its hint count, highlighted words and Practise button">
 
 The Companion processes audio on this device and keeps no recordings or review history. [Tilawa Lab](../tilawa-lab/README.md) remains available under Technology investigations for recording, playback and experimental checks.
 

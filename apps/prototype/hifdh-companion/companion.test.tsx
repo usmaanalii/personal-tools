@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { it, expect, vi, onTestFinished } from 'vitest'
 import { http, HttpResponse } from 'msw'
@@ -40,6 +40,7 @@ it('limits assistance to a page or a set passage', async () => {
 })
 
 const sdk = vi.hoisted(() => ({
+  getAudioTracks: vi.fn<() => { enabled: boolean }[]>(),
   subscribe: vi.fn<(receive: (event: PositionEvent) => void) => () => void>(),
   listen: vi.fn(),
 }))
@@ -50,7 +51,10 @@ vi.mock('@tilawa/core/web', () => ({
     startMemorization: () => ({ subscribe: sdk.subscribe, dispose: vi.fn() }),
     listen: sdk.listen,
   }),
-  prepareMicrophone: () => ({ release: vi.fn() }),
+  prepareMicrophone: () => ({
+    release: vi.fn(),
+    stream: Promise.resolve({ getAudioTracks: sdk.getAudioTracks }),
+  }),
 }))
 
 async function preparePassage() {
@@ -62,6 +66,8 @@ async function preparePassage() {
   })
 
   sdk.subscribe.mockReturnValue(() => {})
+  const track = { enabled: true }
+  sdk.getAudioTracks.mockReturnValue([track])
   server.use(
     http.get(getQulAssetUrl('p604.json'), () =>
       HttpResponse.text(readFileSync('public/qul-1405h/p604.json', 'utf8')),
@@ -216,6 +222,8 @@ it('groups timed and manual hints by aayah and marks the assisted words after Fi
 
   expect(screen.getByRole('heading', { name: 'Session review' })).toBeVisible()
   expect(screen.getByText('3 words revealed across 2 aayaat')).toBeVisible()
+  expect(screen.getByText('1 word')).toBeVisible()
+  expect(screen.getByText('2 words')).toBeVisible()
   expect(screen.getByRole('heading', { name: 'Aayah 1' })).toBeVisible()
   expect(screen.getByRole('heading', { name: 'Aayah 2' })).toBeVisible()
   expect(screen.getAllByRole('mark').map((item) => item.textContent)).toEqual([
@@ -223,6 +231,67 @@ it('groups timed and manual hints by aayah and marks the assisted words after Fi
     'ٱللَّهُ',
     'ٱلصَّمَدُ',
   ])
+})
+
+it('mutes live practice on the latest assisted aayah and resumes at the next word after a fresh delay', async () => {
+  await startReciting()
+  const [track] = sdk.getAudioTracks()
+  click('Hint')
+  hear(4)
+  advance(5000)
+
+  click('Practise aayah 2')
+  expect(track?.enabled).toBe(false)
+  expect(screen.getByText('Microphone muted · Hints paused')).toBeVisible()
+  expect(
+    within(screen.getByRole('dialog')).getByRole('mark'),
+  ).toHaveTextContent('ٱللَّهُ')
+  hear(2, 2)
+  advance(15000)
+  click('Resume recitation')
+
+  expect(track?.enabled).toBe(true)
+  advance(4999)
+  expect(screen.queryByText('ٱلصَّمَدُ')).not.toBeInTheDocument()
+  advance(1)
+  click('Finish')
+  expect(screen.getAllByRole('mark').map((item) => item.textContent)).toEqual([
+    'قُلْ',
+    'ٱللَّهُ',
+    'ٱلصَّمَدُ',
+  ])
+})
+
+it('practises the selected review aayah with gaps then from memory and returns to both hints', async () => {
+  await startReciting()
+  click('Hint')
+  hear(4)
+  click('Hint')
+  click('Finish')
+
+  click('Practise aayah 2')
+
+  const exercise = within(screen.getByRole('dialog'))
+  expect(exercise.getByText('1 of 3 · Read aloud')).toBeVisible()
+  expect(exercise.getByRole('mark')).toHaveTextContent('ٱللَّهُ')
+  expect(exercise.queryByText('قُلْ')).not.toBeInTheDocument()
+
+  click('Next repetition')
+  expect(exercise.getByText('2 of 3 · Fill the gaps')).toBeVisible()
+  expect(exercise.queryByText('ٱللَّهُ')).not.toBeInTheDocument()
+  expect(exercise.getByText('ٱلصَّمَدُ')).toBeVisible()
+
+  click('Next repetition')
+  expect(exercise.getByText('3 of 3 · Recite from memory')).toBeVisible()
+  expect(exercise.getByRole('button', { name: 'Show aayah' })).toHaveFocus()
+  expect(exercise.queryByText('ٱلصَّمَدُ')).not.toBeInTheDocument()
+
+  click('Show aayah')
+  expect(exercise.getByText('ٱلصَّمَدُ')).toBeVisible()
+  click('Back to review')
+
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByText('2 words revealed across 2 aayaat')).toBeVisible()
 })
 
 it('clears hints on Recite again and returns to setup after a session with no hints', async () => {
