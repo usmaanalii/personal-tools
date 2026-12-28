@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { buildBookPage } from '@prototype/hifz-revision-planner/test-utils/book-page'
 import { mockGoogleSignIn } from './sign-in-fixture'
-import { expectNextOnLeft } from '../../reading-navigation'
+import { expectNextOnLeft, getMushafWords } from '../../reading-navigation'
 import page291 from '../../../public/qul-1405h/p291.json'
 
 const bookHeaders = {
@@ -335,7 +335,7 @@ test('keeps a local screenshot visible at the last mark and clears it on cancel 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('./mushaf-reader/?page=291')
   const sheet = page.getByRole('region', { name: 'Page 291' })
-  const words = sheet.getByRole('button')
+  const words = getMushafWords(sheet)
   const refs = page291.lines.flatMap((line) =>
     line.tokens.map((token) => token.ref).filter(Boolean),
   )

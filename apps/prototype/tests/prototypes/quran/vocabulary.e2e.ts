@@ -143,14 +143,14 @@ test('returns focus to the first word on the next page when details close', asyn
 }) => {
   await page.goto('quran-vocabulary-tracker/?page=1')
   const firstPage = page.getByRole('region', { name: 'Page 1' })
-  await firstPage.getByRole('button').last().click()
+  await firstPage.getByRole('button', { name: 'ٱلضَّآلِّينَ' }).click()
 
   await page.getByRole('button', { name: 'Next word' }).click()
   await expect(page).toHaveURL(/page=2/)
   await page.getByRole('button', { name: 'Close word details' }).click()
 
   const secondPage = page.getByRole('region', { name: 'Page 2' })
-  await expect(secondPage.getByRole('button').first()).toBeFocused()
+  await expect(secondPage.getByRole('button', { name: 'الٓمٓ' })).toBeFocused()
 })
 
 test('highlights only the current word as lookup moves through the Mushaf', async ({

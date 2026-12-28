@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import page291 from '../../public/qul-1405h/p291.json'
+import { getMushafWords } from '../reading-navigation'
 
 const references = page291.lines.flatMap((line) =>
   line.tokens.map((token) => token.ref).filter(Boolean),
@@ -15,7 +16,7 @@ async function colourPage(
 ) {
   await page.getByRole('spinbutton', { name: 'Page number' }).fill('291')
   const sheet = page.getByRole('region', { name: 'Reference page 291' })
-  const words = sheet.getByRole('button')
+  const words = getMushafWords(sheet)
   await expect(words).toHaveCount(references.length)
 
   await words.evaluateAll(
@@ -66,7 +67,7 @@ test('reads 287 from the footer and rechecks both end words after a page correct
   await page.goto(story)
   await page.getByRole('spinbutton', { name: 'Page number' }).fill('287')
   const sheet = page.getByRole('region', { name: 'Reference page 287' })
-  const words = sheet.getByRole('button')
+  const words = getMushafWords(sheet)
 
   await words
     .first()
@@ -254,7 +255,7 @@ test('keeps the muted brown peek and red mistake without counting neighbouring i
   await page.goto(story)
   const colours = { '17:90:1': '#a59185', '17:90:2': '#ec6965' }
   const sheet = await colourPage(page, colours, ['#faf8fa'])
-  const words = sheet.getByRole('button')
+  const words = getMushafWords(sheet)
   const peek = words.nth(references.indexOf('17:90:1'))
   const mistake = words.nth(references.indexOf('17:90:2'))
 
@@ -359,7 +360,7 @@ test('finds an orange tashkeel mark on a reduced page', async ({ page }) => {
   await page.goto(story)
   await page.getByRole('spinbutton', { name: 'Page number' }).fill('291')
   const sheet = page.getByRole('region', { name: 'Reference page 291' })
-  const word = sheet.getByRole('button').nth(references.indexOf('17:94:7'))
+  const word = getMushafWords(sheet).nth(references.indexOf('17:94:7'))
 
   await word.evaluate((element) =>
     element.setAttribute(
@@ -395,7 +396,7 @@ test('rejects a proportional centre crop and lets the learner toggle a manual mi
       height: box.height * 0.8,
     },
   })
-  const first = sheet.getByRole('button').first()
+  const first = getMushafWords(sheet).first()
 
   await page
     .getByLabel('Screenshot', { exact: true })

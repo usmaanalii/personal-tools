@@ -371,6 +371,8 @@ function PageContent({
   )
 }
 
+const wordClassName = `${glyphClassName} group-data-[layout=opening]/qul:min-w-[8.5cqi] group-data-[layout=opening]/qul:leading-[8.5cqi] group-data-[layout=opening]/foundation:min-w-[8.5cqi] group-data-[layout=opening]/foundation:min-h-[8.5cqi] text-center`
+
 function AayahMarker({
   arrowKeyNavigation,
   ayah,
@@ -402,7 +404,7 @@ function AayahMarker({
       aria-label={`Aayah ${ayah}`}
       tabIndex={arrowKeyNavigation ? -1 : undefined}
       aria-pressed={selected}
-      className={`${glyphClassName} pointer-events-auto cursor-pointer select-none [-webkit-touch-callout:none] rounded-full border-0 bg-transparent p-0 text-inherit hover:bg-ui-border aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus`}
+      className={`${wordClassName} pointer-events-auto cursor-pointer select-none [-webkit-touch-callout:none] rounded-full border-0 bg-transparent p-0 text-inherit hover:bg-ui-border aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus`}
       onPointerDown={(event) => {
         cancelHold()
         touch.current =
@@ -487,8 +489,6 @@ function MushafLineContent({
       </p>
     )
   }
-
-  const wordClassName = `${glyphClassName} group-data-[layout=opening]/qul:min-w-[8.5cqi] group-data-[layout=opening]/qul:leading-[8.5cqi] group-data-[layout=opening]/foundation:min-w-[8.5cqi] group-data-[layout=opening]/foundation:min-h-[8.5cqi] text-center`
 
   return line.tokens.map(({ glyph, text, ref }, index) => {
     if (ref === null) {
