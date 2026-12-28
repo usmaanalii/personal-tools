@@ -19,9 +19,17 @@ it('summarises outstanding pages in order and labels the cycle boundary', async 
   await user.click(await screen.findByText('This week'))
 
   expect(screen.getByText('0 of 2 read')).toBeVisible()
-  expect(screen.getByText('Mon 28 Dec').parentElement).toHaveTextContent(
-    'Pages 2, 10',
-  )
+  const monday = screen.getByText('Mon 28 Dec').closest('div')
+  expect(monday).toHaveTextContent('Surah 2 · البقرة')
+  if (!monday) throw new Error('Missing Monday summary')
+
+  const previews = within(monday).getAllByRole('button', {
+    name: /Preview page/,
+  })
+  expect(previews.map((button) => button.textContent)).toEqual([
+    'Page 2',
+    'Page 10',
+  ])
   expect(screen.getByText('Wed 30 Dec').parentElement).toHaveTextContent(
     'New cycle',
   )

@@ -28,19 +28,42 @@ import { backButton } from './recitation-styles'
 import type { CurrentMark } from './practice'
 
 type PreviewProps = {
+  readonly page?: number
   readonly children?: React.ReactNode
   readonly range: AayahRange
   readonly marks?: readonly CurrentMark[]
 }
 
-export function PassagePreview({ range, marks = [], children }: PreviewProps) {
+export function PassagePreview({
+  range,
+  page,
+  marks = [],
+  children,
+}: PreviewProps) {
+  const passage = getAssignedPassage(range)
+
   return (
     <DialogRoot>
       <DialogTrigger
-        className={backButton}
-        aria-label={`Preview passage ${getAssignedPassage(range)}`}
+        type="button"
+        className={
+          page
+            ? 'min-h-11 min-w-11 cursor-pointer border-0 bg-transparent p-0 font-book-slab text-base font-bold text-book-mark underline underline-offset-4 hover:bg-book-wash'
+            : backButton
+        }
+        aria-label={
+          page
+            ? `Preview page ${page}, ${passage}`
+            : `Preview passage ${passage}`
+        }
       >
-        <Icon name="read" /> Preview passage
+        {page ? (
+          `Page ${page}`
+        ) : (
+          <>
+            <Icon name="read" /> Preview passage
+          </>
+        )}
       </DialogTrigger>
 
       <DialogContent className="flex h-fit flex-col bg-book-paper! text-book-ink!">

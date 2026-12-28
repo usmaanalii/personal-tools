@@ -28,6 +28,7 @@ import {
   getNextCycle,
 } from '../schedule'
 import { SurahRows } from './surah-rows'
+import { DailyPages } from './daily-pages'
 import { formatBookDate } from '../book-date'
 
 function getMonday(date: string) {
@@ -140,9 +141,7 @@ export function WeeklyCalendar({
           )
           const remaining = scheduled
             .filter(({ record }) => !getCompletion(record, date))
-            .map(({ record }) => record.page)
-            .sort((a, b) => a - b)
-          const label = remaining.length === 1 ? 'Page' : 'Pages'
+            .sort((a, b) => a.record.page - b.record.page)
           const status = scheduled.length ? 'All read' : 'Rest'
 
           return (
@@ -155,10 +154,16 @@ export function WeeklyCalendar({
                 {formatBookDate(date, 'weekday')}
               </dt>
 
-              <dd className="m-0 text-end">
-                {date === cycle && 'New cycle · '}
+              <dd className="m-0 justify-end text-end">
+                {date === cycle && (
+                  <span className="block font-bold">New cycle</span>
+                )}
 
-                {remaining.length ? `${label} ${remaining.join(', ')}` : status}
+                {remaining.length ? (
+                  <DailyPages readings={remaining} />
+                ) : (
+                  status
+                )}
               </dd>
             </div>
           )
