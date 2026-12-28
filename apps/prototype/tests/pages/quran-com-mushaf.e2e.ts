@@ -9,7 +9,9 @@ test('keeps the page number through history and refresh from a legacy source lin
 
   expect(response?.status()).toBe(200)
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
-  await expect(page.getByRole('combobox')).toHaveCount(0)
+  await expect(page.getByRole('combobox')).toHaveAccessibleName(
+    'Reading layout',
+  )
   await expect(page).toHaveURL(/\/mushaf-reader\/$/)
   await page.getByRole('button', { name: 'Next page' }).click()
   await expect(page).toHaveURL(/\?page=2$/)
