@@ -51,6 +51,7 @@ export function DigitalKhattReader({
   const [zoom, setZoom] = mode === 'Strict Mushaf' ? strict : adaptive
   const [page, setPage] = useState(initialPage)
   const [pageInput, setPageInput] = useState(String(initialPage))
+  const [width, setWidth] = useState(100)
 
   function changePage(number: number) {
     const url = new URL(window.location.href)
@@ -120,8 +121,23 @@ export function DigitalKhattReader({
         </Button>
       </div>
 
+      <label className="-my-2 flex items-center justify-between text-sm font-semibold tabular-nums text-ui-primary">
+        Page width {width}%
+        <input
+          type="range"
+          aria-label="Page width"
+          aria-valuetext={`${width}%`}
+          min={60}
+          max={100}
+          value={width}
+          onChange={(event) => setWidth(event.currentTarget.valueAsNumber)}
+          className="m-0 h-11 w-[calc(40%+1rem)] cursor-ew-resize touch-pan-y accent-ui-primary focus-visible:outline-ui-focus"
+        />
+      </label>
+
       <ReadingPage
         key={page}
+        width={width}
         page={page}
         source={source}
         mode={mode}
@@ -180,12 +196,14 @@ export function DigitalKhattReader({
 }
 
 function ReadingPage({
+  width,
   page,
   source,
   mode,
   zoom,
   setZoom,
 }: {
+  readonly width: number
   readonly setZoom: (value: number) => void
   readonly zoom: number
   readonly page: number
@@ -219,11 +237,17 @@ function ReadingPage({
     onTouchCancel: endPinch,
   }
 
-  const pageWidth = page <= 2 ? '100%' : 'min(100%, max(18rem, 100cqh / 1.83))'
+  const pageWidth =
+    page <= 2
+      ? '100%'
+      : `min(100%, max(var(--sheet-min), 100cqh / 1.83) * ${width / 100})`
   const scale = compare ? 1 : zoom / 100
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2 border-0 border-t border-solid border-ui-border pt-1 [container-type:size] sm:[@media(max-height:32rem)]:flex-row">
+    <div
+      style={{ width: `${width}%` }}
+      className="flex min-h-0 flex-1 flex-col gap-2 border-0 border-t border-solid border-ui-border pt-1 [container-type:size] [--sheet-min:16rem] landscape:[--sheet-min:18rem] sm:[@media(max-height:32rem)]:flex-row"
+    >
       <section
         aria-label="Strict Mushaf"
         hidden={mode === 'Adaptive' && !!loaded}

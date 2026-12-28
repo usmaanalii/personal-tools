@@ -15,6 +15,14 @@ Open **Technology investigations → DigitalKhatt** from the [local prototype di
 | ------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------- |
 | ![Full printed page 3 at 100%](screenshots/strict.png) | ![Page 3 reflowed at 130%](screenshots/adaptive.png) | ![Fixed reference above the enlarged text](screenshots/compare.png) |
 
+## Drag to compare page widths
+
+1. On page 3, choose **Compare**. Drag **Page width** left to 80%. The printed lines shrink together. Adaptive text wraps onto more lines at the current zoom.
+2. Switch modes or turn the page. The width stays the same. **Reset** changes only the active zoom.
+3. Drag right to restore full width. With the slider focused, use the arrow keys for fine adjustments, **Home** for 60% or **End** for 100%.
+
+![Page 3 at 80% width with Adaptive zoom at 130%](screenshots/width.png)
+
 ## Check a page with several surahs
 
 1. Enter **604** and choose **Go**. Select **Compare** and turn the phone sideways.
