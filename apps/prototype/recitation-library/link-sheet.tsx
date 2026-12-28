@@ -10,12 +10,77 @@ import {
 import type { Chapter } from '@prototype/src/features/quran/quran-api'
 import { checkRecovery, getLinkSchema, type Link } from './links'
 
-const action =
+export const action =
   'min-h-11 rounded-full border-0 bg-[#502256] px-5 text-base text-white disabled:opacity-60'
-const field =
+export const field =
   'mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-solid border-[#502256]/40 bg-white p-3 text-base text-inherit'
 export const storageNote =
   'Links stay in this browser profile, visible to anyone using it. Clearing website data or low storage can erase them. Export after edits and keep originals separately.'
+
+export function PassageFields({
+  chapters,
+  surah,
+  first,
+  last,
+  focus,
+}: {
+  readonly chapters: readonly Chapter[]
+  readonly surah: number
+  readonly first: number
+  readonly last: number
+  readonly focus?: (node: HTMLSelectElement | null) => void
+}) {
+  return (
+    <>
+      <label>
+        Surah
+        <span className="relative block">
+          <select
+            ref={focus}
+            className={`${field} appearance-none pr-11`}
+            name="surah"
+            defaultValue={surah}
+          >
+            {chapters.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-3 grid rotate-90 place-items-center"
+          >
+            <Icon name="next" />
+          </span>
+        </span>
+      </label>
+
+      <div className="grid grid-cols-2 gap-3">
+        <label>
+          First aayah
+          <input
+            className={field}
+            inputMode="numeric"
+            name="first"
+            defaultValue={first}
+          />
+        </label>
+
+        <label>
+          Last aayah
+          <input
+            className={field}
+            inputMode="numeric"
+            name="last"
+            defaultValue={last}
+          />
+        </label>
+      </div>
+    </>
+  )
+}
 
 export function LinkSheet({
   chapters,
@@ -145,51 +210,12 @@ export function LinkSheet({
             />
           </label>
 
-          <label>
-            Surah
-            <span className="relative block">
-              <select
-                className={`${field} appearance-none pr-11`}
-                name="surah"
-                defaultValue={surah}
-              >
-                {chapters.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 right-3 grid rotate-90 place-items-center"
-              >
-                <Icon name="next" />
-              </span>
-            </span>
-          </label>
-
-          <div className="grid grid-cols-2 gap-3">
-            <label>
-              First aayah
-              <input
-                className={field}
-                inputMode="numeric"
-                name="first"
-                defaultValue={item?.first ?? aayah}
-              />
-            </label>
-
-            <label>
-              Last aayah
-              <input
-                className={field}
-                inputMode="numeric"
-                name="last"
-                defaultValue={item?.last ?? aayah}
-              />
-            </label>
-          </div>
+          <PassageFields
+            chapters={chapters}
+            surah={surah}
+            first={item?.first ?? aayah}
+            last={item?.last ?? aayah}
+          />
 
           <label>
             Reciter (optional)

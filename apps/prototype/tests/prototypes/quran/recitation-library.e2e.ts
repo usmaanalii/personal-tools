@@ -183,3 +183,86 @@ test('keeps the draft and reports insufficient storage without adding a result',
   await expect(button('258, 0 recordings')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Open source' })).toHaveCount(0)
 })
+
+test('reopens a memo across a gap and jumps on the original timeline', async ({
+  page,
+}) => {
+  await page.route('**/quran-reader/v3/chapters', (route) =>
+    route.fulfill({ json: { items: chapters } }),
+  )
+
+  const button = (name: string | RegExp) =>
+    page.getByRole('button', { name, exact: true })
+  await page.goto('./recitation-library/?ref=2:253')
+  await button('Add a recording').click()
+  await page
+    .getByLabel('From Files')
+    .setInputFiles('tests/prototypes/quran/tone.m4a')
+  await page.getByLabel('Last aayah').fill('257')
+  await button('Add passage').click()
+  await button('Add another passage').click()
+  await page.getByLabel('First aayah').fill('260')
+  await page.getByLabel('Last aayah').fill('262')
+  await page.getByLabel('Start (mm:ss)').fill('05:10')
+  await button('Add passage').click()
+  await button('Save recording').click()
+
+  await expect(button('Play tone.m4a')).toBeVisible()
+  await page.goto('./recitation-library/?ref=2:255')
+  await page.reload()
+  await expect(button('Play tone.m4a')).toBeVisible()
+  await page.getByLabel('Jump to aayah').fill('261')
+  await button('Go').click()
+
+  await expect(button('259, 0 recordings')).toBeVisible()
+  await button('Play tone.m4a').click()
+  await expect(button(/Open player for tone.m4a.*0:0[0-3] /)).toBeVisible()
+  await button(/Open player for tone.m4a/).click()
+  await button(/Jump to 2:260–262/).click()
+
+  await expect(page.getByRole('slider', { name: 'Seek' })).toHaveAttribute(
+    'aria-valuetext',
+    /5:1[1-4]/,
+  )
+})
+
+test('restores a private marker backup with the original M4A in a fresh profile', async ({
+  page,
+  browser,
+}) => {
+  const fresh = await browser.newPage()
+  const file = 'tests/prototypes/quran/tone.m4a'
+
+  for (const profile of [page, fresh]) {
+    await profile.route('**/quran-reader/v3/chapters', (route) =>
+      route.fulfill({ json: { items: chapters } }),
+    )
+    await profile.goto('./recitation-library/?ref=2:261')
+    await profile.getByRole('button', { name: 'Add a recording' }).click()
+    await profile.getByLabel('From Files').setInputFiles(file)
+  }
+
+  await page.getByLabel('Place').fill('Example Hall')
+  await page.getByLabel('Start (mm:ss)').fill('05:10')
+  await page.getByRole('button', { name: 'Add passage' }).click()
+  await page.getByRole('button', { name: 'Save recording' }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export markers' }).click()
+  const backup = await (await download).path()
+
+  await expect(fresh.getByLabel('Restore markers')).toBeEnabled()
+  await fresh.getByLabel('Restore markers').setInputFiles(backup)
+  await expect(fresh.getByLabel('Place')).toHaveValue('Example Hall')
+  await fresh.getByRole('button', { name: 'Save recording' }).click()
+  await expect(
+    fresh.getByRole('button', { name: 'Play tone.m4a' }),
+  ).toBeVisible()
+  await fresh.reload()
+  await fresh.getByRole('button', { name: 'Play tone.m4a' }).click()
+  await fresh.getByRole('button', { name: /Open player/ }).click()
+
+  await expect(
+    fresh.getByRole('button', { name: /Jump to 2:261.*5:10/ }),
+  ).toBeEnabled()
+  await fresh.close()
+})

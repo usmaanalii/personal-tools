@@ -16,4 +16,12 @@ type Story = StoryObj<typeof meta>
 export const Browse: Story = {}
 export const ThreeRecordings: Story = { args: { initialRef: '2:255' } }
 export const NoRecordings: Story = { args: { initialRef: '2:258' } }
+export const ImportMemo: Story = {
+  args: { initialRef: '2:253' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Add a recording' }),
+    )
+  },
+}
 export const InvalidReference: Story = { args: { initialRef: '2:287' } }

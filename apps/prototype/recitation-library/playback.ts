@@ -1,8 +1,6 @@
-import type { samples } from './samples'
-
 export function playRecording(
   audio: HTMLAudioElement,
-  recording: (typeof samples)[number],
+  recording: Readonly<{ url: string }>,
 ) {
   audio.src = recording.url
   audio.currentTime = 0

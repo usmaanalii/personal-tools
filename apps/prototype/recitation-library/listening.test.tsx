@@ -79,6 +79,7 @@ it('keeps the selection on an invalid jump, offers Add at 258 and returns to the
   expect(screen.getByRole('status')).toHaveTextContent('2:258')
   expect(screen.queryByRole('alert')).toBeNull()
 
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
   await user.click(screen.getByRole('button', { name: 'Back to surahs' }))
 
   expect(screen.getByRole('heading', { name: 'Surahs' })).toBeVisible()
@@ -273,4 +274,84 @@ it('keeps the link draft and identifies invalid URLs, unsupported starts and inv
   expect(screen.getByRole('alert')).toHaveTextContent('1 to 286')
   expect(url).toHaveValue(bookmark)
   expect(screen.queryByRole('button', { name: 'Save link' })).toBeNull()
+})
+
+it('reviews repeated starts, clears one marker and removes a passage before cancelling the draft', async () => {
+  const user = userEvent.setup()
+  const button = (name: string) => screen.getByRole('button', { name })
+  renderAtPath(`${path}?ref=2:261`)
+  await user.click(
+    await screen.findByRole('button', { name: 'Add a recording' }),
+  )
+  await user.upload(
+    screen.getByLabelText('From Files'),
+    new File(['tone'], 'tone.m4a'),
+  )
+  const audio = screen.getByLabelText('Preview recording')
+
+  assert.instanceOf(audio, HTMLAudioElement)
+  Object.defineProperty(audio, 'duration', { value: 360 })
+  fireEvent.loadedMetadata(audio)
+
+  for (const seconds of [12, 310]) {
+    if (seconds === 310) await user.click(button('Add another passage'))
+
+    audio.currentTime = seconds
+    await user.click(button('Use current time'))
+    await user.click(button('Add passage'))
+  }
+
+  expect(screen.getByText('0:12')).toBeVisible()
+  expect(screen.getByText('5:10')).toBeVisible()
+
+  await user.click(button('Edit passage 2'))
+  await user.clear(screen.getByLabelText('Start (mm:ss)'))
+  await user.click(button('Update passage'))
+  await user.click(button('Remove passage 1'))
+
+  expect(screen.getAllByText('2:261')).toHaveLength(1)
+  expect(screen.queryByText('5:10')).toBeNull()
+  expect(screen.queryByText('0:12')).toBeNull()
+
+  await user.click(button('Cancel'))
+
+  expect(button('261, 0 recordings')).toBeVisible()
+})
+
+it('blocks an unreadable M4A and keeps the draft after a full storage warning', async () => {
+  const user = userEvent.setup()
+  const file = new File(['tone'], 'tone.m4a')
+  vi.stubGlobal('navigator', {
+    storage: { estimate: async () => ({ quota: 1, usage: 1 }) },
+  })
+
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+
+  renderAtPath(`${path}?ref=2:261`)
+  await user.click(
+    await screen.findByRole('button', { name: 'Add a recording' }),
+  )
+  const files = screen.getByLabelText('From Files')
+
+  await user.upload(files, new File(['invalid'], 'bad.m4a'))
+  fireEvent.error(screen.getByLabelText('Preview recording'))
+
+  expect(screen.getByRole('alert')).toHaveTextContent(/playable M4A/)
+  expect(screen.getByRole('button', { name: 'Add passage' })).toBeDisabled()
+
+  await user.upload(files, file)
+  const audio = screen.getByLabelText('Preview recording')
+
+  Object.defineProperty(audio, 'duration', { value: 360 })
+  fireEvent.loadedMetadata(audio)
+  await user.click(screen.getByRole('button', { name: 'Add passage' }))
+  await user.click(screen.getByRole('button', { name: 'Save recording' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    /Not enough space.*draft/,
+  )
+  expect(screen.getByText('2:261')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Save recording' })).toBeEnabled()
 })

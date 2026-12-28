@@ -2,18 +2,21 @@ import { createStore, del, get, set, update } from 'idb-keyval'
 import { z } from 'zod'
 import type { Chapter } from '@prototype/src/features/quran/quran-api'
 
-const database = import.meta.env.STORYBOOK_PROTOTYPE_BASE_URL
+export const database = import.meta.env.STORYBOOK_PROTOTYPE_BASE_URL
   ? 'recitation-library-demo'
   : 'recitation-library'
 const store = createStore(database, 'links')
+const range = z.object({
+  surah: z.int().positive(),
+  first: z.int().positive(),
+  last: z.int().positive(),
+})
 const link = z.object({
   id: z.uuid(),
   url: z.url({ protocol: /^https$/, error: 'Enter an HTTPS link.' }),
   reciter: z.string().trim(),
   start: z.string().regex(/^\d*$/, 'Enter whole seconds.'),
-  surah: z.int().positive(),
-  first: z.int().positive(),
-  last: z.int().positive(),
+  ...range.shape,
 })
 
 export type Link = z.infer<typeof link>
@@ -29,8 +32,6 @@ function isYouTube(url: string) {
 
 export function getLinkSchema(chapters: readonly Chapter[]) {
   return link.superRefine((item, context) => {
-    const chapter = chapters.find(({ id }) => id === item.surah)
-
     if (item.start && URL.canParse(item.url) && !isYouTube(item.url))
       context.addIssue({
         code: 'custom',
@@ -38,24 +39,40 @@ export function getLinkSchema(chapters: readonly Chapter[]) {
           'Only YouTube links support a start time. Clear the seconds to save this bookmark.',
       })
 
-    if (!chapter)
-      return context.addIssue({
-        code: 'custom',
-        message: 'Choose a valid surah.',
-      })
-
-    if (item.last > chapter.verses || item.first > chapter.verses)
-      return context.addIssue({
-        code: 'custom',
-        message: `Enter aayahs from 1 to ${chapter.verses}.`,
-      })
-
-    if (item.first > item.last)
-      context.addIssue({
-        code: 'custom',
-        message: `Last aayah must be at least ${item.first}.`,
-      })
+    validateRange(chapters, item, context)
   })
+}
+
+export function getRangeSchema(chapters: readonly Chapter[]) {
+  return range.superRefine((item, context) =>
+    validateRange(chapters, item, context),
+  )
+}
+
+function validateRange(
+  chapters: readonly Chapter[],
+  item: z.infer<typeof range>,
+  context: z.RefinementCtx,
+) {
+  const chapter = chapters.find(({ id }) => id === item.surah)
+
+  if (!chapter)
+    return context.addIssue({
+      code: 'custom',
+      message: 'Choose a valid surah.',
+    })
+
+  if (item.last > chapter.verses || item.first > chapter.verses)
+    return context.addIssue({
+      code: 'custom',
+      message: `Enter aayahs from 1 to ${chapter.verses}.`,
+    })
+
+  if (item.first > item.last)
+    context.addIssue({
+      code: 'custom',
+      message: `Last aayah must be at least ${item.first}.`,
+    })
 }
 
 export function getBackupSchema(chapters: readonly Chapter[]) {
@@ -117,19 +134,22 @@ export async function checkRecovery(chapters: readonly Chapter[]) {
   return persistent
 }
 
-export async function saveLinks(
-  previous: readonly Link[],
-  links: readonly Link[],
-) {
-  const backup = buildBackup(links)
+export async function checkSpace(bytes: number) {
   const space = await navigator.storage?.estimate?.()
 
   if (
     space?.quota !== undefined &&
     space.usage !== undefined &&
-    space.quota - space.usage < new Blob([backup]).size
+    space.quota - space.usage < bytes
   )
     throw new DOMException('Insufficient space', 'QuotaExceededError')
+}
+
+export async function saveLinks(
+  previous: readonly Link[],
+  links: readonly Link[],
+) {
+  await checkSpace(new Blob([buildBackup(links)]).size)
 
   await update<unknown>(
     'index',
@@ -147,11 +167,15 @@ export async function saveLinks(
 }
 
 export function exportLinks(links: readonly Link[]) {
+  downloadBackup(buildBackup(links), 'recitations.json')
+}
+
+export function downloadBackup(json: string, filename: string) {
   const anchor = document.createElement('a')
   anchor.href = URL.createObjectURL(
-    new Blob([buildBackup(links)], { type: 'application/json' }),
+    new Blob([json], { type: 'application/json' }),
   )
-  anchor.download = 'recitations.json'
+  anchor.download = filename
   anchor.click()
   window.setTimeout(() => URL.revokeObjectURL(anchor.href), 60000)
 }

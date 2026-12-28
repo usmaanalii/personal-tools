@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   DialogRoot,
   DialogTrigger,
@@ -9,12 +9,25 @@ import {
 } from '@scratch-pages/ui'
 import { jumpToMarker, playRecording, skip } from './playback'
 import type { samples } from './samples'
+import type { Original } from './memos'
 
 type Sample = (typeof samples)[number]
 
-export function usePlayer() {
+export function usePlayer(originals: readonly Original[]) {
   const audio = useRef<HTMLAudioElement>(null)
-  const [recording, setRecording] = useState<Sample>()
+  const [active, setRecording] = useState<Sample | Original>()
+  const recording =
+    active && 'memo' in active
+      ? originals.find((item) => item.memo.id === active.memo.id)
+      : active
+  const objectUrl = useRef<string>(undefined)
+
+  useEffect(
+    () => () => {
+      if (objectUrl.current) URL.revokeObjectURL(objectUrl.current)
+    },
+    [],
+  )
   const [playing, setPlaying] = useState(false)
   const [position, setPosition] = useState(0)
   const [duration, setDuration] = useState(0)
@@ -27,7 +40,7 @@ export function usePlayer() {
     setFailed(true)
   }
 
-  function start(sample: Sample) {
+  function start(sample: Sample | Original) {
     const media = audio.current
 
     if (!media) return
@@ -36,7 +49,11 @@ export function usePlayer() {
     setPosition(0)
     setDuration(0)
     setFailed(false)
-    void playRecording(media, sample).catch(unavailable)
+    if (objectUrl.current) URL.revokeObjectURL(objectUrl.current)
+
+    const url = 'file' in sample ? URL.createObjectURL(sample.file) : sample.url
+    objectUrl.current = 'file' in sample ? url : undefined
+    void playRecording(media, { url }).catch(unavailable)
   }
 
   function toggle() {
@@ -91,10 +108,12 @@ export function Player({
 
   return (
     <>
-      {/* biome-ignore lint/a11y/useMediaCaption: The labelled synthetic tones contain no speech. */}
+      {/* biome-ignore lint/a11y/useMediaCaption: Local originals have manual passage references and no transcript. */}
       <audio
         ref={audio}
-        aria-label="Sample audio"
+        aria-label={
+          recording && 'file' in recording ? 'Recording audio' : 'Sample audio'
+        }
         onError={player.unavailable}
         onPlay={() => player.setPlaying(true)}
         onPause={() => player.setPlaying(false)}
@@ -161,7 +180,10 @@ export function Player({
               {recording.source}
             </DialogTitle>
 
-            <p className="mt-1 text-sm">Synthetic tones · Full recording</p>
+            <p className="mt-1 text-sm">
+              {'file' in recording ? 'Voice Memo' : 'Synthetic tones'} · Full
+              recording
+            </p>
 
             <div className="flex items-center justify-center gap-5">
               <button
@@ -218,14 +240,17 @@ export function Player({
             {recording.markers.map((marker) => (
               <button
                 type="button"
-                key={marker.seconds}
+                key={'label' in marker ? marker.key : marker.seconds}
                 className={`${control} w-full justify-between!`}
                 disabled={!duration}
                 onClick={() =>
                   void jumpToMarker(media, marker).catch(player.unavailable)
                 }
               >
-                <span>Jump to 2:{marker.aayah}</span>
+                <span>
+                  Jump to{' '}
+                  {'label' in marker ? marker.label : `2:${marker.aayah}`}
+                </span>
 
                 <span>{clock(marker.seconds)}</span>
               </button>

@@ -17,6 +17,8 @@ The owner chose **plum with a results sheet** for iPhone web. Keep the reference
 
 {{evidence: memo}}
 
+The owner [approved the L3 import screens](https://github.com/usmaanalii/personal-tools/issues/251#issuecomment-8158042153) on 28 December 2026. Use the plum sheet for preview, passage editing and confirmation. Keep one original and relink the exported markers to it from Files.
+
 ### [Preview cleanup](https://github.com/usmaanalii/personal-tools/issues/252)
 
 {{evidence: clean}}

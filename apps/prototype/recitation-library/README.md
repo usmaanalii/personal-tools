@@ -12,9 +12,37 @@ For a self-contained demo, run `pnpm --filter @scratch-pages/ui storybook` and o
 
 1. Choose **Al-Baqarah**, enter **255** and tap the arrow. Alternatively, enter **2:255** in the opening search field.
 2. Refresh [the selected aayah](http://localhost:5173/personal-tools/recitation-library/?ref=2:255). Three recordings should remain. Each dot represents one recording. Aayahs 254 through 258 have 1, 3, 2, 2 and 0 recordings.
-3. Use the chevron beside the reference to expand or collapse the results. Tap **258** and then **Add a recording** for guidance. This sample cannot save files.
+3. Use the chevron beside the reference to expand or collapse the results. Tap **258** to see an empty result. **Add a recording** works from any reference.
 
 <img src="screenshots/browse.png" alt="Surahs in mushaf order with three samples for Al-Baqarah" width="270"> <img src="screenshots/empty.png" alt="No recordings at 2:258 and an Add a recording button" width="270">
+
+## Import a Voice Memo
+
+The [approved import sheet](design-history/recitation-library/decision.md#import-one-original) saves one local copy per original. Anyone using the same browser profile can play it, even after sign-out. Keep the original in Voice Memos and an unchanged M4A in Files. No account, cleanup or recognition is required.
+
+1. For a test, save [the synthetic tone](../tests/prototypes/quran/tone.m4a) to Files. Open **2:253** and choose **Add a recording**, or open the [Import Memo story](http://localhost:6006/?path=/story/quran-recitation-library--import-memo) with synthetic data only.
+2. Choose **From Files** and preview the M4A. Check the date and place. The library reads the MP4 creation date in UTC and coordinates when the file contains a supported location tag. You can correct or clear either field and leave the reciter blank.
+3. Set **Last aayah** to **257**. Choose **Add passage**, then **Add another passage**. Enter **260** through **262** and **05:10**. Alternatively, seek in the preview and choose **Use current time**.
+4. Choose **Add passage** and review the ranges. Use separate entries for other surahs or repeated passages. **Cancel** discards the draft. Only **Save recording** changes search results.
+5. Refresh and check **2:255** and **2:261**. Both should find the same original. **2:259** should have no match. Play starts at the beginning. Open the player and choose **Jump to 2:260–262** to hear the tone at 5:10. Playback continues on the original timeline.
+
+<img src="screenshots/import.png" alt="Preview with editable date, place, reciter and passage start" width="270"> <img src="screenshots/review.png" alt="Review of two occurrences of 2:261 at 0:12 and 5:10" width="270">
+
+## Find and edit a recording
+
+1. Choose **Recordings**. Search by part of a place or a date in YYYY-MM-DD format. The newest dated recordings appear first.
+2. Choose **Edit recording**. Add a repeated passage at another time. Save and check that one result offers both starts. Use **Edit** to clear a start, then choose **Update passage** and **Save recording**. The range remains searchable and playable. **Remove** drops the whole occurrence on save.
+
+<img src="screenshots/recordings.png" alt="One recording found by date with two starts and an Export markers action" width="270">
+
+## Recover a recording
+
+1. Choose **Export markers** after each save. Keep the JSON private. It contains the file fingerprint, date, place, reciter, ranges and starts. Audio stays separate.
+2. In a fresh profile, choose **Add a recording** and select the same M4A. Before adding passages, choose **Restore markers** and select the JSON. Review and save. A renamed copy works if its bytes match. Re-encoding the recording changes its fingerprint.
+3. If storage fills up or a write fails, keep the sheet open, free space and retry. The draft lasts only while the sheet stays open. After an interruption that closes the page, check **Recordings** before importing again. The library rejects duplicate audio.
+4. If preview fails, select a playable M4A. If website data disappears, restore from both files. For test cleanup, discard only the disposable profile and synthetic downloads.
+
+<img src="screenshots/interrupted.png" alt="A simulated interrupted save with the draft still available" width="270">
 
 ## Save and correct a link
 
@@ -39,6 +67,8 @@ The [approved L2 sheet](design-history/recitation-library/decision.md#l2-approva
 Use device-only storage. The production Supabase project has insufficient free storage for private sync. Before reconsidering sync, verify the active plan, existing storage usage, projected originals and cleaned copies, replay traffic and per-file limits. Keep originals independently recoverable.
 
 The library sends no recordings or replay traffic to Supabase. It checks estimated space when available before writing and keeps the draft if saving fails.
+
+IndexedDB stores the audio bytes and metadata together. A direct File write failed in a private WebKit test context. Storing the bytes allowed the same synthetic M4A to reopen in WebKit and Chromium.
 
 For a reproducible sizing example, `wc -c *.mp3` in this directory measures three synthetic originals totalling 481,438 bytes. The largest is 240,449 bytes. One equal-size cleaned copy per file would add 481,438 bytes. Ten complete replays of the originals would transfer 4,814,380 bytes if streamed. These figures cover only the samples.
 

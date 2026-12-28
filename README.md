@@ -39,7 +39,7 @@ The [DigitalKhatt guide](apps/prototype/digitalkhatt/README.md) shows how to try
 
 This pnpm workspace contains two apps. Prototype serves the reading and study tools on GitHub Pages. The Next.js lab calls the same chapter service from a Vercel server.
 
-The [Recitation Library guide](apps/prototype/recitation-library/README.md) covers saving links, exporting and restoring a backup, and playing synthetic samples. Storybook uses a separate demo library.
+The [Recitation Library guide](apps/prototype/recitation-library/README.md) covers importing Voice Memos, marking passages, saving links and restoring backups. Storybook uses a separate demo library.
 
 From the repository root, use Node 24 for Prototype and Pages. For Next.js, use the version in [`.nvmrc`](.nvmrc). Corepack selects the pnpm version in [package.json](package.json).
 

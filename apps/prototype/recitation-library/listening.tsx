@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { LinkSheet, storageNote } from './link-sheet'
+import { field, LinkSheet, storageNote } from './link-sheet'
 import {
   checkRecovery,
   exportLinks,
+  downloadBackup,
   getBackupSchema,
   getSource,
   loadLinks,
@@ -17,6 +18,13 @@ import type { Chapter } from '@prototype/src/features/quran/quran-api'
 import { useChapters } from '@prototype/src/features/quran/use-chapters'
 import { getRecordings, parseSelection } from './library'
 import { samples } from './samples'
+import { MemoSheet } from './memo-sheet'
+import {
+  loadMemos,
+  getPassageLabel,
+  findOriginals,
+  type Original,
+} from './memos'
 import { clock, Player, usePlayer } from './player'
 import dusk from './dusk.svg'
 
@@ -89,14 +97,16 @@ export function Listening({
   readonly initialRef: string
   readonly onChange?: (ref: string) => void
 }) {
-  const player = usePlayer()
+  const [originals, setOriginals] = useState<readonly Original[]>([])
+  const player = usePlayer(originals)
   const [initial] = useState(() => parseSelection(chapters, initialRef))
   const [chapter, setChapter] = useState(() =>
     chapters.find(({ id }) => id === initial?.[0]),
   )
   const [selected, setSelected] = useState(initial?.[1])
   const [invalid, setInvalid] = useState(Boolean(initialRef && !initial))
-  const [adding, setAdding] = useState(false)
+  const [browse, setBrowse] = useState(false)
+  const [filter, setFilter] = useState('')
   const [expanded, setExpanded] = useState(false)
   const [returnTo, setReturnTo] = useState<number>()
   const focus = useCallback((node: HTMLElement | null) => node?.focus(), [])
@@ -105,6 +115,17 @@ export function Listening({
 
   useEffect(() => {
     let active = true
+
+    loadMemos(chapters)
+      .then((items) => {
+        if (active) setOriginals(items)
+      })
+      .catch(() => {
+        if (active)
+          setStorageError(
+            'Device recordings unavailable. Check browser storage and reload.',
+          )
+      })
 
     loadLinks(chapters)
       .then((items) => {
@@ -123,6 +144,7 @@ export function Listening({
   }, [chapters])
 
   const recordings = [
+    ...originals,
     ...samples,
     ...links.map((link) => ({
       ...link,
@@ -130,19 +152,34 @@ export function Listening({
       passages: [link],
     })),
   ]
-  const results = chapter && getRecordings(recordings, chapter.id, selected)
+  const results = browse
+    ? findOriginals(originals, filter).map((recording) => ({
+        recording,
+        matches: recording.passages,
+      }))
+    : chapter && getRecordings(recordings, chapter.id, selected)
   const first = Math.max(
     1,
     Math.min((selected ?? 1) - 2, (chapter?.verses ?? 6) - 5),
   )
 
   function select(surah: number, aayah: number) {
+    setBrowse(false)
     setInvalid(false)
-    setAdding(false)
     setChapter(chapters.find(({ id }) => id === surah))
 
     setSelected(aayah)
     onChange?.(`${surah}:${aayah}`)
+  }
+
+  function saved(original: Original) {
+    setOriginals((items) => [
+      original,
+      ...items.filter((item) => item.memo.id !== original.memo.id),
+    ])
+    const first = original.passages[0]
+
+    if (first) select(first.surah, first.first)
   }
 
   async function save(link: Link) {
@@ -188,10 +225,10 @@ export function Listening({
                 className="grid size-11 place-items-center border-0 bg-transparent text-white"
                 onClick={() => {
                   setReturnTo(chapter.id)
+                  setBrowse(false)
                   setSelected(undefined)
                   setChapter(undefined)
                   setInvalid(false)
-                  setAdding(false)
                   setExpanded(false)
                   onChange?.('')
                 }}
@@ -216,7 +253,7 @@ export function Listening({
           <div className={expanded ? 'sr-only' : 'mb-4'}>
             {selected
               ? `Aayah ${selected}`
-              : 'Device links · Synthetic samples'}
+              : 'On this device · Synthetic samples'}
           </div>
 
           <form
@@ -268,11 +305,13 @@ export function Listening({
         </header>
 
         <section className="-mt-5 flex-1 rounded-t-3xl bg-[#f7edfa] px-4 pb-28 sm:px-7">
-          {chapter && (
+          {chapter && !browse && (
             <div className="sticky top-0 z-10 flex items-center justify-between rounded-t-3xl bg-[#f7edfa] text-sm font-semibold">
               <span>
                 {chapter.id}:{selected ?? `1–${chapter.verses}`} ·{' '}
-                {links.length ? 'Links and samples' : 'Synthetic tones'}
+                {links.length || originals.length
+                  ? 'On device and samples'
+                  : 'Synthetic tones'}
               </span>
 
               <button
@@ -289,7 +328,7 @@ export function Listening({
             </div>
           )}
 
-          {chapter && (
+          {chapter && !browse && (
             <div className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-1">
               {Array.from(
                 { length: Math.min(6, chapter.verses) },
@@ -329,7 +368,7 @@ export function Listening({
               {results ? countLabel(results.length) : 'Surahs'}
             </h2>
 
-            {chapter && (
+            {chapter && !browse && (
               <LinkSheet
                 chapters={chapters}
                 surah={chapter.id}
@@ -374,28 +413,42 @@ export function Listening({
             </details>
           )}
 
-          {chapter && selected && !results?.length && (
-            <div>
-              <button
-                type="button"
-                className="flex min-h-11 items-center gap-2 rounded-full border-0 bg-[#502256] px-5 text-white"
-                aria-expanded={adding}
-                onClick={() => setAdding(!adding)}
-              >
-                <Icon name="add" />
-                Add a recording
-              </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <MemoSheet
+              chapters={chapters}
+              surah={chapter?.id ?? 1}
+              aayah={selected ?? 1}
+              onSave={saved}
+            />
 
-              {adding && (
-                <p role="status">
-                  Keep your original and note {chapter.id}:{selected} for
-                  import. This sample library can’t save files yet.
-                </p>
-              )}
-            </div>
+            <button
+              type="button"
+              aria-pressed={browse}
+              className="min-h-11 rounded-full border-0 bg-white px-4 text-inherit aria-pressed:bg-[#502256] aria-pressed:text-white"
+              onClick={() => {
+                setBrowse(!browse)
+                setFilter('')
+              }}
+            >
+              Recordings
+            </button>
+          </div>
+
+          {browse && (
+            <label className="mt-3 block">
+              Find by date or place
+              <input
+                type="search"
+                className={field}
+                value={filter}
+                placeholder="YYYY-MM-DD or place"
+                onChange={(event) => setFilter(event.target.value)}
+              />
+            </label>
           )}
 
           {!chapter &&
+            !browse &&
             chapters.map((item) => (
               <button
                 type="button"
@@ -452,7 +505,10 @@ export function Listening({
                 />
               </div>
             ) : (
-              <div className={row} key={recording.source}>
+              <div
+                className={row}
+                key={'memo' in recording ? recording.memo.id : recording.source}
+              >
                 <button
                   type="button"
                   className={disc}
@@ -462,26 +518,71 @@ export function Listening({
                   <Icon name="play" />
                 </button>
 
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 wrap-anywhere">
                   <strong>{recording.source}</strong>
 
-                  {matches.map(({ surah, first, last }) => (
-                    <div key={first}>
-                      {surah}:{first}
-                      {first !== last && `–${last}`}
+                  {'memo' in recording && (
+                    <div>
+                      {recording.memo.date || 'Date unknown'} ·{' '}
+                      {recording.memo.place || 'Place unknown'}
+                    </div>
+                  )}
+
+                  {matches.map((range) => (
+                    <div
+                      key={
+                        'key' in range && typeof range.key === 'string'
+                          ? range.key
+                          : getPassageLabel(range)
+                      }
+                    >
+                      {getPassageLabel(range)}
+
+                      {'seconds' in range &&
+                        typeof range.seconds === 'number' &&
+                        ` · ${clock(range.seconds)}`}
                     </div>
                   ))}
 
-                  <img
-                    src={recording.waveform}
-                    alt=""
-                    className="block h-4 w-full"
-                  />
+                  {'memo' in recording && (
+                    <>
+                      <MemoSheet
+                        chapters={chapters}
+                        surah={chapter?.id ?? 1}
+                        aayah={selected ?? 1}
+                        original={recording}
+                        onSave={saved}
+                      />
+
+                      <button
+                        type="button"
+                        className="min-h-11 border-0 bg-transparent text-inherit underline"
+                        onClick={() =>
+                          downloadBackup(
+                            JSON.stringify(recording.memo),
+                            `markers-${recording.memo.id.slice(0, 8)}.json`,
+                          )
+                        }
+                      >
+                        Export markers
+                      </button>
+                    </>
+                  )}
+
+                  {'waveform' in recording && (
+                    <img
+                      src={recording.waveform}
+                      alt=""
+                      className="block h-4 w-full"
+                    />
+                  )}
                 </div>
 
-                <span className="text-sm tabular-nums">
-                  {clock(recording.seconds)}
-                </span>
+                {'seconds' in recording && (
+                  <span className="text-sm tabular-nums">
+                    {clock(recording.seconds)}
+                  </span>
+                )}
               </div>
             ),
           )}
