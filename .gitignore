@@ -43,5 +43,9 @@ apps/prototype/public/quran-mufradat/
 # Original QUL downloads for local Mushaf development.
 /apps/prototype/data/qul/downloads/
 
+# Local QUL captures can contain licensed text and source records.
+/apps/prototype/qul-explorer/screenshots/qul-390-*.png
+/apps/prototype/qul-explorer/design-history/qul-mobile/
+
 # Private generated vocabulary identities and source trace (issue #181).
 /apps/prototype/data/quran/vocabulary-private/

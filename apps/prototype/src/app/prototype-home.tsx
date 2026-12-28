@@ -20,6 +20,12 @@ const destinations = [
       'Explore Quran Foundation sources and APIs alongside the printed page.',
   },
   {
+    path: 'qul-explorer/',
+    logo: 'explorer',
+    title: 'QUL Explorer',
+    description: 'Explore Arabic and English QUL resources from a Mushaf page.',
+  },
+  {
     path: 'quran/',
     logo: 'translation',
     title: 'Quran Translation & Grammar',

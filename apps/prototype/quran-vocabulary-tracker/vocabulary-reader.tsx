@@ -44,7 +44,7 @@ import { ReaderTools } from './reader-tools'
 import { DeferredReaderFind } from './search/deferred-reader-find'
 import { useFindHistory } from './search/use-find-history'
 import { useReaderControls } from './use-reader-controls'
-import { useWordMeaning } from './use-word-meaning'
+import { useWordMeaning } from '../src/features/qul/use-word-meaning'
 import { useReadingPreferences } from './use-reading-preferences'
 
 type Context = {

@@ -9,6 +9,7 @@ Run the Quran reading and study tools locally or add a route to the static site.
 | [Quran Translation & Grammar](quran/README.md)                 | Find a verse, read its translation and study a word. | [Reader](../../docs/prototype/reader.md)                                             |
 | [Mushaf Reader](mushaf-reader/README.md)                       | Read a printed page and identify a word.             | [Page assets](../../docs/prototype/mushaf.md)                                        |
 | [Mushaf Explorer](mushaf-explorer/README.md)                   | Read a translation and inspect its API response.     | [Explorer reads](../../docs/architecture/edge-function-contracts.md#mushaf-explorer) |
+| [QUL Explorer](qul-explorer/README.md)                         | Explore Arabic and English resources from a word.    | [Local exports](qul-explorer/README.md#local-exports)                                |
 | [Quran Vocabulary Tracker](quran-vocabulary-tracker/README.md) | Look up a word and review saved vocabulary.          | [Learning](../../docs/prototype/vocabulary.md)                                       |
 | [Hifz Revision Planner](hifz-revision-planner/README.md)       | Schedule a passage and record a reading.             | [Scheduling](../../docs/prototype/recitation.md)                                     |
 | [Quran Questions & Recall](quran-questions-recall/README.md)   | Save questions, practise recall and track mistakes.  | [Storage and behaviour](quran-questions-recall/reference.md)                         |

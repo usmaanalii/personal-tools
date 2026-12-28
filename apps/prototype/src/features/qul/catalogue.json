@@ -1,0 +1,3122 @@
+[
+  {
+    "id": 62,
+    "type": "ayah-theme",
+    "name": "Ayah theme",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["sqlite"],
+    "toParam": "ayah-theme",
+    "status": "stable"
+  },
+  {
+    "id": 45,
+    "type": "ayah-topics",
+    "name": "Topics",
+    "language": null,
+    "granularity": "Ayah by Ayah",
+    "formats": ["sqlite"],
+    "toParam": "topics",
+    "status": "stable"
+  },
+  {
+    "id": 575,
+    "type": "font",
+    "name": "Arabic Sign Language Font",
+    "language": null,
+    "granularity": "Quran",
+    "formats": [],
+    "toParam": "arabic-sign-language-font",
+    "status": "stable"
+  },
+  {
+    "id": 568,
+    "type": "font",
+    "name": "Digital Khatt Indopak font",
+    "language": null,
+    "granularity": "Quran",
+    "formats": ["font"],
+    "toParam": "digital-khatt-indopak-font",
+    "status": "stable"
+  },
+  {
+    "id": 248,
+    "type": "font",
+    "name": "Digital Khatt V1 Font",
+    "language": null,
+    "granularity": "Quran",
+    "formats": ["font"],
+    "toParam": "digital-khatt-v1-font",
+    "status": "stable"
+  },
+  {
+    "id": 247,
+    "type": "font",
+    "name": "Digital Khatt V2 Font",
+    "language": null,
+    "granularity": "Quran",
+    "formats": ["font"],
+    "toParam": "digital-khatt-v2-font",
+    "status": "stable"
+  },
+  {
+    "id": 594,
+    "type": "font",
+    "name": "Header Juz name SVGs",
+    "language": "Arabic",
+    "granularity": "Juz info",
+    "formats": ["svg"],
+    "toParam": "header-juz-name-svg",
+    "status": "stable"
+  },
+  {
+    "id": 242,
+    "type": "font",
+    "name": "Indopak Nastaleeq font",
+    "language": null,
+    "granularity": "Quran",
+    "formats": ["font"],
+    "toParam": "indopak-nastaleeq-font",
+    "status": "stable"
+  },
+  {
+    "id": 459,
+    "type": "font",
+    "name": "Juz name font",
+    "language": null,
+    "granularity": "Quran",
+    "formats": ["json", "font", "other"],
+    "toParam": "juz-name-font",
+    "status": "stable"
+  },
+  {
+    "id": 593,
+    "type": "font",
+    "name": "Juz name header font",
+    "language": null,
+    "granularity": "Juz info",
+    "formats": ["json", "font"],
+    "toParam": "juz-name-header-font",
+    "status": "stable"
+  },
+  {
+    "id": 462,
+    "type": "font",
+    "name": "KFGQPC Nastaleeq",
+    "language": null,
+    "granularity": "Quran",
+    "formats": ["font"],
+    "toParam": "kfgqpc-nastaleeq",
+    "status": "stable"
+  },
+  {
+    "id": 243,
+    "type": "font",
+    "name": "Me Quran Font",
+    "language": null,
+    "granularity": "Quran",
+    "formats": ["font"],
+    "toParam": "me-quran-font",
+    "status": "stable"
+  },
+  {
+    "id": 586,
+    "type": "font",
+    "name": "QPC Douri font",
+    "language": null,
+    "granularity": "Quran",
+    "formats": ["font"],
+    "toParam": "qpc-douri-font",
+    "status": "stable"
+  },
+  {
+    "id": 245,
+    "type": "font",
+    "name": "QPC Hafs font",
+    "language": null,
+    "granularity": "Quran",
+    "formats": ["font"],
+    "toParam": "qpc-hafs-font",
+    "status": "stable"
+  },
+  {
+    "id": 584,
+    "type": "font",
+    "name": "QPC Qaloun font",
+    "language": null,
+    "granularity": "Quran",
+    "formats": ["font"],
+    "toParam": "qpc-qaloun-font",
+    "status": "stable"
+  },
+  {
+    "id": 587,
+    "type": "font",
+    "name": "QPC Shuba font",
+    "language": null,
+    "granularity": "Quran",
+    "formats": ["font"],
+    "toParam": "qpc-shuba-font",
+    "status": "stable"
+  },
+  {
+    "id": 585,
+    "type": "font",
+    "name": "QPC Sousi font",
+    "language": null,
+    "granularity": "Quran",
+    "formats": ["font"],
+    "toParam": "qpc-sousi-font",
+    "status": "stable"
+  },
+  {
+    "id": 238,
+    "type": "font",
+    "name": "QPC V1 Font",
+    "language": null,
+    "granularity": "Page by Page",
+    "formats": ["font"],
+    "toParam": "qpc-v1-font",
+    "status": "stable"
+  },
+  {
+    "id": 249,
+    "type": "font",
+    "name": "QPC V2 Font",
+    "language": null,
+    "granularity": "Page by Page",
+    "formats": ["font"],
+    "toParam": "qpc-v2-font",
+    "status": "stable"
+  },
+  {
+    "id": 240,
+    "type": "font",
+    "name": "QPC V4 Tajweed Font",
+    "language": null,
+    "granularity": "Page by Page",
+    "formats": ["font"],
+    "toParam": "qpc-v4-tajweed-font",
+    "status": "stable"
+  },
+  {
+    "id": 583,
+    "type": "font",
+    "name": "QPC Warsh font",
+    "language": null,
+    "granularity": "Quran",
+    "formats": ["font"],
+    "toParam": "qpc-warsh-font",
+    "status": "stable"
+  },
+  {
+    "id": 458,
+    "type": "font",
+    "name": "Surah header font ",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "font", "other"],
+    "toParam": "surah-header-font",
+    "status": "stable"
+  },
+  {
+    "id": 456,
+    "type": "font",
+    "name": "Surah name font v1",
+    "language": "Arabic",
+    "granularity": "Surah by Surah",
+    "formats": ["json", "font", "other"],
+    "toParam": "surah-name-font-v1",
+    "status": "stable"
+  },
+  {
+    "id": 455,
+    "type": "font",
+    "name": "Surah name font v2",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "font", "other"],
+    "toParam": "surah-name-font-v2",
+    "status": "stable"
+  },
+  {
+    "id": 457,
+    "type": "font",
+    "name": "Surah name fonts v4",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "font", "other"],
+    "toParam": "surah-name-fonts-v4",
+    "status": "stable"
+  },
+  {
+    "id": 591,
+    "type": "font",
+    "name": "Surah name header font",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "font"],
+    "toParam": "surah-name-header-font",
+    "status": "stable"
+  },
+  {
+    "id": 592,
+    "type": "font",
+    "name": "Surah name header images",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["svg"],
+    "toParam": "surah-name-header-svg",
+    "status": "stable"
+  },
+  {
+    "id": 237,
+    "type": "font",
+    "name": "V4 Surah Name Color Font",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["font"],
+    "toParam": "v4-surah-name-color-font",
+    "status": "stable"
+  },
+  {
+    "id": 483,
+    "type": "morphology",
+    "name": "Ayah Lemma",
+    "language": null,
+    "granularity": "Ayah by Ayah",
+    "formats": ["sqlite"],
+    "toParam": "ayah-lemma",
+    "status": "stable"
+  },
+  {
+    "id": 482,
+    "type": "morphology",
+    "name": "Ayah Root",
+    "language": null,
+    "granularity": "Ayah by Ayah",
+    "formats": ["sqlite"],
+    "toParam": "ayah-root",
+    "status": "stable"
+  },
+  {
+    "id": 481,
+    "type": "morphology",
+    "name": "Ayah Stem",
+    "language": null,
+    "granularity": "Ayah by Ayah",
+    "formats": ["sqlite"],
+    "toParam": "ayah-stem",
+    "status": "stable"
+  },
+  {
+    "id": 75,
+    "type": "morphology",
+    "name": "Word lemma",
+    "language": null,
+    "granularity": "Word by word",
+    "formats": ["sqlite"],
+    "toParam": "word-lemma",
+    "status": "stable"
+  },
+  {
+    "id": 76,
+    "type": "morphology",
+    "name": "Word root",
+    "language": null,
+    "granularity": "Word by word",
+    "formats": ["sqlite"],
+    "toParam": "quran-word-roots",
+    "status": "stable"
+  },
+  {
+    "id": 77,
+    "type": "morphology",
+    "name": "Word stem",
+    "language": null,
+    "granularity": "Word by word",
+    "formats": ["sqlite"],
+    "toParam": "word-stem",
+    "status": "stable"
+  },
+  {
+    "id": 21,
+    "type": "mushaf-layout",
+    "name": "Digital Khatt(KFGQPC V2 1421H print) layout",
+    "language": null,
+    "granularity": "Page by Page",
+    "formats": ["sqlite", "docx"],
+    "toParam": "digital-khatt-kfgqpc-v2-1421h-print-layout",
+    "status": "stable"
+  },
+  {
+    "id": 236,
+    "type": "mushaf-layout",
+    "name": "Indopak 13 lines layout(Qudratullah)",
+    "language": null,
+    "granularity": "Page by Page",
+    "formats": ["sqlite", "docx"],
+    "toParam": "indopak-13-lines-layout-qudratullah",
+    "status": "stable"
+  },
+  {
+    "id": 313,
+    "type": "mushaf-layout",
+    "name": "Indopak 13 lines layout(Taj company)",
+    "language": null,
+    "granularity": "Page by Page",
+    "formats": ["sqlite", "docx"],
+    "toParam": "indopak-13-lines-layout-taj-company",
+    "status": "stable"
+  },
+  {
+    "id": 12,
+    "type": "mushaf-layout",
+    "name": "Indopak 15 lines layout(Qudratullah) ",
+    "language": null,
+    "granularity": "Page by Page",
+    "formats": ["json", "sqlite", "docx", "image"],
+    "toParam": "indopak-15-lines-layout-qudratullah",
+    "status": "stable"
+  },
+  {
+    "id": 11,
+    "type": "mushaf-layout",
+    "name": "Indopak 16 lines layout(Taj company)",
+    "language": null,
+    "granularity": "Page by Page",
+    "formats": ["sqlite", "docx"],
+    "toParam": "indopak-16-lines-layout-taj-company",
+    "status": "stable"
+  },
+  {
+    "id": 571,
+    "type": "mushaf-layout",
+    "name": "Indopak 9 lines (Gaba)",
+    "language": null,
+    "granularity": "Page by Page",
+    "formats": ["sqlite", "docx"],
+    "toParam": "indopak-9-lines-gaba",
+    "status": "stable"
+  },
+  {
+    "id": 8,
+    "type": "mushaf-layout",
+    "name": "KFGQPC Nastaleeq 15 lines layout",
+    "language": null,
+    "granularity": "Page by Page",
+    "formats": ["sqlite", "docx"],
+    "toParam": "kfgqpc-nastaleeq-15-lines-layout",
+    "status": "stable"
+  },
+  {
+    "id": 15,
+    "type": "mushaf-layout",
+    "name": "KFGQPC V1 layout (1405H print)\t",
+    "language": null,
+    "granularity": "Page by Page",
+    "formats": ["sqlite", "docx"],
+    "toParam": "kfgqpc-v1-layout-1405h-print",
+    "status": "stable"
+  },
+  {
+    "id": 10,
+    "type": "mushaf-layout",
+    "name": "KFGQPC V2 layout (1421H print)",
+    "language": null,
+    "granularity": "Page by Page",
+    "formats": ["sqlite", "docx"],
+    "toParam": "kfgqpc-v2-layout-1421h-print",
+    "status": "stable"
+  },
+  {
+    "id": 19,
+    "type": "mushaf-layout",
+    "name": "KFGQPC V4 layout (1441H print)\t",
+    "language": null,
+    "granularity": "Page by Page",
+    "formats": ["sqlite", "docx"],
+    "toParam": "kfgqpc-v4-layout-1441h-print",
+    "status": "stable"
+  },
+  {
+    "id": 569,
+    "type": "mushaf-layout",
+    "name": "Ligature Basd SVG Mushaf",
+    "language": null,
+    "granularity": "Page by Page",
+    "formats": ["other"],
+    "toParam": "ligature-basd-svg-mushaf",
+    "status": "stable"
+  },
+  {
+    "id": 570,
+    "type": "mushaf-layout",
+    "name": "Mushaf Qatar",
+    "language": null,
+    "granularity": "Page by Page",
+    "formats": ["sqlite", "docx"],
+    "toParam": "mushaf-qatar",
+    "status": "stable"
+  },
+  {
+    "id": 73,
+    "type": "mutashabihat",
+    "name": "Mutashabihat ul Quran",
+    "language": null,
+    "granularity": "Phrase",
+    "formats": ["json"],
+    "toParam": "mutashabihat-ul-quran",
+    "status": "stable"
+  },
+  {
+    "id": 69,
+    "type": "quran-metadata",
+    "name": "Ayah",
+    "language": null,
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "ayah",
+    "status": "stable"
+  },
+  {
+    "id": 67,
+    "type": "quran-metadata",
+    "name": "Hizb",
+    "language": null,
+    "granularity": "Hizb info",
+    "formats": ["json", "sqlite"],
+    "toParam": "hizb",
+    "status": "stable"
+  },
+  {
+    "id": 68,
+    "type": "quran-metadata",
+    "name": "Juz",
+    "language": null,
+    "granularity": "Juz info",
+    "formats": ["json", "sqlite"],
+    "toParam": "juz",
+    "status": "stable"
+  },
+  {
+    "id": 66,
+    "type": "quran-metadata",
+    "name": "Manzil",
+    "language": null,
+    "granularity": "Manzil info",
+    "formats": ["json", "sqlite"],
+    "toParam": "manzil",
+    "status": "stable"
+  },
+  {
+    "id": 63,
+    "type": "quran-metadata",
+    "name": "Rub",
+    "language": null,
+    "granularity": "Rub info",
+    "formats": ["json", "sqlite"],
+    "toParam": "rub",
+    "status": "stable"
+  },
+  {
+    "id": 65,
+    "type": "quran-metadata",
+    "name": "Ruku",
+    "language": null,
+    "granularity": "Ruku info",
+    "formats": ["json", "sqlite"],
+    "toParam": "ruku",
+    "status": "stable"
+  },
+  {
+    "id": 64,
+    "type": "quran-metadata",
+    "name": "Sajda",
+    "language": null,
+    "granularity": "Sajda info",
+    "formats": ["json", "sqlite"],
+    "toParam": "sajda",
+    "status": "stable"
+  },
+  {
+    "id": 70,
+    "type": "quran-metadata",
+    "name": "Surah names",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "surah-names",
+    "status": "stable"
+  },
+  {
+    "id": 49,
+    "type": "quran-script",
+    "name": "Black Images - Word by Word",
+    "language": null,
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "black-images-word-by-word",
+    "status": "stable"
+  },
+  {
+    "id": 566,
+    "type": "quran-script",
+    "name": "Digital Khatt Indopak Script - Ayah by Ayah",
+    "language": null,
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "digital-khatt-indopak-script-ayah-by-ayah",
+    "status": "stable"
+  },
+  {
+    "id": 565,
+    "type": "quran-script",
+    "name": "Digital Khatt Indopak Script - Word by Word",
+    "language": null,
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "digital-khatt-indopak-script-word-by-word",
+    "status": "stable"
+  },
+  {
+    "id": 85,
+    "type": "quran-script",
+    "name": "Digital Khatt v2 script - Ayah by ayah",
+    "language": null,
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "digital-khatt-v2-script-ayah-by-ayah",
+    "status": "stable"
+  },
+  {
+    "id": 48,
+    "type": "quran-script",
+    "name": "Digital Khatt  V2 script - Word by word",
+    "language": null,
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "digital-khatt-v2-script-word-by-word",
+    "status": "stable"
+  },
+  {
+    "id": 83,
+    "type": "quran-script",
+    "name": "Imlaei Script - Ayah by ayah",
+    "language": null,
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "imlaei-script-ayah-by-ayah",
+    "status": "stable"
+  },
+  {
+    "id": 54,
+    "type": "quran-script",
+    "name": "Imlaei script - Word by Word",
+    "language": null,
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "imlaei-script-word-by-word",
+    "status": "stable"
+  },
+  {
+    "id": 60,
+    "type": "quran-script",
+    "name": "Imlaei simple",
+    "language": null,
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "imlaei-simple",
+    "status": "stable"
+  },
+  {
+    "id": 84,
+    "type": "quran-script",
+    "name": "Imlaei simple - Ayah by ayah",
+    "language": null,
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "imlaei-simple-ayah-by-ayah",
+    "status": "stable"
+  },
+  {
+    "id": 90,
+    "type": "quran-script",
+    "name": "Indopak (Ayah by Ayah)",
+    "language": null,
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "indopak-ayah-by-ayah",
+    "status": "stable"
+  },
+  {
+    "id": 89,
+    "type": "quran-script",
+    "name": "Indopak Nastaleeq script - Ayah by Ayah",
+    "language": null,
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "indopak-nastaleeq-script-ayah-by-ayah",
+    "status": "stable"
+  },
+  {
+    "id": 59,
+    "type": "quran-script",
+    "name": "Indopak Nastaleeq script - Word by Word",
+    "language": null,
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "indopak-nastaleeq-script-word-by-word",
+    "status": "stable"
+  },
+  {
+    "id": 55,
+    "type": "quran-script",
+    "name": "Indopak (Word by word)",
+    "language": null,
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "indopak-word-by-word",
+    "status": "stable"
+  },
+  {
+    "id": 312,
+    "type": "quran-script",
+    "name": "KFGQPC Hafs script - Word by word",
+    "language": null,
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "kfgqpc-hafs-script-word-by-word",
+    "status": "stable"
+  },
+  {
+    "id": 86,
+    "type": "quran-script",
+    "name": "QPC Hafs script - Ayah by Ayah",
+    "language": null,
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "qpc-hafs-script-ayah-by-ayah",
+    "status": "stable"
+  },
+  {
+    "id": 58,
+    "type": "quran-script",
+    "name": "QPC Hafs Script - With Tajweed",
+    "language": null,
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "qpc-hafs-script-with-tajweed",
+    "status": "stable"
+  },
+  {
+    "id": 87,
+    "type": "quran-script",
+    "name": "QPC Hafs Tajweed",
+    "language": null,
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "qpc-hafs-tajweed",
+    "status": "stable"
+  },
+  {
+    "id": 52,
+    "type": "quran-script",
+    "name": "QPC Nastaleeq script - Word by Word",
+    "language": null,
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "qpc-nastaleeq-script-word-by-word",
+    "status": "stable"
+  },
+  {
+    "id": 81,
+    "type": "quran-script",
+    "name": "QPC V1 Glyph codes - Ayah by Ayah",
+    "language": null,
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "qpc-v1-glyph-codes-ayah-by-ayah",
+    "status": "stable"
+  },
+  {
+    "id": 57,
+    "type": "quran-script",
+    "name": "QPC V1 Glyphs - Word by Word",
+    "language": null,
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "qpc-v1-glyphs-word-by-word",
+    "status": "stable"
+  },
+  {
+    "id": 61,
+    "type": "quran-script",
+    "name": "QPC V2 Glyph - Word by Word",
+    "language": null,
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "qpc-v2-glyph-word-by-word",
+    "status": "stable"
+  },
+  {
+    "id": 80,
+    "type": "quran-script",
+    "name": "QPC V2 Glyphs - Ayah by Ayah",
+    "language": null,
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "qpc-v2-glyphs-ayah-by-ayah",
+    "status": "stable"
+  },
+  {
+    "id": 581,
+    "type": "quran-script",
+    "name": "Quran Script(Warsh) - Ayah by Ayah",
+    "language": "Arabic",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "qpc-warsh-script-ayah",
+    "status": "stable"
+  },
+  {
+    "id": 582,
+    "type": "quran-script",
+    "name": "Quran Script(Warsh) - Word by Word",
+    "language": "Arabic",
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "qpc-warsh-script-wbw",
+    "status": "stable"
+  },
+  {
+    "id": 88,
+    "type": "quran-script",
+    "name": "Uthmani (Ayah by Ayah)",
+    "language": null,
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "uthmani-ayah-by-ayah",
+    "status": "stable"
+  },
+  {
+    "id": 82,
+    "type": "quran-script",
+    "name": "Uthmani simple (Ayah by Ayah)",
+    "language": null,
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "uthmani-simple-ayah-by-ayah",
+    "status": "stable"
+  },
+  {
+    "id": 53,
+    "type": "quran-script",
+    "name": "Uthmani simple (Word by word)",
+    "language": null,
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "uthmani-simple-word-by-word",
+    "status": "stable"
+  },
+  {
+    "id": 56,
+    "type": "quran-script",
+    "name": "Uthmani (Word by word)",
+    "language": null,
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "uthmani-word-by-word",
+    "status": "stable"
+  },
+  {
+    "id": 47,
+    "type": "quran-script",
+    "name": "V4 Glyphs(With Tajweed) - Word by word",
+    "language": null,
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "v4-glyphs-with-tajweed-word-by-word",
+    "status": "stable"
+  },
+  {
+    "id": 50,
+    "type": "quran-script",
+    "name": "Tajweed Images(Old)",
+    "language": null,
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "tajweed-images-old",
+    "status": "legacy"
+  },
+  {
+    "id": 377,
+    "type": "recitation",
+    "name": "Abdallah Abdal",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdallah-abdal",
+    "status": "stable"
+  },
+  {
+    "id": 114,
+    "type": "recitation",
+    "name": "Abdul Basit Abdul Samad (Mujawwad, Ayah by Ayah)",
+    "language": "Arabic",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdul-basit-abdul-samad-mujawwad-ayah-by-ayah",
+    "status": "stable"
+  },
+  {
+    "id": 406,
+    "type": "recitation",
+    "name": "Abdul Basit Abdul Samad (Mujawwad, Surah by Surah)",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdul-basit-mujawwad-recitation",
+    "status": "stable"
+  },
+  {
+    "id": 115,
+    "type": "recitation",
+    "name": "Abdul Basit Abdul Samad (Murattal, Ayah by Ayah)",
+    "language": "Arabic",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdul-basit-abdul-samad-murattal-ayah-by-ayah",
+    "status": "stable"
+  },
+  {
+    "id": 408,
+    "type": "recitation",
+    "name": "Abdul Basit Abdul Samad (Murattal, Surah by Surah)",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdul-basit-abdul-samad-murattal-surah-by-surah",
+    "status": "stable"
+  },
+  {
+    "id": 359,
+    "type": "recitation",
+    "name": "Abdul-Mun'im Abdul-Mubdi'",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdul-mun-im-abdul-mubdi",
+    "status": "stable"
+  },
+  {
+    "id": 116,
+    "type": "recitation",
+    "name": "Abdul Rahman Al-Sudais",
+    "language": "Arabic",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdul-rahman-al-sudais",
+    "status": "stable"
+  },
+  {
+    "id": 326,
+    "type": "recitation",
+    "name": "AbdulBaset AbdulSamad with Ibrahim Walk [Saheeh Intl Translation]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdulbaset-abdulsamad-with-ibrahim-walk-saheeh-intl-translation",
+    "status": "stable"
+  },
+  {
+    "id": 323,
+    "type": "recitation",
+    "name": "AbdulBaset AbdulSamad with Naeem Sultan [Pickthall Translation]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdulbaset-abdulsamad-with-naeem-sultan-pickthall-translation",
+    "status": "stable"
+  },
+  {
+    "id": 357,
+    "type": "recitation",
+    "name": "AbdulKareem Al Hazmi",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdulkareem-al-hazmi",
+    "status": "stable"
+  },
+  {
+    "id": 338,
+    "type": "recitation",
+    "name": "Abdullah Ali Jabir",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdullah-ali-jabir",
+    "status": "stable"
+  },
+  {
+    "id": 404,
+    "type": "recitation",
+    "name": "Abdullah Ali Jabir (2)",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdullah-ali-jabir-2",
+    "status": "stable"
+  },
+  {
+    "id": 385,
+    "type": "recitation",
+    "name": "Abdullah Ali Jabir [Taraweeh]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdullah-ali-jabir-taraweeh",
+    "status": "stable"
+  },
+  {
+    "id": 415,
+    "type": "recitation",
+    "name": "Abdullah Awad al-Juhani",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdullah-awad-al-juhani",
+    "status": "stable"
+  },
+  {
+    "id": 416,
+    "type": "recitation",
+    "name": "Abdullah Basfar",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdullah-basfar",
+    "status": "stable"
+  },
+  {
+    "id": 331,
+    "type": "recitation",
+    "name": "Abdullah Basfar with Ibrahim Walk [Saheeh Intl Translation]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdullah-basfar-with-ibrahim-walk-saheeh-intl-translation",
+    "status": "stable"
+  },
+  {
+    "id": 340,
+    "type": "recitation",
+    "name": "Abdullah Khayat",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdullah-khayat",
+    "status": "stable"
+  },
+  {
+    "id": 409,
+    "type": "recitation",
+    "name": "Abdullah Matroud",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdullah-matroud",
+    "status": "stable"
+  },
+  {
+    "id": 410,
+    "type": "recitation",
+    "name": "AbdulWadood Haneef",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdulwadood-haneef",
+    "status": "stable"
+  },
+  {
+    "id": 413,
+    "type": "recitation",
+    "name": "AbdulWadud Haneef",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdulwadud-haneef",
+    "status": "stable"
+  },
+  {
+    "id": 407,
+    "type": "recitation",
+    "name": "Abdur-Rahman as-Sudais",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdur-rahman-as-sudais",
+    "status": "stable"
+  },
+  {
+    "id": 102,
+    "type": "recitation",
+    "name": "Abdur-Rahman as-Sudais Recitation",
+    "language": "Arabic",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdur-rahman-as-sudais-recitation",
+    "status": "stable"
+  },
+  {
+    "id": 360,
+    "type": "recitation",
+    "name": "Abdur-Rashid Sufi [Abi al-Haarith an al-Kasaa'ee]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdur-rashid-sufi-abi-al-haarith-an-al-kasaa-ee",
+    "status": "stable"
+  },
+  {
+    "id": 363,
+    "type": "recitation",
+    "name": "Abdur-Rashid Sufi [ad-Doori an Abi Amr]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdur-rashid-sufi-ad-doori-an-abi-amr",
+    "status": "stable"
+  },
+  {
+    "id": 74,
+    "type": "similar-ayah",
+    "name": "Similar Ayah",
+    "language": null,
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "similar-ayah",
+    "status": "stable"
+  },
+  {
+    "id": 3,
+    "type": "surah-info",
+    "name": "Surah Info - English",
+    "language": "English",
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite", "csv"],
+    "toParam": "surah-info-english",
+    "status": "stable"
+  },
+  {
+    "id": 507,
+    "type": "tafsir",
+    "name": "Abu Bakr Jabir Al-Jazairi",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "abu-bakr-jabir-al-jazairi",
+    "status": "stable"
+  },
+  {
+    "id": 525,
+    "type": "tafsir",
+    "name": "Adwa' Al-Bayan",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "adwa-al-bayan",
+    "status": "stable"
+  },
+  {
+    "id": 526,
+    "type": "tafsir",
+    "name": "Al-Bahr Al-Muhit",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "al-bahr-al-muhit",
+    "status": "stable"
+  },
+  {
+    "id": 511,
+    "type": "tafsir",
+    "name": "Al-Basit",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "al-basit",
+    "status": "stable"
+  },
+  {
+    "id": 505,
+    "type": "tafsir",
+    "name": "Al Dur Al Masun Lil Samin Al Halabi",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "al-dur-al-masun-lil-samin-al-halabi",
+    "status": "stable"
+  },
+  {
+    "id": 493,
+    "type": "tafsir",
+    "name": "Al-Durr Al-Manthur",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "al-durr-al-manthur",
+    "status": "stable"
+  },
+  {
+    "id": 520,
+    "type": "tafsir",
+    "name": "Al Jadwal fi I'rab Al Quran",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "al-jadwal-fi-i-rab-al-quran",
+    "status": "stable"
+  },
+  {
+    "id": 510,
+    "type": "tafsir",
+    "name": "Al-Kashshaf Al-Zamakhshari",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "al-kashshaf-al-zamakhshari",
+    "status": "stable"
+  },
+  {
+    "id": 516,
+    "type": "tafsir",
+    "name": "Al Lubab fi Ulum Al Kitab",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "al-lubab-fi-ulum-al-kitab",
+    "status": "stable"
+  },
+  {
+    "id": 509,
+    "type": "tafsir",
+    "name": "Al-Muharrar Al-Wajiz Ibn Atiyyah",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "al-muharrar-al-wajiz-ibn-atiyyah",
+    "status": "stable"
+  },
+  {
+    "id": 519,
+    "type": "tafsir",
+    "name": "Al-Muyassar fi Al-Gharib",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "al-muyassar-fi-al-gharib",
+    "status": "stable"
+  },
+  {
+    "id": 522,
+    "type": "tafsir",
+    "name": "Al Nashr li Ibn Al Jazari",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "al-nashr-li-ibn-al-jazari",
+    "status": "stable"
+  },
+  {
+    "id": 521,
+    "type": "tafsir",
+    "name": "Al Qira'at Al Mawsoo'ah Al Qur'aniyyah",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "al-qira-at-al-mawsoo-ah-al-qur-aniyyah",
+    "status": "stable"
+  },
+  {
+    "id": 489,
+    "type": "tafsir",
+    "name": "Al-Wajiz Wahidi",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "al-wajiz-wahidi",
+    "status": "stable"
+  },
+  {
+    "id": 515,
+    "type": "tafsir",
+    "name": "Alrab Al-Quran li-Da'as",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "alrab-al-quran-li-da-as",
+    "status": "stable"
+  },
+  {
+    "id": 251,
+    "type": "tafsir",
+    "name": "Arabic Al-Mukhtasar in interpreting the Noble Quran",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "arabic-al-mukhtasar-in-interpreting-the-noble-quran",
+    "status": "stable"
+  },
+  {
+    "id": 250,
+    "type": "tafsir",
+    "name": "Asseraj fi Bayan Gharib AlQuran",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "asseraj-fi-bayan-gharib-alquran",
+    "status": "stable"
+  },
+  {
+    "id": 563,
+    "type": "tafsir",
+    "name": "Ayah Dependency Graphs",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "ayah-dependency-graphs",
+    "status": "stable"
+  },
+  {
+    "id": 266,
+    "type": "tafsir",
+    "name": "English Al-Mukhtasar",
+    "language": "English",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "english-al-mukhtasar",
+    "status": "stable"
+  },
+  {
+    "id": 278,
+    "type": "translation",
+    "name": "A. J. Arberry",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "a-j-arberry",
+    "status": "stable"
+  },
+  {
+    "id": 154,
+    "type": "translation",
+    "name": "Abdul Haleem",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdul-haleem",
+    "status": "stable"
+  },
+  {
+    "id": 276,
+    "type": "translation",
+    "name": "Abdul Majid Daryabadi",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdul-majid-daryabadi",
+    "status": "stable"
+  },
+  {
+    "id": 124,
+    "type": "translation",
+    "name": "Abdullah Yusuf Ali",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdullah-yusuf-ali",
+    "status": "stable"
+  },
+  {
+    "id": 470,
+    "type": "transliteration",
+    "name": "English Transliteration(RTF markup)",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "en-transliteration-rtf-markup",
+    "status": "stable"
+  },
+  {
+    "id": 478,
+    "type": "transliteration",
+    "name": "English Transliteration(RTF Updated)",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "english-transliteration-rtf-updated",
+    "status": "stable"
+  },
+  {
+    "id": 469,
+    "type": "transliteration",
+    "name": "English Transliteration(Tajweed)",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "english-transliteration-tajweed",
+    "status": "stable"
+  },
+  {
+    "id": 71,
+    "type": "transliteration",
+    "name": "English wbw transliteration",
+    "language": "English",
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "english-wbw-transliteration",
+    "status": "stable"
+  },
+  {
+    "id": 477,
+    "type": "transliteration",
+    "name": "Syllables Transliteration",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "syllables-transliteration",
+    "status": "stable"
+  },
+  {
+    "id": 475,
+    "type": "transliteration",
+    "name": "Syllables Transliteration 2",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "syllables-transliteration-2",
+    "status": "stable"
+  },
+  {
+    "id": 72,
+    "type": "transliteration",
+    "name": "Transliteration",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "transliteration",
+    "status": "stable"
+  },
+  {
+    "id": 476,
+    "type": "transliteration",
+    "name": "Syllables Transliteration(Old)",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "syllables-transliteration-old",
+    "status": "superseded"
+  },
+  {
+    "id": 364,
+    "type": "recitation",
+    "name": "Abdur-Rashid Sufi [Shu'bah an Asim]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdur-rashid-sufi-shu-bah-an-asim",
+    "status": "stable"
+  },
+  {
+    "id": 328,
+    "type": "recitation",
+    "name": "Abdur-Rashid Sufi [Soosi]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdur-rashid-sufi-soosi",
+    "status": "stable"
+  },
+  {
+    "id": 378,
+    "type": "recitation",
+    "name": "Abdur-Rashid Sufi [Soosi, 2020]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdur-rashid-sufi-soosi-2020",
+    "status": "stable"
+  },
+  {
+    "id": 337,
+    "type": "recitation",
+    "name": "Abdur-Razaq bin Abtan al-Dulaimi [Mujawwad]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abdur-razaq-bin-abtan-al-dulaimi-mujawwad",
+    "status": "stable"
+  },
+  {
+    "id": 117,
+    "type": "recitation",
+    "name": "Abu Bakr al-Shatri (Ayah by Ayah)",
+    "language": "Arabic",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abu-bakr-al-shatri-ayah-by-ayah",
+    "status": "stable"
+  },
+  {
+    "id": 315,
+    "type": "recitation",
+    "name": "Abu Bakr al-Shatri (Surah by Surah)",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abu-bakr-al-shatri-surah-by-surah",
+    "status": "stable"
+  },
+  {
+    "id": 366,
+    "type": "recitation",
+    "name": "Abu Bakr al-Shatri [Taraweeh]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "abu-bakr-al-shatri-taraweeh",
+    "status": "stable"
+  },
+  {
+    "id": 343,
+    "type": "recitation",
+    "name": "Adel Kalbani",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "adel-kalbani",
+    "status": "stable"
+  },
+  {
+    "id": 379,
+    "type": "recitation",
+    "name": "Adel Kalbani (2)",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "adel-kalbani-2",
+    "status": "stable"
+  },
+  {
+    "id": 471,
+    "type": "recitation",
+    "name": "Ahmad Alnufais ayah recitation",
+    "language": "Arabic",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "ahmad-alnufais-ayah-recitation",
+    "status": "stable"
+  },
+  {
+    "id": 461,
+    "type": "recitation",
+    "name": "Ahmad Alnufais Recitation ",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "ahmad-alnufais-gapless",
+    "status": "stable"
+  },
+  {
+    "id": 341,
+    "type": "recitation",
+    "name": "Ahmad Nauina",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "ahmad-nauina",
+    "status": "stable"
+  },
+  {
+    "id": 370,
+    "type": "recitation",
+    "name": "Akram Al-Alaqmi",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "akram-al-alaqmi",
+    "status": "stable"
+  },
+  {
+    "id": 325,
+    "type": "recitation",
+    "name": "Al-Hussayni Al-'Azazy (with Children)",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "al-hussayni-al-azazy-with-children",
+    "status": "stable"
+  },
+  {
+    "id": 418,
+    "type": "recitation",
+    "name": "Ali Abdur-Rahman al-Huthaify",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "ali-abdur-rahman-al-huthaify",
+    "status": "stable"
+  },
+  {
+    "id": 365,
+    "type": "recitation",
+    "name": "Ali al-Huthaify [Qaloon]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "ali-al-huthaify-qaloon",
+    "status": "stable"
+  },
+  {
+    "id": 371,
+    "type": "recitation",
+    "name": "Ali Hajjaj Alsouasi",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "ali-hajjaj-alsouasi",
+    "status": "stable"
+  },
+  {
+    "id": 376,
+    "type": "recitation",
+    "name": "Asim Abdul Aleem",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "asim-abdul-aleem",
+    "status": "stable"
+  },
+  {
+    "id": 321,
+    "type": "recitation",
+    "name": "Aziz Alili",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "aziz-alili",
+    "status": "stable"
+  },
+  {
+    "id": 388,
+    "type": "recitation",
+    "name": "Bandar Baleela",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "bandar-baleela",
+    "status": "stable"
+  },
+  {
+    "id": 336,
+    "type": "recitation",
+    "name": "Fares Abbad",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "fares-abbad",
+    "status": "stable"
+  },
+  {
+    "id": 375,
+    "type": "recitation",
+    "name": "Fatih Seferagic",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "fatih-seferagic",
+    "status": "stable"
+  },
+  {
+    "id": 421,
+    "type": "recitation",
+    "name": "Hady Toure",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "hady-toure",
+    "status": "stable"
+  },
+  {
+    "id": 330,
+    "type": "recitation",
+    "name": "Hamad Sinan",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "hamad-sinan",
+    "status": "stable"
+  },
+  {
+    "id": 333,
+    "type": "recitation",
+    "name": "Hani ar-Rifai",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "hani-ar-rifai",
+    "status": "stable"
+  },
+  {
+    "id": 104,
+    "type": "recitation",
+    "name": "Hani ar-Rifai Recitation",
+    "language": "Arabic",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "hani-ar-rifai-recitation",
+    "status": "stable"
+  },
+  {
+    "id": 380,
+    "type": "recitation",
+    "name": "Hatem Farid - Taraweeh 1430",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "hatem-farid-taraweeh-1430",
+    "status": "stable"
+  },
+  {
+    "id": 345,
+    "type": "recitation",
+    "name": "Hatem Farid - Taraweeh 1431",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "hatem-farid-taraweeh-1431",
+    "status": "stable"
+  },
+  {
+    "id": 344,
+    "type": "recitation",
+    "name": "Hatem Farid - Taraweeh 1432",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "hatem-farid-taraweeh-1432",
+    "status": "stable"
+  },
+  {
+    "id": 355,
+    "type": "recitation",
+    "name": "Ibrahim Al Akhdar",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "ibrahim-al-akhdar",
+    "status": "stable"
+  },
+  {
+    "id": 350,
+    "type": "recitation",
+    "name": "Imad Zuhair Hafez",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "imad-zuhair-hafez",
+    "status": "stable"
+  },
+  {
+    "id": 420,
+    "type": "recitation",
+    "name": "Khalid Al-Jalil",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "khalid-al-jalil",
+    "status": "stable"
+  },
+  {
+    "id": 530,
+    "type": "recitation",
+    "name": "Khalid al-Qahtani",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "khalid-al-qahtani",
+    "status": "stable"
+  },
+  {
+    "id": 109,
+    "type": "recitation",
+    "name": "Khalifa Al Tunaiji",
+    "language": "Arabic",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "khalifa-al-tunaiji",
+    "status": "stable"
+  },
+  {
+    "id": 389,
+    "type": "recitation",
+    "name": "Khalifah Taniji",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "khalifah-taniji",
+    "status": "stable"
+  },
+  {
+    "id": 322,
+    "type": "recitation",
+    "name": "Madinah Taraweeh 1423",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "madinah-taraweeh-1423",
+    "status": "stable"
+  },
+  {
+    "id": 352,
+    "type": "recitation",
+    "name": "Madinah Taraweeh 1429",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "madinah-taraweeh-1429",
+    "status": "stable"
+  },
+  {
+    "id": 353,
+    "type": "recitation",
+    "name": "Madinah Taraweeh 1430",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "madinah-taraweeh-1430",
+    "status": "stable"
+  },
+  {
+    "id": 354,
+    "type": "recitation",
+    "name": "Madinah Taraweeh 1432",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "madinah-taraweeh-1432",
+    "status": "stable"
+  },
+  {
+    "id": 382,
+    "type": "recitation",
+    "name": "Madinah Taraweeh 1434",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "madinah-taraweeh-1434",
+    "status": "stable"
+  },
+  {
+    "id": 369,
+    "type": "recitation",
+    "name": "Madinah Taraweeh 1435",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "madinah-taraweeh-1435",
+    "status": "stable"
+  },
+  {
+    "id": 386,
+    "type": "recitation",
+    "name": "Madinah Taraweeh 1436",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "madinah-taraweeh-1436",
+    "status": "stable"
+  },
+  {
+    "id": 387,
+    "type": "recitation",
+    "name": "Madinah Taraweeh 1437",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "madinah-taraweeh-1437",
+    "status": "stable"
+  },
+  {
+    "id": 390,
+    "type": "recitation",
+    "name": "Madinah Taraweeh 1439",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "madinah-taraweeh-1439",
+    "status": "stable"
+  },
+  {
+    "id": 391,
+    "type": "recitation",
+    "name": "Madinah Taraweeh 1440",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "madinah-taraweeh-1440",
+    "status": "stable"
+  },
+  {
+    "id": 392,
+    "type": "recitation",
+    "name": "Madinah Taraweeh 1441",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "madinah-taraweeh-1441",
+    "status": "stable"
+  },
+  {
+    "id": 393,
+    "type": "recitation",
+    "name": "Madinah Taraweeh 1442",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "madinah-taraweeh-1442",
+    "status": "stable"
+  },
+  {
+    "id": 113,
+    "type": "recitation",
+    "name": "Maher Al-Mu'aiqly",
+    "language": "Arabic",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "maher-al-mu-aiqly",
+    "status": "stable"
+  },
+  {
+    "id": 405,
+    "type": "recitation",
+    "name": "Maher al-Muaiqly",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "maher-al-muaiqly",
+    "status": "stable"
+  },
+  {
+    "id": 562,
+    "type": "recitation",
+    "name": "Maher al-Muaiqly (Murattal)",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "maher-al-muaiqly-murattal",
+    "status": "stable"
+  },
+  {
+    "id": 372,
+    "type": "recitation",
+    "name": "Mahmood Ali Al-Bana",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mahmood-ali-al-bana",
+    "status": "stable"
+  },
+  {
+    "id": 368,
+    "type": "recitation",
+    "name": "Mahmoud Khaleel Al-Husary (Ijazah)",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mahmoud-khaleel-al-husary-ijazah",
+    "status": "stable"
+  },
+  {
+    "id": 381,
+    "type": "recitation",
+    "name": "Mahmoud Khaleel Al-Husary (Muallam)",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mahmoud-khaleel-al-husary-muallam",
+    "status": "stable"
+  },
+  {
+    "id": 316,
+    "type": "recitation",
+    "name": "Mahmoud Khaleel Al-Husary (Murattal)",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mahmoud-khaleel-al-husary-murattal",
+    "status": "stable"
+  },
+  {
+    "id": 332,
+    "type": "recitation",
+    "name": "Mahmoud Khaleel Al-Husary (with Children)",
+    "language": "Arabic",
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mahmoud-khaleel-al-husary-with-children",
+    "status": "stable"
+  },
+  {
+    "id": 110,
+    "type": "recitation",
+    "name": "Mahmoud Khalil Al-Husary (Muallim)",
+    "language": "Arabic",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mahmoud-khalil-al-husary-muallim",
+    "status": "stable"
+  },
+  {
+    "id": 334,
+    "type": "recitation",
+    "name": "Mahmoud Khalil Al-Husary - Muallim",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mahmoud-khalil-al-husary-muallim-recitation",
+    "status": "stable"
+  },
+  {
+    "id": 111,
+    "type": "recitation",
+    "name": "Mahmoud Khalil Al-Husary (Mujawwad)",
+    "language": "Arabic",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mahmoud-khalil-al-husary-mujawwad",
+    "status": "stable"
+  },
+  {
+    "id": 567,
+    "type": "recitation",
+    "name": "Mahmoud Khalil Al-Husary Mujawwad",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mahmoud-khalil-al-husary-mujawwad-recitation",
+    "status": "stable"
+  },
+  {
+    "id": 112,
+    "type": "recitation",
+    "name": "Mahmoud Khalil Al-Husary (Murattal)",
+    "language": "Arabic",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mahmoud-khalil-al-husary-murattal",
+    "status": "stable"
+  },
+  {
+    "id": 367,
+    "type": "recitation",
+    "name": "Makkah Taraweeh 1434",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "makkah-taraweeh-1434",
+    "status": "stable"
+  },
+  {
+    "id": 374,
+    "type": "recitation",
+    "name": "Makkah Taraweeh 1437",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "makkah-taraweeh-1437",
+    "status": "stable"
+  },
+  {
+    "id": 394,
+    "type": "recitation",
+    "name": "Makkah Taraweeh 1438",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "makkah-taraweeh-1438",
+    "status": "stable"
+  },
+  {
+    "id": 397,
+    "type": "recitation",
+    "name": "Makkah Taraweeh 1439",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "makkah-taraweeh-1439",
+    "status": "stable"
+  },
+  {
+    "id": 398,
+    "type": "recitation",
+    "name": "Makkah Taraweeh 1440",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "makkah-taraweeh-1440",
+    "status": "stable"
+  },
+  {
+    "id": 399,
+    "type": "recitation",
+    "name": "Makkah Taraweeh 1441",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "makkah-taraweeh-1441",
+    "status": "stable"
+  },
+  {
+    "id": 400,
+    "type": "recitation",
+    "name": "Makkah Taraweeh 1442",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "makkah-taraweeh-1442",
+    "status": "stable"
+  },
+  {
+    "id": 572,
+    "type": "recitation",
+    "name": "Mansour al Salimi",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mansour-al-salimi",
+    "status": "stable"
+  },
+  {
+    "id": 327,
+    "type": "recitation",
+    "name": "Mishari ibn Rashid al-`Afasy with Ibrahim Walk [Saheeh Intl Translation]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mishari-ibn-rashid-al-afasy-with-ibrahim-walk-saheeh-intl-translation",
+    "status": "stable"
+  },
+  {
+    "id": 118,
+    "type": "recitation",
+    "name": "Mishari Rashid al-`Afasy (Ayah by Ayah)",
+    "language": "Arabic",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mishari-rashid-al-afasy-ayah-by-ayah",
+    "status": "stable"
+  },
+  {
+    "id": 414,
+    "type": "recitation",
+    "name": "Mishari Rashid al-`Afasy Streaming",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mishari-rashid-al-afasy-streaming",
+    "status": "stable"
+  },
+  {
+    "id": 411,
+    "type": "recitation",
+    "name": "Mishari Rashid al-`Afasy (Surah by Surah)",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mishari-al-afasy-murattal-recitation",
+    "status": "stable"
+  },
+  {
+    "id": 106,
+    "type": "recitation",
+    "name": "Mohamed al-Tablawi Recitation",
+    "language": "Arabic",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mohamed-al-tablawi-recitation",
+    "status": "stable"
+  },
+  {
+    "id": 348,
+    "type": "recitation",
+    "name": "Mohammad Al-Tablawi",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mohammad-al-tablawi",
+    "status": "stable"
+  },
+  {
+    "id": 349,
+    "type": "recitation",
+    "name": "Mohammad Ismaeel Al-Muqaddim",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mohammad-ismaeel-al-muqaddim",
+    "status": "stable"
+  },
+  {
+    "id": 346,
+    "type": "recitation",
+    "name": "Mostafa Ismaeel",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mostafa-ismaeel",
+    "status": "stable"
+  },
+  {
+    "id": 339,
+    "type": "recitation",
+    "name": "Muhammad Abdul-Kareem",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "muhammad-abdul-kareem",
+    "status": "stable"
+  },
+  {
+    "id": 383,
+    "type": "recitation",
+    "name": "Muhammad Ayyoob",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "muhammad-ayyoob",
+    "status": "stable"
+  },
+  {
+    "id": 358,
+    "type": "recitation",
+    "name": "Muhammad Ayyoob [Taraweeh]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "muhammad-ayyoob-taraweeh",
+    "status": "stable"
+  },
+  {
+    "id": 318,
+    "type": "recitation",
+    "name": "Muhammad Ayyub with Mikaal Waters [Muhsin Khan Translation]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "muhammad-ayyub-with-mikaal-waters-muhsin-khan-translation",
+    "status": "stable"
+  },
+  {
+    "id": 342,
+    "type": "recitation",
+    "name": "Muhammad Hassan",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "muhammad-hassan",
+    "status": "stable"
+  },
+  {
+    "id": 419,
+    "type": "recitation",
+    "name": "Muhammad Jibreel",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "muhammad-jibreel",
+    "status": "stable"
+  },
+  {
+    "id": 395,
+    "type": "recitation",
+    "name": "Muhammad Siddiq al-Minshawi (Mujawwad, Surah by Surah)",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "muhammad-siddiq-al-minshawi-mujawwad-surah-by-surah",
+    "status": "stable"
+  },
+  {
+    "id": 108,
+    "type": "recitation",
+    "name": "Muhammad Siddiq Al-Minshawi (Murattal, Ayah by Ayah)",
+    "language": "Arabic",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "muhammad-siddiq-al-minshawi-murattal-ayah-by-ayah",
+    "status": "stable"
+  },
+  {
+    "id": 396,
+    "type": "recitation",
+    "name": "Muhammad Siddiq al-Minshawi (Murattal, Surah by Surah)",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "muhammad-siddiq-al-minshawi-murattal-surah-by-surah",
+    "status": "stable"
+  },
+  {
+    "id": 314,
+    "type": "recitation",
+    "name": "Muhammad Siddiq al-Minshawi(with kids)",
+    "language": "Arabic",
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "muhammad-siddiq-al-minshawi-with-kids",
+    "status": "stable"
+  },
+  {
+    "id": 347,
+    "type": "recitation",
+    "name": "Muhammad Sulaiman Patel",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "muhammad-sulaiman-patel",
+    "status": "stable"
+  },
+  {
+    "id": 417,
+    "type": "recitation",
+    "name": "Nabil ar-Rifai",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "nabil-ar-rifai",
+    "status": "stable"
+  },
+  {
+    "id": 356,
+    "type": "recitation",
+    "name": "Nasser Al Qatami",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "nasser-al-qatami",
+    "status": "stable"
+  },
+  {
+    "id": 401,
+    "type": "recitation",
+    "name": "Noreen Siddiq [ad-Doori an Abi Amr]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "noreen-siddiq-ad-doori-an-abi-amr",
+    "status": "stable"
+  },
+  {
+    "id": 317,
+    "type": "recitation",
+    "name": "Sa`ud ash-Shuraym",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "sa-ud-ash-shuraym",
+    "status": "stable"
+  },
+  {
+    "id": 402,
+    "type": "recitation",
+    "name": "Sa`ud ash-Shuraym [older recitation]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "sa-ud-ash-shuraym-older-recitation",
+    "status": "stable"
+  },
+  {
+    "id": 119,
+    "type": "recitation",
+    "name": "Saad al Ghamdi",
+    "language": "Arabic",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "saad-al-ghamdi",
+    "status": "stable"
+  },
+  {
+    "id": 335,
+    "type": "recitation",
+    "name": "Saad al-Ghamdi",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "saad-al-ghamdi-recitation",
+    "status": "stable"
+  },
+  {
+    "id": 329,
+    "type": "recitation",
+    "name": "Sadaqat `Ali",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "sadaqat-ali",
+    "status": "stable"
+  },
+  {
+    "id": 361,
+    "type": "recitation",
+    "name": "Sahl Yasin",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "sahl-yasin",
+    "status": "stable"
+  },
+  {
+    "id": 320,
+    "type": "recitation",
+    "name": "Salah al-Budair",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "salah-al-budair",
+    "status": "stable"
+  },
+  {
+    "id": 362,
+    "type": "recitation",
+    "name": "Salah Bukhatir",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "salah-bukhatir",
+    "status": "stable"
+  },
+  {
+    "id": 107,
+    "type": "recitation",
+    "name": "Saud Al-Shuraim",
+    "language": "Arabic",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "saud-al-shuraim",
+    "status": "stable"
+  },
+  {
+    "id": 319,
+    "type": "recitation",
+    "name": "Shakir Qasami with Aslam Athar [Pickthall Translation]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "shakir-qasami-with-aslam-athar-pickthall-translation",
+    "status": "stable"
+  },
+  {
+    "id": 473,
+    "type": "recitation",
+    "name": "Sheikh Abu Bakr Dhaby Hafs 2020",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "sheikh-abu-bakr-dhaby-hafs-2020",
+    "status": "stable"
+  },
+  {
+    "id": 403,
+    "type": "recitation",
+    "name": "Sudais and Shuraym [older recitation]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "sudais-and-shuraym-older-recitation",
+    "status": "stable"
+  },
+  {
+    "id": 412,
+    "type": "recitation",
+    "name": "Sudais and Shuraym with Aslam Athar [Pickthall Translation]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "sudais-and-shuraym-with-aslam-athar-pickthall-translation",
+    "status": "stable"
+  },
+  {
+    "id": 324,
+    "type": "recitation",
+    "name": "Sudais and Shuraym with Naeem Sultan [Pickthall Translation]",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "sudais-and-shuraym-with-naeem-sultan-pickthall-translation",
+    "status": "stable"
+  },
+  {
+    "id": 384,
+    "type": "recitation",
+    "name": "Tawfeeq ibn Sa`id as-Sawa'igh",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "tawfeeq-ibn-sa-id-as-sawa-igh",
+    "status": "stable"
+  },
+  {
+    "id": 373,
+    "type": "recitation",
+    "name": "Wadee Hammadi Al Yamani",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "wadee-hammadi-al-yamani",
+    "status": "stable"
+  },
+  {
+    "id": 351,
+    "type": "recitation",
+    "name": "Yasser ad-Dussary",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "yasser-ad-dussary",
+    "status": "stable"
+  },
+  {
+    "id": 422,
+    "type": "recitation",
+    "name": "Yasser ad-Dussary (Murattal)",
+    "language": null,
+    "granularity": "Surah by Surah",
+    "formats": ["json", "sqlite"],
+    "toParam": "yasser-ad-dussary-murattal",
+    "status": "stable"
+  },
+  {
+    "id": 103,
+    "type": "recitation",
+    "name": "Yasser Al-Dosari",
+    "language": "Arabic",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "yasser-al-dosari",
+    "status": "stable"
+  },
+  {
+    "id": 495,
+    "type": "tafsir",
+    "name": "Fath Al-Bayan li Al-Qanuji",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "fath-al-bayan-li-al-qanuji",
+    "status": "stable"
+  },
+  {
+    "id": 494,
+    "type": "tafsir",
+    "name": "Fath Al-Qadir Al-Shawkani",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "fath-al-qadir-al-shawkani",
+    "status": "stable"
+  },
+  {
+    "id": 506,
+    "type": "tafsir",
+    "name": "I'rab Al Quran li Al Darwish",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "i-rab-al-quran-li-al-darwish",
+    "status": "stable"
+  },
+  {
+    "id": 504,
+    "type": "tafsir",
+    "name": "Iraab Al-Muyassar",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "iraab-al-muyassar",
+    "status": "stable"
+  },
+  {
+    "id": 508,
+    "type": "tafsir",
+    "name": "Jamia Al-Bayan AlIji",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "jamia-al-bayan-aliji",
+    "status": "stable"
+  },
+  {
+    "id": 34,
+    "type": "tafsir",
+    "name": "Maarif-ul-Quran",
+    "language": "English",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "maarif-ul-quran",
+    "status": "stable"
+  },
+  {
+    "id": 524,
+    "type": "tafsir",
+    "name": "Mahasin Al-Ta'wil Al-Qasimi",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "mahasin-al-ta-wil-al-qasimi",
+    "status": "stable"
+  },
+  {
+    "id": 492,
+    "type": "tafsir",
+    "name": "Mawsoo'at Al-Tafsir Al-Ma'thoor",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "mawsoo-at-al-tafsir-al-ma-thoor",
+    "status": "stable"
+  },
+  {
+    "id": 498,
+    "type": "tafsir",
+    "name": "Nazam Al-Durar Al-Biqa'i",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "nazam-al-durar-al-biqa-i",
+    "status": "stable"
+  },
+  {
+    "id": 517,
+    "type": "tafsir",
+    "name": "Tadabbur wa 'Amal",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tadabbur-wa-amal",
+    "status": "stable"
+  },
+  {
+    "id": 27,
+    "type": "tafsir",
+    "name": "Tafseer Al-Baghawi",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafseer-al-baghawi",
+    "status": "stable"
+  },
+  {
+    "id": 23,
+    "type": "tafsir",
+    "name": "Tafseer Al Qurtubi",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafseer-al-qurtubi",
+    "status": "stable"
+  },
+  {
+    "id": 24,
+    "type": "tafsir",
+    "name": "Tafseer Al Saadi - Arabic",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafseer-al-saadi-arabic",
+    "status": "stable"
+  },
+  {
+    "id": 497,
+    "type": "tafsir",
+    "name": "Tafsir Abi Al-Suaood",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-abi-al-suaood",
+    "status": "stable"
+  },
+  {
+    "id": 501,
+    "type": "tafsir",
+    "name": "Tafsir Al-Alusi",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-al-alusi",
+    "status": "stable"
+  },
+  {
+    "id": 518,
+    "type": "tafsir",
+    "name": "Tafsir Al-Baydawi",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-al-baydawi",
+    "status": "stable"
+  },
+  {
+    "id": 573,
+    "type": "tafsir",
+    "name": "Tafsir Al Jalalayn - English",
+    "language": "English",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "english-tafsir-al-jalalayn",
+    "status": "stable"
+  },
+  {
+    "id": 512,
+    "type": "tafsir",
+    "name": "Tafsir Al-Mawardi",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-al-mawardi",
+    "status": "stable"
+  },
+  {
+    "id": 514,
+    "type": "tafsir",
+    "name": "Tafsir Al-Nasafi",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-al-nasafi",
+    "status": "stable"
+  },
+  {
+    "id": 488,
+    "type": "tafsir",
+    "name": "Tafsir Al-Razi",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-al-razi",
+    "status": "stable"
+  },
+  {
+    "id": 529,
+    "type": "tafsir",
+    "name": "Tafsir Al-Sam'ani",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-al-sam-ani",
+    "status": "stable"
+  },
+  {
+    "id": 513,
+    "type": "tafsir",
+    "name": "Tafsir Al-Samarqandi",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-al-samarqandi",
+    "status": "stable"
+  },
+  {
+    "id": 37,
+    "type": "tafsir",
+    "name": "Tafsir al-Tabari",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-al-tabari",
+    "status": "stable"
+  },
+  {
+    "id": 25,
+    "type": "tafsir",
+    "name": "Tafsir al-Tahrir wa al-Tanwir",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-al-tahrir-wa-al-tanwir",
+    "status": "stable"
+  },
+  {
+    "id": 527,
+    "type": "tafsir",
+    "name": "Tafsir Al-Tha'alibi",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-al-tha-alibi",
+    "status": "stable"
+  },
+  {
+    "id": 528,
+    "type": "tafsir",
+    "name": "Tafsir Al-Tha'alibi (2)",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-al-tha-alibi-2",
+    "status": "stable"
+  },
+  {
+    "id": 26,
+    "type": "tafsir",
+    "name": "Tafsir Al Wasit",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-al-wasit",
+    "status": "stable"
+  },
+  {
+    "id": 308,
+    "type": "tafsir",
+    "name": "Tafsir As-Saadi (Arabic)",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-as-saadi-arabic",
+    "status": "stable"
+  },
+  {
+    "id": 502,
+    "type": "tafsir",
+    "name": "Tafsir Ibn Abi Hatim",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-ibn-abi-hatim",
+    "status": "stable"
+  },
+  {
+    "id": 499,
+    "type": "tafsir",
+    "name": "Tafsir Ibn Abi Zamanin",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-ibn-abi-zamanin",
+    "status": "stable"
+  },
+  {
+    "id": 496,
+    "type": "tafsir",
+    "name": "Tafsir Ibn Al-Jawzi",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-ibn-al-jawzi",
+    "status": "stable"
+  },
+  {
+    "id": 500,
+    "type": "tafsir",
+    "name": "Tafsir Ibn Al-Qayyim",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-ibn-al-qayyim",
+    "status": "stable"
+  },
+  {
+    "id": 491,
+    "type": "tafsir",
+    "name": "Tafsir Ibn Juzay",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-ibn-juzay",
+    "status": "stable"
+  },
+  {
+    "id": 22,
+    "type": "tafsir",
+    "name": "Tafsir Ibn Kathir (Arabic)",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-ibn-kathir-arabic",
+    "status": "stable"
+  },
+  {
+    "id": 35,
+    "type": "tafsir",
+    "name": "Tafsir Ibn Kathir (English)",
+    "language": "English",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-ibn-kathir-english",
+    "status": "stable"
+  },
+  {
+    "id": 486,
+    "type": "tafsir",
+    "name": "Tafsir Ibn Uthaymeen",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-ibn-uthaymeen",
+    "status": "stable"
+  },
+  {
+    "id": 523,
+    "type": "tafsir",
+    "name": "Tafsir Jalalayn (Arabic)",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-jalalayn-arabic",
+    "status": "stable"
+  },
+  {
+    "id": 490,
+    "type": "tafsir",
+    "name": "Tafsir Makhi",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-makhi",
+    "status": "stable"
+  },
+  {
+    "id": 38,
+    "type": "tafsir",
+    "name": "Tafsir Muyassar",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafsir-muyassar",
+    "status": "stable"
+  },
+  {
+    "id": 487,
+    "type": "tafsir",
+    "name": "Tahlil Kalimat al-Qur'an",
+    "language": "Arabic",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tahlil-kalimat-al-qur-an",
+    "status": "stable"
+  },
+  {
+    "id": 42,
+    "type": "tafsir",
+    "name": "Tazkirul Quran(Maulana Wahiduddin Khan) (English)",
+    "language": "English",
+    "granularity": "Multiple Ayahs",
+    "formats": ["json", "sqlite"],
+    "toParam": "tazkirul-quran-maulana-wahiduddin-khan-english",
+    "status": "stable"
+  },
+  {
+    "id": 564,
+    "type": "translation",
+    "name": "Colored English wbw translation",
+    "language": "English",
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "colored-english-wbw-translation",
+    "status": "stable"
+  },
+  {
+    "id": 122,
+    "type": "translation",
+    "name": "Dr. Ghali",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "dr-ghali",
+    "status": "stable"
+  },
+  {
+    "id": 426,
+    "type": "translation",
+    "name": "Dr. Mustafa Khattab, The Clear Quran",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": [],
+    "toParam": "dr-mustafa-khattab-the-clear-quran",
+    "status": "stable"
+  },
+  {
+    "id": 300,
+    "type": "translation",
+    "name": "Dr. T. B. Irving",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "dr-t-b-irving",
+    "status": "stable"
+  },
+  {
+    "id": 451,
+    "type": "translation",
+    "name": "Dr. Waleed Bleyhesh Omary",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "dr-waleed-bleyhesh-omary",
+    "status": "stable"
+  },
+  {
+    "id": 145,
+    "type": "translation",
+    "name": "English Translation (Pickthall)",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "english-translation-pickthall",
+    "status": "stable"
+  },
+  {
+    "id": 92,
+    "type": "translation",
+    "name": "English Word by Word Translation",
+    "language": "English",
+    "granularity": "Word by word",
+    "formats": ["json", "sqlite"],
+    "toParam": "english-word-by-word-translation",
+    "status": "stable"
+  },
+  {
+    "id": 179,
+    "type": "translation",
+    "name": "Fadel Soliman, Bridges’ translation",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "fadel-soliman-bridges-translation",
+    "status": "stable"
+  },
+  {
+    "id": 187,
+    "type": "translation",
+    "name": "Maarif-ul-Quran",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "maarif-ul-quran-translation",
+    "status": "stable"
+  },
+  {
+    "id": 282,
+    "type": "translation",
+    "name": "Maulana Wahiduddin Khan (English)",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "maulana-wahiduddin-khan-english",
+    "status": "stable"
+  },
+  {
+    "id": 153,
+    "type": "translation",
+    "name": "Mufti Taqi Usmani",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "mufti-taqi-usmani",
+    "status": "stable"
+  },
+  {
+    "id": 277,
+    "type": "translation",
+    "name": "Muhammad Asad",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "muhammad-asad",
+    "status": "stable"
+  },
+  {
+    "id": 269,
+    "type": "translation",
+    "name": "Muhammad Sarwar",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "muhammad-sarwar",
+    "status": "stable"
+  },
+  {
+    "id": 301,
+    "type": "translation",
+    "name": "Muhammad Taqi-ud-Din al-Hilali & Muhammad Muhsin Khan",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "muhammad-taqi-ud-din-al-hilali-muhammad-muhsin-khan",
+    "status": "stable"
+  },
+  {
+    "id": 121,
+    "type": "translation",
+    "name": "Muhsin Khan",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "muhsin-khan",
+    "status": "stable"
+  },
+  {
+    "id": 275,
+    "type": "translation",
+    "name": "Professor Shaykh Hasan Al-Fatih Qaribullah",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "professor-shaykh-hasan-al-fatih-qaribullah",
+    "status": "stable"
+  },
+  {
+    "id": 195,
+    "type": "translation",
+    "name": "Ruwwad Center (English)",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "ruwwad-center-english",
+    "status": "stable"
+  },
+  {
+    "id": 193,
+    "type": "translation",
+    "name": "Saheeh International",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "saheeh-international",
+    "status": "stable"
+  },
+  {
+    "id": 123,
+    "type": "translation",
+    "name": "Shakir",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "shakir",
+    "status": "stable"
+  },
+  {
+    "id": 192,
+    "type": "translation",
+    "name": "Tafheem-ul-Quran - Abul Ala Maududi",
+    "language": "English",
+    "granularity": "Ayah by Ayah",
+    "formats": ["json", "sqlite"],
+    "toParam": "tafheem-ul-quran-abul-ala-maududi",
+    "status": "stable"
+  }
+]

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
-import type { MushafWordActivation } from '../src/features/mushaf/mushaf-page'
+import type { MushafWordActivation } from '../mushaf/mushaf-page'
 
 export function useWordMeaning(
   selected: Pick<MushafWordActivation, 'ref'> | null,

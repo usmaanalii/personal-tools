@@ -1,0 +1,47 @@
+# QUL Explorer
+
+Open [page 19](https://usmaanalii.github.io/personal-tools/qul-explorer/?page=19) or run [Prototype](../README.md#development) and open the same route locally. The published app uses the existing Mushaf assets, word meanings, catalogue descriptions and juz start references. The private library stays on the machine serving the local preview.
+
+## Try the mobile reader
+
+1. Tap the second word on the first line. The [word sheet](screenshots/public-word.png) shows 2:120:2 and “will be pleased”. Close the selection to return focus to the page.
+2. Open **All sources** and search for Mukhtasar. The [catalogue](screenshots/public-catalogue.png) shows English and Arabic editions. Follow a title for the resource page or **Catalogue JSON** for its description.
+3. Open [Go to](screenshots/public-go.png) and choose Juz 2. Check that page 22 opens. Use the left arrow for the next page and the right arrow to go back.
+
+## Try the private library
+
+After importing the local exports, select a word on page 19 and open **Explore → Browse downloads**. Choose a resource to inspect its preview and expand **Original record** for the underlying fields. Some files cover specific passages. Try Mutashabihat at 2:23, Sajda at 7:206 and Similar Ayah at 2:122. Audio and word images can contact external providers.
+
+Keep exports, generated chapters and screenshots containing private data out of Git and public builds. Anyone who can reach a static file on a preview server can copy it. Restrict access at the server. Review the licence for each resource before sharing it or using it in another product.
+
+## Local exports
+
+Use the [QUL catalogue](https://qul.tarteel.ai/resources) to download the [sources listed in the adapter](../src/features/qul/catalogue.ts). Put the eight ZIP files named by [the importer](../scripts/qul/explorer.py) directly in `apps/prototype/data/qul/downloads/`. Extract the outer bundle only. From `apps/prototype` run the following.
+
+```sh
+python3 scripts/qul/check_explorer.py
+python3 scripts/qul/explorer.py
+pnpm dev --host 127.0.0.1
+```
+
+Keep the dev server private. The importer checks the 27 December 2026 [manifest](https://qul.tarteel.ai/api/catalog/manifest.json) checksums, reads JSON and SQLite and writes per-surah data under the ignored downloads directory. Public builds exclude this directory. Storybook and the public route cannot show these private study records. Review terms and alignment before publishing any data or screenshots.
+
+### Additional browser bundles
+
+Keep the original QUL bundles. Put working copies named `qul-*.zip` and the corresponding `manifest.json` in `data/qul/downloads/library-input/`. Leave the inner ZIPs in their QUL folders. Run `python3 scripts/qul/check_library.py` against the full set, then `python3 scripts/qul/library.py`. This writes the private index, chapter records and page samples to `data/qul/downloads/library/`.
+
+The December snapshot contains 310 resources with files. Arabic Sign Language Font and The Clear Quran have catalogue entries only. The importer verifies archives and chooses one usable format per resource. It prefers WOFF2 where available. An unexpected checksum stops the import.
+
+Two downloads of Tafsir Ibn Uthaymeen matched each other. Their JSON and SQLite text and group references agreed across 6,236 keys. The [importer](../scripts/qul/library.py) pins those copies separately because their checksums differ from the manifest. The IndoPak 15-line Qudratullah image archive also differed. Omit that image ZIP from the working copy and retain the verified SQLite layout. The word-root archive came from the earlier download.
+
+## Reuse
+
+Import [ResourcePreview or Downloads](../src/features/qul/downloads.tsx) in a prototype with the private exports installed. Pass a word reference to `<Downloads reference={reference} />` for the picker or use `<ResourcePreview resource={resource} reference={reference} />` for one installed resource. The latter includes sample navigation for fonts and layouts. For an already loaded record, [ResourceRecord](../src/features/qul/resource-record.tsx) takes the resource, record and aayah key. Pass readable text or a player as children when appropriate.
+
+If an older import shows only Mutashabihat IDs, rerun the library importer. It joins the two files in the archive so each phrase includes counts and word positions. **Original record** shows the joined library entry.
+
+Import [loadLibrary, loadPages and loadRecord](../src/features/qul/library.ts) from the shared feature. Pass an AbortSignal to each request. Pick a resource from the installed list. Call `loadRecord(resource, reference, signal)` with a Mushaf word reference. Use the fourth argument for an edition page or font sample from `loadPages(resource, signal)`. A missing entry returns null. A failed request throws. The browser adapter returns preview content alongside the source record. Keep source text inert when rendering it.
+
+Use [MushafPage](../src/features/mushaf/mushaf-page.tsx) for the matching layout and glyph fonts. Pass its one-based word reference and an AbortSignal to [loadQulPassage](../src/features/qul/passage.ts). A missing local export returns null. Invalid data and failed requests throw. The Vocabulary reader also uses [useWordMeaning](../src/features/qul/use-word-meaning.ts). Import these shared modules directly without depending on the Explorer route.
+
+The catalogue snapshot covers Arabic, English and untagged resources from [QUL](https://qul.tarteel.ai/api/catalog/index.json) on 27 December 2026. Juz starts come from [QUL Juz metadata](https://qul.tarteel.ai/resources/quran-metadata/juz) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), reduced to the first aayah in each juz. The importer resolves grouped tafsir references, normalises spacing in roots and indexes topics by aayah. It suppresses lemma mappings with out-of-range positions and only enables word sync where the timing sequence matches both editions. Position checks do not independently verify linguistic alignment. See the [source requirements](../../../docs/architecture/quran-resource-sources.md).
