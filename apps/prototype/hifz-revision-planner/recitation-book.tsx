@@ -1,7 +1,7 @@
 import { Icon } from '@scratch-pages/ui'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { AccountBook } from './account-book'
-import { Simulation } from './simulation'
+import { CycleSimulation, Simulation } from './simulation'
 import type { BookAccount } from './enrolment'
 import { MistakeHistory, Practice } from './mistake-history'
 import { PassagePreview } from './passage-preview'
@@ -101,15 +101,7 @@ export function RecitationBook({
         <PrototypePageMenu />
       </div>
 
-      {new URLSearchParams(window.location.search).get('simulate') === '291' ? (
-        <Simulation />
-      ) : (
-        <BookContent
-          accountId={accountId}
-          getToken={getToken}
-          sample={sample}
-        />
-      )}
+      <BookContent accountId={accountId} getToken={getToken} sample={sample} />
     </main>
   )
 }
@@ -123,6 +115,11 @@ function BookContent({
   readonly getToken: BookAccount['getToken'] | undefined
   readonly sample: SampleProps
 }) {
+  const simulation = new URLSearchParams(window.location.search).get('simulate')
+
+  if (simulation === '291') return <Simulation />
+  if (simulation === 'cycle') return <CycleSimulation />
+
   if (accountId && getToken)
     return (
       <AccountBook key={accountId} accountId={accountId} getToken={getToken} />

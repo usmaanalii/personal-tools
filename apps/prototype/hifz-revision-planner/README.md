@@ -11,6 +11,16 @@
 
 ![Simulation with the option to use a sample screenshot on page 291](screenshots/simulation.png)
 
+## Try the start of a ten-day cycle
+
+1. [Open the cycle simulation](https://usmaanalii.github.io/personal-tools/hifz-revision-planner/?simulate=cycle). You can stay signed in. The simulation uses sample readings and never opens your ledger.
+2. On **Tue 29 Dec**, check that pages 297 and 301 show **1–9 · Enters Wed 30 Dec**. Tap a page to see its readings, then close the details.
+3. Tap **Wed 30 Dec**. Both pages move to **Graduated** and the next cycle starts on **Sat 9 Jan**. Tap **Mistake history** on either page to see its sample sessions.
+4. Tap **Tue 29 Dec** or reload to go back. **Exit simulation** returns to the planner.
+
+![Pages 297 and 301 waiting in stage 1–9 on 29 December](screenshots/cycle-before.png)
+![Both pages under Graduated on 30 December with their history buttons](screenshots/cycle-after.png)
+
 ## Check a screenshot in Storybook
 
 1. Open **Prototypes → Hifz Revision Planner → Recognition**. Leave **Page number** blank and paste or choose a full QUL 1405H screenshot.

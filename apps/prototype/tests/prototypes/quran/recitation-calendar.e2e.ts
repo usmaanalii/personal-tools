@@ -17,6 +17,66 @@ async function openSignedInBook(page: Page) {
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
 }
 
+test('cycle simulation moves both pages from 1–9 to Graduated and back without accessing the signed-in ledger', async ({
+  page,
+  baseURL,
+}) => {
+  await mockGoogleSignIn(
+    page,
+    new URL('quran-translation-grammar/', baseURL).href,
+    'cycle-fixture',
+  )
+
+  await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
+    route.fulfill({ headers: bookHeaders, json: [buildBookPage()] }),
+  )
+
+  await openSignedInBook(page)
+  await page.getByRole('button', { name: 'New page' }).waitFor()
+
+  const requests: string[] = []
+  await page.route('**/rest/v1/prototype_hifz_*', (route) => {
+    requests.push(route.request().method())
+
+    return route.abort()
+  })
+
+  await page.goto('./hifz-revision-planner/?simulate=cycle')
+
+  const waiting = page.getByRole('button', {
+    name: /Page (297|301).*1–9.*Enters Wed 30 Dec/,
+  })
+  const archive = page.getByRole('region', { name: 'Graduated' })
+
+  await expect(waiting).toHaveCount(2)
+  await waiting.first().click()
+  await expect(page.getByRole('dialog')).toContainText('Page 297')
+  await page.getByRole('button', { name: 'Close page details' }).click()
+  await page.getByRole('button', { name: 'Wed 30 Dec', exact: true }).click()
+
+  await expect(waiting).toHaveCount(0)
+  await expect(page.getByText('Next cycle · Sat 9 Jan')).toBeVisible()
+  await expect(
+    archive.getByText('Graduated · Wednesday 30 December 2026'),
+  ).toHaveCount(2)
+
+  for (const number of [297, 301]) {
+    const entry = archive.getByRole('article', {
+      name: new RegExp(`Page ${number}`),
+    })
+
+    await entry.getByRole('button', { name: 'Mistake history' }).click()
+    await expect(page.getByRole('dialog')).toContainText(`Page ${number}`)
+    await page.keyboard.press('Escape')
+  }
+
+  await page.getByRole('button', { name: 'Tue 29 Dec' }).click()
+
+  await expect(waiting).toHaveCount(2)
+  await expect(archive).toHaveCount(0)
+  expect(requests).toEqual([])
+})
+
 test('simulation reviews a sample screenshot and logs a repetition without accessing the signed-in ledger', async ({
   page,
   baseURL,
