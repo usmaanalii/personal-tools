@@ -1,15 +1,25 @@
 # Prototype UI guidance
 
+## Prototype-specific instructions
+
+Read the relevant guide even when the change starts in shared code, a route entry point or browser tests. Keep rules used by several prototypes here.
+
+- [Mushaf Reader](mushaf-reader/AGENTS.md) for QUL page layout.
+- [Quran Questions & Recall](quran-questions-recall/AGENTS.md) for answer concealment and Qaf rendering.
+- [Quran Translation & Grammar](quran/AGENTS.md) for dictionary lookups on the `quran-translation-grammar` route.
+- [Quran Vocabulary Tracker](quran-vocabulary-tracker/AGENTS.md) for reading layout and grammar filters.
+
+## Shared interface
+
 - Use Tailwind utilities as the default for Prototype styling. Register route sources in both the app and Storybook stylesheets when the route has stories.
 - Use the [shared icon library](../../packages/ui/README.md#icons-and-actions) for new and updated controls. Prefer icon-only buttons for familiar actions, retain visible labels for ambiguous or destructive actions, and preserve accessible names, keyboard navigation and 44px touch targets. Reuse existing icons before introducing new ones.
 - For Quran reader design, interaction, responsive layout or accessibility changes, use the installed `ui-ux-pro-max` search workflow. Check shared skills before treating it as missing. If unavailable, consult the [design catalogue](../../docs/design/SKILLS.md), report the gap and get approval before installing anything.
 - Before redesigning reader controls, compare equivalent interactions in other Quran prototypes. Reuse established patterns while preserving reader-specific keyboard behaviour, touch targets and reading position.
 - Follow Arabic right-to-left reading order across all Quran prototypes. Place Next on the left and Previous on the right for pages, words, verses and chapters. Where Mushaf pages support swiping, swipe right for the next page and left for the previous page. Keep arrow direction, accessible names and actions consistent. Verify both directions in a real browser on mobile and desktop.
-- Preserve a calm, content-first reading experience and assess generated recommendations in the Quran reading context. In Quran Vocabulary, give the canonical Mushaf the largest usable reading area, keep controls and meanings outside the Arabic, and restore reading position and focus when they close. Carry the approved typography, spacing and palette through reader tools and recovery states. Give each recovery state a clear next action.
+- Preserve a calm, content-first reading experience and assess generated recommendations in the Quran reading context. Carry the approved typography, spacing and palette through reader tools and recovery states. Give each recovery state a clear next action.
 - When a searchable Prototype page puts filters in a collapsible panel, keep Reset beside the panel label while search or filters are active. Restore the default view and return keyboard focus to search after reset.
 - Use “aayah” for the singular in user-facing Quran text. Preserve existing spellings in URLs and data contracts where compatibility requires them.
 - Give every Prototype page, including static policy pages, the session-aware account toolbar through the top-level layout. Use the shared toolbar slot for reader-specific placement and keep Storybook outside the layout.
-- When increasing the reading area for ordinary pages in the QUL Mushaf Reader, reduce the sheet margins first. Keep the printed lines and their alignment, and verify in portrait and landscape that the full page fits and the page number clears the final line.
 - Maximise the reading area in full-page Mushaf prototypes. Reuse `ReadingPage` for overlay controls and keep the printed page stationary when menus toggle. Keep `MushafPage` independent of menu behaviour so embedded readers can provide their own controls. Verify repeated taps, hold gestures, word selection and page swiping on mobile and desktop.
 - When changing Mushaf editions, fonts or scaling, compare normalized word positions across viewport sizes in Linux Chromium and local browsers. Measure interactive word targets directly at narrow and wide widths. Axe can report inconclusive results for overflowing glyphs. Run the full Storybook catalogue checks before pushing.
 - When concealing a Mushaf word for recall, preserve its space in the line and replace its accessible text with a neutral cue until reveal. Check adjacent glyph positions in a real browser and verify with a screen reader that it reads the cue before reveal and the Arabic afterwards.
@@ -42,10 +52,7 @@ Follow the root test-allocation policy, with these Prototype-specific requiremen
 - When changing recitation screenshot recognition, run the recognition catalogue tests in Linux Chromium and local WebKit before pushing. Use labelled synthetic screenshots and verify exact word references, mark categories and false positives across combinations of text colours and historical highlights. Keep private screenshots out of the repository.
 - Use the `testing` data and fixtures reference for learner dates across time zones, searchable fields after reopening an import and later-page matches within Surah or passage filters.
 - When reversing a search action, check that the original results and label return and the search phrase survives. Follow the accessible-name check in `react-testing`.
-- When changing Quran Vocabulary grammar filters, test verified saved occurrences under both spelling sources. Check confirmed matches, excluded words and unavailable annotations separately, because the fallback keeps unverified words visible.
-- When a dictionary lookup requests multiple stems, test one successful response alongside one failure. Verify that successful entries remain visible during retry and that retry requests only the failed stem.
 - jsdom does not prove native dialog focus containment, browser Escape dispatch or rendered geometry. When those details need verification, use a separately justified browser component check or record a scoped manual check; do not claim the smoke suite proves them.
-- When changing Qaf answer rendering, verify both the structured answer and expanded original in a real browser at phone widths. Check that Markdown renders correctly, Arabic table columns follow the same right-to-left order, and formatting survives saving and recall.
 - When adding, removing, or reordering focusable controls in a shared header, check the existing keyboard journeys on affected Prototype pages and run them in Playwright before pushing.
 - For sticky navigation, follow the `front-end-testing` scroll restoration check and assert the exact reading position.
 - Colocate Vitest page tests with their owning prototype. Keep the page and its integration tests beside the route’s HTML entry. Shared routing tests belong in `src/app/`. Group browser journeys and domain fixtures under `tests/prototypes/<domain>/`. Keep domain-neutral harness code and HTTP checks under `tests/infrastructure/`.
