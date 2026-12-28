@@ -1,6 +1,227 @@
 import { expect, test } from '@playwright/test'
 import { expectNextOnLeft } from '../reading-navigation'
 
+test('touches near the stretched ends of the first three words select their own references at 150%', async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+  })
+
+  try {
+    await page.goto('./digitalkhatt/?page=3')
+    await page.getByRole('button', { name: 'Adaptive', exact: true }).tap()
+    const zoom = page.getByRole('button', { name: 'Zoom in' })
+
+    for (let step = 0; step < 5; step++) await zoom.tap()
+
+    const pane = page.getByRole('region', { name: 'Adaptive' })
+    await expect
+      .poll(() =>
+        pane
+          .locator('canvas')
+          .first()
+          .evaluate((canvas) => canvas.clientHeight),
+      )
+      .toBeGreaterThanOrEqual(65)
+    const y = await pane
+      .locator('canvas')
+      .first()
+      .evaluate((canvas) => {
+        const box = canvas.getBoundingClientRect()
+
+        return box.top + box.height / 2
+      })
+
+    // Points on the visible letters, independent of the button geometry.
+    for (const [x, reference] of [
+      [310, '2:6:1'],
+      [210, '2:6:2'],
+      [90, '2:6:3'],
+    ] as const) {
+      await page.touchscreen.tap(x, y)
+
+      await expect(page.getByText(reference)).toBeVisible()
+    }
+  } finally {
+    await page.close()
+  }
+})
+
+test('selecting the second word leaves the overlapping edge of the third word unchanged', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./digitalkhatt/?page=3')
+  await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
+  const pane = page.getByRole('region', { name: 'Adaptive' })
+  const second = pane
+    .getByRole('button', { name: 'ٱلَّذِينَ', exact: true })
+    .first()
+  await expect(second).toBeVisible()
+  const y = await pane
+    .locator('canvas')
+    .first()
+    .evaluate((canvas) => {
+      const box = canvas.getBoundingClientRect()
+
+      return Math.round(box.top + box.height / 2) - 10
+    })
+
+  // The third word's mark reaches x=314 at this viewport and font size.
+  const clip = { x: 310, y, width: 5, height: 20 }
+  const before = await page.screenshot({ clip })
+
+  await second.click()
+  await page.mouse.move(0, 0)
+
+  await expect(second).toHaveAttribute('aria-pressed', 'true')
+  expect(await page.screenshot({ clip })).toEqual(before)
+})
+
+test('switching between short and long references keeps the next word stationary at 320px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.goto('./digitalkhatt/?page=22')
+  await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
+  await page.getByRole('slider').press('Home')
+  const pane = page.getByRole('region', { name: 'Adaptive' })
+  const next = pane.getByRole('button', { name: 'نَرَىٰ', exact: true })
+  await pane.getByRole('button', { name: 'رَّحِيمٞ', exact: true }).click()
+  await expect(page.getByText('2:143:45')).toBeVisible()
+  await next.evaluate((word) => word.scrollIntoView({ block: 'center' }))
+  const before = await next.boundingBox()
+
+  await pane.getByRole('button', { name: 'قَدۡ', exact: true }).click()
+
+  await expect(page.getByText('2:144:1')).toBeVisible()
+  expect(await next.boundingBox()).toEqual(before)
+})
+
+test('Adaptive keeps aayah 6 in the accessible reading order between its last word and the next aayah', async ({
+  page,
+}) => {
+  await page.goto('./digitalkhatt/?page=3')
+  await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
+  const pane = page.getByRole('region', { name: 'Adaptive' })
+  await expect(pane.getByRole('button').first()).toBeVisible()
+
+  const readingOrder = await pane.ariaSnapshot()
+
+  expect(readingOrder).toMatch(/button "يُؤۡمِنُونَ".*۝٦.*button "خَتَمَ"/su)
+  expect(readingOrder.match(/۝٦/gu)).toHaveLength(1)
+})
+
+test('editing the page field leaves independently scrolled panes in place', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./digitalkhatt/?page=3')
+  await page.getByRole('button', { name: 'Compare' }).click()
+  const strict = page.getByRole('region', { name: 'Strict Mushaf' })
+  const adaptive = page.getByRole('region', { name: 'Adaptive' })
+  await adaptive.getByRole('button').first().click()
+  await strict.evaluate((pane) => pane.scrollTo(0, 120))
+  await adaptive.evaluate((pane) => pane.scrollTo(0, 200))
+
+  await page.getByRole('spinbutton', { name: 'Page number' }).fill('22')
+
+  expect(await strict.evaluate((pane) => pane.scrollTop)).toBe(120)
+  expect(await adaptive.evaluate((pane) => pane.scrollTop)).toBe(200)
+})
+
+test('clicking the opening word of page 3 in Adaptive selects 2:6:1', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./digitalkhatt/?page=3')
+  await page.getByRole('button', { name: 'Adaptive' }).click()
+  const pane = page.getByRole('region', { name: 'Adaptive' })
+  const canvas = pane.locator('canvas').first()
+  await expect(canvas).toBeVisible()
+  const point = await canvas.evaluate((node) => {
+    const box = node.getBoundingClientRect()
+
+    return { x: box.right - 14, y: box.top + box.height / 2 }
+  })
+
+  await page.mouse.click(point.x, point.y)
+
+  await expect(page.getByText('2:6:1')).toBeVisible()
+  await expect(
+    pane.getByRole('button', { pressed: true }),
+  ).toHaveAccessibleName('إِنَّ')
+})
+
+test('both panes reveal the same selection from either direction after zoom and width changes', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./digitalkhatt/?page=3')
+  await page.getByRole('button', { name: 'Compare' }).click()
+
+  const strict = page.getByRole('region', { name: 'Strict Mushaf' })
+  const adaptive = page.getByRole('region', { name: 'Adaptive' })
+  const last = { name: 'مُهۡتَدِينَ', exact: true }
+  const first = { name: 'إِنَّ', exact: true }
+  const selected = page.getByRole('button', { ...last, pressed: true })
+
+  await strict.getByRole('button', last).click()
+
+  await expect(selected).toHaveCount(2)
+  await expect(adaptive.getByRole('button', last)).toBeInViewport()
+  await expect(page.getByText('2:16:11')).toBeVisible()
+
+  const before = await adaptive.locator('canvas').count()
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  await page.getByRole('slider').press('Home')
+
+  await expect
+    .poll(() => adaptive.locator('canvas').count())
+    .toBeGreaterThan(before + 5)
+  await expect(adaptive.getByRole('button', last)).toBeInViewport()
+  await expect(selected).toHaveCount(2)
+
+  await adaptive.getByRole('button', first).click()
+
+  await expect(
+    strict.getByRole('button', { ...first, pressed: true }),
+  ).toBeInViewport()
+  await expect(selected).toHaveCount(0)
+  await expect(page.getByText('2:6:1')).toBeVisible()
+})
+
+test('one half of a split word selects 37:130:3 and the other clears it on page 451', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./digitalkhatt/?page=451')
+  await page.getByRole('button', { name: 'Compare' }).click()
+  await page.getByRole('slider').press('Home')
+  const zoom = page.getByRole('button', { name: 'Zoom in' })
+
+  for (let step = 0; step < 10; step++) await zoom.click()
+
+  const adaptive = page.getByRole('region', { name: 'Adaptive' })
+  const halves = adaptive.getByRole('button', { name: 'إِلۡ يَاسِينَ' })
+  await expect(halves).toHaveCount(2)
+  const printed = page
+    .getByRole('region', { name: 'Strict Mushaf' })
+    .getByRole('button', { name: 'إِلۡ يَاسِينَ' })
+
+  await halves.first().click()
+
+  await expect(printed).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('37:130:3')).toBeVisible()
+
+  await halves.last().click()
+
+  await expect(printed).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByText('37:130:3')).toHaveCount(0)
+})
+
 test('dragging the page narrower shrinks the print and reflows Adaptive at the same zoom', async ({
   page,
 }) => {

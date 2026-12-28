@@ -8,12 +8,20 @@ Open **Technology investigations → DigitalKhatt** from the [local prototype di
 
 1. Enter **3** and choose **Go**. In **Strict Mushaf**, pinch out or use **+** to enlarge the whole printed page. Pan to see the edges. **Reset** returns to 100%.
 2. Select **Adaptive**. Press **+** three times to reach 130%. Words wrap onto more lines. Scroll down to continue reading the same page.
-3. Select **Compare**. The printed reference stays at 100%. Pinch the adaptive pane or use the size buttons. The panes scroll independently. Switching modes keeps the page number, not a precise word position.
+3. Select **Compare**. The printed reference stays at 100%. Pinch the adaptive pane or use the size buttons. The panes scroll independently. Select a word to keep it in view when switching modes.
 4. Use the left arrow for page 4 and the right arrow to return to page 3. Refresh to reopen the same page in Strict Mushaf.
 
 | Strict Mushaf                                          | Adaptive                                             | Compare                                                             |
 | ------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------- |
 | ![Full printed page 3 at 100%](screenshots/strict.png) | ![Page 3 reflowed at 130%](screenshots/adaptive.png) | ![Fixed reference above the enlarged text](screenshots/compare.png) |
+
+## Select the same word in both panes
+
+1. Open page 3 and choose **Compare**. Tap **سَوَآءٌ** in the first line of either pane. Both panes highlight the word. The heading shows `2:6:4` (surah 2, aayah 6, word 4).
+2. Pinch the adaptive pane or drag **Page width**. The selection follows the word as the lines change. Tap a different word near the bottom of the page. The other pane scrolls to show it.
+3. Switch between **Strict Mushaf** and **Adaptive**. The word stays selected. Tap it again to clear it. You can also focus a word and press Enter or Space. Changing pages clears the selection.
+
+![Page 3 with the fourth word of aayah 6 selected in both panes](screenshots/selection.png)
 
 ## Drag to compare page widths
 
@@ -33,6 +41,10 @@ Open **Technology investigations → DigitalKhatt** from the [local prototype di
 Captures use Chromium touch emulation at 390 × 844 and 844 × 390. Physical device behaviour still needs review.
 
 ## Rendering limits
+
+Strict Mushaf uses the shared word buttons. Adaptive places buttons over the rendered Arabic. The [package patch](word-measurements.patch) measures the glyph outlines after DigitalKhatt has stretched and spaced each line. It groups outlines by word and checks the glyph count against the line. If the counts disagree, use Strict Mushaf.
+
+The touch area extends halfway across the gap between words. The visible highlight stops short of nearby strokes. Where marks overlap, a tap near the boundary may still select the neighbouring word. Check the reference against Strict Mushaf. Adaptive aayah numbers remain in the reading order but don’t select words.
 
 Zoom ranges from 75% to 200%. Compare shares the Adaptive setting. Strict Mushaf uses the [existing edition renderer](../../../docs/prototype/mushaf.md). Adaptive uses the same page’s Unicode word text, adds the aayah marker to numbered endings and lets DigitalKhatt choose line breaks. Headings and basmalas stay separate. Use Strict Mushaf to check the printed layout. Adaptive lettering and diacritics have not been certified against a printed edition.
 

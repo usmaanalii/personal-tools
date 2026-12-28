@@ -42,6 +42,22 @@ it('opens DigitalKhatt on the requested strict Mushaf page at 100%', async () =>
   expect(screen.getByText('100%')).toBeVisible()
 })
 
+it('selects a printed word, shows its reference and clears it on a second click', async () => {
+  const user = userEvent.setup()
+  openReader()
+  const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
+
+  await user.click(word)
+
+  expect(word).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByText('1:1:1')).toBeVisible()
+
+  await user.click(word)
+
+  expect(word).toHaveAttribute('aria-pressed', 'false')
+  expect(screen.queryByText('1:1:1')).toBeNull()
+})
+
 it('shows 150% after a strict pinch and 100% when switching to Adaptive', async () => {
   openReader()
   const pane = await screen.findByRole('region', { name: 'Strict Mushaf' })

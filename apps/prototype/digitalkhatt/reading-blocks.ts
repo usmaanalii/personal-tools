@@ -3,7 +3,7 @@ import type {
   MushafToken,
 } from '../src/features/mushaf/mushaf-source'
 
-function getTokenText({ ref, text }: MushafToken) {
+export function getTokenText({ ref, text }: MushafToken) {
   if (ref) return text
 
   const digits = text.replace(/\d/gu, (digit) =>
@@ -26,17 +26,26 @@ function getLineText(line: MushafLine) {
 
 export function getReadingBlocks(lines: readonly MushafLine[]) {
   return lines.reduce<
-    readonly { readonly type: MushafLine['type']; readonly text: string }[]
+    readonly {
+      readonly type: MushafLine['type']
+      readonly text: string
+      readonly tokens: readonly MushafToken[]
+    }[]
   >((blocks, line) => {
     const previous = blocks.at(-1)
     const text = getLineText(line)
+    const tokens = line.type === 'ayah' ? line.tokens : []
 
     if (previous?.type === 'ayah' && line.type === 'ayah')
       return [
         ...blocks.slice(0, -1),
-        { type: line.type, text: `${previous.text} ${text}` },
+        {
+          type: line.type,
+          text: `${previous.text} ${text}`,
+          tokens: previous.tokens.concat(tokens),
+        },
       ]
 
-    return blocks.concat({ type: line.type, text })
+    return blocks.concat({ type: line.type, text, tokens })
   }, [])
 }

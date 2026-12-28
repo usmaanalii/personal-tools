@@ -1,0 +1,95 @@
+diff --git a/core/render-text.js b/core/render-text.js
+--- a/core/render-text.js
++++ b/core/render-text.js
+@@ -1,1 +1,78 @@
+ export const unitsPerEm = 1000;
++
++// Browsers cache neutral glyphs as opaque Path2D objects. Measure each
++// outline once at 48 pixels per em, separately from the visible canvas.
++const paths = new WeakMap();
++function pathBounds(path, createCanvas) {
++  if (paths.has(path)) return paths.get(path);
++  const size = 192;
++  const origin = size / 2;
++  const scale = 48 / unitsPerEm;
++  const ctx = createCanvas(size, size).getContext('2d', { willReadFrequently: true });
++  ctx.setTransform(scale, 0, 0, -scale, origin, origin);
++  ctx.fill(path);
++  const pixels = ctx.getImageData(0, 0, size, size).data;
++  let left = size, right = 0;
++  for (let i = 3; i < pixels.length; i += 4) {
++    if (!pixels[i]) continue;
++    const x = (i >> 2) % size;
++    left = Math.min(left, x);
++    right = Math.max(right, x + 1);
++  }
++  const bounds = [(left - origin) / scale, (right - origin) / scale];
++  paths.set(path, bounds);
++  return bounds;
++}
++
++// Replay the same fitted outlines without changing the canvas. Each translated
++// path belongs to one drawable glyph. Spaces have no path.
++function measureWords(shaper, lines, createCanvas) {
++  const skip = () => {};
++  const empty = {
++    scale: skip, save: skip, restore: skip, beginPath: skip, closePath: skip,
++    moveTo: skip, lineTo: skip, bezierCurveTo: skip, fill: skip,
++  };
++  const traces = lines.map(() => []);
++  const contexts = traces.map(glyphs => () => {
++    const point = x => {
++      const glyph = glyphs.at(-1);
++      const distance = -glyph.offset - x;
++      glyph.start = Math.min(glyph.start, distance);
++      glyph.end = Math.max(glyph.end, distance);
++    };
++    return {
++      ...empty,
++      translate(offset) { glyphs.push({ offset, start: Infinity, end: -Infinity }); },
++      fill(path) { if (path) pathBounds(path, createCanvas).forEach(point); },
++      moveTo: point, lineTo: point,
++      bezierCurveTo(a, b, c, d, x) { point(a); point(c); point(x); },
++    };
++  });
++  shaper.draw(lines, {}, contexts);
++
++  // The beta exposes no cluster indices. Verify the isolated glyph counts
++  // against each fitted line before assigning any word to a path.
++  const counts = new Map();
++  function count(text) {
++    if (counts.has(text)) return counts.get(text);
++    let n = 0;
++    shaper.draw([{ text, target: 0 }], {}, [() => ({ ...empty, translate() { n++; } })]);
++    counts.set(text, n);
++    return n;
++  }
++
++  return lines.map((line, i) => {
++    const glyphs = traces[i];
++    let offset = 0;
++    const bounds = line.text.split(' ').map(word => {
++      const size = count(word);
++      const group = glyphs.slice(offset, offset + size);
++      offset += size;
++      return {
++        start: Math.min(...group.map(g => g.start)),
++        end: Math.max(...group.map(g => g.end)),
++      };
++    });
++    return offset === glyphs.length && bounds.every(b => b.start < b.end) ? bounds : null;
++  });
++}
+@@ -51,4 +128,6 @@
+     const advances = shaper.draw(plan.lines, options, contexts);
++    const bounds = measureWords(shaper, plan.lines, createCanvas);
+     plan.lines.forEach((line, i) => {
+       delete line.target;
+       line.renderedWidth = advances[i];
++      line.wordBounds = bounds[i];
+diff --git a/main.d.ts b/main.d.ts
+--- a/main.d.ts
++++ b/main.d.ts
+@@ -13,1 +13,2 @@
+   renderedWidth: number;
++  readonly wordBounds: readonly { readonly start: number; readonly end: number }[] | null;

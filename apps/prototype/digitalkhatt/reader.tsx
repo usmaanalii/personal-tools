@@ -1,6 +1,6 @@
 import { Button, IconButton } from '@scratch-pages/ui'
 import {
-  createElement,
+  memo,
   useCallback,
   useMemo,
   useRef,
@@ -10,6 +10,7 @@ import {
 import '@digitalkhatt/text-component'
 import type { FittedPage } from '../src/features/mushaf/mushaf-resources'
 import { getReadingBlocks } from './reading-blocks'
+import { AdaptivePassage, revealWord } from './adaptive-passage'
 import { getPinchZoom, getZoom, minimumZoom, maximumZoom } from './zoom'
 import { PrototypeTitleRow } from '../src/app/prototype-layout'
 import { PrototypeLogo } from '../src/app/prototype-logo'
@@ -20,6 +21,7 @@ import {
   MushafPage,
   validPage,
   type MushafSource,
+  type WordReference,
 } from '../src/features/mushaf/mushaf-page'
 
 const modes = ['Strict Mushaf', 'Adaptive', 'Compare'] as const
@@ -52,6 +54,10 @@ export function DigitalKhattReader({
   const [page, setPage] = useState(initialPage)
   const [pageInput, setPageInput] = useState(String(initialPage))
   const [width, setWidth] = useState(100)
+  const [selection, setSelection] = useState<WordReference>()
+  const toggleWord = useCallback((ref: WordReference) => {
+    setSelection((previous) => (previous === ref ? undefined : ref))
+  }, [])
 
   function changePage(number: number) {
     const url = new URL(window.location.href)
@@ -59,6 +65,8 @@ export function DigitalKhattReader({
     window.history.replaceState(window.history.state, '', url)
     setPage(number)
     setPageInput(String(number))
+
+    if (number !== page) setSelection(undefined)
   }
 
   return (
@@ -66,10 +74,17 @@ export function DigitalKhattReader({
       className={`${prototypeShellClassName} mx-auto flex h-dvh min-h-96 max-w-xl flex-col gap-2 bg-ui-surface px-3 py-2 font-ui-body text-ui-foreground sm:px-5 sm:[@media(max-height:32rem)]:max-w-4xl`}
     >
       <PrototypeTitleRow>
-        <h1 className="m-0 flex items-center gap-2 font-ui-heading text-2xl font-bold text-ui-primary">
+        <h1 className="m-0 flex items-center gap-2 font-ui-heading text-2xl font-bold text-ui-primary max-[24rem]:text-xl">
           <PrototypeLogo name="digitalkhatt" className="size-9" />
           DigitalKhatt
         </h1>
+
+        <span
+          role="status"
+          className="text-sm font-bold whitespace-nowrap tabular-nums text-ui-primary max-[24rem]:text-xs"
+        >
+          {selection}
+        </span>
       </PrototypeTitleRow>
 
       <div className="flex rounded-full border border-solid border-ui-primary">
@@ -137,6 +152,8 @@ export function DigitalKhattReader({
 
       <ReadingPage
         key={page}
+        selection={selection}
+        onSelect={toggleWord}
         width={width}
         page={page}
         source={source}
@@ -195,7 +212,9 @@ export function DigitalKhattReader({
   )
 }
 
-function ReadingPage({
+const ReadingPage = memo(function ReadingPage({
+  selection,
+  onSelect,
   width,
   page,
   source,
@@ -204,6 +223,8 @@ function ReadingPage({
   setZoom,
 }: {
   readonly width: number
+  readonly selection: WordReference | undefined
+  readonly onSelect: (ref: WordReference) => void
   readonly setZoom: (value: number) => void
   readonly zoom: number
   readonly page: number
@@ -266,7 +287,16 @@ function ReadingPage({
           className="mx-auto flex justify-center landscape:[&>.mushaf-sheet]:w-full!"
           style={{ width: `calc(${pageWidth} * ${scale})` }}
         >
-          <MushafPage number={page} source={source} onPageReady={setLoaded} />
+          <MushafPage
+            number={page}
+            source={source}
+            onPageReady={setLoaded}
+            highlightedWords={selection ? [selection] : undefined}
+            onWordActivate={({ ref }) => onSelect(ref)}
+            onWordElement={(ref, element) => {
+              if (selection === ref) revealWord(element)
+            }}
+          />
         </div>
       </section>
 
@@ -284,37 +314,29 @@ function ReadingPage({
             </h2>
           )}
 
-          <AdaptiveText blocks={blocks} zoom={zoom} />
+          <AdaptiveText
+            blocks={blocks}
+            zoom={zoom}
+            selection={selection}
+            onSelect={onSelect}
+          />
         </section>
       )}
     </div>
   )
-}
+})
 
 function AdaptiveText({
   blocks,
   zoom,
+  selection,
+  onSelect,
 }: {
+  readonly selection: WordReference | undefined
+  readonly onSelect: (ref: WordReference) => void
   readonly blocks: ReturnType<typeof getReadingBlocks>
   readonly zoom: number
 }) {
-  const [failed, setFailed] = useState(false)
-  const draw = useCallback(
-    (element: HTMLElementTagNameMap['dk-text'] | null) => {
-      if (!element) return
-
-      void element.drawText().catch(() => setFailed(true))
-    },
-    [],
-  )
-
-  if (failed)
-    return (
-      <p role="alert">
-        Adaptive text is unavailable. Choose Strict Mushaf to read this page.
-      </p>
-    )
-
   return (
     <div
       lang="ar"
@@ -322,12 +344,16 @@ function AdaptiveText({
       className="space-y-3 px-2 py-3 leading-loose"
       style={{ fontSize: `${zoom * 0.015}rem` }}
     >
-      {blocks.map(({ type, text }, index) => {
+      {blocks.map(({ type, text, tokens }, index) => {
         if (type === 'ayah')
-          return createElement(
-            'dk-text',
-            { key: text, block: '', ref: draw },
-            text,
+          return (
+            <AdaptivePassage
+              key={tokens[0]?.ref ?? text}
+              text={text}
+              tokens={tokens}
+              selection={selection}
+              onSelect={onSelect}
+            />
           )
 
         const key =

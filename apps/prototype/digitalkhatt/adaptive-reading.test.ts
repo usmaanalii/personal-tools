@@ -19,7 +19,7 @@ it('scales from the starting zoom by the change in finger distance, within 75–
   expect(getPinchZoom(120, move(0), start)).toBe(120)
 })
 
-it('joins printed lines, retaining headings, basmalas and numbered aayah endings in order', () => {
+it('joins lines while keeping word references, headings, basmalas and numbered endings in order', () => {
   const blocks = getReadingBlocks([
     {
       number: 1,
@@ -50,10 +50,13 @@ it('joins printed lines, retaining headings, basmalas and numbered aayah endings
     },
   ])
 
-  expect(blocks).toEqual([
+  expect(blocks.map(({ type, text }) => ({ type, text }))).toEqual([
     { type: 'ayah', text: 'لَّهُۥ كُفُوًا أَحَدُۢ ۝٤' },
     { type: 'surah_name', text: 'سُورَةُ الفَلَق' },
     { type: 'basmallah', text: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ' },
     { type: 'ayah', text: 'ٱلۡفَلَقِ ۝١' },
   ])
+  expect(blocks.flatMap((block) => block.tokens.map(({ ref }) => ref))).toEqual(
+    ['112:4:3', '112:4:4', '112:4:5', null, '113:1:4', null],
+  )
 })

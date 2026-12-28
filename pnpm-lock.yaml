@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@digitalkhatt/text-component@0.1.0-beta.1':
+    hash: nmjnlfdwgmzrnd3eis2vdl5byq
+    path: apps/prototype/digitalkhatt/word-measurements.patch
+
 importers:
 
   .:
@@ -113,7 +118,7 @@ importers:
     dependencies:
       '@digitalkhatt/text-component':
         specifier: 0.1.0-beta.1
-        version: 0.1.0-beta.1
+        version: 0.1.0-beta.1(patch_hash=nmjnlfdwgmzrnd3eis2vdl5byq)
       '@scratch-pages/api-contracts':
         specifier: workspace:*
         version: link:../../packages/api-contracts
@@ -3679,7 +3684,7 @@ snapshots:
   '@biomejs/cli-win32-x64@2.6.8':
     optional: true
 
-  '@digitalkhatt/text-component@0.1.0-beta.1': {}
+  '@digitalkhatt/text-component@0.1.0-beta.1(patch_hash=nmjnlfdwgmzrnd3eis2vdl5byq)': {}
 
   '@emnapi/core@1.11.0':
     dependencies:
