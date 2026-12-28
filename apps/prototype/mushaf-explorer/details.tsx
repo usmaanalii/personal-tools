@@ -136,10 +136,22 @@ function Words({
   )
 }
 
-export type DetailTool = DetailQuery['view'] | 'words' | 'translation' | 'study'
+export type DetailTool =
+  | DetailQuery['view']
+  | 'words'
+  | 'translation'
+  | 'study'
+  | 'audio'
+  | 'qiraat'
 
 function getView(tool: DetailTool | undefined) {
-  if (tool === 'translation' || tool === 'study') return undefined
+  if (
+    tool === 'translation' ||
+    tool === 'study' ||
+    tool === 'audio' ||
+    tool === 'qiraat'
+  )
+    return undefined
 
   return tool === 'words' ? 'verse' : tool
 }

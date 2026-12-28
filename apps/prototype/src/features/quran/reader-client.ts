@@ -1,4 +1,7 @@
 import {
+  AudioQuerySchema,
+  AudioSchema,
+  type AudioQuery,
   StudyQuerySchema,
   type StudyQuery,
   StudySchema,
@@ -340,6 +343,21 @@ export function bindReader(getConfig: () => SupabaseConfig) {
   }
 
   return {
+    async getExplorerAudio(input: AudioQuery, signal: AbortSignal) {
+      const params = new URLSearchParams(AudioQuerySchema.parse(input))
+      const result = AudioSchema.parse(
+        await getContent(`v3/explorer/audio?${params}`, signal),
+      )
+
+      if (
+        result.ayah !== input.ayah ||
+        result.mode !== input.mode ||
+        result.id !== input.id
+      )
+        throw new Error('Unexpected audio source')
+
+      return result
+    },
     async getStudy(input: StudyQuery, signal: AbortSignal) {
       const params = new URLSearchParams(StudyQuerySchema.parse(input))
       const response = StudySchema.parse(

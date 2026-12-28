@@ -46,6 +46,31 @@ The screenshots below use shortened examples for the guide.
 
 ![Arabic introduction with the source and language selector](screenshots/intro.png)
 
+## Listen to a word, aayah or chapter
+
+1. On [page 19](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=19), tap the first word, then **Audio**. Press Play to hear 2:120. With Mishari Rashid al-`Afasy, ID 7, the first word spans 130–1240 ms.
+2. Choose **Word** to hear only وَلَن. If you started from a marker, tap a printed word first. The player withholds a recording when the selected Arabic does not match.
+3. Choose **Chapter**, then **Go to 2:120** and Play. The default recording seeks to about 42 minutes 34 seconds. Reciter names can repeat. Compare the style and ID within each list.
+4. Open **API** to compare the selected provider request with the filtered JSON. Offsets use milliseconds from the start of that recording. A range can cover several words. Missing timing leaves Play available.
+5. Close the panel or change page to stop playback. If the recording fails, try **Retry playback** or another reciter. **Retry audio** repeats a failed metadata request.
+
+![Aayah audio and first word timing](screenshots/audio.png)
+
+![Word recording for the first word](screenshots/word-audio.png)
+
+![Chapter player at the aayah start](screenshots/chapter-audio.png)
+
+![Audio provider request and selected response fields](screenshots/audio-api.png)
+
+## Check Qira’at access
+
+1. Select a word or marker, choose **Qira’at**, then **API**. The recorded 403 shows the production permission check for readers, transmitters, junctures and matrices. It records the example requests from 28 December 2026.
+2. Scroll to the 11 operations. Open a verse operation to see its path with the selected reference. Browsing these entries makes no provider request. A production grant for `qiraat.read` is needed before displaying readings.
+
+![Qira’at permission notice](screenshots/qiraat.png)
+
+![Recorded response and the checked paths](screenshots/qiraat-api.png)
+
 ## Study a passage
 
 1. Open [page 19](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=19) as a guest. Tap ١٢٠ or the first word. Under **Explore**, open **Study · Tafsir, translations and more**.

@@ -1,4 +1,6 @@
 import {
+  AudioQuerySchema,
+  AudioSchema,
   StudyQuerySchema,
   StudySchema,
   DetailQuerySchema,
@@ -47,6 +49,7 @@ import {
   mufradatCollectionPath,
   readerReadMethod,
   searchPagePath,
+  audioPath,
   studyPath,
   detailsPath,
   sourcesPath,
@@ -121,6 +124,18 @@ function readerV3Get({ responses, ...operation }: ZodOpenApiOperationObject) {
 }
 
 export const readerReferencePaths = {
+  [`/functions/v1/quran-reader/${audioPath}`]: readerV3Get({
+    operationId: 'getExplorerAudio',
+    summary: 'Inspect recitation audio and timing for a selected aayah',
+    description: `Choose an aayah, playback mode and source ID. Times are in milliseconds. ${describeOrigin(audioPath)} ${queryRules}`,
+    requestParams: { query: AudioQuerySchema },
+    responses: {
+      200: jsonResponse('Selected audio', AudioSchema),
+      502: problemResponse(
+        'UPSTREAM_UNAVAILABLE. The recording could not be verified.',
+      ),
+    },
+  }),
   [`/functions/v1/quran-reader/${studyPath}`]: readerV3Get({
     operationId: 'getExplorerStudy',
     summary: 'Inspect Arabic and English study sources for one aayah',

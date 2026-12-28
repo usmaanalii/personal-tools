@@ -1,3 +1,4 @@
+import { readExplorerAudio } from './explorer-audio.ts'
 import { readExplorerStudy } from './explorer-study.ts'
 import { readExplorerDetails } from './explorer-details.ts'
 import { readExplorerSources } from './explorer-sources.ts'
@@ -183,6 +184,13 @@ export function createQuranFoundation({
         chapter,
       )
     },
+    readAudio: (
+      query: Parameters<typeof readExplorerAudio>[0],
+      signal: AbortSignal,
+    ) =>
+      readExplorerAudio(query, environment, (path) =>
+        readContent(path, signal),
+      ),
     readStudy: (
       query: Parameters<typeof readExplorerStudy>[0],
       signal: AbortSignal,

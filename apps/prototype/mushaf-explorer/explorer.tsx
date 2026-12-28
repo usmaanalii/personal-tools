@@ -27,6 +27,7 @@ import { getPassagePages } from '../src/features/study/study-mushaf-location'
 import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
 import { StudyQuerySchema } from '@scratch-pages/api-contracts/quran-explorer'
 import { z } from 'zod'
+import { Recitation, Qiraat } from './audio'
 import { Study } from './study'
 import { Translation } from './translation'
 import { Sources } from './sources'
@@ -355,6 +356,45 @@ export default function MushafExplorer() {
               />
             )}
 
+            {aayah && tab === 'Explore' && (
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  size="compact"
+                  aria-pressed={tool === 'audio'}
+                  variant={tool === 'audio' ? 'primary' : 'outline'}
+                  onClick={() =>
+                    setTool(tool === 'audio' ? undefined : 'audio')
+                  }
+                >
+                  Audio
+                </Button>
+
+                <Button
+                  size="compact"
+                  aria-pressed={tool === 'qiraat'}
+                  variant={tool === 'qiraat' ? 'primary' : 'outline'}
+                  onClick={() =>
+                    setTool(tool === 'qiraat' ? undefined : 'qiraat')
+                  }
+                >
+                  Qira’at
+                </Button>
+              </div>
+            )}
+
+            {aayah && tool === 'qiraat' && tab !== 'Sources' && (
+              <Qiraat inspect={tab === 'API'} />
+            )}
+
+            {aayah && tool === 'audio' && (
+              <Recitation
+                ayah={aayah}
+                position={ref?.split(':')[2]}
+                text={word?.text}
+                tab={tab}
+              />
+            )}
+
             {jumpError && (
               <p role="alert">Could not open the passage. Try again.</p>
             )}
@@ -404,7 +444,10 @@ export default function MushafExplorer() {
             </TabsContent>
 
             <TabsContent value="API">
-              <Catalogue initialQuery={operation} aayah={aayah} />
+              <Catalogue
+                initialQuery={operation || (tool === 'qiraat' ? 'qiraat' : '')}
+                aayah={aayah}
+              />
             </TabsContent>
           </TabsRoot>
         </aside>

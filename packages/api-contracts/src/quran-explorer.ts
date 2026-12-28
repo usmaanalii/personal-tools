@@ -25,6 +25,74 @@ export type DetailQuery = z.infer<typeof DetailQuerySchema>
 
 const positive = z.number().int().positive()
 const script = z.string().min(1)
+export const ayahReciters = {
+  '1': 'AbdulBaset AbdulSamad · Mujawwad',
+  '2': 'AbdulBaset AbdulSamad · Murattal',
+  '3': 'Abdur-Rahman as-Sudais',
+  '4': 'Abu Bakr al-Shatri',
+  '5': 'Hani ar-Rifai',
+  '6': 'Mahmoud Khalil Al-Husary',
+  '7': 'Mishari Rashid al-`Afasy',
+  '8': 'Mohamed Siddiq al-Minshawi · Mujawwad',
+  '9': 'Mohamed Siddiq al-Minshawi · Murattal',
+  '10': 'Sa`ud ash-Shuraym',
+  '11': 'Mohamed al-Tablawi',
+  '12': 'Mahmoud Khalil Al-Husary · Muallim',
+}
+export const chapterReciters = {
+  '1': 'Abdul Basit Abdul Samad · Mujawwad',
+  '2': 'Abdul Basit Abdul Samad · Murattal',
+  '3': ayahReciters[3],
+  '4': ayahReciters[4],
+  '5': ayahReciters[5],
+  '6': 'Mahmoud Khaleel Al-Husary · Murattal',
+  '7': ayahReciters[7],
+  '9': 'Muhammad Siddiq al-Minshawi · Murattal',
+  '10': ayahReciters[10],
+  '12': ayahReciters[12],
+  '13': 'Saad al-Ghamdi',
+  '19': 'Ahmed ibn Ali al-Ajmy',
+  '158': 'Abdullah Ali Jabir',
+  '159': 'Maher al-Muaiqly',
+  '160': 'Bandar Baleela',
+  '161': 'Khalifah Al Tunaiji',
+  '168': 'Muhammad Siddiq al-Minshawi · Kids repeat',
+  '173': 'Mishari Rashid al-`Afasy · Streaming',
+  '174': 'Yasser ad-Dussary',
+  '175': 'Abdullah Hamad Abu Sharida',
+  '176': 'Ahmed Abdelhamid Tahoun · Beta',
+}
+export const AudioQuerySchema = TranslationQuerySchema.extend({
+  mode: z.enum(['ayah', 'chapter', 'word']),
+  id: z.string().regex(/^[1-9]\d{0,2}$/),
+}).refine(
+  ({ mode, id }) =>
+    mode === 'word' ||
+    Object.hasOwn(mode === 'ayah' ? ayahReciters : chapterReciters, id),
+)
+export type AudioQuery = z.infer<typeof AudioQuerySchema>
+const milliseconds = z.number().int().nonnegative()
+export const AudioSchema = AudioQuerySchema.safeExtend({
+  text: script.optional(),
+  start: milliseconds.optional(),
+  end: milliseconds.optional(),
+  environment: z.enum(['production', 'prelive']),
+  path: script,
+  url: z
+    .string()
+    .regex(
+      /^https:\/\/(?:audio\.qurancdn\.com|(?:download|mirrors)\.quranicaudio\.com)\/[A-Za-z0-9_/-]+\.mp3$/,
+    ),
+  segments: z.array(
+    z.object({
+      position: positive,
+      through: positive.optional(),
+      start: milliseconds,
+      end: milliseconds,
+    }),
+  ),
+})
+
 export const tafsirs = {
   '169': 'Ibn Kathir (Abridged)',
   '168': "Ma'arif al-Qur'an",

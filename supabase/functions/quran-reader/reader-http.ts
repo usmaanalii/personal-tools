@@ -1,5 +1,6 @@
 import { ZodError } from 'zod'
 import {
+  AudioQuerySchema,
   StudyQuerySchema,
   DetailQuerySchema,
   TranslationQuerySchema,
@@ -49,6 +50,7 @@ import {
   readerReadMethod,
   readerV3Paths,
   searchPagePath,
+  audioPath,
   studyPath,
   detailsPath,
   sourcesPath,
@@ -215,6 +217,15 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
     const dictionary = getDictionaryRoute(pathRoute)
     const coverage = pathRoute === coveragePath
     const search = pathRoute === searchPagePath
+    const audio = pathRoute === audioPath
+    const audioQuery = audio
+      ? AudioQuerySchema.safeParse(Object.fromEntries(url.searchParams))
+      : undefined
+
+    if (audio && (!audioQuery?.success || url.searchParams.size !== 3))
+      return error('Invalid audio request.', 400)
+    if (audio && !config.readAudio) return error('Audio unavailable.', 503)
+
     const study = pathRoute === studyPath
     const studyQuery = study
       ? StudyQuerySchema.safeParse(Object.fromEntries(url.searchParams))
@@ -254,6 +265,7 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
     if (
       !versePage &&
       !translation &&
+      !audio &&
       !study &&
       !details &&
       [...url.searchParams.keys()].some(
@@ -293,7 +305,7 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
 
     const reading = chapterCatalogue || versePage !== null
     const explorer =
-      study || details || translation || pathRoute === sourcesPath
+      audio || study || details || translation || pathRoute === sourcesPath
     const retryLater = (seconds: number) =>
       error('Too many requests. Please try again shortly.', 429, {
         ...headers,
@@ -379,6 +391,12 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
       )
 
     try {
+      if (audioQuery?.success && config.readAudio)
+        return Response.json(
+          await config.readAudio(audioQuery.data, getReadSignal()),
+          { headers },
+        )
+
       if (studyQuery?.success && config.readStudy)
         return Response.json(
           await config.readStudy(studyQuery.data, getReadSignal()),

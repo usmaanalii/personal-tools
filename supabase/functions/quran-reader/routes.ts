@@ -25,11 +25,13 @@ export const wordOccurrenceRoute =
   /^v3\/chapters\/([^/]+)\/verses\/([^/]+)\/words\/([^/]+)$/
 export const searchPagePath = 'v3/search'
 export const coveragePath = 'v3/coverage'
+export const audioPath = 'v3/explorer/audio'
 export const studyPath = 'v3/explorer/study'
 export const detailsPath = 'v3/explorer/details'
 export const sourcesPath = 'v3/explorer/sources'
 export const translationPath = 'v3/explorer/translation'
 export const readerV3Paths: readonly string[] = [
+  audioPath,
   studyPath,
   detailsPath,
   sourcesPath,

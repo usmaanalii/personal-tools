@@ -31,7 +31,9 @@ Service failures use 503 `CONTENT_UNAVAILABLE` when a required capability is una
 
 ### Mushaf Explorer
 
-All four reads require an allowed origin and return `Cache-Control: no-store`. The server chooses the provider host and paths. It pauses Explorer reads on that isolate after an upstream 429 for the supplied delay in seconds (1–86400, otherwise 60).
+All five reads require an allowed origin and return `Cache-Control: no-store`. The server chooses the provider host and paths. It pauses Explorer reads on that isolate after an upstream 429 for the supplied delay in seconds (1–86400, otherwise 60).
+
+- `GET /explorer/audio?ayah=2:120&mode=ayah&id=7` returns a verified MP3 URL, provider path, environment and available timing for the selected aayah. Use `mode=word` with a one-based word position as `id`. Use `mode=ayah` or `mode=chapter` with an ID from that mode’s reciter list. These are separate namespaces. The browser loads media directly from an approved host without forwarding credentials. Segment offsets are milliseconds from the start of the file. Positions start at one and `through` marks the last word in a grouped segment. Chapter results include only the selected aayah’s timing. Missing timestamps leave the recording available. The production Qira’at scope check returned `invalid_scope` on 28 December 2026. Recheck the grant before enabling those operations.
 
 - `GET /explorer/study?ayah=2:120&view=169` returns a filtered projection with the requested key, view, environment, provider path and study items. Use a listed translation or tafsir ID, `related`, `media`, `hadith-en`, `hadith-ar`, `answers-en` or `answers-ar`. The server checks the work, language and passage before returning plain text. Commentary can cover a range. Translation notes come from up to ten distinct footnote IDs in the selected work. A missing note has null text. Previews request up to 50 related passages or ten hadiths or questions. Media describes the provider catalogue. Quran Reflect requires separate access.
 

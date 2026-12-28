@@ -32,6 +32,7 @@ export type ReadWord = (
 ) => Promise<QuranWord>
 
 export type ReaderContent = {
+  readonly readAudio?: ReturnType<typeof createQuranFoundation>['readAudio']
   readonly readStudy?: ReturnType<typeof createQuranFoundation>['readStudy']
   readonly readDetails?: ReturnType<typeof createQuranFoundation>['readDetails']
   readonly readSources?: ReturnType<typeof createQuranFoundation>['readSources']
