@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@scratch-pages/ui'
+import { HansWehrEntries } from './hans-wehr-entries'
 import { dictionaryLookups } from '@scratch-pages/api-contracts/dictionary-lookups'
 import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 
@@ -52,9 +53,12 @@ export function WordHansWehr({
       <p role="status">Verified morphology is unavailable for this word.</p>
     )
 
-  const roots = new Set(
-    dictionaryLookups(grammar).flatMap(({ root }) => root ?? []),
-  )
+  const lookups = dictionaryLookups(grammar)
+
+  if (import.meta.env.DEV && import.meta.env.VITE_HANS_WEHR === 'local')
+    return <HansWehrEntries lookups={lookups} />
+
+  const roots = new Set(lookups.flatMap(({ root }) => root ?? []))
 
   if (!roots.size) return <p role="status">No root assigned by the corpus.</p>
 

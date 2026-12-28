@@ -45,4 +45,12 @@ At the bottom of **Read**, the left arrow opens the next page of verses or chapt
 
 ![Hans Wehr lookup for سمو with options to show the dictionary here or open it in a new tab](screenshots/hans-wehr.png)
 
+## Read Hans Wehr entries locally
+
+1. Start the [local dictionary preview](../../../docs/prototype/reader.md#local-hans-wehr-preview). Open Al-Baqarah and tap ٱلْكِتَٰبُ in `2:2`, then **Hans Wehr**.
+2. Read the entries for كتاب. Tap **Read full entry** to expand a long definition. Tap **Show shorter entry** to collapse it.
+3. Scroll down for other entries related to كتب. Tap the left arrow to move to the next word. Tap the right arrow to return to the book entries.
+
+![The local Hans Wehr tab with a sample definition for كتاب and a Read full entry button](screenshots/hans-wehr-local.png)
+
 Screenshots use sample reader data. Translation wording may differ.

@@ -7,12 +7,14 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 import { studyPassagesPlugin } from './scripts/study-passages-plugin'
+import { hansWehrPlugin } from './scripts/hans-wehr'
 
 const appRoot = fileURLToPath(new URL('.', import.meta.url))
 const edgeFunctionsRoot = fileURLToPath(
   new URL('../../supabase/functions/', import.meta.url),
 )
 const policyEffectiveDate = process.env['VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE']
+const hansWehrDatabase = process.env['HANS_WEHR_DATABASE']
 
 const policyContactSchema = z.object({
   operator: z.string().trim().min(1),
@@ -59,6 +61,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     studyPassagesPlugin,
+    hansWehrDatabase ? hansWehrPlugin(hansWehrDatabase) : false,
     {
       name: 'prototype-browser-dependencies',
       apply: 'build',

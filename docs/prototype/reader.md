@@ -26,7 +26,7 @@ Selecting a word [requests grammar, Lane and Mufradāt together](../../apps/prot
 
 - **Grammar** opens first. It shows prefixes, stems, suffixes and available root and lemma annotations. Some words have several stems. **Retry grammar** updates only the selected word without reloading the verse page. Leaving the panel cancels the retry. Recovery keeps the meaning visible and returns focus to the analysis if Retry still has focus.
 - In **Dictionary** and **Mufradāt**, **Load more** follows that dictionary's cursor, then its next lookup. If a page repeats a cursor within a lookup, returns the wrong lookup index or changes revision, the reader keeps earlier entries and offers a retry. An expired cursor restarts that source.
-- **Hans Wehr** offers a [hosted root lookup](../architecture/quran-resource-sources.md#hans-wehr-in-quran-translation--grammar) for each distinct stem root. Choose **Show** to load Arabic Almanac in the dialog or open it in a new tab. Switching words closes the embedded page. There is no fourth availability indicator because the host can only suggest a page.
+- **Hans Wehr** offers a [hosted root lookup](../architecture/quran-resource-sources.md#hans-wehr-in-quran-translation--grammar) for each distinct stem root on the public site. Choose **Show** to load Arabic Almanac in the dialog or open it in a new tab. Switching words closes the embedded page. There is no fourth availability indicator because the host can only suggest a page. Developers can also [read entries locally](#local-hans-wehr-preview).
 - If **Load more** still has focus when a request fails, focus moves to that dictionary’s retry button. A successful retry returns focus to the dictionary if the button still has focus.
 - A **Lemma match** identifies a headword. **Related to root** may include other words and senses. Neither tells you which sense fits the verse. Check [Lane provenance](../../supabase/functions/quran-reader/assets/data/lane/README.md#match-provenance-45) and [Mufradāt edition and licence](../../supabase/functions/quran-reader/assets/data/mufradat/README.md).
 
@@ -35,6 +35,18 @@ Selecting a word [requests grammar, Lane and Mufradāt together](../../apps/prot
 Arrow keys move tab focus. Enter or Space activates a tab. Previous and Next preserve the active tab across words in the same surah. When crossing pages, [word selection](../../apps/prototype/quran/use-word-selection.ts) commits the new page and word together after validation. A failed move keeps the word selected and offers Retry. Leaving Read or closing cancels a pending move.
 
 One [dialog](../../apps/prototype/quran/word-dialog.tsx) stays mounted outside the verse list. Close or Escape returns focus to the latest connected word. If the target disappears and focus is lost, the chapter heading receives focus. The word summary stays visible while the active panel scrolls. Reopening starts on Grammar.
+
+## Local Hans Wehr preview
+
+Use Node 24 and a [configured local reader](../../apps/prototype/README.md#development). Keep the [reviewed SQLite file](../architecture/quran-resource-sources.md#local-transcription) outside the workspace. From the repository root, supply its absolute path to the development server.
+
+```sh
+HANS_WEHR_DATABASE=/absolute/path/to/hanswehr.sqlite pnpm --filter prototype dev --host 127.0.0.1
+```
+
+Open the local `quran/` route. In **Hans Wehr**, the [inline reader](../../apps/prototype/quran/README.md#read-hans-wehr-entries-locally) shows headword matches and related entries. A missing match and a failed lookup have separate messages. **Retry Hans Wehr** retries failed lookups while keeping successful results visible.
+
+The development server reads the file once and serves matching entries to same-origin requests on loopback. Restart without `HANS_WEHR_DATABASE` to return to the hosted lookup. Public builds always use Arabic Almanac. If permission is refused, stop the preview, remove the local file and follow [#271](https://github.com/usmaanalii/personal-tools/issues/271).
 
 ## Call the API
 

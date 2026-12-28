@@ -57,7 +57,13 @@ The [reader](../../apps/prototype/quran/word-hans-wehr.tsx) takes distinct stem 
 
 All 1,642 distinct raw root strings in the [pinned corpus](../../supabase/functions/quran-reader/assets/data/quran/README.md) round-tripped through the corpus letter table and the reader’s query mapping during review. This checks spelling only. Arabic Almanac indexes pages, so a lookup cannot confirm an entry or a contextual sense. Keep it out of the indexed coverage counts.
 
-The browser opens the hosted reader only on request. We do not download a release into the project, proxy scans or store dictionary entries. Recheck the host’s query format and edition if the service changes. Before bundling any edition, confirm rights for copying, transformation and distribution, pin the input and verify headword alignment.
+The public site opens the hosted reader only on request. It stores no dictionary entries and does not proxy scans. Recheck the host’s query format and edition if the service changes.
+
+### Local transcription
+
+The [private preview](../prototype/reader.md#local-hans-wehr-preview) reads the SQLite file from [Gibreel Abdullah’s v2.16.2 release](https://github.com/GibreelAbdullah/HansWehrDictionary/releases/tag/v2.16.2). The reviewed file has SHA-256 `4e58d048157d0efc826948805cc908e8aa23d3fbdc0fc85b1bdea793c8ab81d2`. The [developer reports OCR errors](https://play.google.com/store/apps/details?id=com.muslimtechnet.hanswehr). We have not verified the edition or completeness against print. Keep the file outside the repository. [Issue #271](https://github.com/usmaanalii/personal-tools/issues/271) tracks permission to publish the text.
+
+On 28 December 2026, looking up each of the 24,799 database rows by its headword returned the same ID and definition after removing bold tags. Eight rows pointed to a parent that was not a root. They remain available by headword. The lookup uses the reader’s stem lemmas and roots, expands superscript alif and applies the study search spelling rules. A headword match indicates a spelling match. Other entries under a matching dictionary root appear in source order. Neither establishes the intended sense in an aayah.
 
 ## QUL word translation formats
 

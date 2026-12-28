@@ -1,6 +1,6 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 import { server } from '../src/test-server'
 import { buildWord } from '@prototype/src/features/quran/quran-fixtures.test-data'
@@ -10,6 +10,9 @@ import {
   occurrence,
 } from './test-utils/occurrence-dictionaries'
 import { renderWords } from './test-utils/render-word-study'
+import type { HansWehrEntry } from './hans-wehr-data'
+
+const path = '*/__hans-wehr'
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
@@ -34,6 +37,191 @@ function buildVerifiedStem() {
 
   return stem
 }
+
+function enableInlineDictionary() {
+  vi.stubEnv('VITE_HANS_WEHR', 'local')
+  onTestFinished(() => {
+    vi.unstubAllEnvs()
+  })
+}
+
+function buildEntry(overrides: Partial<HansWehrEntry> = {}): HansWehrEntry {
+  return {
+    id: 1,
+    word: 'اسم',
+    definition: 'ism · name',
+    match: 'headword',
+    ...overrides,
+  }
+}
+
+it('shows the full headword and related root entries inline for بِسْمِ', async () => {
+  enableInlineDictionary()
+  const name = buildEntry()
+  const related = buildEntry({
+    id: 2,
+    word: 'سمو',
+    definition: 'height',
+    match: 'root',
+  })
+
+  server.use(
+    http.get(path, ({ request }) => {
+      const params = new URL(request.url).searchParams
+
+      if (params.get('root') !== 'سمو' || params.get('lemma') !== 'ٱسْم')
+        return new HttpResponse(null, { status: 404 })
+
+      return HttpResponse.json([name, related])
+    }),
+  )
+
+  await openHansWehr(buildWord({ grammar: buildGrammarFixture() }))
+
+  const panel = within(screen.getByRole('tabpanel', { name: 'Hans Wehr' }))
+  const first = await panel.findByRole('article', { name: name.word })
+  expect(first).toBeVisible()
+  expect(first).toHaveTextContent('Headword match')
+  expect(first).toHaveTextContent(name.definition)
+  const second = panel.getByRole('article', { name: related.word })
+  expect(second).toBeVisible()
+  expect(second).toHaveTextContent('Related to root')
+  expect(second).toHaveTextContent(related.definition)
+  expect(panel.queryByTitle(/Arabic Almanac/)).not.toBeInTheDocument()
+})
+
+it('expands a long Hans Wehr definition and restores the shorter text', async () => {
+  enableInlineDictionary()
+  const opening = 'A definition for a name. '
+  const ending = 'Final example.'
+  const definition = opening.repeat(16) + ending
+  const entry = buildEntry({ id: 3, word: 'سمو', definition, match: 'root' })
+  server.use(http.get(path, () => HttpResponse.json([entry])))
+
+  const user = await openHansWehr(buildWord({ grammar: buildGrammarFixture() }))
+  const article = await screen.findByRole('article', { name: entry.word })
+  expect(article).toHaveTextContent(opening)
+  expect(article).not.toHaveTextContent(ending)
+
+  await user.click(
+    within(article).getByRole('button', { name: /Read full entry/ }),
+  )
+
+  expect(article).toHaveTextContent(definition)
+
+  await user.click(
+    within(article).getByRole('button', { name: /Show shorter entry/ }),
+  )
+
+  expect(article).not.toHaveTextContent(ending)
+  expect(
+    within(article).getByRole('button', { name: /Read full entry/ }),
+  ).toHaveFocus()
+})
+
+it('shows a shared entry once as a headword when another stem also matches its root', async () => {
+  enableInlineDictionary()
+  const stem = buildVerifiedStem()
+  const word = buildWord({
+    grammar: {
+      status: 'available',
+      segments: [stem, { ...stem, lemma: 'سَمَاء' }],
+    },
+  })
+
+  const sky = buildEntry({ id: 5, word: 'سماء', definition: 'sky' })
+  const name = buildEntry()
+  server.use(
+    http.get(path, ({ request }) => {
+      const lemma = new URL(request.url).searchParams.get('lemma')
+
+      if (lemma === 'ٱسْم')
+        return HttpResponse.json([name, { ...sky, match: 'root' }])
+      if (lemma === 'سَمَاء') return HttpResponse.json([sky])
+
+      return new HttpResponse(null, { status: 404 })
+    }),
+  )
+
+  await openHansWehr(word)
+
+  expect(await screen.findByRole('article', { name: name.word })).toBeVisible()
+  expect(
+    await screen.findByText(`Headword match · Entry ${sky.id}`),
+  ).toBeVisible()
+  expect(screen.getByRole('article', { name: sky.word })).toHaveTextContent(
+    sky.definition,
+  )
+})
+
+it('shows a missing entry only after Hans Wehr finishes looking up the word', async () => {
+  enableInlineDictionary()
+  const lookup = Promise.withResolvers<void>()
+  onTestFinished(() => lookup.resolve())
+
+  server.use(
+    http.get(path, async () => {
+      await lookup.promise
+
+      return HttpResponse.json([])
+    }),
+  )
+
+  await openHansWehr(buildWord({ grammar: buildGrammarFixture() }))
+
+  const missing = 'No matching Hans Wehr entry for this word.'
+  expect(await screen.findByText('Looking up Hans Wehr…')).toBeVisible()
+  expect(screen.queryByText(missing)).not.toBeInTheDocument()
+
+  lookup.resolve()
+
+  expect(await screen.findByText(missing)).toBeVisible()
+  expect(screen.queryByText('Looking up Hans Wehr…')).not.toBeInTheDocument()
+})
+
+it('keeps the first stem visible while retrying only the failed Hans Wehr lookup', async () => {
+  enableInlineDictionary()
+  const stem = buildVerifiedStem()
+  const word = buildWord({
+    grammar: {
+      status: 'available',
+      segments: [stem, { ...stem, root: 'كتب', lemma: 'كِتَٰب' }],
+    },
+  })
+
+  const name = buildEntry()
+  const book = buildEntry({ id: 2, word: 'كتاب', definition: 'book' })
+  server.use(
+    http.get(path, ({ request }) => {
+      if (new URL(request.url).searchParams.get('root') === 'سمو')
+        return HttpResponse.json([name])
+
+      return new HttpResponse(null, { status: 503 })
+    }),
+  )
+
+  const user = await openHansWehr(word)
+  const retry = await screen.findByRole('button', { name: 'Retry Hans Wehr' })
+  expect(await screen.findByRole('article', { name: name.word })).toBeVisible()
+  expect(screen.getByText('Hans Wehr temporarily unavailable.')).toBeVisible()
+
+  server.use(
+    http.get(path, ({ request }) => {
+      if (new URL(request.url).searchParams.get('root') === 'كتب')
+        return HttpResponse.json([book])
+
+      return new HttpResponse(null, { status: 503 })
+    }),
+  )
+
+  await user.click(retry)
+
+  expect(await screen.findByRole('article', { name: book.word })).toBeVisible()
+  expect(screen.getByRole('article', { name: name.word })).toBeVisible()
+  expect(
+    screen.queryByRole('button', { name: 'Retry Hans Wehr' }),
+  ).not.toBeInTheDocument()
+})
 
 it('links بِسْمِ to its verified root سمو in Hans Wehr on Arabic Almanac', async () => {
   server.use(http.get(occurrence, () => HttpResponse.json(buildDictionaries())))

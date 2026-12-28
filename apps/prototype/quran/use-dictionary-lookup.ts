@@ -12,6 +12,10 @@ import {
 
 type LookupStatus = 'idle' | 'loading' | 'failed' | 'ready'
 
+export function getDictionaryPreview(text: string) {
+  return text.length > 320 ? `${text.slice(0, 320)}…` : text
+}
+
 export type DictionaryReader<Result> = (
   word: QuranWord,
   signal: AbortSignal,
