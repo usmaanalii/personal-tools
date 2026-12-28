@@ -129,6 +129,10 @@ it('keeps the word hidden after refresh until the reader presses Enter', async (
   expect(within(passage).getByText('Missing word')).toBeInTheDocument()
 
   await refreshed.user.tab()
+  expect(
+    within(passage).getByRole('button', { name: 'Aayah 1:1' }),
+  ).toHaveFocus()
+  await refreshed.user.tab()
   expect(screen.getByRole('button', { name: 'Reveal answer' })).toHaveFocus()
   await refreshed.user.keyboard('{Enter}')
 

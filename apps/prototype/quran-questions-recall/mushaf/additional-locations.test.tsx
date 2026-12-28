@@ -189,8 +189,9 @@ it('reopens each added location in its saved edition', async () => {
     name: 'Page 2',
   })
   expect(
-    within(reopenedAdditionalQul).getByRole('img', {
-      name: 'Search result: 2:5',
+    within(reopenedAdditionalQul).getByRole('button', {
+      name: 'Aayah 2:5',
+      pressed: true,
     }),
   ).toBeVisible()
   additionalQul.unmount()

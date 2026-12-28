@@ -1,6 +1,23 @@
 import { usePageSwipe } from './use-page-swipe'
-import { Button, Skeleton } from '@scratch-pages/ui'
-import { type ReactNode, useEffect, useId, useMemo, useState } from 'react'
+import {
+  Button,
+  DialogClose,
+  DialogContent,
+  DialogRoot,
+  DialogTitle,
+  IconButton,
+  Skeleton,
+} from '@scratch-pages/ui'
+import { surahNames } from './surah-names'
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { createQulSource } from './mushaf-pages'
 import { acquirePage, type FittedPage } from './mushaf-resources'
 import type { MushafLine, MushafSource, WordReference } from './mushaf-source'
@@ -183,6 +200,7 @@ function PageContent({
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [focusedWord, setFocusedWord] = useState<WordReference>()
+  const [selection, setSelection] = useState<MushafAyahActivation>()
 
   useEffect(() => {
     let current = true
@@ -296,7 +314,7 @@ function PageContent({
               <MushafLineContent
                 line={line}
                 highlightedWords={highlightedWords}
-                highlightedAyah={highlightedAyah}
+                highlightedAyah={selection?.ayah ?? highlightedAyah}
                 concealedWord={concealedWord}
                 previousWord={
                   state.lines
@@ -312,7 +330,7 @@ function PageContent({
                 showKnownHighlights={showKnownHighlights}
                 tabStop={arrowKeyNavigation ? tabStop : undefined}
                 onWordFocus={arrowKeyNavigation ? setFocusedWord : undefined}
-                onAyahActivate={onAyahActivate}
+                onAyahActivate={onAyahActivate ?? setSelection}
                 onWordActivate={onWordActivate}
                 onWordElement={onWordElement}
               />
@@ -320,7 +338,110 @@ function PageContent({
           ))}
         </section>
       )}
+
+      {selection && (
+        <DialogRoot
+          defaultOpen
+          onOpenChange={(open) => {
+            if (!open) setSelection(undefined)
+          }}
+        >
+          <DialogContent
+            className="flex items-center justify-between gap-4 p-4"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault()
+              selection.trigger.focus()
+            }}
+          >
+            <DialogTitle className="m-0 text-lg">
+              Aayah {selection.ayah}
+            </DialogTitle>
+
+            <span lang="ar" dir="rtl" className="text-xl">
+              {surahNames[Number(selection.ayah.split(':')[0]) - 1]}
+            </span>
+
+            <DialogClose asChild>
+              <IconButton icon="close" label="Close aayah details" />
+            </DialogClose>
+          </DialogContent>
+        </DialogRoot>
+      )}
     </>
+  )
+}
+
+function AayahMarker({
+  arrowKeyNavigation,
+  ayah,
+  text,
+  glyph,
+  selected,
+  activate,
+}: {
+  readonly arrowKeyNavigation: boolean
+  readonly ayah: string
+  readonly text: string
+  readonly glyph: string
+  readonly selected: boolean
+  readonly activate: NonNullable<MushafPageProps['onAyahActivate']>
+}) {
+  const touch = useRef<{ x: number; y: number } | null>(null)
+  const timer = useRef<number | undefined>(undefined)
+
+  const cancelHold = useCallback(() => {
+    window.clearTimeout(timer.current)
+  }, [])
+
+  useEffect(() => cancelHold, [cancelHold])
+
+  return (
+    <button
+      type="button"
+      lang="en"
+      aria-label={`Aayah ${ayah}`}
+      tabIndex={arrowKeyNavigation ? -1 : undefined}
+      aria-pressed={selected}
+      className={`${glyphClassName} pointer-events-auto cursor-pointer select-none [-webkit-touch-callout:none] rounded-full border-0 bg-transparent p-0 text-inherit hover:bg-ui-border aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus`}
+      onPointerDown={(event) => {
+        cancelHold()
+        touch.current =
+          event.pointerType === 'touch'
+            ? { x: event.clientX, y: event.clientY }
+            : null
+
+        if (!touch.current) return
+
+        const trigger = event.currentTarget
+        timer.current = window.setTimeout(() => {
+          activate({ ayah, text, trigger, keyboard: false })
+        }, 500)
+      }}
+      onPointerUp={cancelHold}
+      onPointerCancel={cancelHold}
+      onPointerLeave={cancelHold}
+      onPointerMove={(event) => {
+        const start = touch.current
+
+        if (
+          start &&
+          Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10
+        )
+          cancelHold()
+      }}
+      onContextMenu={(event) => {
+        if (touch.current) event.preventDefault()
+      }}
+      onClick={(event) => {
+        const keyboard = event.detail === 0
+
+        if (touch.current && !keyboard) return
+
+        activate({ ayah, text, trigger: event.currentTarget, keyboard })
+      }}
+    >
+      {glyph}
+    </button>
   )
 }
 
@@ -349,7 +470,7 @@ function MushafLineContent({
   readonly showKnownHighlights: MushafPageProps['showKnownHighlights']
   readonly tabStop: WordReference | undefined
   readonly onWordFocus: ((ref: WordReference) => void) | undefined
-  readonly onAyahActivate: MushafPageProps['onAyahActivate']
+  readonly onAyahActivate: NonNullable<MushafPageProps['onAyahActivate']>
   readonly onWordActivate: MushafPageProps['onWordActivate']
   readonly onWordElement: MushafPageProps['onWordElement']
 }) {
@@ -383,26 +504,17 @@ function MushafLineContent({
         String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)),
       )
 
-      if (onAyahActivate && ayah && ayah.split(':')[1] === number)
+      if (ayah && ayah.split(':')[1] === number)
         return (
-          <button
+          <AayahMarker
             key={ayah}
-            type="button"
-            lang="en"
-            aria-label={`Aayah ${ayah}`}
-            aria-pressed={Boolean(selected)}
-            className={`${glyphClassName} pointer-events-auto cursor-pointer select-none rounded-full border-0 bg-transparent p-0 text-inherit hover:bg-ui-border aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus`}
-            onClick={(event) =>
-              onAyahActivate({
-                ayah,
-                text,
-                trigger: event.currentTarget,
-                keyboard: event.detail === 0,
-              })
-            }
-          >
-            {glyph}
-          </button>
+            arrowKeyNavigation={Boolean(onWordFocus && onWordActivate)}
+            ayah={ayah}
+            text={text}
+            glyph={glyph}
+            selected={Boolean(selected)}
+            activate={onAyahActivate}
+          />
         )
 
       return (

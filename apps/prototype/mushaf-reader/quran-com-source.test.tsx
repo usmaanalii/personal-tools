@@ -102,7 +102,7 @@ it('shows the selected word and restores focus when the reader closes its detail
   servePageOne(onTestFinished)
   renderQuranComReader()
   const region = await screen.findByRole('region', { name: 'Page 1' })
-  const words = within(region).getAllByRole('button')
+  const words = within(region).getAllByRole('button', { name: /^كلمة /u })
 
   words[0]?.focus()
   await user.keyboard('{Enter}')

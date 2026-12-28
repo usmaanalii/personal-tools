@@ -40,7 +40,10 @@ it('returns focus to the selected word after showing its Arabic text and referen
 
   const page = await screen.findByRole('region', { name: 'Page 1' })
   const word = within(page).getByRole('button', { name: 'بِسۡمِ' })
-  expect(within(page).getAllByRole('button')).toEqual([word])
+  expect(within(page).getAllByRole('button')).toEqual([
+    word,
+    within(page).getByRole('button', { name: 'Aayah 1:1' }),
+  ])
   expect(word).toHaveAttribute('aria-pressed', 'false')
 
   word.focus()
@@ -115,6 +118,7 @@ it('keeps headings and basmallah outside the selectable words on the last page',
   expect(within(page).getByText('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ')).toBeVisible()
   expect(within(page).getAllByRole('button')).toEqual([
     within(page).getByRole('button', { name: 'قُلۡ' }),
+    within(page).getByRole('button', { name: 'Aayah 112:1' }),
   ])
 })
 

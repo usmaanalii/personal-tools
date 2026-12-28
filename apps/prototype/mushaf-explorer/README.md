@@ -1,6 +1,6 @@
 # Mushaf Explorer
 
-Tap a printed word or numbered aayah marker to inspect Quran Foundation data. The Quran Reader service fetches the selected detail and keeps credentials on the server. The operation catalogue is read-only.
+Tap a printed word or hold an aayah number for half a second to inspect Quran Foundation data. With a mouse, click either one. The Quran Reader service fetches the selected detail and keeps credentials on the server. The operation catalogue is read-only.
 
 ## Open a page
 
@@ -26,7 +26,7 @@ Press **←** for the next page or **→** for the previous page. In a text fiel
 
 ## Inspect a whole aayah
 
-1. Open [page 19](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=19) in the guest edition and tap the ١٢٠ marker on the third line. **Aayah 2:120** opens with **Quran text** selected. With a keyboard, focus **Aayah 2:120** and press Enter. Escape returns focus to the marker.
+1. Open [page 19](https://usmaanalii.github.io/personal-tools/mushaf-explorer/?page=19) in the guest edition and hold the ١٢٠ marker on the third line. **Aayah 2:120** opens with **Quran text** selected. With a keyboard, focus **Aayah 2:120** and press Enter. Escape returns focus to the marker.
 2. Choose **Uthmani**, **Imla’i**, **IndoPak** or a simplified script. The panel changes while the printed page stays in place. Scroll past the text for the Foundation page number, juz, hizb, rubʿ, ruku and manzil.
 3. Open **API response** or the **API** tab to see the request and selected JSON fields. **Quran text** and **Word by word** share one response. **Explore** returns to the selected tool.
 

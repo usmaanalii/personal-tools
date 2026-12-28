@@ -104,7 +104,7 @@ test('returns to the same Find results after opening an aayah', async ({
 
   await find.getByText('Open aayah', { exact: true }).click({ timeout: 3000 })
   await expect(
-    page.getByRole('img', { name: 'Search result: 1:3' }),
+    page.getByRole('button', { name: 'Aayah 1:3', pressed: true }),
   ).toBeVisible()
   await page
     .getByRole('button', { name: 'Back to results' })

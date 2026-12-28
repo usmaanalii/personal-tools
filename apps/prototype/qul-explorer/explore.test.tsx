@@ -168,7 +168,7 @@ it('opens Juz 2 with the QUL 1421H page and highlights its first aayah', async (
 
   expect(await screen.findByRole('region', { name: 'Page 22' })).toBeVisible()
   expect(
-    screen.getByRole('img', { name: 'Search result: 2:142' }),
+    screen.getByRole('button', { name: 'Aayah 2:142', pressed: true }),
   ).toBeVisible()
 })
 
@@ -282,7 +282,9 @@ it('offers the Tablawi aayah recording from the QUL mirror', async () => {
   await browseDownloads(user)
   await user.selectOptions(await screen.findByLabelText('Resource'), '106')
 
-  expect(await screen.findByLabelText('Aayah 1:1')).toHaveAttribute('src', url)
+  expect(
+    await screen.findByLabelText('Aayah 1:1', { selector: 'audio' }),
+  ).toHaveAttribute('src', url)
 })
 
 it('shows the catalogue checksum warning for the alternate browser export', async () => {

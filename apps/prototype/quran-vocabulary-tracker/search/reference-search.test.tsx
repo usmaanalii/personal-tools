@@ -28,7 +28,7 @@ test('marks the matching aayah number and leaves the first word unselected', asy
   render(<App />)
 
   expect(
-    await screen.findByRole('img', { name: 'Search result: 1:1' }),
+    await screen.findByRole('button', { name: 'Aayah 1:1', pressed: true }),
   ).toBeVisible()
   expect(
     screen.getByRole('button', { name: 'بِسۡمِ', pressed: false }),
@@ -135,7 +135,7 @@ test('marks the matching aayah number after the page loads on retry', async () =
   await user.click(await screen.findByRole('button', { name: 'Retry' }))
 
   expect(
-    await screen.findByRole('img', { name: 'Search result: 1:1' }),
+    await screen.findByRole('button', { name: 'Aayah 1:1', pressed: true }),
   ).toBeVisible()
 })
 

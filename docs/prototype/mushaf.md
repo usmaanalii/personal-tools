@@ -10,6 +10,8 @@ Swipe right or press **←** for the next page. Swipe left or press **→** for 
 
 Select a word for QPC Hafs Arabic and its one-based reference. Select it again to deselect or close details to restore focus.
 
+Hold an aayah number for half a second to see its surah name and reference. A quick tap or swipe leaves the details closed. With a mouse, click the number. With a keyboard, press Enter on the number and Escape to return to it.
+
 Keep each edition's lines, glyphs and font together. The [renderer](../../apps/prototype/src/features/mushaf/mushaf-page.tsx) measures the widest ordinary line once and scales to the sheet width using the same spacing as the fit calculation. It isolates glyph direction from accessible text. Opening pages retain their own proportions. The 1441H edition preserves significant whitespace and omits the first two printed page numbers. Controls fall back to serif if Noto Naskh Arabic fails.
 
 ## Prepare QUL pages
@@ -205,17 +207,22 @@ editions.
 `onWordActivate` receives readable Arabic in `text`, a one-based
 `surah:ayah:word` reference in `ref`, the `trigger` button for focus
 restoration and `keyboard` for keyboard or assistive activation. Headings,
-basmallah and markers have no activation. Omit the callback for read-only
-presentation. Set `highlightedWords` from consumer state and clear it with
+and basmallah stay static. Omit the callback to keep words static.
+Set `highlightedWords` from consumer state and clear it with
 an empty list. Highlights change colour without refitting lines or reloading
 assets. Reset selection when your own navigation changes page or source.
 Consumers that navigate between words can use `onWordElement` to track each
 mounted word button by reference for focus restoration; unmounting reports
 `null` for that reference.
 
+Aayah numbers open the surah name and reference by default. Supply
+`onAyahActivate` to handle the selection yourself, as Mushaf Explorer does.
+It receives the `surah:ayah` reference in `ayah`, the marker text in `text`,
+the `trigger` button and the `keyboard` flag.
+
 The optional `children` slot layers a background control beneath the lines.
 Set `onRetry` to move focus to a stable surrounding control when requested,
-as in the Mushaf Reader. Navigation, gestures, viewport constraints and word
+as in the Mushaf Reader. Page navigation, viewport constraints and word
 details belong to the surrounding prototype.
 
 The default QUL source resolves `qul-1405h/` under the Vite app base. Pass

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
@@ -25,7 +25,8 @@ afterEach(() => {
   Reflect.deleteProperty(document, 'fonts')
 })
 
-it('displays Arabic right to left on a read-only page', async () => {
+it('shows the surah and aayah from a right-to-left page without making words interactive', async () => {
+  const user = userEvent.setup()
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   render(<MushafPage number={1} />)
@@ -34,8 +35,111 @@ it('displays Arabic right to left on a read-only page', async () => {
   expect(reading).toHaveAttribute('lang', 'ar')
   expect(reading).toHaveAttribute('dir', 'rtl')
   expect(within(reading).getByText('بِسۡمِ')).toBeInTheDocument()
-  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  expect(
+    within(reading).queryByRole('button', { name: 'بِسۡمِ' }),
+  ).not.toBeInTheDocument()
   expect(window.location.search).toBe('')
+
+  const marker = within(reading).getByRole('button', { name: 'Aayah 1:1' })
+  await user.click(marker)
+
+  const details = screen.getByRole('dialog', { name: 'Aayah 1:1' })
+  expect(within(details).getByText('الفاتحة')).toBeVisible()
+
+  await user.keyboard('{Escape}')
+
+  expect(details).not.toBeInTheDocument()
+  expect(marker).toHaveFocus()
+})
+
+it('activates an aayah once during a touch hold and ignores short taps and release clicks', async () => {
+  const touch = { pointerType: 'touch', pointerId: 1 }
+  const activate = vi.fn()
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  render(<MushafPage number={1} onAyahActivate={activate} />)
+
+  const marker = await screen.findByRole('button', { name: 'Aayah 1:1' })
+  vi.useFakeTimers()
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
+  fireEvent.pointerDown(marker, touch)
+  fireEvent.pointerUp(marker, touch)
+  fireEvent.click(marker, { detail: 1 })
+  vi.advanceTimersByTime(500)
+
+  expect(activate).not.toHaveBeenCalled()
+
+  fireEvent.pointerDown(marker, touch)
+  vi.advanceTimersByTime(499)
+
+  expect(activate).not.toHaveBeenCalled()
+
+  vi.advanceTimersByTime(1)
+
+  expect(activate).toHaveBeenCalledExactlyOnceWith({
+    ayah: '1:1',
+    text: '١',
+    trigger: marker,
+    keyboard: false,
+  })
+
+  fireEvent.pointerUp(marker, touch)
+  fireEvent.click(marker, { detail: 1 })
+
+  expect(activate).toHaveBeenCalledTimes(1)
+})
+
+it('ignores aayah holds interrupted by a swipe or pointer cancellation', async () => {
+  const touch = { pointerType: 'touch', pointerId: 1, clientX: 10, clientY: 8 }
+  const activate = vi.fn()
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  render(<MushafPage number={1} onAyahActivate={activate} />)
+
+  const marker = await screen.findByRole('button', { name: 'Aayah 1:1' })
+  vi.useFakeTimers()
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
+  fireEvent.pointerDown(marker, touch)
+  fireEvent.pointerMove(marker, { ...touch, clientX: 90 })
+  vi.advanceTimersByTime(500)
+
+  expect(activate).not.toHaveBeenCalled()
+
+  fireEvent.pointerDown(marker, touch)
+  fireEvent.pointerCancel(marker, touch)
+  vi.advanceTimersByTime(500)
+
+  expect(activate).not.toHaveBeenCalled()
+})
+
+it('reaches the aayah by arrow key without adding a second Tab stop to the page', async () => {
+  const user = userEvent.setup()
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  render(
+    <>
+      <MushafPage number={1} arrowKeyNavigation onWordActivate={vi.fn()} />
+
+      <button type="button">Next control</button>
+    </>,
+  )
+
+  const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
+  word.focus()
+  await user.tab()
+
+  expect(screen.getByRole('button', { name: 'Next control' })).toHaveFocus()
+
+  await user.tab({ shift: true })
+  await user.keyboard('{ArrowLeft}')
+
+  expect(screen.getByRole('button', { name: 'Aayah 1:1' })).toHaveFocus()
 })
 
 it('fits the page font to the widest line including the space between words', async () => {
@@ -189,7 +293,12 @@ it('highlights the selected Foundation words and reports the activated word', as
     words.slice(0, 2),
   )
   reader.rerender(<MushafPage number={1} source={source} />)
-  expect(within(region).queryByRole('button')).not.toBeInTheDocument()
+  expect(
+    within(region).queryByRole('button', { name: 'كَلِمَةٌ' }),
+  ).not.toBeInTheDocument()
+  expect(
+    within(region).getByRole('button', { name: 'Aayah 1:7' }),
+  ).toBeVisible()
   expect(requestPage).toHaveBeenCalledTimes(1)
 })
 
