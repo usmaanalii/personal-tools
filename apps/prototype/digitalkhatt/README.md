@@ -44,7 +44,9 @@ Captures use Chromium touch emulation at 390 × 844 and 844 × 390. Physical dev
 
 Strict Mushaf uses the shared word buttons. Adaptive places buttons over the rendered Arabic. The [package patch](word-measurements.patch) measures the glyph outlines after DigitalKhatt has stretched and spaced each line. It groups outlines by word and checks the glyph count against the line. If the counts disagree, use Strict Mushaf.
 
-The touch area extends halfway across the gap between words. The visible highlight stops short of nearby strokes. Where marks overlap, a tap near the boundary may still select the neighbouring word. Check the reference against Strict Mushaf. Adaptive aayah numbers remain in the reading order but don’t select words.
+Adaptive uses the original touch position because a browser can move a click to a nearby button. At a word boundary, the reader follows the tapped stroke to see which word it joins. The highlight stays inside the touch area. If the stroke is detached or you tap blank space, the reader uses the gap midpoint. Adaptive aayah numbers remain in the reading order but don’t select words.
+
+To check overlapping letters, open page 604 in Adaptive at 130% on a 390px-wide screen. In aayah 113:5, tap the right edge of **حَاسِدٍ** and then the tail of **شَرِّ** below it. The reference should change from `113:5:3` to `113:5:2`. Check that the first word loses its highlight.
 
 Zoom ranges from 75% to 200%. Compare shares the Adaptive setting. Strict Mushaf uses the [existing edition renderer](../../../docs/prototype/mushaf.md). Adaptive uses the same page’s Unicode word text, adds the aayah marker to numbered endings and lets DigitalKhatt choose line breaks. Headings and basmalas stay separate. Use Strict Mushaf to check the printed layout. Adaptive lettering and diacritics have not been certified against a printed edition.
 

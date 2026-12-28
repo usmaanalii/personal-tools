@@ -1,9 +1,9 @@
-import { createElement, useCallback, useState } from 'react'
+import { createElement, useCallback, useRef, useState } from 'react'
 import type {
   MushafToken,
   WordReference,
 } from '../src/features/mushaf/mushaf-source'
-import { getWordTargets } from './word-targets'
+import { getTouchedWord, getWordTargets } from './word-targets'
 
 export function revealWord(element: HTMLButtonElement | null) {
   element?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -22,6 +22,7 @@ export function AdaptivePassage({
 }) {
   const [targets, setTargets] = useState<ReturnType<typeof getWordTargets>>([])
   const [failed, setFailed] = useState(false)
+  const touched = useRef<ReturnType<typeof getTouchedWord>>(undefined)
   const draw = useCallback(
     (element: HTMLElementTagNameMap['dk-text'] | null) => {
       if (!element) return
@@ -50,7 +51,25 @@ export function AdaptivePassage({
     )
 
   return (
-    <div className="relative">
+    <div
+      className="relative"
+      onPointerDown={(event) => {
+        touched.current = undefined
+
+        if (event.pointerType !== 'touch' || !event.isPrimary) return
+
+        // A browser can snap the eventual click to a neighbouring button.
+        touched.current = getTouchedWord(
+          targets,
+          event.currentTarget.getBoundingClientRect(),
+          event.clientX,
+          event.clientY,
+        )
+      }}
+      onPointerCancel={() => {
+        touched.current = undefined
+      }}
+    >
       {createElement(
         'dk-text',
         {
@@ -78,9 +97,13 @@ export function AdaptivePassage({
             type="button"
             aria-label={text}
             aria-pressed={selection === ref}
-            onClick={() => onSelect(ref)}
+            onClick={(event) => {
+              const selected = event.detail ? (touched.current ?? ref) : ref
+              touched.current = undefined
+              onSelect(selected)
+            }}
             style={style}
-            className="absolute box-border cursor-pointer rounded-lg border-0 bg-transparent bg-clip-content p-0 hover:bg-ui-primary/10 focus-visible:outline-2 focus-visible:outline-ui-focus aria-pressed:bg-ui-primary/20"
+            className="absolute box-border cursor-pointer rounded-lg border-0 bg-transparent bg-clip-content p-0 before:absolute before:inset-0 hover:bg-ui-primary/10 focus-visible:outline-2 focus-visible:outline-ui-focus aria-pressed:bg-ui-primary/20"
           />
         )
       })}

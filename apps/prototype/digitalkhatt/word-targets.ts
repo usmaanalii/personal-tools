@@ -24,7 +24,15 @@ function getWordIntervals(line: AyahLine, width: number) {
       ? Math.min(insetLimit, Math.max(1, left - next.start * scale + 1))
       : 0
 
-    return { right, left, paddingRight, paddingLeft }
+    const overhangRight = previous ? 0 : Math.max(0, Math.ceil(-start * scale))
+    const overhangLeft = next ? 0 : Math.max(0, Math.ceil(end * scale - width))
+
+    return {
+      right: right - overhangRight,
+      left: left + overhangLeft,
+      paddingRight: paddingRight + overhangRight,
+      paddingLeft: paddingLeft + overhangLeft,
+    }
   })
 }
 
@@ -51,6 +59,7 @@ export function getWordTargets(
 
     return getWordIntervals(line, width).map((interval) => ({
       ...interval,
+      canvas,
       top: rect.top - box.top,
       height: rect.height,
     }))
@@ -70,13 +79,14 @@ export function getWordTargets(
     const pieces = parts.slice(spans[index - 1] ?? 0, spans[index])
     const starts = pieces.filter(({ top }, i) => top !== pieces[i - 1]?.top)
 
-    return starts.map(({ right, top, height, paddingRight }, part) => {
+    return starts.map(({ right, top, height, paddingRight, canvas }, part) => {
       const last = pieces.filter((piece) => piece.top === top).at(-1)
 
       if (!last) throw new Error('Missing DigitalKhatt word position')
 
       return {
         key: ref ? `${ref}-${part}` : `marker-${tokens[index - 1]?.ref}`,
+        canvas,
         ref,
         text: getTokenText(token),
         style: {
@@ -90,4 +100,114 @@ export function getWordTargets(
       }
     })
   })
+}
+
+type WordTarget = ReturnType<typeof getWordTargets>[number]
+
+function containsHighlight({ style }: WordTarget, x: number) {
+  const { right, width, paddingLeft, paddingRight } = style
+
+  return x >= right + paddingRight && x < right + width - paddingLeft
+}
+
+// A whole CSS pixel reported by touch can cover several canvas pixels.
+function getTouchPixels(value: number, origin: number, scale: number) {
+  const position = (value - origin) * scale
+
+  if (!Number.isInteger(value)) return [Math.floor(position)]
+
+  const first = Math.round(position)
+  const length = Math.max(1, Math.round(position + scale) - first)
+
+  return Array.from({ length }, (_, index) => first + index)
+}
+
+function getStrokeTarget(
+  line: readonly WordTarget[],
+  canvas: HTMLCanvasElement,
+  right: number,
+  x: number,
+  y: number,
+) {
+  const rect = canvas.getBoundingClientRect()
+  const scale = canvas.width / rect.width
+  const context = canvas.getContext('2d')
+
+  if (!context) return
+
+  const { width, height } = canvas
+  const columns = getTouchPixels(x, rect.left, scale).filter(
+    (column) => column >= 0 && column < width,
+  )
+  const rows = getTouchPixels(y, rect.top, height / rect.height)
+  const samples = rows.flatMap((row) => columns.map((col) => row * width + col))
+  const pixels = context.getImageData(0, 0, width, height).data
+  const alpha = (index: number) => pixels[index * 4 + 3] ?? 0
+  const start = samples.reduce(
+    (best, sample) => (alpha(sample) > alpha(best) ? sample : best),
+    -1,
+  )
+
+  if (start < 0) return
+
+  // Follow connected ink across the gap until it enters a word's highlight.
+  const pending = new Set([start])
+
+  for (const pixel of pending) {
+    const col = pixel % width
+    const distance = right - rect.left - (col + 0.5) / scale
+    const owner = line.find((target) => containsHighlight(target, distance))
+
+    if (owner) return owner
+
+    for (const offset of [
+      -1,
+      1,
+      -width,
+      width,
+      width + 1,
+      width - 1,
+      1 - width,
+      -1 - width,
+    ]) {
+      const next = pixel + offset
+
+      if (Math.abs((next % width) - col) <= 1 && pixels[next * 4 + 3])
+        pending.add(next)
+    }
+  }
+
+  return undefined
+}
+
+export function getTouchedWord(
+  targets: ReturnType<typeof getWordTargets>,
+  box: DOMRect,
+  clientX: number,
+  clientY: number,
+) {
+  const x = box.right - clientX
+  const y = clientY - box.top
+  const target = targets.find(
+    ({ style }) =>
+      x >= style.right &&
+      x < style.right + style.width &&
+      y >= style.top &&
+      y < style.top + style.height,
+  )
+
+  if (!target) return
+
+  if (containsHighlight(target, x)) return target.ref
+
+  const line = targets.filter(({ canvas }) => canvas === target.canvas)
+  const owner = getStrokeTarget(
+    line,
+    target.canvas,
+    box.right,
+    clientX,
+    clientY,
+  )
+
+  return (owner ?? target).ref
 }

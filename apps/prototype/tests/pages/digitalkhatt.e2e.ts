@@ -1,6 +1,88 @@
 import { expect, test } from '@playwright/test'
 import { expectNextOnLeft } from '../reading-navigation'
 
+for (const { name, x, y, reference, neighbour } of [
+  { name: 'لَهُمۡ', x: 199.515625, y: 32.5, reference: '2:11:3', neighbour: 'لَا' },
+  {
+    name: 'ٱلَّذِينَ',
+    x: 314.515625,
+    y: 27.5,
+    reference: '2:6:2',
+    neighbour: 'كَفَرُواْ',
+  },
+]) {
+  test(`tapping the tail of ${name} selects ${reference} and keeps ${neighbour} unselected`, async ({
+    browser,
+  }) => {
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    })
+
+    try {
+      await page.goto('./digitalkhatt/?page=3')
+      await page.getByRole('button', { name: 'Adaptive', exact: true }).tap()
+      const pane = page.getByRole('region', { name: 'Adaptive' })
+      const word = pane.getByRole('button', { name, exact: true }).first()
+      const top = await word.evaluate((element) => {
+        element.scrollIntoView({ block: 'center' })
+
+        return element.getBoundingClientRect().top
+      })
+
+      await page.touchscreen.tap(x, top + y)
+
+      await expect(page.getByText(reference)).toBeVisible()
+      await expect(
+        pane.getByRole('button', { name: neighbour, exact: true }).first(),
+      ).toHaveAttribute('aria-pressed', 'false')
+    } finally {
+      await page.close()
+    }
+  })
+}
+
+test('touches at the same x select حَاسِدٍ above and the tail of شَرِّ below at 130%', async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  })
+
+  try {
+    await page.goto('./digitalkhatt/?page=604')
+    await page.getByRole('button', { name: 'Adaptive', exact: true }).tap()
+    const zoom = page.getByRole('button', { name: 'Zoom in' })
+
+    for (let step = 0; step < 3; step++) await zoom.tap()
+
+    const pane = page.getByRole('region', { name: 'Adaptive' })
+    const word = pane.getByRole('button', { name: 'حَاسِدٍ', exact: true })
+    await expect
+      .poll(() => word.evaluate((element) => element.clientHeight))
+      .toBe(57)
+    const top = await word.evaluate((element) => {
+      element.scrollIntoView({ block: 'center' })
+
+      return element.getBoundingClientRect().top
+    })
+
+    await page.touchscreen.tap(71.53125, top + 33.5)
+
+    await expect(page.getByText('113:5:3')).toBeVisible()
+
+    await page.touchscreen.tap(71.53125, top + 47.5)
+
+    await expect(page.getByText('113:5:2')).toBeVisible()
+    await expect(word).toHaveAttribute('aria-pressed', 'false')
+  } finally {
+    await page.close()
+  }
+})
+
 test('touches near the stretched ends of the first three words select their own references at 150%', async ({
   browser,
 }) => {
