@@ -16,6 +16,20 @@ For a self-contained demo, run `pnpm --filter @scratch-pages/ui storybook` and o
 
 <img src="screenshots/browse.png" alt="Surahs in mushaf order with three samples for Al-Baqarah" width="270"> <img src="screenshots/empty.png" alt="No recordings at 2:258 and an Add a recording button" width="270">
 
+## Find recordings by words or reciter
+
+Word search sends the words you submit to the Quran Reader service. Reference lookup and reciter browsing use the loaded chapter list and your local library. Keep private names and notes out of word searches.
+
+1. In the opening field, try **سنة ولا نوم**, **His throne** or **kursi**. Choose **Al-Baqarah 2:255**. The same three samples appear as for **2:255**. The Reader finds “kursi”, but other transliterations may miss a match.
+2. Play **Sample A**, open the player and collapse it. Choose **Back to search results** to return to the match and its translation credit. For a longer list, search for **Allah**, choose **Next results**, open a match and go back. You should still be on page two.
+3. A search with no text matches shows a message in the results sheet. A matching aayah with nothing saved opens **0 recordings**. If search fails, choose **Retry search** or enter **2:255** directly.
+4. Choose **Reciters**, then **Sample A**. Expand the player and collapse it. Al-Baqarah should stay open. Each recording counts once per reciter and once in each surah it covers, even with repeated starts.
+5. After importing a synthetic memo with a blank name, expand **Unknown reciter**. Choose **Edit recording**, enter a name and save. Reopen **Reciters**. The same recording should now appear under its new name with the same passages.
+
+The [Words story](http://localhost:6006/?path=/story/quran-recitation-library--words) uses a sample excerpt for “kursi”. The [Reciters story](http://localhost:6006/?path=/story/quran-recitation-library--reciters) opens Sample A. Use the app with the Reader configured for other phrases and pagination.
+
+<img src="screenshots/words.png" alt="Storybook word match with Arabic text and an attributed English excerpt" width="270"> <img src="screenshots/reciters.png" alt="Sample A expanded to show its recording in Al-Baqarah" width="270">
+
 ## Import a Voice Memo
 
 The [approved import sheet](design-history/recitation-library/decision.md#import-one-original) saves one local copy per original. Anyone using the same browser profile can play it, even after sign-out. Keep the original in Voice Memos and an unchanged M4A in Files. No account, cleanup or recognition is required.

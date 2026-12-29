@@ -157,7 +157,7 @@ export function Player({
             <DialogTrigger
               className={`${control} min-w-0 flex-1 flex-wrap justify-between! px-2`}
             >
-              <span>
+              <span className="min-w-0 truncate" dir="auto">
                 <span className="sr-only">Open player for </span>
 
                 {recording.source}
@@ -183,7 +183,7 @@ export function Player({
               </span>
             </DialogClose>
 
-            <DialogTitle className="m-0 text-2xl">
+            <DialogTitle className="m-0 wrap-anywhere text-2xl" dir="auto">
               {recording.source}
             </DialogTitle>
 

@@ -29,6 +29,8 @@ The owner approved the [plum cleanup sheet](evidence/clean.jpg) in chat for [L4]
 
 {{evidence: discover}}
 
+The owner [approved the plum search and reciter sheets for L5](https://github.com/usmaanalii/personal-tools/issues/253#issuecomment-8179445798). Open the same player from each list and keep the selected result available on return.
+
 ### Retry or restore
 
 {{evidence: recover}}

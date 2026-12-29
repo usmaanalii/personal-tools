@@ -369,3 +369,71 @@ test('restores a private marker backup with the original M4A in a fresh profile'
   ).toBeEnabled()
   await fresh.close()
 })
+
+test('moves one unnamed original with repeated starts to its edited reciter and fits the long name in both players after reload', async ({
+  page,
+}) => {
+  const name = 'SyntheticReader'.repeat(5)
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true })
+  await page.route('**/quran-reader/v3/chapters', (route) =>
+    route.fulfill({ json: { items: chapters } }),
+  )
+
+  await page.goto('./recitation-library/?ref=2:255')
+  await button('Add a recording').click()
+  await page
+    .getByLabel('From Files')
+    .setInputFiles('tests/prototypes/quran/rumble.m4a')
+  await page.getByLabel('Start (mm:ss)').fill('00:01')
+  await button('Add passage').click()
+  await button('Add another passage').click()
+  await page.getByLabel('Start (mm:ss)').fill('00:07')
+  await button('Add passage').click()
+  await button('Add another passage').click()
+  await page.getByRole('combobox', { name: 'Surah' }).selectOption('1')
+  await page.getByLabel('First aayah').fill('1')
+  await page.getByLabel('Last aayah').fill('1')
+  await button('Add passage').click()
+  await button('Save recording').click()
+  await button('Reciters').click()
+  const unknown = button('Unknown reciter 1 recording')
+  await unknown.click()
+
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText([
+    'Al-Fātiḥah · 1 recording',
+    'Al-Baqarah · 1 recording',
+  ])
+
+  await button('Edit recording').first().click()
+  await page.getByLabel('Reciter (optional)').fill(name)
+  await button('Save recording').click()
+  await expect(button(`Play ${name}`).first()).toBeVisible()
+  await page.reload()
+  await button('Reciters').click()
+  await button(`${name} 1 recording`).click()
+
+  await expect(unknown).toHaveCount(0)
+  await expect(page.getByText('2:255 · 0:07')).toBeVisible()
+  await expect(page.getByText('2:255 · 0:01')).toBeVisible()
+
+  await button(`Play ${name}`).first().click()
+
+  await expect(button('Pause')).toBeVisible()
+  const player = page.getByRole('button', { name: /Open player/ })
+  expect(
+    await player.evaluate(
+      (element) => element.scrollWidth - element.clientWidth,
+    ),
+  ).toBe(0)
+
+  await player.click()
+
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  expect(
+    await dialog.evaluate(
+      (element) => element.scrollWidth - element.clientWidth,
+    ),
+  ).toBe(0)
+})
