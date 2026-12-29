@@ -38,6 +38,12 @@ if (config) {
           import.meta.env.VITE_ACCOUNT_DELETION_ENABLED === 'true',
       })
 
+      if (
+        import.meta.env.BASE_URL === '/' &&
+        (await auth.tryPreviewSignIn(new URL(window.location.href)))
+      )
+        return
+
       const result = pendingReturn && (await auth.callback)
 
       if (pendingReturn && result === 'complete') {
