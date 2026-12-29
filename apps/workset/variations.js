@@ -1,7 +1,7 @@
 import './variations.css'
 import { escapeHtml as html } from './dashboard.js'
 import { icon } from './icons.js'
-import { nameForRange, parseMovement } from './movements.js'
+import { nameForRange, parseMovement } from './movements.ts'
 import { photoSource, resizePhoto } from './photo.js'
 
 function normalize(value) {

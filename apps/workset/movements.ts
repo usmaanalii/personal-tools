@@ -3,7 +3,7 @@
 const sessionTag =
   /^(?:deload|pyramid|rest[ -]pause|drop[ -]?sets?|warm[ -]?up|1rm|555|531|333)$/i
 
-function target(text) {
+function target(text: string) {
   const clean = text
     .trim()
     .toLowerCase()
@@ -15,15 +15,15 @@ function target(text) {
   return /^[1-9]\d?(?:[-x][1-9]\d?|\+)?$/.test(clean) ? clean : ''
 }
 
-export function nameForRange(movement, range = '') {
+export function nameForRange(movement: string, range = '') {
   const value = target(range) || range.trim()
   return value ? movement.trim() + ' (' + value + ')' : movement.trim()
 }
 
-function splitLabel(name) {
-  const tags = []
+function splitLabel(name: string) {
+  const tags: string[] = []
   const base = name
-    .replace(/\(([^()]+)(?:\)|$)/g, (whole, tag) => {
+    .replace(/\(([^()]+)(?:\)|$)/g, (whole, tag: string) => {
       const text = tag.trim()
       // Some exported ranges have a missing closing parenthesis.
       if (!whole.endsWith(')') && !target(text)) return whole
@@ -35,7 +35,7 @@ function splitLabel(name) {
     .trim()
     .replace(
       /\s+(\d{1,2}\s*[-–—−x×]\s*\d{1,2}(?:\s*reps?)?|\d{1,2}\s*reps?)$/i,
-      (whole, text) => {
+      (whole, text: string) => {
         if (!target(text)) return whole
         tags.push(text)
         return ''
@@ -53,7 +53,7 @@ function splitLabel(name) {
   }
 }
 
-export function labelParts(name) {
+export function labelParts(name: string) {
   const { repTarget, setupTags } = splitLabel(name)
   return { repTarget, setupTags }
 }
@@ -70,7 +70,7 @@ const abbreviations = new Set([
   'BTB',
 ])
 
-function cleanName(value) {
+function cleanName(value: string) {
   return value
     .toLowerCase()
     .replace(/\bdumbbells?\b|\bdumbells?\b|\bdb\b/g, 'dumbbell')
@@ -91,7 +91,7 @@ function cleanName(value) {
     .replace(/[a-z]+/g, (word) =>
       abbreviations.has(word.toUpperCase())
         ? word.toUpperCase()
-        : word[0].toUpperCase() + word.slice(1),
+        : word.charAt(0).toUpperCase() + word.slice(1),
     )
 }
 
@@ -111,7 +111,7 @@ const prefixes = [
   'Machine',
 ]
 
-function movementName(base, setupTags) {
+function movementName(base: string, setupTags: string[]) {
   const tags = new Set(
     setupTags
       .filter((tag) => !sessionTag.test(tag) && !target(tag))
@@ -130,13 +130,13 @@ function movementName(base, setupTags) {
   return name.trim()
 }
 
-export function parseMovement(name) {
+export function parseMovement(name: string) {
   const { base, repTarget, setupTags } = splitLabel(name)
   const familyName =
     movementName(base, setupTags) || name.trim() || 'Untitled Exercise'
   return { familyName, repTarget, setupTags }
 }
 
-export function inferFamily(name) {
+export function inferFamily(name: string) {
   return parseMovement(name).familyName
 }

@@ -1,6 +1,21 @@
-import { parseMovement } from './movements.js'
+import {
+  workoutPurposes,
+  type ArchiveState,
+  type Exercise,
+  type Family,
+  type ImportedSetup,
+  type SourceRow,
+  type Variant,
+  type VariantProfile,
+  type Workout,
+  type WorkoutPurpose,
+  type WorkoutSetup,
+} from './model.ts'
 
-export { inferFamily, labelParts, nameForRange } from './movements.js'
+export { workoutPurposes }
+import { parseMovement } from './movements.ts'
+
+export { inferFamily, labelParts, nameForRange } from './movements.ts'
 
 const requiredColumns = [
   'Workout #',
@@ -28,15 +43,13 @@ const monthNames = [
   'Dec',
 ]
 
-const workoutPurposes = new Set(['normal', 'deload', '1rm', 'trial', 'one-off'])
-
-export function isWorkoutPurpose(value) {
-  return workoutPurposes.has(value)
+export function isWorkoutPurpose(value: unknown): value is WorkoutPurpose {
+  return workoutPurposes.some((purpose) => purpose === value)
 }
 
-function readCsv(text) {
-  const records = []
-  let record = []
+function readCsv(text: string) {
+  const records: string[][] = []
+  let record: string[] = []
   let field = ''
   let quoted = false
   let quoteClosed = false
@@ -54,7 +67,7 @@ function readCsv(text) {
   }
 
   for (let index = 0; index < text.length; index++) {
-    const character = text[index]
+    const character = text.charAt(index)
     if (quoted) {
       if (character === '"' && text[index + 1] === '"') {
         field += '"'
@@ -95,7 +108,7 @@ function readCsv(text) {
   return records
 }
 
-function calendarDate(year, month, day) {
+function calendarDate(year = '', month: string | number = '', day = '') {
   const key = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
   const date = new Date(`${key}T00:00:00Z`)
   return Number.isFinite(date.getTime()) &&
@@ -104,7 +117,7 @@ function calendarDate(year, month, day) {
     : ''
 }
 
-function dateKey(value) {
+function dateKey(value: string) {
   const iso = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/.exec(value)
   if (iso) {
     return calendarDate(iso[1], iso[2], iso[3])
@@ -114,7 +127,7 @@ function dateKey(value) {
     value,
   )
   if (verbose) {
-    const month = monthNames.indexOf(verbose[1]) + 1
+    const month = monthNames.indexOf(verbose[1] ?? '') + 1
     if (month) {
       return calendarDate(verbose[3], month, verbose[2])
     }
@@ -128,7 +141,7 @@ function dateKey(value) {
   return ''
 }
 
-function asNumber(value) {
+function asNumber(value: unknown) {
   if (typeof value === 'number') {
     return Number.isFinite(value) ? value : null
   }
@@ -139,36 +152,36 @@ function asNumber(value) {
   return Number.isFinite(number) ? number : null
 }
 
-function hasExercise(row) {
-  return Boolean(row.Exercise.trim())
+function hasExercise(row: SourceRow) {
+  return Boolean(row['Exercise']?.trim())
 }
 
-function setFromRow(row) {
+function setFromRow(row: SourceRow) {
   return {
     number: asNumber(row['Set #']),
-    reps: asNumber(row.Reps),
-    weight: asNumber(row.Weight),
-    unit: row.Unit.trim(),
+    reps: asNumber(row['Reps']),
+    weight: asNumber(row['Weight']),
+    unit: row['Unit']?.trim() ?? '',
     raw: row,
   }
 }
 
-function buildWorkout(gymHeroId, rows) {
+function buildWorkout(gymHeroId: string, rows: SourceRow[]): Workout {
   const header = rows.find((row) => !hasExercise(row))
-  const datedRow = header?.Date ? header : rows.find((row) => row.Date)
-  const dateTime = datedRow?.Date ?? ''
-  const workout = {
+  const datedRow = header?.['Date'] ? header : rows.find((row) => row['Date'])
+  const dateTime = datedRow?.['Date'] ?? ''
+  const workout: Workout = {
     id: `gym-hero:${gymHeroId}`,
     gymHeroId,
     title:
-      header?.Workout ||
-      rows.find((row) => row.Workout)?.Workout ||
+      header?.['Workout'] ||
+      rows.find((row) => row['Workout'])?.['Workout'] ||
       `Workout ${gymHeroId}`,
     date: dateKey(dateTime),
     dateTime,
     durationSeconds: asNumber(header?.['Workout duration']),
     note: header?.['Workout note'] ?? '',
-    link: header?.Link ?? '',
+    link: header?.['Link'] ?? '',
     exercises: [],
     source: 'imported',
     raw: header ?? null,
@@ -177,22 +190,23 @@ function buildWorkout(gymHeroId, rows) {
   if (/\bdeload\b/i.test(workout.title)) workout.purpose = 'deload'
   else if (/\b1\s*rm\b/i.test(workout.title)) workout.purpose = '1rm'
 
-  let exercise
+  let exercise: Exercise | null = null
   for (const row of rows) {
-    if (!hasExercise(row)) {
+    const label = row['Exercise']
+    if (!label?.trim()) {
       exercise = null
       continue
     }
     const set = setFromRow(row)
     if (
       !exercise ||
-      exercise.name !== row.Exercise ||
+      exercise.name !== label ||
       (set.number === 1 && exercise.sets.length > 0)
     ) {
       exercise = {
         id: `${workout.id}:exercise:${workout.exercises.length + 1}`,
-        variantId: row.Exercise,
-        name: row.Exercise,
+        variantId: label,
+        name: label,
         muscleGroup: row['Muscle group'] ?? '',
         sets: [],
       }
@@ -203,7 +217,7 @@ function buildWorkout(gymHeroId, rows) {
   return workout
 }
 
-export function parseGymHeroCsv(text, name = 'gym-hero-export.csv') {
+export function parseGymHeroCsv(text: unknown, name = 'gym-hero-export.csv') {
   if (typeof text !== 'string') {
     throw new Error('Choose a Gym Hero CSV file.')
   }
@@ -211,10 +225,11 @@ export function parseGymHeroCsv(text, name = 'gym-hero-export.csv') {
   const firstRow = records.findIndex((cells) =>
     cells.some((cell) => cell.trim()),
   )
-  if (firstRow < 0) {
+  const first = records[firstRow]
+  if (!first) {
     throw new Error('This CSV is empty.')
   }
-  const headers = records[firstRow].map((header) => header.trim())
+  const headers = first.map((header) => header.trim())
   const missing = requiredColumns.filter((column) => !headers.includes(column))
   if (missing.length > 0 || new Set(headers).size !== headers.length) {
     throw new Error(
@@ -222,11 +237,11 @@ export function parseGymHeroCsv(text, name = 'gym-hero-export.csv') {
     )
   }
 
-  const workoutRows = new Map()
-  const rawRows = []
+  const workoutRows = new Map<string, SourceRow[]>()
+  const rawRows: SourceRow[] = []
   for (let index = firstRow + 1; index < records.length; index++) {
     const cells = records[index]
-    if (!cells.some((cell) => cell !== '')) {
+    if (!cells?.some((cell) => cell !== '')) {
       continue
     }
     if (cells.length !== headers.length) {
@@ -236,17 +251,16 @@ export function parseGymHeroCsv(text, name = 'gym-hero-export.csv') {
     }
 
     const row = Object.fromEntries(
-      headers.map((header, position) => [header, cells[position]]),
+      headers.map((header, position) => [header, cells[position] ?? '']),
     )
-    const id = row['Workout #'].trim()
+    const id = row['Workout #']?.trim()
     if (!id) {
       throw new Error(`CSV record ${index + 1} is missing a workout number.`)
     }
     rawRows.push(row)
-    if (!workoutRows.has(id)) {
-      workoutRows.set(id, [])
-    }
-    workoutRows.get(id).push(row)
+    const rows = workoutRows.get(id)
+    if (rows) rows.push(row)
+    else workoutRows.set(id, [row])
   }
 
   if (workoutRows.size === 0) {
@@ -259,7 +273,7 @@ export function parseGymHeroCsv(text, name = 'gym-hero-export.csv') {
   }
 }
 
-function familyKey(name) {
+function familyKey(name: string) {
   const key = name
     .normalize('NFKC')
     .trim()
@@ -269,7 +283,7 @@ function familyKey(name) {
   return key || encodeURIComponent(name)
 }
 
-function newestFirst(a, b) {
+function newestFirst(a: Workout, b: Workout) {
   let order = b.date.localeCompare(a.date)
   if (order || !a.date) {
     return order
@@ -280,11 +294,24 @@ function newestFirst(a, b) {
   return order || 0
 }
 
-function meaningfulGroup(group) {
-  return group && group.trim().toLowerCase() !== 'none'
+function meaningfulGroup(group: string | undefined): group is string {
+  return !!group && group.trim().toLowerCase() !== 'none'
 }
 
-function addJournalNotes(notes, workout, exercise) {
+type JournalNote = Pick<Workout, 'title' | 'date' | 'source'> & {
+  id: string
+  workoutId: string
+  text: string
+  exerciseName: string | null
+  variationId: string | null
+  variantId: string | null
+}
+
+function addJournalNotes(
+  notes: JournalNote[],
+  workout: Workout,
+  exercise?: Exercise,
+) {
   const text = exercise ? exercise.note : workout.note
   if (!text?.trim()) {
     return
@@ -302,7 +329,12 @@ function addJournalNotes(notes, workout, exercise) {
   })
 }
 
-function createVariant(id, name, familyOverrides, profile) {
+function createVariant(
+  id: string,
+  name: string,
+  familyOverrides: ArchiveState['familyOverrides'],
+  profile?: VariantProfile,
+): Variant {
   const override = Object.hasOwn(familyOverrides, id)
     ? familyOverrides[id]?.trim()
     : ''
@@ -327,7 +359,12 @@ function createVariant(id, name, familyOverrides, profile) {
   }
 }
 
-function addExercise(variants, exercise, workout, familyOverrides) {
+function addExercise(
+  variants: Map<string, Variant>,
+  exercise: Exercise,
+  workout: Workout,
+  familyOverrides: ArchiveState['familyOverrides'],
+) {
   const variantId = exercise.variantId ?? exercise.name
   let variant = variants.get(variantId)
   if (!variant) {
@@ -362,8 +399,12 @@ function addExercise(variants, exercise, workout, familyOverrides) {
   }
 }
 
-function collectFamilies(variants) {
-  const groups = new Map()
+type AccumulatingFamily = Omit<Family, 'workoutCount' | 'muscleGroups'> & {
+  workoutIds: Set<string>
+  muscleGroups: Set<string>
+}
+function collectFamilies(variants: Variant[]): Family[] {
+  const groups = new Map<string, AccumulatingFamily>()
   for (const variant of variants) {
     let group = groups.get(variant.familyId)
     if (!group) {
@@ -400,19 +441,22 @@ function collectFamilies(variants) {
     .sort((a, b) => b.setCount - a.setCount || a.name.localeCompare(b.name))
 }
 
-function applySetup(workout, { gymId, purpose, machineIds }) {
+function applySetup(
+  workout: Workout,
+  { gymId, purpose, machineIds }: WorkoutSetup,
+): Workout {
   return {
     ...workout,
     gymId,
     purpose,
     exercises: workout.exercises.map((exercise, index) => ({
       ...exercise,
-      machineId: machineIds[index],
+      machineId: machineIds[index] ?? '',
     })),
   }
 }
 
-function matchesImportedSetup(workout, setup) {
+function matchesImportedSetup(workout: Workout, setup: ImportedSetup) {
   return (
     setup.date === workout.date &&
     setup.dateTime === (workout.dateTime ?? '') &&
@@ -425,10 +469,15 @@ function matchesImportedSetup(workout, setup) {
 }
 
 export function updateSetup(
-  state,
-  workout,
-  { gymId = '', purpose = '', machineIds },
-) {
+  state: ArchiveState,
+  workout: Workout,
+  {
+    gymId = '',
+    purpose = '',
+    machineIds,
+  }: Pick<WorkoutSetup, 'machineIds'> &
+    Partial<Pick<WorkoutSetup, 'gymId' | 'purpose'>>,
+): ArchiveState {
   const local = workout.source === 'local'
   const current = local
     ? state.workouts.find((record) => record.id === workout.id)
@@ -499,8 +548,11 @@ export function updateSetup(
   }
 }
 
+export type ImportedArchive = ReturnType<typeof parseGymHeroCsv>
+export type TrainingModel = ReturnType<typeof buildModel>
+
 export function buildModel(
-  imported,
+  imported: ImportedArchive | null,
   {
     workouts: localWorkouts = [],
     planState,
@@ -509,7 +561,7 @@ export function buildModel(
     gyms = [],
     machines = [],
     importedSetups = {},
-  } = {},
+  }: Partial<ArchiveState> = {},
 ) {
   const importedWorkouts = (imported?.workouts ?? []).map((workout) => {
     const setup = Object.hasOwn(importedSetups, workout.id)
@@ -520,14 +572,14 @@ export function buildModel(
       : workout
   })
   const workouts = [...localWorkouts, ...importedWorkouts].sort(newestFirst)
-  const variantIndex = new Map()
+  const variantIndex = new Map<string, Variant>()
   for (const [id, profile] of Object.entries(variantProfiles)) {
     variantIndex.set(
       id,
       createVariant(id, profile.name, familyOverrides, profile),
     )
   }
-  const notes = []
+  const notes: JournalNote[] = []
   let setCount = 0
   for (const workout of workouts) {
     addJournalNotes(notes, workout)

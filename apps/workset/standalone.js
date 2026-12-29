@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { parseGymHeroCsv } from './data.js'
+import { parseGymHeroCsv } from './data.ts'
 
 const { values } = parseArgs({
   options: { csv: { type: 'string' }, out: { type: 'string' } },

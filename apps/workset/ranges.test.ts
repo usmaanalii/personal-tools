@@ -1,14 +1,13 @@
-import test from 'node:test'
-import assert from 'node:assert/strict'
-import { rangeOptions, resolveRange } from './ranges.js'
-import { buildModel } from './data.js'
+import { assert, test } from 'vitest'
+import { rangeOptions, resolveRange } from './ranges.ts'
+import { buildModel } from './data.ts'
 
 test('range selection preserves exact sources and only suggests same-movement targets', () => {
   const names = [
     'Dumbell Bench Press (17-19)',
     'Dumbbell Bench Press (17-19)',
     'Incline Dumbbell Bench Press (21-23)',
-  ]
+  ] as const
   const { variants } = buildModel(null, {
     variantProfiles: Object.fromEntries(names.map((name) => [name, { name }])),
   })
@@ -20,7 +19,7 @@ test('range selection preserves exact sources and only suggests same-movement ta
     names[0],
   )
   const options = rangeOptions(variants, choice.movement, choice.repTarget)
-  assert.equal(options.match(/value="17-19"/g).length, 1)
+  assert.equal(options.match(/value="17-19"/g)?.length, 1)
   assert.ok(!options.includes('21-23'))
   assert.equal(
     resolveRange(variants, choice.movement, '6 – 8').name,
@@ -33,9 +32,21 @@ test('range selection preserves exact sources and only suggests same-movement ta
 test('a template adds a target to the movement picker without recording a set', () => {
   const exercise = resolveRange([], 'Incline Dumbell Bench Press', '22-25')
   const model = buildModel(null, {
-    planState: { templates: [{ exercises: [exercise] }] },
+    planState: {
+      blocks: [],
+      templates: [
+        {
+          id: 't',
+          title: 'Upper',
+          note: '',
+          gymId: '',
+          purpose: 'normal',
+          exercises: [{ ...exercise, id: 'e', sets: [] }],
+        },
+      ],
+    },
   })
-  assert.equal(model.families[0].name, 'Incline Dumbbell Bench Press')
-  assert.equal(model.variants[0].repTarget, '22-25')
-  assert.equal(model.variants[0].history.length, 0)
+  assert.equal(model.families[0]?.name, 'Incline Dumbbell Bench Press')
+  assert.equal(model.variants[0]?.repTarget, '22-25')
+  assert.equal(model.variants[0]?.history.length, 0)
 })

@@ -1,5 +1,18 @@
+import type {
+  ArchiveState,
+  Machine,
+  PlannedSession,
+  Prefill,
+  Template,
+  Variant,
+  Workout,
+  WorkoutPurpose,
+} from './model.ts'
 // Saving the workout and completing its scheduled slot share one IndexedDB write.
-export function recordWorkout(state, workout) {
+export function recordWorkout(
+  state: ArchiveState,
+  workout: Workout,
+): ArchiveState {
   const variantProfiles = { ...state.variantProfiles }
   for (const exercise of workout.exercises) {
     if (
@@ -19,7 +32,7 @@ export function recordWorkout(state, workout) {
   }
   const blocks = state.planState.blocks.map((block) => {
     if (!workout.plannedSessionId) return block
-    const sessions = block.sessions.map((session) => {
+    const sessions = block.sessions.map((session): PlannedSession => {
       if (session.id !== workout.plannedSessionId) return session
       if (session.status === 'completed' && session.workoutId !== workout.id) {
         throw new Error('This planned session has already been logged.')
@@ -40,7 +53,19 @@ export function recordWorkout(state, workout) {
   }
 }
 
-export function createPrefill(session, template, variants, machines) {
+type StartSession = {
+  id: string
+  title: string
+  date?: string
+  purpose?: WorkoutPurpose | ''
+}
+
+export function createPrefill(
+  session: StartSession,
+  template: Template | Workout | undefined,
+  variants: readonly Variant[],
+  machines: readonly Machine[],
+): Prefill {
   const gymMachines = new Set(
     machines
       .filter((machine) => machine.gymId === template?.gymId)
@@ -52,7 +77,7 @@ export function createPrefill(session, template, variants, machines) {
       exercise.machineId && !gymMachines.has(exercise.machineId)
     return {
       name: exercise.name,
-      familyName: known.has(exercise.name) ? '' : exercise.familyName,
+      familyName: known.has(exercise.name) ? '' : (exercise.familyName ?? ''),
       machineId: missingMachine ? '' : (exercise.machineId ?? ''),
       note: exercise.note ?? '',
       fromPlan: true,
@@ -68,11 +93,11 @@ export function createPrefill(session, template, variants, machines) {
     }
   })
   return {
-    date: session.date,
+    ...(session.date ? { date: session.date } : {}),
     title: session.title,
-    purpose: session.purpose ?? 'normal',
+    purpose: session.purpose || 'normal',
     plannedSessionId: session.id,
-    gymId: template?.gymId || undefined,
+    ...(template?.gymId ? { gymId: template.gymId } : {}),
     note: template?.note ?? '',
     exercises,
   }

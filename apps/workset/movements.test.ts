@@ -1,21 +1,20 @@
-import assert from 'node:assert/strict'
-import test from 'node:test'
+import { assert, test } from 'vitest'
 import {
   buildModel,
   inferFamily,
   labelParts,
   nameForRange,
   parseGymHeroCsv,
-} from './data.js'
+} from './data.ts'
 
 test('the four bench movements each get their own range choices', () => {
-  const exercises = [
+  const exercises: [string, string][] = [
     ['Bench press', 'Bench Press'],
     ['Incline Bench press', 'Incline Bench Press'],
     ['Dumbell Bench Press', 'Dumbbell Bench Press'],
     ['Incline Dumbbell Press', 'Incline Dumbbell Bench Press'],
   ]
-  const variantProfiles = {}
+  const variantProfiles: Record<string, { name: string }> = {}
   for (const [sourceName] of exercises) {
     for (const range of ['6-8', '10-12']) {
       const name = nameForRange(sourceName, range)
@@ -25,7 +24,9 @@ test('the four bench movements each get their own range choices', () => {
   const { families } = buildModel(null, { variantProfiles })
   assert.equal(families.length, 4)
   for (const [, movement] of exercises) {
-    const { variants } = families.find((family) => family.name === movement)
+    const family = families.find((candidate) => candidate.name === movement)
+    assert.ok(family)
+    const { variants } = family
     assert.deepEqual(variants.map((v) => v.repTarget).sort(), ['10-12', '6-8'])
     assert.ok(variants.every((v) => v.familyName === movement))
   }
@@ -44,18 +45,20 @@ test('equivalent source labels retain independent IDs, histories and measurement
   const model = buildModel(parseGymHeroCsv(csv))
   assert.equal(model.families.length, 1)
   const [movement] = model.families
+  assert.ok(movement)
   assert.equal(movement.name, 'Incline Dumbbell Bench Press')
   assert.equal(movement.workoutCount, 2)
   assert.equal(movement.setCount, 2)
   for (const [label, weight] of [
     [first, 25],
     [second, 30],
-  ]) {
+  ] as const) {
     const variant = movement.variants.find((v) => v.id === label)
+    assert.ok(variant)
     assert.equal(variant.name, label)
     assert.equal(variant.repTarget, '6-8')
     assert.equal(variant.history.length, 1)
-    assert.equal(variant.history[0].sets[0].weight, weight)
+    assert.equal(variant.history[0]?.sets[0]?.weight, weight)
   }
   assert.equal(
     nameForRange(movement.name, '6 – 8'),
@@ -148,11 +151,12 @@ test('saved custom movements and explicit corrections take priority over inferre
     a: { name: 'Dumbbell Press (8-10)', familyName: 'Custom press' },
   }
   const original = buildModel(null, { variantProfiles }).variants[0]
-  assert.equal(original.familyName, 'Custom press')
+  assert.equal(original?.familyName, 'Custom press')
   const corrected = buildModel(null, {
     variantProfiles,
     familyOverrides: { a: 'My press' },
   }).variants[0]
+  assert.ok(corrected)
   assert.equal(corrected.familyName, 'My press')
   assert.equal(corrected.defaultFamilyName, 'Custom press')
   assert.equal(corrected.repTarget, '8-10')

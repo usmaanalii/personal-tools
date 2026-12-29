@@ -1,4 +1,5 @@
-import { inferFamily, labelParts, nameForRange } from './movements.js'
+import type { Variant } from './model.ts'
+import { inferFamily, labelParts, nameForRange } from './movements.ts'
 
 // Range labels are parsed independently of the loads and reps actually logged.
 export const rangePattern = String.raw`\s*[1-9][0-9]?(?:\s*(?:-|–|—|x|×)\s*[1-9][0-9]?|\+)?\s*`
@@ -15,16 +16,33 @@ const common = [
 ]
 const validRange = new RegExp('^' + rangePattern + '$')
 
-export function rangeOptions(variants, movement, current = '') {
+export function rangeChoices(
+  variants: readonly Variant[],
+  movement: string,
+  current = '',
+) {
   const saved = new Set(
     variants.filter((v) => v.familyName === movement).map((v) => v.repTarget),
   )
   if (current) saved.add(current)
-  const option = (range) =>
-    `<option value="${range}"${range === current ? ' selected' : ''}>${range.replace('-', '–')}</option>`
   const known = [...saved]
     .filter((r) => r && validRange.test(r))
     .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+  return { saved: known, common: common.filter((range) => !saved.has(range)) }
+}
+
+export function rangeOptions(
+  variants: readonly Variant[],
+  movement: string,
+  current = '',
+) {
+  const { saved: known, common: other } = rangeChoices(
+    variants,
+    movement,
+    current,
+  )
+  const option = (range: string) =>
+    `<option value="${range}"${range === current ? ' selected' : ''}>${range.replace('-', '–')}</option>`
   return (
     '<option value="">No target</option>' +
     (known.length
@@ -33,15 +51,17 @@ export function rangeOptions(variants, movement, current = '') {
         '</optgroup>'
       : '') +
     '<optgroup label="Other ranges">' +
-    common
-      .filter((r) => !saved.has(r))
-      .map(option)
-      .join('') +
+    other.map(option).join('') +
     '</optgroup><option value="custom">Custom…</option>'
   )
 }
 
-export function resolveRange(variants, input, range, previousName = '') {
+export function resolveRange(
+  variants: readonly Variant[],
+  input: string,
+  range?: string,
+  previousName = '',
+) {
   const raw = input.trim()
   const original = variants.find((v) => v.id === raw)
   const knownMovement = variants.find(
