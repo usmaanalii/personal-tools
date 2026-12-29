@@ -23,12 +23,17 @@ export type WorkoutPurpose = (typeof workoutPurposes)[number]
 export type SourceRow = Record<string, string>
 export type Load = { reps: number | null; weight: number | null; unit: string }
 export type TrainingSet = Load & {
+  // Rest is measured immediately before this set. Drops share their parent.
+  restTargetSeconds?: number
+  restSeconds?: number
+  restNote?: string
   number?: number | null
   drops?: Load[]
   raw?: SourceRow
 }
 
 export type Exercise = {
+  restTargetSeconds?: number
   id: string
   variantId: string
   name: string
@@ -150,6 +155,7 @@ export type Prefill = {
   gymId?: string
   note: string
   exercises: Array<{
+    restTargetSeconds?: number
     name: string
     familyName: string
     machineId: string

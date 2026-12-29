@@ -159,6 +159,13 @@
     @apply grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,.9fr)] items-end gap-2 rounded-lg border border-line bg-ground p-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,.8fr)_auto];
   }
 
+  .plan-set-action {
+    @apply flex min-w-0 flex-wrap items-end justify-between gap-2;
+  }
+  .plan-set-action .archive-control {
+    @apply w-40 max-w-full;
+  }
+
   .plan-set-action,
   .plan-set > strong {
     @apply col-span-full text-sm text-ink;

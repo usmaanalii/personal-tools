@@ -1,4 +1,7 @@
 @import "tailwindcss";
+@import "@scratch-pages/ui/styles.css";
+@source "./*.tsx";
+@source "./*.ts";
 @source "./*.js";
 
 /* Bundle the Latin face so the private standalone file needs no font server. */
@@ -795,4 +798,17 @@
   .main :is(input, select, textarea, button, summary) {
     @apply scroll-mb-44;
   }
+}
+
+/* Map shared controls onto Workset's Gym Hero-inspired theme. */
+:root {
+  --theme-font-body: var(--font-sans);
+  --theme-primary: var(--color-action);
+  --theme-primary-hover: var(--color-action-dark);
+  --theme-on-primary: white;
+  --theme-foreground: var(--color-ink);
+  --theme-muted: var(--color-muted);
+  --theme-focus: var(--color-action);
+  --theme-border: var(--color-line);
+  --theme-background: var(--color-ground);
 }

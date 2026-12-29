@@ -2,7 +2,7 @@
 
 @layer components {
   .log-session-settings {
-    @apply grid grid-cols-2 items-end gap-x-3 p-3 sm:px-5;
+    @apply grid grid-cols-2 items-end gap-x-3;
   }
 
   .log-equipment-link {
@@ -226,5 +226,26 @@
 
   .log-dialog-actions {
     @apply flex flex-wrap justify-end gap-2;
+  }
+}
+
+@layer components {
+  .log-form .log-set-block .log-field .log-label {
+    @apply text-xs text-muted;
+  }
+  .log-form .log-set-block details .log-field .log-label {
+    @apply not-sr-only;
+  }
+  .log-form .log-set-block {
+    @apply min-w-0;
+  }
+  .log-form .log-toggle svg {
+    @apply size-4;
+  }
+  .log-form .log-exercise-head .ui-button {
+    @apply text-muted;
+  }
+  .log-form .log-toggle .log-folded-name {
+    @apply min-w-0;
   }
 }

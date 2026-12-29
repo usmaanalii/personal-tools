@@ -1,14 +1,15 @@
 import './variations.css'
-import { escapeHtml as html } from './dashboard.js'
-import { icon } from './icons.js'
+import { escapeHtml as html } from './dashboard.ts'
+import { icon } from './icons.ts'
 import { nameForRange, parseMovement } from './movements.ts'
-import { photoSource, resizePhoto } from './photo.js'
+import { photoSource, resizePhoto } from './photo.ts'
+import type { VariantProfile, Family, Variant } from './model.ts'
 
-function normalize(value) {
+function normalize(value: string) {
   return value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()
 }
 
-export function profileMarkup(profile) {
+export function profileMarkup(profile: VariantProfile) {
   const photo = photoSource(profile?.photo)
   const description =
     typeof profile?.description === 'string' ? profile.description.trim() : ''
@@ -19,14 +20,34 @@ export function profileMarkup(profile) {
   </section>`
 }
 
+type VariationEditor = {
+  variant?: Variant | null
+  movement?: string
+  families: Family[]
+  profiles: Record<string, VariantProfile>
+  onSave(profile: VariantProfile): Promise<void>
+  notify?(message: string): void
+}
+
+function field<T extends HTMLElement>(
+  root: ParentNode,
+  selector: string,
+  kind: { new (): T },
+): T {
+  const item = root.querySelector(selector)
+  if (!(item instanceof kind))
+    throw new Error('Missing movement editor field ' + selector)
+  return item
+}
+
 export function editVariation({
   variant = null,
   movement = '',
-  families = [],
-  profiles = {},
+  families,
+  profiles,
   onSave,
   notify,
-}) {
+}: VariationEditor) {
   const opener = document.activeElement
   const existing =
     variant && Object.hasOwn(profiles, variant.name)
@@ -51,7 +72,7 @@ export function editVariation({
     <h2 id="variation-dialog-title">${title}</h2>
     <label class="variation-field" for="variation-family">
       <span>Movement</span>
-      <input id="variation-family" name="family" list="variation-movements" type="text" value="${html(currentFamily)}" placeholder="e.g. Incline Dumbbell Bench Press" maxlength="150" required autocomplete="off"${movement ? ' readonly' : ' autofocus'}>
+      <input id="variation-family" name="family" aria-describedby="variation-error" list="variation-movements" type="text" value="${html(currentFamily)}" placeholder="e.g. Incline Dumbbell Bench Press" maxlength="150" required autocomplete="off"${movement ? ' readonly' : ' autofocus'}>
       <datalist id="variation-movements">${familyChoices}</datalist>
     </label>
     <label class="variation-field" for="variation-range">
@@ -86,17 +107,19 @@ export function editVariation({
     </div>
   </form>`
 
-  const form = dialog.querySelector('form')
-  const family = form.elements.namedItem('family')
-  const range = form.elements.namedItem('range')
-  const description = form.elements.namedItem('description')
-  const preview = form.querySelector('[data-variation-preview]')
-  const photoInputs = form.querySelectorAll('[data-variation-photo]')
-  const photoStatus = form.querySelector('[data-photo-status]')
-  const remove = form.querySelector('[data-variation-remove]')
-  const cancel = form.querySelector('[data-variation-cancel]')
-  const submit = form.querySelector('[data-variation-save]')
-  const error = form.querySelector('#variation-error')
+  const form = field(dialog, 'form', HTMLFormElement)
+  const family = field(form, '#variation-family', HTMLInputElement)
+  const range = field(form, '#variation-range', HTMLInputElement)
+  const description = field(form, '#variation-description', HTMLTextAreaElement)
+  const preview = field(form, '[data-variation-preview]', HTMLElement)
+  const photoInputs = form.querySelectorAll<HTMLInputElement>(
+    '[data-variation-photo]',
+  )
+  const photoStatus = field(form, '[data-photo-status]', HTMLElement)
+  const remove = field(form, '[data-variation-remove]', HTMLButtonElement)
+  const cancel = field(form, '[data-variation-cancel]', HTMLButtonElement)
+  const submit = field(form, '[data-variation-save]', HTMLButtonElement)
+  const error = field(form, '#variation-error', HTMLElement)
   let photo = photoSource(existing?.photo)
   let photoRequest = 0
   let photoPending = false
@@ -116,7 +139,7 @@ export function editVariation({
     range.removeAttribute('aria-invalid')
   }
 
-  function formError(message, field) {
+  function formError(message: string, field?: HTMLInputElement) {
     error.textContent = message
     if (field) {
       field.setAttribute('aria-invalid', 'true')
@@ -157,7 +180,7 @@ export function editVariation({
     photo = ''
     photoStatus.textContent = 'Photo removed.'
     syncPhoto()
-    photoInputs[0].focus()
+    photoInputs[0]?.focus()
   })
 
   family.addEventListener('input', clearError)
@@ -171,7 +194,8 @@ export function editVariation({
     () => {
       photoRequest++
       dialog.remove()
-      if (opener?.isConnected) opener.focus({ preventScroll: true })
+      if (opener instanceof HTMLElement && opener.isConnected)
+        opener.focus({ preventScroll: true })
     },
     { once: true },
   )
@@ -233,7 +257,9 @@ export function editVariation({
       description: description.value.trim(),
       photo,
     }
-    const controls = [...form.elements].filter((control) => !control.disabled)
+    const controls = form.querySelectorAll<
+      HTMLInputElement | HTMLButtonElement | HTMLTextAreaElement
+    >('input:enabled, button:enabled, textarea:enabled')
     saving = true
     for (const control of controls) control.disabled = true
     submit.textContent = 'Saving…'

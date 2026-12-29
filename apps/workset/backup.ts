@@ -1,3 +1,4 @@
+import { maxRest } from './rest.ts'
 import { z } from 'zod'
 import {
   blockKinds,
@@ -5,7 +6,7 @@ import {
   workoutPurposes,
   type ArchiveRecords,
 } from './model.ts'
-import { photoSource } from './photo.js'
+import { photoSource } from './photo.ts'
 
 function invalid(section: string): never {
   throw new Error(`The backup contains an invalid ${section}.`)
@@ -72,16 +73,32 @@ const load = z.object({
   weight: z.number().nullable(),
   unit: z.string(),
 })
-const numberedSet = load.extend({
+const seconds = z.int().min(0).max(maxRest).optional()
+const templateFields = load.extend({
   number: z.number().nullable(),
   drops: load.array().default([]),
+  restTargetSeconds: seconds,
 })
-const templateSet = numberedSet
+const numberedSet = templateFields
+  .extend({
+    restSeconds: seconds,
+    restNote: z.string().optional(),
+  })
+  .transform(({ restSeconds, restTargetSeconds, restNote, ...set }) => ({
+    ...set,
+    ...(restSeconds === undefined ? {} : { restSeconds }),
+    ...(restTargetSeconds === undefined ? {} : { restTargetSeconds }),
+    ...(restNote === undefined ? {} : { restNote }),
+  }))
+const templateSet = templateFields
   .partial({ number: true })
-  .transform(({ number, ...set }) =>
-    number === undefined ? set : { ...set, number },
-  )
+  .transform(({ number, restTargetSeconds, ...set }) => ({
+    ...set,
+    ...(number === undefined ? {} : { number }),
+    ...(restTargetSeconds === undefined ? {} : { restTargetSeconds }),
+  }))
 const exerciseFields = {
+  restTargetSeconds: seconds,
   id,
   variantId: id,
   name: id,
@@ -95,7 +112,8 @@ const exerciseFields = {
 function exerciseList<SetType>(set: z.ZodType<SetType>) {
   return z
     .object({ ...exerciseFields, sets: set.array() })
-    .transform(({ movement, repTarget, ...exercise }) => ({
+    .transform(({ movement, repTarget, restTargetSeconds, ...exercise }) => ({
+      ...(restTargetSeconds === undefined ? {} : { restTargetSeconds }),
       ...exercise,
       ...(movement === undefined ? {} : { movement: movement ?? '' }),
       ...(repTarget === undefined ? {} : { repTarget: repTarget ?? '' }),

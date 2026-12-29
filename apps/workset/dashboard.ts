@@ -1,4 +1,14 @@
-import { icon } from './icons.js'
+import { icon } from './icons.ts'
+import type { TrainingModel } from './data.ts'
+import type { Workout } from './model.ts'
+
+export type DashboardHandlers = {
+  months: number
+  navigate(page: 'data'): void
+  openSession(id: string): void
+  openVariant(id: string): void
+  changeMonths(months: number): void
+}
 
 const dateFormatter = new Intl.DateTimeFormat('en', {
   day: 'numeric',
@@ -11,8 +21,8 @@ const monthFormatter = new Intl.DateTimeFormat('en', {
   timeZone: 'UTC',
 })
 
-export function escapeHtml(value) {
-  const characters = {
+export function escapeHtml(value: unknown) {
+  const characters: Record<string, string> = {
     '&': '&amp;',
     '<': '&lt;',
     '>': '&gt;',
@@ -21,25 +31,31 @@ export function escapeHtml(value) {
   }
   return String(value ?? '').replace(
     /[&<>"']/g,
-    (character) => characters[character],
+    (character) => characters[character] ?? character,
   )
 }
 
-function dateLabel(date) {
+function dateLabel(date: string) {
   const parsed = new Date(`${date?.slice(0, 10)}T00:00:00Z`)
   return Number.isFinite(parsed.getTime())
     ? dateFormatter.format(parsed)
     : 'Date missing'
 }
 
-function metric(glyph, title, value, detail) {
+function metric(
+  glyph: Parameters<typeof icon>[0],
+  title: string,
+  value: number,
+  detail: string,
+) {
   return `<div class="metric"><span class="metric-icon">${icon(glyph, 18)}</span><div><dt>${title}</dt><dd>${Number(value).toLocaleString('en')}</dd><span>${detail}</span></div></div>`
 }
 
-function activityChart(workouts, anchor, months) {
-  const [year, month] = anchor.slice(0, 7).split('-').map(Number)
+function activityChart(workouts: Workout[], anchor: string, months: number) {
+  const year = Number(anchor.slice(0, 4))
+  const month = Number(anchor.slice(5, 7))
   const annual = months === 0
-  const counts = new Map()
+  const counts = new Map<string, number>()
   for (const workout of workouts) {
     if (!workout.date) continue
     const key = workout.date.slice(0, annual ? 4 : 7)
@@ -80,9 +96,15 @@ function activityChart(workouts, anchor, months) {
 }
 
 export function renderDashboard(
-  root,
-  model,
-  { months, navigate, openSession, openVariant, changeMonths },
+  root: HTMLElement,
+  model: TrainingModel,
+  {
+    months,
+    navigate,
+    openSession,
+    openVariant,
+    changeMonths,
+  }: DashboardHandlers,
 ) {
   const { stats, workouts, families, notes } = model
   const recent = workouts.slice(0, 5)
@@ -131,7 +153,7 @@ export function renderDashboard(
         : `<section class="panel welcome-panel"><span class="metric-icon">${icon('upload', 23)}</span><h2>Bring in your Gym Hero export</h2><p>See your old sets, exercise names, and notes in one place.</p><button class="button primary" id="import-shortcut">${icon('upload', 17)} Open import</button></section>`
     }
   </div>`
-  const picker = root.querySelector('#months')
+  const picker = root.querySelector<HTMLSelectElement>('#months')
   if (picker) {
     picker.value = String(months)
     picker.addEventListener('change', () => changeMonths(Number(picker.value)))
@@ -139,18 +161,23 @@ export function renderDashboard(
   root
     .querySelector('#import-shortcut')
     ?.addEventListener('click', () => navigate('data'))
-  root.querySelectorAll('[data-session]').forEach((button) => {
-    button.addEventListener('click', () =>
-      openSession(recent[Number(button.dataset.session)].id),
-    )
-  })
-  root.querySelectorAll('[data-family]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const family = frequent[Number(button.dataset.family)]
-      const variant = [...family.variants].sort(
-        (left, right) => right.workoutCount - left.workoutCount,
-      )[0]
-      openVariant(variant.id)
+  root
+    .querySelectorAll<HTMLButtonElement>('[data-session]')
+    .forEach((button) => {
+      const workout = recent[Number(button.dataset['session'])]
+      if (workout)
+        button.addEventListener('click', () => openSession(workout.id))
     })
-  })
+  root
+    .querySelectorAll<HTMLButtonElement>('[data-family]')
+    .forEach((button) => {
+      button.addEventListener('click', () => {
+        const family = frequent[Number(button.dataset['family'])]
+        if (!family) return
+        const variant = [...family.variants].sort(
+          (left, right) => right.workoutCount - left.workoutCount,
+        )[0]
+        if (variant) openVariant(variant.id)
+      })
+    })
 }

@@ -40,6 +40,10 @@
     @apply max-w-lg;
   }
 
+  .archive-table .archive-rest-row td {
+    @apply bg-ground text-xs text-muted;
+  }
+
   .archive-table .archive-drop-row td {
     @apply bg-ground text-muted;
   }

@@ -1,11 +1,11 @@
-export function photoSource(photo) {
+export function photoSource(photo: unknown) {
   return typeof photo === 'string' &&
     /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(photo)
     ? photo
     : ''
 }
 
-export async function resizePhoto(file) {
+export async function resizePhoto(file: File) {
   if (file.type && !file.type.startsWith('image/')) {
     throw new Error('Choose an image file.')
   }

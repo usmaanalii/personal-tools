@@ -26,6 +26,6 @@ const paths = {
   mark: '<g transform="rotate(-32 12 12)" stroke-width="2.5"><path d="M1 12h22M3 9v6m3-9v12M18 6v12m3-9v6"/></g>',
 }
 
-export function icon(name, size = 20) {
+export function icon(name: keyof typeof paths, size = 20) {
   return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${paths[name] ?? ''}</svg>`
 }

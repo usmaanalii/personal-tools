@@ -77,6 +77,9 @@ export function createPrefill(
       exercise.machineId && !gymMachines.has(exercise.machineId)
     return {
       name: exercise.name,
+      ...(exercise.restTargetSeconds === undefined
+        ? {}
+        : { restTargetSeconds: exercise.restTargetSeconds }),
       familyName: known.has(exercise.name) ? '' : (exercise.familyName ?? ''),
       machineId: missingMachine ? '' : (exercise.machineId ?? ''),
       note: exercise.note ?? '',
@@ -84,12 +87,15 @@ export function createPrefill(
       folded: index > 0,
       sets: missingMachine
         ? []
-        : exercise.sets.map(({ reps, weight, unit, drops }) => ({
-            reps,
-            weight,
-            unit,
-            drops: drops?.map((drop) => ({ ...drop })) ?? [],
-          })),
+        : exercise.sets.map(
+            ({ reps, weight, unit, drops, restTargetSeconds }) => ({
+              ...(restTargetSeconds === undefined ? {} : { restTargetSeconds }),
+              reps,
+              weight,
+              unit,
+              drops: drops?.map((drop) => ({ ...drop })) ?? [],
+            }),
+          ),
     }
   })
   return {
