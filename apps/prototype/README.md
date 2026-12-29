@@ -91,6 +91,21 @@ Install Chromium with `pnpm --filter prototype exec playwright install --with-de
 
 Choose **GitHub Actions** as the Pages source. Set the two public Supabase values as repository variables. [Pages](../../.github/workflows/README.md#combined-pages-artifact-and-storybook) verifies the required backend changes before publishing Prototype, Storybook and the API reference together. Set `VITE_BASE_PATH=/` only for domain-root hosting. See [public policy settings](../../docs/prototype/accounts.md#privacy-policy-and-terms-of-use).
 
+### Vercel PR previews
+
+Open the Vercel preview on a pull request and choose a tool from the homepage. Share the branch URL with the tool path, such as `/mushaf-reader/?page=19`, to follow updates. Use the deployment URL to review a specific commit. GitHub Pages keeps its `/personal-tools/` prefix.
+
+#### One-time setup
+
+1. In the intended Vercel team, run `vercel project create personal-tools-preview` to create a project without importing the repository. Keep the [Next.js project](../../.github/workflows/VERCEL_RELEASES.md) and its credentials separate. Set **Root Directory** to `apps/prototype`, include files outside that directory for workspace packages and data, and use Node 24 with Vite's `dist` output.
+2. Set `ENABLE_EXPERIMENTAL_COREPACK=1` for Preview so the build uses the workspace pnpm version. Keep Vercel Authentication enabled. Leave production Supabase settings out of this project.
+3. In **Settings → Build and Deployment → Ignored Build Step**, choose [Only build previews for pull requests](https://vercel.com/changelog/pull-request-only-preset-now-available-for-preview-builds). This preset still allows production builds. Check that [vercel.json](vercel.json) is on `main` before connecting Git. It disables automatic Git deployments from `main` and builds the app at `/`.
+4. Connect `usmaanalii/personal-tools` under **Settings → Git**. Keep `main` as the production branch. To stop automatic previews, disconnect this project's Git integration.
+
+Check a Prototype PR after a push. Confirm the deployment is a Preview for the expected commit, open Mushaf Reader on page 19 and refresh. The same page should reopen. After another push, check that the branch URL serves the new commit.
+
+The preview builds Prototype alone. Storybook and the API reference remain on Pages. Tools that fetch live data or require sign-in need a separate [Supabase setup](#development) with the preview origin and [auth callbacks](../../docs/prototype/accounts.md) allowed.
+
 ### Deployment smoke
 
 Check an existing deployment against real services, including the trailing slash.

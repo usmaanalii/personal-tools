@@ -62,6 +62,6 @@ corepack pnpm hooks:install
 - Find [script owners, callers and local checks](docs/scripts.md) before changing a command or moving a generator.
 - [Application architecture](docs/application-architecture.md) explains where a new tool belongs. For UI work, see the [style guide](docs/style-guide/README.md) and [component workflow](docs/component-development.md).
 - For a data change, start with [Edge Functions](supabase/functions/README.md), [shared API schemas](packages/api-contracts/README.md) or the [database guide](docs/database/README.md). For Quran content, check [source selection and permissions](docs/architecture/quran-resource-sources.md).
-- For deployment, follow the [Pages and Supabase](.github/workflows/README.md) or [Vercel](.github/workflows/VERCEL_RELEASES.md) instructions.
+- For deployment, see [Prototype PR previews](apps/prototype/README.md#vercel-pr-previews), [Pages and Supabase releases](.github/workflows/README.md) or [Next.js releases on Vercel](.github/workflows/VERCEL_RELEASES.md).
 
 Update the [affected guide](docs/development.md#keep-documentation-current) in the same change. Check the [repository rules](AGENTS.md) before committing or publishing.
