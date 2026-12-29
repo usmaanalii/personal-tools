@@ -6,8 +6,11 @@ For the approved redesign, see [Hybrid study and recall](design-history/hybrid-s
 
 ## Study a page
 
-1. In Mushaf Reader, open page `121` and tap **Study this page**.
-2. Sign in and select a word to start a question. **Open original page** returns to its saved location even after a change in Profile.
+1. In Mushaf Reader, open page `121` and tap **Study this page**. You can also open [page 121](https://usmaanalii.github.io/personal-tools/quran-questions-recall/?page=121) directly.
+2. Tap a gap between words to hide or restore the bottom row. The text stays in place. Tap the left arrow or swipe right for page 122. Tap the right arrow to go back. With a keyboard, use the left and right arrow keys.
+3. Tap the page number, enter a number and tap **Go**. To find a passage, open **Search**, enter قال and tap **Find similar passages**. Choose **17:61** to open page 288 in QUL 1405H.
+4. Open the bottom-right menu and choose **Sign in**. Once signed in, use the same menu for **Page notes**, **Library**, **Recall**, **Mistake history** and **Profile**. From Library or Recall, choose **Reader** to return to the same page.
+5. Tap a word to start a question. **Open original page** returns to a saved question’s location even after a change in Profile.
 
 ![Quran Questions & Recall showing page 121](screenshots/1405h.png)
 
@@ -21,12 +24,12 @@ For the approved redesign, see [Hybrid study and recall](design-history/hybrid-s
 
 ## Resize a passage during recall
 
-1. Open **Menu → Reading settings**. The menu shows the current layout. Choose **Adaptive** and tap **Done**. This choice applies to Reader and Recall on this device. Choose **Use profile setting** to clear it.
+1. Open **Page menu → Reading settings**. Choose **Adaptive**, increase **Text size** to 110% and tap **Done**. Reopen the menu or reload the page to see the saved size. Reader and Recall share the layout on this device. Choose **Use profile setting** to clear the layout override.
 2. In **Reader**, pinch to enlarge the page. Lift your fingers and tap a word. The **Question** field stays in view as the lines finish wrapping. Tap **Cancel** to return without saving.
 3. With the word question above saved, open **Recall** and tap **Start missing-word recall**. Pinch the passage or change **Text size** in **Menu → Reading settings**. The cover follows the missing word as the lines wrap.
 4. Choose **Strict Mushaf** to return to the printed lines. The same word stays covered until you tap **Reveal answer**.
 
-![Reading settings at the top of the page menu with Strict Mushaf selected](screenshots/reading-menu.png)
+![Study menu over page 121 with Strict Mushaf shown beside Reading settings](screenshots/reading-menu.png)
 
 ![Adaptive layout and text size controls expanded in the menu](screenshots/reading-settings.png)
 
@@ -84,7 +87,7 @@ If two questions share words, those words stay covered. When the short answer wo
 
 ## Read a comparison beside the Mushaf
 
-1. Save the sample above. In QUL 1405H, open page 9 or 171 in **Reader**. Tap **Compare 2:58** or **Compare 7:161** above the printed page. If your questions fail to load, tap **Retry questions**.
+1. Save the sample above. In QUL 1405H, open page 9 or 171 in **Reader**. Scroll below the printed page and tap **Compare 2:58** or **Compare 7:161**. If your questions fail to load, tap **Retry questions**.
 2. Read the short answer and the two excerpts. The underline and green text show which words differ. Tap either reference to see its passage. The printed lines keep their spacing.
 3. Scroll the bottom sheet on a phone or the side panel on a wide screen. Open **Memory aid**, **Reading order** or **Sources and works** separately. You can read the answer without opening a source.
 4. Tap **Close comparison** or press Escape. Focus returns to the same comparison button on the page you started from.
@@ -168,13 +171,13 @@ The map and transition fields stay read-only while the app checks the reference.
 
 ## Track a recitation mistake
 
-1. In **Reader**, turn on **Log mistakes** and tap the word. Choose **Wrong wording**, **Forgotten word** or **Vowel error**.
+1. In **Reader**, choose **Page menu → Mistake history**. Turn on **Log mistakes**, scroll back to the page and tap the word. Choose **Wrong wording**, **Forgotten word** or **Vowel error**.
 2. Check the date and tap **Save mistake**. The daily count increases. Turn off **Log mistakes** to write questions again.
 3. Tap **Open word** beside a date. The reader scrolls to the original page and highlights the word. If the page is taller than the screen, the reader centres the word.
-4. Tap **Return to mistake history** above the page to go back to the same dated entry. **Resolve** keeps its history. Recording it again reopens it.
+4. Tap **Return to mistake history** below the page to go back to the same dated entry. **Resolve** keeps its history. Recording it again reopens it.
 
-![Forgotten word selected for the first word of 1:1, with a date and optional explanation](screenshots/mistake.png)
+![Forgotten word selected for the second word of 1:3, with a date and optional explanation](screenshots/mistake.png)
 
-![QUL page 1 with the second ٱلرَّحِيمِ highlighted and Return to mistake history above it](screenshots/open-mistake.png)
+![QUL page 1 with the second ٱلرَّحِيمِ highlighted and Return to mistake history below it](screenshots/open-mistake.png)
 
 Signing out leaves the mistake history on this phone. Anyone with access to browser storage can read it. Clearing site data removes it.

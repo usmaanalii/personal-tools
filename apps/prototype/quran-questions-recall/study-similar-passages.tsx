@@ -40,7 +40,9 @@ function focusSuggestion(button: HTMLButtonElement | null) {
 export function StudySimilarPassages({
   compared,
   onSelect,
+  action = 'compare',
 }: {
+  readonly action?: 'open' | 'compare'
   readonly compared: readonly StudyPassage[]
   readonly onSelect: (passage: StudyPassage) => void
 }) {
@@ -55,6 +57,8 @@ export function StudySimilarPassages({
   const active = useRef<AbortController>(null)
   const more = useRef<HTMLButtonElement>(null)
   const reference = parseStudyPassage(query)
+  const referenceAction =
+    action === 'open' ? 'Open passage' : 'Compare reference'
   const matches = suggestions?.passages.filter(
     ({ surah, start }) =>
       (scope === 'all' || surah >= firstSuggestedSurah) &&
@@ -88,7 +92,9 @@ export function StudySimilarPassages({
 
   return (
     <div className="grid gap-2 border-t border-ui-border pt-3">
-      <h4 className="m-0 font-semibold">Similar passages</h4>
+      {action === 'compare' && (
+        <h4 className="m-0 font-semibold">Similar passages</h4>
+      )}
 
       <p className="m-0 text-sm">
         {scope === 'focused' ? 'Al-Isrāʾ through An-Nās' : 'Whole Qur’an'}
@@ -138,7 +144,7 @@ export function StudySimilarPassages({
         )}
 
         <Button className="justify-self-start" variant="outline" type="submit">
-          {reference ? 'Compare reference' : 'Find similar passages'}
+          {reference ? referenceAction : 'Find similar passages'}
         </Button>
       </form>
 

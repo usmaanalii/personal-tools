@@ -49,7 +49,7 @@ test('the wide study menu keeps text size and Done in view when reading settings
   await page.setViewportSize({ width: 1024, height: 740 })
   await page.goto('./quran-questions-recall/?page=3')
   await page.getByRole('button', { name: 'Page menu' }).press('Enter')
-  const menu = page.getByRole('dialog', { name: 'Menu' })
+  const menu = page.getByRole('dialog', { name: 'Study' })
 
   await menu.getByRole('button', { name: /Reading settings/ }).press('Enter')
   await menu.getByRole('button', { name: 'Adaptive' }).press('Enter')
@@ -115,7 +115,7 @@ test('fits the menu beside the first control or title on narrow pages', async ({
     ],
     [
       'quran-questions-recall',
-      page.getByRole('heading', { name: 'Quran Questions & Recall' }),
+      page.getByRole('button', { name: /jump to page/ }),
     ],
     ['sign-in', page.getByRole('heading', { name: 'Sign in', exact: true })],
     ['.', page.getByRole('heading', { name: 'Prototypes' })],
