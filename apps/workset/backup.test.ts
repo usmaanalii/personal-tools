@@ -199,12 +199,14 @@ test('allows exact names that match object properties and strips unrecognized fi
       unknown: { encoded: true },
     })),
   })
-  expect(Object.hasOwn(saved.variantProfiles, '__proto__')).toBe(true)
-  expect(saved.variantProfiles['__proto__']?.description).toBe('An exact name')
+  expect(
+    Object.getOwnPropertyDescriptor(saved.variantProfiles, '__proto__'),
+  ).toMatchObject({ value: { description: 'An exact name' } })
   expect(Object.hasOwn(saved.variantProfiles, 'constructor')).toBe(true)
   expect(Object.getPrototypeOf(saved.variantProfiles)).toBe(Object.prototype)
-  expect(Object.hasOwn(saved.familyOverrides, '__proto__')).toBe(true)
-  expect(saved.familyOverrides['__proto__']).toBe('Named lift')
+  expect(
+    Object.getOwnPropertyDescriptor(saved.familyOverrides, '__proto__'),
+  ).toMatchObject({ value: 'Named lift' })
   expect(first(saved.workouts)).not.toHaveProperty('unknown')
   expect(first(saved.machines)).not.toHaveProperty('unknown')
 })
