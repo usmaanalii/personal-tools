@@ -19,7 +19,9 @@ The job runs on PR changes and Vercel comment updates. It serialises writes to t
 
 If access is missing or stale, check the PR's Ready row and the latest run. Run the workflow manually on `main` to retry. An hourly run also repairs missed events. Check the [QA redirect list](https://supabase.com/dashboard/project/bponobzvbmaxxawybiac/auth/url-configuration) and repeat the Reader lookup. Origin checks govern browser requests. Keep row-level security and account checks enabled.
 
-For rotation, create a [scoped token](https://supabase.com/dashboard/account/tokens) for **Personal Tools QA → personal-tools-qa** only. Grant read and write for **Auth config** and **Edge function secrets** only. Replace `SUPABASE_QA_ACCESS_TOKEN` in the `supabase-qa-previews` GitHub environment restricted to the `main` branch. Verify a manual run before revoking the old token. Never give this token to Vercel or run PR code in this job.
+GitHub's [public repository policy](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target) blocks `pull_request_target` by default. The **Supabase QA preview events** exception targets only `.github/workflows/preview-access.yml`. Allow only `pull_request_target`, `issue_comment`, `workflow_dispatch` and `schedule`. Keep checkout on `main` and never run PR code in this job.
+
+For rotation, create a 90-day [scoped token](https://supabase.com/dashboard/account/tokens) for **Personal Tools QA → personal-tools-qa** only. Grant read and write for **Project settings**, **Auth config** and **Edge function secrets**. [Updating Auth](https://supabase.com/docs/reference/api/v1-update-auth-service-config) requires both `auth_config_write` and `project_admin_write`. The latter can also delete this project. Keep the token out of Vercel. Replace `SUPABASE_QA_ACCESS_TOKEN` in the `supabase-qa-previews` GitHub environment restricted to the `main` branch. Verify a manual run before revoking the old token.
 
 ## Keep required checks visible on every PR
 

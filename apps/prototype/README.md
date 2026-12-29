@@ -127,6 +127,8 @@ Use the stable branch link in the Vercel bot's **Ready** row. [Sync Supabase QA 
 
 Before reporting backend readiness, open `/quran-word-root-coverage/` on the branch URL. Under **Lookup**, choose **Word form**, search for `أظلم` and check for 17 Corpus occurrences starting at 2:20, word 11. Confirm the request goes to `bponobzvbmaxxawybiac.supabase.co`. Check sign-in separately when needed. A registered callback alone cannot enable an OAuth provider or mail delivery.
 
+Google sign-in uses the **Personal Tools QA** web client in testing mode. Use the approved Google test account in the same browser where you opened the preview. The [QA Google client](https://console.cloud.google.com/auth/clients?project=personal-tools-qa) redirects only to `https://bponobzvbmaxxawybiac.supabase.co/auth/v1/callback`. Supabase then returns you to the PR. Keep the client secret in the QA Google provider settings. Never register individual PRs with Google.
+
 All previews share one QA backend. Frontend pushes do not apply migrations or deploy functions. Coordinate one QA backend revision at a time, record it with the preview commit and recheck dependent journeys. The bundled Reader lookup works without external translation credentials.
 
 ### Deployment smoke
