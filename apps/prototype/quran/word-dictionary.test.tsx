@@ -14,7 +14,7 @@ import {
   type LaneMatch,
 } from '@scratch-pages/api-contracts/quran'
 import { WordDictionary } from './word-dictionary'
-import { buildLaneEntry } from './test-utils/lane-entry'
+import { buildDictionaryWord, buildLaneEntry } from './test-utils/lane-entry'
 
 const endpoint = '*/functions/v1/quran-reader/v3/dictionaries/lane/entries'
 
@@ -48,7 +48,7 @@ it('shows the matching reading of مِنْ before the conflicting مَنْ lemma
 
   const article = within(await screen.findByRole('article', { name: 'مِنْ' }))
 
-  expect(article.getByText(/Reading match/)).toBeVisible()
+  expect(article.getByText(/Lemma match/)).toHaveTextContent('مِن')
   expect(article.getAllByText(/مِن$/u)).toHaveLength(1)
   expect(screen.getByText('Entry n43717')).toBeVisible()
   expect(screen.getByText('Entry n43716')).not.toBeVisible()
@@ -125,125 +125,6 @@ it('marks the razor heading for Moses as unconfirmed without a matching root', a
   expect(
     screen.queryByText(/Reading match|Lemma match/),
   ).not.toBeInTheDocument()
-})
-
-function buildDictionaryWord() {
-  const segments = importCorpus(
-    '(1:1:1:1)\tbi\tP\tPREFIX|bi+\n(1:1:1:2)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw|M|GEN',
-  ).chapters['1']?.words['1:1:1']?.segments
-  return buildWord({
-    grammar: WordGrammarSchema.parse({ status: 'available', segments }),
-  })
-}
-
-function serveSelectedEntry(
-  selectedEntry = buildLaneEntry(),
-  match?: LaneMatch,
-) {
-  server.use(
-    http.get(endpoint, ({ request }) => {
-      const query = new URL(request.url).searchParams
-      if (
-        query.get('root') !== 'سمو' ||
-        query.get('lemma') !== 'ٱسْم' ||
-        request.headers.get('apikey') !== 'sb_publishable_test_only'
-      ) {
-        return new HttpResponse(null, { status: 400 })
-      }
-      return HttpResponse.json(
-        buildLanePage({
-          entries: [{ id: selectedEntry.id, entry: selectedEntry, match }],
-        }),
-      )
-    }),
-  )
-}
-
-it('groups dictionary attribution and entry links in Dictionary sources', async () => {
-  const selectedEntry = buildLaneEntry()
-  serveSelectedEntry(selectedEntry)
-  render(<WordDictionary word={buildDictionaryWord()} />)
-  const article = within(await screen.findByRole('article', { name: 'اِسْمٌ' }))
-  expect(article.getByText('Match basis unavailable.')).toBeVisible()
-  expect(
-    article.queryByText(/Lemma match|Related to root/),
-  ).not.toBeInTheDocument()
-  expect(article.getByText('Entry n20831')).toBeVisible()
-  expect(
-    article.queryByRole('link', { name: /Original XML/ }),
-  ).not.toBeInTheDocument()
-  const sources = within(screen.getByLabelText('Dictionary sources'))
-  const original = sources.getByRole('link', { name: 'Original XML · n20831' })
-  expect(original).toBeVisible()
-  expect(original).toHaveAttribute('href', selectedEntry.sourceUrl)
-  expect(
-    sources.getByText(/Dictionary senses are not the contextual verse meaning/),
-  ).toBeVisible()
-  const licence = sources.getByRole('link', { name: 'CC BY-SA 3.0 US' })
-  expect(licence).toBeVisible()
-  expect(licence).toHaveAttribute(
-    'href',
-    'https://creativecommons.org/licenses/by-sa/3.0/us/',
-  )
-})
-
-it('shows all senses for the selected lemma without an expansion button', async () => {
-  serveSelectedEntry(buildLaneEntry(), { kind: 'lemma', key: 'ٱسْم' })
-  render(<WordDictionary word={buildDictionaryWord()} />)
-
-  expect(await screen.findByText('The name of a thing.')).toBeVisible()
-  const article = within(screen.getByRole('article', { name: 'اِسْمٌ' }))
-  expect(article.getByText('Sense 2')).toBeVisible()
-  expect(
-    article.queryByRole('button', { name: 'Read full entry' }),
-  ).not.toBeInTheDocument()
-  expect(article.getByRole('heading', { name: /اِسْمٌ/ })).toHaveAttribute(
-    'lang',
-    'ar',
-  )
-  expect(article.getByText(/Lemma match/)).toHaveTextContent(
-    'Lemma match · ٱسْم',
-  )
-  expect(article.getByText('ٱسْم', { exact: true })).toHaveAttribute(
-    'lang',
-    'ar',
-  )
-  expect(
-    screen.getByText(
-      'Root-related entries may discuss other words and senses. A lemma match identifies a headword, not the meaning in this verse.',
-    ),
-  ).toBeVisible()
-})
-
-it('restores Lane’s source abbreviations in place without hiding later senses', async () => {
-  serveSelectedEntry(buildLaneEntry(), { kind: 'lemma', key: 'ٱسْم' })
-  const user = userEvent.setup()
-  render(<WordDictionary word={buildDictionaryWord()} />)
-  const article = await screen.findByRole('article', { name: 'اِسْمٌ' })
-
-  expect(article).not.toHaveTextContent('Msb')
-
-  await user.click(
-    within(article).getByRole('button', { name: 'Show source abbreviations' }),
-  )
-
-  expect(article).toHaveTextContent('The name of a thing. (S, M, Msb, K.)')
-  expect(within(article).getByText('Sense 2')).toBeVisible()
-})
-
-it('shows the remaining senses as safe text when Read full entry is selected', async () => {
-  serveSelectedEntry()
-  const user = userEvent.setup()
-  render(<WordDictionary word={buildDictionaryWord()} />)
-  const article = within(await screen.findByRole('article', { name: 'اِسْمٌ' }))
-
-  await user.click(article.getByRole('button', { name: 'Read full entry' }))
-
-  expect(article.getByText('Sense 2')).toBeVisible()
-  expect(
-    article.getByText('<img src=x onerror=alert(1)> More senses.'),
-  ).toBeVisible()
-  expect(article.queryByRole('img')).not.toBeInTheDocument()
 })
 
 it('reuses the dictionary entry when its word is selected again', async () => {
@@ -395,7 +276,8 @@ it('keeps loaded entries visible until the missing dictionary entry loads on ret
   )
   expect(await screen.findByRole('article', { name: 'اِسْمٌ' })).toBeVisible()
   expect(screen.getByRole('article', { name: 'اسم آخر' })).toBeVisible()
-  expect(screen.getAllByText(/Related to root/)).toHaveLength(2)
+  expect(screen.getByText(/Related to root/)).toHaveTextContent('سمو')
+  expect(screen.getByText('Reading match')).toHaveTextContent('ٱسْم')
   expect(
     screen.queryByText('Entry n20831 is temporarily unavailable.'),
   ).not.toBeInTheDocument()

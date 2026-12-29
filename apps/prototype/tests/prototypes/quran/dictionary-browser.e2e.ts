@@ -8,6 +8,7 @@ test('keeps the word summary in view while scrolling a Lane entry', async ({
   page,
 }, testInfo) => {
   await mockQuranContent(page)
+  await page.route('https://fonts.googleapis.com/**', (route) => route.abort())
   await page.goto('./quran-translation-grammar/')
   await page.getByRole('button', { name: 'بِسْمِ · 1:1:1' }).click()
   const dialog = page.getByRole('dialog', { name: 'Word meaning' })
@@ -19,9 +20,10 @@ test('keeps the word summary in view while scrolling a Lane entry', async ({
   await expect(article).toBeVisible()
   // Proves the served reader consumes provenance from the real Deno response.
   await expect(article.getByText(/Lemma match/)).toHaveText('Lemma match · ٱسْم')
-  await expect(
-    article.getByRole('button', { name: 'Read full entry' }),
-  ).toHaveCount(0)
+  await expect(article.getByRole('button', { name: 'Read more' })).toHaveCount(
+    0,
+  )
+  await article.getByText('More from Lane').click()
   await expect(article.getByText('name', { exact: true }).first()).toBeVisible()
   const panel = dialog.getByRole('tabpanel', { name: 'Lane’s' })
   await panel.focus()
@@ -55,7 +57,7 @@ test('keeps the word summary in view while scrolling a Lane entry', async ({
   ).toBe(true)
   await panel.press('ControlOrMeta+Home')
   // Home returns to the context/introduction. Bring the named entry into view for the review capture.
-  const entryHeading = article.getByRole('heading')
+  const entryHeading = article.getByRole('heading', { name: 'ism' })
   await entryHeading.scrollIntoViewIfNeeded()
   await expect(entryHeading).toBeInViewport()
   await page.screenshot({ path: testInfo.outputPath('lane-dictionary.png') })

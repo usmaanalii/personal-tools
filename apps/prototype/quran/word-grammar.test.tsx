@@ -27,6 +27,28 @@ it('shows the word meaning alongside the unavailable analysis message', async ()
   expect(details.queryByText('سمو')).not.toBeInTheDocument()
 })
 
+it('shows each segment’s role once and the stem’s features, root and lemma', async () => {
+  const { user, word } = await renderWords({
+    verseWords: [buildWord({ grammar: buildGrammarFixture() })],
+  })
+
+  await user.click(word)
+
+  const grammar = within(
+    screen.getByRole('region', { name: 'Grammar analysis' }),
+  )
+  expect(
+    grammar.getByRole('heading', { name: 'Prefix · Preposition' }),
+  ).toBeVisible()
+  expect(grammar.queryByText('Preposition prefix')).not.toBeInTheDocument()
+  expect(grammar.getByRole('heading', { name: 'Stem · Noun' })).toBeVisible()
+  expect(grammar.getByText('Genitive')).toBeVisible()
+  expect(grammar.getByText('Root')).toBeVisible()
+  expect(grammar.getByText('Lemma')).toBeVisible()
+  expect(grammar.getByText('سمو')).toBeVisible()
+  expect(grammar.getByText('ٱسْم')).toBeVisible()
+})
+
 it('shows the word meaning when grammar is missing', async () => {
   const { user, word } = await renderWords()
   await user.click(word)

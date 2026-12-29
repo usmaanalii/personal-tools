@@ -22,7 +22,8 @@ flowchart TB
   relation_6["public.prototype_quran_questions_recall__questions"]
   relation_7["public.prototype_quran_questions_recall__word_links"]
   relation_8["public.prototype_quran_vocabulary__known_words"]
-  relation_9["public.quran_reader_hans_wehr"]
+  relation_9["public.quran_reader_dictionary_flags"]
+  relation_10["public.quran_reader_hans_wehr"]
   relation_1 -->|"intents_account_id_fkey"| relation_2
   relation_1 -->|"intents_audit_id_fkey"| relation_0
   relation_3 -->|"source_reading"| relation_4
@@ -32,7 +33,8 @@ flowchart TB
   relation_6 -->|"study_question_parent"| relation_6
   relation_7 -->|"prototype_study_word_links_user_id_question_id_fkey"| relation_6
   relation_8 -->|"prototype_quran_vocabulary__known_words_user_id_fkey"| relation_2
-  relation_9 -->|"quran_reader_hans_wehr_owner_id_fkey"| relation_2
+  relation_9 -->|"quran_reader_dictionary_flags_owner_id_fkey"| relation_2
+  relation_10 -->|"quran_reader_hans_wehr_owner_id_fkey"| relation_2
 ```
 
 </details>
@@ -48,6 +50,7 @@ flowchart TB
 | <code>public.prototype_quran_questions_recall__questions</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>study_question_parent</code> |
 | <code>public.prototype_quran_questions_recall__word_links</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>prototype_study_word_links_user_id_question_id_fkey</code> |
 | <code>public.prototype_quran_vocabulary__known_words</code> | <code>auth.users</code> | <code>prototype_quran_vocabulary__known_words_user_id_fkey</code> |
+| <code>public.quran_reader_dictionary_flags</code> | <code>auth.users</code> | <code>quran_reader_dictionary_flags_owner_id_fkey</code> |
 | <code>public.quran_reader_hans_wehr</code> | <code>auth.users</code> | <code>quran_reader_hans_wehr_owner_id_fkey</code> |
 
 ## <code>account_deletion.audit</code>
@@ -518,6 +521,48 @@ Enabled: Yes. Forced for owner: No.
 
 No policies.
 
+## <code>public.quran_reader_dictionary_flags</code>
+
+Table
+
+| Column | Type | Default or generation | Nullable |
+| --- | --- | --- | --- |
+| <code>owner_id</code> | <code>uuid</code> | <code>auth.uid()</code> | No |
+| <code>dictionary</code> | <code>text</code> | — | No |
+| <code>position</code> | <code>text</code> | — | No |
+| <code>arabic</code> | <code>text</code> | — | No |
+| <code>lookups</code> | <code>jsonb</code> | — | No |
+| <code>articles</code> | <code>jsonb</code> | — | No |
+| <code>status</code> | <code>text</code> | — | No |
+| <code>note</code> | <code>text</code> | — | No |
+| <code>resolved</code> | <code>boolean</code> | <code>false</code> | No |
+| <code>created_at</code> | <code>timestamp with time zone</code> | <code>now()</code> | No |
+
+### Constraints
+
+| Name | Definition |
+| --- | --- |
+| <code>quran_reader_dictionary_flags_articles_check</code> | <code>CHECK ((jsonb_typeof(articles) = &#x27;array&#x27;::text))</code> |
+| <code>quran_reader_dictionary_flags_dictionary_check</code> | <code>CHECK ((dictionary = ANY (ARRAY[&#x27;hans-wehr&#x27;::text, &#x27;lane&#x27;::text, &#x27;mufradat&#x27;::text])))</code> |
+| <code>quran_reader_dictionary_flags_lookups_check</code> | <code>CHECK ((jsonb_typeof(lookups) = &#x27;array&#x27;::text))</code> |
+| <code>quran_reader_dictionary_flags_owner_id_fkey</code> | <code>FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE</code> |
+| <code>quran_reader_dictionary_flags_pkey</code> | <code>PRIMARY KEY (owner_id, dictionary, &quot;position&quot;)</code> |
+| <code>quran_reader_dictionary_flags_position_check</code> | <code>CHECK ((&quot;position&quot; ~ &#x27;^[1-9][0-9]*:[1-9][0-9]*:[1-9][0-9]*$&#x27;::text))</code> |
+
+### Indexes
+
+| Name | Definition |
+| --- | --- |
+| <code>quran_reader_dictionary_flags_pkey</code> | <code>CREATE UNIQUE INDEX quran_reader_dictionary_flags_pkey ON public.quran_reader_dictionary_flags USING btree (owner_id, dictionary, &quot;position&quot;)</code> |
+
+### Row level security
+
+Enabled: Yes. Forced for owner: No.
+
+| Policy | Mode | Command | Roles | Using | With check |
+| --- | --- | --- | --- | --- | --- |
+| <code>Readers manage their own dictionary flags</code> | <code>PERMISSIVE</code> | <code>ALL</code> | <code>authenticated</code> | <code>(( SELECT auth.uid() AS uid) = owner_id)</code> | <code>(( SELECT auth.uid() AS uid) = owner_id)</code> |
+
 ## <code>public.quran_reader_hans_wehr</code>
 
 Table
@@ -676,6 +721,18 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Relation</code> | <code>public.quran_mushaf_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
 | <code>Relation</code> | <code>public.quran_mushaf_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Relation</code> | <code>public.quran_mushaf_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>authenticated</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>service_role</code> | <code>postgres</code> | <code>MAINTAIN</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>service_role</code> | <code>postgres</code> | <code>REFERENCES</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Relation</code> | <code>public.quran_reader_hans_wehr</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
 | <code>Relation</code> | <code>public.quran_reader_hans_wehr</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
 | <code>Relation</code> | <code>public.quran_reader_hans_wehr</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |

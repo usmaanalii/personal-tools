@@ -157,9 +157,18 @@ test('keeps long meanings scrollable and the dialog in view after rotation', asy
   const panel = dialog.getByRole('tabpanel', { name: 'Grammar' })
   await panel.focus()
   await panel.press('End')
+  const sources = dialog.getByRole('button', { name: 'Source notes' })
+  await expect(sources).toBeInViewport()
+  await sources.click()
+
+  const notes = page.getByRole('dialog', { name: 'Source notes' })
   await expect(
-    dialog.getByRole('note', { name: 'Word sources' }),
+    notes.getByRole('note', { name: 'Word sources' }),
   ).toBeInViewport()
+
+  await page.keyboard.press('Escape')
+
+  await expect(sources).toBeFocused()
   await expect(dialog.getByLabel('Word summary')).toBeInViewport()
   await expect(
     dialog.getByRole('button', { name: 'Close word meaning' }),

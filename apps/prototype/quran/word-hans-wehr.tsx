@@ -87,20 +87,17 @@ export function WordHansWehr({ word }: { readonly word: QuranWord }) {
     />
   )
 
+  const scan = <PageScan roots={roots} />
+
   return (
     <section
       aria-label="Hans Wehr dictionary"
-      className="my-5 text-base leading-relaxed wrap-anywhere"
+      className="mb-5 text-base leading-relaxed wrap-anywhere"
     >
-      <h3 className="text-base font-semibold">
-        A Dictionary of Modern Written Arabic
-      </h3>
-
-      {!local && !account && scanReview}
-
       {local && (
         <HansWehrEntries
           word={word}
+          scan={scan}
           scanReview={scanReview}
           lookups={lookups}
           read={getHansWehrEntries}
@@ -111,6 +108,7 @@ export function WordHansWehr({ word }: { readonly word: QuranWord }) {
         <HansWehrEntries
           key={account}
           word={word}
+          scan={scan}
           scanReview={scanReview}
           lookups={lookups}
           read={async (lookup, signal) =>
@@ -118,6 +116,24 @@ export function WordHansWehr({ word }: { readonly word: QuranWord }) {
           }
         />
       )}
+
+      {!local && !account && (
+        <>
+          {scan}
+
+          {scanReview}
+        </>
+      )}
+    </section>
+  )
+}
+
+function PageScan({ roots }: { readonly roots: ReadonlySet<string> }) {
+  return (
+    <>
+      <h3 className="mb-0 text-base font-semibold">
+        A Dictionary of Modern Written Arabic
+      </h3>
 
       {roots.size > 0 && (
         <>
@@ -137,7 +153,7 @@ export function WordHansWehr({ word }: { readonly word: QuranWord }) {
       )}
 
       {!roots.size && <p role="status">No root assigned by the corpus.</p>}
-    </section>
+    </>
   )
 }
 

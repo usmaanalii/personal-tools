@@ -191,22 +191,28 @@ test('links from standalone Storybook to the Mushaf Reader', async ({
   )
 })
 
-test('uses the page typeface in the word dialog', async ({ page }) => {
+test('pairs the page typeface for transliteration with Source Serif 4 for the word meaning', async ({
+  page,
+}) => {
   // The portal boundary changes CSS inheritance; jsdom cannot resolve its rendered typeface.
   await page.goto(
     'iframe.html?id=themes-components-quran-verse-reading--stacked&viewMode=story',
   )
+
   const bodyTypeface = await page
     .getByRole('main')
     .evaluate((element) => getComputedStyle(element).fontFamily)
+
+  const dialog = page.getByRole('dialog', { name: 'Word meaning' })
+  const transliteration = dialog.getByText("bis'mi", { exact: true })
+  const meaning = dialog.getByText('In (the) name', { exact: true })
+
   await page.getByRole('button', { name: 'بِسْمِ · 1:1:1' }).click()
-  const meaning = page
-    .getByRole('dialog', { name: 'Word meaning' })
-    .getByText('In (the) name', { exact: true })
+
+  await expect(transliteration).toBeVisible()
+  await expect(transliteration).toHaveCSS('font-family', bodyTypeface)
   await expect(meaning).toBeVisible()
-  expect(
-    await meaning.evaluate((element) => getComputedStyle(element).fontFamily),
-  ).toBe(bodyTypeface)
+  await expect(meaning).toHaveCSS('font-family', /^"Source Serif 4"(,|$)/)
 })
 
 for (const composition of ['stacked', 'parallel-translation']) {

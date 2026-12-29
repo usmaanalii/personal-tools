@@ -35,9 +35,7 @@ test('shows verses, dictionary entries and the corpus notice after reloading the
   await expect(entry).toBeVisible()
   // Release gate: the published reader must consume the live backend's provenance.
   await expect(entry.getByText(/Lemma match/)).toHaveText('Lemma match · ٱسْم')
-  await expect(
-    entry.getByRole('button', { name: 'Read full entry' }),
-  ).toHaveCount(0)
+  await expect(entry.getByRole('button', { name: 'Read more' })).toHaveCount(0)
   await expect(entry.getByText('name', { exact: true }).first()).toBeVisible()
   // Confirms the published client can read the Mufradat files bundled on Supabase.
   await word.getByRole('tab', { name: 'Mufradāt', exact: true }).click()
