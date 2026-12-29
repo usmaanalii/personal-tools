@@ -164,8 +164,8 @@ function Editor({
   }
 
   return (
-    <details className="mt-3 border-t border-ui-border text-sm">
-      <summary className="min-h-11 cursor-pointer py-3 font-medium">
+    <details className="border-t border-ui-border text-sm">
+      <summary className="box-border min-h-11 cursor-pointer py-3 font-medium text-ui-muted">
         {resolved ? 'Resolved flag' : summary}
       </summary>
 

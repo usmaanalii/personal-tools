@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
 
+export const disclosureStyle =
+  'box-border min-h-11 cursor-pointer border-t border-ui-border py-3 text-sm font-semibold text-ui-primary'
+
 export function RelatedEntries({
   children,
   rootOnly,
@@ -24,9 +27,8 @@ export function RelatedEntries({
       <details
         open={expanded}
         onToggle={(event) => onToggle?.(event.currentTarget.open)}
-        className="mt-3 border-t border-ui-border"
       >
-        <summary className="min-h-11 cursor-pointer py-3 font-semibold">
+        <summary className={disclosureStyle}>
           Related entries ({children.length})
         </summary>
 

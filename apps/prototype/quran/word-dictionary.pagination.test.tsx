@@ -4,27 +4,14 @@ import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../src/test-server'
-import {
-  buildLanePage,
-  buildWord,
-} from '@prototype/src/features/quran/quran-fixtures.test-data'
-import { importCorpus } from 'edge-functions/quran-reader/corpus'
-import { WordGrammarSchema } from '@scratch-pages/api-contracts/quran'
+import { buildLanePage } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import { WordDictionary } from './word-dictionary'
-import { buildLaneEntry } from './test-utils/lane-entry'
+import { buildDictionaryWord, buildLaneEntry } from './test-utils/lane-entry'
 
 const endpoint = '*/functions/v1/quran-reader/v3/dictionaries/lane/entries'
 
-function buildDictionaryWord() {
-  const segments = importCorpus(
-    '(1:1:1:1)\tbi\tP\tPREFIX|bi+\n(1:1:1:2)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw|M|GEN',
-  ).chapters['1']?.words['1:1:1']?.segments
-  return buildWord({
-    grammar: WordGrammarSchema.parse({ status: 'available', segments }),
-  })
-}
-
 it('shows all 13 Lane entries and links to the last entry’s source', async () => {
+  const user = userEvent.setup()
   const entries = Array.from({ length: 13 }, (_, index) => ({
     id: `n${100 + index}`,
     entry: buildLaneEntry(`n${100 + index}`),
@@ -63,6 +50,9 @@ it('shows all 13 Lane entries and links to the last entry’s source', async () 
   expect(screen.getAllByRole('article')[12]).toHaveAccessibleDescription(
     'Entry n112',
   )
+
+  await user.click(screen.getByText('Source notes'))
+
   expect(
     within(screen.getByLabelText('Dictionary sources')).getByRole('link', {
       name: 'Original XML · n112',
@@ -111,6 +101,9 @@ it('retains loaded entries and retries when a continuation fails', async () => {
     ),
   )
   await user.click(screen.getByRole('button', { name: 'Retry dictionary' }))
+  await screen.findByText('Entry n112')
+  await user.click(screen.getByText('Source notes'))
+
   expect(
     await within(screen.getByLabelText('Dictionary sources')).findByRole(
       'link',

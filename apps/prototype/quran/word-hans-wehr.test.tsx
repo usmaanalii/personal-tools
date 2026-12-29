@@ -56,6 +56,49 @@ function buildEntry(overrides: Partial<HansWehrEntry> = {}): HansWehrEntry {
   }
 }
 
+it('shows the meanings first and discloses plural forms and the original Hans Wehr wording separately', async () => {
+  enableInlineDictionary()
+  const entry = buildEntry({
+    definition:
+      'اسم ism pl. اسماء asmā’, اسام asāmin name; designation │ example',
+  })
+
+  server.use(http.get(path, () => HttpResponse.json([entry])))
+  const user = await openHansWehr(buildWord({ grammar: buildGrammarFixture() }))
+
+  const article = within(
+    await screen.findByRole('article', { name: entry.word }),
+  )
+
+  expect(article.getByText('name; designation')).toBeVisible()
+  expect(article.getByText('اسماء asmā’, اسام asāmin')).not.toBeVisible()
+  expect(article.getByText(entry.definition)).not.toBeVisible()
+
+  await user.click(article.getByText('Plural forms'))
+
+  expect(article.getByText('اسماء asmā’, اسام asāmin')).toBeVisible()
+
+  await user.click(article.getByText('Original wording'))
+
+  expect(article.getByText(entry.definition)).toBeVisible()
+})
+
+it('expands person and thing abbreviations for reading while preserving the printed wording', async () => {
+  enableInlineDictionary()
+  const entry = buildEntry({ definition: 'اسم ism to give s.o. s.th. (fig.)' })
+
+  server.use(http.get(path, () => HttpResponse.json([entry])))
+  const user = await openHansWehr(buildWord({ grammar: buildGrammarFixture() }))
+
+  expect(
+    await screen.findByText('to give someone something (fig.)'),
+  ).toBeVisible()
+
+  await user.click(screen.getByText('Original wording'))
+
+  expect(screen.getByText(entry.definition)).toBeVisible()
+})
+
 it('shows ‘ilm first for عِلْم and discloses ‘alam separately', async () => {
   enableInlineDictionary()
   const stem = { ...buildVerifiedStem(), lemma: 'عِلْم', root: 'علم' }
@@ -100,7 +143,7 @@ it('keeps both ṣabr readings visible and flags the tie', async () => {
   expect(
     await screen.findByText('Several entries match this reading.'),
   ).toBeVisible()
-  expect(screen.getByText(/patience/)).toBeVisible()
+  expect(screen.getByText('patience')).toBeVisible()
   expect(screen.getByText(/aloe/)).toBeVisible()
 })
 
@@ -428,11 +471,15 @@ it('hides private matches and the review note but keeps the scan after switching
   expect(screen.getByRole('button', { name: /Show.*سمو/ })).toBeVisible()
 })
 
-it('keeps the inline headword before the scan controls when opening the scan', async () => {
+it('keeps the inline headword visible while disclosing the source and opening the scan', async () => {
   enableInlineDictionary()
   server.use(http.get(path, () => HttpResponse.json([buildEntry()])))
   const user = await openHansWehr(buildWord({ grammar: buildGrammarFixture() }))
   const entry = await screen.findByRole('article', { name: 'اسم' })
+
+  expect(screen.getByText(/Modern Written Arabic/)).not.toBeVisible()
+
+  await user.click(screen.getByText('Source and page scan'))
 
   const scan = screen.getByRole('button', { name: /Show.*سمو/ })
   expect(entry).toAppearBefore(scan)

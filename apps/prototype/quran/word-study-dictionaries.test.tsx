@@ -1,6 +1,6 @@
 /// <reference lib="es2024.promise" />
 import { screen } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../src/test-server'
 import { buildWord } from '@prototype/src/features/quran/quran-fixtures.test-data'
@@ -15,6 +15,34 @@ import {
 } from './test-utils/occurrence-dictionaries'
 
 afterEach(() => window.history.pushState({}, '', '/'))
+
+it('puts the matched entry before review actions in every dictionary', async () => {
+  vi.stubEnv('VITE_HANS_WEHR', 'local')
+  onTestFinished(() => {
+    vi.unstubAllEnvs()
+  })
+
+  server.use(
+    http.get(occurrence, () => HttpResponse.json(buildDictionaries())),
+    http.get('*/__hans-wehr', () =>
+      HttpResponse.json([
+        { id: 1, word: 'اسم', definition: 'اسم ism name', match: 'headword' },
+      ]),
+    ),
+  )
+
+  const { user, word } = await renderWords({ verseWords: [buildWord()] })
+
+  await user.click(word)
+
+  for (const name of ['Hans Wehr', 'Lane’s', 'Mufradāt']) {
+    await user.click(screen.getByRole('tab', { name }))
+
+    const entry = await screen.findByRole('article')
+
+    expect(entry).toAppearBefore(screen.getByText('Flag for review'))
+  }
+})
 
 it('keeps a stem’s part of speech in view without inventing a dictionary form or root', async () => {
   const details = buildDictionaries()
@@ -616,7 +644,10 @@ it('replaces stale Mufradāt articles from the first page without restarting Lan
     screen.getByRole('button', { name: 'Load more Mufradāt entries' }),
   )
 
-  expect(await screen.findByText('OpenITI original · jk-l5840')).toBeVisible()
+  await screen.findByRole('article', { name: 'رحم' })
+  await user.click(screen.getByText('Where this appears'))
+
+  expect(screen.getByText('OpenITI original · jk-l5840')).toBeVisible()
   expect(
     screen.queryByText('OpenITI original · jk-l7446'),
   ).not.toBeInTheDocument()

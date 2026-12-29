@@ -4,7 +4,7 @@ import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 import type { LaneEntry } from '@scratch-pages/api-contracts/quran-lane'
 import { getLaneEvidence } from './lane-reading'
 import { DictionaryReview } from './dictionary-review'
-import { RelatedEntries } from './related-entries'
+import { disclosureStyle, RelatedEntries } from './related-entries'
 import {
   createLaneReader,
   type LaneResult,
@@ -13,11 +13,69 @@ import {
 import {
   type DictionaryReader,
   dictionaryPanelKey,
+  getDictionaryPreview,
   useDictionaryLookup,
 } from './use-dictionary-lookup'
 
 function getReadingText(text: string) {
-  return text.replace(/\([A-Z]{1,2}(?:,\s*[A-Z][a-zA-Z]{0,3})+[,.]?\)/gu, '')
+  return text
+    .replace(/\([A-Z]{1,2}(?:,\s*[A-Z][a-zA-Z]{0,3})+[,.;:]?\)/gu, '')
+    .replace(/^\s*-b\d+-\s*/u, '')
+}
+
+function getLaneExcerpt(entry: LaneEntry, relatedForm: boolean) {
+  const text = entry.blocks
+    .flatMap(({ runs }) => runs.map(({ text }) => text))
+    .join('')
+    .replace(/\s+/gu, ' ')
+    .trim()
+  const printed = relatedForm ? text.replace(/^\d+ /u, '') : text
+  const opening = printed.startsWith(entry.headword)
+    ? printed.slice(entry.headword.length).trimStart()
+    : printed
+  const reference = /^:?\s*see\s+([^―]+)/iu.exec(opening)
+
+  if (reference?.[1]) return 'See ' + reference[1].trim()
+
+  const gloss =
+    /^, [^;]*↓ [^;]*?(\[(?:The|A|An) [^\]]+; i\. e\.\] [^;]+); syn\. /u.exec(
+      opening,
+    )
+
+  if (gloss) return gloss[1] + ' …'
+
+  const sentence =
+    /^(?:\([^()]*\)|\[[^[\]]*\]|[^()[\];:―.])+\.(?= \p{Script=Arabic})/u.exec(
+      opening,
+    )
+
+  if (sentence) return sentence[0] + ' …'
+
+  const body = opening
+    .replace(/^\[inf\. n\. of \d+, q\. v\. ― -b\d+- as a subst\.,\]\s+/u, '')
+    .replace(
+      /^, \([A-Za-z, ]+\) with the [^;:―]+: \([A-Za-z, ]+:\) (?=it is )/u,
+      '',
+    )
+    .replace(
+      /^(?:, \([A-Za-z, ]+\) (?:and |or )[\p{Script=Arabic}\p{M} ]+)+, \([A-Za-z, ]+\) (?=He |It |She |They )/u,
+      '',
+    )
+
+  if (body === opening && getDictionaryPreview(opening) === opening)
+    return undefined
+
+  const passage = getReadingText(body).replace(
+    /\((?:S|K|TA|Msb|Mughnee)[,;:.]?\) /gu,
+    '',
+  )
+  const clause = /^(?:\([^()]*\)|\[[^[\]]*\]|[^()[\];:―])+(?=[;:―])/u
+    .exec(passage)?.[0]
+    .trim()
+
+  if (!clause || getDictionaryPreview(clause) !== clause) return undefined
+
+  return clause + ' …'
 }
 
 function Entry({
@@ -38,93 +96,16 @@ function Entry({
     (block) =>
       block.kind === 'sense' || block.runs.some((run) => run.text.trim()),
   )
-  const collapsible = !reading && match?.kind !== 'lemma' && blocks.length > 2
+  const excerpt =
+    reading || relatedForm ? getLaneExcerpt(entry, relatedForm) : undefined
+  const collapsible =
+    !reading && !excerpt && match?.kind !== 'lemma' && blocks.length > 2
   const visible = collapsible && !full ? blocks.slice(0, 2) : blocks
   const hasSources = visible.some((block) =>
     block.runs.some((run) => getReadingText(run.text) !== run.text),
   )
-
-  return (
-    <article
-      aria-labelledby={id}
-      aria-describedby={`${id}-identity`}
-      className="my-4 rounded-ui-control border border-ui-border p-4"
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <p id={`${id}-identity`} className="m-0 text-xs text-ui-muted">
-          Entry {entry.id}
-        </p>
-
-        <h3 id={id} lang="ar" dir="rtl" translate="no" className="m-0 text-2xl">
-          {entry.headword}
-        </h3>
-      </div>
-
-      {match?.kind === 'lemma' && !reading && !relatedForm && (
-        <p>
-          Unconfirmed spelling ·{' '}
-          <bdi lang="ar" dir="rtl" translate="no">
-            {match.key}
-          </bdi>
-        </p>
-      )}
-
-      {reading && (
-        <p className="my-1 text-sm font-semibold text-ui-primary">
-          {match?.kind === 'lemma' ? 'Lemma match' : 'Reading match'} ·{' '}
-          <bdi lang="ar" dir="rtl" translate="no">
-            {reading}
-          </bdi>
-        </p>
-      )}
-
-      {relatedForm && <p>Related verb form</p>}
-
-      {match?.kind === 'root' && (
-        <p>
-          Related to root ·{' '}
-          <bdi lang="ar" dir="rtl" translate="no">
-            {match.key}
-          </bdi>
-        </p>
-      )}
-
-      {!match && <p>Match basis unavailable.</p>}
-
-      <div className="my-3">
-        {visible.map((block, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: Pinned source blocks keep their original order; expansion only appends blocks.
-          <span key={index}>
-            {block.kind === 'sense' && (
-              <strong className="my-3 block">Sense {block.label}</strong>
-            )}
-
-            {block.runs.map((run, ordinal) => (
-              <span
-                // biome-ignore lint/suspicious/noArrayIndexKey: Run ordinals identify immutable spans within the pinned source block.
-                key={ordinal}
-                lang={run.lang ?? undefined}
-                dir={run.lang === 'ar' ? 'rtl' : undefined}
-                translate={run.lang === 'ar' ? 'no' : undefined}
-                className={run.emphasis ? 'italic' : undefined}
-              >
-                {showSources ? run.text : getReadingText(run.text)}
-              </span>
-            ))}
-          </span>
-        ))}
-      </div>
-
-      {collapsible && (
-        <Button
-          variant="outline"
-          aria-expanded={full}
-          onClick={() => setFull(!full)}
-        >
-          {full ? 'Show shorter entry' : 'Read full entry'}
-        </Button>
-      )}
-
+  const sourceTools = (
+    <div className="flex flex-wrap items-center justify-between gap-x-2">
       {hasSources && (
         <Button
           variant="ghost"
@@ -137,6 +118,116 @@ function Entry({
             : 'Show source abbreviations'}
         </Button>
       )}
+
+      <p id={`${id}-identity`} className="my-2 ms-auto text-xs text-ui-muted">
+        Entry {entry.id}
+      </p>
+    </div>
+  )
+  const wording = (
+    <div className="mb-4">
+      {visible.map((block, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: Pinned source blocks keep their original order; expansion only appends blocks.
+        <span key={index}>
+          {block.kind === 'sense' && (
+            <strong className="my-3 block">Sense {block.label}</strong>
+          )}
+
+          {block.runs.map((run, ordinal) => (
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: Run ordinals identify immutable spans within the pinned source block.
+              key={ordinal}
+              lang={run.lang ?? undefined}
+              dir={run.lang === 'ar' ? 'rtl' : undefined}
+              translate={run.lang === 'ar' ? 'no' : undefined}
+              className={run.emphasis ? 'italic' : undefined}
+            >
+              {showSources ? run.text : getReadingText(run.text)}
+            </span>
+          ))}
+        </span>
+      ))}
+    </div>
+  )
+
+  return (
+    <article
+      aria-labelledby={id}
+      aria-describedby={`${id}-identity`}
+      className="pt-3 [&+article]:border-t [&+article]:border-ui-border"
+    >
+      <div className="flex flex-row-reverse flex-wrap items-baseline justify-between gap-x-3 text-sm text-ui-muted [&>p]:m-0">
+        <h3
+          id={id}
+          lang="ar"
+          dir="rtl"
+          translate="no"
+          className="m-0 text-2xl font-medium text-ui-foreground"
+        >
+          {entry.headword}
+        </h3>
+
+        {match?.kind === 'lemma' && !reading && !relatedForm && (
+          <p>
+            Unconfirmed spelling ·{' '}
+            <bdi lang="ar" dir="rtl" translate="no">
+              {match.key}
+            </bdi>
+          </p>
+        )}
+
+        {reading && (
+          <p>
+            {match?.kind === 'lemma' ? 'Lemma match' : 'Reading match'} ·{' '}
+            <bdi lang="ar" dir="rtl" translate="no">
+              {reading}
+            </bdi>
+          </p>
+        )}
+
+        {relatedForm && <p>Related verb form</p>}
+
+        {match?.kind === 'root' && (
+          <p>
+            Related to root ·{' '}
+            <bdi lang="ar" dir="rtl" translate="no">
+              {match.key}
+            </bdi>
+          </p>
+        )}
+
+        {!match && <p>Match basis unavailable.</p>}
+      </div>
+
+      {excerpt ? (
+        <>
+          <p className="mt-1 mb-4 font-serif text-xl leading-relaxed">
+            {excerpt}
+          </p>
+
+          <details>
+            <summary className={disclosureStyle}>More from Lane</summary>
+
+            {sourceTools}
+
+            {wording}
+          </details>
+        </>
+      ) : (
+        wording
+      )}
+
+      {collapsible && (
+        <Button
+          variant="outline"
+          aria-expanded={full}
+          onClick={() => setFull(!full)}
+        >
+          {full ? 'Show shorter entry' : 'Read full entry'}
+        </Button>
+      )}
+
+      {!excerpt && sourceTools}
     </article>
   )
 }
@@ -237,7 +328,7 @@ function DictionaryPanel({
   }
 
   return (
-    <div className="my-5 text-base leading-relaxed wrap-anywhere">
+    <div className="mb-5 text-base leading-relaxed wrap-anywhere">
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard readers need to focus and scroll the dictionary while retaining the selected word context. */}
       <section ref={section} aria-label="Lane’s dictionary" tabIndex={0}>
         {status === 'loading' && <p role="status">Loading dictionary…</p>}
@@ -254,17 +345,19 @@ function DictionaryPanel({
           </p>
         )}
 
-        {result?.ambiguous && (
-          <p role="status">More than one Lane entry may match.</p>
-        )}
+        {status === 'ready' &&
+          !primary.length &&
+          related.length > 0 &&
+          result?.more && (
+            <p role="status" className="text-sm text-ui-muted">
+              Only related entries so far.
+            </p>
+          )}
 
-        {status === 'ready' && result && (
-          <DictionaryReview
-            word={word}
-            dictionary="lane"
-            articles={result.items.map(({ id }) => id)}
-            status={getReviewStatus(result)}
-          />
+        {result?.ambiguous && primary.length > 0 && (
+          <p role="status" className="mb-0 text-sm text-ui-muted">
+            More than one Lane entry may match.
+          </p>
         )}
 
         {primary.map(({ card }) => card)}
@@ -280,6 +373,7 @@ function DictionaryPanel({
         {result?.more && status !== 'failed' && (
           <Button
             variant="outline"
+            className="my-2"
             aria-disabled={status === 'loading'}
             onClick={(event) => loadAndReveal(event.currentTarget)}
           >
@@ -306,11 +400,22 @@ function DictionaryPanel({
           </Button>
         )}
 
-        <div
-          role="note"
+        {status === 'ready' && result && (
+          <DictionaryReview
+            word={word}
+            dictionary="lane"
+            articles={result.items.map(({ id }) => id)}
+            status={getReviewStatus(result)}
+          />
+        )}
+
+        <details
+          open={hasUnavailableEntries}
           aria-label="Dictionary sources"
-          className="mt-6 border-t border-ui-border pt-3 text-sm text-ui-muted"
+          className="text-sm text-ui-muted"
         >
+          <summary className={disclosureStyle}>Source notes</summary>
+
           <p>
             Root-related entries may discuss other words and senses. A lemma
             match identifies a headword. Use the aayah to compare meanings.
@@ -339,7 +444,7 @@ function DictionaryPanel({
               CC BY-SA 3.0 US
             </a>
           </p>
-        </div>
+        </details>
       </section>
     </div>
   )

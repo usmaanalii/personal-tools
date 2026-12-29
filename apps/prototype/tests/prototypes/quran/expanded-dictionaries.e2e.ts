@@ -75,8 +75,12 @@ test('loads more Lane entries and links the expanded Mufradāt entry to its sour
   await dialog.getByRole('tab', { name: 'Lane’s' }).click()
   await expect(dialog.getByRole('article')).toHaveCount(2)
   await expect(dialog.getByText('Reading match · كِتَٰب')).toHaveCount(2)
-  await expect(dialog.getByText('Entry n36634')).toBeVisible()
-  await expect(dialog.getByText('Entry n42947')).toBeVisible()
+  await expect(dialog.getByRole('article').first()).toHaveAccessibleDescription(
+    'Entry n36634',
+  )
+  await expect(dialog.getByRole('article').last()).toHaveAccessibleDescription(
+    'Entry n42947',
+  )
   await dialog.getByText('Related entries (10)').click()
   await expect(dialog.getByRole('article')).toHaveCount(12)
   expect(requests).toHaveLength(1)
@@ -101,6 +105,7 @@ test('loads more Lane entries and links the expanded Mufradāt entry to its sour
   await expect(article).toBeVisible()
   expect(requests).toHaveLength(2)
   await article.getByRole('button', { name: 'Read full Arabic entry' }).click()
+  await dialog.getByText('Where this appears').click()
   await expect(
     dialog.getByRole('link', { name: 'OpenITI original · jk-l13005' }),
   ).toHaveAttribute('href', /#L13005-L13094$/)

@@ -107,7 +107,8 @@ it('collapses the root article and leaves a spelling unmarked when only the wron
   expect(screen.queryByRole('mark')).toBeNull()
 })
 
-it('shows only the quotation containing the selected position above the full entry', async () => {
+it('discloses only the Quran quotation containing the selected position on request', async () => {
+  const user = userEvent.setup()
   const entry = buildMufradatEntry('jk-l5840', {
     quotes: [
       { text: 'الرحمن الرحيم مالك', positions: ['1:3:1', '1:3:2', '1:4:1'] },
@@ -122,10 +123,15 @@ it('shows only the quotation containing the selected position above the full ent
     />,
   )
 
-  expect(
-    await screen.findByText('Quotation matching this passage'),
-  ).toBeVisible()
-  expect(screen.getByText('الله الرحمن الرحيم')).toHaveAttribute('dir', 'rtl')
+  const toggle = await screen.findByText('Quran quotation')
+  const quotation = screen.getByText('الله الرحمن الرحيم')
+
+  expect(quotation).not.toBeVisible()
+
+  await user.click(toggle)
+
+  expect(quotation).toBeVisible()
+  expect(quotation).toHaveAttribute('dir', 'rtl')
   expect(screen.queryByText('الرحمن الرحيم مالك')).toBeNull()
 })
 
@@ -187,7 +193,8 @@ function mockMufradatEntry() {
   )
 }
 
-it('labels the Arabic article that shares the selected word’s root and shows its source', async () => {
+it('labels the root article and reveals its source, pages and licence on request', async () => {
+  const user = userEvent.setup()
   mockMufradatEntry()
   render(<WordMufradat word={buildMufradatWord()} />)
   const article = within(await screen.findByRole('article', { name: 'رحم' }))
@@ -197,6 +204,12 @@ it('labels the Arabic article that shares the selected word’s root and shows i
     'lang',
     'ar',
   )
+  const pages = screen.getByText('PageV01P190 · PageV01P191')
+
+  expect(pages).not.toBeVisible()
+
+  await user.click(screen.getByText('Where this appears'))
+
   const source = screen.getByRole('link', {
     name: /OpenITI original · jk-l5840/,
   })
@@ -204,11 +217,11 @@ it('labels the Arabic article that shares the selected word’s root and shows i
     'href',
     expect.stringContaining('6290621b58e063ed1aa47ffd0a6fc1630191e7cb'),
   )
-  expect(screen.getByText('PageV01P190 · PageV01P191')).toBeVisible()
+  expect(pages).toBeVisible()
   expect(screen.getByRole('link', { name: 'CC BY-NC-SA 4.0' })).toBeVisible()
 })
 
-it('shows both pages and their source links after expanding the related Mufradāt entry', async () => {
+it('reveals separate sources for the direct and related Mufradāt articles across pages', async () => {
   const user = userEvent.setup()
   const cursor = `${'a'.repeat(64)}.4.${'b'.repeat(64)}`
   server.use(
@@ -233,6 +246,11 @@ it('shows both pages and their source links after expanding the related Mufradā
   await user.click(screen.getByText('Related entries (1)'))
 
   expect(screen.getByRole('article', { name: 'حمد' })).toBeVisible()
+
+  for (const source of screen.getAllByText('Where this appears')) {
+    await user.click(source)
+  }
+
   expect(
     screen.getByRole('link', { name: /OpenITI original · jk-l5840/ }),
   ).toBeVisible()

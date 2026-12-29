@@ -14,7 +14,7 @@ import {
 } from './use-dictionary-lookup'
 import { Button } from '@scratch-pages/ui'
 import { DictionaryReview } from './dictionary-review'
-import { RelatedEntries } from './related-entries'
+import { disclosureStyle, RelatedEntries } from './related-entries'
 
 export function WordMufradat({
   word,
@@ -146,7 +146,7 @@ function MufradatPanel({
   const related = cards.filter((item) => item.related)
 
   return (
-    <div className="my-5 text-base leading-relaxed wrap-anywhere">
+    <div className="mb-5 text-base leading-relaxed wrap-anywhere">
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: The dictionary receives focus after retry and supports keyboard scrolling. */}
       <section ref={section} aria-label="Mufradāt dictionary" tabIndex={0}>
         {status === 'loading' && <p role="status">Loading Mufradāt…</p>}
@@ -166,7 +166,7 @@ function MufradatPanel({
         )}
 
         {result?.status === 'ambiguous' && (
-          <p role="status">
+          <p role="status" className="mb-0 text-sm text-ui-muted">
             More than one Mufradāt entry may match. No entry has been selected.
           </p>
         )}
@@ -192,15 +192,6 @@ function MufradatPanel({
               Matches may refer to just one part of this word.
             </p>
           )}
-
-        {status === 'ready' && result && (
-          <DictionaryReview
-            word={word}
-            dictionary="mufradat"
-            articles={entries.map(({ id }) => id)}
-            status={result.status}
-          />
-        )}
 
         {primary.map((item) => item.card)}
 
@@ -229,6 +220,15 @@ function MufradatPanel({
             Load more Mufradāt entries
           </Button>
         )}
+
+        {status === 'ready' && result && (
+          <DictionaryReview
+            word={word}
+            dictionary="mufradat"
+            articles={entries.map(({ id }) => id)}
+            status={result.status}
+          />
+        )}
       </section>
     </div>
   )
@@ -253,49 +253,63 @@ function MufradatEntryArticle({
 
   return (
     <>
-      <article aria-labelledby={id}>
-        <h3 id={id} lang="ar" dir="rtl" translate="no" className="text-xl">
-          {entry.headword}
-        </h3>
+      <article aria-labelledby={id} className="pt-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <div className="flex flex-wrap gap-x-2 text-sm text-ui-muted">
+            {isRoot && <span>Root article</span>}
 
-        {isRoot && <p className="text-sm text-ui-muted">Root article</p>}
+            {isRoot && !full && mention && <span aria-hidden="true">·</span>}
+
+            {!full && mention && (
+              <span>
+                {mention.related
+                  ? 'Related word form'
+                  : 'Mention in the article'}
+              </span>
+            )}
+          </div>
+
+          <h3
+            id={id}
+            lang="ar"
+            dir="rtl"
+            translate="no"
+            className="m-0 text-2xl font-medium"
+          >
+            {entry.headword}
+          </h3>
+        </div>
 
         {!full && mention && (
-          <>
-            <p className="text-sm text-ui-muted">
-              {mention.related ? 'Related word form' : 'Mention in the article'}
-            </p>
+          <p
+            lang="ar"
+            dir="rtl"
+            translate="no"
+            className="mt-1 mb-4 text-2xl leading-relaxed"
+          >
+            {mention.before}
 
-            <p
-              lang="ar"
-              dir="rtl"
-              translate="no"
-              className="text-xl leading-loose"
-            >
-              {mention.before}
+            <mark className="bg-ui-primary/15 text-ui-foreground">
+              {mention.word}
+            </mark>
 
-              <mark>{mention.word}</mark>
-
-              {mention.after}
-            </p>
-          </>
+            {mention.after}
+          </p>
         )}
 
         {!full && quote && (
-          <>
-            <p className="text-sm text-ui-muted">
-              Quotation matching this passage
-            </p>
+          <details open={!mention}>
+            <summary className={disclosureStyle}>Quran quotation</summary>
 
             <p
               lang="ar"
               dir="rtl"
               translate="no"
-              className="text-xl leading-loose"
+              className="mt-0 text-xl leading-loose"
             >
               {quote}
             </p>
-          </>
+          </details>
         )}
 
         {(full || (!mention && !quote)) &&
@@ -313,7 +327,8 @@ function MufradatEntryArticle({
           ))}
 
         <Button
-          variant="outline"
+          variant="ghost"
+          className={`${disclosureStyle} w-full justify-start rounded-none! px-0!`}
           aria-expanded={full}
           onClick={() => setFull(!full)}
         >
@@ -321,11 +336,9 @@ function MufradatEntryArticle({
         </Button>
       </article>
 
-      <div
-        role="note"
-        aria-label="Mufradat sources"
-        className="mt-6 border-t border-ui-border pt-3 text-sm text-ui-muted"
-      >
+      <details className="text-sm text-ui-muted">
+        <summary className={disclosureStyle}>Where this appears</summary>
+
         <p>Al-Rāghib al-Iṣfahānī · المفردات في غريب القرآن · OpenITI</p>
 
         <p>
@@ -345,7 +358,7 @@ function MufradatEntryArticle({
           This source’s lexical explanation is separate from the contextual
           meaning. Root relationships do not establish historical etymology.
         </p>
-      </div>
+      </details>
     </>
   )
 }

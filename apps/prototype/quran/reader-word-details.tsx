@@ -208,11 +208,11 @@ function WordContext({ word }: { readonly word: QuranWord }) {
   return (
     <section
       aria-label="In this aayah"
-      className="max-h-[25dvh] overflow-auto rounded-ui-control bg-ui-background px-3 py-2 wrap-anywhere"
+      className="max-h-[25dvh] overflow-auto border-b border-ui-border px-1 py-3 wrap-anywhere"
     >
-      <p className="m-0 text-xs font-medium text-ui-muted">In this aayah</p>
+      <p className="m-0 text-sm font-semibold text-ui-muted">In this aayah</p>
 
-      <p className="m-0 text-lg font-semibold">
+      <p className="m-0 text-xl font-semibold">
         {word.meaning ?? 'Meaning unavailable for this word.'}
       </p>
 
@@ -267,7 +267,7 @@ function WordStudyTab({
   return (
     <TabsContent
       value={value}
-      className="min-h-0 overflow-auto px-1 [scrollbar-gutter:stable]"
+      className="min-h-0 overflow-auto px-1 [scrollbar-gutter:stable] [&_details]:my-0"
     >
       {children}
 
