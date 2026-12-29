@@ -399,7 +399,7 @@ export function WorkoutLog(props: WorkoutLogProps) {
   }, [draft])
   useEffect(() => {
     if (confirm) popup.current?.showModal()
-    else popup.current?.close()
+    else if (popup.current?.open) popup.current.close()
   }, [confirm])
   function edit(change: Partial<Draft>) {
     message('')
