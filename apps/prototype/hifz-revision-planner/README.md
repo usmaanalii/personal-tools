@@ -27,6 +27,10 @@
 
 ## Preview a recommended passage
 
+Use **Menu → Reading settings** to choose a layout before opening a preview. The shortcut inside each preview changes the same settings. If you pinch to resize the text, the next preview opens at that size.
+
+![Planner menu with Adaptive selected](screenshots/reading-menu.png)
+
 1. Stay signed out and reload the planner to start with a fresh sample book. Under **Today**, tap the circle for page **291** on 24 December.
 2. Enter `1` beside each aayah from `17:90` through `17:95`. Tap **Confirm review**, then return to **Today**.
 3. Open **Mistake history** → **Practice page 291** → **Preview passage**. The recommended passage starts at aayah 89 and ends at 96.

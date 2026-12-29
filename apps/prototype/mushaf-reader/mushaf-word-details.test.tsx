@@ -23,11 +23,17 @@ it('offers resizing only in Adaptive and removes it when restoring the strict pr
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
   render(<MushafReader />)
   await user.click(screen.getByRole('button', { name: 'Show page controls' }))
-  expect(
-    screen.queryByRole('button', { name: 'Increase page zoom' }),
-  ).toBeNull()
-  await user.click(screen.getByRole('button', { name: 'Reading settings' }))
-  const sheet = within(screen.getByRole('dialog', { name: 'Reading settings' }))
+
+  expect(screen.queryByRole('button', { name: /Reading settings/ })).toBeNull()
+  expect(screen.queryByRole('combobox', { name: 'Reading layout' })).toBeNull()
+
+  await user.click(screen.getByRole('button', { name: 'Page menu' }))
+  const sheet = within(screen.getByRole('dialog', { name: 'Menu' }))
+  const settings = sheet.getByRole('button', {
+    name: 'Reading settings Strict Mushaf',
+  })
+  await user.click(settings)
+
   expect(sheet.queryByRole('slider')).toBeNull()
 
   await user.click(sheet.getByRole('button', { name: 'Adaptive' }))
@@ -35,6 +41,7 @@ it('offers resizing only in Adaptive and removes it when restoring the strict pr
   await user.click(sheet.getByRole('button', { name: 'Increase text size' }))
 
   expect(sheet.getByRole('slider', { name: 'Text size' })).toHaveValue('110')
+  expect(settings).toHaveAccessibleName('Reading settings Adaptive')
 
   await user.click(sheet.getByRole('button', { name: 'Reset' }))
 
@@ -45,13 +52,12 @@ it('offers resizing only in Adaptive and removes it when restoring the strict pr
   )
 
   expect(sheet.queryByRole('slider')).toBeNull()
+  expect(settings).toHaveAccessibleName('Reading settings Strict Mushaf')
 
   await user.click(sheet.getByRole('button', { name: 'Done' }))
 
   expect(screen.queryByText('100%')).toBeNull()
-  expect(screen.getByRole('combobox', { name: 'Reading layout' })).toHaveValue(
-    'strict',
-  )
+  expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull()
 })
 
 it('closes word details when the selected word is activated again', async () => {
