@@ -11,12 +11,15 @@ import {
   mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
 import userEvent from '@testing-library/user-event'
-import { resetVocabularyReader } from './test-utils/vocabulary-reader'
+import {
+  openReadingSettings,
+  resetVocabularyReader,
+} from './test-utils/vocabulary-reader'
 
 afterEach(resetVocabularyReader)
 
 describe('Vocabulary reader', () => {
-  it('shows the default page and hides the picker despite a previous device choice', async () => {
+  it('shows the default page layout in the menu without an edition picker despite a previous device choice', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -49,8 +52,19 @@ describe('Vocabulary reader', () => {
     renderAtPath(path)
     await screen.findByRole('button', { name: 'بِسۡمِ' })
     await user.click(screen.getByRole('button', { name: 'Show controls' }))
-    await user.click(screen.getByRole('button', { name: 'Reading settings' }))
+    expect(
+      screen.queryByRole('button', { name: /Reading settings/ }),
+    ).toBeNull()
 
+    await user.click(screen.getByRole('button', { name: 'Page menu' }))
+    const menu = within(screen.getByRole('dialog', { name: 'Menu' }))
+    await user.click(
+      menu.getByRole('button', { name: 'Reading settings Strict Mushaf' }),
+    )
+
+    expect(
+      menu.getByRole('button', { name: 'Strict Mushaf', pressed: true }),
+    ).toBeVisible()
     expect(screen.queryByLabelText('Mushaf edition')).not.toBeInTheDocument()
   })
 
@@ -391,7 +405,7 @@ describe('Vocabulary reader', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Show controls' }),
     )
-    await user.click(screen.getByRole('button', { name: 'Reading settings' }))
+    await openReadingSettings(user)
 
     await user.click(screen.getByRole('button', { name: 'Back to reading' }))
 
@@ -453,13 +467,11 @@ describe('Vocabulary reader', () => {
     ).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Show controls' }))
-    await user.click(screen.getByRole('button', { name: 'Reading settings' }))
+    await openReadingSettings(user)
 
     await user.keyboard('{Escape}')
     expect(screen.getByRole('button', { name: 'Next page' })).toBeVisible()
-    expect(
-      screen.getByRole('button', { name: 'Reading settings' }),
-    ).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Page menu' })).toBeVisible()
   })
 
   it('shows the current page and navigation before opening controls', async () => {

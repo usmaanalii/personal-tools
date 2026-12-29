@@ -1,4 +1,11 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   DialogRoot,
@@ -15,7 +22,7 @@ import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { MushafPage } from '../src/features/mushaf/mushaf-page'
 import {
   ReadingSheet,
-  useReadingControls,
+  type ReadingControls,
 } from '../src/features/mushaf/reading-controls'
 import {
   editionLabels,
@@ -30,6 +37,19 @@ import { containsWord, type AayahRange, type BookPage } from './enrolment'
 import { getAssignedPassage } from './practice-passages'
 import { backButton } from './recitation-styles'
 import type { CurrentMark } from './practice'
+
+export const PreviewReading = createContext<ReadingControls | undefined>(
+  undefined,
+)
+
+function usePreviewReading() {
+  const reading = useContext(PreviewReading)
+
+  if (!reading)
+    throw new Error('A passage preview needs the planner reading settings')
+
+  return reading
+}
 
 type PreviewProps = {
   readonly page?: number
@@ -126,7 +146,7 @@ function paintPassage(
 }
 
 function PreviewPages({ range, marks = [], children }: PreviewProps) {
-  const reading = useReadingControls('Hifz Revision Planner')
+  const reading = usePreviewReading()
   const adaptive = reading.layout === 'adaptive'
   const edition = useReadingEdition()
   const source = useMemo(() => createEditionSource(edition), [edition])

@@ -22,10 +22,7 @@ import {
 } from '../src/features/mushaf/mushaf-page'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { usePageKeys } from '../src/features/mushaf/use-page-keys'
-import {
-  LayoutSettings,
-  useReadingControls,
-} from '../src/features/mushaf/reading-controls'
+import { useReadingControls } from '../src/features/mushaf/reading-controls'
 import { useReadingEdition } from '../src/app/reading-settings'
 import { acquirePage } from '../src/features/mushaf/mushaf-resources'
 import { WordDialog } from './word-dialog'
@@ -282,9 +279,8 @@ function ReaderContent({
 
   const readerTools = controlsOpen && !findOpen && (
     <ReaderTools
-      layoutSettings={
-        layout !== 'aayah' && <LayoutSettings controls={reading} page={page} />
-      }
+      reading={reading}
+      page={page}
       panelRef={controls}
       onClose={closeControls}
       readButton={controlsReadButton}

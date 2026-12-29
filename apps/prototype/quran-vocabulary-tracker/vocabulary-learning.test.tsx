@@ -12,7 +12,10 @@ import {
   mockVocabularyPage,
   readerAuth,
 } from './test-utils/vocabulary-learning'
-import { resetVocabularyReader } from './test-utils/vocabulary-reader'
+import {
+  openReadingSettings,
+  resetVocabularyReader,
+} from './test-utils/vocabulary-reader'
 
 const occurrence = '1:1:1'
 const readerPath = '/quran-vocabulary-tracker/?page=1'
@@ -225,7 +228,7 @@ it('keeps the Known description when the reader turns off highlighting', async (
     description: 'Known',
   })
   await user.click(screen.getByRole('button', { name: 'Show controls' }))
-  await user.click(screen.getByRole('button', { name: 'Reading settings' }))
+  await openReadingSettings(user)
   const toggle = screen.getByRole('button', {
     name: /^Highlight known words/,
     pressed: true,
@@ -397,7 +400,7 @@ it('refreshes the known status and page coverage when Undo conflicts with a newe
 
   await user.click(dialog.getByRole('button', { name: 'Close word details' }))
   await user.click(screen.getByRole('button', { name: 'Show controls' }))
-  await user.click(screen.getByRole('button', { name: 'Reading settings' }))
+  await openReadingSettings(user)
 
   expect(screen.getByText('Page coverage: 100% confirmed')).toBeVisible()
 })

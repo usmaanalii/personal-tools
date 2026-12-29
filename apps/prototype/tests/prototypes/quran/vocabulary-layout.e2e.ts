@@ -65,9 +65,7 @@ test.describe('landscape reader', () => {
       .getByRole('button', { name: 'Show controls', exact: true })
       .press('Enter')
 
-    await expect(
-      page.getByRole('button', { name: 'Reading settings' }),
-    ).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Page menu' })).toBeVisible()
   })
 
   test('shows the opening page at more than 500px wide', async ({ page }) => {

@@ -11,7 +11,8 @@ test('adaptive words open their meaning and retain arrow navigation after dismis
   await page.goto('quran-vocabulary-tracker/?page=1')
   await page.getByRole('button', { name: 'Dismiss word lookup hint' }).click()
   await page.getByRole('button', { name: 'Show controls' }).press('Enter')
-  await page.getByRole('button', { name: 'Reading settings' }).click()
+  await page.getByRole('button', { name: 'Page menu' }).click()
+  await page.getByRole('button', { name: /Reading settings/ }).click()
   await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
   await page.getByRole('button', { name: 'Back to reading' }).click()
   const first = page.getByRole('button', { name: 'بِسۡمِ', exact: true })
@@ -304,9 +305,10 @@ test('shows reading layout in Settings and opens Aayah view', async ({
   await page.goto('quran-vocabulary-tracker/?page=19')
 
   await page.getByRole('button', { name: 'Show controls' }).press('Enter')
-  await page.getByRole('button', { name: 'Reading settings' }).click()
+  await page.getByRole('button', { name: 'Page menu' }).click()
+  await page.getByRole('button', { name: /Reading settings/ }).click()
 
-  const settings = page.getByRole('dialog', { name: 'Reading settings' })
+  const settings = page.getByRole('dialog', { name: 'Menu' })
   await expect(settings.getByText('Reading layout')).toBeVisible({
     timeout: 3000,
   })

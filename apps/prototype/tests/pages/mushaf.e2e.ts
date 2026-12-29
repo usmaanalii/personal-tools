@@ -1,5 +1,15 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { expectNextOnLeft } from '../reading-navigation'
+
+async function openReadingSettings(page: Page) {
+  await expect(
+    page.getByRole('button', { name: /Reading settings/ }),
+  ).toHaveCount(0)
+  await page.getByRole('button', { name: 'Page menu' }).press('Enter')
+  const menu = page.getByRole('dialog', { name: 'Menu' })
+
+  await menu.getByRole('button', { name: /Reading settings/ }).click()
+}
 
 for (const route of ['qul-resource-browser', 'quran-com-content-explorer']) {
   test(`${route} keeps the enlarged word visible above its details on a narrow screen`, async ({
@@ -10,7 +20,7 @@ for (const route of ['qul-resource-browser', 'quran-com-content-explorer']) {
     const button = (name: string) =>
       page.getByRole('button', { name, exact: true })
 
-    await button('Reading settings').click()
+    await openReadingSettings(page)
     await button('Adaptive').click()
     await page.getByRole('slider', { name: 'Text size' }).press('End')
     await button('Done').click()
@@ -42,12 +52,17 @@ test('keeps printed words usable when the adaptive font fails', async ({
   await page.route('**/*dkayahwasm*.data*', (route) => route.abort())
   await page.goto('./mushaf-reader/?page=1')
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
-  const layout = page.getByRole('combobox', { name: 'Reading layout' })
+  await openReadingSettings(page)
 
-  await layout.selectOption('adaptive')
+  await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
+  await page.getByRole('button', { name: 'Done' }).click()
 
   await expect(page.getByRole('alert')).toContainText('Showing Strict Mushaf')
-  await expect(layout).toHaveValue('strict')
+  await openReadingSettings(page)
+  await expect(
+    page.getByRole('button', { name: 'Strict Mushaf', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: 'Close page controls' }).click()
   await page.getByRole('button', { name: 'بِسۡمِ', exact: true }).click()
   await expect(page.getByText('1:1:1', { exact: true })).toBeVisible()
@@ -59,9 +74,9 @@ test('holding a reflowed aayah marker opens the matching details', async ({
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('./mushaf-reader/?page=1')
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
-  await page
-    .getByRole('combobox', { name: 'Reading layout' })
-    .selectOption('adaptive')
+  await openReadingSettings(page)
+  await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
+  await page.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: 'Close page controls' }).click()
   const marker = page.getByRole('button', { name: 'Aayah 1:2' })
   const bounds = await marker.boundingBox({ timeout: 5000 })
@@ -133,10 +148,10 @@ test('keeps the last word visible above its details after adaptive resizing', as
   await word.click()
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
 
-  await page
-    .getByRole('combobox', { name: 'Reading layout' })
-    .selectOption('adaptive')
+  await openReadingSettings(page)
+  await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
   await page.getByRole('button', { name: 'Increase text size' }).click()
+  await page.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: 'Close page controls' }).click()
 
   await expect(word).toHaveAttribute('aria-pressed', 'true')
@@ -160,19 +175,21 @@ test('keeps the selected word through adaptive reflow and restores focus to its 
   await word.press('Enter')
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
 
-  await page
-    .getByRole('combobox', { name: 'Reading layout' })
-    .selectOption('adaptive')
+  await openReadingSettings(page)
+  await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
   await page.getByRole('button', { name: 'Increase text size' }).click()
+  await page.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: 'Close page controls' }).click()
   await page.getByRole('button', { name: 'Close word details' }).click()
 
   await expect(word).toBeFocused()
   await page.reload()
   await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
+  await openReadingSettings(page)
   await expect(
-    page.getByRole('combobox', { name: 'Reading layout' }),
-  ).toHaveValue('adaptive')
+    page.getByRole('button', { name: 'Adaptive', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: 'Close page controls' }).click()
   await word.click()
   await expect(page.getByText('1:1:1', { exact: true })).toBeVisible()
@@ -207,7 +224,7 @@ for (const route of ['qul-resource-browser', 'quran-com-content-explorer']) {
       page.getByRole('button', { name, exact: true })
     await button('بِسۡمِ').click()
 
-    await button('Reading settings').click()
+    await openReadingSettings(page)
     await button('Adaptive').click()
     await button('Done').click()
 
@@ -512,6 +529,31 @@ test('keeps the revealed toolbar inside the device safe area without moving the 
       return bounds ? bounds.y + bounds.height : Infinity
     })
     .toBeLessThanOrEqual(621)
+})
+
+test('keeps the Mushaf Reader title on one line beside the menu on a phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./mushaf-reader/?page=19')
+
+  await page.getByRole('button', { name: 'Show page controls' }).press('Enter')
+  await page.evaluate(() => document.fonts.ready)
+  const title = page.getByRole('heading', { name: 'Mushaf Reader' })
+  const menu = page.getByRole('button', { name: 'Page menu' })
+  const [heading, button] = await Promise.all([
+    title.boundingBox(),
+    menu.boundingBox(),
+  ])
+
+  if (!heading || !button) throw new Error('Missing reader header')
+
+  expect(heading.height).toBeLessThanOrEqual(button.height)
+  expect(heading.x + heading.width).toBeLessThanOrEqual(button.x)
+  expect(heading.y + heading.height / 2).toBeCloseTo(
+    button.y + button.height / 2,
+    0,
+  )
 })
 
 test('shows 16px text in a 44px page field on narrow screens', async ({

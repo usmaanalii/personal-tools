@@ -7,24 +7,20 @@ import {
   useQuestionDraft,
 } from './questions/use-question-draft'
 import { DraftForm, QuestionComparison } from './questions/draft-form'
-import {
-  PrototypeTitleRow,
-  PrototypeToolbarSlot,
-} from '../src/app/prototype-layout'
+import { PrototypeTitleRow } from '../src/app/prototype-layout'
 import { PrototypeLogo } from '../src/app/prototype-logo'
 import { z } from 'zod'
-import { Button, DialogClose } from '@scratch-pages/ui'
+import { Button } from '@scratch-pages/ui'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { getSignInHref } from '../src/app/account-location'
 import { usePrototypeSession } from '../src/app/prototype-layout'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { MushafPage, validPage } from '../src/features/mushaf/mushaf-page'
 import {
-  LayoutSettings,
   type ReadingControls,
   useReadingControls,
 } from '../src/features/mushaf/reading-controls'
-import { layoutNames } from '../src/features/mushaf/reading-layout'
+import { ReadingMenuLinks } from '../src/features/mushaf/reading-menu-links'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { useReadingEdition } from '../src/app/reading-settings'
 import type { MushafSource } from '../src/features/mushaf/mushaf-source'
@@ -75,7 +71,7 @@ export default function QuranQuestionsRecallPage({
     <main
       className={`${prototypeShellClassName} mx-auto grid max-w-xl gap-4 px-4 py-4 font-ui-body text-ui-foreground`}
     >
-      <PrototypeTitleRow links={<StudyMenuLinks reading={reading} />}>
+      <PrototypeTitleRow links={<ReadingMenuLinks reading={reading} />}>
         <h1 className="m-0 flex items-center gap-2 font-ui-heading text-2xl font-bold">
           <PrototypeLogo name="library" className="size-9 shrink-0" />
           Quran Questions & Recall
@@ -103,42 +99,6 @@ export default function QuranQuestionsRecallPage({
         </>
       )}
     </main>
-  )
-}
-
-function StudyMenuLinks({ reading }: { readonly reading: ReadingControls }) {
-  const [expanded, setExpanded] = useState(false)
-
-  return (
-    <>
-      <Button
-        variant="ghost"
-        icon="settings"
-        className="justify-start! px-2! text-start font-semibold! text-inherit!"
-        aria-expanded={expanded}
-        onClick={() => setExpanded(!expanded)}
-      >
-        Reading settings
-        <span className="ms-auto text-sm font-normal text-ui-muted">
-          {layoutNames[reading.layout]}
-        </span>
-      </Button>
-
-      {expanded && (
-        <section
-          aria-label="Reading settings"
-          className="grid min-w-0 gap-3 pb-2"
-        >
-          <LayoutSettings controls={reading} />
-
-          <DialogClose asChild>
-            <Button>Done</Button>
-          </DialogClose>
-        </section>
-      )}
-
-      <PrototypeToolbarSlot />
-    </>
   )
 }
 

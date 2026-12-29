@@ -6,7 +6,9 @@ Tap or click a printed word to inspect Quran Foundation data. Hold an aayah numb
 
 Look for the open book with a magnifying glass in the Prototype directory and the Explorer header. On a phone, tap the three lines to open the page menu. On larger screens, the button also says **Menu**.
 
-Open **Reading settings** with the gear in the header. Choose **Adaptive**, tap **Done** and pinch to resize the text. Scroll to the last word and tap it. The word stays visible above the details on a phone. Choose **Strict Mushaf** to restore the printed lines.
+Open **Menu → Reading settings**. Choose **Adaptive**, tap **Done** and pinch to resize the text. Immediately tap a word to see its details. Try the last word on the page too. It stays visible above the details on a phone. Choose **Strict Mushaf** to restore the printed lines.
+
+![Content Explorer page menu with Adaptive selected](screenshots/reading-menu.png)
 
 1. Open **Quran.com Content Explorer** from the Prototype directory. For the examples below, use the guest edition, QUL 1405H.
 2. Enter `19` in **Page number** and tap **Go**. The first word at the top right is وَلَن. Use the arrows, swipe or open a page directly with `?page=19`.

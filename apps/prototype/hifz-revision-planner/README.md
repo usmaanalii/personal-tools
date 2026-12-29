@@ -27,6 +27,10 @@
 
 ## Try both previews without saving a reading
 
+Use **Menu → Reading settings** to choose a layout before opening a preview. The shortcut inside each preview changes the same settings. If you pinch to resize the text, the next preview opens at that size.
+
+![Planner menu with Adaptive selected](screenshots/reading-menu.png)
+
 1. Open the planner in a private tab and stay signed out. Under **Today**, expand **Sample previews** below the calendar.
 2. Tap **Page 291**. The full page shows three example marks. Look for a solid underline in aayah 87, a dotted one in 90 and a dashed one in 93.
 3. Close the preview and tap **Preview passage** beside **Partial passage**. Shading starts at aayah 89 and ends at 96.
