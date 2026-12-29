@@ -23,7 +23,8 @@ it('summarises outstanding pages in order and labels the cycle boundary', async 
   expect(monday).toHaveTextContent('Surah 2 · البقرة')
   if (!monday) throw new Error('Missing Monday summary')
 
-  const previews = within(monday).getAllByRole('button', {
+  const surah = within(monday).getByRole('group', { name: 'Surah 2 · البقرة' })
+  const previews = within(surah).getAllByRole('button', {
     name: /Preview page/,
   })
   expect(previews.map((button) => button.textContent)).toEqual([

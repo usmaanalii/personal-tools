@@ -44,9 +44,9 @@
 
 ## Preview a passage
 
-Open **Reading settings** in the preview and choose **Adaptive** to resize the text. Shading follows the assigned words. Solid, dotted and dashed underlines identify mistakes, peeks and tashkeel marks respectively. Screenshot recognition always uses the printed layout.
+Tap **Reading settings** beside the close button and choose **Adaptive** to resize the text. Both layouts leave whole pages unshaded. Solid, dotted and dashed underlines identify mistakes, peeks and tashkeel marks respectively. Screenshot recognition always uses the printed layout.
 
-1. In **New page**, enter page `291` and change **Last aayah** to `17:97`. Tap **Preview passage**. A soft rose band follows the selected aayaat across their printed lines.
+1. In **New page**, enter page `291`. Set **First aayah** to `17:89` and **Last aayah** to `17:97`. Tap **Preview passage**. A soft rose band follows the selected aayaat across their printed lines.
 2. With the default reading preference, tap **Next page** to follow the passage onto page 292. Tap **Previous page** to go back. If the page fails to load, use the reference above it or tap **Retry**.
 3. Tap **Close preview** or press Escape. You return to the preview button with your edits intact. Opening the preview doesn’t start the page or log a repetition.
 4. In **Reading results**, tap **Preview passage** beside a recommendation to see just that range highlighted. The preview uses your current reading preference. If the edition can’t show the passage, the original reference stays visible.
@@ -66,17 +66,21 @@ If the book can’t open, tap **Retry**. The calendar stays hidden when the save
 ## Prepare for tomorrow
 
 1. Sign in and scroll past **To recite** to **Tomorrow**. Check the date and the pages grouped by surah. Tomorrow’s readings stay separate from today’s count.
-2. Tap an underlined page number under **Today**, **Tomorrow** or **This week**. The Mushaf opens with the assigned passage highlighted in your reading edition.
+2. Tap an underlined page number under **Today**, **Tomorrow** or **This week**. The Mushaf shows earlier word marks for this entry. If a word has several marks, the most recent marked reading determines its underline. A count alone leaves the words unmarked. For a partial page, shading shows the assigned passage.
 3. Tap **Close preview** or press Escape to return to the page number. Previewing a passage leaves the reading unmarked.
 
-![The preview shows Al-Isra, aayaat 87–96, on page 291 in QUL 1405H.](screenshots/day-preview.png)
+![Page 291 with earlier word marks and an unshaded background.](screenshots/day-preview.png)
+
+![Adaptive layout with shading limited to the previously marked words.](screenshots/day-adaptive.png)
 
 ## Check a page’s progress
 
-1. Expand **This week** to see each day’s remaining pages grouped by surah and the next cycle boundary when it falls in that week. Below the summary, the calendar lists pages in numerical order under the surah where each passage begins.
+1. Expand **This week**. Each surah name sits above its remaining page numbers. The summary also shows the next cycle boundary when it falls in that week. Below the summary, the calendar lists pages in numerical order under the surah where each passage begins.
 2. Select a page and open **All pages**. Check its stage and next reading. **Enters** gives the date a qualifying page will enter the next cycle. Open **All stages** and swipe from **Consolidation** to **1–9**. Each date marks the start of a stage.
 3. Tap a page in the summary or a stage cell such as **Current** under **1–9**. The details show the next due date and all scheduled readings. A late reading shows its actual completion date beside the original due date.
 4. Tap **Close page details** or press Escape to return to the same cell. Choose **Today** to see the selected page in the calendar.
+
+![This week with page links below each surah name.](screenshots/day-groups.png)
 
 ![Today with sample pages 282 and 283 under Al-Isra and page 297 under Al-Kahf](screenshots/calendar-surahs.png)
 
