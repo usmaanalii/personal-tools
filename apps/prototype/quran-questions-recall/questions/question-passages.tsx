@@ -1,47 +1,13 @@
-import { Button } from '@scratch-pages/ui'
-import type { ComponentProps } from 'react'
+import { PassageLink } from '../reference-button'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import { StudyPassageComparison } from '../study-passage-comparison'
 import { StudyMemoryMap } from '../study-memory-map'
 import { StudyTransitions } from '../study-transitions'
 import {
   type StudyPassage,
-  describeStudyLocation,
-  formatPassage,
   getConfirmedPassages,
   studyPassageKey,
 } from '@prototype/src/features/study/study-passages'
-
-export function PassageLink({
-  passage,
-  inline = false,
-  opening,
-  openPassage,
-}: Pick<ComponentProps<typeof QuestionPassages>, 'opening' | 'openPassage'> & {
-  readonly passage: StudyPassage
-  readonly inline?: boolean
-}) {
-  return (
-    <Button
-      variant={inline ? 'ghost' : 'outline'}
-      size={inline ? 'compact' : 'default'}
-      className={
-        inline
-          ? 'min-w-11 font-medium! text-ui-primary! underline underline-offset-4'
-          : ''
-      }
-      aria-label={`Open passage ${formatPassage(passage)}${passage.location ? ` · ${describeStudyLocation(passage.location)}` : ''}`}
-      disabled={opening}
-      onClick={() => openPassage(passage)}
-    >
-      <bdi>{formatPassage(passage)}</bdi>
-
-      {!inline && passage.location && (
-        <span> · {describeStudyLocation(passage.location)}</span>
-      )}
-    </Button>
-  )
-}
 
 export function QuestionPassages({
   accountId,
@@ -79,10 +45,14 @@ export function QuestionPassages({
       {!detail.capture_details?.occurrences &&
         !detail.capture_details?.sequence &&
         Boolean(detail.passages?.length) && (
-          <ul aria-label="Confirmed passages">
+          <ul
+            aria-label="Confirmed passages"
+            className="m-0 flex list-none flex-wrap gap-x-4 p-0"
+          >
             {detail.passages?.map((passage) => (
               <li key={studyPassageKey(passage)}>
                 <PassageLink
+                  action="Open passage"
                   passage={passage}
                   opening={opening}
                   openPassage={openPassage}

@@ -228,47 +228,52 @@ export function StudyReader({
         </Button>
       )}
 
-      <h2 ref={mistakes} tabIndex={-1} className="m-0 font-ui-heading text-xl">
-        Mistake history
-      </h2>
+      {questions?.map((question) => {
+        const comparison = question.capture_details?.comparison
 
-      <div className="flex flex-wrap items-center gap-2">
+        if (!comparison) return null
+
+        const { left, right } = comparison.entry.data
+
+        return [left, right]
+          .filter(
+            (reference) =>
+              visibleAayahs.has(reference) &&
+              !protectedRefs.includes(reference),
+          )
+          .map((origin) => (
+            <ReadingComparison
+              reading={reading}
+              key={`${question.id}:${origin}`}
+              question={question}
+              questions={questions}
+              comparison={comparison}
+              onRecalled={(sessionId) => rate(question.id, sessionId)}
+              origin={origin}
+              page={shownPage}
+              source={alternate?.source}
+            />
+          ))
+      })}
+
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <h2
+          ref={mistakes}
+          tabIndex={-1}
+          className="m-0 font-ui-heading text-xl"
+        >
+          Mistake history
+        </h2>
+
         <Button
-          variant="outline"
+          variant="ghost"
+          size="compact"
           aria-pressed={logging}
           disabled={Boolean(draft || mistake)}
           onClick={() => setLogging(!logging)}
         >
           Log mistakes
         </Button>
-
-        {questions?.map((question) => {
-          const comparison = question.capture_details?.comparison
-
-          if (!comparison) return null
-
-          const { left, right } = comparison.entry.data
-
-          return [left, right]
-            .filter(
-              (reference) =>
-                visibleAayahs.has(reference) &&
-                !protectedRefs.includes(reference),
-            )
-            .map((origin) => (
-              <ReadingComparison
-                reading={reading}
-                key={`${question.id}:${origin}`}
-                question={question}
-                questions={questions}
-                comparison={comparison}
-                onRecalled={(sessionId) => rate(question.id, sessionId)}
-                origin={origin}
-                page={shownPage}
-                source={alternate?.source}
-              />
-            ))
-        })}
       </div>
 
       {logging && !mistake && (

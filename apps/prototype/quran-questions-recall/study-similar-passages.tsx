@@ -1,4 +1,5 @@
 import { Button, IconButton, Input } from '@scratch-pages/ui'
+import { ReferenceButton } from './reference-button'
 import { SearchQuerySchema } from '@scratch-pages/api-contracts/quran-search'
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { readableArabic } from '../src/features/mushaf/mushaf-source'
@@ -99,7 +100,6 @@ export function StudySimilarPassages({
   const active = useRef<AbortController>(null)
   const more = useRef<HTMLButtonElement>(null)
   const reference = parseStudyPassage(query)
-  const inlineSearch = action === 'open' && !reference
   const referenceAction =
     action === 'open' ? 'Open passage' : 'Compare reference'
   const submitLabel = reference ? referenceAction : 'Find similar passages'
@@ -182,7 +182,7 @@ export function StudySimilarPassages({
             required
           />
 
-          {inlineSearch && (
+          {!reference && (
             <IconButton icon="search" label={submitLabel} type="submit" />
           )}
         </div>
@@ -193,7 +193,7 @@ export function StudySimilarPassages({
           </p>
         )}
 
-        {!inlineSearch && (
+        {reference && (
           <Button
             className="justify-self-start"
             variant="outline"
@@ -239,30 +239,42 @@ export function StudySimilarPassages({
       {suggestions && matches && matches.length > 0 && (
         <ul
           aria-label="Similar passages"
-          className="m-0 grid list-none gap-2 p-0"
+          className={
+            action === 'open'
+              ? 'm-0 grid list-none gap-2 p-0'
+              : 'm-0 flex list-none flex-wrap gap-2 p-0'
+          }
         >
-          {matches.slice(0, suggestions.visible).map((result, index) => (
-            <li key={formatPassage(result.passage)}>
-              <Button
-                ref={
-                  index === suggestions.focusIndex ? focusSuggestion : undefined
-                }
-                variant={action === 'open' ? 'ghost' : 'outline'}
-                className={
-                  action === 'open'
-                    ? 'w-full flex-row-reverse justify-between! gap-4! rounded-none! border-t! border-solid border-ui-border px-1! py-2! text-sm! text-ui-primary! hover:bg-ui-primary/5!'
-                    : undefined
-                }
-                onClick={() => onSelect(result.passage)}
-              >
-                {action === 'open' && <HighlightedAayah {...result} />}
+          {matches.slice(0, suggestions.visible).map((result, index) => {
+            const reference = formatPassage(result.passage)
+            const selection = {
+              ref:
+                index === suggestions.focusIndex ? focusSuggestion : undefined,
+              onClick: () => onSelect(result.passage),
+            }
 
-                <bdi dir="ltr" className="shrink-0 tabular-nums">
-                  {formatPassage(result.passage)}
-                </bdi>
-              </Button>
-            </li>
-          ))}
+            return (
+              <li key={reference}>
+                {action === 'open' ? (
+                  <Button
+                    {...selection}
+                    variant="ghost"
+                    className="w-full flex-row-reverse justify-between! gap-4! rounded-none! border-t! border-solid border-ui-border px-1! py-2! text-sm! text-ui-primary! hover:bg-ui-primary/5!"
+                  >
+                    <HighlightedAayah {...result} />
+
+                    <bdi dir="ltr" className="shrink-0 tabular-nums">
+                      {reference}
+                    </bdi>
+                  </Button>
+                ) : (
+                  <ReferenceButton {...selection}>
+                    <bdi dir="ltr">{reference}</bdi>
+                  </ReferenceButton>
+                )}
+              </li>
+            )
+          })}
         </ul>
       )}
 

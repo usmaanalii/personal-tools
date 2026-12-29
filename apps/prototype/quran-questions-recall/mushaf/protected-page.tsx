@@ -20,6 +20,7 @@ import { acquirePage } from '@prototype/src/features/mushaf/mushaf-resources'
 import { getQulPassagePage } from '@prototype/src/features/mushaf/qul-passage-page'
 import { verifySequence } from '../verify-sequence'
 import { SequenceControls } from '../sequence-study'
+import { ReferenceButton } from '../reference-button'
 import {
   getReferencedWords,
   getAayahReference,
@@ -300,38 +301,44 @@ export function ProtectedPage({
     <>
       {renderPage({ ...page, concealedWords: covered })}
 
-      {groups.map(({ reference, prompts }) => (
-        <DialogRoot key={reference}>
-          <DialogTrigger asChild>
-            <Button
-              variant="outline"
-              ref={(element) => {
-                const target = page.highlightedWords?.find(
-                  (word) =>
-                    getAayahReference(word) === reference &&
-                    covered.includes(word),
-                )
+      {groups.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-2 text-sm">
+          <span className="text-ui-muted">Recall</span>
 
-                if (target) page.onWordElement?.(target, element)
-              }}
-            >
-              Recall {reference}
-            </Button>
-          </DialogTrigger>
+          {groups.map(({ reference, prompts }) => (
+            <DialogRoot key={reference}>
+              <DialogTrigger asChild>
+                <ReferenceButton
+                  aria-label={`Recall ${reference}`}
+                  ref={(element) => {
+                    const target = page.highlightedWords?.find(
+                      (word) =>
+                        getAayahReference(word) === reference &&
+                        covered.includes(word),
+                    )
 
-          <DialogContent className="grid h-dvh! max-h-dvh! w-full! max-w-5xl grid-rows-[minmax(0,1fr)_auto] overflow-hidden! rounded-none! border-0! **:box-border lg:grid-cols-[36rem_1fr] lg:grid-rows-1">
-            <Practice
-              reading={page.reading}
-              reference={reference}
-              prompts={prompts}
-              groups={groups}
-              number={number}
-              source={source}
-              onRate={onRate}
-            />
-          </DialogContent>
-        </DialogRoot>
-      ))}
+                    if (target) page.onWordElement?.(target, element)
+                  }}
+                >
+                  <bdi>{reference}</bdi>
+                </ReferenceButton>
+              </DialogTrigger>
+
+              <DialogContent className="grid h-dvh! max-h-dvh! w-full! max-w-5xl grid-rows-[minmax(0,1fr)_auto] overflow-hidden! rounded-none! border-0! **:box-border lg:grid-cols-[36rem_1fr] lg:grid-rows-1">
+                <Practice
+                  reading={page.reading}
+                  reference={reference}
+                  prompts={prompts}
+                  groups={groups}
+                  number={number}
+                  source={source}
+                  onRate={onRate}
+                />
+              </DialogContent>
+            </DialogRoot>
+          ))}
+        </div>
+      )}
     </>
   )
 }

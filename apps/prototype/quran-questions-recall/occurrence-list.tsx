@@ -72,7 +72,11 @@ export function OccurrenceList({
             </>
           )}
 
-          <Button variant="outline" onClick={() => expand(!expanded)}>
+          <Button
+            variant="ghost"
+            size="compact"
+            onClick={() => expand(!expanded)}
+          >
             {expanded ? `Return to match ${index + 1}` : 'Show all matches'}
           </Button>
         </div>

@@ -240,7 +240,8 @@ export function StudyPassageComparison({
       <Button
         ref={trigger}
         className="justify-self-start"
-        variant="outline"
+        variant="ghost"
+        size="compact"
         aria-expanded={Boolean(state)}
         onClick={() => {
           if (state) {

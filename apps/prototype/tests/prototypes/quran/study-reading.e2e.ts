@@ -5,6 +5,7 @@ import {
   buildExplanationExample,
 } from '../../../quran-questions-recall/test-utils/saved-comparison'
 import { mockGoogleSignIn } from './sign-in-fixture'
+import { buildSequenceExample } from '../../../quran-questions-recall/test-utils/saved-sequence'
 
 async function openReadingSettings(page: Page) {
   const settings = page.getByRole('button', { name: 'Reading settings' })
@@ -189,6 +190,28 @@ test('Adaptive carries from the reader to missing-word recall and conceals the a
 
   await expect(passage.getByText('Missing word')).toHaveCount(0)
   expect(await passage.ariaSnapshot()).toContain(question.answer)
+})
+
+test('both sequence references fit on one recall line at 320px', async ({
+  page,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+
+  await openAdaptive(page, baseURL, 310, [buildSequenceExample()])
+
+  const first = page.getByRole('button', { name: 'Recall 19:65' })
+  const second = page.getByRole('button', { name: 'Recall 19:66' })
+  const start = await first.boundingBox()
+  const end = await second.boundingBox()
+
+  if (!start || !end) throw new Error('Missing sequence references')
+
+  expect(end.y).toBe(start.y)
+  expect(end.x).toBeGreaterThanOrEqual(start.x + start.width)
+  expect(end.x + end.width).toBeLessThanOrEqual(320)
+  await expect(first).toHaveText('19:65')
+  await expect(second).toHaveText('19:66')
 })
 
 test('adaptive practice reveals only the selected answer and keeps the other covered in Strict', async ({
