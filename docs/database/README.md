@@ -42,7 +42,11 @@ The generator renders the PNG from the same Mermaid source and records that sour
 
 The [Workset migration](../../supabase/migrations/20261229075206_workset_training_sync.sql) creates a row per workout and a single settings row for the owner-only [training log](../../apps/workset/README.md). The settings row holds the current revision, equipment, exercise profiles, plans and corrections to imported sessions. Reads return settings and logged workouts. Imported workout rows preserve the original history separately. Saving checks the expected revision and writes all changes in one transaction. A stale save returns a conflict so the device can reconcile with the current revision.
 
-The Site restricts access to its owner. Its server supplies the deployment key to Supabase, which checks it against a digest provisioned outside the migration. A publishable API key alone cannot access the records. The [database tests](../../supabase/tests/database/workset/sync.test.sql) exercise both valid and rejected requests with a temporary key.
+The Site restricts access to its owner. Its server supplies the deployment key to Supabase, which checks it against a digest provisioned outside the migration. A publishable API key alone cannot access the records. The [owner migration](../../supabase/migrations/20261229184831_workset_owner_sync.sql) also supports the Vercel preview. Supabase compares the signed-in user ID with the single provisioned owner. A different account cannot read or change workouts. Both clients use the same revision and save functions.
+
+Provision `owner_id` on the existing settings row using the verified Supabase Auth ID. Set `seed_gzip_base64` to the original UTF-8 CSV compressed with gzip and encoded as base64. This preserves all source fields for backups and feeds the same importer as the Site. Keep the ID and export outside Git. Neither client can replace them. Deleting the account clears the mapping and leaves the archive intact.
+
+The [database tests](../../supabase/tests/database/workset/sync.test.sql) check both access paths, cross-client saves and denial of unrelated accounts.
 
 The records belong to the Site deployment and have no link to a Supabase Auth user. Deleting a Supabase account leaves them intact. To retire the deployment, export the archive first, disable its access, and have the database owner remove both the settings row and the workout rows.
 

@@ -21,7 +21,8 @@ flowchart TB
   relation_5["public.prototype_quran_questions_recall__questions"]
   relation_6["public.prototype_quran_questions_recall__word_links"]
   relation_7["public.prototype_quran_vocabulary__known_words"]
-  relation_8["public.quran_reader_hans_wehr"]
+  relation_8["public.prototype_workset__sync"]
+  relation_9["public.quran_reader_hans_wehr"]
   relation_1 -->|"intents_account_id_fkey"| relation_2
   relation_1 -->|"intents_audit_id_fkey"| relation_0
   relation_3 -->|"enrolled_passage"| relation_4
@@ -30,7 +31,8 @@ flowchart TB
   relation_5 -->|"study_question_parent"| relation_5
   relation_6 -->|"prototype_study_word_links_user_id_question_id_fkey"| relation_5
   relation_7 -->|"prototype_quran_vocabulary__known_words_user_id_fkey"| relation_2
-  relation_8 -->|"quran_reader_hans_wehr_owner_id_fkey"| relation_2
+  relation_8 -->|"prototype_workset__sync_owner_id_fkey"| relation_2
+  relation_9 -->|"quran_reader_hans_wehr_owner_id_fkey"| relation_2
 ```
 
 </details>
@@ -45,6 +47,7 @@ flowchart TB
 | <code>public.prototype_quran_questions_recall__questions</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>study_question_parent</code> |
 | <code>public.prototype_quran_questions_recall__word_links</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>prototype_study_word_links_user_id_question_id_fkey</code> |
 | <code>public.prototype_quran_vocabulary__known_words</code> | <code>auth.users</code> | <code>prototype_quran_vocabulary__known_words_user_id_fkey</code> |
+| <code>public.prototype_workset__sync</code> | <code>auth.users</code> | <code>prototype_workset__sync_owner_id_fkey</code> |
 | <code>public.quran_reader_hans_wehr</code> | <code>auth.users</code> | <code>quran_reader_hans_wehr_owner_id_fkey</code> |
 
 ## <code>account_deletion.audit</code>
@@ -394,12 +397,15 @@ Table
 | <code>revision</code> | <code>bigint</code> | <code>0</code> | No |
 | <code>settings</code> | <code>jsonb</code> | <code>&#x27;{}&#x27;::jsonb</code> | No |
 | <code>updated_at</code> | <code>timestamp with time zone</code> | <code>now()</code> | No |
+| <code>owner_id</code> | <code>uuid</code> | — | Yes |
+| <code>seed_gzip_base64</code> | <code>text</code> | — | Yes |
 
 ### Constraints
 
 | Name | Definition |
 | --- | --- |
 | <code>prototype_workset__sync_key_digest_check</code> | <code>CHECK ((key_digest ~ &#x27;^[0-9a-f]{64}$&#x27;::text))</code> |
+| <code>prototype_workset__sync_owner_id_fkey</code> | <code>FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE SET NULL</code> |
 | <code>prototype_workset__sync_pkey</code> | <code>PRIMARY KEY (singleton)</code> |
 | <code>prototype_workset__sync_revision_check</code> | <code>CHECK ((revision &gt;= 0))</code> |
 | <code>prototype_workset__sync_settings_check</code> | <code>CHECK ((jsonb_typeof(settings) = &#x27;object&#x27;::text))</code> |
@@ -417,6 +423,7 @@ Enabled: Yes. Forced for owner: No.
 
 | Policy | Mode | Command | Roles | Using | With check |
 | --- | --- | --- | --- | --- | --- |
+| <code>workset_owner</code> | <code>PERMISSIVE</code> | <code>ALL</code> | <code>authenticated</code> | <code>(owner_id = ( SELECT auth.uid() AS uid))</code> | <code>(owner_id = ( SELECT auth.uid() AS uid))</code> |
 | <code>workset_server</code> | <code>PERMISSIVE</code> | <code>ALL</code> | <code>anon</code> | <code>(key_digest = ( SELECT encode(sha256(convert_to(NULLIF(((NULLIF(current_setting(&#x27;request.headers&#x27;::text, true), &#x27;&#x27;::text))::jsonb -&gt;&gt; &#x27;x-workset-key&#x27;::text), &#x27;&#x27;::text), &#x27;UTF8&#x27;::name)), &#x27;hex&#x27;::text) AS encode))</code> | <code>(key_digest = ( SELECT encode(sha256(convert_to(NULLIF(((NULLIF(current_setting(&#x27;request.headers&#x27;::text, true), &#x27;&#x27;::text))::jsonb -&gt;&gt; &#x27;x-workset-key&#x27;::text), &#x27;&#x27;::text), &#x27;UTF8&#x27;::name)), &#x27;hex&#x27;::text) AS encode))</code> |
 
 ## <code>public.prototype_workset__workouts</code>
@@ -440,7 +447,7 @@ Table
 
 | Name | Definition |
 | --- | --- |
-| <code>prototype_workset__workouts_check</code> | <code>CHECK (((jsonb_typeof(record) = &#x27;object&#x27;::text) AND (record ?&amp; ARRAY[&#x27;id&#x27;::text, &#x27;source&#x27;::text, &#x27;date&#x27;::text, &#x27;title&#x27;::text, &#x27;exercises&#x27;::text]) AND ((record -&gt;&gt; &#x27;id&#x27;::text) = id) AND ((record -&gt;&gt; &#x27;source&#x27;::text) = source) AND (jsonb_typeof((record -&gt; &#x27;exercises&#x27;::text)) = &#x27;array&#x27;::text)))</code> |
+| <code>prototype_workset__workouts_check</code> | <code>CHECK (((jsonb_typeof(record) = &#x27;object&#x27;::text) AND (record ?&amp; ARRAY[&#x27;id&#x27;::text, &#x27;source&#x27;::text, &#x27;date&#x27;::text, &#x27;title&#x27;::text, &#x27;exercises&#x27;::text]) AND ((record -&gt; &#x27;id&#x27;::text) = to_jsonb(id)) AND ((record -&gt; &#x27;source&#x27;::text) = to_jsonb(source)) AND (jsonb_typeof((record -&gt; &#x27;exercises&#x27;::text)) = &#x27;array&#x27;::text)))</code> |
 | <code>prototype_workset__workouts_id_check</code> | <code>CHECK (((length(id) &gt;= 1) AND (length(id) &lt;= 256)))</code> |
 | <code>prototype_workset__workouts_pkey</code> | <code>PRIMARY KEY (id)</code> |
 | <code>prototype_workset__workouts_source_check</code> | <code>CHECK ((source = ANY (ARRAY[&#x27;local&#x27;::text, &#x27;imported&#x27;::text])))</code> |
@@ -458,10 +465,10 @@ Enabled: Yes. Forced for owner: No.
 
 | Policy | Mode | Command | Roles | Using | With check |
 | --- | --- | --- | --- | --- | --- |
-| <code>workset_add</code> | <code>PERMISSIVE</code> | <code>INSERT</code> | <code>anon</code> | — | <code>((source = &#x27;local&#x27;::text) AND (EXISTS ( SELECT 1<br>   FROM public.prototype_workset__sync<br>  WHERE prototype_workset__sync.singleton)))</code> |
-| <code>workset_edit</code> | <code>PERMISSIVE</code> | <code>UPDATE</code> | <code>anon</code> | <code>((source = &#x27;local&#x27;::text) AND (EXISTS ( SELECT 1<br>   FROM public.prototype_workset__sync<br>  WHERE prototype_workset__sync.singleton)))</code> | <code>((source = &#x27;local&#x27;::text) AND (EXISTS ( SELECT 1<br>   FROM public.prototype_workset__sync<br>  WHERE prototype_workset__sync.singleton)))</code> |
-| <code>workset_read</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>anon</code> | <code>(EXISTS ( SELECT 1<br>   FROM public.prototype_workset__sync<br>  WHERE prototype_workset__sync.singleton))</code> | — |
-| <code>workset_restore</code> | <code>PERMISSIVE</code> | <code>DELETE</code> | <code>anon</code> | <code>((source = &#x27;local&#x27;::text) AND (EXISTS ( SELECT 1<br>   FROM public.prototype_workset__sync<br>  WHERE prototype_workset__sync.singleton)))</code> | — |
+| <code>workset_add</code> | <code>PERMISSIVE</code> | <code>INSERT</code> | <code>anon, authenticated</code> | — | <code>((source = &#x27;local&#x27;::text) AND (EXISTS ( SELECT 1<br>   FROM public.prototype_workset__sync<br>  WHERE prototype_workset__sync.singleton)))</code> |
+| <code>workset_edit</code> | <code>PERMISSIVE</code> | <code>UPDATE</code> | <code>anon, authenticated</code> | <code>((source = &#x27;local&#x27;::text) AND (EXISTS ( SELECT 1<br>   FROM public.prototype_workset__sync<br>  WHERE prototype_workset__sync.singleton)))</code> | <code>((source = &#x27;local&#x27;::text) AND (EXISTS ( SELECT 1<br>   FROM public.prototype_workset__sync<br>  WHERE prototype_workset__sync.singleton)))</code> |
+| <code>workset_read</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>anon, authenticated</code> | <code>(EXISTS ( SELECT 1<br>   FROM public.prototype_workset__sync<br>  WHERE prototype_workset__sync.singleton))</code> | — |
+| <code>workset_restore</code> | <code>PERMISSIVE</code> | <code>DELETE</code> | <code>anon, authenticated</code> | <code>((source = &#x27;local&#x27;::text) AND (EXISTS ( SELECT 1<br>   FROM public.prototype_workset__sync<br>  WHERE prototype_workset__sync.singleton)))</code> | — |
 
 ## <code>public.quran_mushaf_edition</code>
 
@@ -634,18 +641,33 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Column</code> | <code>public.prototype_quran_questions_recall__word_links.user_id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.prototype_workset__sync.revision</code> | <code>anon</code> | <code>postgres</code> | <code>SELECT</code> | No |
 | <code>Column</code> | <code>public.prototype_workset__sync.revision</code> | <code>anon</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Column</code> | <code>public.prototype_workset__sync.revision</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Column</code> | <code>public.prototype_workset__sync.revision</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Column</code> | <code>public.prototype_workset__sync.seed_gzip_base64</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
 | <code>Column</code> | <code>public.prototype_workset__sync.settings</code> | <code>anon</code> | <code>postgres</code> | <code>SELECT</code> | No |
 | <code>Column</code> | <code>public.prototype_workset__sync.settings</code> | <code>anon</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Column</code> | <code>public.prototype_workset__sync.settings</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Column</code> | <code>public.prototype_workset__sync.settings</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Column</code> | <code>public.prototype_workset__sync.singleton</code> | <code>anon</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Column</code> | <code>public.prototype_workset__sync.singleton</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
 | <code>Column</code> | <code>public.prototype_workset__sync.updated_at</code> | <code>anon</code> | <code>postgres</code> | <code>SELECT</code> | No |
 | <code>Column</code> | <code>public.prototype_workset__sync.updated_at</code> | <code>anon</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Column</code> | <code>public.prototype_workset__sync.updated_at</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Column</code> | <code>public.prototype_workset__sync.updated_at</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Column</code> | <code>public.prototype_workset__workouts.&quot;position&quot;</code> | <code>anon</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.prototype_workset__workouts.&quot;position&quot;</code> | <code>anon</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Column</code> | <code>public.prototype_workset__workouts.&quot;position&quot;</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_workset__workouts.&quot;position&quot;</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Column</code> | <code>public.prototype_workset__workouts.id</code> | <code>anon</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_workset__workouts.id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.prototype_workset__workouts.record</code> | <code>anon</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.prototype_workset__workouts.record</code> | <code>anon</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Column</code> | <code>public.prototype_workset__workouts.record</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_workset__workouts.record</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Column</code> | <code>public.prototype_workset__workouts.source</code> | <code>anon</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_workset__workouts.source</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.prototype_workset__workouts.updated_at</code> | <code>anon</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Column</code> | <code>public.prototype_workset__workouts.updated_at</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Column</code> | <code>public.quran_mushaf_page_one.retained</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Column</code> | <code>public.quran_mushaf_page_one.revision</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Relation</code> | <code>public.design_history__decisions</code> | <code>anon</code> | <code>postgres</code> | <code>SELECT</code> | No |
@@ -717,6 +739,8 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Relation</code> | <code>public.prototype_workset__sync</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Relation</code> | <code>public.prototype_workset__workouts</code> | <code>anon</code> | <code>postgres</code> | <code>DELETE</code> | No |
 | <code>Relation</code> | <code>public.prototype_workset__workouts</code> | <code>anon</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_workset__workouts</code> | <code>authenticated</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.prototype_workset__workouts</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
 | <code>Relation</code> | <code>public.prototype_workset__workouts</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
 | <code>Relation</code> | <code>public.prototype_workset__workouts</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Relation</code> | <code>public.prototype_workset__workouts</code> | <code>service_role</code> | <code>postgres</code> | <code>MAINTAIN</code> | No |
@@ -758,8 +782,10 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__remove_word(owner_id uuid, word_key text)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__undo_remove_word(owner_id uuid, word_key text, expected_removal_id uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_workset__read()</code> | <code>anon</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_workset__read()</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_workset__read()</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_workset__save(expected_revision bigint, payload jsonb)</code> | <code>anon</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_workset__save(expected_revision bigint, payload jsonb)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_workset__save(expected_revision bigint, payload jsonb)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.quran_mushaf_publish_edition(expected_revision integer, next_checkpoint text, next_pages jsonb, next_unpublished jsonb)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.quran_mushaf_read_page(page_number integer)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
