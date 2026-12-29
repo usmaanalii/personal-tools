@@ -117,7 +117,7 @@ Use Git for the first deployment. A [first CLI deployment](https://vercel.com/do
 
 Check a Prototype PR after a push. Confirm the deployment is a Preview for the expected commit, open Mushaf Reader on page 19 and refresh. The same page should reopen. After another push, check that the branch URL serves the new commit.
 
-The preview builds Prototype alone. Storybook and the API reference remain on Pages.
+The preview builds Prototype alone. Its Storybook link opens the [published catalogue](https://usmaanalii.github.io/personal-tools/storybook/) on Pages. Review component changes from the PR in local Storybook. The API reference also stays on Pages.
 
 #### Shared Supabase QA project
 
