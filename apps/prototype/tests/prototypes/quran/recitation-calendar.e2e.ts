@@ -20,6 +20,55 @@ async function openSignedInBook(page: Page) {
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
 }
 
+test('tomorrow’s full page shows saved word marks without shading the whole page', async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-22T12:00:00'))
+  await mockGoogleSignIn(
+    page,
+    new URL('quran-translation-grammar/', baseURL).href,
+    'marked-page',
+  )
+
+  const record = buildBookPage({
+    edition: 'qul-1405h',
+    page: 291,
+    first_aayah: [17, 87],
+    last_aayah: [17, 96],
+    start_date: '2026-12-21',
+    completions: [
+      {
+        scheduled_date: '2026-12-22',
+        completed_date: '2026-12-22',
+        mistakes: 3,
+        marks: [
+          { ref: '17:87:2', kind: 'Mistake' },
+          { ref: '17:90:2', kind: 'Peek' },
+          { ref: '17:93:4', kind: 'Tashkeel' },
+        ],
+      },
+    ],
+  })
+
+  await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
+    route.fulfill({ headers: bookHeaders, json: [record] }),
+  )
+
+  await openSignedInBook(page)
+
+  await page
+    .getByRole('region', { name: 'Tomorrow' })
+    .getByRole('button', { name: 'Preview page 291, 17:87–96' })
+    .click()
+
+  const preview = page.getByRole('dialog')
+  await expect(preview.locator('[data-mistake="Mistake"]')).toHaveText('رَحۡمَةٗ')
+  await expect(preview.locator('[data-mistake="Peek"]')).toHaveText('لَن')
+  await expect(preview.locator('[data-mistake="Tashkeel"]')).toHaveText('بَيۡتٞ')
+  await expect(preview.locator('[data-highlighted=true]')).toHaveCount(0)
+})
+
 test('the former cycle link opens the account book and only page 297 advances to 14 January after review', async ({
   page,
   baseURL,

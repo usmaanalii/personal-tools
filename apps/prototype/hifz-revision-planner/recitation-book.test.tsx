@@ -38,6 +38,15 @@ it('opens the weekly calendar on page 291 with separate overdue and due recitati
   ).toBeVisible()
 })
 
+it('offers the next page without sample previews in the signed-out book', () => {
+  render(<RecitationBook />)
+
+  expect(screen.getByRole('button', { name: 'New page 292' })).toBeVisible()
+  expect(screen.queryByText('Sample previews')).not.toBeInTheDocument()
+  expect(screen.queryByText('Past mistakes')).not.toBeInTheDocument()
+  expect(screen.queryByText(/Partial passage/)).not.toBeInTheDocument()
+})
+
 it('keeps the selected page when switching between the calendar, stage columns and mistake history', async () => {
   const user = userEvent.setup()
   render(<RecitationBook />)
