@@ -1,6 +1,59 @@
 import { expect, test } from '@playwright/test'
 import { expectNextOnLeft } from '../reading-navigation'
 
+test('concealing a word removes its ink and name without moving its neighbours in Compare', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./digitalkhatt/?page=3')
+  await page.getByRole('button', { name: 'Compare' }).click()
+  const pane = page.getByRole('region', { name: 'Adaptive' })
+  const word = pane.getByRole('button', { name: 'سَوَآءٌ', exact: true })
+  const neighbour = pane
+    .getByRole('button', { name: 'كَفَرُواْ', exact: true })
+    .first()
+  const line = pane.locator('canvas').first()
+  await word.click()
+  const before = await neighbour.boundingBox()
+  const bitmap = () =>
+    line.evaluate((canvas) => {
+      if (!(canvas instanceof HTMLCanvasElement))
+        throw new Error('Missing line')
+
+      const context = canvas.getContext('2d')
+
+      if (!context) throw new Error('Missing line context')
+
+      // At 390px the fourth word occupies columns 215–248 of the first bitmap.
+      const pixels = context.getImageData(215, 0, 34, canvas.height).data
+      const ink = pixels.some(
+        (channel, index) => index % 4 === 3 && channel > 0,
+      )
+
+      return { ink, line: canvas.toDataURL() }
+    })
+
+  const original = await bitmap()
+  expect(original.ink).toBe(true)
+
+  await page.getByRole('button', { name: 'Hide word' }).click()
+
+  await expect(
+    page.getByRole('button', { name: 'سَوَآءٌ', exact: true }),
+  ).toHaveCount(0)
+  await expect(pane.getByText('Missing word')).toHaveCount(1)
+  expect(await pane.ariaSnapshot()).not.toContain('سَوَآءٌ')
+  await expect.poll(async () => (await bitmap()).ink).toBe(false)
+  expect(await neighbour.boundingBox()).toEqual(before)
+
+  await page.getByRole('button', { name: 'Reveal (1)' }).click()
+
+  await expect(word).toBeVisible()
+  await expect
+    .poll(async () => (await bitmap()).line === original.line)
+    .toBe(true)
+})
+
 for (const { name, x, y, reference, neighbour } of [
   { name: 'لَهُمۡ', x: 199.515625, y: 32.5, reference: '2:11:3', neighbour: 'لَا' },
   {
@@ -275,6 +328,38 @@ test('both panes reveal the same selection from either direction after zoom and 
   ).toBeInViewport()
   await expect(selected).toHaveCount(0)
   await expect(page.getByText('2:6:1')).toBeVisible()
+})
+
+test('a concealed split word has one missing-word cue per pane through reflow', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.goto('./digitalkhatt/?page=451')
+  await page.getByRole('button', { name: 'Compare' }).click()
+  await page.getByRole('slider').press('Home')
+  const zoom = page.getByRole('button', { name: 'Zoom in' })
+
+  for (let step = 0; step < 10; step++) await zoom.click()
+
+  const adaptive = page.getByRole('region', { name: 'Adaptive' })
+  const halves = adaptive.getByRole('button', { name: 'إِلۡ يَاسِينَ' })
+  await expect(halves).toHaveCount(2)
+  await halves.last().click()
+
+  await page.getByRole('button', { name: 'Hide word' }).click()
+
+  await expect(halves).toHaveCount(0)
+  await expect(page.getByText('Missing word')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Reset' }).click()
+  await page.getByRole('slider').press('End')
+  await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
+
+  await expect(adaptive.getByText('Missing word')).toHaveCount(1)
+  await expect(halves).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Reveal (1)' }).click()
+
+  await expect(halves.first()).toBeVisible()
 })
 
 test('one half of a split word selects 37:130:3 and the other clears it on page 451', async ({

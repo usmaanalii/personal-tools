@@ -1,7 +1,7 @@
 diff --git a/core/render-text.js b/core/render-text.js
 --- a/core/render-text.js
 +++ b/core/render-text.js
-@@ -1,1 +1,78 @@
+@@ -1,1 +1,83 @@
  export const unitsPerEm = 1000;
 +
 +// Browsers cache neutral glyphs as opaque Path2D objects. Measure each
@@ -30,7 +30,7 @@ diff --git a/core/render-text.js b/core/render-text.js
 +
 +// Replay the same fitted outlines without changing the canvas. Each translated
 +// path belongs to one drawable glyph. Spaces have no path.
-+function measureWords(shaper, lines, createCanvas) {
++function measureWords(shaper, lines, createCanvas, masks) {
 +  const skip = () => {};
 +  const empty = {
 +    scale: skip, save: skip, restore: skip, beginPath: skip, closePath: skip,
@@ -65,11 +65,16 @@ diff --git a/core/render-text.js b/core/render-text.js
 +    return n;
 +  }
 +
++  let wordIndex = 0;
 +  return lines.map((line, i) => {
 +    const glyphs = traces[i];
 +    let offset = 0;
 +    const bounds = line.text.split(' ').map(word => {
 +      const size = count(word);
++      if (masks) {
++        const hidden = masks.words[wordIndex++] === '1';
++        for (let j = 0; j < size; j++) masks.lines[i].push(hidden);
++      }
 +      const group = glyphs.slice(offset, offset + size);
 +      offset += size;
 +      return {
@@ -80,16 +85,75 @@ diff --git a/core/render-text.js b/core/render-text.js
 +    return offset === glyphs.length && bounds.every(b => b.start < b.end) ? bounds : null;
 +  });
 +}
-@@ -51,4 +128,6 @@
-     const advances = shaper.draw(plan.lines, options, contexts);
-+    const bounds = measureWords(shaper, plan.lines, createCanvas);
+@@ -50,3 +132,26 @@ export function renderText({ shaper, plan: breakLines }, options, createCanvas)
+   if (contexts.length) {
+-    const advances = shaper.draw(plan.lines, options, contexts);
++    const masks = options.conceal && { words: options.conceal, lines: contexts.map(() => []) };
++    const bounds = masks && measureWords(shaper, plan.lines, createCanvas, masks);
++    const positions = contexts.map(() => 0);
++    let paint = contexts;
++    if (masks) {
++      if (bounds.some(line => !line) || bounds.flat().length !== masks.words.length ||
++          plan.lines.map(line => line.text).join(' ') !== options.text)
++        throw new Error('Cannot verify concealed words');
++      // Shape the complete line. Skip only the ink for each hidden glyph,
++      // including marks that extend across a neighbouring word's advance.
++      paint = contexts.map((create, i) => (...args) => {
++        const ctx = create(...args);
++        const translate = ctx.translate.bind(ctx);
++        ctx.translate = (x, y) => {
++          ctx.globalAlpha = masks.lines[i][positions[i]++] ? 0 : 1;
++          translate(x, y);
++        };
++        return ctx;
++      });
++    }
++    const advances = shaper.draw(plan.lines, options, paint);
++    if (masks && positions.some((n, i) => n !== masks.lines[i].length))
++      throw new Error('Concealed glyph count changed');
++    const measured = bounds || measureWords(shaper, plan.lines, createCanvas);
      plan.lines.forEach((line, i) => {
-       delete line.target;
+@@ -54,2 +159,3 @@ export function renderText({ shaper, plan: breakLines }, options, createCanvas)
        line.renderedWidth = advances[i];
-+      line.wordBounds = bounds[i];
++      line.wordBounds = measured[i];
+     });
+diff --git a/core/text-component.js b/core/text-component.js
+--- a/core/text-component.js
++++ b/core/text-component.js
+@@ -153,2 +153,8 @@ function separateInk(canvases) {
+ class TextComponent extends HTMLElement {
++  static observedAttributes = ['data-conceal'];
++
++  attributeChangedCallback() {
++    this.#output.style.visibility = 'hidden';
++    this.#schedule();
++  }
+   #output;
+@@ -198,2 +204,3 @@ class TextComponent extends HTMLElement {
+                 clip-path: inset(50%); white-space: nowrap; }
++      :host([data-conceal]) slot { visibility: hidden; }
+       canvas { display: inline-block; }
+@@ -284,3 +291,3 @@ class TextComponent extends HTMLElement {
+       this.#observedWidth = dimensions.boxWidth;
+-      return { text, inline, ...dimensions, size, color, highlightColor,
++      return { text, inline, ...dimensions, size, color, highlightColor, conceal: this.dataset.conceal,
+         dpr: window.devicePixelRatio, tajweed, justifyLast, singleLine };
+@@ -450,3 +457,6 @@ class TextComponent extends HTMLElement {
+         const key = (shared ? 'shared:' : '') + JSON.stringify(options);
+-        if (key === this.#lastKey) return;
++        if (key === this.#lastKey) {
++          this.#output.style.visibility = '';
++          return;
++        }
+         if (shared && this.#reuseNatural(options)) {
+@@ -471,2 +481,3 @@ class TextComponent extends HTMLElement {
+           this.#output.replaceChildren(fragment);
++          if (options.conceal === this.dataset.conceal) this.#output.style.visibility = '';
+           if (canvases.length > 1) separateInk(canvases);
 diff --git a/main.d.ts b/main.d.ts
 --- a/main.d.ts
 +++ b/main.d.ts
-@@ -13,1 +13,2 @@
+@@ -13,2 +13,3 @@ export interface AyahLine {
    renderedWidth: number;
 +  readonly wordBounds: readonly { readonly start: number; readonly end: number }[] | null;
+   /** Final horizontal scale, omitted on natural or underfilled lines. */

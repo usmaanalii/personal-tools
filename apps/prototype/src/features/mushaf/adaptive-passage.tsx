@@ -20,6 +20,7 @@ export function revealWord(element: HTMLButtonElement | null) {
 type Interaction = Pick<
   MushafPageProps,
   | 'onWordActivate'
+  | 'concealedWords'
   | 'renderAdaptiveWord'
   | 'onWordElement'
   | 'highlightedWords'
@@ -78,6 +79,7 @@ export default function AdaptiveText({
 }
 
 function AdaptivePassage({
+  concealedWords,
   renderAdaptiveWord,
   text,
   tokens,
@@ -97,6 +99,15 @@ function AdaptivePassage({
 }) {
   const [targets, setTargets] = useState<ReturnType<typeof getWordTargets>>([])
   const [failed, setFailed] = useState(false)
+  const mask = concealedWords?.length
+    ? tokens
+        .map(({ ref, text }) => {
+          const bit = ref && concealedWords.includes(ref) ? '1' : '0'
+
+          return bit.repeat(text.trim().split(/\s+/u).length)
+        })
+        .join('')
+    : undefined
   const touched = useRef<ReturnType<typeof getTouchedWord>>(undefined)
   const draw = useCallback(
     (element: HTMLElementTagNameMap['dk-text'] | null) => {
@@ -154,12 +165,13 @@ function AdaptivePassage({
         {
           block: '',
           ref: draw,
-          'aria-hidden': targets.length ? 'true' : undefined,
+          'data-conceal': mask?.includes('1') ? mask : undefined,
+          'aria-hidden': targets.length || mask ? 'true' : undefined,
         },
         text,
       )}
 
-      {targets.map(({ key, ref, text, style, tokenIndex }) => {
+      {targets.map(({ key, ref, text, style, tokenIndex }, index) => {
         if (!ref && renderMarker)
           return renderMarker(
             key,
@@ -172,6 +184,23 @@ function AdaptivePassage({
           return (
             <span key={key} className="sr-only">
               {text}
+            </span>
+          )
+
+        if (concealedWords?.includes(ref))
+          return (
+            <span
+              key={key}
+              className="absolute box-border flex items-center"
+              style={style}
+            >
+              <span className="h-2/3 w-full rounded-sm bg-ui-border" />
+
+              {targets[index - 1]?.tokenIndex !== tokenIndex && (
+                <span className="sr-only" lang="en" dir="ltr">
+                  Missing word
+                </span>
+              )}
             </span>
           )
 
@@ -198,6 +227,9 @@ function AdaptivePassage({
             onClick={(event) => {
               const selected = event.detail ? (touched.current ?? ref) : ref
               touched.current = undefined
+
+              if (concealedWords?.includes(selected)) return
+
               const target = targets.find((item) => item.ref === selected)
 
               onWordActivate?.({

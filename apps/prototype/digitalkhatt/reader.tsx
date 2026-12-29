@@ -48,6 +48,8 @@ export function DigitalKhattReader({
   const [pageInput, setPageInput] = useState(String(initialPage))
   const [width, setWidth] = useState(100)
   const [selection, setSelection] = useState<WordReference>()
+  const [concealed, setConcealed] = useState<readonly WordReference[]>([])
+
   const toggleWord = useCallback((ref: WordReference) => {
     setSelection((previous) => (previous === ref ? undefined : ref))
   }, [])
@@ -59,7 +61,10 @@ export function DigitalKhattReader({
     setPage(number)
     setPageInput(String(number))
 
-    if (number !== page) setSelection(undefined)
+    if (number === page) return
+
+    setSelection(undefined)
+    setConcealed([])
   }
 
   return (
@@ -68,7 +73,10 @@ export function DigitalKhattReader({
     >
       <PrototypeTitleRow>
         <div className="flex h-11 flex-1 items-center gap-2 text-ui-primary">
-          <PrototypeLogo name="digitalkhatt" className="size-9" />
+          <PrototypeLogo
+            name="digitalkhatt"
+            className="size-9 max-[22rem]:hidden"
+          />
 
           <div className="flex flex-1 flex-col justify-center min-[27rem]:flex-row min-[27rem]:items-center min-[27rem]:justify-between">
             <h1 className="m-0 font-ui-heading text-2xl leading-none font-bold max-[24rem]:text-xl max-[24rem]:leading-none">
@@ -83,6 +91,28 @@ export function DigitalKhattReader({
             </span>
           </div>
         </div>
+
+        {selection && (
+          <Button
+            size="compact"
+            onClick={() => {
+              setConcealed([...concealed, selection])
+              setSelection(undefined)
+            }}
+          >
+            Hide word
+          </Button>
+        )}
+
+        {!selection && concealed.length > 0 && (
+          <Button
+            size="compact"
+            variant="outline"
+            onClick={() => setConcealed([])}
+          >
+            Reveal ({concealed.length})
+          </Button>
+        )}
       </PrototypeTitleRow>
 
       <div className="flex rounded-full border border-solid border-ui-primary">
@@ -153,6 +183,7 @@ export function DigitalKhattReader({
       <ReadingPage
         key={page}
         selection={selection}
+        concealed={concealed}
         onSelect={toggleWord}
         width={width}
         page={page}
@@ -213,6 +244,7 @@ export function DigitalKhattReader({
 }
 
 const ReadingPage = memo(function ReadingPage({
+  concealed,
   selection,
   onSelect,
   width,
@@ -223,6 +255,7 @@ const ReadingPage = memo(function ReadingPage({
   setZoom,
 }: {
   readonly width: number
+  readonly concealed: readonly WordReference[]
   readonly selection: WordReference | undefined
   readonly onSelect: (ref: WordReference) => void
   readonly setZoom: (value: number) => void
@@ -269,6 +302,7 @@ const ReadingPage = memo(function ReadingPage({
           style={{ width: pageWidth }}
         >
           <MushafPage
+            concealedWords={concealed}
             number={page}
             source={source}
             onPageReady={setLoaded}
@@ -296,6 +330,7 @@ const ReadingPage = memo(function ReadingPage({
           )}
 
           <AdaptiveText
+            concealedWords={concealed}
             blocks={blocks}
             zoom={zoom}
             highlightedWords={selection ? [selection] : undefined}

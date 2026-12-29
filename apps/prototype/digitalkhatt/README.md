@@ -23,6 +23,20 @@ Open **Technology investigations → DigitalKhatt** from the [local prototype di
 
 ![Page 3 with the fourth word of aayah 6 selected in both panes](screenshots/selection.png)
 
+## Hide and reveal words
+
+1. Open page 3 in **Compare**. Tap **سَوَآءٌ** in either pane, check the reference `2:6:4` and choose **Hide word**. Both panes leave a gap in the same passage. The accessibility cue is “Missing word”.
+2. Select another word and hide it. Try changing the width, zoom and reading mode. **Reveal (2)** restores both words. If you have another word selected, tap it again to return to Reveal. Turning the page or reloading clears the exercise.
+3. On page 451, try **Compare** at 60% width and 200% text size on a phone. When **إِلۡ يَاسِينَ** wraps, select either part of `37:130:3`. Both parts disappear together and each pane gives one cue.
+
+<img src="screenshots/concealment.png" width="300" alt="The fourth word of aayah 2:6 hidden in both the printed and adaptive panes">
+
+### What the experiment establishes
+
+The reader tracks individual word references. For Adaptive text, the renderer shapes the entire line, then skips the selected glyphs while painting. This keeps the space for the word and its marks. The original text remains available to the layout engine. The exercise is a reading aid, not a way to keep source text secret.
+
+The experiment only hides the occurrences you select. Before using it in Quran Questions & Recall, check that every protected occurrence stays hidden from the first frame, including repeated answers, shared words, linked passages and quotations in prompts. Reveal each question separately and check the spoken cues on a phone. Keep protected exercises in Strict until those checks pass.
+
 ## Drag to compare page widths
 
 1. On page 3, choose **Compare**. Drag **Page width** left to 80%. The printed lines shrink together. Adaptive text wraps onto more lines at the current zoom.

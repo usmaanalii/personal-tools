@@ -51,6 +51,23 @@ it('selects a printed word, shows its reference and clears it on a second click'
   expect(screen.queryByText('1:1:1')).toBeNull()
 })
 
+it('replaces a selected printed word with a neutral cue and restores it on reveal', async () => {
+  const user = userEvent.setup()
+  openReader()
+  const word = { name: 'بِسۡمِ' }
+  await user.click(await screen.findByRole('button', word))
+
+  await user.click(screen.getByRole('button', { name: 'Hide word' }))
+
+  expect(screen.queryByRole('button', word)).toBeNull()
+  expect(screen.getByText('Missing word')).toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Reveal (1)' }))
+
+  expect(screen.getByRole('button', word)).toBeVisible()
+  expect(screen.queryByText('Missing word')).toBeNull()
+})
+
 it('opens Adaptive at 100% after a pinch on the printed page', async () => {
   openReader()
   const pane = await screen.findByRole('region', { name: 'Strict Mushaf' })
