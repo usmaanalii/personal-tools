@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('keeps the unsaved reading notice clear of the lookup hint on narrow screens', async ({
+test('shows the unsaved reading notice and first word without a lookup hint on narrow screens', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 })
@@ -17,17 +17,14 @@ test('keeps the unsaved reading notice clear of the lookup hint on narrow screen
   await page.goto('quran-vocabulary-tracker/')
 
   const warning = page.getByText(/Reading preferences are unavailable/)
-  const hint = page.getByText(/Tap a word for its meaning/)
-  await expect(warning).toBeInViewport()
-  await expect(hint).toBeInViewport()
+  const firstWord = page
+    .getByRole('region', { name: 'Page 1' })
+    .getByRole('button')
+    .first()
 
-  const notice = await warning.boundingBox()
-  const tip = await hint.boundingBox()
-  if (!notice || !tip) throw new Error('Missing reader notice or lookup hint')
-
-  expect(
-    notice.y + notice.height <= tip.y || tip.y + tip.height <= notice.y,
-  ).toBe(true)
+  await expect(warning).toBeInViewport({ ratio: 1 })
+  await expect(firstWord).toBeInViewport({ ratio: 1 })
+  await expect(page.getByText(/Tap a word for its meaning/)).toHaveCount(0)
 })
 
 test.describe('landscape reader', () => {
@@ -65,9 +62,7 @@ test.describe('landscape reader', () => {
       .getByRole('button', { name: 'Show controls', exact: true })
       .press('Enter')
 
-    await expect(
-      page.getByRole('button', { name: 'Reading settings' }),
-    ).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Page menu' })).toBeVisible()
   })
 
   test('shows the opening page at more than 500px wide', async ({ page }) => {

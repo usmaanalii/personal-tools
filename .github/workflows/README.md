@@ -13,15 +13,58 @@ Use this guide to find a check, understand a skipped job or recover a release. A
 
 ## Supabase QA preview access
 
-[Sync Supabase QA access](preview-access.yml) reads open PRs targeting `main`. It accepts same-repository branches from human owners, members and collaborators. Only the Vercel bot's Ready row for `usyyys-projects/personal-tools-preview` can supply a branch URL. Keep Vercel Authentication on and use [disposable QA accounts](../../apps/prototype/README.md#shared-supabase-qa-project).
+[Sync Supabase QA access](preview-access.yml) reads open PRs targeting `main`. It accepts same-repository branches from human owners, members and collaborators. Only the Vercel bot's Ready row for `usyyys-projects/personal-tools-preview` can grant new access. Keep Vercel Authentication on and use [disposable QA accounts](../../apps/prototype/README.md#shared-supabase-qa-project).
 
-The job runs on PR changes and Vercel comment updates. It serialises writes to the shared QA project. Each run rebuilds `QF_ALLOWED_ORIGINS` and the exact `/quran-translation-grammar/` redirects for ready branches, leaving unrelated redirects alone. With no eligible previews, the Reader receives two empty entries (`,`). Deleting the secret would enable the Pages default.
+During a rebuild, the bot's Building row can keep an existing branch URL active. The job checks that the managed Auth callbacks reproduce the saved Reader allowlist digest. If they disagree, only Ready rows qualify. Closing the PR removes access even during a build.
+
+The job runs on PR changes and Vercel comment updates. Only one sync runs at a time. It updates `QF_ALLOWED_ORIGINS` and the exact `/quran-translation-grammar/` redirects independently, leaving unrelated redirects alone. It waits for both writes and reports any failures. With no eligible previews, the Reader receives two empty entries (`,`). Deleting the secret would enable the Pages default.
+
+[PR verification](pr-verification.yml) and [Pages selection](deploy-pages.yml) run the QA access and migration tests without QA credentials or a workspace install. The privileged sync repeats them on `main` before contacting Supabase.
+
+Changes limited to `scripts/preview-access/`, `preview-access.yml` and `qa-backend.yml` select the applicable lint checks. They do not trigger an app or backend release on their own. Check the comparison baselines if a release runs anyway. An earlier change may still need to ship.
 
 If access is missing or stale, check the PR's Ready row and the latest run. Run the workflow manually on `main` to retry. An hourly run also repairs missed events. Check the [QA redirect list](https://supabase.com/dashboard/project/bponobzvbmaxxawybiac/auth/url-configuration) and repeat the Reader lookup. Origin checks govern browser requests. Keep row-level security and account checks enabled.
 
 GitHub's [public repository policy](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target) blocks `pull_request_target` by default. The **Supabase QA preview events** exception targets only `.github/workflows/preview-access.yml`. Allow only `pull_request_target`, `issue_comment`, `workflow_dispatch` and `schedule`. Keep checkout on `main` and never run PR code in this job.
 
 For rotation, create a 90-day [scoped token](https://supabase.com/dashboard/account/tokens) for **Personal Tools QA → personal-tools-qa** only. Grant read and write for **Project settings**, **Auth config** and **Edge function secrets**. [Updating Auth](https://supabase.com/docs/reference/api/v1-update-auth-service-config) requires both `auth_config_write` and `project_admin_write`. The latter can also delete this project. Keep the token out of Vercel. Replace `SUPABASE_QA_ACCESS_TOKEN` in the `supabase-qa-previews` GitHub environment restricted to the `main` branch. Verify a manual run before revoking the old token.
+
+### Check a preview against shared QA
+
+After access sync, read the **Shared QA** summary. Each row links to the branch and identifies the commit. **Waiting** means the current commit has no matching Ready deployment yet. **Checks passed** covers the deployment, browser origin, all 114 chapter IDs, Google authorisation redirect and PR migration versions. **Partial** lists dependencies that still need attention. A failed check fails the job and leaves the other rows visible. A successful job can include partial previews. Keep required CI, signed-in QA and review separate.
+
+Use three [GitHub environments](https://github.com/usmaanalii/personal-tools/settings/environments). Restrict each to the `main` branch before adding any secret. Use separate 90-day tokens for **Personal Tools QA → personal-tools-qa** only. Keep the access token above unchanged.
+
+| Environment            | Secret                     | Purpose                                                             | Repository variable for expiry |
+| ---------------------- | -------------------------- | ------------------------------------------------------------------- | ------------------------------ |
+| `supabase-qa-previews` | `SUPABASE_QA_ACCESS_TOKEN` | Register and remove origins and callbacks                           | `QA_ACCESS_EXPIRES_ON`         |
+| `supabase-qa-checks`   | `SUPABASE_QA_READ_TOKEN`   | Read QA database and function metadata and check for catalogue rows | `QA_READ_EXPIRES_ON`           |
+| `supabase-qa-deploy`   | `SUPABASE_QA_DEPLOY_TOKEN` | Same reads plus database writes for reviewed SQL                    | `QA_DEPLOY_EXPIRES_ON`         |
+
+Set each date to the dashboard expiry in `YYYY-MM-DD` format and update it on rotation. The readiness step warns if a date is missing, expired or within 14 days. Test the new credential before revoking the old one. If sync fails, check the access token first. Readiness depends on a successful sync.
+
+From a trusted checkout with Node 24, authenticated GitHub and Supabase CLI 3.0.0, run the same read-only checks locally. The second command uses the signed-in Vercel CLI. It checks the preview setting names and lists up to 100 team deployments from the last 24 hours, including cancellations. The warning at 80 is an early reminder to check Vercel Usage. The count does not measure billed usage or remaining quota.
+
+```sh
+GITHUB_TOKEN="$(gh auth token)" node scripts/preview-access/readiness.mjs
+node scripts/preview-access/vercel.mjs
+```
+
+### Deploy one reviewed QA migration
+
+[Deploy reviewed QA backend](qa-backend.yml) runs only on a fresh owner dispatch from `main`. All previews share the result. A branch push never deploys SQL. Keep incompatible changes in a disposable local project.
+
+1. Review the SQL at the full PR head SHA. Check for collisions with other open PRs, permissions, row-level security, compatibility and recovery. Test the migrations together locally. The plan validates the file selection. It cannot decide whether SQL is safe.
+2. Run the following command with the open PR number, reviewed SHA and 14-digit version. Confirm the summary names the exact file and SHA. The runner fetches QA history into a temporary directory and adds only the pinned SQL file. It rejects changed history, multiple migrations, replays and unexpected plan targets, roles or seeds.
+
+   ```sh
+   gh workflow run qa-backend.yml --ref main -f pr="$PR" -f sha="$SHA" -f version="$VERSION" -f apply=false
+   ```
+
+3. Obtain explicit approval for that migration in shared QA. Dispatch again with the same inputs and `-f apply=true`. The job repeats the plan and checks the PR head again before writing. Dispatch one change at a time. A newer pending request can replace an older pending request.
+4. Confirm the migration appears in QA history, review every preview in the new summary and repeat affected journeys. If a run stops after it may have written, check history first. Use a separately reviewed forward migration for recovery. Closing the PR removes access but leaves the schema in place.
+
+The job never checks out a PR or deploys its Edge Function code. For function changes, review the targeted bundle, QA-only secrets, allowed origins, data rights and JWT settings separately. Require approval before deploying and verify the active revision and affected endpoints. Keep vocabulary learning disabled until the private catalogue, function and origin checks are ready. Enable the Preview flag only then and rebuild.
 
 ## Keep required checks visible on every PR
 
@@ -55,13 +98,15 @@ When a journey crosses routes, list every affected route in its entry. Review sh
 
 ## Shared release setup
 
+Checkout has a three-minute limit in PR verification, lint and the Pages and Next.js release workflows, including their reusable jobs. Keep full history for change selection. If checkout times out, inspect the failed job and check which writes completed before following the recovery steps for that release.
+
 The [setup action](../actions/setup-release-node/action.yml) reads pnpm from the root manifest. Select the job's Node version and install scope. Function-only jobs include root OpenAPI tools, the function workspace and its dependencies. The pnpm store key includes OS, architecture, runtime, scope, configuration and lockfile. Frozen installation always runs. Advance the key prefix for a cold install.
 
 Chromium caches depend on Playwright, distribution and architecture. Install system dependencies and missing binaries on each run. Keep browser sessions out of the cache. Treat the action and [GitHub client](../../scripts/release-shared/github.mjs) as release inputs for their consumers.
 
 ## Repository lint
 
-[Lint](lint.yml) selects Biome and Ruff independently. Manual runs check both. Biome runs after `pnpm typecheck:all`. Ruff uses [the pinned version](../../requirements-lint.txt) on Python 3.12. Keep the Quran Foundation snapshot out of formatting to preserve its checksum. See [local checks](../../docs/development.md#before-committing).
+[Lint](lint.yml) selects Biome, Ruff and QA workflow validation independently. Manual runs check all three. Biome runs after `pnpm typecheck:all`. Ruff uses [the pinned version](../../requirements-lint.txt) on Python 3.12. To check the QA workflows locally, run `actionlint .github/workflows/preview-access.yml .github/workflows/qa-backend.yml`. Keep the Quran Foundation snapshot out of formatting to preserve its checksum. See [local checks](../../docs/development.md#before-committing).
 
 ## Database verification
 
@@ -90,6 +135,8 @@ Contract edits select both apps and function checks. The integration job runs [c
 ## Combined Pages artifact and Storybook
 
 Select **GitHub Actions** as the Pages source. Only [deploy-pages.yml](deploy-pages.yml) publishes. Every push to `main` enters the queue. A new PR commit cancels older verification for that PR only.
+
+Changes limited to Prototype Vitest or Playwright specs keep their verification checks and skip publication when the last deployment is current. Other files under `tests/` can ship with the site. For example, the Recitation Library story imports `rumble.m4a`.
 
 ### Build and check locally
 

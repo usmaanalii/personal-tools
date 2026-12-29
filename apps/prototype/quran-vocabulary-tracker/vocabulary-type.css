@@ -13,3 +13,17 @@
   & button:is([data-known-highlight="true"], [data-known="true"])
 );
 @custom-variant pressed-word (& button[aria-pressed="true"]);
+
+.vocabulary-reader-layout:has(
+    .vocabulary-navigation :is([aria-expanded="true"], :focus-visible)
+  )
+  .mushaf-page-number {
+  visibility: hidden;
+}
+
+[role="dialog"]:has([data-reading-menu="Vocabulary Tracker"]) {
+  --theme-surface: #fff;
+  --theme-background: #edf3ea;
+  --theme-primary: #152821;
+  --theme-font-body: Geist, system-ui, sans-serif;
+}

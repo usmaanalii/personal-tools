@@ -42,15 +42,16 @@ jobs:
       pages: ${{ steps.select.outputs.pages }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 3
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: ./.github/actions/setup-release-node
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: "24"
-          install-scope: root
-      - name: Test verification selection
-        run: node --test scripts/prototype-e2e/*.test.mjs
+          package-manager-cache: false
+      - name: Test verification selection and preview access
+        run: node --test scripts/prototype-e2e/*.test.mjs scripts/preview-access/*.test.mjs
       - id: select
         run: node scripts/pages-release/ci.mjs select
         env:
@@ -81,8 +82,10 @@ jobs:
     needs: selection
     if: needs.selection.outputs.browser == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        timeout-minutes: 3
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
@@ -159,6 +162,7 @@ jobs:
             *) echo 'Pages quality did not complete as selected.'; exit 1 ;;
           esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 3
         if: needs.selection.outputs.backend == 'true' || needs.selection.outputs.pages == 'true'
         with:
           persist-credentials: false
@@ -176,6 +180,7 @@ jobs:
     needs: [selection, database, suites, browser]
     if: ${{ always() && github.event_name == 'push' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Require selected Prototype work to succeed
         env:
@@ -215,6 +220,7 @@ jobs:
     environment: supabase-production
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 3
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-release-node
@@ -247,6 +253,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 3
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -282,8 +289,10 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 3
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -315,6 +324,7 @@ jobs:
         env:
           DEPLOY_RESULT: ${{ needs.deploy.result }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 3
         with:
           persist-credentials: false
           sparse-checkout: |

@@ -21,7 +21,7 @@ import {
   type ReadingControls,
   useReadingControls,
 } from '../src/features/mushaf/reading-controls'
-import { StudyMenuLinks } from './mushaf/study-menu-links'
+import { ReadingMenuLinks } from '../src/features/mushaf/reading-menu-links'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { useReadingEdition } from '../src/app/reading-settings'
 import type { MushafSource } from '../src/features/mushaf/mushaf-source'
@@ -248,7 +248,7 @@ function AccountStudy({
 
   const navigation = (
     <>
-      <PrototypeTitleRow links={<StudyMenuLinks reading={reading} />}>
+      <PrototypeTitleRow links={<ReadingMenuLinks reading={reading} />}>
         <h1 className="m-0 flex items-center gap-2 pt-4 font-ui-heading text-2xl font-bold">
           <PrototypeLogo name="library" className="size-9 shrink-0" />
           Quran Questions & Recall

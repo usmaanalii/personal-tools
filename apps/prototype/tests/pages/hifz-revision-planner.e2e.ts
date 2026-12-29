@@ -1,10 +1,57 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
+test('the planner menu and an open passage share the Adaptive text size in both directions', async ({
+  page,
+}) => {
+  await page.goto('./hifz-revision-planner/')
+  const menu = page.getByRole('button', { name: 'Page menu' })
+  const settings = page.getByRole('button', { name: /Reading settings/ })
+  const done = page.getByRole('button', { name: 'Done', exact: true })
+  const size = page.getByRole('slider', { name: 'Text size' })
+
+  await menu.click()
+  await expect(settings).toHaveAccessibleName('Reading settings Strict Mushaf')
+  await settings.click()
+  await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
+  await page.getByRole('button', { name: 'Increase text size' }).click()
+  await done.click()
+  await openPracticePassage(page)
+
+  await expect(page.locator('dk-text canvas').first()).toBeVisible()
+  await settings.click()
+  await expect(size).toHaveValue('110')
+
+  await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  await done.click()
+  await page.getByRole('button', { name: 'Close preview' }).click()
+  await menu.click()
+  await settings.click()
+
+  await expect(size).toHaveValue('100')
+})
+
+async function openPracticePassage(page: Page) {
+  await page
+    .getByRole('button', { name: 'Page 291, 24 December: Due today' })
+    .click()
+
+  for (const aayah of [90, 91, 92, 93, 94, 95]) {
+    await page
+      .getByRole('textbox', { name: `Mistakes for aayah 17:${aayah}` })
+      .fill('1')
+  }
+
+  await page.getByRole('button', { name: 'Confirm review' }).click()
+  await page.getByRole('button', { name: 'Back to Today' }).click()
+  await page.getByRole('button', { name: 'Mistake history' }).click()
+  await page.getByRole('button', { name: 'Practice page 291' }).click()
+  await page.getByRole('button', { name: 'Preview passage 17:89–96' }).click()
+}
+
 async function openAdaptivePassage(page: Page) {
   await page.goto('./hifz-revision-planner/')
-  await page.getByText('Sample previews', { exact: true }).click()
-  await page.getByRole('button', { name: 'Preview passage 17:89–96' }).click()
+  await openPracticePassage(page)
   await page.getByRole('button', { name: 'Reading settings' }).click()
   await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
   await page.getByRole('button', { name: 'Done', exact: true }).click()
@@ -139,20 +186,13 @@ test('continuous Adaptive shading starts after aayah 88 and covers the interveni
     expect(row.width).toBeCloseTo(line.width, 0)
 })
 
-test('opens the sample page with saved word marks and a separate partial passage without signing in', async ({
+test('opens the highlighted partial passage from practice without signing in', async ({
   page,
 }) => {
   await page.goto('./hifz-revision-planner/')
-  await page.getByText('Sample previews', { exact: true }).click()
-  await page.getByRole('button', { name: 'Preview page 291, 17:87–96' }).click()
+  await openPracticePassage(page)
 
   const preview = page.getByRole('dialog')
-  await expect(preview.locator('[data-mistake="Mistake"]')).toHaveText('رَحۡمَةٗ')
-  await expect(preview.locator('[data-highlighted=true]')).toHaveCount(0)
-
-  await preview.getByRole('button', { name: 'Close preview' }).click()
-  await page.getByRole('button', { name: 'Preview passage 17:89–96' }).click()
-
   await expect(preview.getByRole('heading', { name: '17:89–96' })).toBeVisible()
   await expect(preview.locator('[data-highlighted=true]').first()).toBeVisible()
 })

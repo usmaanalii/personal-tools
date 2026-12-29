@@ -49,6 +49,7 @@
 }
 
 .book-panel,
+[role="dialog"]:has([data-reading-menu="Hifz Revision Planner"]),
 [data-reading-settings="Hifz Revision Planner"] {
   --theme-surface: var(--color-book-paper);
   --theme-background: var(--color-book-square);
@@ -74,15 +75,16 @@
   border-top: 3px solid var(--color-book-mark);
 }
 
-[data-reading-settings="Hifz Revision Planner"]
-  :is(h2, legend, strong, button) {
-  font-family: var(--font-book-slab);
-}
+[role="dialog"]:has([data-reading-menu="Hifz Revision Planner"]),
+[data-reading-settings="Hifz Revision Planner"] {
+  & :is(h2, legend, strong, button) {
+    font-family: var(--font-book-slab);
+  }
 
-[data-reading-settings="Hifz Revision Planner"]
-  :is(button.underline, input[type="range"]) {
-  color: var(--color-book-mark);
-  accent-color: var(--color-book-mark);
+  & :is(button.underline, input[type="range"]) {
+    color: var(--color-book-mark);
+    accent-color: var(--color-book-mark);
+  }
 }
 
 .book-preview .mushaf-sheet {

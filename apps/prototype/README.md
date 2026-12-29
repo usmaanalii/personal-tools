@@ -99,8 +99,10 @@ Open the Vercel preview on a pull request and choose a tool from the homepage. S
 
 Use a draft PR by default when a Prototype change needs manual QA, including changes to layout, interactions or a user journey that depends on the backend. Check for an existing PR for this work first. Keep one branch per PR so the same link works on your phone and desktop. Aim for a reviewable preview within two minutes of a push. Sign in to Vercel on each review device.
 
+Before updating an active PR, recheck its remote head. If another chat pushed, check whether the change is already present and test any remaining work against the new head.
+
 1. Implement with TDD. Run the focused checks, review the full diff and complete the [pre-push checks](../../docs/development.md#before-committing). Show the changes and request approval to commit, push to the named branch and open a draft PR. Follow the [Git workflow](../../AGENTS.md#git-workflow) for updates too.
-2. Push to the PR branch. A push before the draft opens can be skipped if Vercel has no PR number yet. Check the PR for a deployment and use the next approved push to trigger one if needed. Vercel builds Prototype while GitHub Actions verifies the change. Check the Vercel commit against the PR head. A branch URL can still show the previous successful build while an update is pending or has failed.
+2. Push the approved branch and open the draft PR. Vercel can start a protected Prototype build on the first push, before the PR opens. GitHub Actions verifies the PR separately. Check the Vercel commit against the PR head. A branch URL can still show the previous successful build while an update is pending or has failed. Supabase QA access requires a trusted open PR and a Ready preview.
 3. Once the preview is ready, open each affected tool from its homepage and refresh it. Use the PR diff and [test collections](../../.github/workflows/README.md#affected-prototype-tests) to identify the routes, including consumers of shared changes. Copy the actual paths onto the branch URL. For example, the `quran` collection opens at `/quran-translation-grammar/`.
 4. Share verified direct links in the QA handover and the authorised PR description as soon as they work, even while CI runs. Include the short commit, prerequisites, phone and desktop actions, and expected results. Report **Preview ready** separately from **Checks pending**, **Failed** or **Passed**. If an affected journey needs an unavailable backend, mark that check as blocked. Keep private data out of shared URLs.
 5. For feedback, repeat the focused checks and review, then push approved updates to the same branch. Verify the new commit at the same links. Record push time, Vercel readiness and the first successful route check in UTC for the first build and updates. Include queue time.
@@ -109,27 +111,39 @@ Use a draft PR by default when a Prototype change needs manual QA, including cha
 #### One-time setup
 
 1. In the intended Vercel team, run `vercel project create personal-tools-preview` to create a project without importing the repository. Keep the [Next.js project](../../.github/workflows/VERCEL_RELEASES.md) and its credentials separate. Set **Root Directory** to `apps/prototype`, include files outside that directory for workspace packages and data, and use Node 24 with Vite's `dist` output.
-2. Set `ENABLE_EXPERIMENTAL_COREPACK=1` for Preview so the build uses the workspace pnpm version. Keep Vercel Authentication enabled. Leave production Supabase settings out of this project.
-3. In **Settings → Build and Deployment → Ignored Build Step**, use `test -z "$VERCEL_GIT_PULL_REQUEST_ID"` to skip builds without a [PR number](https://vercel.com/docs/environment-variables/system-environment-variables). Check that [vercel.json](vercel.json) is on `main` before connecting Git. It disables automatic Git deployments from `main` and builds the app at `/`.
+2. Set `ENABLE_EXPERIMENTAL_COREPACK=1` and `VITE_BASE_PATH=/` for Preview. These use the workspace pnpm version and serve assets from the domain root even on branches that predate `vercel.json`. Keep Vercel Authentication enabled. Leave production Supabase settings out of this project.
+3. Leave **Settings → Build and Deployment → Ignored Build Step** on **Automatic**. A PR number may be unavailable on the first push. Non-main branches can consume build quota before a PR opens. Keep fork protection enabled. Check that [vercel.json](vercel.json) is on `main` before connecting Git. It disables automatic Git deployments from `main` and builds the app at `/`.
 4. Connect `usmaanalii/personal-tools` under **Settings → Git**. Keep `main` as the production branch. To stop automatic previews, disconnect this project's Git integration.
 
 Use Git for the first deployment. A [first CLI deployment](https://vercel.com/docs/projects/deploy-from-cli) can target Production. In the build log, check the actual Node version. The range in [package.json](package.json) allowed Node 26 on the first preview despite the project's Node 24 setting.
 
 Check a Prototype PR after a push. Confirm the deployment is a Preview for the expected commit, open Mushaf Reader on page 19 and refresh. The same page should reopen. After another push, check that the branch URL serves the new commit.
 
-The preview builds Prototype alone. Storybook and the API reference remain on Pages.
+The preview builds Prototype alone. Its Storybook link opens the [published catalogue](https://usmaanalii.github.io/personal-tools/storybook/) on Pages. Review component changes from the PR in local Storybook. The API reference also stays on Pages.
 
 #### Shared Supabase QA project
 
 Set the [browser URL and publishable key](#development) for `personal-tools-qa` in the **Preview** environment of `personal-tools-preview` only. Rebuild after changing either value. Use synthetic data and disposable QA accounts. Never copy production credentials, sessions or data.
 
-Use the stable branch link in the Vercel bot's **Ready** row. [Sync Supabase QA access](../../.github/workflows/README.md#supabase-qa-preview-access) registers that exact origin for the QA Reader and its [sign-in callback](../../docs/prototype/accounts.md#sign-in-and-callbacks). Closing or merging the PR removes both. A deployment-specific URL can load the UI without having backend access.
+Use the stable branch link in the Vercel bot's **Ready** row. On the first build, wait for [Sync Supabase QA access](../../.github/workflows/README.md#supabase-qa-preview-access) to register that exact origin for the QA Reader and its [sign-in callback](../../docs/prototype/accounts.md#sign-in-and-callbacks). Vercel can report Ready before this finishes. A deployment-specific URL can load the UI without having backend access.
+
+During a rebuild, the previous deployment can keep QA access at the same branch URL. Check the deployed commit before reviewing new changes. Closing or merging the PR removes the origin and callback.
 
 Before reporting backend readiness, open `/quran-word-root-coverage/` on the branch URL. Under **Lookup**, choose **Word form**, search for `أظلم` and check for 17 Corpus occurrences starting at 2:20, word 11. Confirm the request goes to `bponobzvbmaxxawybiac.supabase.co`. Check sign-in separately when needed. A registered callback alone cannot enable an OAuth provider or mail delivery.
 
 Google sign-in uses the **Personal Tools QA** web client in testing mode. Use the approved Google test account in the same browser where you opened the preview. The [QA Google client](https://console.cloud.google.com/auth/clients?project=personal-tools-qa) redirects only to `https://bponobzvbmaxxawybiac.supabase.co/auth/v1/callback`. Supabase then returns you to the PR. Keep the client secret in the QA Google provider settings. Never register individual PRs with Google.
 
-All previews share one QA backend. Frontend pushes do not apply migrations or deploy functions. Coordinate one QA backend revision at a time, record it with the preview commit and recheck dependent journeys. The bundled Reader lookup works without external translation credentials.
+On the first visit to a registered branch, the preview tries Google once without prompting. It uses the existing Google session and prior consent in that browser. A brief redirect is normal. If Google needs an account choice or consent, continue as a guest or choose **Sign in**. Use the same browser and branch link for updates. Signing out leaves you signed out. Opening `/sign-in/` first keeps that branch manual in the current browser.
+
+To verify automatic Google sign-in, use a browser with prior Google consent and no previous visit to that branch. If Profile opens with an existing app session, report session reuse only.
+
+To verify, open `/mushaf-reader/?page=19` on a newly registered branch. With prior consent, check that page 19 returns and **Profile** opens without a prompt. Refresh, sign out and revisit the branch. Expect guest access and no repeat attempt. In a browser without consent, check that page 19 remains usable and manual sign-in works. Confirm that Pages and deployment-specific URLs never start automatic sign-in.
+
+Read the [Shared QA summary](../../.github/workflows/README.md#check-a-preview-against-shared-qa) for the exact PR head before reporting backend readiness. Share the verified tool link, commit, any partial or blocked journeys and the separate CI result. Google redirect checks stop before account selection. For login changes, sign in and confirm you return to the same branch with the expected QA account.
+
+All previews share one QA backend. For stateful tests, use a separate disposable identity per PR where possible. Label synthetic records with the PR number, remove only those records after testing and sign out. Closing a PR removes its origin and callback. It does not clear saved data, revoke existing sessions or undo migrations.
+
+Frontend pushes do not apply migrations or deploy functions. Use the [reviewed QA migration workflow](../../.github/workflows/README.md#deploy-one-reviewed-qa-migration) for a compatible schema change. Coordinate one QA backend revision at a time, record it with the preview commit and recheck dependent journeys. The bundled Reader lookup works without external translation credentials.
 
 ### Deployment smoke
 

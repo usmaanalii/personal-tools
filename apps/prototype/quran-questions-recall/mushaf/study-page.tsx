@@ -11,7 +11,7 @@ import {
 } from '@scratch-pages/ui'
 import { useRef, useState, type RefObject } from 'react'
 import type { ReadingControls } from '@prototype/src/features/mushaf/reading-controls'
-import { StudyMenuLinks } from './study-menu-links'
+import { ReadingMenuLinks } from '@prototype/src/features/mushaf/reading-menu-links'
 import { studyPath } from '@prototype/src/features/study/study-question-client'
 import { usePageKeys } from '@prototype/src/features/mushaf/use-page-keys'
 import { createEditionSource } from '@prototype/src/features/mushaf/edition-source'
@@ -164,64 +164,69 @@ export function StudyPage({
                 target.focus()
               }}
             >
-              <StudyMenuLinks reading={page.reading}>
-                <DialogClose asChild>
-                  <Button
-                    variant="ghost"
-                    icon="read"
-                    className="justify-start! px-2! text-ui-primary!"
-                  >
-                    Return to page {number}
-                  </Button>
-                </DialogClose>
-
-                {tools && (
-                  <section
-                    aria-label="Study tools"
-                    className="grid gap-2 font-serif text-lg [&_button]:justify-start [&_button]:border-t [&_button]:border-solid [&_button]:border-ui-border [&_button]:rounded-none [&_button]:px-2 [&_button]:font-serif [&_button]:font-semibold [&_button]:text-inherit [&_svg]:text-ui-primary"
-                  >
+              <ReadingMenuLinks
+                reading={page.reading}
+                menuLinks={
+                  <>
                     <DialogClose asChild>
                       <Button
                         variant="ghost"
-                        icon="edit"
-                        onClick={() => {
-                          destination.current = tools.notes.current
-                        }}
+                        icon="read"
+                        className="justify-start! px-2! text-ui-primary!"
                       >
-                        Page notes
+                        Return to page {number}
                       </Button>
                     </DialogClose>
 
-                    <a
-                      className="flex min-h-11 items-center gap-2"
-                      href={`${studyPath}?view=library&page=${number}`}
-                    >
-                      <Icon name="library" />
-                      Library
-                    </a>
-
-                    <a
-                      className="flex min-h-11 items-center gap-2"
-                      href={`${studyPath}?view=recall&page=${number}`}
-                    >
-                      <Icon name="history" />
-                      Recall
-                    </a>
-
-                    <DialogClose asChild>
-                      <Button
-                        variant="ghost"
-                        icon="alert"
-                        onClick={() => {
-                          destination.current = tools.mistakes.current
-                        }}
+                    {tools && (
+                      <section
+                        aria-label="Study tools"
+                        className="grid gap-2 font-serif text-lg [&_button]:justify-start [&_button]:border-t [&_button]:border-solid [&_button]:border-ui-border [&_button]:rounded-none [&_button]:px-2 [&_button]:font-serif [&_button]:font-semibold [&_button]:text-inherit [&_svg]:text-ui-primary"
                       >
-                        Mistake history
-                      </Button>
-                    </DialogClose>
-                  </section>
-                )}
-              </StudyMenuLinks>
+                        <DialogClose asChild>
+                          <Button
+                            variant="ghost"
+                            icon="edit"
+                            onClick={() => {
+                              destination.current = tools.notes.current
+                            }}
+                          >
+                            Page notes
+                          </Button>
+                        </DialogClose>
+
+                        <a
+                          className="flex min-h-11 items-center gap-2"
+                          href={`${studyPath}?view=library&page=${number}`}
+                        >
+                          <Icon name="library" />
+                          Library
+                        </a>
+
+                        <a
+                          className="flex min-h-11 items-center gap-2"
+                          href={`${studyPath}?view=recall&page=${number}`}
+                        >
+                          <Icon name="history" />
+                          Recall
+                        </a>
+
+                        <DialogClose asChild>
+                          <Button
+                            variant="ghost"
+                            icon="alert"
+                            onClick={() => {
+                              destination.current = tools.mistakes.current
+                            }}
+                          >
+                            Mistake history
+                          </Button>
+                        </DialogClose>
+                      </section>
+                    )}
+                  </>
+                }
+              />
             </PrototypePageMenu>
           </div>
         </nav>

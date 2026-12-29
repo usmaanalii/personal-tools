@@ -11,6 +11,7 @@ import { useContext, useState } from 'react'
 import { ReadingDefaults } from '../../app/reading-settings'
 import { layoutSchema, layoutNames, type ReadingLayout } from './reading-layout'
 import { getZoom, minimumZoom, maximumZoom } from './zoom'
+import './reading-drawer.css'
 
 function getOverride(key: string) {
   try {
@@ -246,48 +247,6 @@ function ZoomButtons({ zoom, setZoom }: ReadingControls) {
         disabled={zoom === maximumZoom}
         onClick={() => setZoom(zoom + 10)}
       />
-    </div>
-  )
-}
-
-export function ReadingToolbar({
-  controls,
-}: {
-  readonly controls: ReadingControls
-}) {
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)_minmax(9rem,1fr)] items-end gap-2 px-2 pb-2 text-sm font-semibold sm:gap-6 sm:px-4">
-      <label
-        className={`grid min-w-0 gap-1 ${controls.layout === 'strict' ? 'col-span-2' : ''}`}
-      >
-        Reading layout
-        <select
-          className="ui-field min-h-11 min-w-0 w-full px-1! text-base font-bold"
-          value={controls.layout}
-          onChange={(event) =>
-            controls.changeLayout(layoutSchema.parse(event.currentTarget.value))
-          }
-        >
-          {layoutSchema.options.map((option) => (
-            <option key={option} value={option}>
-              {layoutNames[option]}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      {controls.layout === 'adaptive' && (
-        <div className="grid gap-1">
-          Text size
-          <ZoomButtons {...controls} />
-        </div>
-      )}
-
-      {controls.temporary && (
-        <span className="col-span-2" role="status">
-          Layout changed for this visit only.
-        </span>
-      )}
     </div>
   )
 }
