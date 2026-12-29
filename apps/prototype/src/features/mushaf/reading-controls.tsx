@@ -72,7 +72,7 @@ export type ReadingControls = ReturnType<typeof useReadingControls>
 
 type SettingsProps = {
   readonly controls: ReadingControls
-  readonly page: number
+  readonly page?: number
 }
 
 export function LayoutSettings({ controls, page }: SettingsProps) {
@@ -155,7 +155,7 @@ export function LayoutSettings({ controls, page }: SettingsProps) {
           />
 
           <span className="text-sm text-ui-muted">
-            Pinch to resize. Page {page} stays open.
+            Pinch to resize.{page && ` Page ${page} stays open.`}
           </span>
         </div>
       )}

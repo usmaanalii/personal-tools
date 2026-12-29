@@ -43,6 +43,25 @@ test('anchors the wide menu under the Search Quran trigger', async ({
   expect(bounds.bottom).toBeLessThanOrEqual(720)
 })
 
+test('the wide study menu keeps text size and Done in view when reading settings expand', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 740 })
+  await page.goto('./quran-questions-recall/?page=3')
+  await page.getByRole('button', { name: 'Page menu' }).press('Enter')
+  const menu = page.getByRole('dialog', { name: 'Menu' })
+
+  await menu.getByRole('button', { name: /Reading settings/ }).press('Enter')
+  await menu.getByRole('button', { name: 'Adaptive' }).press('Enter')
+
+  await expect(menu.getByRole('slider', { name: 'Text size' })).toBeInViewport({
+    ratio: 1,
+  })
+  await expect(menu.getByRole('button', { name: 'Done' })).toBeInViewport({
+    ratio: 1,
+  })
+})
+
 test('opens a full-width bottom sheet over the active ledger tab', async ({
   page,
 }) => {

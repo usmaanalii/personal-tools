@@ -97,11 +97,16 @@ function getMenuPosition(anchor: DOMRect | undefined) {
   if (!anchor) return undefined
 
   const below = anchor.bottom <= window.innerHeight / 2
+  const offset = Math.max(
+    0,
+    below ? anchor.bottom : window.innerHeight - anchor.top,
+  )
 
   return {
     left: `clamp(0px, calc(${anchor.right}px - 18rem), 100% - 18rem)`,
-    top: below ? Math.max(0, anchor.bottom) : 'auto',
-    bottom: below ? 'auto' : Math.max(0, window.innerHeight - anchor.top),
+    top: below ? offset : 'auto',
+    bottom: below ? 'auto' : offset,
+    maxHeight: `calc(100dvh - ${offset}px - 0.5rem)`,
   }
 }
 
@@ -168,7 +173,7 @@ export function PrototypePageMenu({
       <DialogContent
         overlayClassName="!bg-black/40"
         style={getMenuPosition(anchor)}
-        className="max-sm:!top-auto !m-0 max-sm:!w-full sm:!w-72 sm:max-h-[50dvh] max-sm:!rounded-b-none border-solid px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] [body:has(.recitation-book)_&]:!bg-book-paper [body:has(.recitation-book)_&]:!font-book-slab [body:has(.recitation-book)_&]:!text-book-ink [body:has(.vocabulary-type)_&]:!font-[Geist,system-ui,sans-serif] [body:has(.vocabulary-type)_&]:!bg-ui-background"
+        className="max-sm:!top-auto !m-0 max-sm:!w-full sm:!w-72 max-sm:!rounded-b-none border-solid px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] [body:has(.recitation-book)_&]:!bg-book-paper [body:has(.recitation-book)_&]:!font-book-slab [body:has(.recitation-book)_&]:!text-book-ink [body:has(.vocabulary-type)_&]:!font-[Geist,system-ui,sans-serif] [body:has(.vocabulary-type)_&]:!bg-ui-background"
       >
         <div className="flex items-center justify-between gap-2">
           <DialogTitle className="m-0 text-lg">Menu</DialogTitle>

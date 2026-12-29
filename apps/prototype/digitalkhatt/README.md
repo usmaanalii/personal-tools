@@ -35,7 +35,7 @@ Open **Technology investigations → DigitalKhatt** from the [local prototype di
 
 The reader tracks individual word references. For Adaptive text, the renderer shapes the entire line, then skips the selected glyphs while painting. This keeps the space for the word and its marks. The original text remains available to the layout engine. The exercise is a reading aid, not a way to keep source text secret.
 
-Pinch slowly with a word hidden. DigitalKhatt redraws intermediate lines during the gesture. Each preview supplies the positions for its own covers. Check the cover while your fingers are moving and after you lift them.
+Pinch slowly with a word hidden. DigitalKhatt redraws intermediate lines during the gesture. Each preview supplies the positions for its own covers and word tap targets. Check the cover while your fingers are moving and after you lift them. Tap a visible word immediately after lifting your fingers and check that the selection matches the word you tapped.
 
 This experiment hides the occurrences you select. [Quran Questions & Recall](../quran-questions-recall/README.md#resize-a-passage-during-recall) uses the same renderer and chooses which words to cover from saved questions.
 

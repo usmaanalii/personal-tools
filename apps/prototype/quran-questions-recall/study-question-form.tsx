@@ -1,5 +1,8 @@
 import { Button, Input } from '@scratch-pages/ui'
 import { type Ref, useEffect, useRef, useState } from 'react'
+import type { MushafWordActivation } from '@prototype/src/features/mushaf/mushaf-page'
+import { getAayahReference } from '@prototype/src/features/study/study-mushaf-location'
+import { useWordFormFocus } from './mushaf/use-word-form-focus'
 import {
   type CapturedStudyPassage,
   confirmPassages,
@@ -47,9 +50,7 @@ export function StudyQuestionForm({
   onCancel,
   locationPicker,
 }: {
-  readonly passage?:
-    | { readonly reference: string; readonly word: string }
-    | undefined
+  readonly passage?: MushafWordActivation | undefined
   readonly followUp?: boolean
   readonly busy: boolean
   readonly saveFailed: boolean
@@ -68,7 +69,7 @@ export function StudyQuestionForm({
       }
     | undefined
 }) {
-  const questionInput = useRef<HTMLInputElement>(null)
+  const questionInput = useWordFormFocus<HTMLInputElement>(passage)
   const retryButton = useRef<HTMLButtonElement>(null)
   const validation = useRef<AbortController>(null)
   const [file, setFile] = useState<File>()
@@ -97,13 +98,10 @@ export function StudyQuestionForm({
     const field = form?.elements.namedItem(error.field)
 
     if (field instanceof HTMLInputElement) field.focus()
-  }, [error, disabled])
+  }, [error, disabled, questionInput])
 
-  useEffect(() => {
-    questionInput.current?.focus()
+  useEffect(() => () => validation.current?.abort(), [])
 
-    return () => validation.current?.abort()
-  }, [])
   useEffect(() => {
     if (saveFailed && !disabled && document.activeElement === document.body)
       retryButton.current?.focus()
@@ -190,13 +188,13 @@ export function StudyQuestionForm({
       {passage && (
         <fieldset className="grid gap-2 border-0 p-0" disabled={fieldsDisabled}>
           <legend className="font-semibold">
-            Attach to {passage.reference}
+            Attach to {getAayahReference(passage.ref)}
           </legend>
 
           <div className="flex flex-wrap gap-4">
             <label className="flex min-h-11 items-center gap-2">
               <input type="radio" name="scope" value="word" defaultChecked />
-              Word <bdi lang="ar">{passage.word}</bdi>
+              Word <bdi lang="ar">{passage.text}</bdi>
             </label>
 
             <label className="flex min-h-11 items-center gap-2">

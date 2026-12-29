@@ -125,9 +125,7 @@ function AdaptivePassage({
         try {
           const next = getWordTargets(element, tokens)
 
-          if (element.hasAttribute('data-conceal'))
-            flushSync(() => setTargets(next))
-          else setTargets(next)
+          flushSync(() => setTargets(next))
         } catch {
           setFailed(true)
         }

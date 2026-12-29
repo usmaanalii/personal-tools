@@ -1,10 +1,7 @@
 import { Button } from '@scratch-pages/ui'
 import { useState } from 'react'
 import { MushafPage } from '../../src/features/mushaf/mushaf-page'
-import {
-  ReadingSheet,
-  type ReadingControls,
-} from '@prototype/src/features/mushaf/reading-controls'
+import type { ReadingControls } from '@prototype/src/features/mushaf/reading-controls'
 import { createEditionSource } from '../../src/features/mushaf/edition-source'
 import { defaultQulEdition } from '../../src/features/mushaf/mushaf-source'
 import { focusHeading } from '../focus-heading'
@@ -83,17 +80,9 @@ export function RecallCard({
 
   return (
     <>
-      <div className="flex items-center justify-between">
-        {location && <ReadingSheet controls={reading} page={location.page} />}
-
-        <h3
-          className="order-first font-semibold"
-          tabIndex={-1}
-          ref={focusHeading}
-        >
-          Question {position} of {total}
-        </h3>
-      </div>
+      <h3 className="font-semibold" tabIndex={-1} ref={focusHeading}>
+        Question {position} of {total}
+      </h3>
 
       <p dir="auto" className="wrap-anywhere">
         {recall?.prompt ?? instruction}

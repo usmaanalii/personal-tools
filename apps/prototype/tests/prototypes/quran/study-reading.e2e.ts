@@ -6,6 +6,14 @@ import {
 } from '../../../quran-questions-recall/test-utils/saved-comparison'
 import { mockGoogleSignIn } from './sign-in-fixture'
 
+async function openReadingSettings(page: Page) {
+  const settings = page.getByRole('button', { name: 'Reading settings' })
+  await expect(settings).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Page menu' }).click()
+  await settings.click()
+}
+
 async function openAdaptive(
   page: Page,
   baseURL: string | undefined,
@@ -38,9 +46,8 @@ async function openAdaptive(
     .getByRole('link', { name: 'Sign in to save private questions' })
     .click()
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
-  const settings = page.getByRole('button', { name: 'Reading settings' })
   await page.getByRole('button', { name: 'Log mistakes' }).waitFor()
-  await settings.click()
+  await openReadingSettings(page)
   await page.getByRole('button', { name: 'Adaptive' }).click()
   await page.getByRole('button', { name: 'Done' }).click()
   await expect(
@@ -49,9 +56,97 @@ async function openAdaptive(
       .locator('canvas')
       .first(),
   ).toBeVisible()
-
-  return settings
 }
+
+test('word targets follow the resized lines and the first tap after a pinch keeps the new question in view', async ({
+  page,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openAdaptive(page, baseURL, 3, [])
+  const word = page.getByRole('button', { name: 'سَوَآءٌ', exact: true })
+  await word.waitFor()
+  const passage = page.getByRole('region', { name: 'Page 3' })
+  const firstLine = await passage.locator('canvas').first().boundingBox()
+
+  if (!firstLine) throw new Error('Missing first line')
+
+  const device = await page.context().newCDPSession(page)
+  await device.send('Emulation.setTouchEmulationEnabled', { enabled: true })
+
+  for (let step = 0; step <= 10; step++) {
+    await device.send('Input.dispatchTouchEvent', {
+      type: step ? 'touchMove' : 'touchStart',
+      touchPoints: [
+        { x: 145 - step * 5, y: 400 },
+        { x: 245 + step * 5, y: 400 },
+      ],
+    })
+
+    const offset = await word.evaluate((button) => {
+      const line = button.parentElement
+        ?.querySelector('dk-text')
+        ?.shadowRoot?.querySelector('canvas')
+
+      if (!line) throw new Error('Missing adaptive line')
+
+      return (
+        button.getBoundingClientRect().height -
+        line.getBoundingClientRect().height
+      )
+    })
+
+    expect(Math.abs(offset)).toBeLessThan(1)
+  }
+
+  await device.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  })
+
+  await device.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [
+      { x: firstLine.x + firstLine.width - 12, y: firstLine.y + 20 },
+    ],
+  })
+
+  await device.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  })
+
+  await expect(page.getByRole('radio', { name: /Word.*إِنَّ/ })).toBeChecked()
+  const question = page.getByRole('textbox', { name: 'Question', exact: true })
+  await expect(question).toBeFocused()
+  const lineCount = () => passage.locator('canvas').count()
+  const before = await lineCount()
+
+  await page.setViewportSize({ width: 320, height: 844 })
+
+  await expect.poll(lineCount).toBeGreaterThan(before)
+  await expect(question).toBeInViewport({ ratio: 1 })
+})
+
+test('the selected mistake stays in view when Adaptive wraps onto more lines', async ({
+  page,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openAdaptive(page, baseURL, 3, [])
+  await page.getByRole('button', { name: 'Log mistakes' }).click()
+  await page.getByRole('button', { name: 'سَوَآءٌ', exact: true }).click()
+  const heading = page.getByRole('heading', { name: /Record mistake.*2:6:4/ })
+  await expect(heading).toBeFocused()
+  const lineCount = () =>
+    page.getByRole('region', { name: 'Page 3' }).locator('canvas').count()
+  const before = await lineCount()
+
+  await page.setViewportSize({ width: 320, height: 844 })
+
+  await expect.poll(lineCount).toBeGreaterThan(before)
+  await expect(heading).toBeInViewport({ ratio: 1 })
+})
 
 test('Adaptive carries from the reader to missing-word recall and conceals the answer until reveal', async ({
   page,
@@ -67,7 +162,7 @@ test('Adaptive carries from the reader to missing-word recall and conceals the a
     word: '1:1:1',
   } satisfies Partial<StudyQuestion>
 
-  const settings = await openAdaptive(page, baseURL, 1, [question])
+  await openAdaptive(page, baseURL, 1, [question])
   const passage = page.getByRole('region', { name: 'Page 1' })
   await expect(
     passage.getByRole('button', { name: question.answer }),
@@ -80,7 +175,7 @@ test('Adaptive carries from the reader to missing-word recall and conceals the a
   await expect(passage.getByText('Missing word')).toHaveCount(1)
   expect(await passage.ariaSnapshot()).not.toContain(question.answer)
 
-  await settings.click()
+  await openReadingSettings(page)
   await page.getByRole('button', { name: 'Increase text size' }).click()
   await page.getByRole('button', { name: 'Done' }).click()
 
@@ -152,7 +247,7 @@ test('adaptive comparison brings the covered words into view on both pages', asy
   expect(await passage.ariaSnapshot()).not.toContain('حِطَّةٞ')
 })
 
-test('guests can reflow the study page without adding inactive word buttons', async ({
+test('guests can switch to Adaptive from the menu and return focus without adding inactive word buttons', async ({
   page,
 }) => {
   await page.goto('./quran-questions-recall/?page=1')
@@ -160,10 +255,11 @@ test('guests can reflow the study page without adding inactive word buttons', as
     .getByRole('link', { name: 'Sign in to save private questions' })
     .waitFor()
 
-  await page.getByRole('button', { name: 'Reading settings' }).click()
+  await openReadingSettings(page)
   await page.getByRole('button', { name: 'Adaptive' }).click()
   await page.getByRole('button', { name: 'Done' }).click()
 
+  await expect(page.getByRole('button', { name: 'Page menu' })).toBeFocused()
   const passage = page.getByRole('region', { name: 'Page 1' })
   await expect(passage.locator('canvas').first()).toBeVisible()
   await expect(passage.getByRole('button', { name: 'بِسۡمِ' })).toHaveCount(0)

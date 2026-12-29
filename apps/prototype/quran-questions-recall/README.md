@@ -19,9 +19,14 @@
 
 ## Resize a passage during recall
 
-1. Open **Reading settings** beside **Log mistakes**. Choose **Adaptive** and tap **Done**. This choice applies to Reader and Recall on this device. Choose **Use profile setting** to clear it.
-2. With the word question above saved, open **Recall** and tap **Start missing-word recall**. Pinch the passage or change **Text size** in **Reading settings**. The cover follows the missing word as the lines wrap.
-3. Choose **Strict Mushaf** to return to the printed lines. The same word stays covered until you tap **Reveal answer**.
+1. Open **Menu → Reading settings**. The menu shows the current layout. Choose **Adaptive** and tap **Done**. This choice applies to Reader and Recall on this device. Choose **Use profile setting** to clear it.
+2. In **Reader**, pinch to enlarge the page. Lift your fingers and tap a word. The **Question** field stays in view as the lines finish wrapping. Tap **Cancel** to return without saving.
+3. With the word question above saved, open **Recall** and tap **Start missing-word recall**. Pinch the passage or change **Text size** in **Menu → Reading settings**. The cover follows the missing word as the lines wrap.
+4. Choose **Strict Mushaf** to return to the printed lines. The same word stays covered until you tap **Reveal answer**.
+
+![Reading settings at the top of the page menu with Strict Mushaf selected](screenshots/reading-menu.png)
+
+![Adaptive layout and text size controls expanded in the menu](screenshots/reading-settings.png)
 
 ![The first word of Al-Fātiḥah covered in Adaptive missing-word recall](screenshots/adaptive-card.png)
 

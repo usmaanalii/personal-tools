@@ -1,9 +1,6 @@
 import { Button, Input } from '@scratch-pages/ui'
 import { useState } from 'react'
-import {
-  ReadingSheet,
-  useReadingControls,
-} from '@prototype/src/features/mushaf/reading-controls'
+import type { ReadingControls } from '@prototype/src/features/mushaf/reading-controls'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import { getAayahReference } from '@prototype/src/features/study/study-mushaf-location'
 import { ReadingComparison } from './reading-comparison'
@@ -16,6 +13,7 @@ import { StudyMistakes, type MistakeDraft } from '../study-mistakes'
 import type { useStudyMushaf } from './use-study-mushaf'
 
 export function StudyReader({
+  reading,
   questions,
   accountId,
   visible,
@@ -23,13 +21,13 @@ export function StudyReader({
   editor,
 }: {
   readonly accountId: string
+  readonly reading: ReadingControls
   readonly questions: readonly StudyQuestion[] | undefined
   readonly visible: boolean
   readonly mushaf: ReturnType<typeof useStudyMushaf>
   readonly editor: ReturnType<typeof useQuestionDraft>
 }) {
   const [logging, setLogging] = useState(false)
-  const reading = useReadingControls('Quran Questions & Recall')
   const { pageHeading } = mushaf
   const [mistake, setMistake] = useState<MistakeDraft>()
   const [mistakeReturn, setMistakeReturn] = useState<{
@@ -189,8 +187,6 @@ export function StudyReader({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <ReadingSheet controls={reading} page={shownPage} />
-
         <Button
           variant="outline"
           aria-pressed={logging}
