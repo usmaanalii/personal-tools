@@ -11,7 +11,7 @@ test('keeps the word summary in view while scrolling a Lane entry', async ({
   await page.goto('./quran-translation-grammar/')
   await page.getByRole('button', { name: 'بِسْمِ · 1:1:1' }).click()
   const dialog = page.getByRole('dialog', { name: 'Word meaning' })
-  const tab = dialog.getByRole('tab', { name: 'Dictionary' })
+  const tab = dialog.getByRole('tab', { name: 'Lane’s' })
   await tab.focus()
   await tab.press('Enter')
   const dictionary = dialog.getByRole('region', { name: 'Lane’s dictionary' })
@@ -19,9 +19,11 @@ test('keeps the word summary in view while scrolling a Lane entry', async ({
   await expect(article).toBeVisible()
   // Proves the served reader consumes provenance from the real Deno response.
   await expect(article.getByText(/Lemma match/)).toHaveText('Lemma match · ٱسْم')
-  await article.getByRole('button', { name: 'Read full entry' }).click()
+  await expect(
+    article.getByRole('button', { name: 'Read full entry' }),
+  ).toHaveCount(0)
   await expect(article.getByText('name', { exact: true }).first()).toBeVisible()
-  const panel = dialog.getByRole('tabpanel', { name: 'Dictionary' })
+  const panel = dialog.getByRole('tabpanel', { name: 'Lane’s' })
   await panel.focus()
   await expect(panel).toBeFocused()
   await page.keyboard.press('End')

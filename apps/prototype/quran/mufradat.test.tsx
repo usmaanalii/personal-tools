@@ -4,31 +4,129 @@ import { http, HttpResponse } from 'msw'
 import { server } from '../src/test-server'
 import { buildWord } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import { WordMufradat } from './word-mufradat'
-import { buildMufradatEntry } from './mufradat-fixtures.test-data'
+import {
+  buildMufradatEntry,
+  buildMufradatWord,
+} from './mufradat-fixtures.test-data'
 import userEvent from '@testing-library/user-event'
 
 const endpoint = '*/functions/v1/quran-reader/v3/dictionaries/mufradat/entries'
-function buildMufradatWord() {
-  return buildWord({
-    position: 4,
-    arabic: 'ٱلرَّحِيمِ',
-    meaning: 'the Most Merciful',
-    transliteration: 'r-raḥīmi',
+
+it('highlights the related form at its recorded offset and skips the earlier quotation', async () => {
+  const entry = buildMufradatEntry('jk-l5840', {
+    paragraphs: ['رحيم ثم الرحماء'],
+    mentions: [
+      {
+        lemma: 'رَحِيم',
+        root: 'رحم',
+        partOfSpeech: 'ADJ',
+        paragraph: 0,
+        offset: 8,
+        word: 'الرحماء',
+        kind: 'related',
+      },
+    ],
+  })
+
+  render(
+    <WordMufradat
+      word={buildMufradatWord()}
+      reader={async () => ({ status: 'available', items: [entry] })}
+    />,
+  )
+
+  expect(await screen.findByText('Related word form')).toBeVisible()
+  expect(screen.getByRole('mark')).toHaveTextContent('الرحماء')
+})
+
+it('leaves a matching spelling unmarked when the only evidence is for a different part of speech', async () => {
+  const entry = buildMufradatEntry('jk-l5840', {
+    paragraphs: ['رحيم'],
+    mentions: [
+      {
+        lemma: 'رَحِيم',
+        root: 'رحم',
+        partOfSpeech: 'Noun',
+        paragraph: 0,
+        offset: 0,
+        word: 'رحيم',
+        kind: 'lemma',
+      },
+    ],
+  })
+
+  render(
+    <WordMufradat
+      word={buildMufradatWord()}
+      reader={async () => ({ status: 'available', items: [entry] })}
+    />,
+  )
+
+  expect(await screen.findByRole('article')).toHaveTextContent('رحيم')
+  expect(screen.queryByRole('mark')).toBeNull()
+})
+
+it('shows only the quotation containing the selected position above the full entry', async () => {
+  const entry = buildMufradatEntry('jk-l5840', {
+    quotes: [
+      { text: 'الرحمن الرحيم مالك', positions: ['1:3:1', '1:3:2', '1:4:1'] },
+      { text: 'الله الرحمن الرحيم', positions: ['1:1:2', '1:1:3', '1:1:4'] },
+    ],
+  })
+
+  render(
+    <WordMufradat
+      word={buildMufradatWord()}
+      reader={async () => ({ status: 'available', items: [entry] })}
+    />,
+  )
+
+  expect(
+    await screen.findByText('Quotation matching this passage'),
+  ).toBeVisible()
+  expect(screen.getByText('الله الرحمن الرحيم')).toHaveAttribute('dir', 'rtl')
+  expect(screen.queryByText('الرحمن الرحيم مالك')).toBeNull()
+})
+
+it('warns when an article can match only one stem of a compound word', async () => {
+  const word = buildWord({
+    arabic: 'إِنَّمَا',
     grammar: {
       status: 'available',
       segments: [
         {
           kind: 'stem',
-          arabic: 'رحيم',
-          partOfSpeech: 'ADJ',
-          root: 'رحم',
-          lemma: 'رَحِيم',
+          arabic: 'إِنَّ',
+          partOfSpeech: 'ACC',
+          root: null,
+          lemma: 'إِنّ',
+          features: [],
+        },
+        {
+          kind: 'stem',
+          arabic: 'مَا',
+          partOfSpeech: 'PREV',
+          root: null,
+          lemma: 'مَا',
           features: [],
         },
       ],
     },
   })
-}
+  const entry = buildMufradatEntry('jk-l5840', { headword: 'إن وأن' })
+
+  render(
+    <WordMufradat
+      word={word}
+      reader={async () => ({ status: 'available', items: [entry] })}
+    />,
+  )
+
+  expect(
+    await screen.findByText('Matches may refer to just one part of this word.'),
+  ).toBeVisible()
+})
+
 function mockMufradatEntry() {
   server.use(
     http.get(endpoint, ({ request }) => {
@@ -48,14 +146,12 @@ function mockMufradatEntry() {
   )
 }
 
-it('shows the Arabic entry and its source', async () => {
+it('labels the Arabic article that shares the selected word’s root and shows its source', async () => {
   mockMufradatEntry()
   render(<WordMufradat word={buildMufradatWord()} />)
   const article = within(await screen.findByRole('article', { name: 'رحم' }))
-  expect(article.getByText(/^رحم : الرحم رحم المرأة/)).toHaveAttribute(
-    'dir',
-    'rtl',
-  )
+  expect(article.getByText('Root article')).toBeVisible()
+  expect(article.getByText(/نحو ندمان ونديم/)).toHaveAttribute('dir', 'rtl')
   expect(article.getByRole('heading', { name: 'رحم' })).toHaveAttribute(
     'lang',
     'ar',
@@ -371,7 +467,7 @@ it('expands and collapses the Arabic excerpt without moving keyboard focus', asy
   render(<WordMufradat word={buildMufradatWord()} />)
   await screen.findByRole('article', { name: 'رحم' })
   expect(screen.queryByText(fullParagraph)).not.toBeInTheDocument()
-  expect(screen.getByText(/^رحم : الرحم رحم المرأة/)).toBeVisible()
+  expect(screen.getByText('والرحيم')).toBeVisible()
   const expand = screen.getByRole('button', { name: 'Read full Arabic entry' })
   await user.click(expand)
   expect(screen.getByText(fullParagraph)).toBeVisible()

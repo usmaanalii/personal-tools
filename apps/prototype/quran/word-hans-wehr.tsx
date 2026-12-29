@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@scratch-pages/ui'
 import { HansWehrEntries } from './hans-wehr-entries'
+import { DictionaryReview } from './dictionary-review'
 import {
   useAccountToken,
   usePrototypeSession,
@@ -41,11 +42,8 @@ const buckwalter: Readonly<Record<string, string>> = {
   ي: 'y',
 }
 
-export function WordHansWehr({
-  grammar,
-}: {
-  readonly grammar: QuranWord['grammar']
-}) {
+export function WordHansWehr({ word }: { readonly word: QuranWord }) {
+  const { grammar } = word
   const session = usePrototypeSession()
   const token = useAccountToken()
 
@@ -58,7 +56,16 @@ export function WordHansWehr({
 
   if (grammar?.status !== 'available')
     return (
-      <p role="status">Verified morphology is unavailable for this word.</p>
+      <>
+        <p role="status">Verified morphology is unavailable for this word.</p>
+
+        <DictionaryReview
+          word={word}
+          dictionary="hans-wehr"
+          articles={[]}
+          status="unknown"
+        />
+      </>
     )
 
   const lookups = dictionaryLookups(grammar)
@@ -71,6 +78,14 @@ export function WordHansWehr({
     session?.status === 'authenticated' && token && !local
       ? session.identity.id
       : undefined
+  const scanReview = (
+    <DictionaryReview
+      word={word}
+      dictionary="hans-wehr"
+      articles={[]}
+      status={roots.size ? 'scan' : 'missing'}
+    />
+  )
 
   return (
     <section
@@ -80,6 +95,29 @@ export function WordHansWehr({
       <h3 className="text-base font-semibold">
         A Dictionary of Modern Written Arabic
       </h3>
+
+      {!local && !account && scanReview}
+
+      {local && (
+        <HansWehrEntries
+          word={word}
+          scanReview={scanReview}
+          lookups={lookups}
+          read={getHansWehrEntries}
+        />
+      )}
+
+      {account && token && (
+        <HansWehrEntries
+          key={account}
+          word={word}
+          scanReview={scanReview}
+          lookups={lookups}
+          read={async (lookup, signal) =>
+            getPrivateEntries(lookup, signal, await token(account))
+          }
+        />
+      )}
 
       {roots.size > 0 && (
         <>
@@ -99,18 +137,6 @@ export function WordHansWehr({
       )}
 
       {!roots.size && <p role="status">No root assigned by the corpus.</p>}
-
-      {local && <HansWehrEntries lookups={lookups} read={getHansWehrEntries} />}
-
-      {account && token && (
-        <HansWehrEntries
-          key={account}
-          lookups={lookups}
-          read={async (lookup, signal) =>
-            getPrivateEntries(lookup, signal, await token(account))
-          }
-        />
-      )}
     </section>
   )
 }

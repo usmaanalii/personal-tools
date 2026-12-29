@@ -25,10 +25,22 @@ The three indicators below each word show Corpus, Lane and Mufradāt from left t
 Selecting a word [requests grammar, Lane and Mufradāt together](../../apps/prototype/quran/occurrence-dictionaries.ts). Switching tabs or reopening the word reuses a successful result. If the initial request failed or was cancelled, reopening the word starts a fresh request. Retrying a source requests only that source and preserves successful results.
 
 - **Grammar** opens first. It shows prefixes, stems, suffixes and available root and lemma annotations. Some words have several stems. **Retry grammar** updates only the selected word without reloading the verse page. Leaving the panel cancels the retry. Recovery keeps the meaning visible and returns focus to the analysis if Retry still has focus.
-- In **Dictionary** and **Mufradāt**, **Load more** follows that dictionary's cursor, then its next lookup. If a page repeats a cursor within a lookup, returns the wrong lookup index or changes revision, the reader keeps earlier entries and offers a retry. An expired cursor restarts that source.
+- In **Lane’s** and **Mufradāt**, **Load more** follows that dictionary's cursor, then its next lookup. If a page repeats a cursor within a lookup, returns the wrong lookup index or changes revision, the reader keeps earlier entries and offers a retry. An expired cursor restarts that source.
 - **Hans Wehr** offers a [hosted root lookup](../architecture/quran-resource-sources.md#hans-wehr-in-quran-translation--grammar) for each distinct stem root on the public site. Choose **Show** to load Arabic Almanac in the dialog or open it in a new tab. Switching words closes the embedded page. There is no fourth availability indicator because the host can only suggest a page. Developers can also [read entries locally](#local-hans-wehr-preview).
 - If **Load more** still has focus when a request fails, focus moves to that dictionary’s retry button. A successful retry returns focus to the dictionary if the button still has focus.
 - A **Lemma match** identifies a headword. **Related to root** may include other words and senses. Neither tells you which sense fits the verse. Check [Lane provenance](../../supabase/functions/quran-reader/assets/data/lane/README.md#match-provenance-45) and [Mufradāt edition and licence](../../supabase/functions/quran-reader/assets/data/mufradat/README.md).
+
+Use [Flag for review](../../apps/prototype/quran/README.md#flag-a-dictionary-issue) to save a note for the selected word and dictionary in this browser. **Download flags** exports notes across all three dictionaries.
+
+### How the reader orders entries
+
+The reader compares each stem against the entries already returned by the dictionary. The checks run locally and leave the source text and access rules unchanged.
+
+- **Hans Wehr** compares the vocalised lemma with printed readings at the start of an entry and marked alternatives. Ties stay visible. A derived verb section requires matching root, form number and vocalisation. The scan and complete root entry remain available. Semicolons and the printed divider help separate definitions from phrases. Unrecognised text stays in the entry.
+- **Lane’s** compares vowel marks, including dagger alif and final tanwin, within the loaded results. A reading found through a root lookup keeps its root label. Expanding or retrying a page reveals related entries. **Show source abbreviations** restores the original parenthetical citation groups.
+- **Mufradāt** shows a spelling in the article’s prose or a **Related word form** attested in the corpus. A **Quotation matching this passage** covers the selected word in a uniquely located quotation. These clues can lead to a different sense of the word. When neither is available, the preview starts at the opening paragraph. **Read full Arabic entry** shows the entire article.
+
+These labels describe the evidence for displaying an entry. The reader leaves the choice of meaning to the person reading the aayah.
 
 ### Navigate the dialog
 

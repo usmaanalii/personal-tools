@@ -9,6 +9,45 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { itWithExpandedLane, withLaneData } from './test-utils/lane-bundle'
 import { createHandler, origin } from './test-utils/lane-requests'
+import { selectEntries } from '../dictionary-index.ts'
+
+it('keeps root order when an unindexed lemma has an inherited property name', () => {
+  const roots = { كتب: ['n2', 'n3'] }
+  const query = { root: 'كتب', lemma: 'constructor' }
+
+  const result = selectEntries(query, { roots, lemmas: {}, preferred: {} })
+
+  expect(result.ids).toEqual(roots.كتب)
+})
+
+itWithExpandedLane(
+  'includes the reading on the first page for رَسُول and retains every related entry once',
+  async ({ laneReader }) => {
+    const signal = new AbortController().signal
+    const query = { root: 'رسل', lemma: 'رَسُول' }
+    const original = await laneReader.page({ root: query.root }, signal)
+
+    const page = await laneReader.page(query, signal)
+
+    expect(page.entries.map((item) => item.id)).toContain('n15498')
+    expect([...page.entryIds].sort()).toEqual([...original.entryIds].sort())
+    expect(page.match).toEqual({ kind: 'root', key: query.root })
+  },
+  30_000,
+)
+
+itWithExpandedLane(
+  'shows the article-prefixed heading الرَّحْمٰنُ on the first page of رحم',
+  async ({ laneReader }) => {
+    const query = { root: 'رحم', lemma: 'رَّحْمَٰن' }
+
+    const page = await laneReader.page(query, new AbortController().signal)
+
+    expect(page.entries.map((item) => item.id)).toContain('n15091')
+    expect(page.match).toEqual({ kind: 'root', key: query.root })
+  },
+  30_000,
+)
 
 itWithExpandedLane.for([
   { root: 'سمو', lemma: 'ٱسْم', id: 'n20831' },

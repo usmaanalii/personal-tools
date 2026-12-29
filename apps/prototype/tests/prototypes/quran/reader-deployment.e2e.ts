@@ -29,13 +29,15 @@ test('shows verses, dictionary entries and the corpus notice after reloading the
   await expect(word.getByText("bis'mi", { exact: true })).toBeVisible()
   // Checks the published UI and live bundled corpus together, without interception.
   await expect(word.getByText('Stem · Noun', { exact: true })).toBeVisible()
-  await word.getByRole('tab', { name: 'Dictionary', exact: true }).click()
+  await word.getByRole('tab', { name: 'Lane’s', exact: true }).click()
   const dictionary = word.getByRole('region', { name: 'Lane’s dictionary' })
   const entry = dictionary.getByRole('article').first()
   await expect(entry).toBeVisible()
   // Release gate: the published reader must consume the live backend's provenance.
   await expect(entry.getByText(/Lemma match/)).toHaveText('Lemma match · ٱسْم')
-  await entry.getByRole('button', { name: 'Read full entry' }).click()
+  await expect(
+    entry.getByRole('button', { name: 'Read full entry' }),
+  ).toHaveCount(0)
   await expect(entry.getByText('name', { exact: true }).first()).toBeVisible()
   // Confirms the published client can read the Mufradat files bundled on Supabase.
   await word.getByRole('tab', { name: 'Mufradāt', exact: true }).click()
@@ -46,7 +48,7 @@ test('shows verses, dictionary entries and the corpus notice after reloading the
   await page.getByRole('button', { name: 'Chapters' }).click()
   await page.getByRole('button', { name: /^2\s*Al-Baqarah/ }).click()
   await page.getByRole('button', { name: / · 2:2:2$/ }).click()
-  await word.getByRole('tab', { name: 'Dictionary', exact: true }).click()
+  await word.getByRole('tab', { name: 'Lane’s', exact: true }).click()
   await expect(
     word
       .getByRole('article')

@@ -41,12 +41,12 @@ it('shows dictionary coverage by word position and root', () => {
   const coverage = screen.getByRole('table', { name: 'Dictionary coverage' })
   expect(
     within(coverage).getByRole('row', {
-      name: /All Corpus positions.*49,452 of 77,429.*63\.87%/,
+      name: /All Corpus positions.*54,449 of 77,429.*70\.32%.*71,249 of 77,429.*92\.02%/,
     }),
   ).toBeVisible()
   expect(
     within(coverage).getByRole('row', {
-      name: /Distinct Corpus roots.*1,283 of 1,642.*78\.14%/,
+      name: /Distinct Corpus roots.*1,380 of 1,642.*84\.04%.*1,554 of 1,642.*94\.64%/,
     }),
   ).toBeVisible()
 })

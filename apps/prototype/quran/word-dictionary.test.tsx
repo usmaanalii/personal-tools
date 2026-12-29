@@ -18,6 +18,115 @@ import { buildLaneEntry } from './test-utils/lane-entry'
 
 const endpoint = '*/functions/v1/quran-reader/v3/dictionaries/lane/entries'
 
+it('shows the matching reading of مِنْ before the conflicting مَنْ lemma candidate', async () => {
+  const lemma = 'مِن'
+  const stem = {
+    kind: 'stem',
+    arabic: lemma,
+    lemma,
+    root: null,
+    partOfSpeech: 'Preposition',
+    features: [],
+  }
+  const word = buildWord({
+    grammar: WordGrammarSchema.parse({ status: 'available', segments: [stem] }),
+  })
+  const items = ['مَنْ', 'مِنْ'].map((headword, index) => {
+    const entry = buildLaneEntry(`n${43716 + index}`, {
+      headword,
+      root: 'من',
+    })
+
+    return {
+      id: entry.id,
+      entry,
+      match: { kind: 'lemma' as const, key: lemma },
+    }
+  })
+
+  render(<WordDictionary word={word} reader={async () => ({ items })} />)
+
+  const article = within(await screen.findByRole('article', { name: 'مِنْ' }))
+
+  expect(article.getByText(/Reading match/)).toBeVisible()
+  expect(article.getAllByText(/مِن$/u)).toHaveLength(1)
+  expect(screen.getByText('Entry n43717')).toBeVisible()
+  expect(screen.getByText('Entry n43716')).not.toBeVisible()
+})
+
+it('shows an inflected heading as a related verb form ahead of other root entries', async () => {
+  const root = 'نزل'
+  const stem = {
+    kind: 'stem',
+    arabic: 'أُنزِلَ',
+    lemma: 'أَنزَلَ',
+    root,
+    partOfSpeech: 'Verb',
+    features: ['Verb form IV'],
+  }
+  const word = buildWord({
+    grammar: WordGrammarSchema.parse({ status: 'available', segments: [stem] }),
+  })
+  const headword = 'أَنْزَلَتْ'
+  const entry = buildLaneEntry('n43923', {
+    root,
+    headword,
+    blocks: [
+      {
+        kind: 'form',
+        label: '',
+        runs: [
+          { text: '4', lang: null, emphasis: false },
+          { text: headword, lang: 'ar', emphasis: false },
+        ],
+      },
+    ],
+  })
+  const other = buildLaneEntry('n43922', { root, headword: 'مَنْزِلٌ' })
+  const items = [other, entry].map((item) => ({
+    id: item.id,
+    entry: item,
+    match: { kind: 'root' as const, key: root },
+  }))
+
+  render(<WordDictionary word={word} reader={async () => ({ items })} />)
+
+  expect(await screen.findByText('Related verb form')).toBeVisible()
+  expect(screen.queryByText(/Reading match/)).not.toBeInTheDocument()
+  expect(screen.getByText('Entry n43922')).not.toBeVisible()
+})
+
+it('marks the razor heading for Moses as unconfirmed without a matching root', async () => {
+  const lemma = 'مُوسَىٰ'
+  const stem = {
+    kind: 'stem',
+    arabic: lemma,
+    lemma,
+    root: null,
+    partOfSpeech: 'Proper noun',
+    features: [],
+  }
+  const word = buildWord({
+    grammar: WordGrammarSchema.parse({ status: 'available', segments: [stem] }),
+  })
+  const entry = buildLaneEntry('n39046', { root: 'موس', headword: 'مُوسَى' })
+  const match: LaneMatch = { kind: 'lemma', key: lemma }
+
+  render(
+    <WordDictionary
+      word={word}
+      reader={async () => ({ items: [{ entry, id: entry.id, match }] })}
+    />,
+  )
+
+  expect(await screen.findByText(/Unconfirmed spelling/)).toHaveTextContent(
+    'Unconfirmed spelling · مُوسَىٰ',
+  )
+  expect(
+    screen.queryByText(/Reading match|Lemma match/),
+  ).not.toBeInTheDocument()
+})
+
 function buildDictionaryWord() {
   const segments = importCorpus(
     '(1:1:1:1)\tbi\tP\tPREFIX|bi+\n(1:1:1:2)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw|M|GEN',
@@ -78,14 +187,16 @@ it('groups dictionary attribution and entry links in Dictionary sources', async 
   )
 })
 
-it('shows the dictionary entry for the selected word', async () => {
+it('shows all senses for the selected lemma without an expansion button', async () => {
   serveSelectedEntry(buildLaneEntry(), { kind: 'lemma', key: 'ٱسْم' })
   render(<WordDictionary word={buildDictionaryWord()} />)
 
-  expect(
-    await screen.findByText('The name of a thing. (S, M, Msb, K.)'),
-  ).toBeVisible()
+  expect(await screen.findByText('The name of a thing.')).toBeVisible()
   const article = within(screen.getByRole('article', { name: 'اِسْمٌ' }))
+  expect(article.getByText('Sense 2')).toBeVisible()
+  expect(
+    article.queryByRole('button', { name: 'Read full entry' }),
+  ).not.toBeInTheDocument()
   expect(article.getByRole('heading', { name: /اِسْمٌ/ })).toHaveAttribute(
     'lang',
     'ar',
@@ -102,6 +213,22 @@ it('shows the dictionary entry for the selected word', async () => {
       'Root-related entries may discuss other words and senses. A lemma match identifies a headword, not the meaning in this verse.',
     ),
   ).toBeVisible()
+})
+
+it('restores Lane’s source abbreviations in place without hiding later senses', async () => {
+  serveSelectedEntry(buildLaneEntry(), { kind: 'lemma', key: 'ٱسْم' })
+  const user = userEvent.setup()
+  render(<WordDictionary word={buildDictionaryWord()} />)
+  const article = await screen.findByRole('article', { name: 'اِسْمٌ' })
+
+  expect(article).not.toHaveTextContent('Msb')
+
+  await user.click(
+    within(article).getByRole('button', { name: 'Show source abbreviations' }),
+  )
+
+  expect(article).toHaveTextContent('The name of a thing. (S, M, Msb, K.)')
+  expect(within(article).getByText('Sense 2')).toBeVisible()
 })
 
 it('shows the remaining senses as safe text when Read full entry is selected', async () => {

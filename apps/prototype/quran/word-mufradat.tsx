@@ -1,5 +1,9 @@
 import { useId, useState } from 'react'
-import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
+import {
+  occurrenceKey,
+  type QuranWord,
+} from '@scratch-pages/api-contracts/quran-reading'
+import { dictionaryLookups } from '@scratch-pages/api-contracts/dictionary-lookups'
 import type { MufradatArticle } from '@scratch-pages/api-contracts/quran-mufradat'
 import { createMufradatReader, type MufradatResult } from './mufradat-data'
 import {
@@ -9,6 +13,7 @@ import {
   useDictionaryLookup,
 } from './use-dictionary-lookup'
 import { Button } from '@scratch-pages/ui'
+import { DictionaryReview } from './dictionary-review'
 
 export function WordMufradat({
   word,
@@ -28,6 +33,70 @@ function hasAllEntries(result: MufradatResult) {
   return result.status !== 'failed'
 }
 
+function getArticleSpelling(text: string) {
+  return text
+    .normalize()
+    .replaceAll('ٱ', 'ا')
+    .replaceAll('ىٰ', 'ى')
+    .replaceAll('ٰ', 'ا')
+    .replace(/[ً-ْـ]/gu, '')
+}
+
+function getMention(entry: MufradatArticle, word: QuranWord) {
+  const grammar = word.grammar
+  const segments = grammar?.status === 'available' ? grammar.segments : []
+  const mention = entry.mentions?.find((item) =>
+    segments.some(
+      (segment) =>
+        segment.kind === 'stem' &&
+        segment.lemma === item.lemma &&
+        segment.root === item.root &&
+        segment.partOfSpeech === item.partOfSpeech,
+    ),
+  )
+  if (entry.mentions && !mention) return undefined
+
+  const lookups = dictionaryLookups(grammar)
+
+  const targets = new Set(
+    lookups.flatMap(({ lemma }) => {
+      if (!lemma) return []
+
+      const spelling = getArticleSpelling(lemma)
+
+      return [spelling, `ال${spelling}`, `وال${spelling}`]
+    }),
+  )
+
+  for (const [number, paragraph] of entry.paragraphs.entries()) {
+    if (mention && mention.paragraph !== number) continue
+
+    const tokens = [...paragraph.matchAll(/[\p{L}\p{M}]+/gu)]
+    const index = tokens.findIndex((token) =>
+      mention
+        ? token.index === mention.offset && token[0] === mention.word
+        : targets.has(getArticleSpelling(token[0])),
+    )
+    const token = tokens[index]
+
+    if (!token) continue
+
+    const start = tokens[index - 8]?.index ?? 0
+    const end = tokens[index + 18]?.index ?? paragraph.length
+
+    return {
+      before: (start ? '… ' : '') + paragraph.slice(start, token.index),
+      word: token[0],
+      related: mention?.kind === 'related',
+      after:
+        paragraph.slice(token.index + token[0].length, end) +
+        (end < paragraph.length ? '…' : ''),
+    }
+  }
+
+  return undefined
+}
+
 function MufradatPanel({
   word,
   reader,
@@ -43,6 +112,7 @@ function MufradatPanel({
   })
 
   const entries = result?.items ?? []
+  const lookups = dictionaryLookups(word.grammar)
 
   return (
     <div className="my-5 text-base leading-relaxed wrap-anywhere">
@@ -83,8 +153,36 @@ function MufradatPanel({
           </Button>
         )}
 
+        {entries.length > 0 &&
+          word.grammar?.status === 'available' &&
+          word.grammar.segments.filter((segment) => segment.kind === 'stem')
+            .length > 1 && (
+            <p className="text-sm text-ui-muted">
+              Matches may refer to just one part of this word.
+            </p>
+          )}
+
+        {status === 'ready' && result && (
+          <DictionaryReview
+            word={word}
+            dictionary="mufradat"
+            articles={entries.map(({ id }) => id)}
+            status={result.status}
+          />
+        )}
+
         {entries.map((entry) => (
-          <MufradatEntryArticle key={entry.id} entry={entry} />
+          <MufradatEntryArticle
+            key={entry.id}
+            entry={entry}
+            mention={getMention(entry, word)}
+            quote={
+              entry.quotes?.find((item) =>
+                item.positions.includes(occurrenceKey(word)),
+              )?.text
+            }
+            isRoot={lookups.some(({ root }) => root === entry.headword)}
+          />
         ))}
 
         {result?.more && status !== 'failed' && (
@@ -101,7 +199,17 @@ function MufradatPanel({
   )
 }
 
-function MufradatEntryArticle({ entry }: { readonly entry: MufradatArticle }) {
+function MufradatEntryArticle({
+  entry,
+  isRoot,
+  mention,
+  quote,
+}: {
+  readonly quote: string | undefined
+  readonly entry: MufradatArticle
+  readonly isRoot: boolean
+  readonly mention: ReturnType<typeof getMention>
+}) {
   const id = useId()
   const [full, setFull] = useState(false)
   const excerpt = entry.paragraphs[0] ?? ''
@@ -115,18 +223,59 @@ function MufradatEntryArticle({ entry }: { readonly entry: MufradatArticle }) {
           {entry.headword}
         </h3>
 
-        {visibleParagraphs.map((text, index) => (
-          <p
-            // biome-ignore lint/suspicious/noArrayIndexKey: Pinned source paragraphs retain their order; expansion only appends paragraphs.
-            key={`${entry.id}:${index}`}
-            lang="ar"
-            dir="rtl"
-            translate="no"
-            className="text-xl leading-loose"
-          >
-            {text}
-          </p>
-        ))}
+        {isRoot && <p className="text-sm text-ui-muted">Root article</p>}
+
+        {!full && mention && (
+          <>
+            <p className="text-sm text-ui-muted">
+              {mention.related ? 'Related word form' : 'Mention in the article'}
+            </p>
+
+            <p
+              lang="ar"
+              dir="rtl"
+              translate="no"
+              className="text-xl leading-loose"
+            >
+              {mention.before}
+
+              <mark>{mention.word}</mark>
+
+              {mention.after}
+            </p>
+          </>
+        )}
+
+        {!full && quote && (
+          <>
+            <p className="text-sm text-ui-muted">
+              Quotation matching this passage
+            </p>
+
+            <p
+              lang="ar"
+              dir="rtl"
+              translate="no"
+              className="text-xl leading-loose"
+            >
+              {quote}
+            </p>
+          </>
+        )}
+
+        {(full || (!mention && !quote)) &&
+          visibleParagraphs.map((text, index) => (
+            <p
+              // biome-ignore lint/suspicious/noArrayIndexKey: Pinned source paragraphs retain their order; expansion only appends paragraphs.
+              key={`${entry.id}:${index}`}
+              lang="ar"
+              dir="rtl"
+              translate="no"
+              className="text-xl leading-loose"
+            >
+              {text}
+            </p>
+          ))}
 
         <Button
           variant="outline"

@@ -27,12 +27,11 @@ OpenITI’s cleaning record establishes a documented editorial-removal step; it 
 The source README and questionnaire contain no completed review.
 No scan collation or external scholarly review is claimed.
 
-The distributed entries were inspected from their opening through the next headword.
+The 246 reviewed entries were inspected from their opening through the next headword.
 The reviewed ranges contain lexical explanation, Quran quotations and, in سما, verse citations in poetry.
 They contain no separate modern introduction, footnote apparatus or editorial section.
 The original author’s opening material is outside every imported range.
-The importer uses explicit reviewed ranges because this version often has plain paragraph markers instead of structural headword tags.
-It does not infer every entry boundary from a colon or merge adjacent headings.
+The expanded importer preserves those ranges and detects other headings using chapter openings, nearby initials, punctuation and inline boundaries. The resulting 1,631 articles include 1,385 automatic ranges. The conservative bundle includes the 246 inspected articles and 1,291 automatically screened articles. Automated screening cannot establish the accuracy of every reading or clear the edition for public distribution.
 
 ## Licence and attribution
 
@@ -53,7 +52,7 @@ No published English translation, generated definition or English summary of an 
 [`mappings.json`](mappings.json) preserves the original four inspected entries, three exact root keys and two lemma exceptions.
 [`expanded-mappings.json`](expanded-mappings.json) adds 242 inspected spans and their association notes.
 Normal pnpm imports combine both files, preserving original overrides.
-The combined catalogue contains 246 entries, 238 root keys and eight lemma keys.
+The reviewed catalogue contains 246 entries, 238 root keys and eight lemma keys.
 These counts describe the reviewed mapping set, not Quran-wide occurrence coverage.
 
 | Corpus key          | Source headword and ID | Reviewed range; next headword |
@@ -71,10 +70,10 @@ These source relationships do not establish historical etymology.
 
 Only available, occurrence-verified grammar stem annotations supply lookup keys.
 Exact lemma mappings take precedence over root mappings, including an explicitly empty lemma mapping.
-No diacritic removal, surface guessing or fuzzy matching is used.
+Lookup uses exact keys. During import, the index also considers spelling variants, doubled and weak roots, lemma headings and derived titles supported by quotations. Reviewed keys take precedence.
 Multiple candidate IDs produce an explicit ambiguous result without selecting an entry.
 Distinct successful matches from different verified stems are displayed as separate entries.
-An unreviewed key has no match. [Word details](../../../../../../docs/architecture/reader-sources.md#dictionary-reads) distinguishes unavailable grammar from a missing entry.
+A candidate can match one stem or an unrelated sense. [Word details](../../../../../../docs/architecture/reader-sources.md#dictionary-reads) distinguishes unavailable grammar from a missing entry.
 
 The additions include كتب, رزق, نفق and علم from Al-Baqarah.
 Explicit source-backed aliases cover امن→أمن, صلو→صلا, هدي→هدى and يقن→يقين.
@@ -108,8 +107,8 @@ They validate the reviewed start/next headings, non-overlapping ranges and all m
 Each entry retains its exact raw source span, source line range, stable ID and source link.
 Page markers include the page active at the beginning and markers occurring within the entry.
 The reading text unwraps continuation lines, removes technical `#`, `~~`, `@QB@`, `@QE@`, `ms`, poetry `%` and pipe markers, and moves page markers to the displayed provenance.
-Arabic wording, punctuation and source errors remain unchanged.
-Expansion restores the whole entry after the labelled initial excerpt.
+The raw excerpt stays unchanged. For articles that pass the release screen, the reading text removes trailing chapter titles, corroborated stray marks and unmatched quotation punctuation. It closes a malformed quotation only when the adjacent fragments and comparison text support it. The importer calculates mention locations after these adjustments. It never substitutes Arabic from another edition.
+The importer stores prose offsets separately from marked quotations and poetry. Related noun and adjective forms must have a single lemma, root and part of speech in the corpus. Quotations require three or more words and a unique sequence within one chapter at the first successful spelling comparison. Only the strictest same-verse matches can support derived headings. Expansion restores the whole entry after the labelled initial excerpt.
 
 The default output is `supabase/functions/quran-reader/mufradat-data/` with `index.json`, `entries/{entryId}.json`, `coverage.json`, `manifest.json` and `NOTICE.txt`.
 The pnpm command enables `--expanded`; direct Python invocation without it reproduces the original four-entry set.
@@ -121,7 +120,7 @@ Changing the source requires a new edition, editorial-removal and checksum revie
 The offline report audits every raw QAC word and records unresolved keys explicitly.
 `sourceOnly` counts use source keys without requiring occurrence verification.
 `verified` and `baqarah` use the pinned chapters 1–2 reference and the actual morphology check.
-The inspected expansion associates 1,258 of 5,221 verified Al-Baqarah words, compared with 279 at baseline.
+The inspected expansion associates 1,258 of 5,221 verified Al-Baqarah words, compared with 279 at baseline. Automatic candidates bring that figure to 3,727 before screening and 3,481 after screening. Across 114 chapters the candidate index reaches 58,651 of 77,429 source positions. The conservative index reaches 54,449. This measures retrieval, without verifying the contextual sense.
 The snapshot provides no alignment evidence beyond those chapters.
 Generate cross-dictionary overlap after regenerating both reports:
 
@@ -137,10 +136,32 @@ Coverage reports stay outside the function's `static_files` selection and browse
 
 Follow [Reader release checks](../../../README.md#verification-and-release) to package the dictionary with the other three bundles. Check the original name and Allah selections, both بعد entries and the Al-Baqarah examples against pinned imports. See [the original journey inventory](../../../../../../apps/prototype/data/mufradat/journeys.md) and [current word details](../../../../../../docs/prototype/reader.md#inspect-a-word).
 
+## Editorial screening
+
+The import checks the pinned [audit record](editorial.json), the corpus checksum and a fingerprint of all source spans and their reviewed status. The record lists 83 articles with unresolved checks and 11 more with insufficient quotation evidence. Neither group enters the release files, manifest or lookup results. An empty lemma mapping prevents a fallback to a different root article. When only some candidates are withheld, the reader still shows the others. A remaining match can have a different sense.
+
+The importer preserves the original Arabic and punctuation in `raw`. To remove an unmatched closing parenthesis after a quotation, the reading text needs a unique Corpus match and evidence for the boundary. The original check accepts a complete parenthesised quotation in Shia. A second check accepts the same ending immediately before a Masaha citation with the matching final verse number when ten adjacent normalised letters on the same side agree in both editions. Check chapter names separately before pinning a new audit. A phrase can also appear under an unrelated headword.
+
+The importer closes a single unmatched opening parenthesis before an explicit double percent marker only when a poetry introduction precedes it, Shia marks the same line between asterisks and both texts agree on the following ten letters. All other checks still apply. A conflicting reading such as نام versus قام in قوم requires editorial review.
+
+The comparison texts stay outside the repository and the reader. To regenerate the audit, save [Shia002552](https://raw.githubusercontent.com/OpenITI/0525AH/6290621b58e063ed1aa47ffd0a6fc1630191e7cb/data/0502RaghibIsbahani/0502RaghibIsbahani.Mufradat/0502RaghibIsbahani.Mufradat.Shia002552-ara1) and [Masaha003644](https://raw.githubusercontent.com/OpenITI/0525AH/6290621b58e063ed1aa47ffd0a6fc1630191e7cb/data/0502RaghibIsbahani/0502RaghibIsbahani.Mufradat/0502RaghibIsbahani.Mufradat.Masaha003644-ara1) as `muf-Shia002552.ara` and `muf-Masaha003644.ara` in a private directory. Run from the repository root with Node 24 and Python 3. The audit verifies both file hashes.
+
+```sh
+reader=supabase/functions/quran-reader
+work=$(mktemp -d)
+python3 "$reader/assets/scripts/quran-data/import-mufradat.py" \
+  --audit-from "$references" --output "$work/audit"
+cmp "$work/audit/editorial.json" "$reader/assets/data/mufradat/editorial.json"
+pnpm --filter edge-functions mufradat:data \
+  --output "$work/release" --candidate-output "$work/research"
+```
+
+Set `references` to the directory containing the two files. Investigate any difference before replacing the audit and its checksum in the importer. Only the release folder contains a manifest. The optional research folder includes every candidate for comparison and must stay private. Use the original source links to inspect discrepancies. For example, compare line 12807 under قوم with Shia 12421 and Masaha 27885. The surviving article count alone cannot tell you which sense was withheld.
+
 ## Verification boundaries
 
 Vitest import tests use the real pinned source and independent temporary output directories.
-They compare every generated entry against the complete reviewed text and provenance
+They compare the original four entries against the complete reviewed text and provenance
 in `apps/prototype/data/mufradat/reviewed-entries.test-data.ts`. That fixture also supplies schema-validated UI
 examples. Independent imports compare every output file byte for byte.
 Other cases cover boundaries, spelling exceptions and invalid inputs.

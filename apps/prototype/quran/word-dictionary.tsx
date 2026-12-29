@@ -2,6 +2,8 @@ import { useId, useState } from 'react'
 import { Button } from '@scratch-pages/ui'
 import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 import type { LaneEntry } from '@scratch-pages/api-contracts/quran-lane'
+import { getLaneEvidence } from './lane-reading'
+import { DictionaryReview } from './dictionary-review'
 import {
   createLaneReader,
   type LaneResult,
@@ -13,19 +15,34 @@ import {
   useDictionaryLookup,
 } from './use-dictionary-lookup'
 
+function getReadingText(text: string) {
+  return text.replace(/\([A-Z]{1,2}(?:,\s*[A-Z][a-zA-Z]{0,3})+[,.]?\)/gu, '')
+}
+
 function Entry({
   entry,
   match,
+  reading,
+  relatedForm,
 }: {
   readonly entry: LaneEntry
   readonly match: LaneResult['match']
+  readonly reading?: string | undefined
+  readonly relatedForm: boolean
 }) {
   const [full, setFull] = useState(false)
+  const [showSources, setShowSources] = useState(false)
   const id = useId()
   const blocks = entry.blocks.filter(
     (block) =>
       block.kind === 'sense' || block.runs.some((run) => run.text.trim()),
   )
+  const collapsible = !reading && match?.kind !== 'lemma' && blocks.length > 2
+  const visible = collapsible && !full ? blocks.slice(0, 2) : blocks
+  const hasSources = visible.some((block) =>
+    block.runs.some((run) => getReadingText(run.text) !== run.text),
+  )
+
   return (
     <article
       aria-labelledby={id}
@@ -40,14 +57,27 @@ function Entry({
         Entry {entry.id}
       </p>
 
-      {match?.kind === 'lemma' && (
+      {match?.kind === 'lemma' && !reading && !relatedForm && (
         <p>
-          Lemma match ·{' '}
+          Unconfirmed spelling ·{' '}
           <bdi lang="ar" dir="rtl" translate="no">
             {match.key}
           </bdi>
         </p>
       )}
+
+      {reading && (
+        <p>
+          {match?.kind === 'lemma' ? 'Lemma match' : 'Reading match'} ·{' '}
+          <bdi lang="ar" dir="rtl" translate="no">
+            {reading}
+          </bdi>
+        </p>
+      )}
+
+      {reading && match?.kind === 'lemma' && <p>Reading match</p>}
+
+      {relatedForm && <p>Related verb form</p>}
 
       {match?.kind === 'root' && (
         <p>
@@ -60,8 +90,20 @@ function Entry({
 
       {!match && <p>Match basis unavailable.</p>}
 
+      {hasSources && (
+        <Button
+          variant="ghost"
+          size="compact"
+          onClick={() => setShowSources(!showSources)}
+        >
+          {showSources
+            ? 'Hide source abbreviations'
+            : 'Show source abbreviations'}
+        </Button>
+      )}
+
       <div className="my-3">
-        {(full ? blocks : blocks.slice(0, 2)).map((block, index) => (
+        {visible.map((block, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: Pinned source blocks keep their original order; expansion only appends blocks.
           <span key={index}>
             {block.kind === 'sense' && (
@@ -77,20 +119,22 @@ function Entry({
                 translate={run.lang === 'ar' ? 'no' : undefined}
                 className={run.emphasis ? 'italic' : undefined}
               >
-                {run.text}
+                {showSources ? run.text : getReadingText(run.text)}
               </span>
             ))}
           </span>
         ))}
       </div>
 
-      <Button
-        variant="outline"
-        aria-expanded={full}
-        onClick={() => setFull(!full)}
-      >
-        {full ? 'Show shorter entry' : 'Read full entry'}
-      </Button>
+      {collapsible && (
+        <Button
+          variant="outline"
+          aria-expanded={full}
+          onClick={() => setFull(!full)}
+        >
+          {full ? 'Show shorter entry' : 'Read full entry'}
+        </Button>
+      )}
     </article>
   )
 }
@@ -116,6 +160,13 @@ function hasAllEntries(result: LaneResults) {
   return !result.partial && result.items.every((item) => item.entry !== null)
 }
 
+function getReviewStatus(result: LaneResults) {
+  if (result.unknown) return 'unknown'
+  if (result.ambiguous) return 'ambiguous'
+
+  return result.items.length ? 'available' : 'missing'
+}
+
 function DictionaryPanel({
   word,
   reader,
@@ -129,10 +180,57 @@ function DictionaryPanel({
     initialStatus: 'idle',
     isComplete: hasAllEntries,
   })
+  const [expanded, setExpanded] = useState(false)
   const entries = result?.items
+  const stems =
+    word.grammar?.status === 'available'
+      ? word.grammar.segments.filter((segment) => segment.kind === 'stem')
+      : []
+  const candidates = (entries ?? []).flatMap(({ id, entry, match }) => {
+    if (!entry) return []
+
+    const evidence = stems
+      .filter((stem) => match && stem[match.kind] === match.key)
+      .map((stem) => ({
+        lemma: stem.lemma,
+        kind: getLaneEvidence(entry, stem),
+      }))
+    const reading =
+      evidence.find((item) => item.kind === 'reading')?.lemma ?? undefined
+    const relatedForm =
+      !reading && evidence.some((item) => item.kind === 'form')
+
+    return [{ id, entry, match, reading, relatedForm }]
+  })
+  const hasReading = candidates.some(({ reading }) => reading)
+  const hasForm = candidates.some(({ relatedForm }) => relatedForm)
+  const cards = candidates.map(
+    ({ id, entry, match, reading, relatedForm }) => ({
+      direct:
+        Boolean(reading) ||
+        (!hasReading && relatedForm) ||
+        (!hasReading && !hasForm && match?.kind === 'lemma'),
+      card: (
+        <Entry
+          key={id}
+          entry={entry}
+          match={match}
+          reading={reading}
+          relatedForm={relatedForm}
+        />
+      ),
+    }),
+  )
+  const primary = cards.filter(({ direct }) => direct)
+  const related = cards.filter(({ direct }) => !direct)
   const unknownMorphology =
     result?.unknown ?? word.grammar?.status !== 'available'
   const hasUnavailableEntries = result !== null && !hasAllEntries(result)
+
+  function loadAndReveal(trigger: HTMLButtonElement) {
+    setExpanded(true)
+    void load(trigger)
+  }
 
   return (
     <div className="my-5 text-base leading-relaxed wrap-anywhere">
@@ -161,18 +259,35 @@ function DictionaryPanel({
           <p role="status">More than one Lane entry may match.</p>
         )}
 
-        {entries?.map(
-          (item) =>
-            item.entry && (
-              <Entry key={item.id} entry={item.entry} match={item.match} />
-            ),
+        {status === 'ready' && result && (
+          <DictionaryReview
+            word={word}
+            dictionary="lane"
+            articles={result.items.map(({ id }) => id)}
+            status={getReviewStatus(result)}
+          />
+        )}
+
+        {(primary.length ? primary : cards).map(({ card }) => card)}
+
+        {primary.length > 0 && related.length > 0 && (
+          <details
+            open={expanded}
+            onToggle={(event) => setExpanded(event.currentTarget.open)}
+          >
+            <summary className="cursor-pointer py-3 font-semibold">
+              Related entries ({related.length})
+            </summary>
+
+            {related.map(({ card }) => card)}
+          </details>
         )}
 
         {result?.more && status !== 'failed' && (
           <Button
             variant="outline"
             aria-disabled={status === 'loading'}
-            onClick={(event) => void load(event.currentTarget)}
+            onClick={(event) => loadAndReveal(event.currentTarget)}
           >
             Load more Lane entries
           </Button>
@@ -191,7 +306,7 @@ function DictionaryPanel({
             size="compact"
             variant="ghost"
             aria-disabled={status === 'loading'}
-            onClick={(event) => void load(event.currentTarget)}
+            onClick={(event) => loadAndReveal(event.currentTarget)}
           >
             Retry dictionary
           </Button>

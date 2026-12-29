@@ -16,6 +16,75 @@ import {
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
+it('keeps a conflicting vocalisation behind the matching Lane lemma', async () => {
+  const details = buildDictionaries()
+  const other = buildLaneEntry('n20832', { headword: 'اَسْمٌ' })
+  const lane = {
+    ...details.lane,
+    match: { kind: 'lemma', key: 'ٱسْم' },
+    total: 2,
+    items: [other, buildLaneEntry()],
+  }
+
+  server.use(
+    http.get(occurrence, () => HttpResponse.json({ ...details, lane })),
+  )
+  const { user, word } = await renderWords({ verseWords: [buildWord()] })
+
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Lane’s' }))
+
+  expect(await screen.findByText('Entry n20831')).toBeVisible()
+  expect(screen.getByText('Entry n20832')).not.toBeVisible()
+
+  await user.click(screen.getByText('Related entries (1)'))
+
+  expect(screen.getByText('Entry n20832')).toBeVisible()
+})
+
+it('previews the passage containing والاسم from the fetched lemma before expanding the whole article', async () => {
+  server.use(http.get(occurrence, () => HttpResponse.json(buildDictionaries())))
+  const { user, word } = await renderWords({ verseWords: [buildWord()] })
+
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
+
+  expect(await screen.findByText('Mention in the article')).toBeVisible()
+  expect(screen.getByText('والاسم')).toBeVisible()
+  expect(screen.getByText(/ما يعرف به ذات الشيء/)).toBeVisible()
+
+  await user.click(
+    screen.getByRole('button', { name: 'Read full Arabic entry' }),
+  )
+
+  expect(screen.getByText(/^سما : سماء/)).toBeVisible()
+  expect(screen.getByText(/والاسم ما يعرف به ذات الشيء/)).toBeVisible()
+})
+
+it('shows the matching Lane reading from the fetched grammar and collapses other root entries', async () => {
+  const details = buildDictionaries()
+  const other = buildLaneEntry('n20832', { headword: 'سُمُوٌّ' })
+  const lane = { ...details.lane, total: 2, items: [other, buildLaneEntry()] }
+  server.use(
+    http.get(occurrence, () => HttpResponse.json({ ...details, lane })),
+  )
+
+  const { user, word } = await renderWords({ verseWords: [buildWord()] })
+
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Lane’s' }))
+
+  expect(await screen.findByText(/Reading match/)).toHaveTextContent(
+    'Reading match · ٱسْم',
+  )
+  expect(screen.getByText('Sense 2')).toBeVisible()
+  expect(screen.getByText('Entry n20832')).not.toBeVisible()
+
+  await user.click(screen.getByText('Related entries (1)'))
+
+  expect(screen.getByText('Entry n20832')).toBeVisible()
+})
+
 it('cancels the previous word lookup and keeps the next word visible when a late reply arrives', async () => {
   const pending = Promise.withResolvers<Response>()
   const requested = Promise.withResolvers<AbortSignal>()
@@ -42,7 +111,7 @@ it('cancels the previous word lookup and keeps the next word visible when a late
   })
 
   await user.click(word)
-  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  await user.click(screen.getByRole('tab', { name: 'Lane’s' }))
   const signal = await requested.promise
 
   await user.click(screen.getByRole('button', { name: 'Next word' }))
@@ -78,7 +147,7 @@ it('reports unavailable morphology in both dictionary tabs', async () => {
 
   await user.click(word)
 
-  for (const name of ['Dictionary', 'Mufradāt']) {
+  for (const name of ['Lane’s', 'Mufradāt']) {
     await user.click(screen.getByRole('tab', { name }))
 
     expect(
@@ -216,7 +285,7 @@ it.each([
     })
 
     await user.click(word)
-    await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+    await user.click(screen.getByRole('tab', { name: 'Lane’s' }))
     await user.click(
       await screen.findByRole('button', { name: 'Load more Lane entries' }),
     )
@@ -264,7 +333,7 @@ it('keeps a readable Lane article during a partial failure and restores the miss
   })
 
   await user.click(word)
-  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  await user.click(screen.getByRole('tab', { name: 'Lane’s' }))
   expect(await screen.findByText('Entry n20831')).toBeVisible()
   expect(
     screen.getByText('Entry n20832 is temporarily unavailable.'),
@@ -307,7 +376,7 @@ it('shows grammar, Lane and Mufradāt from one request on word selection', async
   expect(await screen.findByText('Genitive')).toBeVisible()
   expect(requests).toEqual(['include=grammar%2Clane%2Cmufradat'])
 
-  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  await user.click(screen.getByRole('tab', { name: 'Lane’s' }))
   expect(await screen.findByText('Entry n20831')).toBeVisible()
 
   await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
@@ -342,7 +411,7 @@ it('retries only the failed Mufradāt source and keeps Lane available', async ()
   })
 
   await user.click(word)
-  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  await user.click(screen.getByRole('tab', { name: 'Lane’s' }))
   await screen.findByText('Entry n20831')
   await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
   expect(
@@ -352,7 +421,7 @@ it('retries only the failed Mufradāt source and keeps Lane available', async ()
   await user.click(screen.getByRole('button', { name: 'Retry Mufradāt' }))
   expect(await screen.findByRole('article', { name: 'سما' })).toBeVisible()
 
-  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  await user.click(screen.getByRole('tab', { name: 'Lane’s' }))
   expect(await screen.findByText('Entry n20831')).toBeVisible()
   expect(requests).toEqual(['grammar,lane,mufradat', 'mufradat'])
 })
@@ -402,7 +471,7 @@ it('flags multiple Lane matches and adds entries in source order across pages an
   })
 
   await user.click(word)
-  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  await user.click(screen.getByRole('tab', { name: 'Lane’s' }))
   await screen.findByText('Entry n20831')
 
   expect(screen.getByText('More than one Lane entry may match.')).toBeVisible()

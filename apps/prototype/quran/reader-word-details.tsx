@@ -98,11 +98,11 @@ export function ReaderWordDetails({
         >
           <TabsTrigger value="grammar">Grammar</TabsTrigger>
 
-          <TabsTrigger value="dictionary">Dictionary</TabsTrigger>
+          <TabsTrigger value="hans-wehr">Hans Wehr</TabsTrigger>
+
+          <TabsTrigger value="dictionary">Lane’s</TabsTrigger>
 
           <TabsTrigger value="mufradat">Mufradāt</TabsTrigger>
-
-          <TabsTrigger value="hans-wehr">Hans Wehr</TabsTrigger>
         </TabsList>
 
         <WordStudyTab
@@ -118,7 +118,7 @@ export function ReaderWordDetails({
           value="mufradat"
           meaning={word.meaning}
         >
-          <WordMufradat word={word} reader={dictionaries.mufradat} />
+          <WordMufradat word={analysisWord} reader={dictionaries.mufradat} />
         </WordStudyTab>
 
         <WordStudyTab
@@ -126,7 +126,7 @@ export function ReaderWordDetails({
           value="dictionary"
           meaning={word.meaning}
         >
-          <WordDictionary word={word} reader={dictionaries.lane} />
+          <WordDictionary word={analysisWord} reader={dictionaries.lane} />
         </WordStudyTab>
 
         <WordStudyTab
@@ -134,7 +134,7 @@ export function ReaderWordDetails({
           value="hans-wehr"
           meaning={word.meaning}
         >
-          <WordHansWehr grammar={analysisWord.grammar} />
+          <WordHansWehr key={selectedOccurrence} word={analysisWord} />
         </WordStudyTab>
       </TabsRoot>
 

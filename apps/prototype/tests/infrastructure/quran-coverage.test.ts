@@ -161,7 +161,7 @@ itWithCoverage(
         root: 'اله',
         total: 2851,
         lane: { status: 'temporarily_unavailable' },
-        mufradat: { status: 'missing' },
+        mufradat: { status: 'indexed', count: 1, basis: 'root' },
       })
       expect(word.status).toBe(200)
       const result = await word.json()

@@ -35,7 +35,7 @@ test('fits the word tabs in one row at 320px and keeps the summary visible while
     .getByRole('tab', { name: 'Grammar' })
     .boundingBox()
 
-  for (const name of ['Grammar', 'Dictionary', 'Mufradāt', 'Hans Wehr']) {
+  for (const name of ['Grammar', 'Hans Wehr', 'Lane’s', 'Mufradāt']) {
     const tab = dialog.getByRole('tab', { name })
 
     expect((await tab.boundingBox())?.y).toBe(grammar?.y)

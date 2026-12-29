@@ -250,11 +250,11 @@ it('keeps the selected tab open when Next moves to the following āyah', async (
   const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name: 'بِسْمِ · 1:1:1' }))
   const dialog = within(screen.getByRole('dialog'))
-  await user.click(dialog.getByRole('tab', { name: 'Dictionary' }))
+  await user.click(dialog.getByRole('tab', { name: 'Lane’s' }))
   await user.click(dialog.getByRole('button', { name: 'Next word' }))
 
   expect(
-    dialog.getByRole('tab', { name: 'Dictionary', selected: true }),
+    dialog.getByRole('tab', { name: 'Lane’s', selected: true }),
   ).toBeVisible()
   expect(dialog.getByText('Al-Fātiḥah · Verse 2')).toBeVisible()
   expect(dialog.getByText('Following word')).toBeVisible()
