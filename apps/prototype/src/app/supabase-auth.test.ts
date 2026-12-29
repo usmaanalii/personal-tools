@@ -29,6 +29,290 @@ afterEach(() => {
   vi.restoreAllMocks()
   window.history.replaceState({}, '', '/')
   localStorage.clear()
+  sessionStorage.clear()
+})
+
+const previewOrigin =
+  'https://personal-tools-preview-git-test-usyyys-projects.vercel.app'
+const previewConfig = {
+  supabaseUrl: 'https://bponobzvbmaxxawybiac.supabase.co',
+  supabasePublishableKey: 'fixture-key',
+  redirectTo: `${previewOrigin}${import.meta.env.BASE_URL}quran-translation-grammar/`,
+}
+const previewProbe = `${previewConfig.supabaseUrl}/functions/v1/quran-reader/v3/chapters`
+const previewPage = new URL(
+  `${import.meta.env.BASE_URL}mushaf-reader/?page=19`,
+  previewOrigin,
+)
+
+it('requests Google without prompting on a registered QA preview using the branch callback and PKCE', async () => {
+  server.use(
+    http.options(previewProbe, () => new HttpResponse(null, { status: 204 })),
+  )
+
+  const navigate = vi.fn<(url: string) => void>()
+  const auth = createSupabaseAuth({ ...previewConfig, navigate })
+
+  const started = await auth.tryPreviewSignIn(previewPage)
+
+  expect(started).toBe(true)
+  const [href] = navigate.mock.calls[0] ?? []
+  if (!href) throw new Error('Missing preview redirect')
+  const url = new URL(href)
+
+  expect(url.origin + url.pathname).toBe(
+    `${previewConfig.supabaseUrl}/auth/v1/authorize`,
+  )
+  expect(url.searchParams.get('prompt')).toBe('none')
+  expect(url.searchParams.get('provider')).toBe('google')
+  expect(url.searchParams.get('redirect_to')).toBe(previewConfig.redirectTo)
+  expect(url.searchParams.get('code_challenge_method')).toBe('s256')
+})
+
+it('skips automatic sign-in outside the QA backend and exact branch origin without probing', async () => {
+  const probe = vi.fn()
+  server.use(
+    http.options('*', () => {
+      probe()
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+
+  const navigate = vi.fn()
+  for (const [supabaseUrl, origin] of [
+    [config.supabaseUrl, previewOrigin],
+    [previewConfig.supabaseUrl, 'https://usmaanalii.github.io'],
+    [
+      previewConfig.supabaseUrl,
+      'https://personal-tools-preview-test-usyyys-projects.vercel.app',
+    ],
+    [previewConfig.supabaseUrl, previewOrigin + '.example.com'],
+    [previewConfig.supabaseUrl, 'http://localhost:5173'],
+  ] as const) {
+    const location = new URL(previewPage.pathname, origin)
+    const auth = createSupabaseAuth({
+      ...previewConfig,
+      supabaseUrl,
+      navigate,
+      redirectTo: new URL(new URL(previewConfig.redirectTo).pathname, origin)
+        .href,
+    })
+
+    expect(await auth.tryPreviewSignIn(location)).toBe(false)
+  }
+
+  expect(probe).not.toHaveBeenCalled()
+  expect(navigate).not.toHaveBeenCalled()
+})
+
+it('refuses a callback on a different branch or path', async () => {
+  server.use(
+    http.options(previewProbe, () => new HttpResponse(null, { status: 204 })),
+  )
+
+  const navigate = vi.fn()
+  for (const redirectTo of [
+    previewConfig.redirectTo.replace('git-test-', 'git-other-'),
+    previewPage.href,
+  ]) {
+    const auth = createSupabaseAuth({ ...previewConfig, redirectTo, navigate })
+
+    expect(await auth.tryPreviewSignIn(previewPage)).toBe(false)
+  }
+
+  expect(navigate).not.toHaveBeenCalled()
+})
+
+it('keeps manual sign-in available when the preview is denied or the registration check is unreachable', async () => {
+  const navigate = vi.fn<(url: string) => void>()
+  const auth = createSupabaseAuth({ ...previewConfig, navigate })
+
+  for (const response of [
+    new HttpResponse(null, { status: 403 }),
+    HttpResponse.error(),
+  ]) {
+    server.use(http.options(previewProbe, () => response))
+
+    expect(await auth.tryPreviewSignIn(previewPage)).toBe(false)
+  }
+
+  expect(navigate).not.toHaveBeenCalled()
+
+  await auth.signIn()
+
+  expect(navigate).toHaveBeenCalledOnce()
+  expect(navigate.mock.calls[0]?.[0]).not.toContain('prompt=')
+})
+
+it('skips offline, insecure and callback visits without prompting', async () => {
+  server.use(
+    http.options(previewProbe, () => new HttpResponse(null, { status: 204 })),
+  )
+
+  const navigate = vi.fn()
+  const auth = createSupabaseAuth({ ...previewConfig, navigate })
+  const callback = createSupabaseAuth({
+    ...previewConfig,
+    navigate,
+    incoming: { kind: 'error', result: 'cancelled' },
+  })
+
+  vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValueOnce(false)
+  expect(await auth.tryPreviewSignIn(previewPage)).toBe(false)
+  vi.stubGlobal('crypto', {})
+  expect(await auth.tryPreviewSignIn(previewPage)).toBe(false)
+  vi.unstubAllGlobals()
+  expect(await callback.tryPreviewSignIn(previewPage)).toBe(false)
+  expect(navigate).not.toHaveBeenCalled()
+})
+
+it('leaves an existing session alone and stays signed out after explicit sign-out', async () => {
+  server.use(
+    http.options(previewProbe, () => new HttpResponse(null, { status: 204 })),
+    http.post(`${previewConfig.supabaseUrl}/auth/v1/token`, () =>
+      tokenResponse(),
+    ),
+    http.post(
+      `${previewConfig.supabaseUrl}/auth/v1/logout`,
+      () => new HttpResponse(null, { status: 204 }),
+    ),
+  )
+
+  const outbound = createSupabaseAuth({ ...previewConfig, navigate: () => {} })
+  await outbound.signIn()
+  const returning = createSupabaseAuth({
+    ...previewConfig,
+    incoming: { kind: 'code', code: 'fixture' },
+  })
+  expect(await returning.callback).toBe('complete')
+  const navigate = vi.fn()
+  const auth = createSupabaseAuth({ ...previewConfig, navigate })
+
+  expect(await auth.tryPreviewSignIn(previewPage)).toBe(false)
+  await auth.signOut()
+  expect(await auth.tryPreviewSignIn(previewPage)).toBe(false)
+  expect(navigate).not.toHaveBeenCalled()
+})
+
+it('starts at most one automatic attempt across visits on the same branch', async () => {
+  server.use(
+    http.options(previewProbe, () => new HttpResponse(null, { status: 204 })),
+  )
+
+  const navigate = vi.fn()
+  const options = { ...previewConfig, navigate }
+
+  expect(await createSupabaseAuth(options).tryPreviewSignIn(previewPage)).toBe(
+    true,
+  )
+  expect(await createSupabaseAuth(options).tryPreviewSignIn(previewPage)).toBe(
+    false,
+  )
+  expect(navigate).toHaveBeenCalledOnce()
+})
+
+it('returns a guest to the original page after Google declines silent sign-in without forwarding private parameters', async () => {
+  server.use(
+    http.options(previewProbe, () => new HttpResponse(null, { status: 204 })),
+  )
+
+  const navigate = vi.fn()
+  const options = { ...previewConfig, navigate }
+  const first = createSupabaseAuth(options)
+  await first.tryPreviewSignIn(
+    new URL(previewPage.href + '&source=private&next=https://other.example'),
+  )
+  const returning = createSupabaseAuth({
+    ...options,
+    incoming: { kind: 'error', result: 'failed' },
+  })
+
+  const redirected = await returning.tryPreviewSignIn(
+    new URL(options.redirectTo),
+  )
+
+  expect(redirected).toBe(true)
+  expect(navigate).toHaveBeenLastCalledWith(previewPage.pathname + '?page=19')
+  expect(await returning.tryPreviewSignIn(new URL(options.redirectTo))).toBe(
+    false,
+  )
+})
+
+it('keeps explicit sign-in and unsupported paths manual', async () => {
+  server.use(
+    http.options(previewProbe, () => new HttpResponse(null, { status: 204 })),
+  )
+
+  const navigate = vi.fn()
+  const auth = createSupabaseAuth({ ...previewConfig, navigate })
+
+  for (const path of ['unknown/', 'sign-in/']) {
+    const location = new URL(import.meta.env.BASE_URL + path, previewOrigin)
+    expect(await auth.tryPreviewSignIn(location)).toBe(false)
+  }
+
+  expect(navigate).not.toHaveBeenCalled()
+})
+
+it('continues as a guest if preview storage is unavailable', async () => {
+  const navigate = vi.fn()
+  const auth = createSupabaseAuth({ ...previewConfig, navigate })
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    throw new DOMException('Storage unavailable')
+  })
+
+  expect(await auth.tryPreviewSignIn(previewPage)).toBe(false)
+  expect(navigate).not.toHaveBeenCalled()
+})
+
+it('does not replace an explicit sign-in started on the sign-in page with an automatic attempt', async () => {
+  server.use(
+    http.options(previewProbe, () => new HttpResponse(null, { status: 204 })),
+  )
+
+  const navigate = vi.fn()
+  const options = { ...previewConfig, navigate }
+  const manual = createSupabaseAuth(options)
+  await manual.tryPreviewSignIn(
+    new URL(import.meta.env.BASE_URL + 'sign-in/', previewOrigin),
+  )
+  await manual.signIn()
+
+  const started =
+    await createSupabaseAuth(options).tryPreviewSignIn(previewPage)
+
+  expect(started).toBe(false)
+  expect(navigate).toHaveBeenCalledOnce()
+})
+
+it('restores the signed-in page after the automatic code exchange', async () => {
+  server.use(
+    http.options(previewProbe, () => new HttpResponse(null, { status: 204 })),
+    http.post(`${previewConfig.supabaseUrl}/auth/v1/token`, () =>
+      tokenResponse(),
+    ),
+  )
+
+  const navigate = vi.fn()
+  const options = { ...previewConfig, navigate }
+  await createSupabaseAuth(options).tryPreviewSignIn(previewPage)
+  const returning = createSupabaseAuth({
+    ...options,
+    incoming: { kind: 'code', code: 'qa-code' },
+  })
+
+  const redirected = await returning.tryPreviewSignIn(
+    new URL(options.redirectTo),
+  )
+
+  expect(redirected).toBe(true)
+  expect(navigate).toHaveBeenLastCalledWith(
+    previewPage.pathname + previewPage.search,
+  )
+  expect(await returning.callback).toBe('complete')
+  expect(await returning.getAccountAccessToken(accountId)).toBe(
+    'access-fixture',
+  )
 })
 
 it('rejects offline sign-in before redirecting the reader', async () => {
