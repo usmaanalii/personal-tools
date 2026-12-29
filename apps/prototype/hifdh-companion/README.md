@@ -16,15 +16,15 @@ The default Mushaf is QUL 1405H. If you have a saved edition, Companion uses you
 
 ## Recite hands-free
 
-1. Tap **5s** to change the delay from 1 to 60 seconds or turn automatic hints off. Tap **Done**. The setting lasts until you reload.
+1. Tap the delay (initially **5s**) or **Off** to set a delay of 1 to 60 seconds. This browser remembers the delay and both **Automatic hints** and **Practise after hints** switches across sessions, including offline. If storage is unavailable, changes last for the current session. Tap **Done**.
 2. Tap **Start reciting** and allow microphone access. Both bars disappear. Tap anywhere on the page to show them and tap again to hide them. The printed words stay in place.
-3. Recite the first two aayaat of Al-Ikhlas, then start again at the first. When Tilawa recognises the earlier position, the underline moves back and later words disappear.
+3. Repeat a phrase within the current aayah. When Tilawa recognises it, the underline moves back and later words in that aayah disappear. Once you reach the next aayah, repeating an earlier one leaves completed aayaat visible.
 4. Skip from the first aayah to the third. The page should hold at the gap. Return to the missing words, or pause for the configured delay to see one word. Each further quiet interval reveals one more word. Background noise can delay hints.
 5. Tap the page and choose **Hint** for immediate help, even with automatic hints off. Opening the delay settings pauses the timer. Returning from a hidden tab starts a fresh interval.
 
 <img src="screenshots/settings.png" width="250" alt="Delay controls and automatic hints switch">
 <img src="screenshots/following.png" width="250" alt="Full-page recitation with the controls hidden">
-<img src="screenshots/rewound.png" width="250" alt="Returning to the first aayah conceals later words">
+<img src="screenshots/rewound.png" width="250" alt="The first two aayaat remain visible after repeating the first">
 <img src="screenshots/skip.png" width="250" alt="The page holds at the end of aayah 1 after skipping aayah 2">
 <img src="screenshots/hint.png" width="250" alt="The first word of aayah 2 appears after silence, with the controls open">
 
@@ -32,7 +32,7 @@ The default Mushaf is QUL 1405H. If you have a saved edition, Companion uses you
 
 For a shorter session, leave **Practise after hints** off (the default). You can still tap the page after a hint and choose **Practise**, or save practice for review.
 
-For hands-free practice, tap **5s** (or **Off**), turn on **Practise after hints** and tap **Done**. This choice lasts until you reload. You can turn it off mid-session to cancel an upcoming exercise.
+For hands-free practice, tap the delay (or **Off**), turn on **Practise after hints** and tap **Done**. You can turn it off mid-session to cancel an upcoming exercise.
 
 1. After a timed hint or a tap on **Hint**, finish reciting the aayah. Practice opens when Tilawa recognises the final word. Your place on the page and automatic hints pause. Aayaat you recite without hints continue uninterrupted.
 2. Read the whole aayah aloud. The green underline follows your voice. The words you needed appear in amber. When Tilawa recognises the end, wait for **2 of 3**.
@@ -48,11 +48,12 @@ If tracking loses your place, use **Show aayah** to check the text or **Next rep
 
 ## Review assisted words
 
-1. Tap the page if the controls are hidden, then tap **Finish** to stop the microphone. Each aayah shows the words you revealed automatically or manually. Revealing the same word twice counts once.
-2. Tap **Practise** beside any assisted aayah. Allow microphone access if prompted. Recite all three repetitions to return automatically or tap **Back to review** to leave early. The microphone stops and your original highlights remain.
-3. Tap **Recite again** to start the same passage from a blank page, or **Done** to choose another passage. Both clear the review.
+1. Tap the page to show the controls, then **Finish** to stop the microphone. The Mushaf opens at the first page where you used a hint. Amber underlines and shading mark the words you revealed automatically or manually. Each word counts once.
+2. If several pages have marks, swipe right for the next marked page or left for the previous one. You can also use the arrows. Pages without hints are skipped.
+3. Tap a highlighted word to practise the whole aayah. Allow microphone access if prompted. Complete all three repetitions or tap **Back to review** to leave early. The microphone stops and you return to the same page with the marks intact.
+4. Tap **Recite again** to start the same passage from a blank page, or **Done** to choose another passage. Both clear the review and keep your settings.
 
-<img src="screenshots/review.png" width="250" alt="Aayah 2 with one highlighted word and the Practise button">
+<img src="screenshots/review.png" width="250" alt="Page 604 with the first words of Al-Ikhlas 1 and 2 highlighted for practice">
 <img src="screenshots/review-practice.png" width="250" alt="Voice tracking while practising an aayah from review">
 
 The Companion processes audio on this device and keeps no recordings or review history. [Tilawa Lab](../tilawa-lab/README.md) remains available under Technology investigations for recording, playback and experimental checks.

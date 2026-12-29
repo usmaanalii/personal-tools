@@ -6,6 +6,46 @@ import {
   DialogClose,
   Icon,
 } from '@scratch-pages/ui'
+import { useState } from 'react'
+import { z } from 'zod'
+
+const storageKey = 'hifdh-companion:hints'
+const minimumDelay = 1
+const maximumDelay = 60
+const preferences = z.object({
+  seconds: z.number().int().min(minimumDelay).max(maximumDelay),
+  enabled: z.boolean(),
+  autoPractice: z.boolean(),
+})
+
+function getPreferences() {
+  const defaults = { seconds: 5, enabled: true, autoPractice: false }
+
+  try {
+    const saved = localStorage.getItem(storageKey)
+
+    return saved ? preferences.parse(JSON.parse(saved)) : defaults
+  } catch {
+    return defaults
+  }
+}
+
+export function useHintPreferences() {
+  const [settings, setSettings] = useState(getPreferences)
+
+  function changePreferences(change: Partial<z.infer<typeof preferences>>) {
+    const next = { ...settings, ...change }
+    setSettings(next)
+
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next))
+    } catch {
+      // Keep the current session usable when Safari blocks storage.
+    }
+  }
+
+  return { ...settings, changePreferences }
+}
 
 function Setting({
   label,
@@ -84,7 +124,7 @@ export function Delay({
         <div className="flex items-center justify-between gap-2 rounded-xl border border-ui-border p-3 [&_button:disabled]:opacity-40">
           <button
             type="button"
-            disabled={!enabled || seconds <= 1}
+            disabled={!enabled || seconds <= minimumDelay}
             aria-label="Decrease delay"
             onClick={() => change(seconds - 1)}
             className="w-12 border border-ui-border bg-transparent text-2xl text-green-900"
@@ -101,7 +141,7 @@ export function Delay({
 
           <button
             type="button"
-            disabled={!enabled || seconds >= 60}
+            disabled={!enabled || seconds >= maximumDelay}
             aria-label="Increase delay"
             onClick={() => change(seconds + 1)}
             className="w-12 border border-ui-border bg-transparent text-2xl text-green-900"

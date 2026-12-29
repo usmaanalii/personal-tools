@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
-test('reopens Hifdh Companion offline after visiting Tilawa Lab', async ({
+test('reopens Hifdh Companion with both QUL heading fonts offline after visiting Tilawa Lab', async ({
   page,
   context,
 }) => {
@@ -25,6 +25,16 @@ test('reopens Hifdh Companion offline after visiting Tilawa Lab', async ({
     page.getByRole('heading', { name: 'Hifdh Companion' }),
   ).toBeVisible()
   await expect(prepare).toBeEnabled()
+  const fonts = await page.evaluate(async () => {
+    const loaded = await Promise.all([
+      document.fonts.load('24px QulTitleV1'),
+      document.fonts.load('24px QulTitleV2'),
+    ])
+
+    return loaded.flat().map((font) => font.family)
+  })
+
+  expect(fonts).toEqual(['QulTitleV1', 'QulTitleV2'])
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

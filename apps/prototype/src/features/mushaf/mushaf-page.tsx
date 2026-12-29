@@ -53,6 +53,9 @@ export type MushafAyahActivation = Omit<MushafWordActivation, 'ref'> & {
 }
 
 export type MushafPageProps = {
+  readonly renderHighlightedWord?:
+    | ((ref: WordReference, text: string, content: ReactNode) => ReactNode)
+    | undefined
   readonly renderAdaptiveWord?:
     | ((ref: WordReference, text: string) => ReactNode)
     | undefined
@@ -108,6 +111,7 @@ function getWordStep(key: string) {
 }
 
 export function MushafPage({
+  renderHighlightedWord,
   renderAdaptiveWord,
   reading,
   number,
@@ -171,6 +175,7 @@ export function MushafPage({
       ) : null}
 
       <PageContent
+        renderHighlightedWord={renderHighlightedWord}
         renderAdaptiveWord={renderAdaptiveWord}
         reading={reading}
         key={JSON.stringify([selected.id, number])}
@@ -220,6 +225,7 @@ const AdaptiveText = lazy(() =>
 )
 
 function PageContent({
+  renderHighlightedWord,
   renderAdaptiveWord,
   reading,
   number,
@@ -243,6 +249,7 @@ function PageContent({
   MushafPageProps,
   | 'reading'
   | 'renderAdaptiveWord'
+  | 'renderHighlightedWord'
   | 'number'
   | 'highlightedWords'
   | 'highlightedAyah'
@@ -443,6 +450,7 @@ function PageContent({
                 data-centered={line.centered}
               >
                 <MushafLineContent
+                  renderHighlightedWord={renderHighlightedWord}
                   edition={source.edition}
                   line={line}
                   highlightedWords={highlightedWords}
@@ -609,6 +617,7 @@ function AayahMarker({
 function MushafLineContent({
   edition,
   line,
+  renderHighlightedWord,
   highlightedWords,
   highlightedAyah,
   concealedWords,
@@ -625,6 +634,7 @@ function MushafLineContent({
   onWordElement,
 }: {
   readonly line: MushafLine
+  readonly renderHighlightedWord: MushafPageProps['renderHighlightedWord']
   readonly edition: MushafSource['edition']
   readonly highlightedWords: readonly WordReference[] | undefined
   readonly highlightedAyah: string | undefined
@@ -748,6 +758,14 @@ function MushafLineContent({
           data-hint={recall.hint === ref || undefined}
         >
           {content}
+        </span>
+      )
+    }
+
+    if (highlighted && !concealed && renderHighlightedWord) {
+      return (
+        <span key={ref} className={wordClassName}>
+          {renderHighlightedWord(ref, text, content)}
         </span>
       )
     }

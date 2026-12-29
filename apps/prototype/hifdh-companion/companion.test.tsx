@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { it, expect, vi, onTestFinished } from 'vitest'
 import { http, HttpResponse } from 'msw'
@@ -10,6 +17,7 @@ import {
 import { readFileSync } from 'node:fs'
 import type { MicrophoneOptions, PositionEvent } from '@tilawa/core'
 import Companion from './companion'
+import { SessionReview } from './review'
 
 it('selects pages 121 to 122 for assisted recitation', async () => {
   const user = userEvent.setup()
@@ -71,6 +79,29 @@ vi.mock('@tilawa/core/web', () => ({
   }),
 }))
 
+function servePages(...pages: number[]) {
+  mockPageFontAndGetRegistry()
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+
+  for (const page of pages) {
+    server.use(
+      http.get(getQulAssetUrl(`p${page}.json`), () =>
+        HttpResponse.text(
+          readFileSync(`public/qul-1405h/p${page}.json`, 'utf8'),
+        ),
+      ),
+      http.get(getQulAssetUrl(`p${page}.woff2`), () =>
+        HttpResponse.arrayBuffer(
+          new Uint8Array(readFileSync(`public/qul-1405h/p${page}.woff2`))
+            .buffer,
+        ),
+      ),
+    )
+  }
+}
+
 async function preparePassage() {
   vi.stubGlobal(
     'AudioContext',
@@ -79,9 +110,9 @@ async function preparePassage() {
       async close() {}
     },
   )
-  mockPageFontAndGetRegistry()
+  servePages(604)
   onTestFinished(() => {
-    vi.unstubAllGlobals()
+    localStorage.clear()
     vi.useRealTimers()
     vi.clearAllMocks()
   })
@@ -90,16 +121,6 @@ async function preparePassage() {
   sdk.listen.mockResolvedValue({})
   const track = { enabled: true }
   sdk.getAudioTracks.mockReturnValue([track])
-  server.use(
-    http.get(getQulAssetUrl('p604.json'), () =>
-      HttpResponse.text(readFileSync('public/qul-1405h/p604.json', 'utf8')),
-    ),
-    http.get(getQulAssetUrl('p604.woff2'), () =>
-      HttpResponse.arrayBuffer(
-        new Uint8Array(readFileSync('public/qul-1405h/p604.woff2')).buffer,
-      ),
-    ),
-  )
 
   const user = userEvent.setup()
   render(<Companion />)
@@ -209,7 +230,7 @@ it('waits for a full quiet interval after repetition and unrecognised speech', a
   expect(screen.getByText('هُوَ')).toBeInTheDocument()
 })
 
-it('conceals later words on returning to an earlier aayah and resumes from that word', async () => {
+it('holds aayah 2 through an earlier match and rewinds within aayah 2', async () => {
   await startReciting()
   hear(1)
   hear(2)
@@ -221,13 +242,13 @@ it('conceals later words on returning to an earlier aayah and resumes from that 
 
   hear(1)
 
-  expect(screen.getByText('قُلۡ')).toBeInTheDocument()
-  expect(screen.queryByText('هُوَ')).not.toBeInTheDocument()
-  expect(screen.queryByText('ٱلصَّمَدُ')).not.toBeInTheDocument()
+  expect(screen.getByText('ٱلصَّمَدُ')).toBeInTheDocument()
 
-  hear(2)
-  expect(screen.getByText('هُوَ')).toBeInTheDocument()
-  expect(screen.queryByText('أَحَدٌ')).not.toBeInTheDocument()
+  hear(1, 2)
+
+  expect(screen.getByText('أَحَدٌ')).toBeInTheDocument()
+  expect(screen.getAllByText('ٱللَّهُ')).toHaveLength(2)
+  expect(screen.queryByText('ٱلصَّمَدُ')).not.toBeInTheDocument()
 })
 
 it('holds a skipped aayah at its first missing word until a manual hint or a confirmed return', async () => {
@@ -390,6 +411,28 @@ it('stays on the page for an unassisted aayah and cancels pending practice when 
   expect(screen.getByRole('button', { name: 'Practise aayah 2' })).toBeVisible()
 })
 
+it('restores the delay and both hint switches when Companion reopens', async () => {
+  await preparePassage()
+  click('Automatic hints, 5s')
+  click('Increase delay')
+  fireEvent.click(screen.getByRole('switch', { name: 'Automatic hints' }))
+  fireEvent.click(screen.getByRole('switch', { name: 'Practise after hints' }))
+  click('Done')
+
+  cleanup()
+  vi.useRealTimers()
+  await preparePassage()
+  click('Automatic hints, Off')
+
+  expect(screen.getByText('6 seconds')).toBeVisible()
+  expect(
+    screen.getByRole('switch', { name: 'Automatic hints' }),
+  ).not.toBeChecked()
+  expect(
+    screen.getByRole('switch', { name: 'Practise after hints' }),
+  ).toBeChecked()
+})
+
 it('pauses hints while editing and applies the new delay on closing settings', async () => {
   await startReciting()
 
@@ -433,13 +476,13 @@ it('counts the same hinted word once in review when it is requested again after 
 
   hear(1)
   click('Hint')
-  click('Finish')
+  await act(async () => click('Finish'))
 
   expect(screen.getByText('1 word revealed across 1 aayah')).toBeVisible()
   expect(screen.getByRole('mark')).toHaveTextContent('هُوَ')
 })
 
-it('groups timed and manual hints by aayah and marks the assisted words after Finish', async () => {
+it('marks timed and manual hints on the printed review page and opens practice from a marked word', async () => {
   await startReciting()
   advance(5000)
   hear(1)
@@ -449,20 +492,70 @@ it('groups timed and manual hints by aayah and marks the assisted words after Fi
   click('Hint')
   click('Hint')
 
-  click('Finish')
+  await act(async () => click('Finish'))
   advance(10000)
 
   expect(screen.getByRole('heading', { name: 'Session review' })).toBeVisible()
   expect(screen.getByText('3 words revealed across 2 aayaat')).toBeVisible()
-  expect(screen.getByText('1 word')).toBeVisible()
-  expect(screen.getByText('2 words')).toBeVisible()
-  expect(screen.getByRole('heading', { name: 'Aayah 1' })).toBeVisible()
-  expect(screen.getByRole('heading', { name: 'Aayah 2' })).toBeVisible()
-  expect(screen.getAllByRole('mark').map((item) => item.textContent)).toEqual([
-    'قُلْ',
+  const page = within(screen.getByRole('region', { name: 'Page 604' }))
+  expect(page.getByText('هُوَ')).toBeInTheDocument()
+  expect(page.getAllByRole('mark').map((item) => item.textContent)).toEqual([
+    'قُلۡ',
     'ٱللَّهُ',
     'ٱلصَّمَدُ',
   ])
+
+  const word = page.getByRole('button', {
+    name: 'Practise aayah 2, word 2 · ٱلصَّمَدُ',
+  })
+  fireEvent.click(word)
+
+  const dialog = screen.getByRole('dialog', { name: 'Al-Ikhlas · Aayah 2' })
+  expect(within(dialog).getAllByRole('mark')).toHaveLength(2)
+  click('Back to review')
+  expect(page.getAllByRole('mark')).toHaveLength(3)
+})
+
+it('navigates between marked pages in reading order and keeps the page after practice', async () => {
+  const user = userEvent.setup()
+  servePages(602, 604)
+
+  render(<SessionReview number={604} hints={['112:1:1', '106:1:1']} />)
+
+  expect(await screen.findByRole('region', { name: 'Page 602' })).toBeVisible()
+  expect(screen.getByRole('mark')).toHaveTextContent('لِإِيلَٰفِ')
+  await user.click(screen.getByRole('button', { name: 'Next marked page' }))
+  const last = await screen.findByRole('region', { name: 'Page 604' })
+  await user.click(within(last).getByRole('mark'))
+  await user.click(screen.getByRole('button', { name: 'Back to review' }))
+
+  expect(last).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'Next marked page' }),
+  ).toBeDisabled()
+  await user.click(screen.getByRole('button', { name: 'Previous marked page' }))
+  expect(await screen.findByRole('region', { name: 'Page 602' })).toBeVisible()
+})
+
+it('swipes right to the next marked page and left to the previous one', async () => {
+  servePages(602, 604)
+  render(<SessionReview number={604} hints={['106:1:1', '112:1:1']} />)
+  const first = await screen.findByRole('region', { name: 'Page 602' })
+
+  fireEvent.touchStart(first, { touches: [{ clientX: 50, clientY: 50 }] })
+  fireEvent.touchEnd(first, {
+    touches: [],
+    changedTouches: [{ clientX: 180, clientY: 50 }],
+  })
+
+  const last = await screen.findByRole('region', { name: 'Page 604' })
+  fireEvent.touchStart(last, { touches: [{ clientX: 180, clientY: 50 }] })
+  fireEvent.touchEnd(last, {
+    touches: [],
+    changedTouches: [{ clientX: 50, clientY: 50 }],
+  })
+
+  expect(await screen.findByRole('region', { name: 'Page 602' })).toBeVisible()
 })
 
 it('resumes the original hint timer after three spoken repetitions of the latest assisted aayah', async () => {
@@ -502,9 +595,9 @@ it('resumes the original hint timer after three spoken repetitions of the latest
   advance(4999)
   expect(screen.queryByText('ٱلصَّمَدُ')).not.toBeInTheDocument()
   advance(1)
-  click('Finish')
+  await act(async () => click('Finish'))
   expect(screen.getAllByRole('mark').map((item) => item.textContent)).toEqual([
-    'قُلْ',
+    'قُلۡ',
     'ٱللَّهُ',
     'ٱلصَّمَدُ',
   ])
@@ -513,10 +606,10 @@ it('resumes the original hint timer after three spoken repetitions of the latest
 it('follows all three repetitions by voice and returns to the same review with the microphone released', async () => {
   await startReciting()
   click('Hint')
-  click('Finish')
+  await act(async () => click('Finish'))
   sdk.release.mockClear()
 
-  click('Practise aayah 1')
+  click('Practise aayah 1, word 1 · قُلۡ')
   const exercise = within(screen.getByRole('dialog'))
   hear(1)
   expect(exercise.getByRole('mark')).toHaveAttribute('aria-current', 'true')
@@ -568,10 +661,10 @@ it('scrolls the active practice word into view as the reciter moves through the 
 it('offers manual repetition when the review microphone fails and ignores late position events', async () => {
   await startReciting()
   click('Hint')
-  click('Finish')
+  await act(async () => click('Finish'))
   sdk.listen.mockRejectedValueOnce(new Error('Microphone unavailable'))
 
-  await act(async () => click('Practise aayah 1'))
+  await act(async () => click('Practise aayah 1, word 1 · قُلۡ'))
 
   expect(screen.getByRole('alert')).toHaveTextContent('Use Next repetition')
   hear(1)
@@ -592,9 +685,9 @@ it('practises the selected review aayah with gaps then from memory and returns t
   hear(3)
   hear(4)
   click('Hint')
-  click('Finish')
+  await act(async () => click('Finish'))
 
-  click('Practise aayah 2')
+  click('Practise aayah 2, word 1 · ٱللَّهُ')
 
   const exercise = within(screen.getByRole('dialog'))
   expect(exercise.getByText('1 of 3 · Read aloud')).toBeVisible()

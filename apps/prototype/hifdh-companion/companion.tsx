@@ -1,7 +1,7 @@
 import type { WordReference } from '../src/features/mushaf/mushaf-source'
 import type { PositionEvent } from '@tilawa/core'
 import { SessionReview } from './review'
-import { Delay } from './delay'
+import { Delay, useHintPreferences } from './delay'
 import { Practice } from './practice'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { prepareMicrophone } from '@tilawa/core/web'
@@ -31,6 +31,10 @@ import { prototypeShellClassName } from '../src/app/prototype-shell'
 const speechThresholdDb = -48
 const minimumConfidence = 0.7
 
+function focusReview(heading: HTMLHeadingElement | null) {
+  heading?.focus()
+}
+
 type ReadingPosition = Progress & { readonly tentative?: number }
 
 function getReadingPosition(
@@ -43,6 +47,13 @@ function getReadingPosition(
   const match = event.observed[0]
 
   if (!next.current || !match || event.hold) return confirmed
+
+  const position = plan.words[previous.through]
+  const aayah = `${match.word.surah}:${match.word.ayah}:`
+
+  if (next.through < previous.through && !position?.startsWith(aayah))
+    return confirmed
+
   if (tentative !== undefined && next.through === tentative + 1) return next
 
   const { start } = match.span
@@ -81,7 +92,8 @@ export default function Companion() {
     source,
     valid,
   } = useSelection(active || !!busy)
-  const [autoPractice, setAutoPractice] = useState(false)
+  const { autoPractice, enabled, seconds, changePreferences } =
+    useHintPreferences()
   const [{ progress, hints, pending }, setSession] = useState<{
     readonly pending?: 'waiting' | 'ready' | undefined
     readonly progress: ReadingPosition
@@ -101,9 +113,7 @@ export default function Companion() {
   const [practising, setPractising] = useState(false)
   const latest = hints.at(-1)
   const verse = latest?.slice(0, latest.lastIndexOf(':'))
-  const [seconds, change] = useState(5)
   const [editing, setEditing] = useState(false)
-  const [enabled, setEnabled] = useState(true)
   const [hidden, setHidden] = useState(document.visibilityState === 'hidden')
 
   useEffect(() => () => stop.current(), [])
@@ -289,7 +299,11 @@ export default function Companion() {
             <h1 className="m-0 flex items-center gap-2 font-ui-heading text-base leading-tight text-green-900">
               <PrototypeLogo name="companion" className="size-9" />
 
-              <span className="max-[24rem]:sr-only">
+              <span
+                className={
+                  phase === 'review' ? 'max-sm:sr-only' : 'max-[24rem]:sr-only'
+                }
+              >
                 Hifdh
                 <br />
                 Companion
@@ -297,11 +311,17 @@ export default function Companion() {
             </h1>
 
             {active ? (
-              <h2 className="m-0 grid min-w-0 justify-items-center text-center font-serif text-lg text-green-950">
-                {title}{' '}
-                <span className="font-ui-body text-sm font-normal">
-                  {label}
-                </span>
+              <h2
+                ref={phase === 'review' ? focusReview : undefined}
+                tabIndex={-1}
+                className="m-0 grid min-w-0 justify-items-center text-center font-serif text-lg text-green-950"
+              >
+                {phase === 'review' ? 'Session review' : title}{' '}
+                {phase !== 'review' && (
+                  <span className="font-ui-body text-sm font-normal">
+                    {label}
+                  </span>
+                )}
               </h2>
             ) : (
               <button
@@ -334,7 +354,15 @@ export default function Companion() {
 
         {error && <p role="alert">{error}</p>}
 
-        {phase === 'review' && <SessionReview hints={hints} engine={engine} />}
+        {phase === 'review' && (
+          <SessionReview
+            hints={hints}
+            engine={engine}
+            number={number}
+            source={source}
+            pageOf={plan.pageOf}
+          />
+        )}
 
         {reading && (
           <ReadingPage
@@ -353,7 +381,7 @@ export default function Companion() {
         {!choosing && (
           <div
             hidden={hideBars}
-            className={`mt-auto gap-3 border-t border-ui-border py-3 not-[[hidden]]:grid ${reading ? 'fixed inset-x-0 bottom-0 z-10 mx-auto max-w-2xl bg-ui-surface px-3 pb-[max(12px,env(safe-area-inset-bottom))]' : ''}`}
+            className={`mt-auto gap-3 border-t border-ui-border py-3 not-[[hidden]]:grid ${phase === 'review' ? 'grid-cols-2' : ''} ${reading ? 'fixed inset-x-0 bottom-0 z-10 mx-auto max-w-2xl bg-ui-surface px-3 pb-[max(12px,env(safe-area-inset-bottom))]' : ''}`}
           >
             {phase === 'review' && (
               <>
@@ -435,16 +463,16 @@ export default function Companion() {
                 <Delay
                   autoPractice={autoPractice}
                   togglePractice={() => {
-                    setAutoPractice(!autoPractice)
+                    changePreferences({ autoPractice: !autoPractice })
                     setSession((previous) => ({
                       ...previous,
                       pending: undefined,
                     }))
                   }}
                   enabled={enabled}
-                  toggle={() => setEnabled(!enabled)}
+                  toggle={() => changePreferences({ enabled: !enabled })}
                   seconds={seconds}
-                  change={change}
+                  change={(seconds) => changePreferences({ seconds })}
                   open={editing}
                   setOpen={setEditing}
                 />
