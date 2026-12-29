@@ -12,6 +12,7 @@ import { WordFacts } from './word-facts'
 type WordDialogProps = {
   readonly selected: Pick<MushafWordActivation, 'ref' | 'text'> | null
   readonly meaning: string
+  readonly wordLabel?: ReactNode
   readonly learning?: ReactNode
   readonly learningLookupFailed?: boolean
   readonly learningUnverified?: boolean
@@ -31,6 +32,7 @@ type WordDialogProps = {
 export function WordDialog({
   selected,
   meaning,
+  wordLabel,
   learning,
   learningLookupFailed,
   learningUnverified,
@@ -52,7 +54,7 @@ export function WordDialog({
   const previousButton = useRef<HTMLButtonElement | null>(null)
   const nextButton = useRef<HTMLButtonElement | null>(null)
   const dialogHeading = useRef<HTMLHeadingElement>(null)
-  const learningActions = useRef<HTMLDivElement>(null)
+  const learningActions = useRef<HTMLFieldSetElement>(null)
   const retryKnownWordsButton = useRef<HTMLButtonElement>(null)
   const focusedLearningControl = useRef<HTMLButtonElement>(null)
   const pendingMove = useRef<{
@@ -139,21 +141,32 @@ export function WordDialog({
             : null
       }}
     >
-      <header className="flex shrink-0 items-center justify-between gap-4 pb-2">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 pb-2">
         <h2
           id={titleId}
           ref={dialogHeading}
           tabIndex={-1}
-          className="m-0 text-base font-semibold"
+          className="m-0 mr-auto text-base font-semibold"
         >
           Word meaning
         </h2>
 
-        <IconButton
-          icon="close"
-          label="Close word details"
-          onClick={onDismiss}
-        />
+        <div className="ml-auto flex items-center gap-1">
+          {onFind && (
+            <IconButton
+              icon="search"
+              label="Search Quran"
+              data-word-search=""
+              onClick={onFind}
+            />
+          )}
+
+          <IconButton
+            icon="close"
+            label="Close word details"
+            onClick={onDismiss}
+          />
+        </div>
       </header>
 
       <div className="flex flex-col gap-2 pb-3">
@@ -163,15 +176,17 @@ export function WordDialog({
           selected && (
             <>
               <div className="flex flex-wrap items-end justify-between gap-2">
-                <p className="m-0 rounded-sm bg-[#d9ed9e] px-2 py-1 text-xs font-semibold text-[#152821]">
-                  <span>
-                    Surah {surah}, aayah {aayah}
-                  </span>
+                {wordLabel ?? (
+                  <p className="m-0 rounded-sm bg-[#d9ed9e] px-2 py-1 text-xs font-semibold text-[#152821]">
+                    <span>
+                      Surah {surah}, aayah {aayah}
+                    </span>
 
-                  {' · '}
+                    {' · '}
 
-                  <span>Word {position}</span>
-                </p>
+                    <span>Word {position}</span>
+                  </p>
+                )}
 
                 <p
                   lang="ar"
@@ -202,26 +217,19 @@ export function WordDialog({
                 </Button>
               )}
 
-              <div className="flex flex-wrap items-end gap-2 pt-1">
-                <div ref={learningActions} className="empty:hidden">
-                  {learning}
+              <fieldset
+                ref={learningActions}
+                aria-label="Word actions"
+                className="m-0 flex min-w-0 flex-wrap items-start gap-2 border-0 p-0 pt-1 empty:hidden"
+              >
+                {learning}
 
-                  {learningUnverified && (
-                    <p className="m-0 text-sm text-ui-muted">
-                      Word identity cannot be verified.
-                    </p>
-                  )}
-                </div>
-
-                {onFind && (
-                  <IconButton
-                    icon="search"
-                    label="Search Quran"
-                    data-word-search=""
-                    onClick={onFind}
-                  />
+                {learningUnverified && (
+                  <p className="m-0 text-sm text-ui-muted">
+                    Word identity cannot be verified.
+                  </p>
                 )}
-              </div>
+              </fieldset>
 
               <WordFacts
                 key={selected.ref}

@@ -1,4 +1,6 @@
 import { WordLearningControls } from './word-learning-controls'
+import { PracticeLabel, WordPractice } from './review/word-practice'
+import { reviewEnabled } from './review/client'
 import { parseReaderSearch } from './reader-search'
 import { useWordNavigation } from './use-word-navigation'
 import { vocabularyTypeClassName } from './vocabulary-type'
@@ -41,6 +43,7 @@ import { MushafFallback } from './mushaf-fallback'
 import { OccurrenceReturn } from './library/occurrence-return'
 import { vocabularyLibraryPath } from './paths'
 import { ReaderTools } from './reader-tools'
+import { PagePractice } from './review/page-practice'
 
 import { DeferredReaderFind } from './search/deferred-reader-find'
 import { useFindHistory } from './search/use-find-history'
@@ -219,7 +222,9 @@ function ReaderContent({
     findOpen,
     onActivate: () => setControlsOpen(false),
   })
-  const { meaning, hasTranslation, retryMeaning } = useWordMeaning(selected)
+  const [reviewOpen, setReviewOpen] = useState(false)
+  const { meaning, hasTranslation, retryMeaning, loadMeanings } =
+    useWordMeaning(selected)
   const libraryReferrer = useMemo(() => {
     if (!origin || !document.referrer) return undefined
 
@@ -234,7 +239,9 @@ function ReaderContent({
   }, [origin])
   const highlightedWord = selected?.ref ?? start
   const highlightedWords = highlightedWord ? [highlightedWord] : undefined
+  const includePractice = reviewEnabled && edition !== 'foundation-1441h'
   const learning = useVocabularyLearning({
+    includePractice,
     client: learningClient,
     accountId,
     layout,
@@ -275,6 +282,7 @@ function ReaderContent({
     <ReaderTools
       reading={reading}
       page={page}
+      onReview={includePractice ? () => setReviewOpen(true) : undefined}
       panelRef={controls}
       onClose={closeControls}
       readButton={controlsReadButton}
@@ -336,9 +344,18 @@ function ReaderContent({
       }}
     />
   )
+  const practice =
+    includePractice && !learning.lookupFailed && !learning.selectedUnverified
+      ? learning.practice
+      : undefined
   const wordDetails = !controlsOpen && !findOpen && selected && (
     <WordDialog
       selected={selected}
+      wordLabel={
+        practice && practice !== 'unavailable' ? (
+          <PracticeLabel word={selected.ref} missedWord={practice.word} />
+        ) : undefined
+      }
       loadingWord={
         selected !== null && view === 'word' && word !== selected.ref
       }
@@ -348,13 +365,29 @@ function ReaderContent({
       learningRemovalChanged={learning.removalChanged}
       onRetryLearning={learning.refresh}
       learning={
-        <WordLearningControls
-          learning={learning}
-          guest={session?.status === 'guest'}
-          enabled={learningEnabled}
-          word={selected.ref}
-          location={search}
-        />
+        <>
+          <WordLearningControls
+            learning={learning}
+            guest={session?.status === 'guest'}
+            enabled={learningEnabled}
+            word={selected.ref}
+            location={search}
+          />
+
+          {includePractice &&
+            learningClient &&
+            hasTranslation &&
+            !learning.lookupFailed &&
+            learning.verifiedWords?.has(selected.ref) && (
+              <WordPractice
+                practice={practice}
+                refresh={learning.refresh}
+                key={JSON.stringify([accountId, selected.ref])}
+                client={learningClient.review}
+                word={selected.ref}
+              />
+            )}
+        </>
       }
       navigationError={navigationError}
       onFind={() => setFindView('search')}
@@ -466,6 +499,7 @@ function ReaderContent({
             onWords={selectLinkedWord}
             selected={highlightedWord}
             aayah={ayah}
+            practiceWords={learning.practiceWords}
             knownWords={learning.knownWords}
             showKnownHighlights={showKnownHighlights}
             onWordActivate={activateWord}
@@ -479,6 +513,7 @@ function ReaderContent({
             source={source}
             highlightedWords={highlightedWords}
             highlightedAyah={ayah}
+            practiceWords={learning.practiceWords}
             knownWords={learning.knownWords}
             showKnownHighlights={showKnownHighlights}
             recoveryActions={
@@ -528,6 +563,22 @@ function ReaderContent({
           />
         )}
       </ReaderLayout>
+
+      {reviewEnabled && reviewOpen && (
+        <PagePractice
+          review={learningClient?.review}
+          key={JSON.stringify([accountId, edition, page])}
+          learning={learning}
+          source={source}
+          page={page}
+          getPageWords={getPageWords}
+          loadMeanings={loadMeanings}
+          onClose={() => {
+            setReviewOpen(false)
+            closeControls()
+          }}
+        />
+      )}
 
       {findView && (
         <DeferredReaderFind

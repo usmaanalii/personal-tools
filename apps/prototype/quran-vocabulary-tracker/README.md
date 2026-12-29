@@ -40,16 +40,53 @@ Press **←** for the next page or **→** for the previous page. When a word ha
 ## Look up a word
 
 1. On page 3, tap the first word at the top right. **Word meaning** shows “Indeed” and identifies the first word of `2:6`.
-2. Tap the left arrow for the next word or the right arrow for the previous word. Tap **×** to return to the page.
+2. Use the search icon beside **×** to find another word. Close **Find** to return to the same word.
+3. Tap the left arrow for the next word or the right arrow for the previous word. Tap **×** to return to the page.
 
 If the next or previous word can’t load, the current word stays open. Tap the same arrow to try again. Reopening the word with **Forward** clears the previous error.
 
 ![The first word of 2:6 highlighted above the English meaning and word navigation](screenshots/meaning.png)
 
+## Practise words on the current page (preview)
+
+Review is available in local development and [Vercel PR previews](../README.md#review-a-prototype-pr) with a QUL edition. The GitHub Pages build leaves it out. Guests can practise until they close Review. With account learning connected, closing pauses the round. Ratings leave Known status and page coverage unchanged.
+
+1. Open page 3, tap the margin and choose **Review**. Select `2:8:2`. Choose **Guided recall** and tap **Start review**.
+2. Read **ٱلنَّاسِ** above the reference and try to remember its meaning. **Show the aayah** adds context and counts as a hint. **Reveal meaning** shows “the people”.
+3. Choose **Review again**, then **Retry missed words**. Reveal the answer and choose **I remembered**. The first attempt still shows one miss. The retry shows one remembered word. **Skip** leaves a word out of the retry.
+4. Choose **Back to reading**. Page 3 stays open. Select the same word and start another round with **In the Mushaf**. Look for the highlight on the printed page between the progress bar and the question. On a phone in landscape, scroll to see the rest of the page and the answer controls.
+
+[Choose words](screenshots/review-picker.png) · [Guided recall](screenshots/review-guided.png) · [Round results](screenshots/review-results.png) · [In the Mushaf](screenshots/review-mushaf.png)
+
+## Review words with your account (preview)
+
+Sign in on a [configured test backend](../../../docs/architecture/quran-vocabulary-identities.md#account-reviews). Use a test account with at least one Known word. This exercise saves results.
+
+1. Open a word you’re learning and choose **Add to review** beside **Mark as known**. A progress indicator appears inside the button while the account saves your choice. Check that **In review** appears and you can still mark the word Known.
+2. Open **Vocabulary** and choose **Choose for review**. Expand **In review** and tick that word. Tick a Known word in the list below. Search or load more words and check that the count stays at two. You can also start with **Suggested** for up to five words.
+3. Choose **Start review**. In **Guided recall**, check that the Arabic word appears before you ask for a hint. Reveal the first meaning and choose **Review again**. Once the second card appears, close it. Sign in to the same account on another device, open **Vocabulary** and choose **Choose for review** → **Resume review**. You should see the second Arabic word with its meaning still hidden.
+4. Reveal the meaning and choose **I remembered**. Check both results and their due dates. After a retry, the first miss should still appear under **Needs practice**. If a save fails, use **Retry save** to send the same answer again.
+
+Use **Due today** for scheduled practice. Each successful scheduled recall increases the gap from 1 day to 3, 7, 14 and then 30 days. A miss resets the gap to one day. An early success leaves the date alone. **End round** keeps your saved answers and leaves the rest unrated.
+
+[Add a word](screenshots/review-add.png) · [Choose from Vocabulary](screenshots/review-selection.png) · [Resume a round](screenshots/review-resume.png) · [See the next dates](screenshots/review-schedule.png)
+
+## Find words that need practice (preview)
+
+Use a signed-in test account with a QUL edition and pages 1–3 available. Start with no active round and no other misses for **ٱلَّذِينَ**. The first step saves a rating.
+
+1. On page 3, choose **Review** and select only `2:6:2`, **ٱلَّذِينَ**. Reveal its meaning, choose **Review again**, then **Back to reading**.
+2. Look for the amber outline on the second word of aayah 6. The printed lines stay in place. If you already knew this word, its Known underline and page coverage stay the same. With a screen reader, focus the word and listen for **Needs practice** after the Arabic.
+3. Open **ٱلَّذِينَ** in aayah 14 on the same page. That occurrence has no amber outline. Choose **Go to missed word** beside the Arabic to open the occurrence in aayah 6.
+4. Check that **Needs practice** appears beside the word without a date or numbered reference. Choose **Practise now**. Press Escape to pause and return to the word. Finishing early keeps the reminder. When the word appears under **Due today**, recall it successfully in a fresh round and choose **Back to word**. The outline and related reminder disappear.
+5. Open page 3 on another device with the same account to check the result. A different account should see only its own reminders.
+
+[Missed occurrence](screenshots/review-marker.png) · [Needs practice and Practise now](screenshots/review-word.png) · [Go to missed word in Adaptive](screenshots/review-related.png)
+
 ## Learn a word and check progress
 
-1. Expand **Word details**. If prompted, sign in and tap **Back to the word**.
-2. Tap **Mark as known**. Wait for **Known**. Equivalent occurrences now share that status.
+1. Tap a word. If prompted, sign in and tap **Back to the word**.
+2. Tap **Mark as known**. Wait for **Known**. Equivalent occurrences now share that status. Tap **Known** to remove it or **Undo removal** to restore it.
 3. Tap the margin and open **Menu → Reading settings**. Turn on **Highlight known words** to underline them and check the page coverage.
 
 ## Review saved words

@@ -37,6 +37,7 @@ export function useVocabularyLearning({
   page,
   getPageWords,
   selectedRef,
+  includePractice,
   hasTranslation,
 }: {
   readonly client: LearningClient | undefined
@@ -47,10 +48,11 @@ export function useVocabularyLearning({
     page: number,
   ) => Promise<readonly { readonly ref: WordReference | null }[]>
   readonly selectedRef: WordReference | undefined
+  readonly includePractice: boolean
   readonly hasTranslation: boolean
 }) {
   const queryClient = useAccountQueryClient()
-  const [pendingLearning, setPendingLearning] = useState(false)
+  const [pendingLearning, setPendingLearning] = useState<LearningAction>()
   const [learningActionFailure, setLearningActionFailure] = useState<{
     occurrence: WordReference
     outcome:
@@ -64,19 +66,20 @@ export function useVocabularyLearning({
   }>()
   const learningInFlight = useRef(false)
   const statusQuery = queryOptions({
-    queryKey: ['vocabulary-status', accountId, page, layout],
+    queryKey: ['vocabulary-status', accountId, page, layout, includePractice],
     queryFn: client
       ? async ({ signal }): Promise<PageStatusResults> => {
           const words = await getPageWords(page)
           signal.throwIfAborted()
           const refs = words.flatMap(({ ref }) => (ref ? [ref] : []))
 
-          return client.getPageStatus(refs, signal)
+          return client.getPageStatus(refs, signal, includePractice)
         }
       : skipToken,
   })
   const {
     data: currentPageStatuses = [],
+    isPending,
     isError: lookupFailed,
     refetch,
   } = useQuery(statusQuery, queryClient)
@@ -111,9 +114,10 @@ export function useVocabularyLearning({
     }
   }, [client, refetch])
 
-  const selectedStatus = currentPageStatuses.find(
+  const selected = currentPageStatuses.find(
     (result) => result.occurrence === selectedRef,
-  )?.status
+  )
+  const selectedStatus = selected?.status
   const knownWords = new Set(
     currentPageStatuses.flatMap(({ occurrence, status }) =>
       status === 'known' ? [wordReferenceSchema.parse(occurrence)] : [],
@@ -127,7 +131,7 @@ export function useVocabularyLearning({
     if (!selectedRef || !client || learningInFlight.current) return
 
     learningInFlight.current = true
-    setPendingLearning(true)
+    setPendingLearning(action)
     setLearningActionFailure(undefined)
 
     try {
@@ -183,7 +187,7 @@ export function useVocabularyLearning({
       })
     } finally {
       learningInFlight.current = false
-      setPendingLearning(false)
+      setPendingLearning(undefined)
     }
   }
 
@@ -197,6 +201,24 @@ export function useVocabularyLearning({
     : currentPageStatuses.map(({ status }) => status)
 
   return {
+    practice: selected?.practice,
+    practiceWords: new Set(
+      currentPageStatuses.flatMap(({ occurrence, status, practice }) =>
+        status !== 'unresolved' &&
+        practice !== 'unavailable' &&
+        practice?.word === occurrence
+          ? [wordReferenceSchema.parse(occurrence)]
+          : [],
+      ),
+    ),
+    verifying: Boolean(client) && isPending,
+    verifiedWords: client
+      ? new Set(
+          currentPageStatuses
+            .filter(({ status }) => status !== 'unresolved')
+            .map(({ occurrence }) => occurrence),
+        )
+      : undefined,
     coverage: getPageCoverage(coverageStatuses),
     unverified: coverageStatuses.filter((status) => status === 'unresolved')
       .length,

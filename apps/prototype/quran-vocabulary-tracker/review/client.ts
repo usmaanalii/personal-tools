@@ -1,0 +1,73 @@
+import { z } from 'zod'
+import { wordReferenceSchema } from '@prototype/src/features/mushaf/mushaf-source'
+
+export const reviewEnabled =
+  import.meta.env.DEV || import.meta.env.PROTOTYPE_PREVIEW
+
+const attempt = z.object({
+  word: wordReferenceSchema,
+  rating: z.enum(['remembered', 'missed', 'skipped']),
+  hinted: z.boolean(),
+  due: z.iso.date().optional(),
+})
+
+const round = z.object({
+  id: z.uuid(),
+  words: z.array(wordReferenceSchema).nonempty(),
+  mode: z.enum(['guided', 'mushaf']),
+  attempts: z.array(attempt),
+  first: z.array(attempt).nullable(),
+})
+
+const state = z.object({
+  today: z.iso.date(),
+  active: round.nullable(),
+  items: z.array(
+    z.object({
+      word: wordReferenceSchema,
+      due: z.iso.date().nullable(),
+      difficult: z.boolean(),
+    }),
+  ),
+  suggested: z.array(wordReferenceSchema),
+})
+
+export type ReviewClient = ReturnType<typeof createReviewClient>
+export type Round = z.infer<typeof round> & { readonly existing?: boolean }
+
+export function createReviewClient(
+  post: (name: string, body: unknown, signal?: AbortSignal) => Promise<unknown>,
+) {
+  return {
+    async add(word: z.infer<typeof wordReferenceSchema>) {
+      return z.literal(word).parse(await post('add_review_word', { word }))
+    },
+    async start(
+      selection: readonly string[],
+      mode: Round['mode'],
+      retryOf: string | null = null,
+    ) {
+      const id = crypto.randomUUID()
+      const result = round.parse(
+        await post('start_review', {
+          round_id: id,
+          selection,
+          practice_mode: mode,
+          time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          retry_of: retryOf,
+        }),
+      )
+
+      return { ...result, existing: result.id !== id }
+    },
+    async end(id: string) {
+      return z.literal(id).parse(await post('end_review', { round_id: id }))
+    },
+    async rate(id: string, answer: z.infer<typeof attempt>) {
+      return round.parse(await post('rate_review', { round_id: id, ...answer }))
+    },
+    async state(signal: AbortSignal) {
+      return state.parse(await post('review_state', {}, signal))
+    },
+  }
+}
