@@ -138,10 +138,8 @@ export function LibraryLoading() {
 
 export function LibraryLoadFailure({
   onRetry,
-  onUseAlternate,
 }: {
   readonly onRetry: () => void
-  readonly onUseAlternate?: (() => void) | undefined
 }) {
   return (
     <div className="grid gap-2">
@@ -151,12 +149,6 @@ export function LibraryLoadFailure({
         <Button icon="retry" size="compact" variant="ghost" onClick={onRetry}>
           Try again
         </Button>
-
-        {onUseAlternate && (
-          <Button variant="outline" onClick={onUseAlternate}>
-            Use Quran.com spelling
-          </Button>
-        )}
       </div>
     </div>
   )

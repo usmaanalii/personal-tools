@@ -83,7 +83,7 @@ test('shows learned words after retrying a failed library load', async () => {
   expect(await screen.findByText('the Book')).toBeVisible()
 })
 
-test('opens Quran.com results from a QUL link that fails to load', async () => {
+test('shows default results and omits Grammar matching on old printed spelling links', async () => {
   const word = buildEntry()
   mockLibrary((params) => {
     if (params.get('matching') === 'qul')
@@ -93,17 +93,21 @@ test('opens Quran.com results from a QUL link that fails to load', async () => {
 
     return new HttpResponse(null, { status: 400 })
   })
-  const user = userEvent.setup()
 
+  const user = userEvent.setup()
   renderLibrary({ auth: readerAuth, search: '?q=Book&matching=qul' })
 
-  await user.click(
-    await screen.findByRole('button', { name: 'Use Quran.com spelling' }),
-  )
+  expect(await screen.findByText('the Book')).toBeVisible()
 
-  expect(await screen.findByText(word.meaning ?? '')).toBeVisible()
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-  expect(new URLSearchParams(location.search).has('matching')).toBe(false)
+  await user.click(screen.getByText('Sort and filter'))
+
+  expect(
+    screen.getByRole('combobox', { name: 'Grammatical type' }),
+  ).toBeVisible()
+  expect(screen.getByRole('textbox', { name: 'Arabic root' })).toBeVisible()
+  expect(
+    screen.queryByRole('combobox', { name: 'Grammar matching' }),
+  ).not.toBeInTheDocument()
 })
 
 test('shows how to learn the first word when the library is empty', async () => {
