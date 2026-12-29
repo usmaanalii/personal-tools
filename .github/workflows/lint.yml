@@ -13,11 +13,13 @@ jobs:
   lint:
     name: Biome lint
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       actions: read
     steps:
       - uses: actions/checkout@v7
+        timeout-minutes: 3
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -29,6 +31,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.event_name == 'push' && github.token || '' }}
           PULL_REQUEST_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      - name: Validate the Supabase QA workflows
+        if: steps.select.outputs.qa_workflows == 'true'
+        timeout-minutes: 3
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/actionlint.tar.gz" \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" .github/workflows/preview-access.yml .github/workflows/qa-backend.yml
       - uses: ./.github/actions/setup-release-node
         if: steps.select.outputs.biome == 'true'
         with:

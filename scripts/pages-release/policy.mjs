@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
+import { isPrototypeTestSpec } from '../release-shared/prototype-tests.mjs'
 import {
   isBundledAsset,
   isFunctionInput,
@@ -121,7 +122,10 @@ export async function selectRelease({ manual, forceBackend, revision }, io) {
       Boolean(manual) ||
       pages === null ||
       pages.paths
-        .filter((path) => !isVerificationDocumentation(path))
+        .filter(
+          (path) =>
+            !isVerificationDocumentation(path) && !isPrototypeTestSpec(path),
+        )
         .some(
           (path) =>
             workspaceInputs.includes(path) ||

@@ -19,7 +19,9 @@ During a rebuild, the bot's Building row can keep an existing branch URL active.
 
 The job runs on PR changes and Vercel comment updates. Only one sync runs at a time. It updates `QF_ALLOWED_ORIGINS` and the exact `/quran-translation-grammar/` redirects independently, leaving unrelated redirects alone. It waits for both writes and reports any failures. With no eligible previews, the Reader receives two empty entries (`,`). Deleting the secret would enable the Pages default.
 
-[PR verification](pr-verification.yml) runs the access tests without QA credentials. The privileged sync repeats them on `main` before contacting Supabase.
+[PR verification](pr-verification.yml) and [Pages selection](deploy-pages.yml) run the QA access and migration tests without QA credentials or a workspace install. The privileged sync repeats them on `main` before contacting Supabase.
+
+Changes limited to `scripts/preview-access/`, `preview-access.yml` and `qa-backend.yml` select the applicable lint checks. They do not trigger an app or backend release on their own. Check the comparison baselines if a release runs anyway. An earlier change may still need to ship.
 
 If access is missing or stale, check the PR's Ready row and the latest run. Run the workflow manually on `main` to retry. An hourly run also repairs missed events. Check the [QA redirect list](https://supabase.com/dashboard/project/bponobzvbmaxxawybiac/auth/url-configuration) and repeat the Reader lookup. Origin checks govern browser requests. Keep row-level security and account checks enabled.
 
@@ -96,13 +98,15 @@ When a journey crosses routes, list every affected route in its entry. Review sh
 
 ## Shared release setup
 
+Checkout has a three-minute limit in PR verification, lint and the Pages and Next.js release workflows, including their reusable jobs. Keep full history for change selection. If checkout times out, inspect the failed job and check which writes completed before following the recovery steps for that release.
+
 The [setup action](../actions/setup-release-node/action.yml) reads pnpm from the root manifest. Select the job's Node version and install scope. Function-only jobs include root OpenAPI tools, the function workspace and its dependencies. The pnpm store key includes OS, architecture, runtime, scope, configuration and lockfile. Frozen installation always runs. Advance the key prefix for a cold install.
 
 Chromium caches depend on Playwright, distribution and architecture. Install system dependencies and missing binaries on each run. Keep browser sessions out of the cache. Treat the action and [GitHub client](../../scripts/release-shared/github.mjs) as release inputs for their consumers.
 
 ## Repository lint
 
-[Lint](lint.yml) selects Biome and Ruff independently. Manual runs check both. Biome runs after `pnpm typecheck:all`. Ruff uses [the pinned version](../../requirements-lint.txt) on Python 3.12. Keep the Quran Foundation snapshot out of formatting to preserve its checksum. See [local checks](../../docs/development.md#before-committing).
+[Lint](lint.yml) selects Biome, Ruff and QA workflow validation independently. Manual runs check all three. Biome runs after `pnpm typecheck:all`. Ruff uses [the pinned version](../../requirements-lint.txt) on Python 3.12. To check the QA workflows locally, run `actionlint .github/workflows/preview-access.yml .github/workflows/qa-backend.yml`. Keep the Quran Foundation snapshot out of formatting to preserve its checksum. See [local checks](../../docs/development.md#before-committing).
 
 ## Database verification
 
@@ -131,6 +135,8 @@ Contract edits select both apps and function checks. The integration job runs [c
 ## Combined Pages artifact and Storybook
 
 Select **GitHub Actions** as the Pages source. Only [deploy-pages.yml](deploy-pages.yml) publishes. Every push to `main` enters the queue. A new PR commit cancels older verification for that PR only.
+
+Changes limited to Prototype Vitest or Playwright specs keep their verification checks and skip publication when the last deployment is current. Other files under `tests/` can ship with the site. For example, the Recitation Library story imports `rumble.m4a`.
 
 ### Build and check locally
 
