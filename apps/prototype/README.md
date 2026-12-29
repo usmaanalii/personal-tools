@@ -117,7 +117,17 @@ Use Git for the first deployment. A [first CLI deployment](https://vercel.com/do
 
 Check a Prototype PR after a push. Confirm the deployment is a Preview for the expected commit, open Mushaf Reader on page 19 and refresh. The same page should reopen. After another push, check that the branch URL serves the new commit.
 
-The preview builds Prototype alone. Storybook and the API reference remain on Pages. Tools that fetch live data or require sign-in need a separate [Supabase setup](#development) with the preview origin and [auth callbacks](../../docs/prototype/accounts.md) allowed.
+The preview builds Prototype alone. Storybook and the API reference remain on Pages.
+
+#### Shared Supabase QA project
+
+Set the [browser URL and publishable key](#development) for `personal-tools-qa` in the **Preview** environment of `personal-tools-preview` only. Rebuild after changing either value. Use synthetic data and disposable QA accounts. Never copy production credentials, sessions or data.
+
+Use the stable branch link in the Vercel bot's **Ready** row. [Sync Supabase QA access](../../.github/workflows/README.md#supabase-qa-preview-access) registers that exact origin for the QA Reader and its [sign-in callback](../../docs/prototype/accounts.md#sign-in-and-callbacks). Closing or merging the PR removes both. A deployment-specific URL can load the UI without having backend access.
+
+Before reporting backend readiness, open `/quran-word-root-coverage/` on the branch URL. Under **Lookup**, choose **Word form**, search for `أظلم` and check for 17 Corpus occurrences starting at 2:20, word 11. Confirm the request goes to `bponobzvbmaxxawybiac.supabase.co`. Check sign-in separately when needed. A registered callback alone cannot enable an OAuth provider or mail delivery.
+
+All previews share one QA backend. Frontend pushes do not apply migrations or deploy functions. Coordinate one QA backend revision at a time, record it with the preview commit and recheck dependent journeys. The bundled Reader lookup works without external translation credentials.
 
 ### Deployment smoke
 

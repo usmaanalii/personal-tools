@@ -11,6 +11,16 @@ Use this guide to find a check, understand a skipped job or recover a release. A
 | Refresh data                    | [Mushaf sync](quran-mushaf-sync.yml) or [private catalogue](quran-vocabulary-catalogue.yml) | [Monitor the edition](../../docs/operations/mushaf.md) or [prepare the vocabulary import](../../docs/architecture/quran-vocabulary-identities.md#publish-the-private-library-catalogue). |
 | Enable production deletion      | [Account deletion](account-deletion-production.yml)                                         | [Check callbacks and recovery](../../docs/operations/account-deletion.md) before enabling clients.                                                                                       |
 
+## Supabase QA preview access
+
+[Sync Supabase QA access](preview-access.yml) reads open PRs targeting `main`. It accepts same-repository branches from human owners, members and collaborators. Only the Vercel bot's Ready row for `usyyys-projects/personal-tools-preview` can supply a branch URL. Keep Vercel Authentication on and use [disposable QA accounts](../../apps/prototype/README.md#shared-supabase-qa-project).
+
+The job runs on PR changes and Vercel comment updates. It serialises writes to the shared QA project. Each run rebuilds `QF_ALLOWED_ORIGINS` and the exact `/quran-translation-grammar/` redirects for ready branches, leaving unrelated redirects alone. With no eligible previews, the Reader receives two empty entries (`,`). Deleting the secret would enable the Pages default.
+
+If access is missing or stale, check the PR's Ready row and the latest run. Run the workflow manually on `main` to retry. An hourly run also repairs missed events. Check the [QA redirect list](https://supabase.com/dashboard/project/bponobzvbmaxxawybiac/auth/url-configuration) and repeat the Reader lookup. Origin checks govern browser requests. Keep row-level security and account checks enabled.
+
+For rotation, create a [scoped token](https://supabase.com/dashboard/account/tokens) for **Personal Tools QA → personal-tools-qa** only. Grant read and write for **Auth config** and **Edge function secrets** only. Replace `SUPABASE_QA_ACCESS_TOKEN` in the `supabase-qa-previews` GitHub environment restricted to the `main` branch. Verify a manual run before revoking the old token. Never give this token to Vercel or run PR code in this job.
+
 ## Keep required checks visible on every PR
 
 Check the [script inventory](../../docs/scripts.md) for the commands, step outputs and local checks each workflow uses.
