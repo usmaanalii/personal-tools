@@ -50,7 +50,7 @@ Review is available in local development and [Vercel PR previews](../README.md#r
 1. Open page 3, tap the margin and choose **Review**. Select `2:8:2`. Choose **Guided recall** and tap **Start review**.
 2. Read **ٱلنَّاسِ** above the reference and try to remember its meaning. **Show the aayah** adds context and counts as a hint. **Reveal meaning** shows “the people”.
 3. Choose **Review again**, then **Retry missed words**. Reveal the answer and choose **I remembered**. The first attempt still shows one miss. The retry shows one remembered word. **Skip** leaves a word out of the retry.
-4. Choose **Back to reading**. Page 3 stays open. Start another round with **In the Mushaf** to find the same word highlighted in the printed page.
+4. Choose **Back to reading**. Page 3 stays open. Select the same word and start another round with **In the Mushaf**. Look for the highlight on the printed page between the progress bar and the question. On a phone in landscape, scroll to see the rest of the page and the answer controls.
 
 [Choose words](screenshots/review-picker.png) · [Guided recall](screenshots/review-guided.png) · [Round results](screenshots/review-results.png) · [In the Mushaf](screenshots/review-mushaf.png)
 

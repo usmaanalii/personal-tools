@@ -44,7 +44,7 @@ export function PracticePassage({
   return (
     <section
       aria-label={`Mushaf page ${page}`}
-      className="grid justify-items-center [--mushaf-available-height:max(21rem,calc(100dvh-23rem))]"
+      className="flex flex-1 items-center justify-center [--mushaf-available-height:100cqh] portrait:min-h-84 portrait:[container-type:size] [@media(min-height:36rem)]:min-h-84 [@media(min-height:36rem)]:[container-type:size] [@media(min-height:36rem)]:landscape:[&>div]:max-w-(--mushaf-width-limit)"
     >
       <MushafPage number={page} source={source} highlightedWords={[word.ref]} />
     </section>

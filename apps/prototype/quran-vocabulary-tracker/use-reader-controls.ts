@@ -42,8 +42,8 @@ export function useReaderControls(findOpen: boolean) {
   }, [controlsOpen])
 
   function closeControls() {
+    restoreControlsFocus.current = true
     setControlsOpen(false)
-    controlsToggle.current?.focus({ preventScroll: true })
   }
 
   return {

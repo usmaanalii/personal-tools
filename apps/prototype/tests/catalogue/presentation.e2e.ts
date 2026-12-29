@@ -41,6 +41,46 @@ test('names the first Foundation comparison word after the printed Bismillah', a
   await expect(sheet.getByRole('button').first()).toHaveAccessibleName('بِسۡمِ')
 })
 
+test('fills the space between review controls with the printed page on mobile and desktop', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(
+    'iframe.html?id=prototypes-quran-vocabulary-tracker-review--current-page&viewMode=story',
+  )
+
+  await page.getByRole('checkbox', { name: /2:8:2/ }).check()
+  await page.getByRole('button', { name: 'In the Mushaf' }).click()
+  await page.getByRole('button', { name: 'Start review' }).click()
+
+  const sheet = page.getByRole('region', { name: 'Page 3', exact: true })
+  await expect(sheet).toBeVisible()
+
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport)
+
+    const progress = await page.getByRole('progressbar').boundingBox()
+    const question = await page
+      .getByText('What does this word mean?')
+      .boundingBox()
+    const printed = await sheet.boundingBox()
+
+    if (!progress || !question || !printed)
+      throw new Error('Missing review content')
+
+    const available = question.y - progress.y - progress.height
+    expect(printed.height).toBeGreaterThan(available * 0.9)
+    await expect(sheet).toBeInViewport({ ratio: 1 })
+    await expect(
+      page.getByRole('button', { name: 'Reveal meaning' }),
+    ).toBeInViewport({ ratio: 1 })
+  }
+})
+
 test('fits all six 44px reader controls on one row at 320px', async ({
   page,
 }) => {

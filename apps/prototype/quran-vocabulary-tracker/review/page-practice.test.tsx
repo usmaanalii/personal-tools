@@ -165,7 +165,7 @@ test('Mushaf practice starts with the passage and target, without revealing the 
   const page = within(review.getByRole('region', { name: 'Mushaf page 1' }))
   expect(await page.findByText('بِسۡمِ')).toBeInTheDocument()
   expect(page.getByText('ٱللَّهِ')).toBeInTheDocument()
-  expect(review.getByText('1:1 · Word 2')).toBeVisible()
+  expect(review.queryByText('1:1 · Word 2')).not.toBeInTheDocument()
   expect(review.queryByText('of Allah')).toBeNull()
   expect(review.queryByRole('button', { name: 'Show the aayah' })).toBeNull()
 

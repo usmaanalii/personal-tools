@@ -160,17 +160,15 @@ export function Card({
         className="h-1 w-full accent-ui-primary"
       />
 
-      <div className="my-auto text-center">
+      <div
+        className={
+          passage ? 'flex flex-1 flex-col text-center' : 'my-auto text-center'
+        }
+      >
         {!revealed && !passage && question}
 
         {passage ? (
-          <>
-            <p className="text-sm font-semibold text-ui-muted">
-              {getAayahReference(word.ref)} · Word {number}
-            </p>
-
-            {passage}
-          </>
+          passage
         ) : (
           <>
             <p

@@ -147,7 +147,7 @@ export function ReviewDialog({
       onCancel={onClose}
       className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none border-0 bg-ui-background p-0 text-ui-foreground [--theme-background:#fcfdf9] [--theme-foreground:#152821] [--theme-primary:#713c56] [--theme-primary-hover:#593044] [--theme-on-primary:white]"
     >
-      <div className="mx-auto box-border flex h-full max-w-lg flex-col gap-3 px-5 py-3">
+      <div className="mx-auto box-border flex h-full max-w-lg flex-col gap-3 px-5 py-3 has-[.mushaf-sheet]:gap-1 has-[.mushaf-sheet]:py-1 has-[.mushaf-sheet]:[&>header]:pb-0">
         <header className="flex items-center justify-between border-b border-ui-border pb-2">
           <strong>{title}</strong>
 
