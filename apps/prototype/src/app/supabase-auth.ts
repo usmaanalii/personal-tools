@@ -8,6 +8,11 @@ import {
 } from '@scratch-pages/api-contracts/account-deletion'
 import { AuthClient } from '@supabase/auth-js'
 import {
+  getSignInHref,
+  getSignInReturn,
+  getPrototypePathname,
+} from './account-location'
+import {
   layoutSchema,
   type ReadingLayout,
 } from '../features/mushaf/reading-layout'
@@ -308,6 +313,97 @@ export function createSupabaseAuth({
         window.clearTimeout(expiryTimer)
       }
     },
+    async tryPreviewSignIn(location: URL) {
+      if (import.meta.env.BASE_URL !== '/') return false
+
+      try {
+        if (!window.navigator.onLine || !window.crypto?.subtle) return false
+
+        if (
+          redirectTo !==
+          `${location.origin}${import.meta.env.BASE_URL}quran-translation-grammar/`
+        )
+          return false
+
+        if (
+          endpoint.origin !== 'https://bponobzvbmaxxawybiac.supabase.co' ||
+          !/^https:\/\/personal-tools-preview-git-[a-z0-9-]+-usyyys-projects\.vercel\.app$/.test(
+            location.origin,
+          )
+        )
+          return false
+
+        const returnKey = 'prototype-qa-google-return'
+        const pending = sessionStorage.getItem(returnKey)
+        sessionStorage.removeItem(returnKey)
+
+        if (callback && pending !== null) {
+          await callback
+          navigate(getSignInReturn(pending) ?? import.meta.env.BASE_URL)
+          return true
+        }
+
+        const attempted = 'prototype-qa-google-attempted'
+        const pathname = getPrototypePathname(location.pathname)
+
+        if (incoming || pathname === '/sign-in/') {
+          localStorage.setItem(attempted, 'yes')
+          return false
+        }
+
+        const search = new URL(getSignInHref(location), location).search
+        const destination = getSignInReturn(search)
+
+        if (pathname !== '/' && !destination) return false
+
+        if (localStorage.getItem(attempted)) return false
+
+        const session = await client.getSession()
+
+        if (session.error) return false
+
+        if (session.data.session) {
+          localStorage.setItem(attempted, 'yes')
+          return false
+        }
+
+        const response = await fetch(
+          new URL('/functions/v1/quran-reader/v3/chapters', endpoint),
+          {
+            method: 'OPTIONS',
+            redirect: 'error',
+            signal: AbortSignal.timeout(4000),
+          },
+        )
+
+        if (response.status !== 204) return false
+
+        if (localStorage.getItem(attempted)) return false
+
+        localStorage.setItem(attempted, 'yes')
+
+        const { data, error } = await client.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo,
+            skipBrowserRedirect: true,
+            queryParams: { prompt: 'none' },
+          },
+        })
+
+        if (error || !data.url) return false
+
+        sessionStorage.setItem(
+          returnKey,
+          new URLSearchParams({ returnTo: destination ?? '/' }).toString(),
+        )
+        navigate(data.url)
+
+        return true
+      } catch {
+        return false
+      }
+    },
     async signIn() {
       if (!window.navigator.onLine || !window.crypto?.subtle)
         throw new Error('Could not start sign-in.')
@@ -335,6 +431,7 @@ export function createSupabaseAuth({
     },
   } satisfies Auth &
     EmailLinkAuth & {
+      readonly tryPreviewSignIn: (location: URL) => Promise<boolean>
       readonly reading: typeof reading
       readonly callback: Promise<CallbackResult> | undefined
       readonly deletionCallback: Promise<DeletionCallbackResult> | undefined
