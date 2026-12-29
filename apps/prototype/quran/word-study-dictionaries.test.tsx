@@ -16,7 +16,7 @@ import {
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
-it('puts the matched entry before review actions in every dictionary', async () => {
+it('keeps flagging above the tabs and sources beside word navigation in each dictionary', async () => {
   vi.stubEnv('VITE_HANS_WEHR', 'local')
   onTestFinished(() => {
     vi.unstubAllEnvs()
@@ -35,12 +35,30 @@ it('puts the matched entry before review actions in every dictionary', async () 
 
   await user.click(word)
 
-  for (const name of ['Hans Wehr', 'Lane’s', 'Mufradāt']) {
+  for (const [name, source] of [
+    ['Hans Wehr', 'Source and scan'],
+    ['Lane’s', 'Source notes'],
+    ['Mufradāt', 'Source pages'],
+  ] as const) {
     await user.click(screen.getByRole('tab', { name }))
 
-    const entry = await screen.findByRole('article')
+    await screen.findByRole('article')
 
-    expect(entry).toAppearBefore(screen.getByText('Flag for review'))
+    expect(screen.getByText('Flag for review')).toAppearBefore(
+      screen.getByRole('tablist'),
+    )
+    const control = screen.getByRole('button', { name: source })
+    expect(screen.getByRole('tabpanel')).toAppearBefore(control)
+    expect(control).toAppearBefore(
+      screen.getByRole('button', { name: 'Next word' }),
+    )
+
+    await user.click(control)
+    expect(screen.getByRole('dialog', { name: source })).toHaveTextContent(
+      'English word data · Quran Foundation',
+    )
+    await user.keyboard('{Escape}')
+    expect(control).toHaveFocus()
   }
 })
 
@@ -158,7 +176,7 @@ it('shows the matching Lane reading from the fetched grammar and collapses other
   await user.click(word)
   await user.click(screen.getByRole('tab', { name: 'Lane’s' }))
 
-  expect(await screen.findByText(/Reading match/)).toHaveTextContent(
+  expect(await screen.findByText('Reading match')).toHaveTextContent(
     'Reading match · ٱسْم',
   )
   expect(screen.getByText('Sense 2')).toBeVisible()
@@ -510,7 +528,7 @@ it('retries only the failed Mufradāt source and keeps Lane available', async ()
   expect(requests).toEqual(['grammar,lane,mufradat', 'mufradat'])
 })
 
-it('flags multiple Lane matches and adds entries in source order across pages and stems', async () => {
+it('labels the first Lane reading as provisional and adds entries in source order across pages and stems', async () => {
   const queries: URLSearchParams[] = []
   const cursor = ['a'.repeat(64), '1', 'b'.repeat(64), 'c'.repeat(64)].join('.')
   const { lane, ...details } = buildDictionaries()
@@ -558,7 +576,8 @@ it('flags multiple Lane matches and adds entries in source order across pages an
   await user.click(screen.getByRole('tab', { name: 'Lane’s' }))
   await screen.findByText('Entry n20831')
 
-  expect(screen.getByText('More than one Lane entry may match.')).toBeVisible()
+  expect(screen.getByText('1 reading match so far')).toBeVisible()
+  expect(screen.queryByText('More than one Lane entry may match.')).toBeNull()
   expect(queries).toHaveLength(1)
 
   const more = () =>

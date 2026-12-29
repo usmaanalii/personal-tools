@@ -139,7 +139,7 @@ it('qualifies a root-only Lane page while there are still entries to load', asyn
   ).toBeVisible()
 })
 
-it('keeps Lane’s root-only results closed and shows their senses on request', async () => {
+it('previews Lane’s root-only result before opening the related entry', async () => {
   const user = userEvent.setup()
   serveSelectedEntry(buildLaneEntry('n20832', { headword: 'سُمُوٌّ' }), {
     kind: 'root',
@@ -147,12 +147,16 @@ it('keeps Lane’s root-only results closed and shows their senses on request', 
   })
   render(<WordDictionary word={buildDictionaryWord()} />)
 
+  expect(await screen.findByText('No direct match')).toBeVisible()
+  expect(screen.getByText('1 related entry for this root')).toBeVisible()
+  expect(screen.getByText('Related entry 1')).toBeVisible()
   expect(
-    await screen.findByText('No direct match. These entries share the root.'),
+    screen.getByText(/The name of a thing/, { selector: 'p' }),
   ).toBeVisible()
   expect(screen.getByText('Entry n20832')).not.toBeVisible()
 
-  await user.click(screen.getByText('Related entries (1)'))
+  await user.click(screen.getByText('Browse 1 related entry'))
+  expect(screen.getByText('Related entry 1')).not.toBeVisible()
 
   expect(screen.getByText('Entry n20832')).toBeVisible()
   expect(screen.getByText(/Related to root/)).toHaveTextContent('سمو')

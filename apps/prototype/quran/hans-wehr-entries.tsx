@@ -9,26 +9,104 @@ import type {
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { getDictionaryPreview } from './use-dictionary-lookup'
 import { DictionaryReview } from './dictionary-review'
+import { DictionarySources } from './word-tools'
+import {
+  EntryChoice,
+  EntryHeading,
+  definitionStyle,
+  getOpening,
+  titleStyle,
+} from './entry-choice'
 import { disclosureStyle, RelatedEntries } from './related-entries'
 import { getHeadwords, readSpellingVariants } from './hans-wehr-reading'
 import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 
+function getPlural(body: string) {
+  return /^pl\. (\p{Script=Arabic}+ [\p{Script=Latin}‘’-]+(?:(?:, | and )\p{Script=Arabic}+ [\p{Script=Latin}‘’-]+)*) (?=[a-z(])/u.exec(
+    body,
+  )
+}
+
+function getGloss(entry: HansWehrEntry, reading: string) {
+  const prefix =
+    /^(\S+) ([\p{Script=Latin}‘’-]+(?:, [\p{Script=Latin}‘’-]+)*) /u.exec(
+      entry.definition,
+    )
+
+  if (prefix?.[1] !== entry.word || !prefix[2]?.split(', ').includes(reading))
+    return entry.definition
+
+  const text = entry.definition.slice(prefix[0].length)
+
+  return text.slice(getPlural(text)?.[0].length ?? 0)
+}
+
+function getPrintedReading(entry: HansWehrEntry) {
+  const [word, reading] = entry.definition.trim().split(/\s+/u, 2)
+  const prefix = `${word} ${reading} `
+
+  if (
+    word !== entry.word ||
+    !reading ||
+    !/^[\p{Script=Latin}‘’-]+$/u.test(reading) ||
+    !entry.definition.startsWith(prefix)
+  )
+    return
+  if (/^(see|and|in|of|or|on|to|the|with)$/u.test(reading)) return
+
+  return reading
+}
+
+function getRelatedPreview(entry: HansWehrEntry, index: number) {
+  const reading = getPrintedReading(entry)
+
+  if (!reading)
+    return {
+      title: `Related entry ${index + 1}`,
+      word: entry.word,
+      text: entry.definition,
+    }
+
+  const body = getGloss(entry, reading).replace(/^[aiu] \([^()]+\) /u, '')
+
+  return {
+    title: reading,
+    word: entry.word,
+    text: body.split(/[;(│]/u)[0] || body,
+  }
+}
+
+function getChoiceOpening(entry: HansWehrEntry, reading?: string) {
+  if (reading)
+    return getOpening(
+      getGloss(entry, reading).split(/[;│(]/u)[0] || entry.definition,
+    )
+
+  const printed = getPrintedReading(entry)
+
+  if (!printed) return getOpening(entry.definition)
+
+  const gloss = getGloss(entry, printed).replace(/^[aiu] \([^()]+\) /u, '')
+
+  return `${printed} · ${getOpening(gloss, 35)}`
+}
+
 function Definition({
   text,
   original = text,
+  opening,
 }: {
+  readonly opening?: string | undefined
   readonly text: string
   readonly original?: string
 }) {
   const divider = text.indexOf('│')
   const hasExamples = divider > 0 && !/\b[IVX]+ \(/u.test(text.slice(divider))
   const body = hasExamples ? text.slice(0, divider).trimEnd() : text
-  const plural =
-    /^pl\. (\p{Script=Arabic}+ [\p{Script=Latin}‘’-]+(?:(?:, | and )\p{Script=Arabic}+ [\p{Script=Latin}‘’-]+)*) (?=[a-z(])/u.exec(
-      body,
-    )
+  const plural = getPlural(body)
   const meanings = body
     .slice(plural?.[0].length ?? 0)
+    .replace(/^[^;]+; +/u, (part) => (part === `${opening}; ` ? '' : part))
     .replace(/\bs\.o\.(?!\w)/gu, 'someone')
     .replace(/\bs\.th\.(?!\w)/gu, 'something')
 
@@ -36,7 +114,7 @@ function Definition({
     <>
       <p
         dir="ltr"
-        className="mt-1 mb-4 font-serif text-xl leading-relaxed whitespace-pre-line"
+        className={`mt-1 mb-4 whitespace-pre-line ${definitionStyle}`}
       >
         {meanings.replace(/\([^()]*\)|; +/g, (part) =>
           part.startsWith(';') ? ';\n' : part,
@@ -77,12 +155,45 @@ function Definition({
   )
 }
 
+function getReference(
+  entry: HansWehrEntry,
+  reading: string | undefined,
+  related: readonly HansWehrEntry[],
+) {
+  if (!reading) return
+
+  const root = /^see (\p{Script=Arabic}+)$/u.exec(getGloss(entry, reading))?.[1]
+
+  if (!root || entry.definition !== `${entry.word} ${reading} see ${root}`)
+    return
+
+  const prefix = `${entry.word} (${root}) ${reading} `
+  const matches = related.filter(
+    (item) =>
+      item.word === root && item.definition.trimStart().startsWith(prefix),
+  )
+  const target = matches[0]
+
+  if (!target || matches.length !== 1) return
+
+  return {
+    entry: target,
+    text: target.definition.trimStart().slice(prefix.length),
+  }
+}
+
 function Entry({
   entry,
   reading,
+  choice = false,
+  spelling,
+  related = [],
 }: {
+  readonly related?: readonly HansWehrEntry[]
   readonly entry: HansWehrEntry
   readonly reading?: string | undefined
+  readonly choice?: boolean
+  readonly spelling?: string | undefined
 }) {
   const id = useId()
   const [full, setFull] = useState(false)
@@ -92,30 +203,42 @@ function Entry({
       : getDictionaryPreview(entry.definition)
   const action = full ? 'Show shorter entry' : 'Read full entry'
   const definition = full ? entry.definition : preview
-  const prefix = `${entry.word} ${reading} `
+  const reference = getReference(entry, reading, related)
+  const title = reading ?? spelling
+  const prefix = `${entry.word} ${title} `
   const meanings =
-    reading && definition.startsWith(prefix)
+    title && definition.startsWith(prefix)
       ? definition.slice(prefix.length)
       : definition
 
   return (
     <article
       aria-labelledby={id}
-      className="pt-3 [&+article]:border-t [&+article]:border-ui-border"
+      className="[&+article]:border-t [&+article]:border-ui-border"
     >
-      <div className="flex flex-row-reverse flex-wrap items-baseline justify-between gap-x-3 text-sm text-ui-muted">
+      <div
+        className={
+          choice
+            ? 'sr-only'
+            : 'mt-4 mb-3 flex flex-row-reverse flex-wrap items-center justify-between gap-x-3 text-sm text-ui-muted'
+        }
+      >
         <h3
           id={id}
           lang="ar"
           dir="rtl"
           translate="no"
-          className="m-0 text-2xl font-medium text-ui-foreground"
+          className="m-0 font-['Noto_Naskh_Arabic',serif] text-3xl font-semibold text-ui-foreground"
         >
           {entry.word}
         </h3>
 
-        {reading ? (
-          <p className="m-0">Reading match · {reading}</p>
+        {title ? (
+          <div>
+            <p className={`m-0 text-ui-foreground ${titleStyle}`}>{title}</p>
+
+            <span>{reading ? 'Reading match' : 'Spelling match'}</span>
+          </div>
         ) : (
           <p className="m-0">
             {entry.match === 'headword' ? 'Headword match' : 'Related to root'}{' '}
@@ -124,7 +247,41 @@ function Entry({
         )}
       </div>
 
-      <Definition text={meanings} original={definition} />
+      {reference ? (
+        <>
+          <p className={definitionStyle}>
+            See{' '}
+            <bdi lang="ar" dir="rtl" translate="no" className="text-2xl">
+              {reference.entry.word}
+            </bdi>
+          </p>
+
+          <details>
+            <summary className={disclosureStyle}>Read referenced entry</summary>
+
+            <p className="my-1 text-sm text-ui-muted">
+              Entry {reference.entry.id}
+            </p>
+
+            <Definition
+              text={reference.text}
+              original={reference.entry.definition}
+            />
+          </details>
+
+          <details>
+            <summary className={disclosureStyle}>Original reference</summary>
+
+            <p>{definition}</p>
+          </details>
+        </>
+      ) : (
+        <Definition
+          text={meanings}
+          original={definition}
+          opening={choice ? getChoiceOpening(entry, reading) : undefined}
+        />
+      )}
 
       {preview !== entry.definition && (
         <Button
@@ -158,6 +315,7 @@ export function HansWehrEntries({
 }) {
   const client = useAccountQueryClient()
   const section = useRef<HTMLElement>(null)
+  const [expanded, setExpanded] = useState(false)
   const results = useQueries(
     {
       queries: lookups.map((lookup) =>
@@ -206,6 +364,22 @@ export function HansWehrEntries({
     groups.flatMap((group) => group.primary.map(({ id }) => id)),
   )
   const primary = candidates.filter((entry) => primaryIds.has(entry.id))
+  const first = primary[0]
+  const reading = first && readings.get(first.id)
+  const tied =
+    first &&
+    reading &&
+    primary.length > 1 &&
+    primary.every(
+      (entry) =>
+        readings.get(entry.id) === reading && entry.word === first.word,
+    )
+  const sameSpelling =
+    first &&
+    primary.length > 1 &&
+    primary.every(
+      (entry) => !readings.has(entry.id) && entry.word === first.word,
+    )
   const others = candidates.filter((entry) => !primaryIds.has(entry.id))
   const related = [...distinct.values()].filter(
     (entry) => entry.match === 'root' && !readings.has(entry.id),
@@ -268,15 +442,37 @@ export function HansWehrEntries({
         </>
       )}
 
-      {groups.some(({ matches }) => matches.length > 1) && (
-        <p className="mb-0 text-sm text-ui-muted">
-          Several entries match this reading.
-        </p>
+      {tied && (
+        <EntryHeading title={reading} word={first.word}>
+          {primary.length} entries match this reading
+        </EntryHeading>
       )}
 
-      {primary.map((entry) => (
-        <Entry key={entry.id} entry={entry} reading={readings.get(entry.id)} />
-      ))}
+      {sameSpelling && (
+        <EntryHeading title="Same spelling" word={first.word}>
+          {primary.length} possible entries
+        </EntryHeading>
+      )}
+
+      {primary.map((entry, index) =>
+        tied || sameSpelling ? (
+          <EntryChoice
+            key={entry.id}
+            number={index + 1}
+            opening={getChoiceOpening(entry, reading)}
+          >
+            <Entry entry={entry} reading={reading} choice />
+          </EntryChoice>
+        ) : (
+          <Entry
+            key={entry.id}
+            entry={entry}
+            reading={readings.get(entry.id)}
+            spelling={getPrintedReading(entry)}
+            related={related}
+          />
+        ),
+      )}
 
       {forms}
 
@@ -292,7 +488,17 @@ export function HansWehrEntries({
         </details>
       )}
 
-      <RelatedEntries rootOnly={rootOnly}>{relatedEntries}</RelatedEntries>
+      <RelatedEntries
+        rootOnly={rootOnly}
+        expanded={expanded}
+        onToggle={setExpanded}
+        root={
+          lookups.length === 1 ? (lookups[0]?.root ?? undefined) : undefined
+        }
+        previews={related.slice(0, 2).map(getRelatedPreview)}
+      >
+        {relatedEntries}
+      </RelatedEntries>
 
       {!pending && !failed.length && (
         <DictionaryReview
@@ -304,15 +510,13 @@ export function HansWehrEntries({
       )}
 
       {entries.length ? (
-        <details>
-          <summary className={disclosureStyle}>Source and page scan</summary>
-
+        <DictionarySources label="Source and scan">
           <p className="text-sm text-ui-muted">
             Gibreel Abdullah’s transcription may contain OCR errors.
           </p>
 
           {scan}
-        </details>
+        </DictionarySources>
       ) : (
         scan
       )}

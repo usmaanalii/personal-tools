@@ -73,15 +73,20 @@ test('loads more Lane entries and links the expanded Mufradāt entry to its sour
   await page.getByRole('button', { name: `${word.arabic} · 2:2:2` }).click()
   const dialog = page.getByRole('dialog', { name: 'Word meaning' })
   await dialog.getByRole('tab', { name: 'Lane’s' }).click()
-  await expect(dialog.getByRole('article')).toHaveCount(2)
-  await expect(dialog.getByText('Reading match · كِتَٰب')).toHaveCount(2)
+  await expect(
+    dialog.getByText('2 entries match this reading so far'),
+  ).toBeVisible()
+  await expect(dialog.getByRole('article')).toHaveCount(0)
+  await dialog.getByRole('button', { name: /^1 A thing/ }).click()
+  await expect(dialog.getByRole('article')).toHaveCount(1)
+  await dialog.getByRole('button', { name: /^2 .*The ceremony/ }).click()
   await expect(dialog.getByRole('article').first()).toHaveAccessibleDescription(
     'Entry n36634',
   )
   await expect(dialog.getByRole('article').last()).toHaveAccessibleDescription(
     'Entry n42947',
   )
-  await dialog.getByText('Related entries (10)').click()
+  await dialog.getByText('Related entries (10) so far').click()
   await expect(dialog.getByRole('article')).toHaveCount(12)
   expect(requests).toHaveLength(1)
   await dialog.getByRole('button', { name: 'Load more Lane entries' }).click()

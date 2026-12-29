@@ -15,6 +15,23 @@ import {
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
+it('moves focus to Lane’s for the same word from a missing Mufradāt article', async () => {
+  const response = { ...buildDictionaries(), mufradat: buildNoMatch().mufradat }
+  server.use(http.get(occurrence, () => HttpResponse.json(response)))
+  const { user, word } = await renderWords({ verseWords: [buildWord()] })
+
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
+  await user.click(
+    await screen.findByRole('button', { name: 'Compare Lane’s entries' }),
+  )
+
+  expect(
+    screen.getByRole('tab', { name: 'Lane’s', selected: true }),
+  ).toHaveFocus()
+  expect(await screen.findByText('Entry n20831')).toBeVisible()
+})
+
 it('shows fresh grammar when a word is reopened after cancelling its lookup', async () => {
   const pending = Promise.withResolvers<Response>()
   const started = Promise.withResolvers<AbortSignal>()

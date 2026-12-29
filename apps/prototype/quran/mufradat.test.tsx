@@ -77,7 +77,7 @@ it('keeps a related form collapsed and highlights its recorded offset on request
 it('collapses the root article and leaves a spelling unmarked when only the wrong part of speech matches', async () => {
   const user = userEvent.setup()
   const entry = buildMufradatEntry('jk-l5840', {
-    paragraphs: ['رحيم'],
+    paragraphs: ['رحيم', 'تتمة المقالة'],
     mentions: [
       {
         lemma: 'رَحِيم',
@@ -98,12 +98,16 @@ it('collapses the root article and leaves a spelling unmarked when only the wron
     />,
   )
 
-  expect(await screen.findByText('Root article')).not.toBeVisible()
+  expect(
+    await screen.findByText('1 related article for this root'),
+  ).toBeVisible()
+  expect(screen.getByText('No direct match')).toBeVisible()
+  expect(screen.getByText('تتمة المقالة')).not.toBeVisible()
 
-  await user.click(screen.getByText('Related entries (1)'))
+  await user.click(screen.getByText('Read full Arabic article'))
 
   expect(screen.getByRole('article')).toHaveTextContent('رحيم')
-  expect(screen.getByText('Root article')).toBeVisible()
+  expect(screen.getByRole('article')).toHaveTextContent('تتمة المقالة')
   expect(screen.queryByRole('mark')).toBeNull()
 })
 

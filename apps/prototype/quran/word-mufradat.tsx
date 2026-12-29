@@ -14,19 +14,34 @@ import {
 } from './use-dictionary-lookup'
 import { Button } from '@scratch-pages/ui'
 import { DictionaryReview } from './dictionary-review'
+import { DictionarySources } from './word-tools'
+import {
+  EntryChoice,
+  EntryHeading,
+  arabicStyle,
+  getOpening,
+  titleStyle,
+} from './entry-choice'
 import { disclosureStyle, RelatedEntries } from './related-entries'
 
 export function WordMufradat({
   word,
   reader: suppliedReader,
+  compareLane,
 }: {
+  readonly compareLane?: () => void
   readonly word: QuranWord
   readonly reader?: DictionaryReader<MufradatResult>
 }) {
   const [localReader] = useState(createMufradatReader)
   const reader = suppliedReader ?? localReader
   return (
-    <MufradatPanel key={dictionaryPanelKey(word)} word={word} reader={reader} />
+    <MufradatPanel
+      key={dictionaryPanelKey(word)}
+      word={word}
+      reader={reader}
+      compareLane={compareLane}
+    />
   )
 }
 
@@ -98,10 +113,25 @@ function getMention(entry: MufradatArticle, word: QuranWord) {
   return undefined
 }
 
+function getArticleOpening(entry: MufradatArticle) {
+  const paragraph = entry.paragraphs[0] ?? entry.headword
+  const prefix = `${entry.headword} : `
+  const text = paragraph.startsWith(prefix)
+    ? paragraph.slice(prefix.length)
+    : paragraph
+  const clause = text.split(/\s*[،؛]/u)[0] || text
+  const opening = getOpening(clause, 35).replace(/ …$/u, '')
+  const rest = text.slice(opening.length).replace(/^\s*[،؛]?\s*/u, '')
+
+  return { opening: rest ? `${opening} …` : opening, rest }
+}
+
 function MufradatPanel({
   word,
   reader,
+  compareLane,
 }: {
+  readonly compareLane: (() => void) | undefined
   readonly word: QuranWord
   readonly reader: DictionaryReader<MufradatResult>
 }) {
@@ -129,21 +159,28 @@ function MufradatPanel({
     const related = mention ? mention.related : !headword
 
     return {
+      entry,
+      mention,
       isRoot,
       related: related && !quote,
-      card: (
-        <MufradatEntryArticle
-          key={entry.id}
-          entry={entry}
-          mention={mention}
-          quote={quote}
-          isRoot={isRoot}
-        />
+      quote,
+      rootArticle: Boolean(
+        isRoot &&
+          related &&
+          !mention &&
+          !quote &&
+          !result?.more &&
+          entries.length === 1,
       ),
     }
   })
   const primary = cards.filter((item) => !item.related)
   const related = cards.filter((item) => item.related)
+  const roots = new Set(related.map(({ entry }) => entry.headword))
+  const headword = primary[0]?.entry.headword
+  const tied =
+    primary.length > 1 &&
+    primary.every((item) => item.entry.headword === headword)
 
   return (
     <div className="mb-5 text-base leading-relaxed wrap-anywhere">
@@ -160,12 +197,26 @@ function MufradatPanel({
         )}
 
         {result?.status === 'missing' && (
-          <p role="status">
-            No verified Mufradāt entry is available for this word.
-          </p>
+          <>
+            <h3 className={`mb-2 ${titleStyle}`}>No verified article</h3>
+
+            <p role="status" className="my-3 text-lg">
+              No verified Mufradāt entry is available for this word.
+            </p>
+
+            {compareLane && (
+              <Button
+                variant="ghost"
+                className="w-full justify-between! bg-ui-primary/10! text-ui-primary"
+                onClick={compareLane}
+              >
+                Compare Lane’s entries
+              </Button>
+            )}
+          </>
         )}
 
-        {result?.status === 'ambiguous' && (
+        {result?.status === 'ambiguous' && !tied && (
           <p role="status" className="mb-0 text-sm text-ui-muted">
             More than one Mufradāt entry may match. No entry has been selected.
           </p>
@@ -193,19 +244,53 @@ function MufradatPanel({
             </p>
           )}
 
-        {primary.map((item) => item.card)}
+        {tied && headword && (
+          <EntryHeading
+            title={
+              primary.length === 2
+                ? 'Two articles'
+                : `${primary.length} articles`
+            }
+            word={headword}
+          >
+            Same headword
+          </EntryHeading>
+        )}
+
+        {primary.map((item, index) => {
+          const id = item.entry.id
+
+          if (!tied) return <MufradatEntryArticle key={id} {...item} />
+
+          const { opening, rest } = getArticleOpening(item.entry)
+
+          return (
+            <EntryChoice key={id} number={index + 1} arabic opening={opening}>
+              <MufradatEntryArticle {...item} continuation={rest} />
+            </EntryChoice>
+          )
+        })}
 
         <RelatedEntries
           expanded={expanded}
+          article
+          root={roots.size === 1 ? related[0]?.entry.headword : undefined}
+          previews={related.slice(0, 2).map(({ entry }) => ({
+            title: 'Root article',
+            word: entry.headword,
+            text: entry.paragraphs[0] ?? '',
+          }))}
           onToggle={setExpanded}
           rootOnly={
             !primary.length &&
             status === 'ready' &&
             !result?.more &&
-            related.every((item) => item.isRoot)
+            related.every((item) => item.isRoot && !item.mention)
           }
         >
-          {related.map((item) => item.card)}
+          {related.map((item) => (
+            <MufradatEntryArticle key={item.entry.id} {...item} />
+          ))}
         </RelatedEntries>
 
         {result?.more && status !== 'failed' && (
@@ -229,6 +314,18 @@ function MufradatPanel({
             status={result.status}
           />
         )}
+
+        <DictionarySources
+          label={entries.length ? 'Source pages' : 'About Mufradāt'}
+        >
+          {!entries.length && (
+            <p>Al-Rāghib al-Iṣfahānī · المفردات في غريب القرآن · OpenITI</p>
+          )}
+
+          {entries.map((entry) => (
+            <ArticleSource key={entry.id} entry={entry} />
+          ))}
+        </DictionarySources>
       </section>
     </div>
   )
@@ -239,26 +336,40 @@ function MufradatEntryArticle({
   isRoot,
   mention,
   quote,
+  rootArticle,
+  continuation,
 }: {
+  readonly continuation?: string
+  readonly rootArticle: boolean
   readonly quote: string | undefined
   readonly entry: MufradatArticle
   readonly isRoot: boolean
   readonly mention: ReturnType<typeof getMention>
 }) {
   const id = useId()
-  const [full, setFull] = useState(false)
-  const excerpt = entry.paragraphs[0] ?? ''
+  const [requested, setFull] = useState(false)
+  const full = requested || rootArticle
+  const excerpt = continuation || entry.paragraphs[0] || ''
   const preview = getDictionaryPreview(excerpt)
   const visibleParagraphs = full ? entry.paragraphs : [preview]
 
   return (
     <>
-      <article aria-labelledby={id} className="pt-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <div className="flex flex-wrap gap-x-2 text-sm text-ui-muted">
-            {isRoot && <span>Root article</span>}
-
-            {isRoot && !full && mention && <span aria-hidden="true">·</span>}
+      <article
+        aria-labelledby={id}
+        className={continuation === undefined ? 'pt-3' : undefined}
+      >
+        <div
+          className={
+            continuation === undefined
+              ? 'mt-1 mb-3 flex flex-wrap items-center justify-between gap-x-3'
+              : 'sr-only'
+          }
+        >
+          <div className="text-sm text-ui-muted">
+            <div className={`${titleStyle} text-ui-foreground`}>
+              {isRoot ? 'Root article' : 'Article'}
+            </div>
 
             {!full && mention && (
               <span>
@@ -274,7 +385,7 @@ function MufradatEntryArticle({
             lang="ar"
             dir="rtl"
             translate="no"
-            className="m-0 text-2xl font-medium"
+            className="m-0 font-['Noto_Naskh_Arabic',serif] text-3xl font-semibold"
           >
             {entry.headword}
           </h3>
@@ -285,11 +396,11 @@ function MufradatEntryArticle({
             lang="ar"
             dir="rtl"
             translate="no"
-            className="mt-1 mb-4 text-2xl leading-relaxed"
+            className={`mt-1 mb-4 ${arabicStyle}`}
           >
             {mention.before}
 
-            <mark className="bg-ui-primary/15 text-ui-foreground">
+            <mark className="rounded-sm bg-amber-300/40 px-0.5 text-ui-foreground">
               {mention.word}
             </mark>
 
@@ -320,45 +431,55 @@ function MufradatEntryArticle({
               lang="ar"
               dir="rtl"
               translate="no"
-              className="text-xl leading-loose"
+              className={arabicStyle}
             >
               {text}
             </p>
           ))}
 
-        <Button
-          variant="ghost"
-          className={`${disclosureStyle} w-full justify-start rounded-none! px-0!`}
-          aria-expanded={full}
-          onClick={() => setFull(!full)}
-        >
-          {full ? 'Show shorter Arabic entry' : 'Read full Arabic entry'}
-        </Button>
+        {!rootArticle && (
+          <Button
+            variant="ghost"
+            className={`${disclosureStyle} w-full justify-between! rounded-none! px-0! aria-expanded:after:-rotate-[135deg]`}
+            aria-expanded={full}
+            onClick={() => setFull(!full)}
+          >
+            {full ? 'Show shorter Arabic entry' : 'Read full Arabic entry'}
+          </Button>
+        )}
       </article>
 
       <details className="text-sm text-ui-muted">
         <summary className={disclosureStyle}>Where this appears</summary>
 
-        <p>Al-Rāghib al-Iṣfahānī · المفردات في غريب القرآن · OpenITI</p>
-
-        <p>
-          <a href={entry.sourceUrl}>OpenITI original · {entry.id}</a>
-        </p>
-
-        <p>{entry.pages.join(' · ')}</p>
-
-        <p>
-          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
-            CC BY-NC-SA 4.0
-          </a>{' '}
-          · Non-commercial use · Arabic excerpt adaptation
-        </p>
-
-        <p>
-          This source’s lexical explanation is separate from the contextual
-          meaning. Root relationships do not establish historical etymology.
-        </p>
+        <ArticleSource entry={entry} />
       </details>
     </>
+  )
+}
+
+function ArticleSource({ entry }: { readonly entry: MufradatArticle }) {
+  return (
+    <section>
+      <p>Al-Rāghib al-Iṣfahānī · المفردات في غريب القرآن · OpenITI</p>
+
+      <p>
+        <a href={entry.sourceUrl}>OpenITI original · {entry.id}</a>
+      </p>
+
+      <p>{entry.pages.join(' · ')}</p>
+
+      <p>
+        <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
+          CC BY-NC-SA 4.0
+        </a>{' '}
+        · Non-commercial use · Arabic excerpt adaptation
+      </p>
+
+      <p>
+        This source’s lexical explanation is separate from the contextual
+        meaning. Root relationships do not establish historical etymology.
+      </p>
+    </section>
   )
 }

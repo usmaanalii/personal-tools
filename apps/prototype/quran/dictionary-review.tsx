@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FlagControl } from './word-tools'
 import { usePrototypeSession } from '../src/app/prototype-layout'
 import { browserFlags, type Flag, useAccountFlags } from './dictionary-flags'
 import { Button } from '@scratch-pages/ui'
@@ -164,56 +165,73 @@ function Editor({
   }
 
   return (
-    <details className="border-t border-ui-border text-sm">
-      <summary className="box-border min-h-11 cursor-pointer py-3 font-medium text-ui-muted">
-        {resolved ? 'Resolved flag' : summary}
-      </summary>
-
-      <p className="text-ui-muted">
-        {synced
-          ? 'Private to your account. Review flags across devices in Read.'
-          : 'Saved only in this browser. Download your flags to share them.'}
-      </p>
-
-      <label className="my-2 block">
-        Review note
-        <textarea
-          className="mt-1 block box-border w-full rounded border border-ui-border p-2 font-ui-body text-base"
-          dir="auto"
-          disabled={busy}
-          value={note}
-          rows={3}
-          onChange={(event) => {
-            setNote(event.target.value)
-            setMessage('')
-          }}
-        />
-      </label>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          disabled={busy}
-          variant="outline"
-          onClick={() => changeFlag('save')}
-        >
-          {resolved ? 'Save and reopen' : submit}
-        </Button>
-
-        {current && (
-          <Button
-            disabled={busy}
-            variant="ghost"
-            onClick={() => changeFlag('remove')}
+    <FlagControl>
+      <details className="contents text-sm">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-semibold text-ui-primary hover:underline">
+          <svg
+            aria-hidden="true"
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            fill={current ? 'currentColor' : 'none'}
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
           >
-            Remove flag
-          </Button>
-        )}
+            <path d="M4 22V4q4-3 8 0t8 0v11q-4 3-8 0t-8 0" />
+          </svg>
 
-        <DownloadFlags flags={flags} />
-      </div>
+          {resolved ? 'Resolved flag' : summary}
+        </summary>
 
-      <p aria-live="polite">{message}</p>
-    </details>
+        <div className="box-border max-h-[35dvh] w-full overflow-auto border-y border-ui-border px-1">
+          <p className="text-ui-muted">
+            {synced
+              ? 'Private to your account. Review flags across devices in Read.'
+              : 'Saved only in this browser. Download your flags to share them.'}
+          </p>
+
+          <label className="my-2 block">
+            Review note
+            <textarea
+              className="mt-1 block box-border w-full rounded border border-ui-border p-2 font-ui-body text-base"
+              dir="auto"
+              disabled={busy}
+              value={note}
+              rows={3}
+              onChange={(event) => {
+                setNote(event.target.value)
+                setMessage('')
+              }}
+            />
+          </label>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              disabled={busy}
+              variant="outline"
+              onClick={() => changeFlag('save')}
+            >
+              {resolved ? 'Save and reopen' : submit}
+            </Button>
+
+            {current && (
+              <Button
+                disabled={busy}
+                variant="ghost"
+                onClick={() => changeFlag('remove')}
+              >
+                Remove flag
+              </Button>
+            )}
+
+            <DownloadFlags flags={flags} />
+          </div>
+
+          <p aria-live="polite">{message}</p>
+        </div>
+      </details>
+    </FlagControl>
   )
 }
 

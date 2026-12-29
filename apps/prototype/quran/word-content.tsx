@@ -1,12 +1,6 @@
 import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 
-export function WordContent({
-  word,
-  chapterName,
-}: {
-  word: QuranWord
-  chapterName: string
-}) {
+export function WordContent({ word }: { word: QuranWord }) {
   return (
     // biome-ignore lint/a11y/useSemanticElements: This groups live word text, not form controls.
     <div
@@ -16,13 +10,13 @@ export function WordContent({
       aria-atomic="true"
       className="flex min-w-0 flex-1 items-center justify-between gap-3 text-sm"
     >
-      <p className="m-0 min-w-0 text-ui-muted wrap-anywhere">
-        {chapterName} · Verse {word.verse}
+      <p className="m-0 min-w-0 font-['Source_Serif_4',Georgia,serif] text-[1.6rem] leading-tight font-semibold tracking-tight wrap-anywhere">
+        {word.meaning ?? 'Meaning unavailable for this word.'}
       </p>
 
       <div className="min-w-0 text-right">
         <p
-          className="m-0 [font:500_28px/1.5_'Noto_Naskh_Arabic',serif]"
+          className="m-0 [font:600_34px/1.5_'Noto_Naskh_Arabic',serif]"
           lang="ar"
           dir="rtl"
           translate="no"
@@ -30,7 +24,7 @@ export function WordContent({
           {word.arabic}
         </p>
 
-        <p className="m-0 wrap-anywhere">
+        <p className="m-0 text-ui-muted wrap-anywhere">
           {word.transliteration ?? 'Transliteration unavailable'}
         </p>
       </div>

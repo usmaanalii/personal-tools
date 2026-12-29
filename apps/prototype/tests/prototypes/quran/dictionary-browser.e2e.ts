@@ -8,6 +8,7 @@ test('keeps the word summary in view while scrolling a Lane entry', async ({
   page,
 }, testInfo) => {
   await mockQuranContent(page)
+  await page.route('https://fonts.googleapis.com/**', (route) => route.abort())
   await page.goto('./quran-translation-grammar/')
   await page.getByRole('button', { name: 'بِسْمِ · 1:1:1' }).click()
   const dialog = page.getByRole('dialog', { name: 'Word meaning' })
@@ -56,7 +57,7 @@ test('keeps the word summary in view while scrolling a Lane entry', async ({
   ).toBe(true)
   await panel.press('ControlOrMeta+Home')
   // Home returns to the context/introduction. Bring the named entry into view for the review capture.
-  const entryHeading = article.getByRole('heading')
+  const entryHeading = article.getByRole('heading', { name: 'ism' })
   await entryHeading.scrollIntoViewIfNeeded()
   await expect(entryHeading).toBeInViewport()
   await page.screenshot({ path: testInfo.outputPath('lane-dictionary.png') })

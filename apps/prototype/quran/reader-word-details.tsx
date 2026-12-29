@@ -20,6 +20,7 @@ import {
 import type { WordSelection } from './use-word-selection'
 import { WordContent } from './word-content'
 import { WordDialog } from './word-dialog'
+import { WordTools, WordAttribution } from './word-tools'
 import { WordGrammar } from './word-grammar'
 import { WordDictionary } from './word-dictionary'
 import { WordMufradat } from './word-mufradat'
@@ -40,9 +41,13 @@ export function ReaderWordDetails({
 }) {
   const [dictionaries] = useState(createOccurrenceDictionaries)
   const previous = useRef<HTMLButtonElement>(null)
+  const lane = useRef<HTMLButtonElement>(null)
+  const [tab, setTab] = useState('grammar')
   const next = useRef<HTMLButtonElement>(null)
   const { word, selectedWord, transition } = selection
   const [details, setDetails] = useState<QuranWord>()
+  const [flag, setFlag] = useState<HTMLDivElement | null>(null)
+  const [sources, setSources] = useState<HTMLDivElement | null>(null)
 
   useLayoutEffect(() => {
     if (!selectedWord) return
@@ -79,53 +84,79 @@ export function ReaderWordDetails({
 
   return (
     <WordDialog
-      dismiss={selection.clear}
+      dismiss={() => {
+        setTab('grammar')
+        selection.clear()
+      }}
       getReturnFocusTarget={() =>
         document.getElementById(`reader-word-${selectedOccurrence}`) ??
         undefined
       }
       fallbackFocusRef={readingFocusRef}
-      summary={<WordContent word={word} chapterName={chapterName} />}
+      summary={
+        <>
+          <p className="m-0 min-w-0 flex-1 text-sm font-medium text-ui-muted">
+            {chapterName} · Verse {word.verse}
+          </p>
+
+          <div className="contents" ref={setFlag} />
+        </>
+      }
     >
-      <TabsRoot
-        defaultValue="grammar"
-        activationMode="manual"
-        className="grid min-h-0 min-w-0 grid-rows-[auto_auto_minmax(0,1fr)]"
-      >
-        <WordContext key={selectedOccurrence} word={analysisWord} />
-
-        <TabsList
-          aria-label="Word details"
-          className="flex flex-wrap border-b border-ui-border [&>button]:flex-1 [&>button]:whitespace-nowrap [&>button]:px-0.5 max-sm:[&>button]:text-sm max-[23rem]:[&>button]:text-xs"
+      <WordTools value={{ flag, sources }}>
+        <TabsRoot
+          value={tab}
+          onValueChange={setTab}
+          activationMode="manual"
+          className="grid min-h-0 min-w-0 grid-rows-[auto_auto_minmax(0,1fr)]"
         >
-          <TabsTrigger value="grammar">Grammar</TabsTrigger>
+          <WordContext key={selectedOccurrence} word={analysisWord} />
 
-          <TabsTrigger value="hans-wehr">Hans Wehr</TabsTrigger>
+          <TabsList
+            aria-label="Word details"
+            className="flex flex-wrap border-b border-ui-border [&>button]:flex-1 [&>button]:whitespace-nowrap [&>button]:px-0.5 max-sm:[&>button]:text-sm max-[23rem]:[&>button]:text-xs"
+          >
+            <TabsTrigger value="grammar">Grammar</TabsTrigger>
 
-          <TabsTrigger value="dictionary">Lane’s</TabsTrigger>
+            <TabsTrigger value="hans-wehr">Hans Wehr</TabsTrigger>
 
-          <TabsTrigger value="mufradat">Mufradāt</TabsTrigger>
-        </TabsList>
+            <TabsTrigger ref={lane} value="dictionary">
+              Lane’s
+            </TabsTrigger>
 
-        <WordStudyTab key={`grammar:${selectedOccurrence}`} value="grammar">
-          <WordGrammar word={analysisWord} onRetryGrammar={onRetryGrammar} />
-        </WordStudyTab>
+            <TabsTrigger value="mufradat">Mufradāt</TabsTrigger>
+          </TabsList>
 
-        <WordStudyTab key={`mufradat:${selectedOccurrence}`} value="mufradat">
-          <WordMufradat word={analysisWord} reader={dictionaries.mufradat} />
-        </WordStudyTab>
+          <WordStudyTab key={`grammar:${selectedOccurrence}`} value="grammar">
+            <WordGrammar word={analysisWord} onRetryGrammar={onRetryGrammar} />
+          </WordStudyTab>
 
-        <WordStudyTab
-          key={`dictionary:${selectedOccurrence}`}
-          value="dictionary"
-        >
-          <WordDictionary word={analysisWord} reader={dictionaries.lane} />
-        </WordStudyTab>
+          <WordStudyTab key={`mufradat:${selectedOccurrence}`} value="mufradat">
+            <WordMufradat
+              word={analysisWord}
+              reader={dictionaries.mufradat}
+              compareLane={() => {
+                setTab('dictionary')
+                lane.current?.focus()
+              }}
+            />
+          </WordStudyTab>
 
-        <WordStudyTab key={`hans-wehr:${selectedOccurrence}`} value="hans-wehr">
-          <WordHansWehr key={selectedOccurrence} word={analysisWord} />
-        </WordStudyTab>
-      </TabsRoot>
+          <WordStudyTab
+            key={`dictionary:${selectedOccurrence}`}
+            value="dictionary"
+          >
+            <WordDictionary word={analysisWord} reader={dictionaries.lane} />
+          </WordStudyTab>
+
+          <WordStudyTab
+            key={`hans-wehr:${selectedOccurrence}`}
+            value="hans-wehr"
+          >
+            <WordHansWehr key={selectedOccurrence} word={analysisWord} />
+          </WordStudyTab>
+        </TabsRoot>
+      </WordTools>
 
       <div className="border-t border-ui-border pt-2">
         <div
@@ -168,32 +199,36 @@ export function ReaderWordDetails({
           </Button>
         )}
 
-        <nav
-          className="flex items-center justify-between gap-2 text-xs"
-          aria-label="Word navigation"
-        >
-          <IconButton
-            icon="previous"
-            label="Next word"
-            ref={next}
-            disabled={!selection.next}
-            aria-disabled={loading || undefined}
-            onClick={selection.moveNext}
-          />
+        <div className="flex flex-wrap items-center justify-between">
+          <div ref={setSources} />
 
-          <span>
-            Word {selection.index + 1} of {selection.count}
-          </span>
+          <nav
+            className="flex items-center justify-between gap-2 text-xs"
+            aria-label="Word navigation"
+          >
+            <IconButton
+              icon="previous"
+              label="Next word"
+              ref={next}
+              disabled={!selection.next}
+              aria-disabled={loading || undefined}
+              onClick={selection.moveNext}
+            />
 
-          <IconButton
-            icon="next"
-            label="Previous word"
-            ref={previous}
-            disabled={!selection.previous}
-            aria-disabled={loading || undefined}
-            onClick={selection.movePrevious}
-          />
-        </nav>
+            <span>
+              Word {selection.index + 1} of {selection.count}
+            </span>
+
+            <IconButton
+              icon="next"
+              label="Previous word"
+              ref={previous}
+              disabled={!selection.previous}
+              aria-disabled={loading || undefined}
+              onClick={selection.movePrevious}
+            />
+          </nav>
+        </div>
       </div>
     </WordDialog>
   )
@@ -208,19 +243,15 @@ function WordContext({ word }: { readonly word: QuranWord }) {
   return (
     <section
       aria-label="In this aayah"
-      className="max-h-[25dvh] overflow-auto border-b border-ui-border px-1 py-3 wrap-anywhere"
+      className="max-h-[26dvh] overflow-auto px-1 pb-2 wrap-anywhere"
     >
-      <p className="m-0 text-sm font-semibold text-ui-muted">In this aayah</p>
-
-      <p className="m-0 text-xl font-semibold">
-        {word.meaning ?? 'Meaning unavailable for this word.'}
-      </p>
+      <WordContent word={word} />
 
       {stems.map(({ lemma, root, partOfSpeech }, index) => (
         <div
           // biome-ignore lint/suspicious/noArrayIndexKey: Stem order identifies each part of the selected Corpus word.
           key={index}
-          className="flex flex-wrap items-baseline gap-x-3 text-sm text-ui-muted"
+          className="flex flex-wrap items-baseline gap-x-2 text-sm text-ui-muted [&>span+span]:before:me-2 [&>span+span]:before:text-ui-muted [&>span+span]:before:content-['·']"
         >
           <span>{partOfSpeech}</span>
 
@@ -271,13 +302,7 @@ function WordStudyTab({
     >
       {children}
 
-      <div
-        role="note"
-        aria-label="Word sources"
-        className="mt-6 border-t border-ui-border pt-3 text-sm text-ui-muted"
-      >
-        English word data · Quran Foundation
-      </div>
+      {value === 'grammar' && <WordAttribution />}
     </TabsContent>
   )
 }

@@ -31,21 +31,25 @@ At the bottom of **Read**, the left arrow opens the next page of verses or chapt
 
 ## Look up a word
 
-1. Tap the first Arabic word in `1:1`. **In this aayah** keeps the translation and available details for each stem above the tabs. **Grammar** opens first and separates the prefix from the stem. The reader loads grammar, Lane’s and Mufradāt together.
-2. Tap **Lane’s** or **Mufradāt** to read available entries. A notice explains when several entries may match. Tap **Load more** for further matches. If the next page fails, earlier entries stay visible. Keyboard focus moves from **Load more** to **Retry dictionary** or **Retry Mufradāt** unless you’ve moved it elsewhere. Retrying loads only the affected source.
+1. Tap the first Arabic word in `1:1`. The translation, Arabic word and available details for each stem stay above the tabs. **Grammar** opens first and separates the prefix from the stem. The reader loads grammar, Lane’s and Mufradāt together.
+2. Tap **Lane’s** or **Mufradāt** to read available entries. Tap **Load more** for further matches. If the next page fails, earlier entries stay visible. Keyboard focus moves from **Load more** to **Retry dictionary** or **Retry Mufradāt** unless you’ve moved it elsewhere. Retrying loads only the affected source.
 3. Tap the left arrow for the next word or the right arrow for the previous word. Tap **×** to return to the verse.
 
 ![Grammar for the opening word with the prefix and noun shown separately](screenshots/grammar.png)
 
 ## Compare the dictionary entries
 
-Switch between **Hans Wehr**, **Lane’s** and **Mufradāt** to compare one source at a time. A match can have several meanings. Use the passage to decide which fits. When the dictionary only has related entries, expand **Related entries** to read them.
+Switch between **Hans Wehr**, **Lane’s** and **Mufradāt** to compare one source at a time. A match can have several meanings. Use the passage to decide which fits. The source button beside word navigation opens the references. Close it to return to the same place.
 
 1. Open بِسْمِ in `1:1` and tap **Lane’s**. Read the excerpt under اِسْمٌ. Expand **More from Lane** for the full explanation and **Show source abbreviations** for citations. **Source notes** links to the original entries.
 2. Switch to **Mufradāt**. The preview highlights الاسم in the article سما. Tap **Read full Arabic entry** for the surrounding paragraphs or **Where this appears** for the source pages. Try the second word of `2:2` and expand **Quran quotation** to see the passage containing الكتاب.
-3. Open ٱلْكِتَٰبُ in `2:2` and tap **Lane’s**. Both matching readings appear before **Related entries**. Expand either **More from Lane** row to check its wording. **Load more Lane entries** reveals the next page.
+3. Open ٱلْكِتَٰبُ in `2:2` and tap **Lane’s**. Two entries share the reading _kitāb_. Tap either numbered opening to read on. You can open both. **More from Lane** shows the full text. The counts marked “so far” cover the pages loaded. Choose **Load more Lane entries** to continue.
+4. Open the last word of `1:2`. In **Lane’s**, load all pages and collapse the related list. **No direct match** appears with two short examples. Choose **Browse all 38 related entries** to explore the root.
+5. Open بَعْدِ in `2:27` (word 6) and choose **Mufradāt**. Open each numbered article to compare the two explanations of بعد. For the first word of `1:5`, there is no verified article. **Compare Lane’s entries** keeps the same word selected.
 
 ![Lane’s excerpt for اِسْمٌ above More from Lane and Source notes](screenshots/lane.png)
+
+![Two numbered Lane’s entries for kitāb above ten related entries](screenshots/lane-choices.png)
 
 ![Mufradāt preview with الاسم highlighted in the article سما](screenshots/mufradat.png)
 
@@ -84,9 +88,9 @@ Sign in with an account that has a [private dictionary](../../../docs/architectu
 ## Read Hans Wehr entries locally
 
 1. Start the [local dictionary preview](../../../docs/prototype/reader.md#local-hans-wehr-preview). Open Al-Baqarah and tap ٱلْكِتَٰبُ in `2:2`, then **Hans Wehr**.
-2. Read the meanings under **Reading match · kitāb**. Expand **Plural forms** for كتب, **Phrases and examples** for additional uses or **Original wording** to compare the transcription. **Other spellings and readings** includes _kuttāb_. Tap **Related entries** for other words under كتب or **Source and page scan** to check the printed dictionary.
-3. Try صبر in `2:45`. When two headwords share a reading, the reader shows both. Expand **Related entries** for other words under the root. Tap **Read full entry** to expand a long preview.
+2. Read the meanings under _kitāb_. Expand **Plural forms** for كتب, **Phrases and examples** for additional uses or **Original wording** to compare the transcription. **Other spellings and readings** includes _kuttāb_. Tap **Related entries** for other words under كتب or **Source and scan** to check the printed dictionary.
+3. Try قُلُوبِهِمْ in `2:7`. Three numbered entries share the reading _qalb_. Open the second for “heart”. Try بِسْمِ in `1:1` and tap **Read referenced entry** to follow the printed reference to سمو.
 
-![A sample definition for كتاب in the local Hans Wehr tab](screenshots/hans-wehr-local.png)
+![A sample definition for كتاب in the Hans Wehr tab](screenshots/hans-wehr-inline.png)
 
 Screenshots use sample reader data. Translation wording may differ.

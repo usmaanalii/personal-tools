@@ -10,6 +10,137 @@ import { buildDictionaryWord, buildLaneEntry } from './test-utils/lane-entry'
 
 const endpoint = '*/functions/v1/quran-reader/v3/dictionaries/lane/entries'
 
+it('avoids attributing Lane entries from different stems to a single root', async () => {
+  const word = buildDictionaryWord()
+
+  if (word.grammar?.status !== 'available')
+    throw new Error('Missing fixture grammar')
+
+  const stem = word.grammar.segments.find((segment) => segment.kind === 'stem')
+
+  if (!stem) throw new Error('Missing stem')
+
+  const segments = [stem, { ...stem, lemma: 'كِتَاب', root: 'كتب' }]
+  const items = [
+    buildLaneEntry('n20832', { headword: 'سُمُوٌّ' }),
+    buildLaneEntry('n20833', { headword: 'كَاتِبٌ', root: 'كتب' }),
+  ].map((entry) => ({
+    id: entry.id,
+    entry,
+    match: { kind: 'root' as const, key: entry.root },
+  }))
+
+  render(
+    <WordDictionary
+      word={{ ...word, grammar: { status: 'available', segments } }}
+      reader={async () => ({ items })}
+    />,
+  )
+
+  expect(await screen.findByText('Related entries (2)')).toBeVisible()
+  expect(screen.queryByText(/for this root/)).toBeNull()
+})
+
+it('starts a root preview at the first emphasised English explanation after conjugation notes', async () => {
+  const entry = buildLaneEntry('n20832', {
+    headword: 'سَمَا',
+    blocks: [
+      {
+        kind: 'text',
+        label: '',
+        runs: [
+          {
+            text: '1 سَمَا, aor. يَسْمُو, inf. n. سُمُوٌّ, ',
+            lang: null,
+            emphasis: false,
+          },
+          { text: 'He rose;', lang: null, emphasis: true },
+          { text: ' he ascended', lang: null, emphasis: false },
+        ],
+      },
+    ],
+  })
+
+  render(
+    <WordDictionary
+      word={buildDictionaryWord()}
+      reader={async () => ({
+        items: [{ entry, id: entry.id, match: { kind: 'root', key: 'سمو' } }],
+      })}
+    />,
+  )
+
+  expect(await screen.findByText('He rose …')).toBeVisible()
+  expect(screen.getByText(/aor\./)).not.toBeVisible()
+})
+
+it('continues after the opening words of a numbered Lane entry without repeating the excerpt', async () => {
+  const user = userEvent.setup()
+  const items = ['n20831', 'n20833'].map((id) => {
+    const entry = buildLaneEntry(id, {
+      headword: 'اِسْمٌ',
+      blocks: [
+        {
+          kind: 'text',
+          label: '',
+          runs: [
+            {
+              text: `اِسْمٌ A name: a designation; ${'example '.repeat(44)}`,
+              lang: null,
+              emphasis: false,
+            },
+          ],
+        },
+      ],
+    })
+
+    return { entry, id, match: { kind: 'root' as const, key: 'سمو' } }
+  })
+
+  render(
+    <WordDictionary
+      word={buildDictionaryWord()}
+      reader={async () => ({ items })}
+    />,
+  )
+  await user.click(await screen.findByRole('button', { name: '2 A name …' }))
+
+  expect(screen.getByText('a designation …')).toBeVisible()
+  expect(screen.getAllByText('A name …')).toHaveLength(2)
+  expect(screen.getByText('More from Lane')).toBeVisible()
+})
+
+it('counts Lane readings separately from relatives and numbers only the tied readings', async () => {
+  const user = userEvent.setup()
+  const items = [
+    buildLaneEntry(),
+    buildLaneEntry('n20832', { headword: 'سُمُوٌّ' }),
+    buildLaneEntry('n20833', { headword: 'اِسْمٌ' }),
+  ].map((entry) => ({
+    entry,
+    id: entry.id,
+    match: { kind: 'root' as const, key: 'سمو' },
+  }))
+
+  render(
+    <WordDictionary
+      word={buildDictionaryWord()}
+      reader={async () => ({ items, more: true, ambiguous: true })}
+    />,
+  )
+
+  expect(
+    await screen.findByText('2 entries match this reading so far'),
+  ).toBeVisible()
+  expect(screen.getByText('ism')).toBeVisible()
+  expect(screen.queryByText('Entry n20831')).toBeNull()
+  expect(screen.queryByText('Entry n20833')).toBeNull()
+
+  await user.click(screen.getByRole('button', { name: /^2 The name/ }))
+  expect(screen.getByText('Entry n20833')).toBeVisible()
+  expect(screen.getByText('Entry n20832')).not.toBeVisible()
+})
+
 it('shows all 13 Lane entries and links to the last entry’s source', async () => {
   const user = userEvent.setup()
   const entries = Array.from({ length: 13 }, (_, index) => ({

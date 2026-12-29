@@ -276,7 +276,8 @@ it('keeps loaded entries visible until the missing dictionary entry loads on ret
   )
   expect(await screen.findByRole('article', { name: 'اِسْمٌ' })).toBeVisible()
   expect(screen.getByRole('article', { name: 'اسم آخر' })).toBeVisible()
-  expect(screen.getAllByText(/Related to root/)).toHaveLength(2)
+  expect(screen.getByText(/Related to root/)).toHaveTextContent('سمو')
+  expect(screen.getByText('Reading match')).toHaveTextContent('ٱسْم')
   expect(
     screen.queryByText('Entry n20831 is temporarily unavailable.'),
   ).not.toBeInTheDocument()

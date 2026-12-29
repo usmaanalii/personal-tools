@@ -49,9 +49,21 @@ test('fits the word tabs in one row at 320px and keeps the summary visible while
   }
   await panel.focus()
   await panel.press('End')
+  await dialog.getByText('Where this appears').click()
+  await panel.focus()
+  await panel.press('End')
   await expect(
     dialog.getByRole('link', { name: 'CC BY-NC-SA 4.0' }),
   ).toBeInViewport()
+  const sources = dialog.getByRole('button', { name: 'Source pages' })
+  await expect(sources).toBeInViewport()
+  await sources.click()
+  const references = page.getByRole('dialog', { name: 'Source pages' })
+  await expect(
+    references.getByRole('link', { name: 'CC BY-NC-SA 4.0' }),
+  ).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(sources).toBeFocused()
   await expect(
     dialog.getByRole('group', { name: 'Word summary' }),
   ).toBeInViewport()

@@ -182,11 +182,14 @@ test('shows the next word’s meaning after scrolling to the end of the previous
   await expect(
     dialog.getByRole('note', { name: 'Word sources' }),
   ).toBeInViewport()
+  const summary = dialog.getByRole('group', { name: 'Word summary' })
   await expect(
-    panel.getByText('the Most Gracious', { exact: true }),
-  ).not.toBeInViewport()
+    summary.getByText('the Most Gracious', { exact: true }),
+  ).toBeInViewport()
   await dialog.getByRole('button', { name: 'Next word' }).click()
   await expect(
-    panel.getByText('the Most Merciful', { exact: true }),
+    summary.getByText('the Most Merciful', { exact: true }),
   ).toBeInViewport()
+  await expect(panel.getByText(/^Prefix ·/)).toBeInViewport()
+  await expect(panel).toHaveJSProperty('scrollTop', 0)
 })
