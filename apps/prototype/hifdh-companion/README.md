@@ -22,7 +22,13 @@ The default Mushaf is QUL 1405H. If you have a saved edition, Companion uses you
 4. Skip from the first aayah to the third. The page should hold at the gap. Return to the missing words, or pause for the configured delay to see one word. Each further quiet interval reveals one more word. Background noise can delay hints.
 5. Tap the page and choose **Hint** for immediate help, even with automatic hints off. Opening the delay settings pauses the timer. Returning from a hidden tab starts a fresh interval.
 
-To recite across surahs, choose **Page** and enter **604**. When you start, the decorated surah names and unnumbered basmalahs appear in their printed positions. Recite Al-Ikhlas, then the basmalah and Al-Falaq. The tracker waits at the end of Al-Ikhlas until it recognises the opening of Al-Falaq. If you need a hint here, it reveals the first word of Al-Falaq. In Al-Fatihah, the basmalah is aayah 1 and appears word by word.
+Companion tells Tilawa the first and last aayaat of your selection, even when a page spans several surahs. To try it, choose **Page** and enter **604**. When you start, the decorated surah names and unnumbered basmalahs appear in their printed positions. Recite Al-Ikhlas, then the basmalah and Al-Falaq. The tracker waits at the end of Al-Ikhlas until it recognises the opening of Al-Falaq. If you need a hint here, it reveals the first word of Al-Falaq. In Al-Fatihah, the basmalah is aayah 1 and appears word by word.
+
+### If the page stops following you
+
+Keep reciting in order. If Tilawa misses a word and then picks up a later word in the expected aayah, Companion waits for the next word to confirm your place. A weak first match needs two more consecutive words. The page catches up without adding a hint to your review. If the first match is in a later aayah, the page holds so you can return to the one you missed.
+
+Another voice can still prevent Tilawa from finding your place. Try moving closer to the microphone or lowering the other audio, then repeat the current aayah. Tap **Hint** if you need the next word.
 
 <img src="screenshots/settings.png" width="250" alt="Delay controls and automatic hints switch">
 <img src="screenshots/following.png" width="250" alt="Page 604 with Al-Ikhlas and the first aayah of Al-Falaq revealed, and the heading and basmalah of An-Nas visible">

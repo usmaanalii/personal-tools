@@ -8,7 +8,6 @@ import { prepareMicrophone } from '@tilawa/core/web'
 import { useEngine } from '../src/features/recitation/engine'
 import { usePreparedPages } from '../src/features/recitation/prepared-pages'
 import {
-  getObservation,
   getProgress,
   initialProgress,
   type Plan,
@@ -35,41 +34,77 @@ function focusReview(heading: HTMLHeadingElement | null) {
   heading?.focus()
 }
 
-type ReadingPosition = Progress & { readonly tentative?: number }
+type ReadingPosition = Progress & {
+  readonly recovery?: {
+    readonly through: number
+    readonly remaining: 0 | 1 | 2
+    readonly opening?: WordReference
+  }
+}
 
 function getReadingPosition(
   plan: Plan,
   previous: ReadingPosition,
   event: PositionEvent,
 ): ReadingPosition {
-  const next = getProgress(plan, initialProgress, getObservation(event))
-  const { tentative, ...confirmed } = previous
+  const { recovery, ...confirmed } = previous
   const match = event.observed[0]
+  const next = getProgress(plan, initialProgress, match?.word)
 
   if (!next.current || !match || event.hold) return confirmed
 
   const position = plan.words[previous.through]
   const aayah = `${match.word.surah}:${match.word.ayah}:`
+  const expected = plan.words[previous.through + 1]
+  const expectedAayah = expected?.startsWith(aayah)
+  const strong = match.confidence >= minimumConfidence
+  const { start } = match.span
+  const spanStart: WordReference = `${start.surah}:${start.ayah}:${start.word}`
+
+  if (
+    event.state === 'acquiring' &&
+    previous.through === -1 &&
+    expectedAayah &&
+    strong &&
+    !plan.words[next.through + 1]?.startsWith(aayah)
+  )
+    return {
+      ...confirmed,
+      recovery: { through: next.through, remaining: 2, opening: spanStart },
+    }
+
+  if (event.state !== 'locked') return confirmed
 
   if (next.through < previous.through && !position?.startsWith(aayah))
     return confirmed
 
-  if (tentative !== undefined && next.through === tentative + 1) return next
+  if (next.through <= previous.through) return next
 
-  const { start } = match.span
-  const startsHere =
-    plan.words[previous.through + 1] ===
-    `${start.surah}:${start.ayah}:${start.word}`
-  const withinAayah =
-    start.surah === match.word.surah && start.ayah === match.word.ayah
+  const startsHere = expected === spanStart
+  const gap = next.current !== expected
 
-  if (startsHere && withinAayah && match.confidence >= minimumConfidence)
-    return next
-  if (next.through > previous.through + 1) return confirmed
-  if (next.through > previous.through && match.confidence < minimumConfidence)
-    return { ...confirmed, tentative: next.through }
+  if (expectedAayah && strong && (!gap || startsHere)) return next
 
-  return next
+  if (
+    recovery &&
+    (!recovery.opening || recovery.opening === spanStart) &&
+    next.through === recovery.through + 1 &&
+    (recovery.remaining > 0 || position?.startsWith(aayah))
+  ) {
+    return recovery.remaining === 2
+      ? {
+          ...confirmed,
+          recovery: { ...recovery, through: next.through, remaining: 1 },
+        }
+      : { ...next, recovery: { through: next.through, remaining: 0 } }
+  }
+
+  if (!expectedAayah) return confirmed
+
+  return {
+    ...confirmed,
+    recovery: { through: next.through, remaining: gap && !strong ? 2 : 1 },
+  }
 }
 
 export default function Companion() {
@@ -149,9 +184,12 @@ export default function Companion() {
     setError('')
 
     try {
-      const session = plan.passage
-        ? engine.startMemorization(plan.passage)
-        : engine.startFreeRecitation()
+      const from = plan.verses[0]
+      const to = plan.verses.at(-1)
+
+      if (!from || !to) throw new Error('No aayaat selected')
+
+      const session = engine.startMemorization({ from, to })
       stop.current = () => session.dispose()
       const prepared = prepareMicrophone()
 
@@ -172,9 +210,7 @@ export default function Companion() {
             return { ...previous, progress }
 
           const prefix = hint.slice(0, hint.lastIndexOf(':') + 1)
-          const finished =
-            progress.current.startsWith(prefix) &&
-            !plan.words[progress.through + 1]?.startsWith(prefix)
+          const finished = !plan.words[progress.through + 1]?.startsWith(prefix)
 
           return {
             ...previous,
@@ -230,7 +266,7 @@ export default function Companion() {
       )
         return previous
 
-      const { tentative, ...confirmed } = previous.progress
+      const { recovery, ...confirmed } = previous.progress
       const next = getProgress(plan, confirmed, 'hint')
 
       if (!next.hint) return previous

@@ -48,6 +48,7 @@ it('limits assistance to a page or a set passage', async () => {
 })
 
 const sdk = vi.hoisted(() => ({
+  startMemorization: vi.fn(),
   stopPractice: vi.fn(),
   practiceTrack: vi.fn<() => { enabled: boolean } | undefined>(),
   release: vi.fn(),
@@ -59,8 +60,10 @@ const sdk = vi.hoisted(() => ({
 vi.mock('@tilawa/core/web', () => ({
   createTilawa: async () => ({
     dispose: vi.fn(),
-    startMemorization: () => ({ subscribe: sdk.subscribe, dispose: vi.fn() }),
-    startFreeRecitation: () => ({ subscribe: sdk.subscribe, dispose: vi.fn() }),
+    startMemorization: sdk.startMemorization.mockImplementation(() => ({
+      subscribe: sdk.subscribe,
+      dispose: vi.fn(),
+    })),
     listen: sdk.listen,
   }),
   prepareMicrophone: () => ({
@@ -155,6 +158,17 @@ function advance(ms: number) {
   })
 }
 
+it('gives Tilawa the range from Al-Ikhlas 1 through An-Nas 6 for page 604', async () => {
+  const start = await preparePassage('page')
+
+  await act(async () => fireEvent.click(start))
+
+  expect(sdk.startMemorization).toHaveBeenCalledWith({
+    from: { surah: 112, ayah: 1 },
+    to: { surah: 114, ayah: 6 },
+  })
+})
+
 it('shows the three surah headings and basmalahs on page 604 while keeping the aayaat hidden', async () => {
   const start = await preparePassage('page')
 
@@ -205,7 +219,13 @@ it('reveals the first word after five seconds and the next after another five', 
   expect(screen.getByText('هُوَ')).toBeInTheDocument()
 })
 
-function hear(number: number, ayah = 1, confidence = 1, firstWord = number) {
+function hear(
+  number: number,
+  ayah = 1,
+  confidence = 1,
+  start = { ayah, word: number },
+  state: PositionEvent['state'] = 'locked',
+) {
   const word = { surah: 112, ayah, word: number }
   const receive = sdk.subscribe.mock.calls.at(-1)?.[0]
 
@@ -218,11 +238,11 @@ function hear(number: number, ayah = 1, confidence = 1, firstWord = number) {
       timeMs: 1000,
       referenceVersion: 'ref-v6-45',
       expected: word,
-      state: 'locked',
+      state,
       observed: [
         {
           word,
-          span: { start: { ...word, word: firstWord }, end: word },
+          span: { start: { ...word, ...start }, end: word },
           confidence,
           cost: 0,
           per: 0,
@@ -298,13 +318,107 @@ it('holds a skipped aayah at its first missing word until a manual hint or a con
 it('reveals an opening aayah recognised as one run but holds a later run that starts past a gap', async () => {
   await startReciting()
 
-  hear(4, 1, 1, 1)
+  hear(4, 1, 1, { ayah: 1, word: 1 })
   expect(screen.getByText('قُلۡ')).toBeInTheDocument()
   expect(screen.getByText('أَحَدٌ')).toBeInTheDocument()
 
-  hear(4, 3, 1, 1)
+  hear(4, 3, 1, { ayah: 3, word: 1 })
   expect(screen.queryByText('ٱلصَّمَدُ')).not.toBeInTheDocument()
   expect(screen.queryByText('لَمۡ')).not.toBeInTheDocument()
+})
+
+it('catches up within the current aayah after two consecutive matches beyond a gap', async () => {
+  await startReciting()
+  hear(1)
+  hear(3)
+  hear(3)
+  expect(screen.queryByText('هُوَ')).not.toBeInTheDocument()
+
+  hear(4)
+
+  expect(screen.getByText('هُوَ')).toBeInTheDocument()
+  expect(screen.getByText('أَحَدٌ')).toBeInTheDocument()
+  expect(screen.getAllByText('ٱللَّهُ')).toHaveLength(1)
+  click('Finish')
+  expect(screen.getByText('No hints used this session.')).toBeVisible()
+})
+
+it('reveals the whole aayah when a strong match covers the opening after a weak partial match', async () => {
+  await startReciting()
+  const start = { ayah: 1, word: 1 }
+  hear(3, 1, 0.58, start)
+  expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
+
+  hear(4, 1, 1, start)
+
+  expect(screen.getByText('قُلۡ')).toBeInTheDocument()
+  expect(screen.getByText('أَحَدٌ')).toBeInTheDocument()
+  expect(screen.getAllByText('ٱللَّهُ')).toHaveLength(1)
+})
+
+it('waits for three consecutive weak matches to recover a missed opening across the aayah boundary', async () => {
+  await startReciting()
+  const start = { ayah: 1, word: 2 }
+  hear(4, 1, 0.1, start)
+  hear(1, 2, 0.01, start)
+  expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
+
+  hear(2, 2, 0.29, start)
+
+  expect(screen.getByText('قُلۡ')).toBeInTheDocument()
+  expect(screen.getByText('ٱلصَّمَدُ')).toBeInTheDocument()
+  expect(screen.queryByText('لَمۡ')).not.toBeInTheDocument()
+})
+
+it('recovers an opening first detected before lock when two locked words continue the same span', async () => {
+  await startReciting()
+  const start = { ayah: 1, word: 3 }
+  hear(4, 1, 1, start, 'acquiring')
+  expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
+  hear(1, 2, 0.63, start)
+  expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
+
+  hear(2, 2, 0.82, start)
+
+  expect(screen.getByText('قُلۡ')).toBeInTheDocument()
+  expect(screen.getByText('ٱلصَّمَدُ')).toBeInTheDocument()
+  expect(screen.queryByText('لَمۡ')).not.toBeInTheDocument()
+})
+
+it('keeps the opening hidden when Tilawa abandons its first guess and locks onto the next aayah', async () => {
+  await startReciting()
+  hear(4, 1, 1, { ayah: 1, word: 3 }, 'acquiring')
+
+  hear(1, 2)
+  hear(2, 2)
+  hear(1, 3)
+
+  expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
+  expect(screen.queryByText('ٱلصَّمَدُ')).not.toBeInTheDocument()
+  click('Hint')
+  expect(screen.getByText('قُلۡ')).toBeInTheDocument()
+  expect(screen.queryByText('هُوَ')).not.toBeInTheDocument()
+})
+
+it('reveals the final word of a continuing weak run without waiting for another aayah', async () => {
+  await startReciting()
+  hear(4, 1, 1, { ayah: 1, word: 1 })
+  hear(2, 2, 1, { ayah: 2, word: 1 })
+  hear(4, 3, 1, { ayah: 3, word: 1 })
+  const start = { ayah: 1, word: 2 }
+  hear(1, 4, 0.4, start)
+  expect(screen.getAllByText('وَلَمۡ')).toHaveLength(1)
+  hear(2, 4, 0.46, start)
+  hear(3, 4, 0.51, start)
+  hear(4, 4, 0.54, start)
+
+  hear(5, 4, 0.59, start)
+
+  expect(screen.getByText('أَحَدُۢ')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Hint' })).toBeDisabled()
+  advance(5000)
+  click('Finish')
+  expect(screen.getByText('No hints used this session.')).toBeVisible()
 })
 
 it('accepts a tentative word when the next word confirms it but holds a single word gap', async () => {
@@ -381,6 +495,22 @@ it('automatically practises a hinted aayah after its last spoken word and return
   expect(screen.getAllByText('ٱللَّهُ')).toHaveLength(1)
   advance(1)
   expect(screen.getAllByText('ٱللَّهُ')).toHaveLength(2)
+})
+
+it('opens practice for the hinted aayah when the next aayah confirms its ending', async () => {
+  await startReciting()
+  click('Automatic hints, 5s')
+  fireEvent.click(screen.getByRole('switch', { name: 'Practise after hints' }))
+  click('Done')
+  click('Hint')
+  hear(4)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+  hear(1, 2)
+  advance(900)
+
+  expect(screen.getByRole('dialog')).toHaveAccessibleName('Al-Ikhlas · Aayah 1')
+  expect(screen.getByRole('mark')).toHaveTextContent('قُلْ')
 })
 
 it('waits for the spoken final word after a manual hint with timed hints off', async () => {
