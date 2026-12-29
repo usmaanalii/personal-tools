@@ -19,6 +19,10 @@
 
 ![Vocabulary reading settings with Adaptive selected at 110% on page 3](screenshots/adaptive-settings.png)
 
+On page 3, tap **إِنَّ** after resizing. The Arabic stays visible against the green highlight while the meaning panel shows “Indeed” for 2:6:1.
+
+![The selected word remains visible above its meaning after pinching in Adaptive](screenshots/adaptive-selection.png)
+
 Press **←** for the next page or **→** for the previous page. When a word has focus in **Page view**, the arrows move between words on that page. Press **Tab** to leave the words and use the arrows to turn pages again. In **Page number**, the arrows move the cursor.
 
 ![Reading controls with Aayah view at the top and page 3 of 604 at the bottom](screenshots/controls.png)

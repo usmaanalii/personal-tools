@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
 
-test('adaptive words open their meaning and retain arrow navigation after dismissal', async ({
+test('the selected Adaptive word stays legible over its highlight and keeps arrow navigation after lookup', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -22,6 +22,42 @@ test('adaptive words open their meaning and retain arrow navigation after dismis
   await expect(
     page.getByRole('dialog', { name: 'Word meaning' }).getByText('In the name'),
   ).toBeVisible()
+
+  const selection = await first.screenshot()
+  const colours = await page.evaluate(
+    async (source) => {
+      const image = new Image()
+      image.src = source
+      await image.decode()
+      const { width, height } = image
+      const context = new OffscreenCanvas(width, height).getContext('2d')
+
+      if (!context) throw new Error('Cannot sample the selected word')
+
+      context.drawImage(image, 0, 0)
+      const pixels = new DataView(
+        context.getImageData(0, 0, width, height).data.buffer,
+      )
+      const samples = Array.from({ length: width * height }, (_, index) => ({
+        red: pixels.getUint8(index * 4),
+        green: pixels.getUint8(index * 4 + 1),
+        blue: pixels.getUint8(index * 4 + 2),
+      }))
+
+      return {
+        darkInk:
+          samples.filter(({ green }) => green < 90).length / samples.length,
+        highlight:
+          samples.filter(
+            ({ red, green, blue }) => green > 200 && green > red && blue < 180,
+          ).length / samples.length,
+      }
+    },
+    `data:image/png;base64,${selection.toString('base64')}`,
+  )
+
+  expect(colours.darkInk).toBeGreaterThan(0.01)
+  expect(colours.highlight).toBeGreaterThan(0.2)
 
   await page.keyboard.press('Escape')
 
