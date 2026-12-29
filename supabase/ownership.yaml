@@ -40,7 +40,8 @@ owners:
         Next connection demo,
       ]
     edge: quran-reader
-    tables: [public.quran_reader_hans_wehr]
+    tables:
+      [public.quran_reader_hans_wehr, public.quran_reader_dictionary_flags]
     routines:
       - public.quran_reader_hans_wehr_lookup(text, text)
     release: pages

@@ -370,12 +370,29 @@ it('shows the headword for بِسْمِ and reveals the related entry on request
   expect(panel.queryByTitle(/Arabic Almanac/)).not.toBeInTheDocument()
 })
 
-it('shows private matches only for the owning session and keeps the scan after switching accounts', async () => {
+it('hides private matches and the review note but keeps the scan after switching accounts', async () => {
   const { auth, switchAccount } = buildSwitchableReaderAuth()
   const entry = buildEntry()
   const endpoint = '*/rest/v1/rpc/quran_reader_hans_wehr_lookup'
   const nextAccount = Promise.withResolvers<void>()
   server.use(
+    http.get('*/rest/v1/quran_reader_dictionary_flags', ({ request }) => {
+      if (request.headers.get('authorization') === 'Bearer second-session')
+        return HttpResponse.json([])
+
+      return HttpResponse.json([
+        {
+          dictionary: 'hans-wehr',
+          position: '1:1:1',
+          arabic: 'اسم',
+          lookups: [],
+          articles: [entry.id],
+          status: 'available',
+          note: 'Only for me',
+          resolved: false,
+        },
+      ])
+    }),
     http.post(endpoint, async ({ request }) => {
       const token = request.headers.get('authorization')
 
@@ -399,10 +416,14 @@ it('shows private matches only for the owning session and keeps the scan after s
   await user.click(screen.getByRole('tab', { name: 'Hans Wehr' }))
 
   expect(await screen.findByText(entry.definition)).toBeVisible()
+  await user.click(await screen.findByText('Flagged for review'))
+  expect(screen.getByLabelText('Review note')).toHaveValue('Only for me')
 
   act(switchAccount)
   await nextAccount.promise
 
+  await user.click(await screen.findByText('Flag for review'))
+  expect(screen.getByLabelText('Review note')).toHaveValue('')
   expect(screen.queryByText(entry.definition)).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: /Show.*سمو/ })).toBeVisible()
 })

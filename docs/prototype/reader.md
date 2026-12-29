@@ -30,7 +30,9 @@ Selecting a word [requests grammar, Lane and Mufradāt together](../../apps/prot
 - If **Load more** still has focus when a request fails, focus moves to that dictionary’s retry button. A successful retry returns focus to the dictionary if the button still has focus.
 - A **Lemma match** identifies a headword. **Related to root** may include other words and senses. Neither tells you which sense fits the verse. Check [Lane provenance](../../supabase/functions/quran-reader/assets/data/lane/README.md#match-provenance-45) and [Mufradāt edition and licence](../../supabase/functions/quran-reader/assets/data/mufradat/README.md).
 
-Use [Flag for review](../../apps/prototype/quran/README.md#flag-a-dictionary-issue) to save a note for the selected word and dictionary in this browser. **Download flags** exports notes across all three dictionaries.
+Use [Flag for review](../../apps/prototype/quran/README.md#flag-a-dictionary-issue) to save a note for a word in a specific dictionary. Guests keep flags in the browser. Signed-in readers use **Read → Review flags** to review, resolve, reopen and export their own flags across devices. Opening or refreshing the list fetches the latest account data. Browser flags stay separate.
+
+Signed-in review requires the [dictionary flags migration](../../supabase/migrations/20261229094500_quran_reader_dictionary_flags.sql). Verify the migration and account isolation before release. To investigate an issue, compare the saved word position and article IDs with the pinned source. Use the root and lemma for missing entries. Reproduce the problem in a test before changing a rule and recheck the affected positions before resolving the flag.
 
 ### How the reader orders entries
 

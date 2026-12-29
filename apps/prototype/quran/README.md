@@ -49,13 +49,25 @@ At the bottom of **Read**, the left arrow opens the next page of verses or chapt
 
 ## Flag a dictionary issue
 
-Open **Flag for review** in **Hans Wehr**, **Lane’s** or **Mufradāt**. Describe the problem in the optional note, then select **Save flag**. You can flag the same word separately in all three dictionaries. **Update flag** and **Remove flag** affect only the selected word in the current dictionary.
+1. Sign in and tap بِسْمِ in `1:1`. Choose **Lane’s** and open **Flag for review**.
+2. Enter a note such as “Compare the citations.” Tap **Save flag** and wait for **Flag saved to your account**. You can flag the same word separately in **Hans Wehr** and **Mufradāt**.
+3. To change a note, open **Flagged for review** on that word. **Update flag** and **Remove flag** affect only this word in the selected dictionary.
 
-**Download flags** saves one `dictionary-flags.json` file with the dictionary, position, Arabic word, lookups, result status, loaded article IDs and note for every saved flag. Scan-only Hans Wehr reports include the lookup without an entry ID. The export excludes definitions and account details.
+![A saved Lane’s note for the first word of Al-Fātiḥah](screenshots/flag-note.png)
 
-Flags stay in this browser profile, including on shared devices and after signing out. Clearing site data removes them. Nothing is sent automatically.
+When signed out, flags stay in this browser profile. Anyone using that profile while signed out can see them. Signing in leaves existing browser flags on the device. Download them before clearing site data.
 
-For review, group reports by article ID or by root and lemma when the entry is missing. Compare the word position with the pinned source and audit. Reproduce the problem in a test before changing a rule. Recheck the affected positions after rebuilding, then remove the resolved flag.
+## Review dictionary flags across devices
+
+1. Sign in on another device with the same account. In **Read**, tap **Review flags** beside the chapter name. **Open** lists your notes across the three dictionaries. Tap **Refresh** to see changes made elsewhere while the list is open.
+2. Choose **Open aayah** to return to the passage. Tap the indicated word and select the dictionary to check the entry.
+3. Return to **Review flags** and tap **Resolve** on the Lane’s note. The other two flags stay open. Choose **Resolved** to read the note again or **Reopen** it.
+
+![Open flags from all three dictionaries for the same word](screenshots/review-flags.png)
+
+![The resolved Lane’s note with a Reopen button](screenshots/resolved-flags.png)
+
+**Download flags** in the list exports open and resolved flags to `dictionary-flags.json`. Inside a word, it exports just that signed-in flag or all browser flags when signed out. The file includes the dictionary, position, Arabic word, lookups, result status, loaded article IDs and note. Scan-only Hans Wehr reports have no entry ID. The file excludes definitions and account details.
 
 ## Look up a root in Hans Wehr
 

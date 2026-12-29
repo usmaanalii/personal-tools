@@ -11,6 +11,7 @@ import { ReaderLayout } from './reader-layout'
 import { PrototypeLogo } from '../src/app/prototype-logo'
 import { ReadingNavigation } from './reading-navigation'
 import { ReadingPanel } from './reading-panel'
+import { ReviewQueue } from './review-queue'
 import type { Chapter } from '../src/features/quran/quran-api'
 import { useChapters } from '@prototype/src/features/quran/use-chapters'
 import { useReader } from './use-reader'
@@ -341,19 +342,24 @@ function Reader({
           <ReadingPanel
             busy={current.status === 'loading'}
             header={
-              <div className="min-w-0 wrap-anywhere">
-                <h1
-                  ref={readingHeading}
-                  tabIndex={-1}
-                  className="m-0 font-ui-heading text-xl font-semibold"
-                >
-                  {chapter.name}
-                </h1>
+              <>
+                <div className="min-w-0 wrap-anywhere">
+                  <h1
+                    ref={readingHeading}
+                    tabIndex={-1}
+                    className="m-0 font-ui-heading text-xl font-semibold"
+                  >
+                    {chapter.name}
+                  </h1>
 
-                <p className="mt-1 mb-0 text-sm leading-relaxed text-ui-muted">
-                  {chapter.meaning} · {chapter.place} · {chapter.verses} verses
-                </p>
-              </div>
+                  <p className="mt-1 mb-0 text-sm leading-relaxed text-ui-muted">
+                    {chapter.meaning} · {chapter.place} · {chapter.verses}{' '}
+                    verses
+                  </p>
+                </div>
+
+                <ReviewQueue onOpenVerse={navigateToVerse} />
+              </>
             }
             ornament={
               selected !== 1 &&
