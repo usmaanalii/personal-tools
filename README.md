@@ -14,6 +14,10 @@
 
 Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tools/profile/) under **Reading**.
 
+### Training
+
+- [Workset](https://workset-training-log.steelyhoneysuckle.chatgpt.site) — Log workouts and plan training blocks on the owner-only Site.
+
 ### Technology investigations
 
 - <img src="apps/prototype/src/app/logos/digitalkhatt.svg" width="22" height="22" alt="" align="absmiddle"> [DigitalKhatt](https://usmaanalii.github.io/personal-tools/digitalkhatt/) — Compare fixed Mushaf lines with Arabic text that reflows as you zoom.
