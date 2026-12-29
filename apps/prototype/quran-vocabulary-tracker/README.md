@@ -11,7 +11,7 @@
 
 ## Open a page or change the layout
 
-1. Dismiss the first-use hint and tap the page margin. The reading controls appear above and below the text.
+1. Tap the page margin. The reading controls appear above and below the text. The page number moves to the bottom bar while the controls are open.
 2. Tap the page number, enter `3` and tap **Go**. Tap the bottom left arrow for page 4 or the bottom right arrow for page 2.
 3. Tap the margin and open **Menu → Reading settings**. **Strict Mushaf** keeps the printed page at its fitted size. Choose **Adaptive**, then **Back to reading**. Pinch to resize the text and immediately tap a word to open its meaning. Known words keep their underlines when highlighting is on.
 4. In Adaptive, use **Reset** to restore 100% text size. The layout stays specific to Vocabulary on this device until you choose **Use profile setting**. Changing it here leaves Mushaf Reader unchanged.

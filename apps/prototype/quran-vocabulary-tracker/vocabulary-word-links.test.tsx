@@ -56,7 +56,7 @@ describe('Vocabulary reader', () => {
     await user.click(screen.getByRole('button', { name: 'Close word details' }))
     await user.tab()
     const control = screen.getByRole('button', {
-      name: 'Dismiss word lookup hint',
+      name: 'Next page',
     })
     expect(control).toHaveFocus()
 

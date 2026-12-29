@@ -1,16 +1,19 @@
 import { expect, test } from '@playwright/test'
 
-const charcoal = 'rgb(23, 23, 23)'
-
-for (const [route, action, slider = action] of [
-  ['quran-questions-recall', charcoal],
-  ['qul-resource-browser', charcoal],
-  ['quran-com-content-explorer', charcoal],
-  ['mushaf-reader', charcoal],
-  ['quran-vocabulary-tracker', 'rgb(113, 60, 86)'],
-  ['hifz-revision-planner', 'rgb(18, 38, 69)', 'rgb(162, 12, 70)'],
+for (const [route, paper, action, slider = action] of [
+  ['quran-questions-recall', 'rgb(250, 240, 225)', 'rgb(153, 80, 40)'],
+  ['qul-resource-browser', 'rgb(240, 236, 248)', 'rgb(64, 53, 99)'],
+  ['quran-com-content-explorer', 'rgb(255, 250, 235)', 'rgb(18, 77, 81)'],
+  ['mushaf-reader', 'rgb(231, 243, 238)', 'rgb(20, 86, 76)'],
+  ['quran-vocabulary-tracker', 'rgb(237, 243, 234)', 'rgb(21, 40, 33)'],
+  [
+    'hifz-revision-planner',
+    'rgb(250, 246, 233)',
+    'rgb(18, 38, 69)',
+    'rgb(162, 12, 70)',
+  ],
 ] as const) {
-  test(`${route} applies its reading palette to the active layout, Done and text size`, async ({
+  test(`${route} applies its reading palette to the drawer, active layout, Done and text size`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
@@ -23,9 +26,6 @@ for (const [route, action, slider = action] of [
     }
 
     if (route === 'quran-vocabulary-tracker') {
-      await page
-        .getByRole('button', { name: 'Dismiss word lookup hint' })
-        .click()
       await page.getByRole('button', { name: 'Show controls' }).press('Enter')
     }
 
@@ -33,6 +33,7 @@ for (const [route, action, slider = action] of [
     const adaptive = menu.getByRole('button', { name: 'Adaptive', exact: true })
 
     await page.getByRole('button', { name: 'Page menu' }).click()
+    await expect(menu).toHaveCSS('background-color', paper)
     await menu.getByRole('button', { name: /Reading settings/ }).click()
     await adaptive.click()
 

@@ -1,12 +1,44 @@
 :where([role="dialog"]:has([data-reading-menu]), [data-reading-settings]) {
-  --theme-surface: #fff;
-  --theme-background: #f5f5f5;
-  --theme-foreground: #171717;
-  --theme-muted: #525252;
-  --theme-border: #d4d4d4;
-  --theme-primary: var(--theme-foreground);
-  --theme-primary-hover: #404040;
+  --theme-background: color-mix(
+    in srgb,
+    var(--theme-primary) 9%,
+    var(--theme-surface)
+  );
+  --theme-foreground: var(--theme-primary);
+  --theme-muted: color-mix(
+    in srgb,
+    var(--theme-foreground) 85%,
+    var(--theme-surface)
+  );
+  --theme-border: color-mix(
+    in srgb,
+    var(--theme-primary) 24%,
+    var(--theme-surface)
+  );
+  --theme-primary-hover: color-mix(in srgb, var(--theme-primary) 80%, black);
   --theme-on-primary: #fff;
   --theme-focus: var(--theme-primary);
   --theme-shadow-card: 0 8px 24px #00000014;
+}
+
+[role="dialog"]:has([data-reading-menu="Mushaf Reader"]) {
+  --theme-surface: #e7f3ee;
+  --theme-primary: #14564c;
+}
+
+[role="dialog"]:has([data-reading-menu="Quran.com Content Explorer"]) {
+  --theme-surface: #fffaeb;
+  --theme-primary: #124d51;
+}
+
+[role="dialog"]:has([data-reading-menu="QUL Resource Browser"]) {
+  --theme-surface: #f0ecf8;
+  --theme-primary: #403563;
+}
+
+[role="dialog"]:has([data-reading-menu="Quran Questions & Recall"]),
+[data-reading-settings="Quran Questions & Recall"] {
+  --theme-surface: #faf0e1;
+  --theme-foreground: #385448;
+  --theme-primary: #995028;
 }

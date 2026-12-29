@@ -409,9 +409,6 @@ for (const reader of [
     await page.goto(`./${reader}/?page=19`)
 
     if (reader === 'quran-vocabulary-tracker') {
-      await page
-        .getByRole('button', { name: 'Dismiss word lookup hint' })
-        .click()
       await page.getByRole('button', { name: 'Show controls' }).press('Enter')
     }
 
