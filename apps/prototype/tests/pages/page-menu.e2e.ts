@@ -1,5 +1,53 @@
 import { expect, test } from '@playwright/test'
 
+const charcoal = 'rgb(23, 23, 23)'
+
+for (const [route, action, slider = action] of [
+  ['quran-questions-recall', charcoal],
+  ['qul-resource-browser', charcoal],
+  ['quran-com-content-explorer', charcoal],
+  ['mushaf-reader', charcoal],
+  ['quran-vocabulary-tracker', 'rgb(113, 60, 86)'],
+  ['hifz-revision-planner', 'rgb(18, 38, 69)', 'rgb(162, 12, 70)'],
+] as const) {
+  test(`${route} applies its reading palette to the active layout, Done and text size`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`./${route}/`)
+
+    if (route === 'mushaf-reader') {
+      await page
+        .getByRole('button', { name: 'Show page controls' })
+        .press('Enter')
+    }
+
+    if (route === 'quran-vocabulary-tracker') {
+      await page
+        .getByRole('button', { name: 'Dismiss word lookup hint' })
+        .click()
+      await page.getByRole('button', { name: 'Show controls' }).press('Enter')
+    }
+
+    const menu = page.getByRole('dialog', { name: 'Menu' })
+    const adaptive = menu.getByRole('button', { name: 'Adaptive', exact: true })
+
+    await page.getByRole('button', { name: 'Page menu' }).click()
+    await menu.getByRole('button', { name: /Reading settings/ }).click()
+    await adaptive.click()
+
+    await expect(adaptive).toHaveCSS('background-color', action)
+    await expect(menu.getByRole('button', { name: 'Done' })).toHaveCSS(
+      'background-color',
+      action,
+    )
+    await expect(menu.getByRole('slider', { name: 'Text size' })).toHaveCSS(
+      'accent-color',
+      slider,
+    )
+  })
+}
+
 test('centres the menu beside the home and Quran data headings', async ({
   page,
 }) => {

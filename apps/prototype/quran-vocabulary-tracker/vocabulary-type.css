@@ -13,3 +13,10 @@
   & button:is([data-known-highlight="true"], [data-known="true"])
 );
 @custom-variant pressed-word (& button[aria-pressed="true"]);
+
+[role="dialog"]:has([data-reading-menu="Vocabulary Tracker"]) {
+  --theme-primary: #713c56;
+  --theme-primary-hover: #55283e;
+  --theme-background: #fffcfd;
+  --theme-font-body: Geist, system-ui, sans-serif;
+}

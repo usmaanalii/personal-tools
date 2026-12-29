@@ -1,0 +1,12 @@
+:where([role="dialog"]:has([data-reading-menu]), [data-reading-settings]) {
+  --theme-surface: #fff;
+  --theme-background: #f5f5f5;
+  --theme-foreground: #171717;
+  --theme-muted: #525252;
+  --theme-border: #d4d4d4;
+  --theme-primary: var(--theme-foreground);
+  --theme-primary-hover: #404040;
+  --theme-on-primary: #fff;
+  --theme-focus: var(--theme-primary);
+  --theme-shadow-card: 0 8px 24px #00000014;
+}

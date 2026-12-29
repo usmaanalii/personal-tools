@@ -11,6 +11,7 @@ import { useContext, useState } from 'react'
 import { ReadingDefaults } from '../../app/reading-settings'
 import { layoutSchema, layoutNames, type ReadingLayout } from './reading-layout'
 import { getZoom, minimumZoom, maximumZoom } from './zoom'
+import './reading-drawer.css'
 
 function getOverride(key: string) {
   try {

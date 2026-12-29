@@ -20,6 +20,9 @@ export function ReadingMenuLinks({
       <Button
         variant="ghost"
         icon="settings"
+        data-reading-menu={
+          reading === 'aayah' ? 'Vocabulary Tracker' : reading.reader
+        }
         className="min-w-0 flex-wrap justify-start! gap-y-0! px-2! text-start font-semibold! text-inherit!"
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
