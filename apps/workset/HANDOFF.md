@@ -1,14 +1,14 @@
-# Workset handoff · 29 December 2026, 18:07 UTC
+# Workset handoff · 29 December 2026, 18:09 UTC
 
 Check the branch, PR and deployment again before acting. This snapshot may be stale.
 
 Start in: /workspace/personal-tools
 
-In Cloud, run `cd /workspace/personal-tools && codex`. On another host, clone [usmaanalii/personal-tools](https://github.com/usmaanalii/personal-tools), fetch origin and switch to `codex/workset-workout-log`. Check [draft PR #274](https://github.com/usmaanalii/personal-tools/pull/274) against main. The React checkpoint is `71c70d0a`. The latest design checkpoint is `84fa2dd6`. A separate Google consent change, `0c712ea6`, arrived on this same branch while Cloud was paused. It touches the Prototype app. Review it separately before merging. The user wants frequent pushes to this branch. Keep main unchanged unless they ask to merge.
+In Cloud, run `cd /workspace/personal-tools && codex`. On another host, clone [usmaanalii/personal-tools](https://github.com/usmaanalii/personal-tools), fetch origin and switch to `codex/workset-workout-log`. Check [draft PR #274](https://github.com/usmaanalii/personal-tools/pull/274) against main. The React checkpoint is `71c70d0a`. The design evidence checkpoint is `84fa2dd6`. A separate Google consent change, `0c712ea6`, arrived on this same branch while Cloud was paused. It touches the Prototype app. Review it separately before merging. The user wants frequent pushes to this branch. Keep main unchanged unless they ask to merge.
 
 ## Current continuation
 
-**Visual starting point.** Open the [design archive](design-history/mobile-logging/README.md) for both concept boards, the original interactive walkthrough and screenshots of the React logger. The checked-in capture set includes 14 phone screens, one desktop overview and two concept boards. A clean clone of the branch loaded all 17 captures. The four original walkthrough tabs opened at 390 and 1366 pixels. Run `STORYBOOK_DESIGN_HISTORY_PREVIEW=1 corepack pnpm --filter @scratch-pages/ui storybook` locally to see the Workset record. The public catalogue excludes it.
+**Visual starting point.** Open the [design archive](design-history/mobile-logging/README.md) for both concept boards, the original interactive walkthrough and screenshots of the React logger. The checked-in capture set includes 14 phone screens, one desktop overview and two concept boards. A clean clone of the branch loaded all 17 captures. Open [the interactive gallery](design-history/mobile-logging/index.html) locally to browse and enlarge the images. The seven sections and image dialogs were tested at 390 and 1366 pixels. The four original walkthrough tabs opened at 390 and 1366 pixels. Run `STORYBOOK_DESIGN_HISTORY_PREVIEW=1 corepack pnpm --filter @scratch-pages/ui storybook` locally to see the Workset record. The public catalogue excludes it.
 
 The owner logs almost exclusively on a phone. Keep Log workout first. Choose the movement, then its rep range. Flat, incline, dumbbell and incline dumbbell bench are distinct. Keep gym and machine identity with each lift. A longer rest can change the next set’s reps. Record actual rest before that set against the planned seconds, including any fatigue note. Copy targets into plans and repeats. Keep actual rest with its original performance.
 

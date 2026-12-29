@@ -1,0 +1,259 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Workset · Design archive</title>
+<style>
+
+@font-face{font-family:Nunito;font-weight:200 1000;src:url(concepts/walkthrough/nunito.woff2) format("woff2")}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f2f4;color:#282729;font:16px/1.45 Nunito,system-ui,sans-serif}
+
+header{background:#e93e0e;color:white}
+
+header div,main,nav{width:min(1150px,94%);margin:auto}
+
+header div{display:flex;gap:12px;align-items:center;padding:14px 3px;font-weight:650}
+
+header strong{font-weight:1000;font-size:22px;letter-spacing:-.6px}
+
+header small{margin-left:auto;font-weight:700}
+nav{display:flex;overflow:auto;gap:7px;padding:18px 1px 5px}
+a{white-space:nowrap;font-size:14px;font-weight:750;border-radius:9px;background:white;color:#414043;padding:11px 15px;text-decoration:none;border:1px solid #dedce0}
+a[aria-current=page]{color:white;background:#bc3108;border-color:#bc3108}
+h1{font-size:clamp(27px,3vw,36px);font-weight:850;letter-spacing:-1px;margin:16px 0 2px}
+p{margin:0 0 20px;color:#626166}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,266px),1fr));gap:18px;padding:0 0 40px}
+.wide{grid-template-columns:1fr}
+figure{margin:0;display:flex;align-items:center;flex-direction:column;gap:13px;background:white;border:1px solid #dedce0;border-radius:16px;padding:16px}
+figure img{max-width:100%;max-height:610px;border:1px solid #e1dfe4;border-radius:12px;display:block;cursor:zoom-in}
+.wide img{max-height:none}
+figcaption{color:#5c5b60;font-size:14px;width:100%}
+figcaption b{display:block;font-size:18px;color:#282729;margin-bottom:3px}
+button{border:0;padding:0;background:none}
+dialog{padding:0;max-height:96vh;max-width:96vw;border:none;border-radius:14px}
+dialog button{position:sticky;top:0;background:#a92b09;color:white;padding:12px 16px;display:block;width:100%;font-weight:bold}
+dialog img{display:block;max-width:100%}
+dialog::backdrop{background:#17151bba}
+button:focus-visible,a:focus-visible{outline:3px solid #792009;outline-offset:2px}
+@media(max-width:620px){figure{padding:12px}
+
+header small{display:none}
+main,header div,nav{width:92%}
+.grid{grid-template-columns:1fr}
+figure img{max-height:none}
+}
+
+</style>
+</head><body><header><div><strong>WORKSET</strong> Design archive <small>29 December 2026</small></div></header><nav aria-label="Design chapters">
+  <a href="#part-1">Log a workout</a>
+  <a href="#part-2">Track rest</a>
+  <a href="#part-3">Plan a block</a>
+  <a href="#part-4">Set rest targets</a>
+  <a href="#part-5">Change equipment</a>
+  <a href="#part-6">Review progress</a>
+  <a href="#part-7">Original concepts</a>
+</nav>
+<main>
+  <section id="part-1" hidden><h1>Log a workout</h1><p>Choose a movement, then set its rep range and log what you lifted.</p><div class="grid">
+      <figure>
+        <figcaption><b>Start a workout</b>The phone opens on search and recent exercises. Workout metadata is collapsed.</figcaption>
+        <button type="button" aria-label="Enlarge Start a workout"><img src="screens/new-start.png" alt="The phone opens on search and recent exercises. Workout metadata is collapsed."></button>
+      </figure>
+      <figure>
+        <figcaption><b>Choose the movement</b>Bench Press, Incline Bench Press and the two dumbbell presses appear individually.</figcaption>
+        <button type="button" aria-label="Enlarge Choose the movement"><img src="screens/new-search.png" alt="Bench Press, Incline Bench Press and the two dumbbell presses appear individually."></button>
+      </figure>
+      <figure>
+        <figcaption><b>Set the target</b>Bench Press with 6–8 reps selected, a two-minute rest target and seven reps at 85 kg logged.</figcaption>
+        <button type="button" aria-label="Enlarge Set the target"><img src="screens/new-set.png" alt="Bench Press with 6–8 reps selected, a two-minute rest target and seven reps at 85 kg logged."></button>
+      </figure></div>
+  </section>
+  <section id="part-2" hidden><h1>Track rest</h1><p>Compare two minutes planned with two and a half minutes taken before the next set.</p><div class="grid">
+      <figure>
+        <figcaption><b>Extend the timer</b>A running timer with a 30-second extension and a separate action to end the rest.</figcaption>
+        <button type="button" aria-label="Enlarge Extend the timer"><img src="screens/new-timer.png" alt="A running timer with a 30-second extension and a separate action to end the rest."></button>
+      </figure>
+      <figure>
+        <figcaption><b>Record fatigue</b>Set two keeps the planned break, actual rest duration and a note about fatigue.</figcaption>
+        <button type="button" aria-label="Enlarge Record fatigue"><img src="screens/new-rest.png" alt="Set two keeps the planned break, actual rest duration and a note about fatigue."></button>
+      </figure>
+      <figure>
+        <figcaption><b>Read the workout</b>History shows the extra 30 seconds and a drop beneath the second set.</figcaption>
+        <button type="button" aria-label="Enlarge Read the workout"><img src="screens/new-history.png" alt="History shows the extra 30 seconds and a drop beneath the second set."></button>
+      </figure></div>
+  </section>
+  <section id="part-3" hidden><h1>Plan a block</h1><p>Reuse a template and mark a lighter week.</p><div class="grid">
+      <figure>
+        <figcaption><b>Prefill a session</b>A choice of plans, templates and recent workouts.</figcaption>
+        <button type="button" aria-label="Enlarge Prefill a session"><img src="screens/prefill.png" alt="A choice of plans, templates and recent workouts."></button>
+      </figure>
+      <figure>
+        <figcaption><b>Plan training</b>The phone shows the schedule and saved workouts.</figcaption>
+        <button type="button" aria-label="Enlarge Plan training"><img src="screens/plans.png" alt="The phone shows the schedule and saved workouts."></button>
+      </figure>
+      <figure>
+        <figcaption><b>Plan a deload</b>Four scheduled workouts with the final session marked as a deload.</figcaption>
+        <button type="button" aria-label="Enlarge Plan a deload"><img src="screens/block.png" alt="Four scheduled workouts with the final session marked as a deload."></button>
+      </figure></div>
+  </section>
+  <section id="part-4" hidden><h1>Set rest targets</h1><p>Set a default break, then adjust a single set.</p><div class="grid">
+      <figure>
+        <figcaption><b>Set a default rest</b>A reusable template has a 120-second break between sets.</figcaption>
+        <button type="button" aria-label="Enlarge Set a default rest"><img src="screens/template-rest.png" alt="A reusable template has a 120-second break between sets."></button>
+      </figure>
+      <figure>
+        <figcaption><b>Change one planned break</b>A per-set target overrides the exercise default.</figcaption>
+        <button type="button" aria-label="Enlarge Change one planned break"><img src="screens/rest-override.png" alt="A per-set target overrides the exercise default."></button>
+      </figure></div>
+  </section>
+  <section id="part-5" hidden><h1>Change equipment</h1><p>Identify each cable station by gym, setup and pulley ratio.</p><div class="grid">
+      <figure>
+        <figcaption><b>Identify the cable</b>The equipment screen distinguishes stations in the same gym.</figcaption>
+        <button type="button" aria-label="Enlarge Identify the cable"><img src="screens/equipment.png" alt="The equipment screen distinguishes stations in the same gym."></button>
+      </figure>
+      <figure>
+        <figcaption><b>Save a setup</b>The station editor keeps setup information with one machine.</figcaption>
+        <button type="button" aria-label="Enlarge Save a setup"><img src="screens/equipment-detail.png" alt="The station editor keeps setup information with one machine."></button>
+      </figure>
+      <figure>
+        <figcaption><b>Use the alternate cable</b>A second cable station in the same gym with its own pulley ratio and assigned movement.</figcaption>
+        <button type="button" aria-label="Enlarge Use the alternate cable"><img src="screens/equipment-alternate.png" alt="A second cable station in the same gym with its own pulley ratio and assigned movement."></button>
+      </figure></div>
+  </section>
+  <section id="part-6" hidden><h1>Review progress</h1><p>Explore the training archive on a larger screen.</p><div class="grid wide">
+      <figure>
+        <figcaption><b>Review the archive</b>Desktop overview of training frequency and recorded loads.</figcaption>
+        <button type="button" aria-label="Enlarge Review the archive"><img src="screens/overview.png" alt="Desktop overview of training frequency and recorded loads."></button>
+      </figure></div>
+  </section>
+  <section id="part-7" hidden><h1>Original concepts</h1><p>The early boards explored three starting points, then focused on the mobile logger.</p><div class="grid wide">
+      <figure>
+        <figcaption><b>A choice of starting points</b>A training ledger, an open workout and a movement library shown side by side.</figcaption>
+        <button type="button" aria-label="Enlarge A choice of starting points"><img src="concepts/design-directions.png" alt="A training ledger, an open workout and a movement library shown side by side."></button>
+      </figure>
+      <figure>
+        <figcaption><b>A phone between sets</b>Three early concepts for search, copying prior sets and recording a workout.</figcaption>
+        <button type="button" aria-label="Enlarge A phone between sets"><img src="concepts/mobile-logging-mockups.png" alt="Three early concepts for search, copying prior sets and recording a workout."></button>
+      </figure></div>
+  </section>
+</main>
+<dialog aria-label="Enlarged screen">
+        <button type="button">Close image</button><img alt=""></dialog><script>
+const dialog = document.querySelector('dialog')
+const image = dialog.querySelector('img')
+function render() {
+  const active = document.getElementById(location.hash.slice(1))
+  const chapter = active?.matches('main section') ? active : document.querySelector('main section')
+  document.querySelectorAll('main section').forEach(section => {
+    section.hidden = section !== chapter
+  })
+  document.querySelectorAll('nav a').forEach(link => {
+    if (link.hash === '#' + chapter.id) {
+      link.setAttribute('aria-current', 'page')
+      link.scrollIntoView({inline:'nearest', block:'nearest'})
+    } else link.removeAttribute('aria-current')
+  })
+  window.scrollTo(0, 0)
+}
+window.addEventListener('hashchange', render)
+render()
+document.querySelectorAll('figure button').forEach(button => {
+  button.addEventListener('click', () => {
+    const screen = button.querySelector('img')
+    image.src = screen.src
+    image.alt = screen.alt
+    dialog.showModal()
+  })
+})
+dialog.querySelector('button').addEventListener('click', () => dialog.close())
+</script><!-- Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting - - in part or in whole - - any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+ --></body></html>

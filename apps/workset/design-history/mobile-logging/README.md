@@ -2,7 +2,7 @@
 
 Start here when resuming [PR #274](https://github.com/usmaanalii/personal-tools/pull/274). The phone captures below show the React prototype. The earlier concepts preserve the alternatives and the owner's design reference.
 
-Open the images below directly from GitHub. For local Storybook, run `STORYBOOK_DESIGN_HISTORY_PREVIEW=1 corepack pnpm --filter @scratch-pages/ui storybook` from the repository root and open **Design History → Fitness → Workset**. Keep this record local to the preview catalogue.
+Open [the interactive gallery](index.html) from a local checkout, or browse the images below directly on GitHub. Select a screen to enlarge it. For local Storybook, run `STORYBOOK_DESIGN_HISTORY_PREVIEW=1 corepack pnpm --filter @scratch-pages/ui storybook` from the repository root and open **Design History → Fitness → Workset**. Keep this record local to the preview catalogue.
 
 ## Log a workout
 
